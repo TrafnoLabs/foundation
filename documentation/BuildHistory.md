@@ -2705,3 +2705,6 @@ Built 2026-12-26 ([Game.md](Game.md) › *Playing a game from its own parts*). A
 
 ### Forge 73b-1: catching an idea in seconds
 Built 2026-12-26 (`Ideas.md`, `Cognition.md`, `ServerUI.md` › *Changed in forge 73b-1*, `Contributors.md`). In the `ideas` app: addresses become links whose pages are read for their titles, `recordings`, and the tool `ideas.capture`. For every app: a graph may be `private`, so that its trace holds no value; the primitive `mui.audio`; the extension point `workbench.textAction` on chat replies and documents. **Later parts**: mark a graph `private` when it handles what an administrator may not read, and give its jobs ids only.
+
+### Forge 73b-3: bringing a list of ideas in
+Built 2026-12-26 (`Ideas.md` › *Changed in forge 73b-3*). In the `ideas` app: `ideaImport`, the `ideas.import.*` commands and query, two jobs, and the node *Read idea list* over `features/ideas/imports`, which reads a pasted list, a CSV, Markdown files or a zip. For every app: `mui.textField` takes `maxRows`. **Later parts**: make an id that stands for private words from a hash with the owner's `salt`, never of the words alone.
