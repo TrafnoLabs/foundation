@@ -2720,3 +2720,6 @@ Built 2026-12-26 (`Ideas.md` › *Changed in forge 73b-3*). In the `ideas` app: 
 
 ### Forge 73b-2: near, threads, and coming back
 Built 2026-12-26 (`Ideas.md` › *Changed in forge 73b-2*). In the `ideas` app: `ideas.near`, `ideas.threads.*` with the editable `fn-ideas-threads`, `ideas.back.*` with its weekly trigger, `ideas.catalog.gather`. For every app: *Search records* finds the records `like` one (`Records.md`), and a private graph's model calls are never captured (`Usage.md`). **Later parts**: *Now* and *New id* give a new value each time they are read, so take a job's id and inputs from one computed value; put `plainMarkdown(…)` words before a model with refs, not ids.
+
+### Forge 7r-1: pieces for templates
+Built 2026-12-26 (`Cognition.md`, `ServerUI.md`, `Records.md` › *Changed in forge 7r-1*), for Forge's email templates: the pure node *Fill fields* (`text.fillFields`) over `text.Fill`; *Focus field*'s `insert`, which puts text at the person's cursor in an open Markdown editor; *Copy files* (`records.copyFiles`), which copies a record's files for another record of the person's. **Later parts**: fill a person's values into a text only with *Fill fields*, and put text into a Markdown field that may be open only through its editor or room.
