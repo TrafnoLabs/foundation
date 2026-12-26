@@ -155,6 +155,7 @@ import (
 	conversationimpl "github.com/SgtFlame/foundation/backend/features/conversation/services/conversationservice/impl"
 	conversationsettings "github.com/SgtFlame/foundation/backend/features/conversation/settings"
 	"github.com/SgtFlame/foundation/backend/features/db"
+	"github.com/SgtFlame/foundation/backend/features/db/lancetable"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/extensions/rest/extensionshandlers"
 	extensionsimpl "github.com/SgtFlame/foundation/backend/features/extensions/services/extensionsservice/impl"
@@ -648,29 +649,19 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		if err := db.MoveToTenantDir(lanceRoot, features.LocalTenantID); err != nil {
 			return err
 		}
-		indexStores := lancestore.OpenTenants(lanceRoot, serveEmbedDims)
+		// Every embedding model has tables of its own (forge 099-073); which
+		// one is in use is known once the embed service exists
+		var embedService embedservice.Service
+		embedServiceNow := func() embedservice.Service { return embedService }
+		embedModel := lancetable.InUse(embedServiceNow)
+		indexStores := lancestore.OpenTenants(lanceRoot, embedModel)
 		defer indexStores.Close()
-		entries := entrystore.OpenTenants(lanceRoot, serveEmbedDims)
+		entries := entrystore.OpenTenants(lanceRoot, embedModel)
 		defer entries.Close()
 		// Searchable records are kept beside them, embedded once the embed
 		// service exists (and a key lets it)
 		var recordDeps recordsdata.Deps
-		var recordEmbedder embedservice.Service
-		recordSearch := recordssearch.New(lanceRoot, serveEmbedDims, func(args features.ServiceArgs, text, title string, query bool) ([]float32, error) {
-			if recordEmbedder == nil {
-				return nil, errors.New("embedding is not ready")
-			}
-			purpose := embedservice.PurposeDocument
-			if query {
-				purpose = embedservice.PurposeQuery
-			}
-			args.Meta = args.Meta.WithFeature("records-search")
-			resp := recordEmbedder.Embed(embedservice.EmbedArgs{ServiceArgs: args, Texts: []string{text}, Purpose: purpose, Title: title})
-			if resp.Common.Code != http.StatusOK || len(resp.Vectors) == 0 {
-				return nil, fmt.Errorf("embedding failed with %d: %s", resp.Common.Code, resp.Common.Message)
-			}
-			return resp.Vectors[0], nil
-		}, func() recordsdata.Deps { return recordDeps })
+		recordSearch := recordssearch.New(lanceRoot, embedModel, recordssearch.EmbedWith(embedServiceNow), func() recordsdata.Deps { return recordDeps })
 		defer recordSearch.Close()
 
 		// Features contribute to each other's extension points here, in order.
@@ -1125,7 +1116,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		imageProvider = usage.ImageProvider(provider, "gemini", recorder)
 		usageRecorder = recorder
 		usageService := usageproxy.Use(loc, func() usageservice.Service { return usageimpl.CreateService(usageimpl.WithDB(gdb)) })
-		embedService := embedproxy.Use(loc, func() embedservice.Service {
+		embedService = embedproxy.Use(loc, func() embedservice.Service {
 			// The embedding model is ai.embedding's from the catalog, of any
 			// provider with embeddings (forge 64f-3), else Gemini's default
 			embedders := airoute.Embedders(provider, readProviders, airoute.Chosen(func(ctx context.Context) (aisettings.Embedding, aisettings.Models, error) {
@@ -1197,22 +1188,6 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 			Steps: chroniclesteps.Steps{Memory: chronicle.MemoryIn(gdb), Chat: chatService, Config: configService, Retriever: func() retrievalservice.Service { return retrievalService }},
 		}
 		chronicleNodeDeps = chroniclenodes.Deps{Steps: chronicleDeps.Steps, Entries: chronicleService}
-		// Entries changed or never embedded (no key yet) are indexed now, and
-		// again whenever the provider settings change
-		reindexEntries := func() {
-			resp := chronicleService.Reindex(chronicleservice.ReindexArgs{ServiceArgs: features.BackgroundArgs(ctx)})
-			if resp.Indexed > 0 {
-				log.Info(ctx, "indexed %d Chronicle entries", resp.Indexed)
-			}
-		}
-		go reindexEntries()
-		configChanges.Subscribe(func(c config.Changed) {
-			// ...and when the embedding model or the policy changes (forge 64f-3)
-			switch c.Section {
-			case aisettings.ProvidersID, aisettings.EmbeddingID, aisettings.PolicyID:
-				go reindexEntries()
-			}
-		})
 		configLive, chatLive, conversationLive, collabLive = configService, chatService, conversationService, collabService
 
 		// Commands decide on the projections; queries are subscriptions
@@ -1290,7 +1265,6 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		}
 		forgeToolDeps = apptools.ForgeDeps{Subscriptions: subscriptions, Store: projections, Bus: liveBus, Engine: cognitionEngine, Presence: livePresence, Connectors: connectorRegistry}
 		liveSubscriptions = subscriptions
-		recordEmbedder = embedService
 		recordFiles := recordsfiles.New(nats.JS())
 		recordFiles.SetAccounts(natsAccounts)
 		gittest.Default.SetFiles(recordFiles)     // the Git test server keeps large files there (forge 24a)
@@ -1532,14 +1506,22 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 				}))
 		})
 
-		indexOpts = append(indexOpts, indeximpl.WithEmbedder(embedService), indeximpl.WithStores(indexStores.For))
+		indexOpts = append(indexOpts, indeximpl.WithEmbedder(embedService), indeximpl.WithStores(indexStores.For), indeximpl.WithSettle(indexStores.Settle),
+			// Chronicle entries and records are reindexed with the Volumes,
+			// at the start and whenever Reindex is called (forge 099-073)
+			indeximpl.WithPart(indexservice.PartChronicles, func(ctx context.Context, force bool) error {
+				return chronicleservice.ReindexAll(ctx, chronicleService, force)
+			}),
+			indeximpl.WithPart(indexservice.PartRecords, func(ctx context.Context, force bool) error {
+				return recordSearch.ReindexAll(ctx, tenantIDs, force)
+			}))
 		indexService := indexproxy.Use(loc, func() indexservice.Service { return indeximpl.CreateService(indexOpts...) })
 		// A new embedding model, or a policy that may now allow a keyword-only
-		// Volume's class, reindexes the Volumes (forge 64f-3), and a key set
-		// since the start those that had none to be embedded with (170j-8)
+		// Volume's class, reindexes everything (forge 64f-3), and a key set
+		// since the start what had none to be embedded with (170j-8)
 		configChanges.Subscribe(func(c config.Changed) {
 			switch c.Section {
-			case aisettings.ProvidersID, aisettings.EmbeddingID, aisettings.PolicyID:
+			case aisettings.ProvidersID, aisettings.ModelsID, aisettings.EmbeddingID, aisettings.PolicyID:
 				go indexService.Reindex(indexservice.ReindexArgs{ServiceArgs: features.BackgroundArgs(ctx)})
 			}
 		})
@@ -1732,7 +1714,7 @@ func init() {
 	serveCmd.Flags().StringVar(&serveAppDB, "app-db", "", "the application database (tenants, users and sessions): a SQLite file (default <data-dir>/app.db), or a postgres:// URL as for --db")
 	serveCmd.Flags().StringVar(&serveGeminiKey, "gemini-api-key", "", "Gemini API key (default $GEMINI_API_KEY); wins over the key stored in Settings")
 	serveCmd.Flags().StringVar(&serveEmbedModel, "embed-model", gemini.DefaultEmbedModel, "Gemini embedding model")
-	serveCmd.Flags().IntVar(&serveEmbedDims, "embed-dims", gemini.DefaultEmbedDimensions, "embedding dimensions; changing it reindexes everything")
+	serveCmd.Flags().IntVar(&serveEmbedDims, "embed-dims", gemini.DefaultEmbedDimensions, "dimensions asked of an embedding model whose catalog entry names none; changing it reindexes everything")
 	serveCmd.Flags().StringVar(&serveChatModel, "chat-model", gemini.DefaultChatModel, "Gemini chat model for calls that name no level; Chat uses the levels in Settings")
 	serveCmd.Flags().StringVar(&serveLogFormat, "log-format", "text", "log output on stderr: text or json")
 	serveCmd.Flags().StringVar(&serveLogLevel, "log-level", "info", "lowest level logged on stderr: debug, info, warn or error")

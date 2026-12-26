@@ -2,76 +2,66 @@ package entrystore
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"maps"
-	"sync"
 
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/db"
+	"github.com/SgtFlame/foundation/backend/features/db/lancetable"
 )
 
-// Tenants implements chronicle.Store over one entries table per tenant, each
-// in the tenant's own LanceDB directory (db.TenantDir), opened when first
-// used. Writes and searches go to the row's or owner's tenant; Hashes and
+// Tenants implements chronicle.Store over one entries table per tenant and
+// embedding model (lancetable, forge 099-073), each in the tenant's own
+// LanceDB directory (db.TenantDir), opened when first used. Writes and searches go to the row's or owner's tenant; Hashes and
 // Delete, which name no tenant, cover every tenant with a directory.
 type Tenants struct {
-	root       string
-	dimensions int
-
-	mu     sync.Mutex
-	stores map[uint64]*Store
+	*lancetable.Tenants[*Store]
 }
 
 // OpenTenants keeps the tenants' entries tables under root (the LanceDB
-// root, <data-dir>/lancedb).
-func OpenTenants(root string, dimensions int) *Tenants {
-	return &Tenants{root: root, dimensions: dimensions, stores: map[uint64]*Store{}}
+// root, <data-dir>/lancedb), of the embedding model current gives.
+func OpenTenants(root string, current lancetable.Current) *Tenants {
+	return &Tenants{lancetable.NewTenants(root, current, Open)}
 }
 
-// For opens tenant's table, creating it on first use.
-func (t *Tenants) For(ctx context.Context, tenant uint64) (*Store, error) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	if s, ok := t.stores[tenant]; ok {
-		return s, nil
-	}
-	s, err := Open(ctx, db.TenantDir(t.root, tenant), t.dimensions)
+// Dimensions are those of the embedding model in use, 0 when it can't be
+// told.
+func (t *Tenants) Dimensions() int {
+	model, err := t.Current(context.Background())
 	if err != nil {
-		return nil, err
+		return 0
 	}
-	t.stores[tenant] = s
-	return s, nil
+	return model.Dimensions
 }
 
-// all opens the table of every tenant with a directory.
-func (t *Tenants) all(ctx context.Context) ([]*Store, error) {
-	tenants, err := db.TenantDirs(t.root)
+// Settle drops every tenant's entries of other models than the one named,
+// once they are all embedded with it (chronicle.Settler).
+func (t *Tenants) Settle(ctx context.Context, model string, dimensions int) error {
+	tenants, err := db.TenantDirs(t.Root())
 	if err != nil {
-		return nil, err
+		return err
 	}
-	out := make([]*Store, 0, len(tenants))
 	for _, id := range tenants {
-		s, err := t.For(ctx, id)
-		if err != nil {
-			return nil, err
+		if err := t.Tenants.Settle(ctx, id, lancetable.Model{Name: model, Dimensions: dimensions}); err != nil {
+			return err
 		}
-		out = append(out, s)
 	}
-	return out, nil
+	return nil
 }
-
-func (t *Tenants) Dimensions() int { return t.dimensions }
 
 func (t *Tenants) Put(ctx context.Context, row chronicle.Row) error {
 	s, err := t.For(ctx, row.TenantID)
 	if err != nil {
 		return err
 	}
+	if row.Model != "" && row.Model != s.model.Name {
+		return fmt.Errorf("entrystore: the embedding model changed from %s to %s", row.Model, s.model.Name)
+	}
 	return s.Put(ctx, row)
 }
 
 func (t *Tenants) Delete(ctx context.Context, entryID uint64) error {
-	stores, err := t.all(ctx)
+	stores, err := t.All(ctx)
 	if err != nil {
 		return err
 	}
@@ -84,7 +74,7 @@ func (t *Tenants) Delete(ctx context.Context, entryID uint64) error {
 }
 
 func (t *Tenants) Hashes(ctx context.Context) (map[uint64]string, error) {
-	stores, err := t.all(ctx)
+	stores, err := t.All(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -113,16 +103,4 @@ func (t *Tenants) KeywordSearch(ctx context.Context, owner chronicle.Owner, quer
 		return nil, err
 	}
 	return s.KeywordSearch(ctx, owner, query, k)
-}
-
-// Close closes every opened table.
-func (t *Tenants) Close() error {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	var errs []error
-	for id, s := range t.stores {
-		errs = append(errs, s.Close())
-		delete(t.stores, id)
-	}
-	return errors.Join(errs...)
 }

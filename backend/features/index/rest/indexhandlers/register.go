@@ -17,4 +17,5 @@ func (ih *IndexHandler) Register(router gin.IRouter, service indexservice.Servic
 	group.POST("/find", ih.Find)
 	group.POST("/files/index", ih.IndexFile)
 	group.POST("/reindex", ih.Reindex)
+	group.GET("/status", ih.Status)
 }

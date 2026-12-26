@@ -12,6 +12,10 @@ import (
 type Service interface {
 	IndexFile(args IndexFileArgs) IndexFileResponse
 	Reindex(args ReindexArgs) ReindexResponse
+	// Status says which embedding model search uses and what is still to be
+	// embedded with it: the Volumes' files, and the other parts search
+	// covers (forge 099-073).
+	Status(args StatusArgs) StatusResponse
 	Find(args FindArgs) FindResponse
 }
 
@@ -29,14 +33,42 @@ type IndexFileResponse struct {
 
 type ReindexArgs struct {
 	features.ServiceArgs
-	Force bool // reindex every file, not only those changed since they were indexed
+	// Force embeds everything again, not only what changed since it was
+	// indexed or was embedded by another model.
+	Force bool
 }
 
-// ReindexResponse is returned once the files are queued; indexing continues
-// in the background.
+// ReindexResponse is returned once the files are queued and the other parts
+// started; indexing continues in the background (Status).
 type ReindexResponse struct {
 	Common features.ServiceResponse
 	Queued int
+}
+
+type StatusArgs struct {
+	features.ServiceArgs
+}
+
+// The parts of the search index.
+const (
+	PartVolumes    = "volumes"
+	PartChronicles = "chronicles"
+	PartRecords    = "records"
+)
+
+type StatusResponse struct {
+	Common     features.ServiceResponse
+	Model      string // the embedding model in use
+	Dimensions int
+	Parts      []PartStatus
+}
+
+// PartStatus is how far a part's indexing has come.
+type PartStatus struct {
+	ID      string // PartVolumes, PartChronicles or PartRecords
+	Running bool
+	Waiting int    // files still to index; the other parts don't count
+	Problem string // why the last run is not complete; "" when it is
 }
 
 type FindArgs struct {

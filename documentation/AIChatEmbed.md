@@ -54,7 +54,7 @@ Both services follow the CLAUDE.md service layout. The provider is passed in wit
   | Flag | Default | Notes |
   |---|---|---|
   | `--embed-model` | `gemini-embedding-001` | |
-  | `--embed-dims` | `768` | sent as `outputDimensionality`. Gemini normalizes only at its native 3072, so the provider L2-normalizes smaller vectors |
+  | `--embed-dims` | `768` | the size asked of a model whose catalog entry names none; sent to Gemini as `outputDimensionality`. Gemini normalizes only at its native 3072, so the provider L2-normalizes smaller vectors |
   | `--chat-model` | `gemini-3.8-flash` | |
 
 - Chat maps `assistant` to Gemini's `model` role. `JSONSchema` becomes `responseMimeType: application/json` plus `responseJsonSchema`.
@@ -103,7 +103,7 @@ Why sections: fixed 4 KB windows over the whole file would shift every later chu
 - The sidecar is written **last**, after LanceDB, so a failure part way leaves it stale and the file is redone next time.
 
 ### LanceDB store (`store/lancestore/`)
-- Table `chunks` has the columns:
+- Each embedding model has its own table (*Changed in forge 099-073*), `chunks_<dimensions>_<model>`, with the columns:
 
   | Column | Type | Notes |
   |---|---|---|
@@ -115,7 +115,6 @@ Why sections: fixed 4 KB windows over the whole file would shift every later chu
   | `vector` | `fixed_size_list<float32>[dims]` | |
 
 - `Replace(path, chunks)` deletes the file's rows and adds the new ones.
-- A table of another dimension is dropped and recreated on open, because its embeddings came from another model.
 - **Vector search** uses LanceDB's default L2. The vectors are unit length, so L2 order equals cosine order.
 - **BM25 keyword search** uses LanceDB's native FTS index on `text` (English, stemming, no positions).
   - The index is created once the table has rows; LanceDB cannot build one on an empty table.
@@ -142,7 +141,8 @@ Why not take `weight·count` results from one search and the rest from the other
 ### REST
 - `POST /api/v1/index/find`
 - `POST /api/v1/index/files/index` indexes one file now, forcing it.
-- `POST /api/v1/index/reindex` takes `{force}` and returns once the files are queued.
+- `POST /api/v1/index/reindex` takes `{force}` and returns once the files are queued. It reindexes Chronicle entries and searchable records too, and needs `config.write` on `app`.
+- `GET /api/v1/index/status`, with the same permission, gives the model in use and each part's `running`, `waiting` and `problem`.
 
 Frontend clients: `src/services/Index.ts`, `Embed.ts` and `Chat.ts` (`Chat.stream` parses the SSE stream with `fetch`).
 
@@ -209,10 +209,10 @@ Model choice, part 2 (forge plan `064f-ModelChoice.md`): which models may read w
 Model choice, part 3 (forge plan `064f-ModelChoice.md`): the embedding model from the catalog.
 
 - **The setting.** `ai.embedding` (app scope; `aisettings.Embedding {model}`) names a catalog model of kind `embed` of any provider with embeddings: Gemini, OpenAI, Azure OpenAI or the firm's server (`local`). Empty, or a name that is not an embedding model of the catalog, is the server's default (`--embed-model`, Gemini). A catalog model's `dimensions` is the one size it makes (most models a firm runs); 0 means it makes the size it is asked, as Gemini and OpenAI's `text-embedding-3` do.
-- **The router.** `route.Embedders(gemini, settings, route.Chosen(read), dims, wrap)` is the `embedservice.Provider` `serve` gives `embedimpl`: `EmbedModel()` is the chosen model with its `Provider` (a new field of `embedservice.ModelInfo`), and each call goes to the provider of `EmbedInput.Provider` (Gemini, or the `openaicompat` endpoint of `openai`, `azure` or `local`, with their `ai.providers` addresses and keys), each recorded by `usage.EmbedProvider` under its own name. A model that makes any size is asked for the stores' size (`--embed-dims`, `EmbedInput.Dimensions`); one of a fixed size other than the stores' fails indexing with `dimension_mismatch`, whose message names the `--embed-dims` to start with. `openaicompat` scales vectors to unit length, as the stores' L2 search assumes. `embedimpl` checks the policy against the chosen model's provider.
-- **Reindexing.** The index's sidecars record the model (`Meta.Model`), so a new model embeds every file again; Chronicle's stored hash is now `Entry.HashWith(model)` (`<hash>@<model>`, `Entry.Indexed()` for the DTO), so `Reindex` embeds every entry again. Both reindex at start and whenever `ai.embedding` or `ai.policy` changes (Chronicle also on `ai.providers`).
+- **The router.** `route.Embedders(gemini, settings, route.Chosen(read), dims, wrap)` is the `embedservice.Provider` `serve` gives `embedimpl`: `EmbedModel()` is the chosen model with its `Provider` (a new field of `embedservice.ModelInfo`), and each call goes to the provider of `EmbedInput.Provider` (Gemini, or the `openaicompat` endpoint of `openai`, `azure` or `local`, with their `ai.providers` addresses and keys), each recorded by `usage.EmbedProvider` under its own name. A model that makes any size is asked for the stores' size (`--embed-dims`, `EmbedInput.Dimensions`); one of a fixed size is asked none, and has tables of its own size (*Changed in forge 099-073*). `openaicompat` scales vectors to unit length, as the stores' L2 search assumes. `embedimpl` checks the policy against the chosen model's provider.
+- **Reindexing.** The index's sidecars record the model (`Meta.Model`), so a new model embeds every file again; Chronicle's stored hash is now `Entry.HashWith(model)` (`<hash>@<model>`, `Entry.Indexed()` for the DTO), so `Reindex` embeds every entry again. Both reindex at start and whenever `ai.embedding`, `ai.models`, `ai.policy` or `ai.providers` changes.
 - **Keyword-only chunks.** The index's LanceDB table has an `embedded` column (`MetaVersion` 2, so every file is chunked and embedded once more after the upgrade): a chunk whose `Vector` is nil has a zero vector and `embedded = false`, found by keyword search alone (`VectorSearch` and `Vectors` read only embedded rows). When the policy refuses a file's embedding (403 `model_not_allowed`, its Volume's class), `IndexFile` stores all its chunks without vectors and marks the sidecar `keywordOnly`; such a file is stale at every reindex, so it is embedded once the policy or its Volume's class allows it. Chronicle entries already worked this way.
-- **Not covered.** Searchable records (`records/search`) do not record the model they were embedded with: after a change, a record is embedded again only when it changes. A tenant's own embedding model would need stores of its own size per tenant.
+- **Not covered.** A tenant's own embedding model would need stores of its own size per tenant.
 - **Tests.** `providers/route` › `TestEmbeddingModelFollowsTheSetting` (the default, the policy refusing mnpi on Gemini, the firm's model asked the stores' size, a fixed-size model asked none, a chat model ignored), `indeximpl` › `TestRefusedClassIsKeywordOnly`, `lancestore` › `TestKeywordOnlyChunks`, `chronicleimpl` › `TestNewEmbeddingModelReindexes`.
 
 ## Changed in forge 170j-10: keywords until embedded
@@ -221,3 +221,16 @@ A file whose text cannot be embedded yet is stored at once without the missing v
 - **No AI key for the server** (`provider_not_configured`): it waits for one. Setting a provider's key reindexes, and so does the next start. The global Volumes are embedded with the default tenant's key, as all background work is, so a tenant with only a key of its own searches them by keywords until the server has one.
 - **The model was busy, limited or out of reach** (429, 502, 503, 504): the worker tries the file again after 1, 2, 4, 8, 16 and 32 minutes, then leaves it for its next change or the next reindex. `IndexFile` still answers with the failure.
 - Test: `indexservice/impl` `TestKeywordsUntilEmbedded`.
+
+## Changed in forge 099-073: a table per embedding model
+Switching to a model that makes vectors of another size (Azure's `text-embedding-ada-002`, 1536) failed: the stores held `--embed-dims` (768) vectors. Two models of one size shared a table, so their vectors were compared with each other until every row was embedded again.
+
+- **`features/db/lancetable`** names a table by its use, its dimensions and the model (`chunks_1536_text-embedding-ada-002`), for the index's chunks, Chronicle entries and searchable records. `lancetable.Tenants` opens the one of the model in use (`Current`, in `serve` `lancetable.InUse(embedService)`) at every call, so switching needs no restart. A new store of embeddings uses it, with a `Settle` once everything is embedded.
+- **An upgrade embeds no Volume or Chronicle entry again**: a table from before (`chunks`) whose vectors have the model's size is copied with its index. It stays as it is, for a server that goes back a release: files indexed since have a sidecar of version 3, which the older release indexes again. After going back and forward again, use *Reindex everything*. Searchable records now keep the model beside their text's hash, so they are embedded once more at the first start.
+- **Search answers during a reindex**: a new table starts with the rows of the one it follows, without their vectors, so keywords find everything at once, and meaning finds what is embedded already. A query vector of another size than the table's finds nothing rather than failing, so the keywords' ranking is used alone.
+- **The old tables are dropped** (`Settle`) once a reindex has gone through, and only if its model is still the one in use; switching back embeds again.
+- **Writing while the model changes**: a file, entry or record embedded by the old model is not stored in the new one's table; it is embedded again. While the settings cannot be read, `route.Chosen` keeps the last choice.
+- **`indexservice.Reindex` reindexes everything search covers**: the Volumes, and the parts `serve` gives with `indeximpl.WithPart` (`chronicleservice.ReindexAll`, `search.Index.ReindexAll`), each one run at a time, tried again after 1, 2, 4… minutes while it fails, for what is still missing. `Force` embeds everything again, for a deployment whose model changed under the same name. It and the new `Status` need `config.write` on `app`; the REST route had no check of its own before.
+- **Settings › AI › Embedding model** shows the model in use, each part's state and *Reindex everything* (`EmbeddingStatus.tsx`, on the new point `settings.sectionFooter`: something drawn under a section's form, its id the section's).
+- **A model of one size needs its *Dimensions* in the catalog** (1536 for `text-embedding-ada-002`): it refuses to be asked for a size. A wrong number fails indexing with `dimension_mismatch`, whose message names the right one.
+- **Tests.** `lancestore` › `TestSwitchingTheEmbeddingModel` (the upgrade, another size, another model of the same size, settling, back again), `records/search` › `TestSwitchingTheEmbeddingModel`, `chronicleimpl` › `TestReindexSettles`, `indeximpl` › `TestReindexEverything`, `TestReindexNeedsSettings`, `providers/route` › `TestChosenKeepsTheLastChoice`.
