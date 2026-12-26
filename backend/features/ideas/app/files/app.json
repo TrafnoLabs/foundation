@@ -13,7 +13,9 @@
     "ideaImport",
     "ideaApart",
     "ideaThreads",
-    "ideaSorting"
+    "ideaSorting",
+    "ideaBecame",
+    "ideaAnswer"
   ],
   "commands": [
     {
@@ -239,6 +241,13 @@
       "action": "entity:ideaSorting.update",
       "title": "Keep the sorting",
       "description": "Keeps the shelves as the last sorting left them (forge 73c-1): it is no longer offered to take it back."
+    },
+    {
+      "type": "idea.became",
+      "graph": "cmd-ideas-idea-became",
+      "action": "entity:ideaBecame.update",
+      "title": "An idea became something",
+      "description": "Keeps what one of the sender's ideas became in another app (forge 73d-1), and marks the idea as became something. The idea stays as it is."
     }
   ],
   "queries": [
@@ -265,7 +274,7 @@
     {
       "name": "idea",
       "graph": "qry-ideas-idea",
-      "description": "One idea whole: {id, title, body, kind, tags, links, images, recordings, state, spark, caughtAt, owner, mine, catalogs: [{id, name, emoji, mine}], joined: [{word, id, title}]}, or null when there is none the caller may read; params {id}."
+      "description": "One idea whole: {id, title, body, kind, tags, links, images, recordings, state, spark, caughtAt, owner, mine, catalogs: [{id, name, emoji, mine}], joined: [{word, id, title}], became: [{what, kind, icon, where, entity, id, link, title, at, gone (it was deleted there, or the caller may no longer open it)}], asked: {yes, maybe, no, total, words: [{answer, words, at}]} (the answers to would you want this?)}, or null when there is none the caller may read; params {id}."
     },
     {
       "name": "deleted",
@@ -301,6 +310,11 @@
       "name": "sorted",
       "graph": "qry-ideas-sorted",
       "description": "What the caller's last ideas.organize.apply did, while it can be taken back: {at, shelves (how many were made), ideas (how many were put on a shelf)}, or null when there is none."
+    },
+    {
+      "name": "targets",
+      "graph": "qry-ideas-targets",
+      "description": "What an idea of the caller's may become here: {targets: [{id, title, icon, about, where (the app), needs (volume or plan, when a place is to be chosen, else empty), places: [{id, name}]}]}. One whose app is not installed, or in which the caller may make nothing, is left out."
     }
   ],
   "roles": [
@@ -319,6 +333,8 @@
         "entity:ideaApart.*",
         "entity:ideaThreads.*",
         "entity:ideaSorting.*",
+        "entity:ideaBecame.*",
+        "entity:ideaAnswer.*",
         "entity:ideaReach.create"
       ]
     },
@@ -337,6 +353,8 @@
         "entity:ideaApart.*",
         "entity:ideaThreads.*",
         "entity:ideaSorting.*",
+        "entity:ideaBecame.*",
+        "entity:ideaAnswer.*",
         "entity:ideaReach.create"
       ]
     },
@@ -355,7 +373,9 @@
         "entity:ideaImport.*",
         "entity:ideaApart.*",
         "entity:ideaThreads.*",
-        "entity:ideaSorting.*"
+        "entity:ideaSorting.*",
+        "entity:ideaBecame.*",
+        "entity:ideaAnswer.*"
       ]
     }
   ],
@@ -408,6 +428,13 @@
       "title": "Save an idea",
       "effect": "write",
       "description": "Saves an idea for the person, when they say save that as an idea, remember this idea or put that in my ideas: text, what the idea is in their own words (or the passage they mean, word for word), and title only if they gave one. An address in it becomes a link. It goes to their loose ideas; never ask which shelf, for a kind or for more than they said."
+    },
+    {
+      "name": "makeInto",
+      "graph": "fn-ideas-makeInto",
+      "title": "Make something of an idea",
+      "effect": "write",
+      "description": "Makes something of one of the person's own ideas, when they ask for it: idea, its id, and what: project (in Tasks), page (in Docs), post (a draft on the content calendar), landing (a draft landing page) or try (try it small: a draft page asking would you want this?, whose answers are counted on the idea). place, the id of the Volume for a page or of the plan for a post, only when there are several: leave it out and the reply names them. It carries the title, words, links and picture. The idea stays. Nothing is published or posted, and nobody is charged. People who may open that app can read what is made. Give the link in the reply."
     }
   ],
   "triggers": [
@@ -434,6 +461,12 @@
     "primitives": [
       "mui",
       "record"
+    ],
+    "optionalApps": [
+      "tasks",
+      "docs",
+      "gtm",
+      "forms"
     ]
   }
 }

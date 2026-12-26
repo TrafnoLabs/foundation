@@ -8,7 +8,7 @@
   "spec": {
     "query": "idea",
     "title": "An idea",
-    "description": "One idea whole: {id, title, body, kind, tags, links, images, recordings, state, spark, caughtAt, owner, mine, catalogs: [{id, name, emoji, mine}], joined: [{word, id, title}]}, or null when there is none the caller may read; params {id}.",
+    "description": "One idea whole: {id, title, body, kind, tags, links, images, recordings, state, spark, caughtAt, owner, mine, catalogs: [{id, name, emoji, mine}], joined: [{word, id, title}], became: [{what, kind, icon, where, entity, id, link, title, at, gone (it was deleted there, or the caller may no longer open it)}], asked: {yes, maybe, no, total, words: [{answer, words, at}]} (the answers to would you want this?)}, or null when there is none the caller may read; params {id}.",
     "params": {
       "type": "object",
       "properties": {
@@ -145,7 +145,127 @@
       }
     },
     {
-      "id": "answer",
+      "id": "becameQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {idea: id}}"
+      }
+    },
+    {
+      "id": "became",
+      "type": "records.query",
+      "title": "What it became",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "ideaBecame"
+      }
+    },
+    {
+      "id": "q_docsPage",
+      "type": "data.expression",
+      "title": "The other app is optional, so the type is named here",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"docsPage\", filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], map(filter(l ?? [], #.entity == \"docsPage\"), string(#.of)))}}"
+      }
+    },
+    {
+      "id": "of_docsPage",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "q_gtmContentItem",
+      "type": "data.expression",
+      "title": "The other app is optional, so the type is named here",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"gtmContentItem\", filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], map(filter(l ?? [], #.entity == \"gtmContentItem\"), string(#.of)))}}"
+      }
+    },
+    {
+      "id": "of_gtmContentItem",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "q_gtmLandingPage",
+      "type": "data.expression",
+      "title": "The other app is optional, so the type is named here",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"gtmLandingPage\", filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], map(filter(l ?? [], #.entity == \"gtmLandingPage\"), string(#.of)))}}"
+      }
+    },
+    {
+      "id": "of_gtmLandingPage",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "q_tasksProject",
+      "type": "data.expression",
+      "title": "The other app is optional, so the type is named here",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"tasksProject\", filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], map(filter(l ?? [], #.entity == \"tasksProject\"), string(#.of)))}}"
+      }
+    },
+    {
+      "id": "of_tasksProject",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "made",
       "type": "data.expression",
       "position": {
         "x": 2040,
@@ -153,14 +273,86 @@
       },
       "config": {
         "type": "json",
-        "expr": "let v = idea; let other = map(links ?? [], ({word: #.word ?? \"\", to: string(#._expanded?.a?._id ?? \"\") == id ? #._expanded?.b : #._expanded?.a}));\nv == nil || v.trashedAt != nil \u0026\u0026 string(v.owner) != me ? nil : {id: id, title: v.title, body: v.body ?? \"\", kind: v.kind ?? \"\", tags: v.tags ?? [], links: v.links ?? [], images: v.images ?? [], recordings: v.recordings ?? [], state: v.state, spark: v.spark, caughtAt: v._createdAt, deleted: v.trashedAt != nil,\n  owner: string(v.owner), mine: string(v.owner) == me,\n  catalogs: sortBy(map(filter(cats ?? [], #.trashedAt == nil), ({id: string(#._id), name: #.name, emoji: #.emoji ?? \"\", mine: string(#.owner) == me})), lower(#.name)),\n  joined: map(filter(other, #.to != nil \u0026\u0026 #.to.trashedAt == nil), ({word: #.word, id: string(#.to._id), title: #.to.title}))}"
+        "expr": "let there = fromPairs(map(filter(concat(docsPage ?? [], gtmContentItem ?? [], gtmLandingPage ?? [], tasksProject ?? []), #.trashedAt == nil), [string(#._id), string(#.title ?? #.name ?? \"\")])); let kinds = {\"project\": [\"A project\", \"checklist\", \"Tasks\"], \"page\": [\"A page\", \"article\", \"Docs\"], \"post\": [\"A post\", \"campaign\", \"Go to market\"], \"landing\": [\"A landing page\", \"public\", \"Go to market\"], \"try\": [\"A page that asks\", \"science\", \"Go to market\"]}; sortBy(map(l ?? [], ({what: #.target, kind: kinds[#.target][0], icon: kinds[#.target][1], where: kinds[#.target][2], entity: #.entity, id: string(#.of), link: \"workbench:\" + #.entity + \"/\" + string(#.of), title: there[string(#.of)] ?? string(#.title ?? \"\"), at: #.at, gone: there[string(#.of)] == nil})), string(#.at))"
+      }
+    },
+    {
+      "id": "countQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {idea: id}, groupBy: \"answer\", aggregates: [{op: \"count\", as: \"count\"}]}"
+      }
+    },
+    {
+      "id": "count",
+      "type": "records.aggregate",
+      "title": "Would they want it",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "entity": "ideaAnswer"
+      }
+    },
+    {
+      "id": "saidQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"idea\", value: id}, {field: \"words\", op: \"gt\", value: \"\"}]}, sort: [{field: \"at\", desc: true}], limit: 5}"
+      }
+    },
+    {
+      "id": "said",
+      "type": "records.query",
+      "title": "What they added last",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "entity": "ideaAnswer"
+      }
+    },
+    {
+      "id": "asked",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(gs ?? [], [string(#.key), int(#.values?.count ?? 0)])); {yes: by[\"yes\"] ?? 0, maybe: by[\"maybe\"] ?? 0, no: by[\"no\"] ?? 0, total: sum(map(gs ?? [], int(#.values?.count ?? 0))), words: map(l ?? [], ({answer: #.answer, words: #.words, at: #.at}))}"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let v = idea; let other = map(links ?? [], ({word: #.word ?? \"\", to: string(#._expanded?.a?._id ?? \"\") == id ? #._expanded?.b : #._expanded?.a}));\nv == nil || v.trashedAt != nil \u0026\u0026 string(v.owner) != me ? nil : {id: id, title: v.title, body: v.body ?? \"\", kind: v.kind ?? \"\", tags: v.tags ?? [], links: v.links ?? [], images: v.images ?? [], recordings: v.recordings ?? [], state: v.state, spark: v.spark, caughtAt: v._createdAt, deleted: v.trashedAt != nil,\n  owner: string(v.owner), mine: string(v.owner) == me,\n  catalogs: sortBy(map(filter(cats ?? [], #.trashedAt == nil), ({id: string(#._id), name: #.name, emoji: #.emoji ?? \"\", mine: string(#.owner) == me})), lower(#.name)),\n  joined: map(filter(other, #.to != nil \u0026\u0026 #.to.trashedAt == nil), ({word: #.word, id: string(#.to._id), title: #.to.title})),\n  became: made, asked: asked}"
       }
     },
     {
       "id": "ret",
       "type": "flow.return",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -252,6 +444,236 @@
       "to": {
         "node": "links",
         "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "becameQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "becameQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "became",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "became",
+        "pin": "records"
+      },
+      "to": {
+        "node": "q_docsPage",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "q_docsPage",
+        "pin": "value"
+      },
+      "to": {
+        "node": "of_docsPage",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "became",
+        "pin": "records"
+      },
+      "to": {
+        "node": "q_gtmContentItem",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "q_gtmContentItem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "of_gtmContentItem",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "became",
+        "pin": "records"
+      },
+      "to": {
+        "node": "q_gtmLandingPage",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "q_gtmLandingPage",
+        "pin": "value"
+      },
+      "to": {
+        "node": "of_gtmLandingPage",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "became",
+        "pin": "records"
+      },
+      "to": {
+        "node": "q_tasksProject",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "q_tasksProject",
+        "pin": "value"
+      },
+      "to": {
+        "node": "of_tasksProject",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "became",
+        "pin": "records"
+      },
+      "to": {
+        "node": "made",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "of_docsPage",
+        "pin": "records"
+      },
+      "to": {
+        "node": "made",
+        "pin": "docsPage"
+      }
+    },
+    {
+      "from": {
+        "node": "of_gtmContentItem",
+        "pin": "records"
+      },
+      "to": {
+        "node": "made",
+        "pin": "gtmContentItem"
+      }
+    },
+    {
+      "from": {
+        "node": "of_gtmLandingPage",
+        "pin": "records"
+      },
+      "to": {
+        "node": "made",
+        "pin": "gtmLandingPage"
+      }
+    },
+    {
+      "from": {
+        "node": "of_tasksProject",
+        "pin": "records"
+      },
+      "to": {
+        "node": "made",
+        "pin": "tasksProject"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "countQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "countQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saidQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "saidQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "said",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "gs"
+      }
+    },
+    {
+      "from": {
+        "node": "said",
+        "pin": "records"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "made"
+      }
+    },
+    {
+      "from": {
+        "node": "asked",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "asked"
       }
     },
     {

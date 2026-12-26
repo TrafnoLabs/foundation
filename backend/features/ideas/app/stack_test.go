@@ -35,6 +35,9 @@ import (
 	cognitionnodes "github.com/SgtFlame/foundation/backend/features/cognition/nodes"
 	"github.com/SgtFlame/foundation/backend/features/cognition/traces"
 	"github.com/SgtFlame/foundation/backend/features/db"
+	"github.com/SgtFlame/foundation/backend/features/db/lancetable"
+	"github.com/SgtFlame/foundation/backend/features/docs"
+	docsnodes "github.com/SgtFlame/foundation/backend/features/docs/nodes"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	ideasapp "github.com/SgtFlame/foundation/backend/features/ideas/app"
 	"github.com/SgtFlame/foundation/backend/features/ideas/imports"
@@ -144,6 +147,7 @@ func newStack(t *testing.T) *stack {
 	installs.Contribute(reg, func() installs.Deps { return installDep })
 	branches.Contribute(reg, func() branches.Deps { return branchDeps })
 	authznodes.Contribute(reg)
+	docsnodes.Contribute(reg, func() docs.Deps { return docs.Deps{} }) // Create page file, for a page made of an idea (forge 73d-1)
 	ideasnodes.Contribute(reg, func() imports.Deps { return imports.Deps{Parse: s.parse, Files: s.files} })
 	s.standInWeb()
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))
@@ -175,7 +179,7 @@ func newStack(t *testing.T) *stack {
 	uploads := filesimpl.New(filesimpl.WithStore(s.files))
 	s.parse = parseimpl.New(parseimpl.WithFiles(func() filesservice.Service { return uploads }), parseimpl.WithZip(archive.InProcess))
 	dataDeps = data.Deps{Projections: p, Bus: b, Tables: tables, Files: s.files}
-	index := recordsearch.New(t.TempDir(), 16, wordsEmbed, func() data.Deps { return dataDeps })
+	index := recordsearch.New(t.TempDir(), lancetable.Fixed(lancetable.Model{Name: "words", Dimensions: 16}), wordsEmbed, func() data.Deps { return dataDeps })
 	t.Cleanup(index.Close)
 	dataDeps.Search = index
 	entityDeps = entities.Deps{Projections: p, DB: gdb, OnPublish: func(args features.ServiceArgs) error { return data.Follow(args, dataDeps) }}

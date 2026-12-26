@@ -171,7 +171,8 @@
       "ideas.back.answer",
       "ideas.import.add",
       "ideas.organize.apply",
-      "ideas.organize.undo"
+      "ideas.organize.undo",
+      "ideas.idea.became"
     ]
   },
   "titleField": "title"

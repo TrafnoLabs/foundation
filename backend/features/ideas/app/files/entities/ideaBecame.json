@@ -1,0 +1,80 @@
+{
+  "id": "ideaBecame",
+  "owner": "app:ideas",
+  "name": "What an idea became",
+  "description": "Something an idea became in another app (forge 73d-1): a project, a page, a post, a landing page. Its id is the idea's and what it became, <idea>_<target>. It holds where that is, never what it says. Only the idea's owner reads it.",
+  "fields": [
+    {
+      "id": "idea",
+      "name": "Idea",
+      "type": "text",
+      "description": "The idea's id",
+      "required": true
+    },
+    {
+      "id": "owner",
+      "name": "Whose",
+      "type": "text",
+      "description": "The user id of the idea's owner",
+      "required": true
+    },
+    {
+      "id": "target",
+      "name": "What",
+      "type": "text",
+      "description": "What it became, an id of ideas.targets such as project",
+      "required": true
+    },
+    {
+      "id": "entity",
+      "name": "Record type",
+      "type": "text",
+      "description": "The entity type of what was made",
+      "required": true
+    },
+    {
+      "id": "of",
+      "name": "Record",
+      "type": "text",
+      "description": "The id of what was made",
+      "required": true
+    },
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "What it was called when it was made"
+    },
+    {
+      "id": "at",
+      "name": "When",
+      "type": "dateTime",
+      "description": "When it was made",
+      "required": true
+    },
+    {
+      "id": "n",
+      "name": "Which time",
+      "type": "number",
+      "description": "How many times it was made: another is made only when the one before is gone"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byIdea",
+      "fields": [
+        "idea"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "create": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "update": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "commands": [
+      "ideas.idea.became"
+    ]
+  },
+  "titleField": "title"
+}
