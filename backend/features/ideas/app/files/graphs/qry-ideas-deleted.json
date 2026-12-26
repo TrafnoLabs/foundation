@@ -1,0 +1,195 @@
+{
+  "id": "qry-ideas-deleted",
+  "name": "deleted",
+  "description": "The caller's ideas and catalogs deleted in the last 30 days (forge 73a-1), which they can bring back, the last deleted first.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "query": "deleted",
+    "title": "Deleted ideas and catalogs",
+    "description": "What the caller deleted in the last 30 days and can bring back: {ideas: [{id, title, at}], catalogs: [{id, name, emoji, at}]}.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "ideasQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"owner\", value: me}, {field: \"trashedAt\", op: \"gt\", value: \"2000-01-01T00:00:00Z\"}]}, fields: [\"title\", \"trashedAt\"]}"
+      }
+    },
+    {
+      "id": "ideas",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "catsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"owner\", value: me}, {field: \"trashedAt\", op: \"gt\", value: \"2000-01-01T00:00:00Z\"}]}, fields: [\"name\", \"emoji\", \"trashedAt\"]}"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaCatalog"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{ideas: reverse(sortBy(map(ideas ?? [], ({id: string(#._id), title: #.title, at: string(#.trashedAt)})), #.at)), catalogs: reverse(sortBy(map(cats ?? [], ({id: string(#._id), name: #.name, emoji: #.emoji ?? \"\", at: string(#.trashedAt)})), #.at))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "ideasQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "ideasQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ideas",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "catsQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "catsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ideas",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "ideaReach",
+  "owner": "app:ideas",
+  "name": "Sharing to bring up to date",
+  "description": "A shelf or an idea whose readers changed (forge 73a-1): the app works out who may read what, then deletes this. It names nothing but ids.",
+  "fields": [
+    {
+      "id": "what",
+      "name": "What",
+      "type": "enum",
+      "description": "What changed",
+      "options": [
+        {
+          "id": "shelf",
+          "name": "A shelf"
+        },
+        {
+          "id": "idea",
+          "name": "An idea"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "of",
+      "name": "Of",
+      "type": "text",
+      "description": "Its id",
+      "required": true
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'ideas')",
+    "create": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user'",
+    "update": "(principal.kind == 'app' && principal.app == 'ideas')",
+    "delete": "(principal.kind == 'app' && principal.app == 'ideas')",
+    "commands": [
+      "ideas.catalog.put",
+      "ideas.catalog.takeOff",
+      "ideas.catalog.share",
+      "ideas.catalog.delete",
+      "ideas.catalog.restore",
+      "ideas.idea.restore"
+    ]
+  }
+}
