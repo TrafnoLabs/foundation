@@ -53,6 +53,8 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/messaging/msgtest"
 	"github.com/SgtFlame/foundation/backend/features/nexus"
 	"github.com/SgtFlame/foundation/backend/features/nexus/badges"
+	"github.com/SgtFlame/foundation/backend/features/nexus/conversations"
+	nexusfiles "github.com/SgtFlame/foundation/backend/features/nexus/files"
 	"github.com/SgtFlame/foundation/backend/features/nexus/invites"
 	"github.com/SgtFlame/foundation/backend/features/nexus/library"
 	"github.com/SgtFlame/foundation/backend/features/notifications"
@@ -93,6 +95,8 @@ type stack struct {
 	pol   *authz.Policy
 	// gone are the people who left the tenant
 	gone *sync.Map
+	// more are others in the tenant by id, true for a guest (forge 26m-3)
+	more *sync.Map
 	// jobs enqueues jobs, such as a schedule trigger's tick (forge 26j-4)
 	jobs *jobs.Runner
 	// mail holds the invites mailed (forge 68c-1)
@@ -299,6 +303,7 @@ func newStack(t *testing.T) *stack {
 	// The tenant's people, as identity names them (members and guests);
 	// a test removes one with stack.leave
 	gone := &sync.Map{}
+	more := &sync.Map{} // others in the tenant, by id, true for a guest
 	dataDeps = data.Deps{Projections: p, Bus: b, Files: recordsfiles.New(srv.JS()), Users: func(_ uint64, ids []uint64) map[uint64]data.User {
 		out := map[uint64]data.User{}
 		for _, id := range ids {
@@ -314,6 +319,10 @@ func newStack(t *testing.T) *stack {
 				out = append(out, data.Member{ID: id, User: data.User{Username: fmt.Sprint("u", id)}})
 			}
 		}
+		more.Range(func(id, guest any) bool {
+			out = append(out, data.Member{ID: id.(uint64), Guest: guest.(bool), User: data.User{Username: fmt.Sprint("u", id)}})
+			return true
+		})
 		return out
 	}}
 	// Records search, for nexus.search and nexus.similarTopics (forge 26k-4b),
@@ -326,6 +335,12 @@ func newStack(t *testing.T) *stack {
 	libraryDeps := func() library.Deps { return library.Deps{Records: dataDeps, Root: kbBase, Retrieval: libSearch} }
 	library.Contribute(reg, libraryDeps)
 	badges.Contribute(reg, func() data.Deps { return dataDeps })
+	conversations.Contribute(reg, func() conversations.Deps {
+		return conversations.Deps{Records: dataDeps, CopyFile: func(ctx context.Context, tenant uint64, file, channel string) (records.FileRef, bool, error) {
+			d := nexusfiles.Deps{Records: dataDeps, Files: recordsfiles.New(srv.JS()), Now: time.Now, JetStreamFor: func(context.Context, uint64) (jetstream.JetStream, error) { return srv.JS(), nil }}
+			return d.Copy(ctx, tenant, file, channel)
+		}}
+	})
 	authz.Vouch("volume.read", "nexus.spaces", library.Vouch(libraryDeps))
 	t.Cleanup(func() { authz.Vouch("volume.read", "nexus.spaces", nil) })
 	entityDeps = entities.Deps{Projections: p, DB: gdb, OnPublish: func(args features.ServiceArgs) error { return data.Follow(args, dataDeps) }}
@@ -384,7 +399,7 @@ func newStack(t *testing.T) *stack {
 		t.Fatal(err)
 	}
 	return &stack{t: t, reg: reg, bus: b, subs: subs, p: p, data: dataDeps, jobs: nodesRunner,
-		srv: srv, dispatcher: dispatcher, connDeps: func() connections.Deps { return connDeps }, install: installDep, model: chat, pol: pol, gone: gone, mail: box, left: left, kb: kbBase}
+		srv: srv, dispatcher: dispatcher, connDeps: func() connections.Deps { return connDeps }, install: installDep, model: chat, pol: pol, gone: gone, more: more, mail: box, left: left, kb: kbBase}
 }
 
 func until(t *testing.T, what string, ok func() bool) {

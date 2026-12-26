@@ -104,6 +104,7 @@
     }
   ],
   "access": {
+    "create": "principal.kind != 'user' || !(string(record.channel ?? '') startsWith 'dm-g-')",
     "update": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.user ?? '') == principal.user || (string(record.agent ?? '') != '' && (string(record._createdBy ?? '') == principal.user || string(record.owner ?? '') == principal.user))))",
     "delete": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.user ?? '') == principal.user || (string(record.agent ?? '') != '' && (string(record._createdBy ?? '') == principal.user || string(record.owner ?? '') == principal.user))))"
   }
