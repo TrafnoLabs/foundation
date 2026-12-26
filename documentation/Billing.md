@@ -193,3 +193,24 @@ Not tried with a real model yet. Tests: `features/billing/receipts` (twelve rece
 - **A date left out is today where the business is** (`billingSettings.zone`) in every command and tool that takes one: expenses, income, transfers, take-backs, *Bill now* and the month summary. In UTC an evening's expense fell on tomorrow, and on the 31st in the next month.
 
 Test: forge's `starter/crm` `TestBillingExpensePages`.
+
+## Built in forge 55l-2: simple books
+
+Reports for a month, a quarter or a year, from the ledger, read live as the viewer. An invoice counts either on the day it is paid (`cash`, the default) or on the day it was sent (`accrual`): `billingSettings.basis`, or a query's `basis`. The ledger holds both; nothing is posted differently.
+
+| Query | What it gives |
+|---|---|
+| `billing.books {unit?, day? \| from?, to?, basis?}` | income less expenses by account, against the span before |
+| `billing.bookLines {account, from, to, basis?}` | the records behind one figure; something taken back shows both entries |
+| `billing.salesTax {unit?, day? \| from?, to?, basis?}` | tax by rate, sales without tax, what was paid to the tax office and what is held for it |
+| `billing.closing {month?}` | what waits before a month is closed, whether its books balance, and every month's status |
+
+- ***Split payments*** (`billing.splitPayments`, `features/billing/books`) is how a payment becomes income and tax: money fills an invoice's accounts and taxes evenly in the order it was entered, each share to the cent, so the parts of a payment add up to it and those of a settled invoice to what it was sent for. Give it all of an invoice's payments and credit notes, then keep the dates you want. A property test compares it with sums made at random.
+- **A credit note** gives back its share of the invoice's sales tax and of each income account, by the same node. Before, all of it came off the first income account.
+- **`billing.period.reopen`** opens a closed month, for the billing Owner or the tenant's Owner.
+- **Files for the accountant**: `billing.export.ask {from, to}` makes a `billingExport`; its trigger has the app's job `billing-makeExport` write ten CSV files and a README, with the receipts named by their expense, into a zip (*Zip files*), keep it with `billing.export.keep` and notify who asked. It says when a range is too large rather than leaving rows out.
+- `billing.moneySummary` takes `basis`, and answers by the business's own when it is left out.
+
+What is due where, and any income tax, is never said: these are figures of what was collected and earned.
+
+Tests: `features/billing/books`, and forge's `starter/crm` `TestBillingBooks`.
