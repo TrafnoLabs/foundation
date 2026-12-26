@@ -1554,6 +1554,7 @@ export class AreaViewport {
           this.flash('The house held until dawn')
           // S23: the night the ward was tried, held
           if (this.story && triedReady(this.story.done) && h.house !== this.story.area && this.story.done.defended) {
+            this.story.items.hearthlore = 1 // as the server keeps it (features/game/Story.go)
             this.reach('tried')
             this.say(TRIED_LINE)
           }
