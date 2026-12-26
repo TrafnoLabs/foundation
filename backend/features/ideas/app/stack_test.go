@@ -245,6 +245,10 @@ func newStack(t *testing.T) *stack {
 			_, ok := installs.Get(context.Background(), p, features.LocalTenantID, d.App)
 			return ok
 		})
+		// The members' role follows the install a moment later.
+		until(t, d.App+"'s roles are given", func() bool {
+			return authz.Check(context.Background(), person(ana).Principal, "record.create", "tenant:1/app:"+d.App+"/entity:idea").Allowed
+		})
 	}
 	return s
 }
