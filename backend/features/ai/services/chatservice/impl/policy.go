@@ -15,10 +15,13 @@ import (
 // its run has read; a model the policy keeps them from refuses the call
 // with 403 model_not_allowed, unless the refusing rule's fallback is
 // allowed, where the call goes instead (and says so in Meta.Fallback).
-// A model that cannot call tools or follow a JSON Schema refuses a call
-// needing them before it is sent.
+// A model that cannot call tools, look at pictures or follow a JSON Schema
+// refuses a call needing them before it is sent.
 func (s *service) checkModel(args *chatservice.CompleteArgs, in *chatservice.ChatInput) *features.ServiceResponse {
 	args.Meta.Classes |= dataclass.Held(args.Context())
+	if err := chatservice.CheckImages(in.Messages); err != nil {
+		return args.Fail(http.StatusBadRequest, log.Code("bad_image").Wrap(err))
+	}
 	if s.config == nil {
 		return nil
 	}
@@ -62,6 +65,9 @@ func (s *service) checkModel(args *chatservice.CompleteArgs, in *chatservice.Cha
 	case model.NoTools && len(in.Tools) > 0:
 		return args.Fail(http.StatusBadRequest, log.Code("model_lacks_tools").With("model", model.ID).
 			Errorf("%s cannot call tools: choose another model for this step", model.Title+orID(model)))
+	case model.NoImages && chatservice.HasImages(in.Messages):
+		return args.Fail(http.StatusBadRequest, log.Code("model_lacks_images").With("model", model.ID).
+			Errorf("%s cannot look at pictures: choose another model for this step", model.Title+orID(model)))
 	case model.NoJSONSchema && len(in.JSONSchema) > 0:
 		return args.Fail(http.StatusBadRequest, log.Code("model_lacks_json").With("model", model.ID).
 			Errorf("%s cannot answer in a JSON Schema: choose another model for this step", model.Title+orID(model)))

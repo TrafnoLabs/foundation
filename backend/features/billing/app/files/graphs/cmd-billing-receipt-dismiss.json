@@ -1,0 +1,331 @@
+{
+  "id": "cmd-billing-receipt-dismiss",
+  "name": "billing.receipt.dismiss",
+  "description": "Sets a receipt aside (forge 55f-2), deleting its draft expense in the same commit: it was private, or already counted. The file is kept and it can be read again later. Refused once its expense is posted: reverse that first.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "command": "receipt.dismiss",
+    "title": "Set a receipt aside",
+    "description": "Sets a receipt aside and deletes its draft expense; target its id.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "billingReceipt",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated",
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "expId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.expense ?? \"\") == \"\" ? \"none\" : string(state.expense)"
+      }
+    },
+    {
+      "id": "exp",
+      "type": "records.get",
+      "title": "Its expense",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "state == nil ? \"there is no such receipt\" : state.status == \"dismissed\" ? \"it is set aside already\"\n  : exp != nil \u0026\u0026 string(exp.status ?? \"draft\") == \"posted\" ? \"its expense is in the books: reverse that first\" : \"\""
+      }
+    },
+    {
+      "id": "ifE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{status: \"dismissed\", expense: nil, likely: nil}"
+      }
+    },
+    {
+      "id": "change",
+      "type": "records.update",
+      "title": "Set it aside",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingReceipt"
+      }
+    },
+    {
+      "id": "draftE",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "exp != nil \u0026\u0026 string(exp.status ?? \"draft\") == \"draft\""
+      }
+    },
+    {
+      "id": "draft",
+      "type": "flow.branch",
+      "title": "Has it a draft?",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "del",
+      "type": "records.delete",
+      "title": "Delete the draft",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "expId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "expId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "exp",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "exp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "exp"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifE",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "change",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "exp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "draftE",
+        "pin": "exp"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "then"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "draftE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "draft",
+        "pin": "true"
+      },
+      "to": {
+        "node": "del",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "expId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "del",
+        "pin": "id"
+      }
+    }
+  ]
+}

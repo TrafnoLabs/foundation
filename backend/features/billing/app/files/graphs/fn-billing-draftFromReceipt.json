@@ -1,0 +1,783 @@
+{
+  "id": "fn-billing-draftFromReceipt",
+  "name": "Draft an expense from a receipt",
+  "description": "Makes the draft expense of a receipt (forge 55f-2), as the caller: keeps the file as theirs, saves the draft with it (billing.expense.save, its id the receipt's, so a run made again changes the same one), looks for another expense with the same vendor and amount within three days, and keeps on the receipt what it became (billing.receipt.setRead). Nothing counts in the books until a person posts the expense.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The receipt's id"
+          },
+          {
+            "id": "values",
+            "type": "json",
+            "description": "What it says: {vendor, date, total, tax, currency, notes, read}"
+          },
+          {
+            "id": "expense",
+            "type": "json",
+            "description": "The expense: {vendor, date, amount, tax, category, paidFrom, memo}, what is left out taken as it is"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "title": "The receipt",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingReceipt"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "r == nil ? \"there is no such receipt\" : r.status == \"used\" ? \"the receipt is in the books already\" : r.status == \"dismissed\" ? \"the receipt is set aside: have it read again first\" : \"\""
+      }
+    },
+    {
+      "id": "ifE",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "noOut",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why no expense was made"
+          }
+        ]
+      }
+    },
+    {
+      "id": "expId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.expense ?? \"\") != \"\" ? string(r.expense) : string(id) + (int(r?.reads ?? 1) \u003e 1 ? \"-\" + string(int(r.reads)) : \"\")"
+      }
+    },
+    {
+      "id": "had",
+      "type": "records.get",
+      "title": "Its expense, when a run before this one made it",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "madeE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "had != nil"
+      }
+    },
+    {
+      "id": "made",
+      "type": "flow.branch",
+      "title": "Made already?",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "ref",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: string(r?.file?.id ?? \"\"), heldBy: {entity: \"billingReceipt\", record: string(id), field: \"file\"}}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "receipt.keep",
+      "title": "Take the file as the caller's",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(filter(toPairs(e ?? {}), #[1] != nil \u0026\u0026 string(#[1]) != \"\"), file != nil ? [[\"receipt\", file]] : []))"
+      }
+    },
+    {
+      "id": "save",
+      "type": "live.sendCommand",
+      "title": "Save the draft",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.expense.save"
+      }
+    },
+    {
+      "id": "saveNo",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why no expense was made"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dupQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let d = string(e?.date ?? \"\"); let at = d matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\" ? date(d) : date(\"2000-01-01\");\n{filter: {\"and\": [{field: \"date\", op: \"gte\", value: (at - duration(\"72h\")).Format(\"2006-01-02\")}, {field: \"date\", op: \"lte\", value: (at + duration(\"72h\")).Format(\"2006-01-02\")}]}, limit: 500}"
+      }
+    },
+    {
+      "id": "dups",
+      "type": "records.query",
+      "title": "Expenses of those days",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "likely",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "let v = lower(trim(string(e?.vendor ?? \"\")));\nstring(find(rows ?? [], string(#._id) != expId \u0026\u0026 string(#.status ?? \"\") != \"reversed\" \u0026\u0026 v != \"\" \u0026\u0026 lower(string(#.name ?? \"\")) == v \u0026\u0026 decCmp(#.amount ?? \"0\", e?.amount ?? \"0\") == 0)?._id ?? \"\")"
+      }
+    },
+    {
+      "id": "setArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(filter(toPairs(v ?? {}), #[0] in [\"vendor\", \"date\", \"total\", \"tax\", \"currency\", \"notes\", \"read\"]), [[\"status\", \"proposed\"], [\"reads\", int(r?.reads ?? 1)], [\"expense\", expId], [\"likely\", likely]]))"
+      }
+    },
+    {
+      "id": "set",
+      "type": "live.sendCommand",
+      "title": "Keep what it became",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.receipt.setRead"
+      }
+    },
+    {
+      "id": "setNo",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why no expense was made"
+          }
+        ]
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: string(id), status: \"proposed\", expense: expId, likely: likely, notes: v?.notes ?? []}"
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why no expense was made"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifE",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "expId",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "expId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "expId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "had",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "had",
+        "pin": "record"
+      },
+      "to": {
+        "node": "madeE",
+        "pin": "had"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "made",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "madeE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ref",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "ref",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "false"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ref",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "expense"
+      },
+      "to": {
+        "node": "args",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "file"
+      },
+      "to": {
+        "node": "args",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "then"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "expId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "saveNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "message"
+      },
+      "to": {
+        "node": "saveNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "expense"
+      },
+      "to": {
+        "node": "dupQ",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "dupQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dups",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "expense"
+      },
+      "to": {
+        "node": "likely",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "dups",
+        "pin": "records"
+      },
+      "to": {
+        "node": "likely",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "expId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "likely",
+        "pin": "expId"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "values"
+      },
+      "to": {
+        "node": "setArgs",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "setArgs",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "expId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setArgs",
+        "pin": "expId"
+      }
+    },
+    {
+      "from": {
+        "node": "likely",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setArgs",
+        "pin": "likely"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "set",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "true"
+      },
+      "to": {
+        "node": "set",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "set",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "setArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "setNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "message"
+      },
+      "to": {
+        "node": "setNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "expId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "expId"
+      }
+    },
+    {
+      "from": {
+        "node": "likely",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "likely"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "values"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "receipt"
+      }
+    }
+  ]
+}

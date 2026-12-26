@@ -1,0 +1,207 @@
+{
+  "id": "billingReceipt",
+  "name": "Receipt",
+  "owner": "app:billing",
+  "description": "A receipt in the inbox (forge 55f-2): a photo or PDF somebody uploaded or that came by email, what was read from it with the words it was read from, and the draft expense it became. Its id is made from the file's bytes, so the same file is one receipt however often it is sent. Changed only by the billing.receipt.* commands.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "The shop it is from once read, else the file or the subject of the email",
+      "searchable": true
+    },
+    {
+      "id": "file",
+      "name": "File",
+      "type": "file",
+      "description": "The photo or PDF"
+    },
+    {
+      "id": "hash",
+      "name": "Hash",
+      "type": "text",
+      "description": "The SHA-256 of the file's bytes, or empty for an email's own text"
+    },
+    {
+      "id": "source",
+      "name": "Source",
+      "type": "enum",
+      "description": "How it arrived",
+      "options": [
+        {
+          "id": "upload",
+          "name": "Uploaded"
+        },
+        {
+          "id": "mail",
+          "name": "Email"
+        }
+      ],
+      "default": "upload"
+    },
+    {
+      "id": "from",
+      "name": "From",
+      "type": "text",
+      "description": "Who sent the email it came in",
+      "searchable": true
+    },
+    {
+      "id": "subject",
+      "name": "Subject",
+      "type": "text",
+      "description": "The subject of that email",
+      "searchable": true
+    },
+    {
+      "id": "mail",
+      "name": "Message",
+      "type": "text",
+      "description": "That email's id in Mail"
+    },
+    {
+      "id": "receivedAt",
+      "name": "Received",
+      "type": "dateTime",
+      "description": "When it arrived"
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "reading; proposed, with a draft expense or what a person must fill in; failed, when it could not be read; used, once its expense is posted; dismissed",
+      "options": [
+        {
+          "id": "reading",
+          "name": "Reading"
+        },
+        {
+          "id": "proposed",
+          "name": "To check"
+        },
+        {
+          "id": "failed",
+          "name": "Not readable"
+        },
+        {
+          "id": "used",
+          "name": "In the books"
+        },
+        {
+          "id": "dismissed",
+          "name": "Set aside"
+        }
+      ],
+      "default": "reading"
+    },
+    {
+      "id": "vendor",
+      "name": "Shop or supplier",
+      "type": "text",
+      "description": "Who was paid, as read",
+      "searchable": true
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "type": "date",
+      "description": "The day on it"
+    },
+    {
+      "id": "total",
+      "name": "Total",
+      "type": "decimal",
+      "description": "The total printed on it, in its own currency",
+      "scale": 2
+    },
+    {
+      "id": "tax",
+      "name": "Tax",
+      "type": "decimal",
+      "description": "The tax printed on it",
+      "scale": 2
+    },
+    {
+      "id": "currency",
+      "name": "Currency",
+      "type": "text",
+      "description": "Its currency, lowercase ISO such as usd"
+    },
+    {
+      "id": "read",
+      "name": "Read from",
+      "type": "json",
+      "description": "What the model read, each value with the words it was read from: {vendor, date, total, tax, currency}, each {value, quote}"
+    },
+    {
+      "id": "notes",
+      "name": "To check",
+      "type": "tags",
+      "description": "What a person must look at, in words"
+    },
+    {
+      "id": "problem",
+      "name": "Problem",
+      "type": "text",
+      "description": "Why it could not be read"
+    },
+    {
+      "id": "expense",
+      "name": "Expense",
+      "type": "relation",
+      "description": "The draft expense made from it",
+      "relation": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "likely",
+      "name": "Looks like",
+      "type": "relation",
+      "description": "Another expense for the same shop and amount within three days, so perhaps the same one twice",
+      "relation": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "reads",
+      "name": "Readings",
+      "type": "number",
+      "description": "How often it was asked to be read, which names the reading and its expense",
+      "default": 1
+    },
+    {
+      "id": "readAt",
+      "name": "Read at",
+      "type": "dateTime",
+      "description": "When it was last read"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_status",
+      "fields": [
+        "status",
+        "receivedAt"
+      ]
+    },
+    {
+      "id": "by_expense",
+      "fields": [
+        "expense"
+      ]
+    }
+  ],
+  "access": {
+    "delete": "false",
+    "commands": [
+      "billing.receipt.file",
+      "billing.receipt.again",
+      "billing.receipt.setRead",
+      "billing.receipt.dismiss",
+      "billing.receipt.settle"
+    ]
+  }
+}

@@ -118,6 +118,12 @@
       "fields": [
         "vendor"
       ]
+    },
+    {
+      "id": "by_date",
+      "fields": [
+        "date"
+      ]
     }
   ],
   "access": {
@@ -125,7 +131,8 @@
     "commands": [
       "billing.expense.save",
       "billing.entry.post",
-      "record.delete"
+      "record.delete",
+      "billing.receipt.dismiss"
     ]
   }
 }

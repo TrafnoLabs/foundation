@@ -26,8 +26,11 @@ const (
 // instead of) Content; the tool message after it carries their Results, one
 // per call.
 type Message struct {
-	Role      Role
-	Content   string
+	Role    Role
+	Content string
+	// Images are pictures a user message shows the model beside its Content
+	// (forge 55f-2); a model marked NoImages refuses them
+	Images    []Image
 	ToolCalls []ToolCall
 	Results   []ToolResult
 }

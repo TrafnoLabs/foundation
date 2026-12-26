@@ -90,6 +90,11 @@ type block struct {
 	Content   json.RawMessage `json:"content"`
 	Signature string          `json:"signature"`
 	ToolName  string          `json:"tool_name"` // tool_reference
+	Source    *struct {
+		Type      string `json:"type"`
+		MediaType string `json:"media_type"`
+		Data      []byte `json:"data"`
+	} `json:"source"` // image
 }
 
 // bound is the signature of a thinking block that follows before, in the
@@ -306,6 +311,11 @@ func understand(req request) (contracttest.Seen, error) {
 					return seen, fmt.Errorf("messages.%d.content.%d: text content blocks must be non-empty", i, j)
 				}
 				msg.Content += b.Text
+			case "image":
+				if b.Source == nil || b.Source.Type != "base64" || m.Role != "user" {
+					return seen, fmt.Errorf("messages.%d.content.%d.image.source: field required", i, j)
+				}
+				msg.Images = append(msg.Images, chatservice.Image{MIME: b.Source.MediaType, Data: b.Source.Data})
 			case "tool_use":
 				if b.ID == "" {
 					return seen, fmt.Errorf("messages.%d.content.%d.id: field required", i, j)

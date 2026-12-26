@@ -296,7 +296,14 @@ func request(in chatservice.ChatInput) ([]*genai.Content, *genai.GenerateContent
 			}
 			contents = append(contents, genai.NewContentFromParts(parts, genai.RoleUser))
 		default:
-			contents = append(contents, genai.NewContentFromText(m.Content, genai.RoleUser))
+			parts := make([]*genai.Part, 0, len(m.Images)+1)
+			for _, img := range m.Images {
+				parts = append(parts, genai.NewPartFromBytes(img.Data, img.MIME))
+			}
+			if m.Content != "" || len(parts) == 0 {
+				parts = append(parts, genai.NewPartFromText(m.Content))
+			}
+			contents = append(contents, genai.NewContentFromParts(parts, genai.RoleUser))
 		}
 	}
 	config := &genai.GenerateContentConfig{Temperature: in.Temperature}
@@ -459,6 +466,8 @@ func shape(c *genai.Content) string {
 			desc = "call:" + part.FunctionCall.Name
 		case part.FunctionResponse != nil:
 			desc = "response:" + part.FunctionResponse.Name
+		case part.InlineData != nil:
+			desc = fmt.Sprintf("%s:%d", part.InlineData.MIMEType, len(part.InlineData.Data))
 		default:
 			desc = fmt.Sprintf("text:%d", len(part.Text))
 		}
