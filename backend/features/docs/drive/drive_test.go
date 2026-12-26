@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"io"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -139,5 +141,113 @@ func TestDrive(t *testing.T) {
 	d.Expire()
 	if _, err := call("list", map[string]any{}); code(err) != connectors.CodeAuth {
 		t.Fatalf("expired: %v", err)
+	}
+}
+
+const (
+	folder   = "application/vnd.google-apps.folder"
+	shortcut = "application/vnd.google-apps.shortcut"
+)
+
+// A link is read as people copy it.
+func TestParseLink(t *testing.T) {
+	for link, want := range map[string]string{
+		"https://drive.google.com/drive/folders/1AbC-d_E?usp=sharing":             "1AbC-d_E",
+		" https://drive.google.com/drive/u/0/folders/1AbC-d_E ":                   "1AbC-d_E",
+		"drive.google.com/open?id=1AbC-d_E":                                       "1AbC-d_E",
+		"https://drive.google.com/drive/folders/1AbC-d_E?resourcekey=0-key&usp=x": "1AbC-d_E 0-key",
+		"https://docs.google.com/document/d/1AbC-d_E/edit":                        "1AbC-d_E",
+		"1AbC-d_E": "1AbC-d_E",
+		"https://example.com/drive/folders/1AbC-d_E": "",
+		"https://drive.google.com/drive/my-drive":    "",
+		"my novel":                         "",
+		"1AbC' or trashed = true or '1AbC": "",
+	} {
+		id, key, ok := drive.ParseLink(link)
+		if key != "" {
+			id += " " + key
+		}
+		if id != want || ok != (want != "") {
+			t.Errorf("%q is %q, want %q", link, id, want)
+		}
+	}
+}
+
+// A folder is listed with every folder under it, over several pages; a
+// shortcut stands for what it points at, unless that is there itself, and
+// one back to the folder that holds it ends there. What cannot be downloaded is listed as such, and
+// a file is taken as it is or as Word.
+func TestFolder(t *testing.T) {
+	d := drivetest.New("tok", "ana@example.test")
+	d.PageSize = 2
+	d.Add(
+		drivetest.File{ID: "root1", Name: "Harbour", MimeType: folder, Key: "0-key"},
+		drivetest.File{ID: "one", Name: "Book One", MimeType: folder, Parent: "root1"},
+		drivetest.File{ID: "drafts", Name: "Drafts/old", MimeType: folder, Parent: "one"},
+		drivetest.File{ID: "d1", Name: "Chapter 1", MimeType: doc, Parent: "one", Docx: []byte("PK-one"), Modified: "2026-11-20T09:00:00Z"},
+		drivetest.File{ID: "f2", Name: "Chapter 2.docx", MimeType: drive.DocxType, Parent: "one", Body: []byte("PK-two")},
+		drivetest.File{ID: "f3", Name: "Chapter 3", MimeType: "text/plain", Parent: "drafts", Body: []byte("Rain.")},
+		drivetest.File{ID: "gone", Name: "Deleted", MimeType: doc, Parent: "one", Trashed: true},
+		drivetest.File{ID: "sheet", Name: "Timeline", MimeType: "application/vnd.google-apps.spreadsheet", Parent: "root1"},
+		drivetest.File{ID: "s1", Name: "Everything", MimeType: shortcut, Parent: "drafts", Target: "one"},
+		drivetest.File{ID: "s2", Name: "The first chapter", MimeType: shortcut, Parent: "root1", Target: "d1"},
+		drivetest.File{ID: "far", Name: "Elsewhere", MimeType: folder},
+		drivetest.File{ID: "s3", Name: "Notes", MimeType: shortcut, Parent: "root1", Target: "far"},
+		drivetest.File{ID: "n1", Name: "names.md", MimeType: "text/markdown", Parent: "far", Body: []byte("Mara")},
+		drivetest.File{ID: "locked", Name: "Not yours", MimeType: folder, Hidden: true},
+	)
+	srv := httptest.NewServer(d)
+	defer srv.Close()
+	st := &store{}
+	call := open(t, srv.URL, "tok", st)
+	list := func(link string) (drive.Folder, error) {
+		raw, err := call("listFolder", map[string]any{"folder": link})
+		var f drive.Folder
+		_ = json.Unmarshal(raw, &f)
+		return f, err
+	}
+	got, err := list("https://drive.google.com/drive/folders/root1?resourcekey=0-key")
+	if err != nil || got.Name != "Harbour" || got.More {
+		t.Fatalf("listed %+v %v", got, err)
+	}
+	var lines []string
+	for _, f := range got.Files {
+		lines = append(lines, f.Folder+"/"+f.Name+" "+f.Kind)
+	}
+	want := []string{"/Timeline other", "Book One/Chapter 1.docx document", "Book One/Chapter 2.docx file", "Book One/Drafts-old/Chapter 3.txt file", "Notes/names.md file"}
+	if !slices.Equal(lines, want) {
+		t.Fatalf("listed\n%s\nwant\n%s", strings.Join(lines, "\n"), strings.Join(want, "\n"))
+	}
+	if _, err := list("https://drive.google.com/drive/folders/root1"); code(err) != connectors.CodeNotFound {
+		t.Fatalf("without its key: %v", err)
+	}
+	if one, err := list("https://docs.google.com/document/d/d1x1x/edit"); code(err) != connectors.CodeNotFound {
+		t.Fatalf("no such file: %v %v", one, err)
+	}
+	if _, err := list("locked"); code(err) != connectors.CodeNotFound {
+		t.Fatalf("someone else's: %v", err)
+	}
+	if _, err := list("https://example.com/x"); code(err) != connectors.CodeInvalid {
+		t.Fatalf("not a link to Drive: %v", err)
+	}
+
+	for id, body := range map[string]string{"d1": "PK-one", "f2": "PK-two", "f3": "Rain."} {
+		raw, err := call("download", map[string]any{"fileId": id})
+		var ex drive.Exported
+		_ = json.Unmarshal(raw, &ex)
+		last := st.files[len(st.files)-1]
+		if err != nil || string(last.body) != body || last.name != ex.Name || last.user != 7 {
+			t.Fatalf("%s: %s %v, stored %+v", id, raw, err, last)
+		}
+	}
+	if st.files[len(st.files)-1].name == "" || d.Exports != 1 || d.Downloads != 2 {
+		t.Fatalf("%d exports, %d downloads", d.Exports, d.Downloads)
+	}
+	if _, err := call("download", map[string]any{"fileId": "sheet"}); code(err) != connectors.CodeInvalid {
+		t.Fatalf("a spreadsheet: %v", err)
+	}
+	d.FailOnce("/drive/v3/files/f2", 429)
+	if _, err := call("download", map[string]any{"fileId": "f2"}); code(err) != connectors.CodeRateLimited {
+		t.Fatalf("rate limited: %v", err)
 	}
 }
