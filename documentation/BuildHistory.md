@@ -2699,3 +2699,6 @@ Built 2026-12-26 ([Game.md](Game.md) › *Which mechanics a story has, and its w
 
 ### Forge 393c-1: games as definitions
 Built 2026-12-26 ([Game.md](Game.md) › *Games as definitions*). A game people make is a `game` definition and a `gamePart` for each file a package would have (`game.create`, `putPart`, `changePart`, `removePart`), checked a part at a time when written and whole by `game.check`; `game.package {game}` puts it together. Later parts: a new kind of file is an entry in `story.Kinds` (`story/Files.go`), which gives it its command, checks, tools and file at once; a package's files must be written as `story.Write` writes them.
+
+### Forge 73b-1: catching an idea in seconds
+Built 2026-12-26 (`Ideas.md`, `Cognition.md`, `ServerUI.md` › *Changed in forge 73b-1*, `Contributors.md`). In the `ideas` app: addresses become links whose pages are read for their titles, `recordings`, and the tool `ideas.capture`. For every app: a graph may be `private`, so that its trace holds no value; the primitive `mui.audio`; the extension point `workbench.textAction` on chat replies and documents. **Later parts**: mark a graph `private` when it handles what an administrator may not read, and give its jobs ids only.
