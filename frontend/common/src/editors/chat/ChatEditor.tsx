@@ -58,7 +58,7 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
   const [levelId, setLevelId] = useState<string>()
   const level = levels.find((l) => l.id === levelId) ?? defaultLevel(levels)
   const commands = useContributions(chatCommands)
-  const clientTools = useContributions(chatClientTools, { surface: 'chat' })
+  const clientTools = useContributions(chatClientTools, { surface: 'chat', can })
   const { contributions, defaults } = useContextSettings('chat')
   const store = useWorkbenchContext()
   const modes = useModes()

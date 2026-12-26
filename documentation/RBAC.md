@@ -386,3 +386,15 @@ Test: `TestGlobalSpacesAdministrator`.
 - Audited as made *a copy of* the group, then each role given and each person added, as if done by hand.
 
 Test: `TestGroupsClone`.
+
+
+## Changed in forge 394a: resource types that belong to an app
+
+A resource type may name the application it belongs to (`authz.ResourceType.App`), when it is not one of that app's entity types: `game` belongs to `gamebuilder`. Its actions then hold in a tenant only while the app is installed there, for people (a Super Administrator included), agents and apps. Background work is not held.
+
+- `authz.SetApps` says where installs are looked up: `installs.Gate`, set by the application catalog's wiring, which answers from the installs each process watches. Without it, or when the deployment has no package for the app, the type is held back from nobody.
+- Granting a role with such a permission is decided as if the app were installed, so a tenant without it can still grant *Editor*, and nobody grants what they lack.
+- `authz/me` and `resource-types` leave the type out in a tenant without the app. Installing or uninstalling it runs `authz.me` again for those it changes (`authz.AppsChanged`), so a menu shown with `canIn` follows at once.
+- `tools.Tool.App` does the same for a tool: `tools.Available` leaves it out. A command's tool takes it from the command's action.
+
+Tests: `TestTypeOfAnApp`; Forge's `TestGameBuilder`.
