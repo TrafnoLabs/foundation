@@ -19,6 +19,13 @@ import type { DashboardWidgetProps } from '../points.ts'
 import CostChart from './CostChart.tsx'
 import { useUsage } from './useUsage.ts'
 
+// What was paid: money, credits, or both when some calls used a key of
+// one's own
+function paid(t: UsageTotals): string {
+  const credits = t.priceMicros > 0 ? formatCost(t.priceMicros, 'credits') : ''
+  return credits && !t.costMicros ? credits : [formatCost(t.costMicros), credits].filter(Boolean).join(' · ')
+}
+
 function Tile({ label, totals }: { label: string; totals: UsageTotals }) {
   const cachedShare = totals.inputTokens > 0 ? Math.round((totals.cachedTokens / totals.inputTokens) * 100) : 0
   return (
@@ -27,7 +34,7 @@ function Tile({ label, totals }: { label: string; totals: UsageTotals }) {
         {label}
       </Typography>
       <Typography variant="h5" component="p" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-        {formatCost(totals.costMicros)}
+        {paid(totals)}
       </Typography>
       <Typography variant="caption" color="text.secondary" component="p">
         {totals.requests} requests · {formatTokens(totals.inputTokens)} in
@@ -68,7 +75,7 @@ function UsageWidget({ refresh }: DashboardWidgetProps) {
             Indexing, 30 days
           </Typography>
           <Typography variant="h5" component="p" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-            {formatCost(data.indexing.costMicros)}
+            {paid(data.indexing)}
           </Typography>
           <Typography variant="caption" color="text.secondary" component="p">
             {formatTokens(data.indexing.embedTokens)} tokens embedded
@@ -79,7 +86,7 @@ function UsageWidget({ refresh }: DashboardWidgetProps) {
       <Box>
         <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1 }}>
           <Typography variant="subtitle2" sx={{ flex: 1 }}>
-            Cost per day, last 30 days
+            {data.unit === 'credits' ? 'Credits' : 'Cost'} per day, last 30 days
           </Typography>
           <ToggleButtonGroup size="small" exclusive value={groupBy} onChange={(_, v: SummaryGroup | null) => v && setGroupBy(v)} aria-label="Stack by">
             <ToggleButton value="level">Level</ToggleButton>
@@ -96,7 +103,7 @@ function UsageWidget({ refresh }: DashboardWidgetProps) {
             No AI calls in the last 30 days.
           </Typography>
         ) : (
-          <CostChart series={data.series} label={label} table={table} />
+          <CostChart unit={data.unit} series={data.series} label={label} table={table} />
         )}
       </Box>
 
@@ -114,7 +121,7 @@ function UsageWidget({ refresh }: DashboardWidgetProps) {
               <TableRow>
                 <TableCell>Conversation</TableCell>
                 <TableCell align="right">Requests</TableCell>
-                <TableCell align="right">Cost</TableCell>
+                <TableCell align="right">{data.unit === 'credits' ? 'Credits' : 'Cost'}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -122,7 +129,7 @@ function UsageWidget({ refresh }: DashboardWidgetProps) {
                 <TableRow key={c.id}>
                   <TableCell>{c.title}</TableCell>
                   <TableCell align="right">{c.requests}</TableCell>
-                  <TableCell align="right">{formatCost(c.costMicros)}</TableCell>
+                  <TableCell align="right">{formatCost(c.amount, data.unit)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

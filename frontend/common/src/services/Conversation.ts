@@ -101,7 +101,7 @@ export interface Round {
   cachedTokens: number
   outputTokens: number // excludes thinkingTokens
   thinkingTokens: number
-  costMicros: number // millionths of currency
+  costMicros: number // millionths of currency; 10 000 to a credit when it is 'credits'
   currency?: string
   latencyMs: number
   feedback?: RoundFeedback

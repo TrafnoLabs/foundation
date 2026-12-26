@@ -1,4 +1,6 @@
 import { ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material'
+import { useAICredits } from '../../services/AICredits.ts'
+import { useSession } from '../../session/session.ts'
 import { formatCost, formatTokens, type CatalogModel, type ChatLevel } from './levels.ts'
 
 // One button per chat level; hovering shows the level's model and what
@@ -18,6 +20,10 @@ function LevelToggle({
   contextTokens: number // an estimate of what the next message sends
   disabled?: boolean
 }) {
+  // What a call costs in money is for who pays the provider (forge 250b-2)
+  const credits = useAICredits().data
+  const home = (useSession().account?.tenantId ?? '1') === '1'
+  const pays = (provider = '') => home || credits?.metered === false || !!credits?.own.includes(provider)
   return (
     <ToggleButtonGroup
       size="small"
@@ -30,7 +36,7 @@ function LevelToggle({
       {levels.map((level) => {
         const model = models.find((m) => m.id === level.modelRef)
         const pricing = model?.pricing
-        const cost = pricing?.inputPerMTok !== undefined ? formatCost(contextTokens * pricing.inputPerMTok, pricing.currency) : undefined
+        const cost = pricing?.inputPerMTok !== undefined && pays(model?.provider) ? formatCost(contextTokens * pricing.inputPerMTok, pricing.currency) : undefined
         const hint = [
           `${level.label}: ${model?.title ?? model?.model ?? level.modelRef}`,
           `≈ ${formatTokens(contextTokens)} tokens in${cost ? `, ≈ ${cost}` : ''} before the reply`,

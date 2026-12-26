@@ -48,6 +48,11 @@ func (s *service) Records(args usageservice.RecordsArgs) usageservice.RecordsRes
 	if err := q.Order("id DESC").Limit(size).Offset(args.Page * size).Find(&resp.Records).Error; err != nil {
 		return usageservice.RecordsResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
+	if !usage.SeesCost(args.ServiceArgs) {
+		for i, r := range resp.Records {
+			resp.Records[i] = r.Shown()
+		}
+	}
 	resp.Common = features.OK()
 	return resp
 }

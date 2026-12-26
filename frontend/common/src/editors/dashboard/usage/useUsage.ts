@@ -17,11 +17,16 @@ export interface DaySeries {
 export interface TopConversation {
   id: string
   title: string
-  costMicros: number
+  amount: number // micros of the unit
   requests: number
 }
 
+// What the amounts are in: credits once prepaid credits paid for anything
+// (forge 250b-2), else dollars
+export type Unit = 'credits' | 'USD'
+
 export interface UsageData {
+  unit: Unit
   today: UsageTotals
   week: UsageTotals
   month: UsageTotals
@@ -31,6 +36,8 @@ export interface UsageData {
 }
 
 export const other = 'Other'
+
+const amountIn = (unit: Unit) => (t: UsageTotals) => (unit === 'credits' ? t.priceMicros : t.costMicros)
 
 // Local midnight `days` days ago, as RFC 3339
 function startOfDay(daysAgo: number): Date {
@@ -59,14 +66,16 @@ async function load(groupBy: SummaryGroup): Promise<UsageData> {
     Usage.summary({ from: month, groupBy: 'conversation', feature: 'chat', limit: 6 }),
   ])
 
+  const unit: Unit = monthTotals.totals.priceMicros > 0 ? 'credits' : 'USD'
+  const amount = amountIn(unit)
   const days = Array.from({ length: 30 }, (_, i) => dayKey(startOfDay(29 - i)))
   const cost: DaySeries['cost'] = Object.fromEntries(days.map((d) => [d, {}]))
   const totals: Record<string, number> = {}
   for (const r of perGroup.rows ?? []) {
     const g = r.group || '(none)'
     if (!cost[r.bucket ?? '']) continue
-    cost[r.bucket ?? ''][g] = (cost[r.bucket ?? ''][g] ?? 0) + r.costMicros
-    totals[g] = (totals[g] ?? 0) + r.costMicros
+    cost[r.bucket ?? ''][g] = (cost[r.bucket ?? ''][g] ?? 0) + amount(r)
+    totals[g] = (totals[g] ?? 0) + amount(r)
   }
   const groups = Object.keys(totals).sort((a, b) => totals[b] - totals[a])
   // What the kept groups miss of each day's total is Other
@@ -74,7 +83,7 @@ async function load(groupBy: SummaryGroup): Promise<UsageData> {
   for (const r of perDay.rows ?? []) {
     const day = cost[r.bucket ?? '']
     if (!day) continue
-    const rest = r.costMicros - Object.values(day).reduce((a, b) => a + b, 0)
+    const rest = amount(r) - Object.values(day).reduce((a, b) => a + b, 0)
     if (rest > 0) {
       day[other] = rest
       folded = true
@@ -91,10 +100,10 @@ async function load(groupBy: SummaryGroup): Promise<UsageData> {
   const top = rows.map((r) => ({
     id: r.group ?? '',
     title: titles.get(r.group ?? '') ?? 'Deleted conversation',
-    costMicros: r.costMicros,
+    amount: amount(r),
     requests: r.requests,
   }))
-  return { today: today.totals, week: week.totals, month: monthTotals.totals, indexing: indexing.totals, series: { days, groups, cost }, top }
+  return { unit, today: today.totals, week: week.totals, month: monthTotals.totals, indexing: indexing.totals, series: { days, groups, cost }, top }
 }
 
 export function useUsage(groupBy: SummaryGroup, refresh: number) {

@@ -71,7 +71,7 @@ func (s *service) DebugRound(args conversationservice.DebugRoundArgs) conversati
 	}
 	var captured []uint64
 	for _, r := range records {
-		resp.Calls = append(resp.Calls, conversationservice.ModelCall{Record: r})
+		resp.Calls = append(resp.Calls, conversationservice.ModelCall{Record: r.Shown()})
 		if r.Captured {
 			captured = append(captured, r.ID)
 		}
