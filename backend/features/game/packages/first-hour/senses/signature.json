@@ -1,6 +1,8 @@
 {
   "from": "out by the well",
   "id": "signature",
+  "order": 3,
+  "place": "signature",
   "range": 30,
   "sense": "smell",
   "step": "signature",

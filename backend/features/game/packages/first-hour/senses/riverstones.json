@@ -1,6 +1,7 @@
 {
   "from": "at the culvert by the east field",
   "id": "riverstones",
+  "order": 8,
   "range": 35,
   "sense": "sound",
   "text": "Clean water running over stones"

@@ -1,0 +1,13 @@
+{
+  "area": "farmstead",
+  "at": {
+    "by": [
+      0,
+      6
+    ],
+    "door": true,
+    "piece": "barn"
+  },
+  "id": "barnyard",
+  "when": "done.howl"
+}
