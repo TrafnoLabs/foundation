@@ -15,6 +15,7 @@
     },
     "action": "record.read"
   },
+  "private": true,
   "nodes": [
     {
       "id": "event",

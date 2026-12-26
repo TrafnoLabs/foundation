@@ -5,6 +5,7 @@
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",
+  "private": true,
   "nodes": [
     {
       "id": "call",

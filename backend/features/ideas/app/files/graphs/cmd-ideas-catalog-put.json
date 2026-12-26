@@ -44,6 +44,7 @@
       "deleted"
     ]
   },
+  "private": true,
   "nodes": [
     {
       "id": "event",

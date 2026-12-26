@@ -68,7 +68,8 @@ import { Suggesting } from './suggestMarks.ts'
 import { StableEditorContent } from './StableEditorContent.tsx'
 import type { BoundStorage } from './boundNodes.tsx'
 import { suggestionsOf } from './suggestions.ts'
-import { AiMenu } from './AiMenu.tsx'
+import { AiMenu, pickedText } from './AiMenu.tsx'
+import { TextActionButtons } from '../../workbench/TextActionButtons.tsx'
 import type { AiRequest } from './aiActions.ts'
 import { CommentHighlights } from './commentHighlights.ts'
 import { KeeperChips, refreshKeeperChips } from './keeperChips.ts'
@@ -300,6 +301,7 @@ export function RichTextView(p: RichTextViewProps) {
         onSuggesting={() => setSuggesting((x) => !x)} onChanges={() => setShowChanges((x) => !x)}
         onComment={p.comments ? () => setPending(pendingFrom(editor, session)) : undefined} mayComment={mayComment} />
       {p.onAsk && <AiMenu editor={editor} onAsk={p.onAsk} />}
+      <TextActionButtons pick={() => ({ text: pickedText(editor) })} />
     </>
   )
   const minHeight = p.minHeight ?? (compact ? 120 : 160)

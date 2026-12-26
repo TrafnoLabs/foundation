@@ -597,8 +597,8 @@ func commandSpecs() []spec {
 		},
 		{
 			id: "bp.setInfo", title: "Describe a graph", events: []string{EventInfoSet},
-			description: "Sets a graph's name, description, owner and spec (what its kind needs, e.g. a command graph's command type; bp.listKinds).",
-			args:        `{"type":"object","properties":{"name":{"type":"string","description":"What people call it"},"description":{"type":"string","description":"What it does and when it runs, for a model"},"owner":{"type":"string","description":"What it belongs to, e.g. app:hello"},"spec":{"type":"object","description":"What the kind needs beyond the nodes (bp.listKinds); replaces the spec"}}}`,
+			description: "Sets a graph's name, description, owner, whether its runs are private, and spec (what its kind needs, e.g. a command graph's command type; bp.listKinds).",
+			args:        `{"type":"object","properties":{"name":{"type":"string","description":"What people call it"},"description":{"type":"string","description":"What it does and when it runs, for a model"},"owner":{"type":"string","description":"What it belongs to, e.g. app:hello"},"private":{"type":"boolean","description":"true for a graph that works on what only one person may read: its traces and jobs then keep the nodes that ran, never a value or an error's text"},"spec":{"type":"object","description":"What the kind needs beyond the nodes (bp.listKinds); replaces the spec"}}}`,
 			example:     `{"description":"Sets the counter to zero"}`,
 			decide: func(c *decision) ([]live.NewEvent, []live.Problem) {
 				in, problems := decode2[Info](c)
