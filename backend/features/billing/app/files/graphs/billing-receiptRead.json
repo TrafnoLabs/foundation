@@ -1,0 +1,1034 @@
+{
+  "id": "billing-receiptRead",
+  "name": "Read a receipt into a draft expense",
+  "description": "The job reading one receipt (forge 55f-2), as the app: billing-readReceipt reads it, and when a total and a date in the books' currency could be read, a draft expense is made with the vendor's usual category (fn-billing-draftFromReceipt). A receipt missing one, or in another currency, waits with a note for a person to fill in, and a file nobody can read says why. A model that does not answer is asked again a few times, then the receipt says so.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "string",
+            "description": "The receipt's id"
+          },
+          {
+            "id": "reads",
+            "type": "number",
+            "description": "Which reading it is"
+          }
+        ]
+      }
+    },
+    {
+      "id": "info",
+      "type": "jobs.info",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "title": "The receipt",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingReceipt"
+      }
+    },
+    {
+      "id": "goE",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r != nil \u0026\u0026 r.status == \"reading\" \u0026\u0026 int(r.reads ?? 1) == int(reads ?? 1)"
+      }
+    },
+    {
+      "id": "go",
+      "type": "flow.branch",
+      "title": "Still to be read?",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "cur",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(b?.currency ?? \"\") == \"\" ? \"usd\" : string(b.currency)"
+      }
+    },
+    {
+      "id": "ref",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: string(r?.file?.id ?? \"\"), heldBy: {entity: \"billingReceipt\", record: string(id), field: \"file\"}}"
+      }
+    },
+    {
+      "id": "read",
+      "type": "flow.callGraph",
+      "title": "Read it",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "graph": "billing-readReceipt",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "file",
+            "name": "file",
+            "type": "json",
+            "description": "The receipt: {id, heldBy: {entity, record, field}}"
+          },
+          {
+            "id": "currency",
+            "name": "currency",
+            "type": "string",
+            "description": "The currency the books are kept in, such as usd"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "receipt",
+            "name": "receipt",
+            "type": "json",
+            "optional": true,
+            "description": "{vendor, date, total, tax, currency, foreign, complete, notes}, only what the words on it support"
+          },
+          {
+            "id": "read",
+            "name": "read",
+            "type": "json",
+            "optional": true,
+            "description": "What the model said, each value with its words"
+          },
+          {
+            "id": "problem",
+            "name": "problem",
+            "type": "string",
+            "optional": true,
+            "description": "Why the file cannot be read by anyone, in words for the person who sent it"
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true,
+            "description": "Why the model did not answer; trying again may help"
+          }
+        ]
+      }
+    },
+    {
+      "id": "badE",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(problem ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "flow.branch",
+      "title": "Can anyone read it?",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(e1 ?? \"\")"
+      }
+    },
+    {
+      "id": "muteE",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "mute",
+      "type": "flow.branch",
+      "title": "Did the model answer?",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "tryE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "int(n ?? 1) \u003c 4"
+      }
+    },
+    {
+      "id": "try",
+      "type": "flow.branch",
+      "title": "Ask it again?",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "retryWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"the receipt could not be read yet: \" + why"
+      }
+    },
+    {
+      "id": "retry",
+      "type": "jobs.fail",
+      "title": "Try again later",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "failArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{status: \"failed\", reads: int(reads ?? 1), problem: string(problem ?? \"\") != \"\" ? string(problem) : \"The AI did not answer\" + (why != \"\" ? \": \" + why : \"\") + \". Read it again later, or type the amount yourself.\"}"
+      }
+    },
+    {
+      "id": "fail",
+      "type": "live.sendCommand",
+      "title": "Say why",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.receipt.setRead"
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let r = v ?? {}; {vendor: r.vendor, date: r.date, total: r.total, tax: r.tax, currency: r.currency, notes: r.notes ?? [], read: read ?? {}}"
+      }
+    },
+    {
+      "id": "wholeE",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "v?.complete == true"
+      }
+    },
+    {
+      "id": "whole",
+      "type": "flow.branch",
+      "title": "Enough for an expense?",
+      "position": {
+        "x": 2720,
+        "y": 200
+      }
+    },
+    {
+      "id": "exp",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{vendor: string(v?.vendor ?? \"\"), date: string(v?.date ?? \"\"), amount: string(v?.total ?? \"\"), tax: string(v?.tax ?? \"\")}"
+      }
+    },
+    {
+      "id": "draft",
+      "type": "flow.callGraph",
+      "title": "Make its draft expense",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "graph": "fn-billing-draftFromReceipt",
+        "inputs": [
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string",
+            "description": "The receipt's id"
+          },
+          {
+            "id": "values",
+            "name": "values",
+            "type": "json",
+            "description": "What it says: {vendor, date, total, tax, currency, notes, read}"
+          },
+          {
+            "id": "expense",
+            "name": "expense",
+            "type": "json",
+            "description": "The expense: {vendor, date, amount, tax, category, paidFrom, memo}, what is left out taken as it is"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "receipt",
+            "name": "receipt",
+            "type": "json",
+            "optional": true,
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true,
+            "description": "Why no expense was made"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusedE",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(err ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "keepArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(filter(toPairs(v), #[0] != \"notes\"), [[\"notes\", v.notes], [\"status\", \"proposed\"], [\"reads\", int(reads ?? 1)]]))"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "title": "Leave the rest to a person",
+      "position": {
+        "x": 3060,
+        "y": 600
+      },
+      "config": {
+        "command": "billing.receipt.setRead"
+      }
+    },
+    {
+      "id": "noArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(filter(toPairs(v), #[0] != \"notes\"), [[\"notes\", concat(v.notes, [\"No expense was made: \" + string(err) + \".\"])], [\"status\", \"proposed\"], [\"reads\", int(reads ?? 1)]]))"
+      }
+    },
+    {
+      "id": "keepNo",
+      "type": "live.sendCommand",
+      "title": "Say why there is no draft",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.receipt.setRead"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "receipt"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "goE",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "reads"
+      },
+      "to": {
+        "node": "goE",
+        "pin": "reads"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "go",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "cur",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ref",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "receipt"
+      },
+      "to": {
+        "node": "ref",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "true"
+      },
+      "to": {
+        "node": "read",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ref",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "cur",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "currency"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "badE",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "then"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "error"
+      },
+      "to": {
+        "node": "why",
+        "pin": "e1"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "muteE",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "false"
+      },
+      "to": {
+        "node": "mute",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "muteE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mute",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "info",
+        "pin": "attempt"
+      },
+      "to": {
+        "node": "tryE",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "mute",
+        "pin": "true"
+      },
+      "to": {
+        "node": "try",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "try",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tryE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "try",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "retryWhy",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "try",
+        "pin": "true"
+      },
+      "to": {
+        "node": "retry",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "retryWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "retry",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "reads"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "reads"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "true"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "try",
+        "pin": "false"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "receipt"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "failArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "receipt"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "read"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "read"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "receipt"
+      },
+      "to": {
+        "node": "wholeE",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "mute",
+        "pin": "false"
+      },
+      "to": {
+        "node": "whole",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "wholeE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "whole",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "receipt"
+      },
+      "to": {
+        "node": "exp",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "whole",
+        "pin": "true"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "receipt"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "exp",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "expense"
+      }
+    },
+    {
+      "from": {
+        "node": "draft",
+        "pin": "error"
+      },
+      "to": {
+        "node": "refusedE",
+        "pin": "err"
+      }
+    },
+    {
+      "from": {
+        "node": "draft",
+        "pin": "then"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refusedE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "reads"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "reads"
+      }
+    },
+    {
+      "from": {
+        "node": "whole",
+        "pin": "false"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "receipt"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "keepArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noArgs",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "reads"
+      },
+      "to": {
+        "node": "noArgs",
+        "pin": "reads"
+      }
+    },
+    {
+      "from": {
+        "node": "draft",
+        "pin": "error"
+      },
+      "to": {
+        "node": "noArgs",
+        "pin": "err"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "receipt"
+      },
+      "to": {
+        "node": "keepNo",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "noArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepNo",
+        "pin": "args"
+      }
+    }
+  ]
+}

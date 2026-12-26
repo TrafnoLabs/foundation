@@ -51,6 +51,10 @@ func (p *Proxy) Update(args chronicleservice.UpdateArgs) chronicleservice.EntryR
 	return services.Call[chronicleservice.EntryResponse](p.C, Service, "Update", args)
 }
 
+func (p *Proxy) Change(args chronicleservice.ChangeArgs) chronicleservice.EntryResponse {
+	return services.Call[chronicleservice.EntryResponse](p.C, Service, "Change", args)
+}
+
 func (p *Proxy) Delete(args chronicleservice.DeleteArgs) chronicleservice.DeleteResponse {
 	return services.Call[chronicleservice.DeleteResponse](p.C, Service, "Delete", args)
 }
@@ -61,6 +65,10 @@ func (p *Proxy) Link(args chronicleservice.LinkArgs) chronicleservice.LinkRespon
 
 func (p *Proxy) Types(args chronicleservice.TypesArgs) chronicleservice.TypesResponse {
 	return services.Call[chronicleservice.TypesResponse](p.C, Service, "Types", args)
+}
+
+func (p *Proxy) Bible(args chronicleservice.BibleArgs) chronicleservice.BibleResponse {
+	return services.Call[chronicleservice.BibleResponse](p.C, Service, "Bible", args, services.Idempotent())
 }
 
 func (p *Proxy) SaveType(args chronicleservice.SaveTypeArgs) chronicleservice.SaveTypeResponse {

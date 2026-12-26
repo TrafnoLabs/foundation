@@ -69,9 +69,9 @@ func TestProjectMemory(t *testing.T) {
 	ctx := context.Background()
 	stores.Memory.Put(ctx, chronicle.Row{EntryID: 1, TenantID: 1, OwnerID: 2, Scope: "project:bible", Title: "Corwin", Text: "# Corwin\n\nHome: Greyhaven\nStatus: Alive"})
 	stores.Memory.Put(ctx, chronicle.Row{EntryID: 2, TenantID: 1, OwnerID: 2, Scope: "project:other", Title: "Tarn", Text: "# Tarn\n\nHome: Greyhaven"})
-	chronicle.SetProjectAccess(func(_ context.Context, p features.Principal) []string {
+	chronicle.SetProjectAccess(func(_ context.Context, p features.Principal) []chronicle.ProjectGrant {
 		if p.UserID == 3 {
-			return []string{"project:bible"}
+			return []chronicle.ProjectGrant{{Scope: "project:bible"}}
 		}
 		return nil
 	})
@@ -93,5 +93,8 @@ func TestProjectMemory(t *testing.T) {
 	}
 	if got := found(4); len(got) != 0 {
 		t.Errorf("someone else found %v", got)
+	}
+	if got := found(2); len(got) != 0 {
+		t.Errorf("who made the entries, but reads the project no more, found %v", got)
 	}
 }

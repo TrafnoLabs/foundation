@@ -28,14 +28,14 @@ func (s *service) Types(args chronicleservice.TypesArgs) chronicleservice.TypesR
 }
 
 // mayDefine checks that the principal may define types in scope: the
-// tenant's with chronicle.defineTypes, a project's only when they also
-// read the project.
+// tenant's with chronicle.defineTypes, a project's when they
+// write the project.
 func mayDefine(args features.ServiceArgs, scope string) *features.ServiceResponse {
 	res := authz.Tenant(args.Principal)
 	if err := authz.Check(args.Context(), args.Principal, "chronicle.defineTypes", res).Err("chronicle.defineTypes", res); err != nil {
 		return args.Fail(authz.Status, err)
 	}
-	if scope != chronicle.ScopeTenant && !slices.Contains(chronicle.ReadableProjects(args.Context(), args.Principal), scope) {
+	if scope != chronicle.ScopeTenant && !slices.Contains(chronicle.WritableProjects(args.Context(), args.Principal), scope) {
 		return args.Fail(http.StatusNotFound, log.Code("project_not_found").Errorf("there is no project %q", scope))
 	}
 	return nil
@@ -59,6 +59,7 @@ func (s *service) SaveType(args chronicleservice.SaveTypeArgs) chronicleservice.
 		return chronicleservice.SaveTypeResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
 	t.Custom = true
+	s.changed(args.Principal.TenantID, 0, t.Scope)
 	return chronicleservice.SaveTypeResponse{Common: features.OK(), Type: t}
 }
 
@@ -115,6 +116,7 @@ func (s *service) DeleteType(args chronicleservice.DeleteTypeArgs) chronicleserv
 	if err := gdb().Delete(&def).Error; err != nil {
 		return chronicleservice.DeleteTypeResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
+	s.changed(args.Principal.TenantID, 0, args.Scope)
 	return chronicleservice.DeleteTypeResponse{Common: features.OK()}
 }
 
@@ -133,6 +135,9 @@ func (s *service) CopyStarter(args chronicleservice.CopyStarterArgs) chroniclese
 	}
 	err := s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
 		for _, t := range starter.Types {
+			if len(args.Types) > 0 && !slices.Contains(args.Types, t.ID) {
+				continue
+			}
 			t.Scope = args.Scope
 			t.RecordFields = slices.Clone(t.RecordFields)
 			if problems := chronicle.CheckType(&t); len(problems) > 0 {
@@ -147,5 +152,6 @@ func (s *service) CopyStarter(args chronicleservice.CopyStarterArgs) chroniclese
 	if err != nil {
 		return chronicleservice.TypesResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
+	s.changed(args.Principal.TenantID, 0, args.Scope)
 	return s.Types(chronicleservice.TypesArgs{ServiceArgs: args.ServiceArgs})
 }

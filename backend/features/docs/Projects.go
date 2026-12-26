@@ -1,6 +1,7 @@
 package docs
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -8,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/text"
 	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
@@ -165,6 +167,58 @@ func (d Deps) referencePages(args features.ServiceArgs, ref string) []ReferenceP
 		return true
 	}
 	add(root)
+	return out
+}
+
+// ProjectAccess gives the writing projects p may read, and which of them p
+// may write (forge 81b-1: chronicle.SetProjectAccess, so a book's story
+// bible is read and kept by those who read and write the book). Who may is
+// asked of each project's page as it is now, wherever it was moved.
+func ProjectAccess(ctx context.Context, d data.Deps, p features.Principal) []chronicle.ProjectGrant {
+	if d.Projections == nil {
+		return nil
+	}
+	svc := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipalFor(p.TenantID, "docs")}
+	find := func(q data.Query) []map[string]any {
+		var out []map[string]any
+		for {
+			res, err := data.Find(svc, d, q)
+			if err != nil {
+				return out // no access rather than a guess: Docs is not installed, for one
+			}
+			for _, r := range res.Records {
+				m := map[string]any{}
+				for k, v := range r {
+					var x any
+					_ = json.Unmarshal(v, &x)
+					m[k] = x
+				}
+				out = append(out, m)
+			}
+			if res.Next == "" {
+				return out
+			}
+			q.Cursor = res.Next
+		}
+	}
+	var pages []string
+	for _, r := range find(data.Query{Entity: EntityProject, Fields: []string{"page"}}) {
+		if id, _ := r["page"].(string); id != "" {
+			pages = append(pages, id)
+		}
+	}
+	if len(pages) == 0 {
+		return nil
+	}
+	value, _ := json.Marshal(pages)
+	var out []chronicle.ProjectGrant
+	for _, page := range find(data.Query{Entity: EntityPage, Filter: &data.Filter{Field: "_id", Op: "in", Value: value}, Fields: []string{"volume", "ancestors"}}) {
+		volume := fmt.Sprint(page["volume"])
+		if !MayPage(ctx, p, volume, page, "read") {
+			continue
+		}
+		out = append(out, chronicle.ProjectGrant{Scope: chronicle.ScopeProject + fmt.Sprint(page["_id"]), Write: MayPage(ctx, p, volume, page, "write")})
+	}
 	return out
 }
 

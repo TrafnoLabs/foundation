@@ -21,9 +21,17 @@ type Service interface {
 	Get(args GetArgs) GetResponse
 	Create(args CreateArgs) EntryResponse
 	Update(args UpdateArgs) EntryResponse
+	// Change changes only what is given of an entry (forge 81b-1), so
+	// people working on one do not undo each other. Only Go code calls it.
+	Change(args ChangeArgs) EntryResponse
 	Delete(args DeleteArgs) DeleteResponse
 	Link(args LinkArgs) LinkResponse
 	Types(args TypesArgs) TypesResponse
+	// Bible is a project's entries, links and types (forge 81b-1), for the
+	// writing app (features/manuscript/story) and the graphs that read it. Only Go code
+	// calls it.
+	//svc:idempotent
+	Bible(args BibleArgs) BibleResponse
 	// SaveType makes or changes an entry type of the tenant or of a
 	// project (forge 35f-6); DeleteType removes one no entry uses, and
 	// CopyStarter copies a starter set's types into a scope.
@@ -184,7 +192,8 @@ type EntryInput struct {
 	Fields       json.RawMessage // a JSON object matching the type's Fields schema; empty is {}
 	ParentID     uint64          // 0 at the top of its type
 	// Scope is "" for the owner's own memory or "project:<page>" for a
-	// project's story bible (forge 35f-6), which its readers find too.
+	// project's story bible (forge 35f-6), which its readers find and its
+	// writers change too.
 	Scope string
 }
 
@@ -212,6 +221,19 @@ type UpdateArgs struct {
 	ConversationID uint64
 }
 
+// ChangeArgs changes what is given of an entry: a nil leaves its part as
+// it is, and a field given as null is cleared.
+type ChangeArgs struct {
+	features.ServiceArgs
+	ID                                                  uint64
+	Type, Title, ShortSummary, FullSummary, FullContext *string
+	ParentID                                            *uint64
+	Fields                                              map[string]json.RawMessage
+	// As UpdateArgs'
+	Accept, Reviewed        bool
+	RoundID, ConversationID uint64
+}
+
 type EntryResponse struct {
 	Common features.ServiceResponse
 	Entry  chronicle.Entry
@@ -228,16 +250,44 @@ type DeleteResponse struct {
 	Common features.ServiceResponse
 }
 
-// LinkArgs links two of the principal's entries as related, or unlinks
-// them with Remove. Links have no direction.
+// BibleArgs names a project, "project:<page>".
+type BibleArgs struct {
+	features.ServiceArgs
+	Scope string
+}
+
+type BibleResponse struct {
+	Common  features.ServiceResponse
+	Write   bool                  // the principal may change it
+	Entries []chronicle.Entry     // by type, then title; proposed ones too for its writers
+	Links   []chronicle.EntryLink // between its entries
+	Types   []chronicle.EntryType // the project's own
+}
+
+// LinkArgs links two entries as related, or unlinks them with Remove.
+// Links have no direction. ID names one link in place of its ends (forge
+// 81b-1), to change or remove it.
 type LinkArgs struct {
 	features.ServiceArgs
+	ID     uint64
 	FromID uint64
 	ToID   uint64
 	Remove bool
 	// Kind is "related" (the default, without direction) or a typed link
 	// read from FromID to ToID, such as "sister of" (forge 35f-6).
 	Kind string
+	// Details, when given, replace all of the link's; the same two may be
+	// linked twice in one way when the links begin at different scenes.
+	Details *LinkDetails
+}
+
+// LinkDetails are when a link holds and what the reader knows of it (forge
+// 81b-1); chronicle.EntryLink says what each means.
+type LinkDetails struct {
+	Begins, Ends string
+	Secret       bool
+	Revealed     string
+	Note         string
 }
 
 type LinkResponse struct {
@@ -286,6 +336,8 @@ type CopyStarterArgs struct {
 	features.ServiceArgs
 	Starter string
 	Scope   string
+	// Types are the ones to copy, by id; all of the set's when empty.
+	Types []string
 }
 
 // ReindexArgs brings the entries table up to date: the entries named, or

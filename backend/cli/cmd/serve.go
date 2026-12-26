@@ -856,7 +856,8 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		var gitMirrors volumeservice.Mirrors // the mirrored Volumes (forge 24e), set once the file events exist
 		var imageProvider providers.Images   // set once the AI provider is made (forge 35f-7)
 		var usageRecorder *usage.Recorder    // set once it is made (forge 62k-2)
-		wiringEnv = &wiring.Env{ConnectorDeps: &connectorDeps, ConnectionDeps: &connectionDeps, OAuth: &oauthDeps, Files: &transcriptFiles, Images: &imageProvider, Usage: &usageRecorder, Locator: loc, Records: &recordDeps, Mirrors: &gitMirrors, KB: &kbToolDeps, Infra: &infraDeps}
+		chronicleChanges := chronicle.NewChanges() // tells who has a story bible open that it changed (forge 81b-1)
+		wiringEnv = &wiring.Env{Chronicle: func() chronicleservice.Service { return chronicleToolDeps.Entries }, ChronicleChanges: chronicleChanges, ConnectorDeps: &connectorDeps, ConnectionDeps: &connectionDeps, OAuth: &oauthDeps, Files: &transcriptFiles, Images: &imageProvider, Usage: &usageRecorder, Locator: loc, Records: &recordDeps, Mirrors: &gitMirrors, KB: &kbToolDeps, Infra: &infraDeps}
 		if err := wiring.ContributeAll(registry, wiringEnv); err != nil {
 			return err
 		}
@@ -1166,6 +1167,12 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 				return err
 			}
 			defer stopChats()
+			// And so may whoever changes a story bible (forge 81b-1)
+			stopBibles, err := events.Over(chronicleChanges, nats.Conn(), "chronicle.changes")
+			if err != nil {
+				return err
+			}
+			defer stopBibles()
 		}
 		conversationService := conversationproxy.Use(loc, func() conversationservice.Service {
 			return conversationimpl.CreateService(
@@ -1187,7 +1194,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		})
 		chronicleService := chronicleproxy.Use(loc, func() chronicleservice.Service {
 			return chronicleimpl.CreateService(chronicleimpl.WithDB(gdb), chronicleimpl.WithStore(entries), chronicleimpl.WithEmbedder(embedService),
-				chronicleimpl.WithUserName(userName))
+				chronicleimpl.WithUserName(userName), chronicleimpl.WithChanges(chronicleChanges))
 		})
 		cognitionService := cognitionproxy.Use(loc, func() cognitionservice.Service {
 			return cognitionimpl.CreateService(cognitionimpl.WithDB(gdb), cognitionimpl.WithEngine(cognitionEngine))

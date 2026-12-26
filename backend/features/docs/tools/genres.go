@@ -33,6 +33,9 @@ var genreFiles embed.FS
 var GenreModes = []GenreMode{
 	{ID: "docsTechWriter", Label: "Technical writer", Icon: "📘", Kind: "technical", Tools: []string{"kb.search"}, file: "technical.md",
 		Purpose: "Writes and edits technical documentation (manuals, how-tos, references, SOPs, release notes, decision records) in a house style, with the glossary's terms, citing its sources."},
+	{ID: "docsFictionWriter", Label: "Fiction writer", Icon: "📖", Kind: "fiction", file: "fiction.md",
+		Tools:   []string{"chronicle.search", "chronicle.getEntry", "chronicle.proposeEntry", "docs.checkContinuity"},
+		Purpose: "Helps write a novel or story of any genre but fantasy and science fiction (contemporary, mystery, romance, historical) in the author's voice, against its story bible: continuity checks, bible proposals, and what a character knows."},
 	{ID: "docsFantasyWriter", Label: "Fantasy writer", Icon: "🐉", Kind: "fantasy", file: "fantasy.md",
 		Tools:   []string{"chronicle.search", "chronicle.getEntry", "chronicle.proposeEntry", "docs.checkContinuity"},
 		Purpose: "Helps write a fantasy novel in the author's voice, against its story bible: continuity checks, bible proposals for what a chapter brings in, names that fit, and what a character knows."},

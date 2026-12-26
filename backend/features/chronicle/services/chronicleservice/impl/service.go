@@ -24,6 +24,7 @@ type service struct {
 	store    chronicle.Store
 	embedder embedservice.Service
 	userName func(user uint64) string
+	changes  *chronicle.Changes
 
 	indexMu  sync.Mutex     // one entry is indexed at a time, so the latest text wins
 	indexing sync.WaitGroup // indexing in the background, for tests
@@ -61,10 +62,33 @@ func (s *service) owned(args features.ServiceArgs) *gorm.DB {
 	return chronicle.Owned(s.db.WithContext(args.Context()), args.Principal)
 }
 
-// find loads one of the principal's entries; another user's is not found.
+// editable is the rows of the entries or links table the principal may
+// change: their own memory and their projects' (forge 81b-1).
+func (s *service) editable(args features.ServiceArgs) *gorm.DB {
+	return chronicle.Editable(s.db.WithContext(args.Context()), args.Principal, chronicle.WritableProjects(args.Context(), args.Principal))
+}
+
+// links is the links the principal sees.
+func (s *service) links(args features.ServiceArgs) *gorm.DB {
+	return chronicle.LinksOf(s.db.WithContext(args.Context()), args.Principal, chronicle.ReadableProjects(args.Context(), args.Principal))
+}
+
+// changed tells those who have the bibles of scopes open that an entry, or
+// with 0 a type, changed.
+func (s *service) changed(tenant, entry uint64, scopes ...string) {
+	seen := map[string]bool{}
+	for _, scope := range scopes {
+		if chronicle.IsProject(scope) && !seen[scope] {
+			seen[scope] = true
+			s.changes.Publish(chronicle.Changed{TenantID: tenant, Scope: scope, EntryID: entry})
+		}
+	}
+}
+
+// find loads an entry the principal may change; any other is not found.
 func (s *service) find(args features.ServiceArgs, id uint64) (chronicle.Entry, *features.ServiceResponse) {
 	var e chronicle.Entry
-	err := s.owned(args).First(&e, id).Error
+	err := s.editable(args).First(&e, id).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return e, args.Fail(http.StatusNotFound, log.Code("entry_not_found").With("entryId", id).New("there is no such entry"))
 	}
@@ -104,11 +128,15 @@ func (s *service) refresh(args features.ServiceArgs, ids ...uint64) {
 	}
 }
 
-// findVisible loads an entry the principal may read: theirs, or one shared
-// with them.
+// findVisible loads an entry the principal may read: theirs, their
+// projects' or one shared with them; one not accepted yet only to those who
+// may change it.
 func (s *service) findVisible(args features.ServiceArgs, id uint64) (chronicle.Entry, *features.ServiceResponse) {
 	var e chronicle.Entry
-	err := chronicle.VisibleTo(s.db.WithContext(args.Context()), args.Principal, chronicle.ReadableProjects(args.Context(), args.Principal)).Where("status = ? OR owner_id = ?", chronicle.StatusActive, args.Principal.UserID).First(&e, id).Error
+	err := chronicle.VisibleTo(s.db.WithContext(args.Context()), args.Principal, chronicle.ReadableProjects(args.Context(), args.Principal)).First(&e, id).Error
+	if err == nil && e.Status != chronicle.StatusActive && !s.mayChange(args, e) {
+		err = gorm.ErrRecordNotFound
+	}
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return e, args.Fail(http.StatusNotFound, log.Code("entry_not_found").With("entryId", id).New("there is no such entry"))
 	}
@@ -118,9 +146,16 @@ func (s *service) findVisible(args features.ServiceArgs, id uint64) (chronicle.E
 	return e, nil
 }
 
-// mine tells whether e is the principal's own entry.
-func mine(p features.Principal, e chronicle.Entry) bool {
-	return e.TenantID == p.TenantID && e.OwnerID == p.UserID
+// mayChange tells whether the principal may change e: their own memory's,
+// or an entry of a project they write.
+func (s *service) mayChange(args features.ServiceArgs, e chronicle.Entry) bool {
+	if e.TenantID != args.Principal.TenantID {
+		return false
+	}
+	if e.Scope != "" {
+		return slices.Contains(chronicle.WritableProjects(args.Context(), args.Principal), e.Scope)
+	}
+	return e.OwnerID == args.Principal.UserID
 }
 
 // apply validates in and copies it onto e, whose ID is 0 for a new entry.
@@ -132,7 +167,7 @@ func (s *service) apply(args features.ServiceArgs, in chronicleservice.EntryInpu
 	if scope != "" && (scope == chronicle.ScopeTenant || !chronicle.ValidScope(scope)) {
 		return bad("invalid_scope", "%q is not a project scope (project:<page>)", scope)
 	}
-	if scope != "" && scope != e.Scope && !slices.Contains(chronicle.ReadableProjects(args.Context(), args.Principal), scope) {
+	if scope != "" && scope != e.Scope && !slices.Contains(chronicle.WritableProjects(args.Context(), args.Principal), scope) {
 		return args.Fail(http.StatusNotFound, log.Code("project_not_found").Errorf("there is no project %q", scope))
 	}
 	t, ok, err := chronicle.TypeFor(s.db.WithContext(args.Context()), args.Principal.TenantID, in.Type, scope)
@@ -190,7 +225,7 @@ func (s *service) apply(args features.ServiceArgs, in chronicleservice.EntryInpu
 			return bad("invalid_parent", "an entry cannot be its own parent")
 		}
 		var entries []chronicle.Entry
-		if err := s.owned(args).Select("id", "parent_id", "type").Find(&entries).Error; err != nil {
+		if err := s.editable(args).Where("COALESCE(scope, '') = ?", scope).Select("id", "parent_id", "type").Find(&entries).Error; err != nil {
 			return args.Fail(http.StatusInternalServerError, log.Wrap(err))
 		}
 		byID := make(map[uint64]chronicle.Entry, len(entries))

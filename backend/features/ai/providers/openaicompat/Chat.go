@@ -1,6 +1,7 @@
 package openaicompat
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -12,10 +13,38 @@ import (
 )
 
 type chatMessage struct {
-	Role       string     `json:"role"`
-	Content    *string    `json:"content"`
+	Role string `json:"role"`
+	// Content is a *string, or a list of contentPart when it shows pictures:
+	// many servers a firm runs itself take a list only for those
+	Content    any        `json:"content"`
 	ToolCalls  []toolCall `json:"tool_calls,omitempty"`
 	ToolCallID string     `json:"tool_call_id,omitempty"`
+}
+
+type contentPart struct {
+	Type     string    `json:"type"`
+	Text     string    `json:"text,omitempty"`
+	ImageURL *imageURL `json:"image_url,omitempty"`
+}
+
+type imageURL struct {
+	URL string `json:"url"`
+}
+
+// userContent is a user message's content: its text, or a list with its
+// pictures as data URLs before the text.
+func userContent(m chatservice.Message) any {
+	if len(m.Images) == 0 {
+		return ptr(m.Content)
+	}
+	parts := make([]contentPart, 0, len(m.Images)+1)
+	for _, img := range m.Images {
+		parts = append(parts, contentPart{Type: "image_url", ImageURL: &imageURL{URL: "data:" + img.MIME + ";base64," + base64.StdEncoding.EncodeToString(img.Data)}})
+	}
+	if m.Content != "" {
+		parts = append(parts, contentPart{Type: "text", Text: m.Content})
+	}
+	return parts
 }
 
 type toolCall struct {
@@ -127,7 +156,7 @@ func (p *Provider) chatRequest(in chatservice.ChatInput, stream bool) ([]byte, e
 				msgs = append(msgs, chatMessage{Role: "tool", ToolCallID: r.CallID, Content: ptr(content)})
 			}
 		default:
-			msgs = append(msgs, chatMessage{Role: "user", Content: ptr(m.Content)})
+			msgs = append(msgs, chatMessage{Role: "user", Content: userContent(m)})
 		}
 	}
 	b["messages"] = msgs

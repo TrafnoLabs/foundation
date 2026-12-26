@@ -7,6 +7,7 @@
 package compattest
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -48,10 +49,10 @@ func (s *Server) Last() (*http.Request, []byte) {
 type request struct {
 	Model    string `json:"model"`
 	Messages []struct {
-		Role       string     `json:"role"`
-		Content    *string    `json:"content"`
-		ToolCalls  []toolCall `json:"tool_calls"`
-		ToolCallID string     `json:"tool_call_id"`
+		Role       string          `json:"role"`
+		Content    json.RawMessage `json:"content"` // text, null or a list of parts
+		ToolCalls  []toolCall      `json:"tool_calls"`
+		ToolCallID string          `json:"tool_call_id"`
 	} `json:"messages"`
 	Tools []struct {
 		Function struct {
@@ -164,6 +165,42 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprint(w, "data: [DONE]\n\n")
 }
 
+// contentOf is a message's text and pictures: its content is text, null or
+// a list of parts, whose pictures must be data URLs here.
+func contentOf(raw json.RawMessage) (string, []chatservice.Image, error) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return "", nil, nil
+	}
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		return text, nil, nil
+	}
+	var parts []struct {
+		Type     string `json:"type"`
+		Text     string `json:"text"`
+		ImageURL struct {
+			URL string `json:"url"`
+		} `json:"image_url"`
+	}
+	if err := json.Unmarshal(raw, &parts); err != nil {
+		return "", nil, err
+	}
+	var images []chatservice.Image
+	for _, p := range parts {
+		if p.Type != "image_url" {
+			text += p.Text
+			continue
+		}
+		head, data, ok := strings.Cut(strings.TrimPrefix(p.ImageURL.URL, "data:"), ";base64,")
+		b, err := base64.StdEncoding.DecodeString(data)
+		if !ok || err != nil {
+			return "", nil, fmt.Errorf("image_url is not a data URL")
+		}
+		images = append(images, chatservice.Image{MIME: head, Data: b})
+	}
+	return text, images, nil
+}
+
 // understand reads a request as the chat service's terms, grouping a run
 // of tool messages into one tool turn and refusing one that answers no
 // call of the assistant message before it.
@@ -184,15 +221,15 @@ func understand(req request) (contracttest.Seen, error) {
 	seen.JSONSchema = req.ResponseFormat != nil && req.ResponseFormat.Type == "json_schema"
 	calls := map[string]string{}
 	for i, m := range req.Messages {
-		text := ""
-		if m.Content != nil {
-			text = *m.Content
+		text, images, err := contentOf(m.Content)
+		if err != nil || (len(images) > 0 && m.Role != "user") {
+			return seen, fmt.Errorf("Invalid value for 'messages[%d].content'", i)
 		}
 		switch m.Role {
 		case "system", "developer":
 			seen.System += text
 		case "user":
-			seen.Messages = append(seen.Messages, chatservice.Message{Role: chatservice.RoleUser, Content: text})
+			seen.Messages = append(seen.Messages, chatservice.Message{Role: chatservice.RoleUser, Content: text, Images: images})
 		case "assistant":
 			msg := chatservice.Message{Role: chatservice.RoleAssistant, Content: text}
 			calls = map[string]string{}

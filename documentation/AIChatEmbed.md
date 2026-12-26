@@ -221,3 +221,10 @@ A file whose text cannot be embedded yet is stored at once without the missing v
 - **No AI key for the server** (`provider_not_configured`): it waits for one. Setting a provider's key reindexes, and so does the next start. The global Volumes are embedded with the default tenant's key, as all background work is, so a tenant with only a key of its own searches them by keywords until the server has one.
 - **The model was busy, limited or out of reach** (429, 502, 503, 504): the worker tries the file again after 1, 2, 4, 8, 16 and 32 minutes, then leaves it for its next change or the next reindex. `IndexFile` still answers with the failure.
 - Test: `indexservice/impl` `TestKeywordsUntilEmbedded`.
+
+## Built in forge 55f-2: pictures for a model
+A user's message may show pictures (`chatservice.Message.Images`, `Image{MIME, Data}`): PNG, JPEG or WebP, at most four and 380 KB together in a call, so that the call still travels as one NATS message. `chatservice` refuses others with 400.
+
+- **Providers.** Gemini, Anthropic and the OpenAI-compatible ones all send them; `providers/contracttest` checks each. A catalog model that cannot see has the limit `noImages` in `ai.models`, and a call with pictures is refused for it, or moved to the policy's fallback, as with `noTools`.
+- **Graphs.** *Ask model* has the pin `pictures`. Only what a child process wrote belongs there (*Read receipt*), never a stranger's file as it came.
+- **Cost.** The credits' estimate before a call counts each picture (`usage/Meter.go`), and `usage.capture` stores each picture's kind and size, never the picture.

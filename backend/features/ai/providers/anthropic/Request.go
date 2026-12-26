@@ -222,7 +222,12 @@ func messages(in []chatservice.Message, deferred map[string]bool, keepThinking b
 				content = append(content, block(map[string]any{"type": "tool_result", "tool_use_id": r.CallID, "content": result}))
 			}
 		default:
-			content = append(content, block(map[string]any{"type": "text", "text": nonEmpty(m.Content)}))
+			for _, img := range m.Images {
+				content = append(content, block(map[string]any{"type": "image", "source": map[string]any{"type": "base64", "media_type": img.MIME, "data": img.Data}}))
+			}
+			if m.Content != "" || len(content) == 0 {
+				content = append(content, block(map[string]any{"type": "text", "text": nonEmpty(m.Content)}))
+			}
 		}
 		out = append(out, msgParam{Role: role, Content: content})
 	}
