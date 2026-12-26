@@ -611,16 +611,17 @@ func Contribute(reg *extensions.Registry) {
 			h.Do(ui.Action{Type: "navigate", Page: route})
 			return nil
 		})
-	effect(316, "ui.focus", "Focus field", "Puts the person's cursor at the start of a record's markdown field, in the doc.markdown editor of it on the page, now or as soon as it is shown: after a handler made the record to write in (forge 099-051). Only the browser that sent the event moves its cursor; without such an editor within ten seconds nothing happens", "After Reply made a draft, focus its body, so the person types above the quote",
+	effect(316, "ui.focus", "Focus field", "Puts the person's cursor at the start of a record's markdown field, in the doc.markdown editor of it on the page, now or as soon as it is shown: after a handler made the record to write in (forge 099-051). Only the browser that sent the event moves its cursor; without such an editor within ten seconds nothing happens. With Insert, the text goes in where their cursor is (at the end of the text when they have not put it anywhere) and the cursor after it: a merge field chosen from a menu, a template chosen for a letter", "After Reply made a draft, focus its body, so the person types above the quote",
 		`{"type":"object","properties":{"entity":{"type":"string","title":"Entity type","description":"The record's entity type"},"field":{"type":"string","title":"Field","description":"Its markdown field's id"}},"required":["entity","field"]}`,
-		[]cognition.Pin{{ID: "record", Name: "Record", Type: "string", Description: "The record's id"}},
+		[]cognition.Pin{{ID: "record", Name: "Record", Type: "string", Description: "The record's id"},
+			{ID: "insert", Name: "Insert", Type: "string", Optional: true, Description: "Text to put in at the person's cursor (forge 7r-1); without it only the cursor moves"}},
 		func(h Host, x *cognition.Exec, in cognition.Values) error {
 			var c struct{ Entity, Field string }
 			if err := x.Config(&c); err != nil {
 				return err
 			}
 			if id := str(in, "record", ""); id != "" {
-				h.Do(ui.Action{Type: "focus", Kind: c.Entity, ID: id, Name: c.Field})
+				h.Do(ui.Action{Type: "focus", Kind: c.Entity, ID: id, Name: c.Field, Text: str(in, "insert", "")})
 			}
 			return nil
 		})
