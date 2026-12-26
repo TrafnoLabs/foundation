@@ -775,3 +775,10 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 - **Items take `favorite {link, title, icon}`**: the browser adds *Add to favorites* (or *Remove*) and *Copy link* after the first group of the item's menu, since the server knows neither. `menu` entries take `divider`, a line above.
 - An item with a menu shows ⋮ under the pointer and in focus; a touch screen has the long press instead. `useItemMenu` (`itemMenu.tsx`) gives a React list the same menu.
 - **`workbench.overlay`** (`Contributors.md`) mounts a component once over the workbench, on a phone too, for dialogs a link opens.
+
+## Changed in forge 73a-2: cards of pictures
+
+- `mui.card` with a `click` event is pressed as a whole, by the keyboard too, and is called by its `label`; its `media` slot goes to the card's edges, above what it says. Its actions stay buttons of their own.
+- `mui.image` `cover` fills its place and cuts what does not fit.
+- `mui.grid` with `minWidth` and `even` keeps every child as wide as the others, a last row left short. Use it for cards; without `even` a last lonely child takes the whole row, which suits charts.
+- `mui.button` `plain` writes its label as it is, not in capitals, for a name that opens what it names; with `size` `large` it is as big as a heading.
