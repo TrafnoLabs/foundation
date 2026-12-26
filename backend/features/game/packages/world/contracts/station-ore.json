@@ -1,0 +1,12 @@
+{
+  "description": "Job board, for pilots of Trade 3: bring 50 m³ of ore in one trip. Only a freighter carries it.",
+  "id": "station-ore",
+  "job": true,
+  "level": 3,
+  "needs": {
+    "ore": 50
+  },
+  "skill": "trade",
+  "title": "Ore for the new station",
+  "xp": 150
+}

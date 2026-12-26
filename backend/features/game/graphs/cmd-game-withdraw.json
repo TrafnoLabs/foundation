@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.withdraw",
     "title": "Take stock out of storage",
-    "description": "Moves components and materials from a finished storage building (forge 360 V36, design depot) into the sender's pack; the target is the storage's id. Refused for more than the storage holds or than the pack has room for (components take no room). V37: finished blocks are block:<type> (block:armor), a count.",
+    "description": "Moves components and materials from a finished storage building (forge 360 V36; a building whose design can store) into the sender's pack; the target is the storage's id. Refused for more than the storage holds or than the pack has room for (components take no room). V37: finished blocks are block:<type> (block:armor), a count.",
     "args": {
       "type": "object",
       "properties": {
@@ -114,7 +114,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let parts = [\"plate\", \"wire\", \"solarCell\", \"nozzle\", \"cell\", \"cement\", \"lime\"]; let top = [\"ore\", \"rock\", \"iron\", \"dust\"]; let names = type(stock) == \"map\" ? keys(stock) : []; let packOf = {}; let have = ship?.stock ?? {}; let vol = sum(map(filter(names, !(# in parts) && !(# startsWith \"block:\")), stock[#])); let held = (pack?.dust ?? 0) + (pack?.rock ?? 0) + (pack?.ore ?? 0) + (pack?.iron ?? 0) + sum(values(pack?.minerals ?? {})); !found ? \"there is no storage \" + target : ship.design != \"depot\" ? \"only a storage building holds stock\" : len(ship.placed) < ship.blocks ? \"the storage is not finished: place its last \" + string(ship.blocks - len(ship.placed)) + \" blocks first\" : len(names) == 0 ? \"stock names what moves and how much, e.g. {\\\"plate\\\": 10}\" : len(filter(names, type(stock[#]) not in [\"int\", \"float\"] || stock[#] <= 0)) > 0 ? \"each amount in stock is a number above 0\" : len(filter(names, (have[#] ?? 0) < stock[#] - 0.0005)) > 0 ? \"the storage holds only \" + join(map(sort(filter(names, (have[#] ?? 0) < stock[#] - 0.0005)), string(have[#] ?? 0) + \" \" + #), \" and \") : held + vol > (pack?.capacity ?? 4) + 0.0001 ? \"your pack has room for \" + string(round(((pack?.capacity ?? 4) - held) * 100) / 100) + \" m³ and this takes \" + string(round(vol * 100) / 100) : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let parts = [\"plate\", \"wire\", \"solarCell\", \"nozzle\", \"cell\", \"cement\", \"lime\"]; let top = [\"ore\", \"rock\", \"iron\", \"dust\"]; let names = type(stock) == \"map\" ? keys(stock) : []; let packOf = {}; let have = ship?.stock ?? {}; let vol = sum(map(filter(names, !(# in parts) && !(# startsWith \"block:\")), stock[#])); let held = (pack?.dust ?? 0) + (pack?.rock ?? 0) + (pack?.ore ?? 0) + (pack?.iron ?? 0) + sum(values(pack?.minerals ?? {})); !found ? \"there is no storage \" + target : can?.store == nil ? \"the \" + name + \" holds no stock\" : len(ship.placed) < ship.blocks ? \"the storage is not finished: place its last \" + string(ship.blocks - len(ship.placed)) + \" blocks first\" : len(names) == 0 ? \"stock names what moves and how much, e.g. {\\\"plate\\\": 10}\" : len(filter(names, type(stock[#]) not in [\"int\", \"float\"] || stock[#] <= 0)) > 0 ? \"each amount in stock is a number above 0\" : len(filter(names, (have[#] ?? 0) < stock[#] - 0.0005)) > 0 ? \"the storage holds only \" + join(map(sort(filter(names, (have[#] ?? 0) < stock[#] - 0.0005)), string(have[#] ?? 0) + \" \" + #), \" and \") : held + vol > (pack?.capacity ?? 4) + 0.0001 ? \"your pack has room for \" + string(round(((pack?.capacity ?? 4) - held) * 100) / 100) + \" m³ and this takes \" + string(round(vol * 100) / 100) : \"\"",
         "type": "string"
       }
     },
@@ -172,6 +172,28 @@
       "config": {
         "path": "args.stock",
         "fix": "take only what the storage holds and your pack has room for"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 560
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 560
       }
     }
   ],
@@ -364,6 +386,36 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

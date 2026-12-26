@@ -1,24 +1,29 @@
 package game_test
 
 import (
-	"encoding/json"
 	"fmt"
 	"maps"
-	"os"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/game"
+	"github.com/SgtFlame/foundation/backend/features/game/story"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 )
+
+// designOf is a design of the game every server has
+func designOf(id string) (*story.Design, bool) {
+	d, ok := game.BuiltIn().Designs[id]
+	return d, ok
+}
 
 // V3: a ship is started from a design, its blocks placed, then flown by one pilot at a time
 func TestShips(t *testing.T) {
 	t.Parallel() // most of its time is waiting for a forge
-	d, ok := game.DesignOf("skiff")
-	if !ok || d.Check() != "" || d.Blocks[0].Type != "cockpit" {
+	d, ok := designOf("skiff")
+	if !ok || d.Blocks[0].Type != "cockpit" {
 		t.Fatalf("skiff %+v", d)
 	}
 	st := newStack(t)
@@ -72,8 +77,8 @@ func TestShips(t *testing.T) {
 // V4: a prospector's hold takes what the pack dug, and its refinery turns rock into iron for charge
 func TestProspector(t *testing.T) {
 	t.Parallel() // most of its time is waiting for a forge
-	d, ok := game.DesignOf("prospector")
-	if !ok || d.Check() != "" || d.Blocks[28].Type != "cargo" || d.Blocks[29].Type != "refinery" {
+	d, ok := designOf("prospector")
+	if !ok || d.Blocks[28].Type != "cargo" || d.Blocks[29].Type != "refinery" {
 		t.Fatalf("prospector %+v", d)
 	}
 	st := newStack(t)
@@ -167,7 +172,7 @@ func TestShipDamage(t *testing.T) {
 // V6: contracts handed in with a ship at the outpost pay a skill once
 func TestOutpost(t *testing.T) {
 	t.Parallel() // most of its time is waiting for a forge
-	if c := game.ContractsOf(); len(c.Contracts) != 15 || c.Giver.Name == "" {
+	if c := game.ContractsOf(game.BuiltIn()); len(c.Contracts) != 15 || c.Giver.Name == "" {
 		t.Fatalf("contracts %+v", c)
 	}
 	st := newStack(t)
@@ -328,7 +333,7 @@ func TestJobBoard(t *testing.T) {
 		p = game.Player{}
 		st.read(game.PlayersProjector, game.PackKey(world, 1), res.Seq, &p)
 	}
-	if p.Jobs["pad-rock"] != 5 || p.XP["trade"] != 200 || p.Levels["trade"] != 3 || !p.Unlocked["freighter"] || p.Done["pad-rock"] {
+	if p.Jobs["pad-rock"] != 5 || p.XP["trade"] != 200 || p.Levels["trade"] != 3 || p.Done["pad-rock"] {
 		t.Fatalf("after five jobs %+v", p)
 	}
 	if r := st.refused("game.handIn", "p1", map[string]any{"contract": "pad-rock"}); !strings.Contains(r.Common.Message, "rock") {
@@ -345,8 +350,8 @@ func TestJobBoard(t *testing.T) {
 // V13: a cabin is a building on the planet; sleeping in its bed heals and makes it home
 func TestCabin(t *testing.T) {
 	t.Parallel() // most of its time is waiting for a forge
-	d, ok := game.DesignOf("cabin")
-	if !ok || !d.Static || d.Check() != "" || d.Blocks[73].Type != "bed" || d.Blocks[74].Type != "bench" || d.Blocks[76].Type != "fabricator" || d.Blocks[77].Type != "solar" || len(d.Blocks) != 78 {
+	d, ok := designOf("cabin")
+	if !ok || !d.Static || d.Blocks[73].Type != "bed" || d.Blocks[74].Type != "bench" || d.Blocks[76].Type != "fabricator" || d.Blocks[77].Type != "solar" || len(d.Blocks) != 78 {
 		t.Fatalf("cabin %+v", d)
 	}
 	st := newStack(t)
@@ -576,8 +581,8 @@ func TestFabricator(t *testing.T) {
 // every hold
 func TestBarge(t *testing.T) {
 	t.Parallel() // most of its time is waiting for a forge
-	d, ok := game.DesignOf("barge")
-	if !ok || d.Check() != "" || len(d.Blocks) != 112 || d.Lift != 0.5 {
+	d, ok := designOf("barge")
+	if !ok || len(d.Blocks) != 112 || d.Lift != 0.5 {
 		t.Fatalf("barge %+v", d)
 	}
 	st := newStack(t)
@@ -605,7 +610,7 @@ func TestBarge(t *testing.T) {
 		p = game.Player{}
 		st.read(game.PlayersProjector, game.PackKey(world, 1), res.Seq, &p)
 	}
-	if p.Levels["trade"] != 4 || !p.Unlocked["barge"] || !p.Unlocked["freighter"] {
+	if p.Levels["trade"] != 4 {
 		t.Fatalf("after eight jobs %+v", p)
 	}
 	if r := st.refused("game.handIn", "p1", map[string]any{"contract": "refinery-ore"}); !strings.Contains(r.Common.Message, "needs a barge") {
@@ -743,12 +748,12 @@ func TestRefine(t *testing.T) {
 // from the pack and unlocks it, and each of its blocks costs components
 func TestCutter(t *testing.T) {
 	t.Parallel() // most of its time is waiting for a forge
-	d, ok := game.DesignOf("cutter")
-	if !ok || !d.Chip || d.Check() != "" {
+	d, ok := designOf("cutter")
+	if !ok || !d.Chip {
 		t.Fatalf("cutter %+v", d)
 	}
 	for _, b := range d.Blocks {
-		if _, ok := game.BlockCosts[b.Type]; !ok {
+		if c, ok := game.BuiltIn().Blocks[b.Type]; !ok || len(c.Cost) == 0 {
 			t.Fatalf("no cost for a %s", b.Type)
 		}
 	}
@@ -792,7 +797,7 @@ func TestCutter(t *testing.T) {
 	}
 	for i, b := range d.Blocks {
 		if k.Types[i] != b.Type {
-			t.Fatalf("block %d is a %s in the blueprint graph and a %s in designs/cutter.json", i, k.Types[i], b.Type)
+			t.Fatalf("block %d is a %s on the ship and a %s in its design", i, k.Types[i], b.Type)
 		}
 	}
 	index := func(typ string) int {
@@ -822,46 +827,16 @@ func TestCutter(t *testing.T) {
 	st.ok("game.placeBlock", "s1", map[string]any{"index": 1})
 }
 
-// V32: every chip design's block types in cmd-game-startShip match its file,
-// and every block type it uses has a cost
+// V32: every block a chip design uses costs components
 func TestChipDesigns(t *testing.T) {
-	t.Parallel() // most of its time is waiting for a forge
-	raw, err := os.ReadFile("graphs/cmd-game-startShip.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var g struct {
-		Nodes []struct {
-			ID     string `json:"id"`
-			Config struct {
-				Expr string `json:"expr"`
-			} `json:"config"`
-		} `json:"nodes"`
-	}
-	if err := json.Unmarshal(raw, &g); err != nil {
-		t.Fatal(err)
-	}
-	expr := ""
-	for _, n := range g.Nodes {
-		if n.ID == "started" {
-			expr = n.Config.Expr
+	for id, d := range game.BuiltIn().Designs {
+		if !d.Chip {
+			continue
 		}
-	}
-	for _, id := range []string{"cutter", "hauler", "freighter", "barge", "pad"} {
-		d, ok := game.DesignOf(id)
-		if !ok || !d.Chip {
-			t.Fatalf("%s is not a chip design", id)
-		}
-		want := []string{}
 		for _, b := range d.Blocks {
-			if _, ok := game.BlockCosts[b.Type]; !ok {
+			if c, ok := game.BuiltIn().Blocks[b.Type]; !ok || len(c.Cost) == 0 {
 				t.Fatalf("%s: no cost for a %s", id, b.Type)
 			}
-			want = append(want, b.Type)
-		}
-		list, _ := json.Marshal(want)
-		if !strings.Contains(strings.ReplaceAll(expr, " ", ""), id+":"+string(list)) {
-			t.Fatalf("%s: the blueprint's types differ from designs/%s.json", id, id)
 		}
 	}
 }
@@ -1151,8 +1126,8 @@ func TestBlockWorks(t *testing.T) {
 	if r := st.refused("game.assemble", "b1", map[string]any{"block": "armor", "count": 3, "from": "d1"}); !strings.Contains(r.Common.Message, "plate") {
 		t.Fatalf("assembling without the components: %q", r.Common.Message)
 	}
-	if r := st.refused("game.assemble", "d1", map[string]any{"block": "armor", "count": 1, "from": "d1"}); !strings.Contains(r.Common.Message, "block works") {
-		t.Fatalf("assembling outside the block works: %q", r.Common.Message)
+	if r := st.refused("game.assemble", "d1", map[string]any{"block": "armor", "count": 1, "from": "d1"}); !strings.Contains(r.Common.Message, "assembles no blocks") {
+		t.Fatalf("assembling away from an assembler: %q", r.Common.Message)
 	}
 	res := st.ok("game.assemble", "b1", map[string]any{"block": "armor", "count": 2, "from": "d1"})
 	var d game.Ship
@@ -1215,7 +1190,7 @@ func TestShipyard(t *testing.T) {
 	if r := st.refused("game.armBuild", "y1", map[string]any{"ship": "k1", "from": "d1"}); !strings.Contains(r.Common.Message, "no finished blocks") {
 		t.Fatalf("storage without blocks: %q", r.Common.Message)
 	}
-	if r := st.refused("game.armBuild", "y1", map[string]any{"ship": "s0", "from": "d1"}); !strings.Contains(r.Common.Message, "cutter, hauler") {
+	if r := st.refused("game.armBuild", "y1", map[string]any{"ship": "s0", "from": "d1"}); !strings.Contains(r.Common.Message, "a ship laid out on a bay") {
 		t.Fatalf("arms on a skiff: %q", r.Common.Message)
 	}
 	// ten plates make five armor; the cutter's six armor are 3 to 8
@@ -1306,10 +1281,10 @@ func TestDocking(t *testing.T) {
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Dock moon"}).Target
 	q := []float64{0, 0, 0, 1}
-	d, _ := game.DesignOf("cutter")
+	d, _ := designOf("cutter")
 	need := map[string]int{"plate": 4, "wire": 2} // the cutter-chip contract
 	for _, b := range d.Blocks {
-		for part, n := range game.BlockCosts[b.Type] {
+		for part, n := range game.BuiltIn().Blocks[b.Type].Cost {
 			need[part] += int(n)
 		}
 	}
@@ -1350,7 +1325,7 @@ func TestDocking(t *testing.T) {
 		t.Fatalf("launched twice: %q", r.Common.Message)
 	}
 	// V41: parking back on the bay floor
-	if r := st.refused("game.dockShip", "s0", map[string]any{"bay": "bay1"}); !strings.Contains(r.Common.Message, "only a cutter") {
+	if r := st.refused("game.dockShip", "s0", map[string]any{"bay": "bay1"}); !strings.Contains(r.Common.Message, "only a ship laid out on a bay floor") {
 		t.Fatalf("parking a skiff: %q", r.Common.Message)
 	}
 	st.ok("game.flyShip", "k1", map[string]any{"x": 0, "y": 115, "z": 40, "q": q, "v": []float64{0, 0, 0}, "pilot": true})

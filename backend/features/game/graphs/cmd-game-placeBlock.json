@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.placeBlock",
     "title": "Place a ship block",
-    "description": "Places one block of a ship, by its index in the ship's design (game.shipDesigns); the target is the ship's id. Blocks may be placed in any order; a thruster pushes, the gyroscope turns and the cockpit seats a pilot only once placed. Refused when the ship does not exist, the index is not one of its design's blocks or the block is already placed. V31: a ship of a chip design (the cutter) keeps its block types (Ship.types), and each block costs components taken from the sender's pack (armor 2 plates; cockpit 3 plates and 2 wire; thruster a nozzle, a plate and a wire; gyro 2 plates and 3 wire; battery 2 battery cells and a wire; solar 2 solar cells and a wire; light a wire; cargo 4 plates; V32: refinery 6 plates and 4 wire; V33: concrete 2 bags of cement); refused when the pack is short. V37: a finished block of the type in the sender's pack (from the block works, through storage) is placed in place of its components.",
+    "description": "Places one block of a ship, by its index in the ship's design (game.shipDesigns); the target is the ship's id. Blocks may be placed in any order; a thruster pushes, the gyroscope turns and the cockpit seats a pilot only once placed. Refused when the ship does not exist, the index is not one of its design's blocks or the block is already placed. V31: a ship of a chip design keeps its block types (Ship.types), and each block costs the components its type names (game.package's blocks), taken from the sender's pack; refused when the pack is short. V37: a finished block of the type in the sender's pack (from the block works, through storage) is placed in place of its components.",
     "args": {
       "type": "object",
       "properties": {
@@ -81,7 +81,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let costs = {armor: {plate: 2}, cockpit: {plate: 3, wire: 2}, thruster: {nozzle: 1, plate: 1, wire: 1}, gyro: {plate: 2, wire: 3}, battery: {cell: 2, wire: 1}, solar: {solarCell: 2, wire: 1}, light: {wire: 1}, cargo: {plate: 4}, refinery: {plate: 6, wire: 4}, concrete: {cement: 2}, deck: {plate: 1}, clamp: {plate: 4, wire: 2}, kiln: {plate: 3, cement: 2}, control: {plate: 2, wire: 3}, rack: {plate: 3}, assembler: {plate: 4, wire: 3, nozzle: 1}, press: {plate: 6, cement: 2}, arm: {plate: 2, wire: 2, cell: 1}, crane: {plate: 6, wire: 2}, tank: {plate: 5, wire: 1}}; let t = found && index >= 0 && int(index) == index && index < len(ship?.types ?? []) ? ship.types[int(index)] : \"\"; let cost = t == \"\" ? {} : (costs[t] ?? {}); let names = sort(keys(cost)); let fin = t != \"\" && ((pack?.blocks ?? {})[t] ?? 0) >= 1; let short = fin ? [] : filter(names, ((pack?.parts ?? {})[#] ?? 0) < cost[#]); let n = found && ship.design == \"cabin\" ? max(ship.blocks, 78) : (ship?.blocks ?? 0); !found ? \"there is no ship \" + target : index < 0 || index >= n || int(index) != index ? \"the ship's blocks are 0 to \" + string(n - 1) : index in ship.placed ? \"block \" + string(int(index)) + \" is already placed\" : len(short) > 0 ? \"a \" + t + \" block costs \" + join(map(names, string(int(cost[#])) + \" \" + #), \", \") + \"; your pack is short of \" + join(short, \", \") + \": refine more at a forge\" : \"\"",
+        "expr": "let t = found && index >= 0 && int(index) == index && index < len(ship?.types ?? []) ? ship.types[int(index)] : \"\"; let cost = t == \"\" ? {} : (blocks[t]?.cost ?? {}); let names = sort(keys(cost)); let fin = t != \"\" && ((pack?.blocks ?? {})[t] ?? 0) >= 1; let short = fin ? [] : filter(names, ((pack?.parts ?? {})[#] ?? 0) < cost[#]); let n = max(ship?.blocks ?? 0, designs[ship?.design ?? \"\"]?.count ?? 0); !found ? \"there is no ship \" + target : index < 0 || index >= n || int(index) != index ? \"the ship's blocks are 0 to \" + string(n - 1) : index in ship.placed ? \"block \" + string(int(index)) + \" is already placed\" : len(short) > 0 ? \"a \" + t + \" block costs \" + join(map(names, string(int(cost[#])) + \" \" + #), \", \") + \"; your pack is short of \" + join(short, \", \") + \": refine more at a forge\" : \"\"",
         "type": "string"
       }
     },
@@ -115,7 +115,7 @@
         "y": 350
       },
       "config": {
-        "expr": "let costs = {armor: {plate: 2}, cockpit: {plate: 3, wire: 2}, thruster: {nozzle: 1, plate: 1, wire: 1}, gyro: {plate: 2, wire: 3}, battery: {cell: 2, wire: 1}, solar: {solarCell: 2, wire: 1}, light: {wire: 1}, cargo: {plate: 4}, refinery: {plate: 6, wire: 4}, concrete: {cement: 2}, deck: {plate: 1}, clamp: {plate: 4, wire: 2}, kiln: {plate: 3, cement: 2}, control: {plate: 2, wire: 3}, rack: {plate: 3}, assembler: {plate: 4, wire: 3, nozzle: 1}, press: {plate: 6, cement: 2}, arm: {plate: 2, wire: 2, cell: 1}, crane: {plate: 6, wire: 2}, tank: {plate: 5, wire: 1}}; let t = found && index >= 0 && int(index) == index && index < len(ship?.types ?? []) ? ship.types[int(index)] : \"\"; let cost = t == \"\" ? {} : (costs[t] ?? {}); let names = sort(keys(cost)); let fin = t != \"\" && ((pack?.blocks ?? {})[t] ?? 0) >= 1; let short = fin ? [] : filter(names, ((pack?.parts ?? {})[#] ?? 0) < cost[#]); t == \"\" ? {world: ship.world, index: int(index)} : fin ? {world: ship.world, index: int(index), pack: {blocks: fromPairs([[t, -1]])}} : {world: ship.world, index: int(index), pack: {parts: fromPairs(map(names, [#, -cost[#]]))}}",
+        "expr": "let t = found && index >= 0 && int(index) == index && index < len(ship?.types ?? []) ? ship.types[int(index)] : \"\"; let cost = t == \"\" ? {} : (blocks[t]?.cost ?? {}); let names = sort(keys(cost)); let fin = t != \"\" && ((pack?.blocks ?? {})[t] ?? 0) >= 1; let short = fin ? [] : filter(names, ((pack?.parts ?? {})[#] ?? 0) < cost[#]); t == \"\" ? {world: ship.world, index: int(index)} : fin ? {world: ship.world, index: int(index), pack: {blocks: fromPairs([[t, -1]])}} : {world: ship.world, index: int(index), pack: {parts: fromPairs(map(names, [#, -cost[#]]))}}",
         "type": "json"
       }
     },
@@ -173,6 +173,28 @@
       },
       "config": {
         "projector": "game.packs"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 560
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 560
       }
     }
   ],
@@ -385,6 +407,56 @@
       "to": {
         "node": "placed",
         "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "blocks"
+      },
+      "to": {
+        "node": "check",
+        "pin": "blocks"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "blocks"
+      },
+      "to": {
+        "node": "placed",
+        "pin": "blocks"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

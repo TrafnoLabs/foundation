@@ -10,8 +10,8 @@
 //	items/<id>.json           what a player may hold, and where it is gathered
 //	dialogues/<id>.json       what a person says
 //
-// with the files of its mechanics (Mechanics.go) and of where it happens
-// (Places.go) beside them.
+// with the files of its mechanics (Mechanics.go), of where it happens
+// (Places.go) and of a world to build in (World.go) beside them.
 //
 // Load checks the whole package and names the file of the first thing
 // wrong with it. A file is JSON with its keys in order, indented by two
@@ -21,6 +21,7 @@ package story
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"path"
@@ -63,6 +64,11 @@ type Package struct {
 	Places map[string]*Place `json:"places"`
 	Props  map[string]*Prop  `json:"props"`
 	Models map[string]*Model `json:"models"`
+
+	World     *WorldRules          `json:"world,omitempty"`
+	Designs   map[string]*Design   `json:"designs"`
+	Blocks    map[string]*Block    `json:"blocks"`
+	Contracts map[string]*Contract `json:"contracts"`
 }
 
 // Game is game.json: what the game is called, and the version of its files.
@@ -212,6 +218,9 @@ func Load(files fs.FS) (*Package, error) {
 	for _, k := range Kinds {
 		if k.Single {
 			raw, err := file(files, k.Path(""))
+			if errors.Is(err, fs.ErrNotExist) {
+				continue // whether the game needs it is check's to say
+			}
 			if err != nil {
 				return nil, err
 			}
@@ -248,10 +257,19 @@ func Load(files fs.FS) (*Package, error) {
 	return p, nil
 }
 
+// missingFile is a file that is not there, or cannot be read.
+type missingFile struct {
+	name string
+	why  error
+}
+
+func (m missingFile) Error() string { return m.name + ": the file is missing or cannot be read" }
+func (m missingFile) Unwrap() error { return m.why }
+
 func file(files fs.FS, name string) ([]byte, error) {
 	raw, err := fs.ReadFile(files, name)
 	if err != nil {
-		return nil, fmt.Errorf("%s: the file is missing or cannot be read", name)
+		return nil, missingFile{name, err}
 	}
 	return raw, nil
 }
@@ -280,6 +298,24 @@ func sorted[T any](m map[string]T) []string {
 
 // check reports the first thing wrong with the package.
 func (p *Package) check() error {
+	if p.hasStory() {
+		if err := p.checkStory(); err != nil {
+			return err
+		}
+	}
+	if p.hasWorld() {
+		return p.checkWorld()
+	}
+	return nil
+}
+
+func (p *Package) checkStory() error {
+	if p.Rules == nil {
+		return missingFile{name: "rules.json"}
+	}
+	if p.Play == nil {
+		return missingFile{name: "play.json"}
+	}
 	main := ""
 	before := map[string]string{} // the step before each in its line
 	in := map[string]string{}     // each step's line

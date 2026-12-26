@@ -1,0 +1,12 @@
+{
+  "assembled": true,
+  "color": "#ffb300",
+  "cost": {
+    "plate": 2,
+    "wire": 3
+  },
+  "does": "turn",
+  "id": "gyro",
+  "mass": 150,
+  "title": "Gyroscope"
+}

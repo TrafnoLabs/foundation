@@ -1,0 +1,10 @@
+{
+  "assembled": true,
+  "color": "#b8b4aa",
+  "cost": {
+    "cement": 2
+  },
+  "id": "concrete",
+  "mass": 300,
+  "title": "Concrete"
+}

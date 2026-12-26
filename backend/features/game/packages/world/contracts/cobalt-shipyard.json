@@ -1,0 +1,11 @@
+{
+  "description": "The moon's rock holds almost no ore. Fly out to an asteroid, dig its ore, load it into a ship's hold and bring 2 m³ back to the beacon. The shipyard then builds you a hauler's frame.",
+  "id": "cobalt-shipyard",
+  "needs": {
+    "ore": 2
+  },
+  "skill": "mining",
+  "title": "Asteroid ore for the shipyard",
+  "unlocks": "hauler",
+  "xp": 100
+}

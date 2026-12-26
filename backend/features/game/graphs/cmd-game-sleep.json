@@ -1,13 +1,13 @@
 {
   "id": "cmd-game-sleep",
   "name": "game.sleep",
-  "description": "Decides a night in a cabin's bed: the sender heals and the cabin becomes their home.",
+  "description": "Decides a night in a bed: the sender heals and the building becomes their home.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.sleep",
-    "title": "Sleep in a cabin's bed",
-    "description": "Sleeps in the bed of a cabin (V13); the target is the cabin's id (a ship of the cabin design). Heals the sender to full health and makes the cabin their home: game.player gives it as home, and a blackout wakes them there instead of at the outpost. Refused for a ship that is not a cabin, or one whose bed is not placed yet.",
+    "title": "Sleep in a bed",
+    "description": "Sleeps in the bed of a building (V13); the target is the building's id (a building whose design has a bed). Heals the sender to full health and makes the building their home: game.player gives it as home, and a blackout wakes them there instead of at the outpost. Refused for a building without a bed, or one whose bed is not placed yet.",
     "args": {
       "type": "object",
       "properties": {}
@@ -45,7 +45,7 @@
     {
       "id": "ship",
       "type": "live.readProjection",
-      "title": "Read the cabin",
+      "title": "Read the building",
       "position": {
         "x": 500,
         "y": 150
@@ -63,7 +63,7 @@
         "y": 150
       },
       "config": {
-        "expr": "!found ? \"there is no cabin \" + target : ship.design != \"cabin\" ? \"only a cabin has a bed\" : !(73 in ship.placed) ? \"the cabin's bed is not placed yet\" : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; !found ? \"there is no building \" + target : can?.bed == nil ? \"the \" + name + \" has no bed\" : (can.bed.alone ? none(can.bed.at, # in ship.placed) : len(ship.placed) < ship.blocks) ? \"the \" + name + \"'s bed is not placed yet\" : \"\"",
         "type": "string"
       }
     },
@@ -121,7 +121,29 @@
       },
       "config": {
         "path": "args",
-        "fix": "place the cabin's bed (block 73) with game.placeBlock first"
+        "fix": "place the building's bed with game.placeBlock first"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 510
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 510
       }
     }
   ],
@@ -254,6 +276,36 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

@@ -7,13 +7,13 @@
   "spec": {
     "command": "game.armBuild",
     "title": "Build a ship with the shipyard's arms",
-    "description": "The shipyard's robot arms (forge 360 V38, design shipyard) place up to 8 blocks of a cutter, hauler, freighter or barge laid out on a bay within 25 m of the shipyard; the target is the shipyard's id. Each block placed takes one finished block of its type (block:<type>, from the block works, game.assemble) from a finished storage building within 30 m of the shipyard (from), in the ship's block order. Refused for anything but a finished shipyard, a ship of another design, too far or finished, no storage near, or storage holding none of the finished blocks the ship still needs.",
+    "description": "The shipyard's robot arms (forge 360 V38; a building whose design has arms) place up to 8 blocks of a ship laid out on a bay within 25 m of the shipyard; the target is the shipyard's id. Each block placed takes one finished block of its type (block:<type>, from the block works, game.assemble) from a finished storage building within 30 m of the shipyard (from), in the ship's block order. Refused for anything but a finished shipyard, a ship of another design, too far or finished, no storage near, or storage holding none of the finished blocks the ship still needs.",
     "args": {
       "type": "object",
       "properties": {
         "ship": {
           "type": "string",
-          "description": "The ship being built: a cutter, hauler, freighter or barge laid out on a bay within 25 m"
+          "description": "The ship being built: a ship laid out on a bay within 25 m"
         },
         "from": {
           "type": "string",
@@ -156,7 +156,7 @@
         "y": 200
       },
       "config": {
-        "expr": "let d2 = (shipVal == nil || yardVal == nil) ? 0 : (shipVal.x - yardVal.x) * (shipVal.x - yardVal.x) + (shipVal.y - yardVal.y) * (shipVal.y - yardVal.y) + (shipVal.z - yardVal.z) * (shipVal.z - yardVal.z); let s2 = (store == nil || yardVal == nil) ? 0 : (store.x - yardVal.x) * (store.x - yardVal.x) + (store.y - yardVal.y) * (store.y - yardVal.y) + (store.z - yardVal.z) * (store.z - yardVal.z); !found ? \"there is no shipyard \" + target : yardVal.design != \"shipyard\" ? \"only a shipyard's arms build ships\" : len(yardVal.placed) < yardVal.blocks ? \"the shipyard is not finished\" : !shipFound ? \"there is no ship \" + (ship ?? \"\") : shipVal.world != yardVal.world || !(shipVal.design in [\"cutter\", \"hauler\", \"freighter\", \"barge\"]) ? \"the arms build a cutter, hauler, freighter or barge laid out on a bay in the yard\" : d2 > 625 ? \"that ship is laid out more than 25 m from the shipyard: lay it out on a bay in the yard\" : len(shipVal.placed) >= shipVal.blocks ? \"that ship is finished\" : !hasDep || store.design != \"depot\" || len(store.placed) < store.blocks ? \"the arms take finished blocks from a finished storage building: name it as from\" : s2 > 900 ? \"that storage is more than 30 m from the shipyard\" : len(picks) == 0 ? \"storage holds no finished blocks this ship still needs: assemble them at the block works\" : \"\"",
+        "expr": "let d2 = (shipVal == nil || yardVal == nil) ? 0 : (shipVal.x - yardVal.x) * (shipVal.x - yardVal.x) + (shipVal.y - yardVal.y) * (shipVal.y - yardVal.y) + (shipVal.z - yardVal.z) * (shipVal.z - yardVal.z); let s2 = (store == nil || yardVal == nil) ? 0 : (store.x - yardVal.x) * (store.x - yardVal.x) + (store.y - yardVal.y) * (store.y - yardVal.y) + (store.z - yardVal.z) * (store.z - yardVal.z); !found ? \"there is no shipyard \" + target : designs[yardVal.design]?.can?.arms == nil ? \"the \" + (designs[yardVal.design]?.name ?? \"building\") + \" has no arms to build ships\" : len(yardVal.placed) < yardVal.blocks ? \"the shipyard is not finished\" : !shipFound ? \"there is no ship \" + (ship ?? \"\") : shipVal.world != yardVal.world || !(designs[shipVal.design]?.needsBay ?? false) ? \"the arms build a ship laid out on a bay in the yard\" : d2 > 625 ? \"that ship is laid out more than 25 m from the shipyard: lay it out on a bay in the yard\" : len(shipVal.placed) >= shipVal.blocks ? \"that ship is finished\" : !hasDep || designs[store.design]?.can?.store == nil || len(store.placed) < store.blocks ? \"the arms take finished blocks from a finished storage building: name it as from\" : s2 > 900 ? \"that storage is more than 30 m from the shipyard\" : len(picks) == 0 ? \"storage holds no finished blocks this ship still needs: assemble them at the block works\" : \"\"",
         "type": "string"
       }
     },
@@ -270,7 +270,29 @@
       },
       "config": {
         "path": "args",
-        "fix": "finish the shipyard, lay out a cutter, hauler, freighter or barge on a bay within 25 m of it, assemble its blocks at the block works into a storage building within 30 m (game.assemble), and name the ship and the storage"
+        "fix": "finish the shipyard, lay out a ship that needs a bay on one within 25 m of it, assemble its blocks at the block works into a storage building within 30 m (game.assemble), and name the ship and the storage"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 560
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 560
       }
     }
   ],
@@ -643,6 +665,36 @@
       "to": {
         "node": "emitDep",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "sh",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

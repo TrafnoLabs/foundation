@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu'
 import type { ShipState, Vec3 } from '../ship/Ship.ts'
+import { aName, nameOf, type Contract, type Designs } from '../story/World.ts'
 
 // The outpost (forge 360 V6): a beacon at the moon's north pole and its
 // quartermaster, who offers contracts (game.contracts) handed in with a
@@ -9,20 +10,7 @@ import type { ShipState, Vec3 } from '../ship/Ship.ts'
 
 export interface ContractList {
   giver: { name: string; title: string; line: string }
-  contracts: {
-    id: string
-    title: string
-    description: string
-    skill: string
-    xp: number
-    // V8: what the ship must bring, the design the job needs, the design it unlocks
-    needs?: { complete?: boolean; iron?: number; ore?: number; rock?: number; jump?: boolean; parts?: Record<string, number> } // V28: jump, a jump drive fitted; V31: parts, components from the pack
-    design?: string
-    unlocks?: string
-    // V11: a job of the job board, done again and again, and the Trade level it needs
-    job?: boolean
-    level?: number
-  }[]
+  contracts: Contract[]
 }
 
 export interface Progress {
@@ -55,17 +43,15 @@ export function atOutpost(s: ShipState, radius: number, amplitude: number): bool
   return Math.hypot(s.x - b.x, s.y - b.y, s.z - b.z) <= OUTPOST_REACH
 }
 
-// What the V6 contracts need, for a list from before V8's needs
-const NEEDS: Record<string, ContractList['contracts'][number]['needs']> = { 'first-flight': { complete: true }, 'beacon-iron': { iron: 1 } }
-
 // Why a ship cannot hand in a contract, or '' (the blueprint decides)
-export function handInProblem(id: string, s: ShipState | null, p: Progress | null, blocks: number, c?: ContractList['contracts'][number], pack?: { parts?: Partial<Record<string, number>> } | null): string {
-  if (p?.done[id] && !c?.job) return 'done'
-  if (c?.level && (p?.levels.trade ?? 1) < c.level) return `needs Trade level ${c.level}`
+export function handInProblem(c: Contract, s: ShipState | null, p: Progress | null, designs: Designs, pack?: { parts?: Partial<Record<string, number>> } | null): string {
+  if (p?.done[c.id] && !c.job) return 'done'
+  if (c.level && (p?.levels[c.skill] ?? 1) < c.level) return `needs ${c.skill[0].toUpperCase()}${c.skill.slice(1)} level ${c.level}`
   if (!s) return `park a ship within ${OUTPOST_REACH} m of the beacon`
-  const needs = c?.needs ?? NEEDS[id] ?? {}
-  if (c?.design && s.design !== c.design) return `needs a ${c.design}`
+  const needs = c.needs ?? {}
+  if (c.design && s.design !== c.design) return `needs ${aName(nameOf(designs, c.design))}`
   if (needs.jump && !s.jump) return 'needs a ship with a jump drive fitted'
+  const blocks = designs(s.design)?.blocks.length ?? 0
   if (needs.complete && s.placed.length < blocks) return `${blocks - s.placed.length} blocks still to place`
   if ((s.cargo?.rock ?? 0) < (needs.rock ?? 0)) return `needs ${needs.rock} m³ of rock in the hold`
   if ((s.cargo?.iron ?? 0) < (needs.iron ?? 0)) return `needs ${needs.iron} m³ of iron in the hold`
@@ -135,7 +121,7 @@ export class ContractPanel {
     container.appendChild(this.el)
   }
 
-  show(list: ContractList, rows: { id: string; problem: string }[], progress: Progress | null, onHandIn: (id: string) => void): void {
+  show(list: ContractList, rows: { id: string; problem: string }[], progress: Progress | null, yours: readonly string[], onHandIn: (id: string) => void): void {
     this.open = true
     this.el.replaceChildren()
     const h = document.createElement('div')
@@ -185,7 +171,7 @@ export class ContractPanel {
     skills.dataset.skills = ''
     skills.style.cssText = 'border-top:1px solid #333b4a;padding-top:6px;opacity:0.9'
     const lv = (k: string) => progress?.levels[k] ?? 1
-    skills.textContent = `Your skills: piloting ${lv('piloting')} · prospecting ${lv('prospecting')} · mining ${lv('mining')} · trade ${lv('trade')}${progress?.unlocked?.barge ? ' (the freighter and the ore barge are yours to build)' : progress?.unlocked?.freighter ? ' (the freighter is yours to build)' : ''} · Esc frees the mouse to click · T closes`
+    skills.textContent = `Your skills: piloting ${lv('piloting')} · prospecting ${lv('prospecting')} · mining ${lv('mining')} · trade ${lv('trade')}${yours.length ? ` (${yours.map((n) => `the ${n}`).join(' and ')} ${yours.length > 1 ? 'are' : 'is'} yours to build)` : ''} · Esc frees the mouse to click · T closes`
     this.el.append(skills)
     this.el.style.display = 'block'
   }

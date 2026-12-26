@@ -7,25 +7,10 @@
 // it rests on the ground rather than sinking into it. No rendering, so it
 // runs in Node tests.
 
+import type { Blocks, DesignBlock, ShipDesign } from '../story/World.ts'
+
 export type Vec3 = { x: number; y: number; z: number }
 export type Quat = [number, number, number, number] // x, y, z, w
-
-export interface DesignBlock {
-  type: 'armor' | 'cockpit' | 'gyro' | 'light' | 'thruster' | 'battery' | 'cargo' | 'refinery' | 'solar' | 'log' | 'door' | 'bed' | 'bench' | 'forge' | 'fabricator' | 'concrete' | 'deck' | 'clamp' | 'kiln' | 'control' | 'rack' | 'assembler' | 'press' | 'arm' | 'crane' | 'tank' // V39: the spaceport tower's; V38: the shipyard's; V37: the block works'; V36: storage's; V35: the refinery's; V34: the bay floor's; V33: the landing pad's; V13: a building's (V14: the bench, V20: the forge, V23: the fabricator)
-  at: [number, number, number]
-  push?: 'up' | 'down' | 'forward' | 'back' | 'left' | 'right'
-}
-
-export interface ShipDesign {
-  id: string
-  title: string
-  description: string
-  blockSize: number
-  blocks: DesignBlock[]
-  static?: boolean // V13: a building, never flown; the walker cannot pass its blocks but for doors
-  lift?: number // V25: the share of its holds its stock thrusters lift (kits add their boost), up to full
-  chip?: boolean // V31: laid out from an earned design chip; each block costs components (ship/Blueprint.ts)
-}
 
 // A ship as the server keeps it (game.worldShips)
 export interface ShipState {
@@ -56,13 +41,13 @@ export interface ShipState {
   updatedAt?: string
 }
 
-export const BLOCK_MASS: Record<DesignBlock['type'], number> = { armor: 120, cockpit: 200, gyro: 150, light: 20, thruster: 80, battery: 150, cargo: 100, refinery: 300, solar: 30, log: 200, door: 60, bed: 80, bench: 90, forge: 400, fabricator: 250, concrete: 300, deck: 150, clamp: 400, kiln: 500, control: 120, rack: 180, assembler: 450, press: 600, arm: 160, crane: 700, tank: 350 }
+const PLAIN_MASS = 100 // kg, of a block the game does not say
 
 // Power (V4, a thin 367): a design with a battery or solar panels runs on
 // power. Thrusters draw by how hard they push, the gyroscope while turning;
 // panels give a steady trickle. A battery stores it; without one only what
 // the panels give right now drives the ship. A design with no power blocks
-// (the skiff) flies without counting it.
+// flies without counting it.
 export const THRUSTER_KW = 10 // at full push
 export const GYRO_KW = 2
 export const SOLAR_KW = 2
@@ -179,15 +164,16 @@ export function blockWorld(state: { x: number; y: number; z: number; q: Quat }, 
 }
 
 // V13: the signed distance from a point to a building's nearest placed
-// block (doors are open; a bed is a slab half a block high), Infinity with none
-export function buildingDistance(design: ShipDesign, placed: Iterable<number>, pose: { x: number; y: number; z: number; q: Quat }, p: Vec3): number {
+// block (a frame is open; a bed is a slab half a block high), Infinity with none
+export function buildingDistance(design: ShipDesign, blocks: Blocks, placed: Iterable<number>, pose: { x: number; y: number; z: number; q: Quat }, p: Vec3): number {
   const size = design.blockSize
   const local = rotate(conj(pose.q), { x: p.x - pose.x, y: p.y - pose.y, z: p.z - pose.z })
   let best = Infinity
   for (const i of placed) {
     const b = design.blocks[i]
-    if (!b || b.type === 'door') continue
-    const h = b.type === 'bed' ? 0.25 : b.type === 'bench' ? 0.4 : 0.5
+    const shape = b && blocks[b.type]?.shape
+    if (!b || shape === 'frame') continue
+    const h = shape === 'bed' ? 0.25 : shape === 'bench' ? 0.4 : 0.5
     const cy = b.at[1] * size
     const dx = Math.abs(local.x - b.at[0] * size) - 0.5 * size
     const dy = Math.abs(local.y - cy) - h * size
@@ -239,6 +225,7 @@ export class ShipBody {
   draw = 0
   power = 1
   private readonly design: ShipDesign
+  private readonly blockTypes: Blocks
   private placed: DesignBlock[] = []
   private placedIdx: number[] = []
   // blocks broken in crashes since the host last took them (V5)
@@ -249,11 +236,12 @@ export class ShipBody {
   private load = 0
   private blockMass = 1
 
-  constructor(design: ShipDesign, placed: readonly number[], state: { x: number; y: number; z: number; q: Quat; v?: [number, number, number]; charge?: number; load?: number }, terrain: ShipTerrain) {
+  constructor(design: ShipDesign, placed: readonly number[], state: { x: number; y: number; z: number; q: Quat; v?: [number, number, number]; charge?: number; load?: number }, terrain: ShipTerrain, blocks: Blocks) {
     this.design = design
+    this.blockTypes = blocks
     this.terrain = terrain
     this.load = Math.max(0, state.load ?? 0)
-    this.powered = design.blocks.some((b) => b.type === 'battery' || b.type === 'solar')
+    this.powered = design.blocks.some((b) => this.does(b, 'store') || this.does(b, 'power'))
     this.refit(placed)
     this.charge = Math.min(1, Math.max(0, state.charge ?? 1))
     this.x = state.x
@@ -263,17 +251,21 @@ export class ShipBody {
     this.v = { x: state.v?.[0] ?? 0, y: state.v?.[1] ?? 0, z: state.v?.[2] ?? 0 }
   }
 
+  private does(b: DesignBlock, what: string): boolean {
+    return this.blockTypes[b.type]?.does === what
+  }
+
   // Its mass, thrust, turning and power from the blocks placed
   private refit(placed: readonly number[]): void {
     this.placedIdx = placed.filter((i) => this.design.blocks[i])
     this.placed = this.placedIdx.map((i) => this.design.blocks[i])
-    this.blockMass = this.placed.reduce((m, b) => m + BLOCK_MASS[b.type], 0) || 1
+    this.blockMass = this.placed.reduce((m, b) => m + (this.blockTypes[b.type]?.mass ?? PLAIN_MASS), 0) || 1
     this.mass = this.blockMass + this.load * CARGO_KG
     this.thrust = { up: 0, down: 0, forward: 0, back: 0, left: 0, right: 0 }
-    for (const b of this.placed) if (b.type === 'thruster' && b.push) this.thrust[b.push] += THRUST
-    this.canTurn = this.placed.some((b) => b.type === 'gyro')
-    this.store = this.placed.filter((b) => b.type === 'battery').length * BATTERY_KJ
-    this.solar = this.placed.filter((b) => b.type === 'solar').length * SOLAR_KW
+    for (const b of this.placed) if (this.does(b, 'thrust') && b.push) this.thrust[b.push] += THRUST
+    this.canTurn = this.placed.some((b) => this.does(b, 'turn'))
+    this.store = this.placed.filter((b) => this.does(b, 'store')).length * BATTERY_KJ
+    this.solar = this.placed.filter((b) => this.does(b, 'power')).length * SOLAR_KW
   }
 
   // V26: what its hold now carries (m³), which it weighs
@@ -413,7 +405,7 @@ export class ShipBody {
 
   // Where its cockpit's seat is in the world, and the way the seat faces
   cockpit(): { at: Vec3; forward: Vec3; up: Vec3 } | null {
-    const c = this.design.blocks.find((b) => b.type === 'cockpit')
+    const c = this.design.blocks.find((b) => this.does(b, 'seat'))
     if (!c) return null
     return { at: blockWorld(this, c, this.design.blockSize), forward: rotate(this.q, PUSH.forward), up: rotate(this.q, PUSH.up) }
   }

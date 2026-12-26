@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.openPort",
     "title": "Open a spaceport",
-    "description": "Opens a spaceport at a finished spaceport tower (forge 360 V39, design tower); the target is the tower's id. A port needs a finished landing pad within 40 m of the tower (pad; pad2 names a second) and 10 m³ of ice for fuel in a finished storage building within 30 m (from); the ice stays in storage. An open port's pads (Ship.port on the tower) charge a resting ship three times as fast. Refused for anything but a finished tower, a port already open, a pad that is not finished or too far, or too little ice.",
+    "description": "Opens a spaceport at a finished spaceport tower (forge 360 V39; a building whose design is a tower); the target is the tower's id. A port needs a finished landing pad within 40 m of the tower (pad; pad2 names a second) and 10 m³ of ice for fuel in a finished storage building within 30 m (from); the ice stays in storage. An open port's pads (Ship.port on the tower) charge a resting ship three times as fast. Refused for anything but a finished tower, a port already open, a pad that is not finished or too far, or too little ice.",
     "args": {
       "type": "object",
       "properties": {
@@ -175,7 +175,7 @@
         "y": 300
       },
       "config": {
-        "expr": "let why2 = (pad2 ?? \"\") == \"\" ? \"\" : (pad ?? \"\") == pad2 ? \"name two different landing pads, or leave pad2 out\" : !bFound || pb.design != \"pad\" || len(pb.placed) < pb.blocks || pb.world != tw.world ? \"the second pad is not a finished landing pad\" : (pb.x - tw.x) * (pb.x - tw.x) + (pb.y - tw.y) * (pb.y - tw.y) + (pb.z - tw.z) * (pb.z - tw.z) > 1600 ? \"the second pad is more than 40 m from the tower\" : \"\"; !found ? \"there is no spaceport tower \" + target : tw.design != \"tower\" ? \"only a spaceport tower opens a port\" : len(tw.placed) < tw.blocks ? \"the tower is not finished\" : len(tw.port ?? []) > 0 ? \"the port is open already\" : !aFound || pa.design != \"pad\" || len(pa.placed) < pa.blocks || pa.world != tw.world ? \"the pad is not a finished landing pad\" : (pa.x - tw.x) * (pa.x - tw.x) + (pa.y - tw.y) * (pa.y - tw.y) + (pa.z - tw.z) * (pa.z - tw.z) > 1600 ? \"the pad is more than 40 m from the tower\" : why2 != \"\" ? why2 : !hasDep || store.design != \"depot\" || len(store.placed) < store.blocks ? \"the port's fuel is kept in a finished storage building: name it as from\" : (store.x - tw.x) * (store.x - tw.x) + (store.y - tw.y) * (store.y - tw.y) + (store.z - tw.z) * (store.z - tw.z) > 900 ? \"that storage is more than 30 m from the tower\" : (store.stock?.ice ?? 0) < 10 ? \"the port needs 10 m³ of ice in storage for fuel; it holds \" + string(store.stock?.ice ?? 0) : \"\"",
+        "expr": "let why2 = (pad2 ?? \"\") == \"\" ? \"\" : (pad ?? \"\") == pad2 ? \"name two different landing pads, or leave pad2 out\" : !bFound || designs[pb.design]?.can?.pad == nil || len(pb.placed) < pb.blocks || pb.world != tw.world ? \"the second pad is not a finished landing pad\" : (pb.x - tw.x) * (pb.x - tw.x) + (pb.y - tw.y) * (pb.y - tw.y) + (pb.z - tw.z) * (pb.z - tw.z) > 1600 ? \"the second pad is more than 40 m from the tower\" : \"\"; !found ? \"there is no spaceport tower \" + target : designs[tw.design]?.can?.tower == nil ? \"only a spaceport tower opens a port\" : len(tw.placed) < tw.blocks ? \"the tower is not finished\" : len(tw.port ?? []) > 0 ? \"the port is open already\" : !aFound || designs[pa.design]?.can?.pad == nil || len(pa.placed) < pa.blocks || pa.world != tw.world ? \"the pad is not a finished landing pad\" : (pa.x - tw.x) * (pa.x - tw.x) + (pa.y - tw.y) * (pa.y - tw.y) + (pa.z - tw.z) * (pa.z - tw.z) > 1600 ? \"the pad is more than 40 m from the tower\" : why2 != \"\" ? why2 : !hasDep || designs[store.design]?.can?.store == nil || len(store.placed) < store.blocks ? \"the port's fuel is kept in a finished storage building: name it as from\" : (store.x - tw.x) * (store.x - tw.x) + (store.y - tw.y) * (store.y - tw.y) + (store.z - tw.z) * (store.z - tw.z) > 900 ? \"that storage is more than 30 m from the tower\" : (store.stock?.ice ?? 0) < 10 ? \"the port needs 10 m³ of ice in storage for fuel; it holds \" + string(store.stock?.ice ?? 0) : \"\"",
         "type": "string"
       }
     },
@@ -238,6 +238,28 @@
       "config": {
         "path": "args",
         "fix": "finish the tower, finish a landing pad within 40 m of it (a second one may be named too), and keep 10 m³ of ice in a finished storage building within 30 m (game.store)"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 760
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 760
       }
     }
   ],
@@ -530,6 +552,36 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "tower",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

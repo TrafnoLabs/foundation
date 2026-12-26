@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.placeTurret",
     "title": "Set down a sentry turret",
-    "description": "Sets the sender's sentry turret down on the moon (V17), or moves it there; the target is the world's id and x, y, z the point, metres from the moon's centre. During a swarm surge the turret shoots down drones within 28 m of it. Refused until the sender has crafted a turret at a cabin's bench (game.craft turret), or for a point off the moon.",
+    "description": "Sets the sender's sentry turret down on the moon (V17), or moves it there; the target is the world's id and x, y, z the point, metres from the moon's centre. During a swarm surge the turret shoots down drones within 28 m of it. Refused until the sender has crafted a turret at a bench (game.craft turret), or for a point off the moon.",
     "args": {
       "type": "object",
       "properties": {
@@ -108,7 +108,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let r = (x ** 2 + y ** 2 + z ** 2) ** 0.5; !(player?.tools?.turret ?? false) ? \"craft a turret at a cabin's field bench first\" : r \u003e 130 ? \"the turret guards the moon: set it down there\" : \"\"",
+        "expr": "let r = (x ** 2 + y ** 2 + z ** 2) ** 0.5; !(player?.tools?.turret ?? false) ? \"craft a turret at a field bench first\" : r > 130 ? \"the turret guards the moon: set it down there\" : \"\"",
         "type": "string"
       }
     },
@@ -166,7 +166,7 @@
       },
       "config": {
         "path": "args",
-        "fix": "craft a turret with game.craft at a cabin's bench (2 m³ of ore, 1.5 m³ of rock), then set it down on the moon"
+        "fix": "craft a turret with game.craft at a bench (2 m³ of ore, 1.5 m³ of rock), then set it down on the moon"
       }
     }
   ],
