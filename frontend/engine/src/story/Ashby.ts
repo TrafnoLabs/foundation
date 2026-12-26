@@ -1,9 +1,6 @@
 // The Hollowed's road and the village they emptied (forge 375 S28, S29).
-// The user's lore (2026-11-27): the Hollowed do not come from the dungeons
-// under the capital or the hills. They come from villages other Hollowed
-// attacked, where the people were captured, not killed, and turned by
-// Kasamir and the Enemy; the player sees only the remnants of a raid in an
-// abandoned village. The story never names more than those two.
+// The village's people were taken, not killed; the player sees only the
+// remnants of a raid in an abandoned village.
 //
 // S28: the morning after the well is warded, a frost track leads from the
 // well's rim across the farmstead to the signpost where the road leaves:

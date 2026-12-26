@@ -6,8 +6,7 @@ import { GREATER_PERIOD } from '../sky/Moons.ts'
 // by the city's south edge, takes a room and lets the days pass to the
 // evening of the greater moon's dark. That night the palace gate opens
 // again and the clerk takes the player and Corran Vey up to the council.
-// Placeholder people and lines (the books never show the capital): the
-// council names nobody from the books but Kasamir's raids, unnamed.
+// Placeholder people and lines.
 
 type P = { x: number; z: number }
 
