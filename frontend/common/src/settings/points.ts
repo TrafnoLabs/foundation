@@ -32,3 +32,14 @@ export const configuration = defineExtensionPoint<ConfigurationContribution>(
   'configuration',
   'Settings sections, edited in the Settings tab',
 )
+
+// Something drawn under a section's form in Settings, such as what its
+// settings lead to. Its id is the section's.
+export interface SectionFooterContribution extends Contribution {
+  Footer: ComponentType
+}
+
+export const sectionFooters = defineExtensionPoint<SectionFooterContribution>(
+  'settings.sectionFooter',
+  "Drawn under a settings section's form; the id is the section's",
+)

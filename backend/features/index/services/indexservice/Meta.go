@@ -10,7 +10,15 @@ import (
 // MetaVersion changes when chunking or the store changes, so every file is
 // chunked again: 2 since the store keeps chunks without vectors (forge
 // 64f-3).
-const MetaVersion = 2
+const MetaVersion = 3
+
+// Current tells whether a sidecar's file need not be indexed again for its
+// version. Version 2 differs only in its table: a file indexed since models
+// have their own is 3, so a server that goes back a release, which reads
+// the table from before, indexes just those again (forge 099-073).
+func (m Meta) Current() bool {
+	return m.Version == MetaVersion || m.Version == 2
+}
 
 // Meta is the sidecar index record of one volume file, kept next to it in
 // MetaFile(file). A chunk whose Hash is unchanged keeps its embedding.

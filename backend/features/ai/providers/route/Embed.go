@@ -3,6 +3,7 @@ package route
 import (
 	"context"
 	"net/http"
+	"sync"
 
 	"github.com/SgtFlame/foundation/backend/features/ai/providers"
 	"github.com/SgtFlame/foundation/backend/features/ai/providers/openaicompat"
@@ -17,8 +18,8 @@ type Choice func(ctx context.Context) (model aisettings.Model, ok bool)
 // Embed is an embedservice.Provider over providers by catalog ID: the
 // model is Choice's, else Default's own. Every model is asked for
 // Dimensions, the stores' size, unless the catalog gives it a size of its
-// own; one that differs from the stores' then fails indexing with
-// dimension_mismatch until the server starts with that --embed-dims.
+// own. Each model's vectors are kept in tables of their own
+// (db/lancetable), so the sizes may differ.
 type Embed struct {
 	Default    embedservice.Provider // gemini, with its own model
 	By         map[string]embedservice.Provider
@@ -108,17 +109,24 @@ func Embedders(gemini embedservice.Provider, settings Settings, choice Choice, d
 
 // Chosen is the Choice serve uses: ai.embedding's model looked up in the
 // catalog, both read with read (config.Read at the app scope). A name the
-// catalog lacks, or a model of another kind, leaves the default.
+// catalog lacks, or a model of another kind, leaves the default. While the
+// settings cannot be read the last choice stands: taking the default for a
+// moment would have everything embedded again.
 func Chosen(read func(ctx context.Context) (aisettings.Embedding, aisettings.Models, error)) Choice {
+	var mu sync.Mutex
+	var last aisettings.Model
+	var chosen bool
 	return func(ctx context.Context) (aisettings.Model, bool) {
 		e, models, err := read(ctx)
-		if err != nil || e.Model == "" {
-			return aisettings.Model{}, false
+		mu.Lock()
+		defer mu.Unlock()
+		if err != nil {
+			return last, chosen
 		}
-		m, ok := models.ByID(e.Model)
-		if !ok || m.Kind != "embed" {
-			return aisettings.Model{}, false
+		last, chosen = models.ByID(e.Model)
+		if !chosen || last.Kind != "embed" {
+			last, chosen = aisettings.Model{}, false
 		}
-		return m, true
+		return last, chosen
 	}
 }

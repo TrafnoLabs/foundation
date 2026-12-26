@@ -4,13 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/SgtFlame/foundation/backend/features/db/lancetable"
 	"github.com/SgtFlame/foundation/backend/features/index/services/indexservice"
 )
 
 func TestStore(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
-	s, err := Open(ctx, dir, 3)
+	s, err := Open(ctx, dir, lancetable.Model{Name: "fake", Dimensions: 3})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,8 +81,9 @@ func TestStore(t *testing.T) {
 	}
 	s.Close()
 
-	// Reopening keeps the data; another dimension starts over
-	s, err = Open(ctx, dir, 3)
+	// Reopening keeps the data; another dimension is another
+	// table, whose rows have no vectors yet (forge 099-073)
+	s, err = Open(ctx, dir, lancetable.Model{Name: "fake", Dimensions: 3})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,12 +91,12 @@ func TestStore(t *testing.T) {
 		t.Fatalf("reopened paths %v", paths)
 	}
 	s.Close()
-	s, err = Open(ctx, dir, 4)
+	s, err = Open(ctx, dir, lancetable.Model{Name: "fake", Dimensions: 4})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	if paths, _ := s.Paths(ctx); len(paths) != 0 {
+	if paths, _ := s.Paths(ctx); len(paths) != 1 {
 		t.Fatalf("paths after a dimension change %v", paths)
 	}
 }
@@ -103,7 +105,7 @@ func TestStore(t *testing.T) {
 // keeps no vector to reuse (forge 64f-3).
 func TestKeywordOnlyChunks(t *testing.T) {
 	ctx := context.Background()
-	s, err := Open(ctx, t.TempDir(), 3)
+	s, err := Open(ctx, t.TempDir(), lancetable.Model{Name: "fake", Dimensions: 3})
 	if err != nil {
 		t.Fatal(err)
 	}
