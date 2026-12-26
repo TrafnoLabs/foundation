@@ -109,3 +109,18 @@ A company prospect with a fit of 60 or more gets the people who decide there, fo
 - **Tool:** `crm.prospects` takes `kind` (company by default, person or any) and lists each company's people (`{id, name, role, state}`).
 
 Tests: Forge's `TestDecisionMakers` in `go test ./features/starter/crm`, against the Community test server, the web test site and a scripted model: a launch post and the company's about page give three people, each with a quote; a person who does not decide, a made-up source, an email for a name and a quote without the name are dropped and named; the refusals; *Add to CRM* with two of them makes the company and two contacts without an email; the tool lists the people under their company.
+
+## Built in forge 7r-3: groups of contacts
+
+A group is who a person writes to, or works through, together: beta testers, the customers of one city. Everything is blueprints in the `crm` app.
+
+- **`crmGroup`:** `name`, `description`, `kind`, `view`, `owner`, `shared`, `keptBy`, `changedAt`. A `picked` group holds people put in one by one, each a **`crmGroupMember`** (`group`, `contact`, `addedBy`, `at`, `ref`, and the group's `owner` and `shared`; its id is `<group>-<contact>`, so putting someone in twice is once). A `rule` group holds nobody: whoever its saved view over contacts (`view`) matches when it is read.
+- **Who reads and changes one:** its owner, or everyone in the CRM once `shared`; its owner and managers change it. Of its people a reader sees only the contacts they may read. A group by a rule can be shared only when its view is.
+- **Kept by an app:** a group with `keptBy` (an app's id) is changed only by an app; the app hands it to people by emptying it. Forge's waiting list keeps four this way.
+- **Commands**, the only ones that write either type: `crm.group.create|update|delete`, `crm.group.add {contacts?, people?: [{name, email, source, ref}], from?}` and `crm.group.remove {contacts?, refs?}`, at most 500 of each at once and 900 people picked into one group. `people` finds the contact with the address, which keeps its own name and owner, or makes one; `from` takes them out of other groups in the same commit, so nobody is seen in two; `ref` is what an app knows a person by, and a changed address for the same `ref` replaces them.
+- **`crmContact` gains `noGroupMail`** (when) and `noGroupMailWhy`: they asked not to be written to as one of a group. It holds for every group and mail account.
+- **Queries:** `crm.groups` (each with its count and whether the caller may change it) and `crm.groupPeople {group}`: the people, each with `skip`, why an email to the group leaves them out (no address, asked not to be written to, the same address twice), and `count`, `reach` and `skipped`. Whatever writes to a group reads who from here.
+- **Tools:** `crm.groups`, `crm.addToGroup {group, contacts?, people?, create?}`, and `crm.importContacts` takes a `group`.
+- ***Query* and *Aggregate* read a request made with `fromPairs`**: they ignored one before, filter and all, and read every record. A request that is not an object is now an error.
+
+Tests: Forge's `TestGroups` in `go test ./features/starter/crm`; `TestRequestFromPairs` here.

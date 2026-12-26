@@ -1,0 +1,96 @@
+{
+  "id": "crmGroup",
+  "name": "Group",
+  "owner": "app:crm",
+  "description": "A group of contacts to write to or work through together (forge 7r-3): people put in one by one (picked), or whoever a saved view over contacts matches now (rule). Its owner's own, or shared with everyone using the CRM. Changed only by the group.* commands.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What the group is called, such as Beta testers",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "description",
+      "name": "Description",
+      "type": "longText",
+      "description": "Who belongs in it, for people and for a model"
+    },
+    {
+      "id": "kind",
+      "name": "Kind",
+      "type": "enum",
+      "description": "How people get into it",
+      "required": true,
+      "default": "picked",
+      "options": [
+        {
+          "id": "picked",
+          "name": "Picked"
+        },
+        {
+          "id": "rule",
+          "name": "By a rule"
+        }
+      ]
+    },
+    {
+      "id": "view",
+      "name": "Rule",
+      "type": "relation",
+      "description": "The saved view over contacts a group by a rule follows",
+      "relation": {
+        "entity": "crmSavedView"
+      }
+    },
+    {
+      "id": "owner",
+      "name": "Owner",
+      "type": "user",
+      "description": "Who made it; empty for one an app keeps"
+    },
+    {
+      "id": "shared",
+      "name": "Shared",
+      "type": "bool",
+      "description": "Shown to everyone using the CRM, not only its owner",
+      "default": false
+    },
+    {
+      "id": "keptBy",
+      "name": "Kept by",
+      "type": "text",
+      "description": "The app that puts people in it and takes them out, such as waitlist; nobody edits such a group by hand"
+    },
+    {
+      "id": "changedAt",
+      "name": "People changed",
+      "type": "dateTime",
+      "description": "When people were last put in or taken out"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_owner",
+      "fields": [
+        "owner"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' || record.shared == true || string(record.owner ?? '') == principal.user",
+    "create": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "update": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "delete": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "commands": [
+      "crm.group.create",
+      "crm.group.update",
+      "crm.group.delete",
+      "crm.group.add",
+      "crm.group.remove"
+    ]
+  }
+}
