@@ -1,0 +1,620 @@
+{
+  "id": "fn-billing-settleStripe",
+  "name": "Settle a Stripe balance change",
+  "description": "What a person decides about a change of the Stripe balance kept for checking (forge 55f-1), as the caller: count it under an account (a payment under 4000 Sales when none is named), which posts its amount and the fee Stripe took, or ignore it, which posts nothing. Answers {transaction, status, account} or {error}.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "transaction",
+            "type": "string",
+            "description": "The change's id (txn_...)"
+          },
+          {
+            "id": "account",
+            "type": "string",
+            "description": "The account it counts under, such as 4000 Sales or 6900 Other expenses (4000 for a payment when left out)"
+          },
+          {
+            "id": "ignore",
+            "type": "bool",
+            "description": "It does not count: it is already in the books another way, or not the business's"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "title": "What is kept of it",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingStripeTxn"
+      }
+    },
+    {
+      "id": "acct",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "ignore == true ? \"\" : string(a ?? \"\") != \"\" ? string(a) : string(r?.category ?? \"\") == \"charge\" ? \"4000\" : \"\""
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "r == nil ? \"there is no Stripe balance change \" + string(id ?? \"\") : string(r.status ?? \"\") != \"check\" ? \"it is already \" + string(r.status) : ignore != true \u0026\u0026 acct == \"\" ? \"choose the account it counts under, or ignore it\" : \"\""
+      }
+    },
+    {
+      "id": "ifE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "failOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "settled",
+            "type": "json",
+            "description": "{transaction, status, account}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not settled"
+          }
+        ]
+      }
+    },
+    {
+      "id": "txn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: string(id), kept: true}"
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.connection ?? \"\")"
+      }
+    },
+    {
+      "id": "post",
+      "type": "flow.callGraph",
+      "title": "Settle it",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "graph": "fn-billing-postStripe",
+        "inputs": [
+          {
+            "id": "transaction",
+            "name": "transaction",
+            "type": "json",
+            "description": "The change, as balance.list gives it, or {id, kept: true} for one already kept"
+          },
+          {
+            "id": "connection",
+            "name": "connection",
+            "type": "string",
+            "description": "The Stripe connection's id"
+          },
+          {
+            "id": "account",
+            "name": "account",
+            "type": "string",
+            "description": "Count it under this account, chosen by a person"
+          },
+          {
+            "id": "ignore",
+            "name": "ignore",
+            "type": "bool",
+            "description": "A person says it does not count"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "status",
+            "name": "status",
+            "type": "string",
+            "optional": true,
+            "description": "posted, check, noted, kept or failed"
+          },
+          {
+            "id": "note",
+            "name": "note",
+            "type": "string",
+            "optional": true,
+            "description": "What was done, or what a person must decide"
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true,
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "no",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(err ?? \"\") != \"\" ? string(err) : string(st ?? \"\") == \"check\" ? string(nt ?? \"\") : \"\""
+      }
+    },
+    {
+      "id": "okE",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "no == \"\""
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{transaction: string(id), status: string(st ?? \"\"), account: acct}"
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "settled",
+            "type": "json",
+            "description": "{transaction, status, account}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not settled"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noOut",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "settled",
+            "type": "json",
+            "description": "{transaction, status, account}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not settled"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "transaction"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "account"
+      },
+      "to": {
+        "node": "acct",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "ignore"
+      },
+      "to": {
+        "node": "acct",
+        "pin": "ignore"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "acct",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "transaction"
+      },
+      "to": {
+        "node": "why",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "ignore"
+      },
+      "to": {
+        "node": "why",
+        "pin": "ignore"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifE",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "transaction"
+      },
+      "to": {
+        "node": "txn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "post",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "txn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "transaction"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "account"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "ignore"
+      },
+      "to": {
+        "node": "post",
+        "pin": "ignore"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "error"
+      },
+      "to": {
+        "node": "no",
+        "pin": "err"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "status"
+      },
+      "to": {
+        "node": "no",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "note"
+      },
+      "to": {
+        "node": "no",
+        "pin": "nt"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okE",
+        "pin": "no"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "okE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "transaction"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "status"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "ok",
+        "pin": "true"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "settled"
+      }
+    },
+    {
+      "from": {
+        "node": "ok",
+        "pin": "false"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "error"
+      }
+    }
+  ]
+}

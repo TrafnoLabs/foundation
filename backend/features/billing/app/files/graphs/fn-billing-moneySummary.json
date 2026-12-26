@@ -1,0 +1,285 @@
+{
+  "id": "fn-billing-moneySummary",
+  "name": "Money in and out",
+  "description": "What came in and went out over a range of days (forge 55f-1), read as the caller: each income and expense account's total from the posted lines, added up in exact decimal by Aggregate, never by a model, with the totals and the profit. An invoice counts on the day it was issued (basis accrual). Transfers and drafts count nowhere.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "from",
+            "type": "string",
+            "description": "The first day, YYYY-MM-DD (the first of this month when left out)"
+          },
+          {
+            "id": "to",
+            "type": "string",
+            "description": "The last day, YYYY-MM-DD (today when left out)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "range",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let today = string(clock)[0:10];\nlet f = string(src ?? \"\") matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\" ? string(src) : today[0:7] + \"-01\";\nlet t = string(dst ?? \"\") matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\" ? string(dst) : today;\n{\"from\": f, to: t}"
+      }
+    },
+    {
+      "id": "req",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}]}, groupBy: \"account\", aggregates: [{op: \"sum\", field: \"debit\", as: \"debit\"}, {op: \"sum\", field: \"credit\", as: \"credit\"}]}"
+      }
+    },
+    {
+      "id": "sums",
+      "type": "records.aggregate",
+      "title": "Each account over the range",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "acctQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "accts",
+      "type": "records.query",
+      "title": "The chart of accounts",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "summary",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let byCode = groupBy(chart ?? [], string(#._id));\nlet rows = map(filter(groups ?? [], {(byCode[string(#.key)] ?? []) != []}), (let a = byCode[string(#.key)][0];\n  {account: string(#.key), name: string(a.name), type: string(a.type),\n   amount: string(a.type) == \"income\" ? dec(decSub(#.values.credit ?? \"0\", #.values.debit ?? \"0\"), 2) : dec(decSub(#.values.debit ?? \"0\", #.values.credit ?? \"0\"), 2)}));\nlet inc = sortBy(filter(rows, {#.type == \"income\" \u0026\u0026 decCmp(#.amount, 0) != 0}), #.account);\nlet out = sortBy(filter(rows, {#.type == \"expense\" \u0026\u0026 decCmp(#.amount, 0) != 0}), #.account);\nlet i = decSum(inc, \"amount\"); let e = decSum(out, \"amount\");\n{\"from\": range[\"from\"], to: range.to, currency: string(s?.currency ?? \"usd\"), basis: \"accrual: an invoice counts on the day it was issued\",\n income: map(inc, ({account: #.account, name: #.name, amount: #.amount})), expenses: map(out, ({account: #.account, name: #.name, amount: #.amount})),\n incomeTotal: dec(i, 2), expenseTotal: dec(e, 2), profit: dec(decSub(i, e), 2)}"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "summary",
+            "type": "json",
+            "description": "{from, to, currency, basis, income: [{account, name, amount}], expenses: [...], incomeTotal, expenseTotal, profit}"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "range",
+        "pin": "src"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "to"
+      },
+      "to": {
+        "node": "range",
+        "pin": "dst"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "range",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "req",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "req",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "acctQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "accts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "sums",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "groups"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "summary",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "summary"
+      }
+    }
+  ]
+}

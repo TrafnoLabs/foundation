@@ -1,0 +1,859 @@
+{
+  "id": "cmd-billing-expense-save",
+  "name": "billing.expense.save",
+  "description": "Makes or changes a draft expense (forge 55f-1): money the business paid. A vendor typed by name is found among the vendors, whatever its capitals, or made in the same commit, and its usual category is taken when none is given. What is left out keeps its value. A draft counts nowhere until it is posted (billing.postDocument). Refused when it is no longer a draft, a date or an amount cannot be read, the tax is not below the amount, or an account is missing, inactive or of the wrong kind.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "command": "expense.save",
+    "title": "Save an expense",
+    "description": "Makes or changes a draft expense; target its id; args {date?, vendor?, amount?, tax?, category?, paidFrom?, memo?, receipt?}, what is left out unchanged. Amounts are decimal strings.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "The day it counts on, YYYY-MM-DD (today when left out)"
+        },
+        "vendor": {
+          "type": "string",
+          "description": "Who was paid: a vendor's id, or a name, which finds that vendor or makes one"
+        },
+        "amount": {
+          "type": "string",
+          "description": "How much in all, tax included, a decimal such as 24.90"
+        },
+        "tax": {
+          "type": "string",
+          "description": "The tax included in it, a decimal"
+        },
+        "category": {
+          "type": "string",
+          "description": "The expense account it counts under, such as 6100 (the vendor's usual one when left out)"
+        },
+        "paidFrom": {
+          "type": "string",
+          "description": "The account that paid: 1000 Bank, 1050 Stripe balance, 2200 Credit card, or 3000 for your own money (1000 when left out)"
+        },
+        "memo": {
+          "type": "string",
+          "description": "What it was for"
+        },
+        "receipt": {
+          "type": "object",
+          "description": "The receipt, a file its sender uploaded ({id, name, size, contentType}); null takes it away"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "billingExpense",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "acctQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "accts",
+      "type": "records.query",
+      "title": "The chart of accounts",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "typed",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let t = trim(string(args?.vendor ?? \"\"));\nlet low = lower(t);\n{name: t, key: low, id: t matches \"^[A-Za-z0-9_-]{1,64}$\" ? t : \"none\",\n slug: t matches \"^[ -~]{1,60}$\" \u0026\u0026 low matches \"[a-z0-9]\" ? \"v-\" + join(map(split(low, \"\"), {# matches \"^[a-z0-9]$\" ? # : \"-\"}), \"\") : \"v-\" + string(target),\n query: {where: {key: low == \"\" ? \"none\" : low}, limit: 1}}"
+      }
+    },
+    {
+      "id": "vId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "typed.id"
+      }
+    },
+    {
+      "id": "byId",
+      "type": "records.get",
+      "title": "The vendor, by id",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingVendor"
+      }
+    },
+    {
+      "id": "vSlug",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "typed.slug"
+      }
+    },
+    {
+      "id": "bySlug",
+      "type": "records.get",
+      "title": "The vendor this name would make",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingVendor"
+      }
+    },
+    {
+      "id": "vQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "typed.query"
+      }
+    },
+    {
+      "id": "byName",
+      "type": "records.query",
+      "title": "The vendor of that name",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingVendor"
+      }
+    },
+    {
+      "id": "hadId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.vendor ?? \"\") == \"\" ? \"none\" : string(state.vendor)"
+      }
+    },
+    {
+      "id": "had",
+      "type": "records.get",
+      "title": "The vendor it had",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingVendor"
+      }
+    },
+    {
+      "id": "who",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let hit = typed.name == \"\" ? nil : byId != nil ? byId : len(byName ?? []) \u003e 0 ? byName[0] : bySlug;\ntyped.name == \"\" ? (args?.vendor != nil ? {id: \"\", name: \"\", make: false, category: \"\"} : {id: string(had?._id ?? \"\"), name: string(had?.name ?? \"\"), make: false, category: string(had?.category ?? \"\")})\n  : hit != nil ? {id: string(hit._id), name: string(hit.name), make: false, category: string(hit.category ?? \"\")}\n  : {id: typed.slug, name: typed.name, make: true, category: \"\", values: {name: typed.name, key: typed.key}}"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args ?? {};\nlet d = string(a.date ?? \"\") != \"\" ? string(a.date) : string(state?.date ?? \"\") != \"\" ? string(state.date) : string(clock)[0:10];\nlet amt = trim(string(a.amount ?? state?.amount ?? \"\"));\nlet tax0 = trim(string(a.tax ?? state?.tax ?? \"0\"));\nlet tax = tax0 == \"\" ? \"0\" : tax0;\nlet num = \"^-?[0-9]+(\\\\.[0-9]+)?$\";\nlet cat = a.category != nil ? string(a.category) : string(state?.category ?? \"\") != \"\" ? string(state.category) : string(who.category ?? \"\");\nlet via = string(a.paidFrom ?? \"\") != \"\" ? string(a.paidFrom) : string(state?.paidFrom ?? \"\") != \"\" ? string(state.paidFrom) : \"1000\";\nlet byCode = groupBy(chart ?? [], string(#._id));\nlet ca = cat == \"\" ? nil : (byCode[cat] ?? [nil])[0];\nlet va = (byCode[via] ?? [nil])[0];\nlet memo = a.memo != nil ? trim(string(a.memo)) : string(state?.memo ?? \"\");\nlet title = who.name != \"\" ? who.name : memo;\nlet more = [[\"vendor\", who.id == \"\" ? nil : who.id]];\n{problem: state != nil \u0026\u0026 string(state.status ?? \"draft\") != \"draft\" ? \"it is \" + string(state.status) + \", not a draft: reverse it and enter it again\"\n   : !(d matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") ? \"date is YYYY-MM-DD, such as 2026-12-10\"\n   : !(amt matches num) || decCmp(amt, 0) \u003c= 0 ? \"amount is a decimal above zero, such as 24.90\"\n   : !(tax matches num) || decCmp(tax, 0) \u003c 0 || decCmp(tax, amt) \u003e= 0 ? \"tax is the part of the amount that is tax: a decimal from 0 to below the amount\"\n   : cat != \"\" \u0026\u0026 ca == nil ? \"there is no account \" + cat + \" (set up the chart with billing.setup)\"\n   : ca != nil \u0026\u0026 string(ca.type) != \"expense\" ? \"the category \" + cat + \" \" + string(ca.name) + \" is not an expense account\"\n   : ca != nil \u0026\u0026 ca.active == false ? \"the account \" + cat + \" is inactive\"\n   : va == nil ? \"there is no account \" + via\n   : !(string(va.type) in [\"asset\", \"liability\", \"equity\"]) || via in [\"1100\", \"2100\"] ? \"paid from is where the money came from, such as 1000 Bank, not \" + via + \" \" + string(va.name)\n   : va.active == false ? \"the account \" + via + \" is inactive\" : \"\",\n create: state == nil,\n values: fromPairs(concat([[\"name\", title == \"\" ? \"Expense\" : title], [\"date\", d], [\"amount\", dec(amt matches num ? amt : \"0\", 2)], [\"tax\", dec(tax matches num ? tax : \"0\", 2)],\n     [\"category\", cat == \"\" ? nil : cat], [\"paidFrom\", via], [\"memo\", memo], [\"status\", \"draft\"]], more,\n   \"receipt\" in keys(a) ? [[\"receipt\", a.receipt]] : []))}"
+      }
+    },
+    {
+      "id": "ifE",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "makeVE",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "who.make"
+      }
+    },
+    {
+      "id": "makeV",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 200
+      }
+    },
+    {
+      "id": "vNew",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "who.id"
+      }
+    },
+    {
+      "id": "vVals",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "who.values"
+      }
+    },
+    {
+      "id": "vendor",
+      "type": "records.create",
+      "title": "Make the vendor",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingVendor"
+      }
+    },
+    {
+      "id": "newE",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.create"
+      }
+    },
+    {
+      "id": "new",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "title": "Make the draft",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "change",
+      "type": "records.update",
+      "title": "Change the draft",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "acctQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "typed",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "typed",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "typed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vId",
+        "pin": "typed"
+      }
+    },
+    {
+      "from": {
+        "node": "vId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "byId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "typed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vSlug",
+        "pin": "typed"
+      }
+    },
+    {
+      "from": {
+        "node": "vSlug",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bySlug",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "typed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vQ",
+        "pin": "typed"
+      }
+    },
+    {
+      "from": {
+        "node": "vQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "byName",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "hadId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "hadId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "had",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "typed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "typed"
+      }
+    },
+    {
+      "from": {
+        "node": "byId",
+        "pin": "record"
+      },
+      "to": {
+        "node": "who",
+        "pin": "byId"
+      }
+    },
+    {
+      "from": {
+        "node": "byName",
+        "pin": "records"
+      },
+      "to": {
+        "node": "who",
+        "pin": "byName"
+      }
+    },
+    {
+      "from": {
+        "node": "bySlug",
+        "pin": "record"
+      },
+      "to": {
+        "node": "who",
+        "pin": "bySlug"
+      }
+    },
+    {
+      "from": {
+        "node": "had",
+        "pin": "record"
+      },
+      "to": {
+        "node": "who",
+        "pin": "had"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "who",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "accts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeVE",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "makeV",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeVE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeV",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vNew",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vVals",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "makeV",
+        "pin": "true"
+      },
+      "to": {
+        "node": "vendor",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "vNew",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vendor",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vVals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vendor",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "vendor",
+        "pin": "then"
+      },
+      "to": {
+        "node": "new",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeV",
+        "pin": "false"
+      },
+      "to": {
+        "node": "new",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "new",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "true"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "false"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "change",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "set"
+      }
+    }
+  ]
+}

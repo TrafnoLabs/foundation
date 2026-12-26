@@ -1,0 +1,1231 @@
+{
+  "id": "billing-stripeSync",
+  "name": "Take the Stripe balance into the books",
+  "description": "The job reading what changed the Stripe balance (forge 55f-1), as the app, one at a time per connection: the next 50 changes after the cursor, oldest first (balance.list of payments.stripe@1), each posted once by fn-billing-postStripe. The first run starts at the first Stripe payment in the books, or the day a person chose, or today. With recheck, payments and refunds kept for checking are tried again first, since a payment's own record may come after its change of the balance. Then the cursor moves on (billing.stripe.advance), which asks for the next run when there is more. A change that cannot be posted yet fails the job, which tries again from the same cursor.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "connection",
+            "type": "string",
+            "description": "The Stripe connection's id"
+          },
+          {
+            "id": "recheck",
+            "type": "bool",
+            "description": "Whether to try again what is kept for checking"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "sync",
+      "type": "records.get",
+      "title": "How far it was read",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingStripeSync"
+      }
+    },
+    {
+      "id": "okE",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(s?.stripeConnection ?? \"\") == string(connection ?? \"\") \u0026\u0026 string(connection ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "offS",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"inactive\""
+      }
+    },
+    {
+      "id": "off",
+      "type": "flow.return",
+      "title": "Not the books' Stripe any more",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "done, more, moved, inactive or refused"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it stopped"
+          }
+        ]
+      }
+    },
+    {
+      "id": "firstQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {method: \"stripe\"}, sort: [{field: \"date\"}], limit: 1}"
+      }
+    },
+    {
+      "id": "first",
+      "type": "records.query",
+      "title": "The first Stripe payment in the books",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingPayment"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "id": "at",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let start = string(sync?.start ?? \"\") != \"\" ? string(sync.start) : len(paid ?? []) \u003e 0 ? string(paid[0].date) : string(clock)[0:10];\n{cursor: string(sync?.cursor ?? \"\"), start: start, \"from\": string(sync?.cursor ?? \"\") == \"\" ? start + \"T00:00:00Z\" : \"\"}"
+      }
+    },
+    {
+      "id": "after",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "at.cursor"
+      }
+    },
+    {
+      "id": "since",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "at[\"from\"]"
+      }
+    },
+    {
+      "id": "fifty",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "number",
+        "expr": "50"
+      }
+    },
+    {
+      "id": "page",
+      "type": "connector.call",
+      "title": "The next changes",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "operation": "balance.list",
+        "inputs": [
+          {
+            "id": "after",
+            "name": "After",
+            "type": "string",
+            "optional": true,
+            "description": "Give what came after this transaction (a cursor of an earlier call)"
+          },
+          {
+            "id": "from",
+            "name": "From",
+            "type": "string",
+            "optional": true,
+            "description": "Without after: give what came at or after this time, RFC 3339"
+          },
+          {
+            "id": "limit",
+            "name": "Limit",
+            "type": "number",
+            "optional": true,
+            "description": "At most this many; 100 when left out"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "transactions",
+            "name": "Transactions",
+            "type": "json",
+            "description": "Oldest first"
+          },
+          {
+            "id": "cursor",
+            "name": "Cursor",
+            "type": "string",
+            "description": "The last transaction given, to ask after next; empty when nothing has happened yet"
+          },
+          {
+            "id": "more",
+            "name": "More",
+            "type": "bool",
+            "description": "Whether there are more after these"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "cursor": "txn_1",
+          "more": false,
+          "transactions": [
+            {
+              "amount": 12000,
+              "category": "charge",
+              "createdAt": "2026-12-11T15:00:00Z",
+              "currency": "usd",
+              "fee": 378,
+              "id": "txn_1",
+              "net": 11622,
+              "paymentIntent": "pi_1",
+              "source": "ch_1",
+              "type": "charge"
+            }
+          ]
+        },
+        "title": "List what changed the Stripe balance"
+      }
+    },
+    {
+      "id": "whyE",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Stripe refused: \" + string(err?.message ?? err ?? \"\")"
+      }
+    },
+    {
+      "id": "errArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{\"from\": at.cursor, error: why}"
+      }
+    },
+    {
+      "id": "keepErr",
+      "type": "live.sendCommand",
+      "title": "Say why it stopped",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.stripe.advance"
+      }
+    },
+    {
+      "id": "refS",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"refused\""
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "title": "Stripe refused",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "done, more, moved, inactive or refused"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it stopped"
+          }
+        ]
+      }
+    },
+    {
+      "id": "openQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {connection: string(connection ?? \"\"), status: \"check\"}, sort: [{field: \"date\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "open",
+      "type": "records.query",
+      "title": "Those kept for checking",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingStripeTxn"
+      }
+    },
+    {
+      "id": "todo",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let got = txns ?? [];\nlet ids = map(got, string(#.id));\nconcat(again == true ? map(filter(open ?? [], {string(#.category) in [\"charge\", \"refund\"] \u0026\u0026 !(string(#._id) in ids)}), ({id: string(#._id), kept: true})) : [], got)"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each change",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "txn",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "item"
+      }
+    },
+    {
+      "id": "noAcct",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "counts",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "false"
+      }
+    },
+    {
+      "id": "post",
+      "type": "flow.callGraph",
+      "title": "Post it once",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "graph": "fn-billing-postStripe",
+        "inputs": [
+          {
+            "id": "transaction",
+            "name": "transaction",
+            "type": "json",
+            "description": "The change, as balance.list gives it, or {id, kept: true} for one already kept"
+          },
+          {
+            "id": "connection",
+            "name": "connection",
+            "type": "string",
+            "description": "The Stripe connection's id"
+          },
+          {
+            "id": "account",
+            "name": "account",
+            "type": "string",
+            "description": "Count it under this account, chosen by a person"
+          },
+          {
+            "id": "ignore",
+            "name": "ignore",
+            "type": "bool",
+            "description": "A person says it does not count"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "status",
+            "name": "status",
+            "type": "string",
+            "optional": true,
+            "description": "posted, check, noted, kept or failed"
+          },
+          {
+            "id": "note",
+            "name": "note",
+            "type": "string",
+            "optional": true,
+            "description": "What was done, or what a person must decide"
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true,
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "badE",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(err ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "badWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"the change \" + string(t?.id ?? \"\") + \" could not be posted yet: \" + string(err)"
+      }
+    },
+    {
+      "id": "retry",
+      "type": "jobs.fail",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "advArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{\"from\": at.cursor, cursor: string(cursor ?? \"\") != \"\" ? string(cursor) : at.cursor, start: at.start, more: more == true}"
+      }
+    },
+    {
+      "id": "advance",
+      "type": "live.sendCommand",
+      "title": "Move on",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "command": "billing.stripe.advance"
+      }
+    },
+    {
+      "id": "doneS",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "more == true ? \"more\" : \"done\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "done, more, moved, inactive or refused"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it stopped"
+          }
+        ]
+      }
+    },
+    {
+      "id": "movedS",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"moved\""
+      }
+    },
+    {
+      "id": "moved",
+      "type": "flow.return",
+      "title": "Another run was faster",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "done, more, moved, inactive or refused"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it stopped"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "sync",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "okE",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "okE",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "okE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ok",
+        "pin": "false"
+      },
+      "to": {
+        "node": "off",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "offS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "off",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "firstQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "first",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "sync",
+        "pin": "record"
+      },
+      "to": {
+        "node": "at",
+        "pin": "sync"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "records"
+      },
+      "to": {
+        "node": "at",
+        "pin": "paid"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "at",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "after",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "since",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "ok",
+        "pin": "true"
+      },
+      "to": {
+        "node": "page",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "page",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "after",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "since",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "fifty",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "limit"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "error"
+      },
+      "to": {
+        "node": "whyE",
+        "pin": "err"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "errArgs",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "whyE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "errArgs",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "keepErr",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "keepErr",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "errArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepErr",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keepErr",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keepErr",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "whyE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "openQ",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "openQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "transactions"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "txns"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "recheck"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "again"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "records"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "open"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "todo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "txn",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "post",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "txn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "transaction"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "post",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "noAcct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "account"
+      }
+    },
+    {
+      "from": {
+        "node": "counts",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "ignore"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "error"
+      },
+      "to": {
+        "node": "badE",
+        "pin": "err"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "then"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "txn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badWhy",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "error"
+      },
+      "to": {
+        "node": "badWhy",
+        "pin": "err"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "true"
+      },
+      "to": {
+        "node": "retry",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "retry",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "advArgs",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "cursor"
+      },
+      "to": {
+        "node": "advArgs",
+        "pin": "cursor"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "more"
+      },
+      "to": {
+        "node": "advArgs",
+        "pin": "more"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "advance",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "advance",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "advArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "advance",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "more"
+      },
+      "to": {
+        "node": "doneS",
+        "pin": "more"
+      }
+    },
+    {
+      "from": {
+        "node": "advance",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "doneS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "advance",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "moved",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "movedS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "moved",
+        "pin": "status"
+      }
+    }
+  ]
+}

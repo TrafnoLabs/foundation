@@ -55,6 +55,7 @@ func (s *Sim) Pay(key, id string) error {
 		a.objects[pi["id"].(string)] = pi
 		cs["payment_intent"] = pi["id"]
 		cs["status"], cs["payment_status"] = "complete", "paid"
+		s.charged(a, pi)
 		s.event(a, "payment_intent.succeeded", pi)
 		s.event(a, "checkout.session.completed", public(cs))
 		return nil
@@ -104,6 +105,12 @@ func (s *Sim) invoice(a *Account, sub map[string]any, cust, cur string, amount i
 	if paid {
 		inv["status"], inv["amount_paid"] = "paid", amount
 		inv["status_transitions"] = map[string]any{"paid_at": s.now().Unix()}
+		if amount > 0 {
+			pi := map[string]any{"id": "pi_" + inv["id"].(string), "object": "payment_intent", "status": "succeeded", "amount": amount, "amount_received": amount,
+				"currency": cur, "customer": cust, "metadata": map[string]any{}, "_invoice": inv["id"]}
+			a.objects[pi["id"].(string)] = pi
+			s.charged(a, pi)
+		}
 	}
 	a.objects[inv["id"].(string)] = inv
 	return inv
