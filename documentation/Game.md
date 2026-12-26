@@ -820,7 +820,19 @@ A game people make is theirs: a definition on the `def` stream, and each thing i
 
 **Undo**: the scope `game:<id>` holds a game's ops and its parts'. Changes to two fields of one part are undone apart; making a game that others have changed since is not undone unless forced. Reading game ops in the log needs `game.read`.
 
-Areas and worlds do not belong to a game yet, and nothing plays one made here: both come with 393c-2.
+Worlds do not belong to a game yet.
+
+## Playing a game from its own parts (forge 393c-2)
+
+**An area of a game.** A `gameArea` has `game`, the game it belongs to, and `part`, which of the game's `area` parts it is; both are set by `game.createArea` or `game.setArea` and refused when the game has no such part. The ground is laid out as any area's is. With a `part`, the engine takes the area for that one of the story's by it alone (`isArea`), whatever stands there. An area without a game is as before: it plays the built-in story and is known by what stands in it.
+
+**`game.layOutAreas`** (its target the game) makes in one commit every area whose part has a layout and which is not made yet, with its pieces, its people and its doors leading to each other. Areas there already stay, but for a door that leads nowhere yet. An area it makes has the id `<game>_<part>` (`GameAreaID`), so two people asking at once make one, and one deleted is brought back. A layout that does not fit is refused by its area. Undoing it deletes what it made, and is a conflict once somebody has changed one of those areas.
+
+**What people say.** `game.placeNpc` takes a dialogue of the area's game there, and of the built-in story elsewhere.
+
+**Playing.** The Area editor follows `game.package {game}` of its area's game. A change to the game shows to who is playing it (`setStory` may be called while a story is played), and one that leaves it not whole does not until it is.
+
+**A player's place.** `cmd-game-reachStory` reads the starting area's game and gives it to the *Story package* node (`game`), so a step this game does not have is refused. The node reads the parts as they are, whole or not, so a place is saved while somebody is in the middle of a change. The `reached` event carries what the step `gives` and `spends` as the command read them, since a projector may read nothing but its events and a game's steps change; an event from before is folded with the built-in story's.
 
 ## Decisions to review after seeing it
 

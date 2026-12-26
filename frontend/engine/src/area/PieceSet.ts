@@ -79,6 +79,8 @@ export interface AreaDef {
   depth: number
   pieces: Record<string, Placement>
   npcs?: Record<string, Npc> // the people standing in it (S3)
+  game?: string // the game it belongs to; none plays the built-in story
+  part?: string // which of that game's areas it is
   deleted?: boolean
   version: number
 }

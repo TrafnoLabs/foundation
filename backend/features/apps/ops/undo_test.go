@@ -416,3 +416,19 @@ func TestUndoGame(t *testing.T) {
 		t.Fatalf("making it was undone under Bob: %s", mustJSON(r))
 	}
 }
+
+// Laying out a game's areas is taken back unless somebody has changed one
+// since (forge 393c-2)
+func TestUndoLaidOutAreas(t *testing.T) {
+	f := setup(t)
+	f.send(ada, "make", "", "game.create", "", m{"title": "Mill", "from": "sample"})
+	f.send(ada, "lay", "", "game.layOutAreas", "mill", m{})
+	if r := f.undo(ada, ops.UndoArgs{Request: "lay", DryRun: true}, false); r.Status != "preview" {
+		t.Fatalf("it can be taken back: %s", mustJSON(r))
+	}
+	f.send(bob, "bob", "", "game.placePiece", "mill_mill", m{"piece": "tree", "x": 8, "z": 6})
+	r := f.undo(ada, ops.UndoArgs{Request: "lay", DryRun: true}, false)
+	if r.Status != "conflicts" || len(r.Conflicts) != 1 || r.Conflicts[0].Request != "bob" {
+		t.Fatalf("the areas were taken away under Bob: %s", mustJSON(r))
+	}
+}
