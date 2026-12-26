@@ -11,7 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// Areas (forge 375 S1): a story game's places, laid out from a piece set's
+// Areas: a story game's places, laid out from a piece set's
 // pieces on a grid of 10 × 10 m cells. An area is a definition on the def
 // stream (type gameArea, projector game.areas); placing, moving and
 // removing a piece are ops with inverses, each checked by Fit, so the
@@ -32,14 +32,14 @@ const (
 	EventPlaced  = "placed"  // {placement}
 	EventMoved   = "moved"   // {placement}
 	EventRemoved = "removed" // {id}
-	// S3: doors and people
+	// Doors and people
 	EventLinked     = "linked"     // {id, link}
 	EventNpcPlaced  = "npcPlaced"  // {npc}
 	EventNpcMoved   = "npcMoved"   // {npc}
 	EventNpcRemoved = "npcRemoved" // {id}
 )
 
-// Npc is a person standing in an area (S3): where, facing which way, and
+// Npc is a person standing in an area: where, facing which way, and
 // what they say when the player talks to them.
 type Npc struct {
 	ID       string  `json:"id"`
@@ -181,7 +181,7 @@ func contributeAreas(reg *extensions.Registry) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: AreasProjector, Source: source}, Title: "Game areas",
 		Description: "Each game area definition, keyed gameArea.<id>: " + areaFields,
-		Area:        live.AreaDefinitions, Types: []string{AreaType}, Fold: foldArea,
+		Area:        live.AreaDefinitions, Types: []string{AreaType}, Fold: foldArea, Branchable: true,
 	})
 	register := func(c live.Command, decide func(d live.Decision, a GameArea, exists bool) ([]live.NewEvent, []live.Problem)) {
 		c.Source = source
@@ -274,6 +274,9 @@ func contributeAreas(reg *extensions.Registry) {
 		if ps := sizeOK("args.depth", a.Depth); ps != nil {
 			return nil, ps
 		}
+		if ps := inBranchedGame(d, a.Game); ps != nil {
+			return nil, ps
+		}
 		if ps := checkInGame(d, a.Game, a.Part); ps != nil {
 			return nil, ps
 		}
@@ -337,6 +340,9 @@ func contributeAreas(reg *extensions.Registry) {
 			part = *in.Part
 		}
 		if game != a.Game || part != a.Part {
+			if ps := inBranchedGame(d, game); ps != nil {
+				return nil, ps
+			}
 			if ps := checkInGame(d, game, part); ps != nil {
 				return nil, ps
 			}

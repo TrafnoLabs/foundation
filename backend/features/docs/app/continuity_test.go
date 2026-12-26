@@ -31,7 +31,7 @@ func (b *bible) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.Re
 		return retrievalservice.RetrieveResponse{Common: features.OK()}
 	}
 	return retrievalservice.RetrieveResponse{Common: features.OK(), Segments: []retrieval.Scored{
-		{Segment: retrieval.Segment{SourceID: "chronicle", Title: "Wenlan (Characters)", Text: "Age: 19. Status: Alive. Appearance: green eyes, a scar on her chin."}},
+		{Segment: retrieval.Segment{SourceID: "chronicle", Title: "Corwin (Characters)", Text: "Age: 19. Status: Alive. Appearance: green eyes, a scar on her chin."}},
 		{Segment: retrieval.Segment{SourceID: "chronicle", Title: "Blood binding (Magic rules)", Text: "Cost: a drop of the caster's blood."}},
 	}}
 }
@@ -48,7 +48,7 @@ func TestContinuity(t *testing.T) {
 	book := s.create("", "The Salt Road")
 	chapter := s.create(book, "Chapter One")
 	s.page(chapter) // settled, so Check continuity reads it
-	s.write(chapter, "Wenlan looked up at the stars, her grey eyes bright. She worked the binding without a cut.")
+	s.write(chapter, "Corwin looked up at the stars, her grey eyes bright. She worked the binding without a cut.")
 	s.do("docs.project.set", "bookProject", map[string]any{"page": book, "kind": "fantasy", "tense": "past", "pointOfView": "third limited"})
 	if docstools.ModeForKind("fantasy") != "docsFantasyWriter" {
 		t.Fatal("no mode for fantasy projects")
@@ -62,7 +62,7 @@ func TestContinuity(t *testing.T) {
 	}
 	none := answer()
 	chat.script = []chatservice.Message{
-		answer(map[string]any{"quote": "her grey eyes", "entry": "Wenlan", "message": "The bible gives Wenlan green eyes.", "severity": "error"},
+		answer(map[string]any{"quote": "her grey eyes", "entry": "Corwin", "message": "The bible gives Corwin green eyes.", "severity": "error"},
 			map[string]any{"quote": "her violet hair", "message": "Not in the chapter."}),
 		none, none,
 		answer(map[string]any{"quote": "worked the binding without a cut", "entry": "Blood binding", "message": "A binding costs a drop of blood.", "severity": "error"}),

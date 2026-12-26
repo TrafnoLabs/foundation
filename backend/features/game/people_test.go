@@ -9,7 +9,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// Forge 375 S3: the kitchen interior, doors and people.
+// The kitchen interior, doors and people.
 
 func TestKitchenFit(t *testing.T) {
 	set, ok := game.PieceSetOf("kitchen")
@@ -35,14 +35,14 @@ func TestKitchenFit(t *testing.T) {
 }
 
 func TestDialogues(t *testing.T) {
-	d, ok := game.DialogueOf("farmer")
+	d, ok := game.DialogueOf("miller")
 	if !ok || d.Start == "" || d.Nodes[d.Start].Text == "" {
-		t.Fatalf("farmer dialogue %+v", d)
+		t.Fatalf("miller dialogue %+v", d)
 	}
 	if err := d.Check(); err != "" {
 		t.Fatal(err)
 	}
-	bad := *d // a copy: d is the shared farmer dialogue
+	bad := *d // a copy: d is the shared one
 	bad.Nodes = map[string]game.DialogueNode{"greet": {Text: "Hello", Choices: []game.DialogueChoice{{Text: "Go on", Next: "nowhere"}}}}
 	bad.Start = "greet"
 	if bad.Check() == "" {
@@ -76,7 +76,7 @@ func TestDoorsAndPeople(t *testing.T) {
 	st.refused("game.linkDoor", farm, map[string]any{"id": "house", "area": "a404"})
 	st.refused("game.linkDoor", farm, map[string]any{"id": "house", "area": farm})
 
-	res = st.ok("game.placeNpc", kitchen, map[string]any{"id": "farmer", "name": "The farmer", "kind": "farmer", "x": 5, "z": 3, "dialogue": "farmer"})
+	res = st.ok("game.placeNpc", kitchen, map[string]any{"id": "farmer", "name": "The farmer", "kind": "farmer", "x": 5, "z": 3, "dialogue": "miller"})
 	if a := read(kitchen, res.Seq); a.Npcs["farmer"].Name != "The farmer" || a.Npcs["farmer"].X != 5 {
 		t.Fatalf("farmer %+v", a.Npcs)
 	}
@@ -86,7 +86,7 @@ func TestDoorsAndPeople(t *testing.T) {
 	made := st.ok("game.placeNpc", kitchen, map[string]any{"name": "The farmer's wife", "x": 2, "z": 2})
 	res = st.ok("game.moveNpc", kitchen, map[string]any{"id": "farmer", "x": 4, "facing": 1.5})
 	a := read(kitchen, res.Seq)
-	if f := a.Npcs["farmer"]; f.X != 4 || f.Z != 3 || f.Facing != 1.5 || f.Dialogue != "farmer" {
+	if f := a.Npcs["farmer"]; f.X != 4 || f.Z != 3 || f.Facing != 1.5 || f.Dialogue != "miller" {
 		t.Fatalf("moved farmer %+v", f)
 	}
 	if len(a.Npcs) != 2 || made.Seq == 0 {

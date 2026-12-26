@@ -1,0 +1,538 @@
+{
+  "id": "cmd-ideas-back-set",
+  "name": "ideas.back.set",
+  "description": "Turns on or off that a few ideas the sender left come back to them once a week (forge 73b-2). Off until they say so. Turned on, the first ones come at once.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "command": "back.set",
+    "title": "Let ideas come back",
+    "description": "Turns on or off that up to three ideas the sender left loose or resting come back once a week: args {on}, the target the sender's own user id. Turned on, the first come at once. Only when the person asks for it.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean",
+          "description": "On or off"
+        }
+      },
+      "required": [
+        "on"
+      ]
+    },
+    "area": "rec",
+    "targetType": "ideaPerson",
+    "projection": "records.record",
+    "action": "entity:ideaPerson.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "oldQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"owner\", value: who == \"\" ? \"none\" : who}, {field: \"trashedAt\", op: \"eq\", value: nil}, {field: \"state\", op: \"in\", value: [\"loose\", \"resting\"]}, {field: \"spark\", op: \"lt\", value: date(time).Add(duration(\"-168h\")).UTC().Format(\"2006-01-02T15:04:05Z\")}]}, sort: [{field: \"spark\"}], limit: 200, fields: [\"kind\", \"spark\"]}"
+      }
+    },
+    {
+      "id": "old",
+      "type": "records.query",
+      "title": "Left a while ago, the oldest first",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "picked",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let left = map(old ?? [], ({id: string(#._id), kind: string(#.kind ?? \"\")})); let shown = state?.backIdeas ?? []; let before = concat(state?.backSeen ?? [], shown);\nlet new = filter(left, !(#.id in before)); let again = len(new) \u003c 3; let rest = filter(left, !(#.id in shown)); let l = !again ? new : len(rest) \u003e 0 ? rest : left; let n = len(l); let third = int(n / 3);\nlet aged = n == 0 ? [] : [l[0]];\nlet b = n \u003c 3 ? l[min(1, n):min(2, n)] : l[third == 0 ? 1 : third:max(2, 2 * third)]; let b1 = filter(b, !(#.kind in map(aged, #.kind))); let two = concat(aged, len(b1) \u003e 0 ? b1[:1] : b[:min(1, len(b))]);\nlet c = n \u003c 3 ? [] : l[max(2, 2 * third):n]; let c1 = filter(c, !(#.kind in map(two, #.kind))); let three = concat(two, len(c1) \u003e 0 ? c1[:1] : c[:min(1, len(c))]);\nlet ids = map(three, #.id); let seen = uniq(concat(again ? shown : before, ids));\n{ideas: ids, seen: seen[max(0, len(seen) - 150):]}"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: kind != \"user\" ? \"only a person keeps ideas\" : target != me ? \"the target is your own user id, \" + me : \"\", create: state == nil, change: (state?.back ?? false) != args.on, values: args.on ? {owner: me, back: true, backAt: time, backNext: date(time).Add(duration(\"168h\")).UTC().Format(\"2006-01-02T15:04:05Z\"), backIdeas: picked.ideas, backSeen: picked.seen} : {owner: me, back: false, backNext: nil, backIdeas: []}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "change",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.change"
+      }
+    },
+    {
+      "id": "ifChange",
+      "type": "flow.branch",
+      "title": "Not so already",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "isNew",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.create"
+      }
+    },
+    {
+      "id": "which",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "create",
+      "type": "records.create",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaPerson"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaPerson"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "oldQ",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "oldQ",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "oldQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "old",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "old",
+        "pin": "records"
+      },
+      "to": {
+        "node": "picked",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "picked",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "picked",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "picked"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifChange",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifChange",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifChange",
+        "pin": "true"
+      },
+      "to": {
+        "node": "which",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "value"
+      },
+      "to": {
+        "node": "which",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "true"
+      },
+      "to": {
+        "node": "create",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "create",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

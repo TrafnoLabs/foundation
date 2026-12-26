@@ -2,7 +2,7 @@ import { moons } from '../sky/Moons.ts'
 import { dayOf, isDay, nightOf, type Clock } from './Clock.ts'
 import type { Rules } from './Rules.ts'
 
-// Waiting for the greater moon's dark (forge 375 S36)
+// Waiting for the greater moon's dark
 
 // Whether a calendar night is the greater moon's dark
 export function newMoonNight(night: number, r: Rules): boolean {

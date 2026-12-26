@@ -294,7 +294,7 @@ func (b *Bus) execute(r Request) Result {
 		}
 		d.Outbox = &live.Outbox{}
 		dctx, deciding := metrics.Step(ctx, metrics.KindDecide, "what to change")
-		d.Ctx = dctx
+		d.Ctx = br.context(dctx)
 		events, problems := cmd.Decide(d)
 		deciding.End("ok")
 		if len(seen) > 0 && !last {

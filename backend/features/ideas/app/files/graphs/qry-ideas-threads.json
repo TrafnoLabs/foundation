@@ -1,0 +1,217 @@
+{
+  "id": "qry-ideas-threads",
+  "name": "threads",
+  "description": "What recurs across the caller's ideas (forge 73b-2), found when they last asked, each thread with the ideas it rests on; nothing until they ask.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "query": "threads",
+    "title": "Threads through one's ideas",
+    "description": "The threads that run through the caller's own ideas, as last looked for: {state: reading|ready|failed, asked, read (ideas read), error, threads: [{name, about, ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, voice, owner, mine}]}]}, or null when they never asked.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "meId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "me == \"\" ? \"none\" : me"
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "title": "What was found",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaThreads"
+      }
+    },
+    {
+      "id": "ideasQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"key\", op: \"in\", value: uniq(concat([\"none\"], flatten(map(r?.threads ?? [], #.ideas))))}, {field: \"owner\", value: me}, {field: \"trashedAt\", op: \"eq\", value: nil}]}, fields: [\"title\", \"body\", \"kind\", \"tags\", \"links\", \"images\", \"recordings\", \"state\", \"spark\", \"owner\", \"loose\"]}"
+      }
+    },
+    {
+      "id": "ideas",
+      "type": "records.query",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(ideas ?? [], [string(#._id), #])); r == nil ? nil : {state: r.state, asked: string(r.asked), read: r.read ?? 0, error: r.error ?? \"\", threads: filter(map(r.threads ?? [], ({name: #.name, about: #.about ?? \"\", ideas: map(filter(#.ideas, by[#] != nil), { let v = by[#]; ({id: string(v._id), title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", voice: len(v.recordings ?? []) \u003e 0, owner: string(v.owner), mine: string(v.owner) == me}) })})), len(#.ideas) \u003e 0)}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "meId",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "meId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ideasQ",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "meId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ideasQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "ideasQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ideas",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "ideas",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

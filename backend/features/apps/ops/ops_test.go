@@ -540,7 +540,7 @@ func steps() []step {
 		s("game.createArea", "kitchen1", m{"name": "Kitchen", "width": 6, "depth": 5, "pieceSet": "kitchen"}),
 		s("game.linkDoor", "farm1", m{"id": "house", "area": "kitchen1"}),
 		s("game.linkDoor", "farm1", m{"id": "house", "area": ""}),
-		s("game.placeNpc", "farm1", m{"id": "farmer", "name": "The farmer", "kind": "farmer", "x": 4, "z": 6, "dialogue": "farmer"}),
+		s("game.placeNpc", "farm1", m{"id": "farmer", "name": "The farmer", "kind": "farmer", "x": 4, "z": 6, "dialogue": "miller"}),
 		s("game.moveNpc", "farm1", m{"id": "farmer", "x": 5}),
 		s("game.removeNpc", "farm1", m{"id": "farmer"}),
 		s("game.removePiece", "farm1", m{"id": "house"}),
@@ -676,7 +676,8 @@ func TestEveryOpUndoes(t *testing.T) {
 // 06b).
 func irreversible(command string) bool {
 	return slices.Contains([]string{"bp.publish", "prefab.publish", "entity.publish", "app.publish",
-		"guide.publish", "guide.narrate", "app.install", "app.upgrade", "app.uninstall", "app.branch.create", "app.branch.abandon", "app.commit", "app.discard", "app.approve", "app.explain", "app.merge.request", "app.merge.resolve", "app.merge.approve", "app.merge.complete"}, command)
+		"guide.publish", "guide.narrate", "app.install", "app.upgrade", "app.uninstall", "app.branch.create", "app.branch.abandon", "app.commit", "app.discard", "app.approve", "app.explain", "app.merge.request", "app.merge.resolve", "app.merge.approve", "app.merge.complete",
+		"game.branch.create", "game.branch.abandon", "game.commit", "game.discard", "game.merge.request", "game.merge.resolve", "game.merge.complete"}, command)
 }
 
 func mustJSON(v any) string {

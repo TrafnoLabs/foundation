@@ -12,7 +12,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// Doors and people (forge 375 S3): game.linkDoor sets the area a door
+// Doors and people: game.linkDoor sets the area a door
 // piece leads to, so the player walks through the farmhouse's door into
 // its kitchen, a separate area (open question 7); game.placeNpc,
 // game.moveNpc and game.removeNpc stand people in an area, each with a
@@ -24,7 +24,7 @@ type areaDecide = func(d live.Decision, a GameArea, exists bool) ([]live.NewEven
 func NewNpcID() string { return "n" + strconv.FormatUint(features.NewTSID(), 36) }
 
 const npcSchema = `"name":{"type":"string","description":"What the player sees them called, at most 80 characters, e.g. The farmer"},
-  "kind":{"type":"string","description":"Their look and part, e.g. farmer; one of the story package's creatures (game.package creatures) is a foe Play fights, and watcher keeps a house's hearth-watch on a night of hearth defence"},
+  "kind":{"type":"string","description":"Their look and part, e.g. farmer; one of the story package's creatures (game.package creatures) is a foe Play fights, and watcher keeps watch in a house on a night of hearth defence"},
   "x":{"type":"number","minimum":0,"description":"Metres from the area's west edge"},
   "z":{"type":"number","minimum":0,"description":"Metres from the area's north edge"},
   "facing":{"type":"number","description":"The way they face in radians: 0 north, turning clockwise"},
@@ -87,7 +87,7 @@ func contributeAreaPeople(register func(live.Command, areaDecide), alive func(li
 		Args: json.RawMessage(`{"type":"object","properties":{
   "id":{"type":"string","description":"The person's id in the area; made when left out"},
   ` + npcSchema + `},"required":["name","x","z"]}`),
-		Examples: []json.RawMessage{json.RawMessage(`{"name":"The farmer","kind":"farmer","x":6,"z":4,"facing":3.14,"dialogue":"farmer"}`)},
+		Examples: []json.RawMessage{json.RawMessage(`{"name":"The farmer","kind":"farmer","x":6,"z":4,"facing":3.14,"dialogue":"miller"}`)},
 		Events:   []string{EventNpcPlaced},
 	}, func(d live.Decision, a GameArea, exists bool) ([]live.NewEvent, []live.Problem) {
 		set, ps := alive(d, a, exists)

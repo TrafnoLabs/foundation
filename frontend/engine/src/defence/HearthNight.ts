@@ -1,9 +1,8 @@
 import { mulberry32 } from '../voxel/Noise.ts'
 import type { AreaDef, Npc } from '../area/PieceSet.ts'
 
-// A night of hearth defence at one house (forge 375 S5, a thin 382 and
-// 383): raiders come up through the hearthstone, and the hearth-watch
-// inside whistles for help, with a code: one blast, the
+// A night of hearth defence at one house: raiders come up
+// through the hearthstone, and the watcher inside whistles for help, with a code: one blast, the
 // stone moved; two, something came through; three, about to die. The
 // watcher's pike keeps what came through at bay for a while, but only the
 // character can end them; while the character is in the house the watcher
@@ -19,7 +18,7 @@ export type NightEvent =
   | { kind: 'clawed'; damage: number } // the watcher hurt
   | { kind: 'dawn' }
   | { kind: 'taken' } // the watcher fell and the family was dragged under
-  | { kind: 'settled' } // S25: a warded hearthstone stirred and settled: nothing comes through
+  | { kind: 'settled' } // A warded hearthstone stirred and settled: nothing comes through
 
 export interface NightOptions {
   kind: string // the creature that comes
@@ -27,7 +26,7 @@ export interface NightOptions {
   length?: number // seconds to dawn
   raiders?: number // how many come through
   cell?: number // the house's cell size in metres
-  warded?: boolean // S25: a hearth ward on the stone: it stirs once and nothing comes through
+  warded?: boolean // A hearth ward on the stone: it stirs once and nothing comes through
 }
 
 export const WATCHER_HP = 45

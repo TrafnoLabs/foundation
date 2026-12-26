@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/SgtFlame/foundation/backend/features/game"
@@ -15,12 +14,7 @@ import (
 
 // Every area can be laid out as its file says, with pieces the server has
 func TestPackageLayouts(t *testing.T) {
-	t.Run("first-hour", func(t *testing.T) { layouts(t, "first-hour", 3) })
-	t.Run("sample", func(t *testing.T) { layouts(t, "sample", 2) })
-}
-
-func layouts(t *testing.T, pack string, areas int) {
-	p, err := story.Load(os.DirFS("packages/" + pack))
+	p, err := story.Load(os.DirFS("packages/sample"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,30 +40,14 @@ func layouts(t *testing.T, pack string, areas int) {
 			placed[pl.ID] = pl
 		}
 	}
-	if laid != areas {
+	if laid != 2 {
 		t.Errorf("%d areas are laid out", laid)
 	}
 }
 
+// The sample, a small story of invented people, uses each kind of scene once.
 // A package's files are written one way (keys in order, two spaces, a line
-// end), so a change to one never touches the rest. The built-in one keeps
-// the ids and places saved games know.
-func TestPackageFiles(t *testing.T) {
-	dir := os.DirFS("packages/first-hour")
-	p, err := story.Load(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ids := p.StepIDs(); len(ids) != 43 || ids[0] != "arrive" || ids[42] != "kingscouncil" {
-		t.Fatalf("steps %v", ids)
-	}
-	if got := strings.Join(p.GatheredItems(), " "); got != "lavender mugwort nettle riverstones sage thyme valerian yarrow" {
-		t.Fatalf("gathered %s", got)
-	}
-	written(t, dir)
-}
-
-// The sample, a small story of invented people, uses each kind of scene once
+// end), so a change to one never touches the rest.
 func TestSamplePackage(t *testing.T) {
 	dir := os.DirFS("packages/sample")
 	p, err := story.Load(dir)

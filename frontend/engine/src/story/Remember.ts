@@ -1,7 +1,7 @@
 import type { PagesDef } from './Rules.ts'
 import type { Say } from './Words.ts'
 
-// A dream or something read (forge 375 S16): sleeping in a blessed place, or
+// A dream or something read: sleeping in a blessed place, or
 // after some dishes, brings one; the pages are the game's.
 
 // The dream on a dark panel, a line at a time; click or a key goes on, and

@@ -4,7 +4,7 @@ import { breathe, humPool, spendHum, stepBody } from './Hum.ts'
 import { cookWith } from './DayCard.ts'
 import { at, pack, rules, story } from './Package.fixture.ts'
 
-test('the sky sets the pool: small in the greater moon\'s dark, larger when it is full (S8)', () => {
+test('the sky sets the pool: small in the greater moon\'s dark, larger when it is full', () => {
   const pools = Array.from({ length: 30 }, (_, n) => humPool(n, rules))
   assert.equal(humPool(0, rules), 1) // greater new
   assert.ok(Math.max(...pools) >= 4 && Math.max(...pools) <= 5)
@@ -26,20 +26,16 @@ test('stillness fills the Hum a breath at a time, up to the pool; spending it ch
   assert.ok(cold.chill < 100)
 })
 
-test('hot food clears it: thyme milk the Chill, nettle soup the Hunger, from the herbal\'s herbs', () => {
-  const b = { hum: 1, chill: 80, hunger: 70 }
-  const milk = cookWith(b, pack.dishes.thymeMilk, { cook: 1 })
-  assert.equal(milk.chill, 0)
-  const soup = cookWith(b, pack.dishes.nettleSoup, { cook: 1 })
-  assert.ok(soup.hunger <= 10)
+test('hot food eases the Chill and the Hunger, as its dish says', () => {
+  const eaten = cookWith({ hum: 1, chill: 80, hunger: 70 }, pack.dishes.pot, { cook: 1 })
+  assert.deepEqual(eaten, { hum: 1, chill: 30, hunger: 30 })
 })
 
 test('what can be cooked grows with what the player learns', () => {
   const offered = (steps: string, more: object = {}) => story.dishes(at(steps, more)).map((d) => d.id)
-  assert.deepEqual(offered(''), ['thymeMilk', 'nettleSoup'])
-  assert.deepEqual(offered('', { items: { hedgecraft: 1 } }), ['thymeMilk', 'nettleSoup', 'poultice', 'valerianTea', 'sageBroth'])
-  const items = { hedgecraft: 1, mugwort: 1, lavender: 1 }
-  assert.ok(offered('', { items, lesser: 1 }).includes('tincture'))
-  assert.ok(!offered('', { items, lesser: 0.5 }).includes('tincture'))
-  assert.ok(!offered('truedream', { items, lesser: 1 }).includes('tincture'))
+  const items = { recipe: 1 }
+  assert.deepEqual(offered(''), ['pot'])
+  assert.deepEqual(offered('', { items }), ['pot', 'porridge'])
+  assert.ok(offered('', { items, lesser: 1 }).includes('brew'))
+  assert.ok(!offered('brew', { items, lesser: 1 }).includes('brew'))
 })

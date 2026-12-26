@@ -26,15 +26,15 @@ func TestUpdateFields(t *testing.T) {
 	}
 	fields, _ := json.Marshal(typ.RecordFields)
 	f.db.Create(&chronicle.TypeDef{Tenanted: db.TenantOf(p), TypeID: typ.ID, Scope: typ.Scope, Title: typ.Title, Fields: string(fields), ParentTypes: "[]"})
-	wenlan := chronicle.Entry{Tenanted: db.TenantOf(p), Owned: db.OwnedBy(p), Type: "character", Title: "Wenlan", ShortSummary: "A smith.",
+	corwin := chronicle.Entry{Tenanted: db.TenantOf(p), Owned: db.OwnedBy(p), Type: "character", Title: "Corwin", ShortSummary: "A smith.",
 		FullSummary: "A smith.", Fields: `{"age":"31","status":"alive"}`, Status: chronicle.StatusActive}
-	f.db.Create(&wenlan)
+	f.db.Create(&corwin)
 
-	id := strconv.FormatUint(wenlan.ID, 10)
+	id := strconv.FormatUint(corwin.ID, 10)
 	f.chat.replies["chronicle-memory"] = `{"updates": [{"id": "` + id + `", "shortSummary": "", "fullSummary": "", "fields": "{\"status\": \"dead\"}"}],
 	  "proposals": [{"type": "character", "title": "Maera", "shortSummary": "Her sister.", "fullSummary": "Her sister.", "fields": "{\"status\": \"zombie\"}"}]}`
-	round := conversation.Round{Model: db.Model{ID: 5}, ConversationID: 7, Text: "Wenlan dies in chapter 9.", Reply: "Noted."}
-	changes, err := f.steps.Update(UpdateIn{ServiceArgs: f.args(), Round: round, Used: []uint64{wenlan.ID}, MaxProposals: 1})
+	round := conversation.Round{Model: db.Model{ID: 5}, ConversationID: 7, Text: "Corwin dies in chapter 9.", Reply: "Noted."}
+	changes, err := f.steps.Update(UpdateIn{ServiceArgs: f.args(), Round: round, Used: []uint64{corwin.ID}, MaxProposals: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func TestUpdateFields(t *testing.T) {
 		t.Errorf("proposed %+v", changes.Proposed)
 	}
 	var round5 chronicle.EntryRound
-	f.db.Where("entry_id = ? AND action = ?", wenlan.ID, chronicle.ActionUpdated).First(&round5)
+	f.db.Where("entry_id = ? AND action = ?", corwin.ID, chronicle.ActionUpdated).First(&round5)
 	if !strings.Contains(round5.Previous, `"fields":"{\"age\":\"31\",\"status\":\"alive\"}"`) {
 		t.Errorf("previous %s", round5.Previous)
 	}

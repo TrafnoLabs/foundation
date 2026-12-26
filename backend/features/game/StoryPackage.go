@@ -14,7 +14,7 @@ import (
 
 // The story's package (features/game/story): its steps, dialogues,
 // scenes, items, places and what its mechanics are made of as files, one
-// folder to a game. One is built in; the server reads what may be reached
+// folder to a game. The sample is built in, for areas of no game; the server reads what may be reached
 // and gathered from it, and gives it to the browser, whose engine holds no
 // text of its own for it.
 
@@ -24,7 +24,7 @@ var packageFiles embed.FS
 // StoryPackageID is the Story package node.
 const StoryPackageID = "game.storyPackage"
 
-var storyPackage = loadPackage("first-hour")
+var storyPackage = loadPackage("sample")
 
 func loadPackage(id string) *story.Package {
 	files, err := fs.Sub(packageFiles, "packages/"+id)
@@ -42,14 +42,14 @@ func contributePackage(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.package", Source: source}, Title: "A story's package",
 		Description: "What a story game is made of, whole, as a player's browser plays it: a game made here when game names it (sent again when it changed and is whole, as game.check says; null until it is), else the built-in one. Each by id: {id, title, description, format, lines: {<id>: {title, main?, steps (in order)}}, steps: {<id>: {title, how, ready? (when it can be reached; else once the one before it was), gives?, spends? ({<item>: n}, the first time), says?, then? {step, after (seconds), sound?} (one that follows by itself)}}, scenes: {<id>: {kind: captions {lines, every (seconds), step (reached after the last)} or texts {texts: {<name>: text}} (words said in place of the engine's own, which are plain: the scene's id is opening, light, card, body, stillness, cooking, herbal, sleep, dream, reading, notes, almanac, fight, defence or hints) or pages {lines, step, asleep? (when it comes to a sleeper)} or reading {with (the dialogue it takes the place of), cards, tells: [{id, label, answer}], step}, when?}}, items: {<id>: {title, note?, color?, gathered?: {at, order}, effect?, mends? (sleep takes it away)}}, dialogues, rules: {clock, moons, hum, body, reading, senses} (the numbers of its mechanics), play (which mechanics it has and the step each opens from and reaches: {begins, road, fight, rest, sleep, card, body, stillness, cook, herbal, almanac, notes, focus, greets, raider}; one left out is not played), creatures: {<id>: {title, color, hp, vitalOnly?, speed, reach, clawEvery, claw, tell}} (the foes: a person of that kind is one), and what they are made of: cards, dishes, notes, links, wards, senses, finds, companions, nights ({title, hour, step? (reached when it comes), holds? (the step it waits for), here? (only in a blessed place), far, come, begins?, says?, lost}); and where it happens: areas (each known by start, inside, empty, with a dialogue or called a name, with a layout to make one from), places (in an area, found by its pieces: at; does, says, gather), props (what stands at a place and when) and models (their shapes)}. An effect is {speed?, chill?, cook? (each times), hum? (more), reveal?, ache?, when?}. ready and when read done.<step>, items.<item>, told, day, hour, night, dark, greater and lesser (how much of each moon is lit).",
-		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"A game's id (game.games); left out, the built-in story"}}}`),
+		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"A game's id (game.games); left out, the built-in story"},` + branchParam + `}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`), json.RawMessage(`{"game":"the-mill"}`)},
 		Action:      "game.read",
 		Run: func(f live.Feed) error {
 			var p gameParams
 			_ = json.Unmarshal(f.Params(), &p)
 			if p.Game != "" {
-				return followPackage(f, p.Game)
+				return followPackage(f, p)
 			}
 			f.Snapshot(storyPackage, live.Position{})
 			<-f.Context().Done()

@@ -55,6 +55,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/text/archive"
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice"
 	parseimpl "github.com/SgtFlame/foundation/backend/features/text/services/parseservice/impl"
+	toolsnodes "github.com/SgtFlame/foundation/backend/features/tools/nodes"
 	"github.com/SgtFlame/foundation/backend/features/ui"
 	uicomponents "github.com/SgtFlame/foundation/backend/features/ui/components"
 	uinodes "github.com/SgtFlame/foundation/backend/features/ui/nodes"
@@ -79,6 +80,7 @@ type stack struct {
 	files  *recordsfiles.Store
 	parse  parseservice.Service
 	runs   *gorm.DB // what the engine kept of each run
+	model  *model
 	n      atomic.Int64
 
 	pagesMu sync.Mutex
@@ -93,9 +95,12 @@ func (s jobSettings) Resolved(features.ServiceArgs, string) (json.RawMessage, er
 }
 
 // runTriggers starts a jobs runner, so the app's triggers run (35b-3).
-func (s *stack) runTriggers() {
+func (s *stack) runTriggers() { s.t.Helper(); s.runTriggersAs("a") }
+
+// runTriggersAs is one more process that runs them.
+func (s *stack) runTriggersAs(name string) {
 	s.t.Helper()
-	runner := jobs.New(s.jobs, jobs.Options{Name: "a", Discover: 200 * time.Millisecond})
+	runner := jobs.New(s.jobs, jobs.Options{Name: name, Discover: 200 * time.Millisecond})
 	s.t.Cleanup(runner.Close)
 	if err := runner.Serve(features.LocalTenantID); err != nil {
 		s.t.Fatal(err)
@@ -124,7 +129,8 @@ func newStack(t *testing.T) *stack {
 		jobDeps    jobs.Deps
 		jobNodes   jobsnodes.Deps
 	)
-	s := &stack{t: t, reg: reg}
+	s := &stack{t: t, reg: reg, model: &model{}}
+	toolsnodes.Contribute(reg, func() toolsnodes.Deps { return toolsnodes.Deps{Chat: s.model, Registry: reg} })
 	livenodes.Contribute(reg, func() livenodes.Deps { return nodeDeps })
 	drafts.Contribute(reg, func() drafts.Deps { return draftDeps })
 	entities.Contribute(reg, func() entities.Deps { return entityDeps })

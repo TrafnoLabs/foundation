@@ -218,10 +218,10 @@ matter: Front matter [7]
  chapter: Chapter One [8]
  chapter: Chapter Two [7]`},
 		{"part and chapter folders, a file a scene", []File{
-			file("Two Moons/Part One/Chapter 1", "1.docx", p1), file("Two Moons/Part One/Chapter 1", "2.docx", p2),
-			file("Two Moons/Part One/Chapter 2", "1.docx", p3), file("Two Moons/Part Two/Chapter 3", "1.docx", p5),
+			file("Salt Road/Part One/Chapter 1", "1.docx", p1), file("Salt Road/Part One/Chapter 1", "2.docx", p2),
+			file("Salt Road/Part One/Chapter 2", "1.docx", p3), file("Salt Road/Part Two/Chapter 3", "1.docx", p5),
 		}, `
-= Two Moons
+= Salt Road
 part: Part One [0]
  chapter: Chapter 1 [0]
   scene: 1 [8]

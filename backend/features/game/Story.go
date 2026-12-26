@@ -9,7 +9,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// The story game's saves (forge 375 S6): a player's place in a story,
+// The story game's saves: a player's place in a story,
 // known by its starting area. The cmd-game-reachStory blueprint emits
 // reached {step, gives, spends, area, x, z} on the story's target (story.<areaId>);
 // game.stories folds it per player, keyed <areaId>.<userId>, and the
@@ -36,25 +36,25 @@ type StoryPlace struct {
 	Last string          `json:"last,omitempty"` // the last step reached
 	Area string          `json:"area,omitempty"` // the area they were last in
 	At   *[2]float64     `json:"at,omitempty"`   // where they stood in it, x and z in metres
-	// S7: what they gathered, by item, and where (so a herb is picked once)
+	// What they gathered, by item, and where (so a herb is picked once)
 	Items  map[string]int  `json:"items,omitempty"`
 	Picked map[string]bool `json:"picked,omitempty"`
-	// S8: the character's Hum, Chill and Hunger when last saved
+	// The character's Hum, Chill and Hunger when last saved
 	Body *StoryBody `json:"body,omitempty"`
-	// S9: the story's clock when last saved
+	// The story's clock when last saved
 	Clock *StoryClock `json:"clock,omitempty"`
-	// S10: what the player told of a reading, one of its tells
+	// What the player told of a reading, one of its tells
 	Told string `json:"told,omitempty"`
 }
 
-// StoryClock is the story's day (since its start) and hour (S9).
+// StoryClock is the story's day (since its start) and hour.
 type StoryClock struct {
 	Day  int     `json:"day"`
 	Hour float64 `json:"hour"`
 }
 
 // StoryBody is the story character's Hum (the pool the sky sets), the
-// Chill spending it leaves, and Hunger (S8, the design's rules 2 and 3).
+// Chill spending it leaves, and Hunger.
 type StoryBody struct {
 	Hum    float64 `json:"hum"`
 	Chill  float64 `json:"chill"`
@@ -91,10 +91,7 @@ func foldStory(f live.Fold) (json.RawMessage, error) {
 		p.Done = map[string]bool{}
 	}
 	// what the step gives and spends, the first time it is reached. An event
-	// from before it said so was of the built-in story
-	if step := storyPackage.Steps[d.Step]; step != nil && d.Gives == nil && d.Spends == nil {
-		d.Gives, d.Spends = step.Gives, step.Spends
-	}
+	// from before it said so gives nothing
 	if d.Step != "" && !p.Done[d.Step] && len(d.Gives)+len(d.Spends) > 0 {
 		if p.Items == nil {
 			p.Items = map[string]int{}
@@ -173,7 +170,7 @@ func contributeStories(reg *extensions.Registry) {
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.story", Source: source}, Title: "My place in a story",
-		Description: fmt.Sprintf("The caller's place in a story known by its starting area: {done: {<step>: true}, last (the last step reached), area (the area they were last in), at: [x, z] (where they stood in it), items: {<herb>: n} and picked: {<spot>: true} (what they gathered, S7, less what they cooked), body: {hum, chill, hunger} (S8), clock: {day, hour} (S9), told (S10: what the player told Wenlan after his reading)}, then each change as they play. A step gives and spends the items its file in the story's package names, the first time it is reached (game.package {game} for an area of a game). The built-in story's steps are %v.", storyPackage.StepIDs()),
+		Description: fmt.Sprintf("The caller's place in a story known by its starting area: {done: {<step>: true}, last (the last step reached), area (the area they were last in), at: [x, z] (where they stood in it), items: {<herb>: n} and picked: {<spot>: true} (what they gathered, less what they cooked), body: {hum, chill, hunger}, clock: {day, hour}, told (what the player told somebody of a reading)}, then each change as they play. A step gives and spends the items its file in the story's package names, the first time it is reached (game.package {game} for an area of a game). The built-in story's steps are %v.", storyPackage.StepIDs()),
 		Params:      json.RawMessage(`{"type":"object","properties":{"story":{"type":"string","description":"The story's starting area's id"}},"required":["story"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"story":"a123"}`)},
 		Action:      "game.read",

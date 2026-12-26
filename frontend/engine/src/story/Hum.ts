@@ -2,7 +2,7 @@ import { moons } from '../sky/Moons.ts'
 import type { Dish, Rules } from './Rules.ts'
 import type { Say } from './Words.ts'
 
-// The inner pool (the Hum), the Chill and Hunger (forge 375 S8): one pool
+// The inner pool (the Hum), the Chill and Hunger: one pool
 // whose size the sky sets; it fills through stillness, a breath in and out
 // at a quiet hearth, not with time. Spending it leaves the Chill and
 // Hunger spikes; hot food clears them. The numbers and names are the game's.
@@ -106,7 +106,7 @@ export class BodyHud {
     this.el = el
   }
 
-  // the body once the Hum is known; the clock (S9) whenever it is given
+  // the body once the Hum is known; the clock whenever it is given
   show(b: Body | null, pool: number, words: Say<'body'>, clock?: string): void {
     this.el.style.display = b || clock ? 'block' : 'none'
     this.clock.textContent = clock ?? ''
