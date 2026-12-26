@@ -1,0 +1,393 @@
+{
+  "id": "cmd-billing-stripe-sync",
+  "name": "billing.stripe.sync",
+  "description": "Reads what changed the Stripe balance now (forge 55f-1) instead of waiting for the daily run: asks for a run in the background as the billing app. With from, reading starts again at that day: what is already in the books is not posted twice. Refused for a connection that is not the business settings' Stripe connection.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "command": "stripe.sync",
+    "title": "Read the Stripe balance now",
+    "description": "Reads the Stripe balance now, in the background; target the Stripe connection's id (the business settings'); args {from?}: the day to start from.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "Start again at this day, YYYY-MM-DD; go on from the last run when left out"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "billingStripeSync",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let f = string(args?.from ?? \"\");\nstring(s?.stripeConnection ?? \"\") == \"\" ? \"choose the Stripe connection in the business settings first\"\n  : string(s.stripeConnection) != target ? \"the books follow the Stripe connection of the business settings, not \" + target\n  : f != \"\" \u0026\u0026 !(f matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") ? \"from is a day, YYYY-MM-DD\"\n  : f \u003e string(clock)[0:10] ? \"from is a day that has come\" : \"\""
+      }
+    },
+    {
+      "id": "ifE",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = int(state?.runs ?? 0) + 1;\nfromPairs(concat([[\"name\", \"Stripe balance\"], [\"askedAt\", string(clock)], [\"runs\", n], [\"pending\", \"now-\" + string(n)]], string(args?.from ?? \"\") != \"\" ? [[\"start\", string(args.from)], [\"cursor\", \"\"]] : []))"
+      }
+    },
+    {
+      "id": "newE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "state == nil"
+      }
+    },
+    {
+      "id": "new",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "title": "Start keeping it",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingStripeSync"
+      }
+    },
+    {
+      "id": "change",
+      "type": "records.update",
+      "title": "Ask for a run",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingStripeSync"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "why",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "why",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "why",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifE",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "set",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "set",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "newE",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "new",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "new",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "true"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "false"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "change",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "set"
+      }
+    }
+  ]
+}

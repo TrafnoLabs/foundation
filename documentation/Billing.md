@@ -22,7 +22,7 @@ Entries, lines, balances and periods are written only by the app's commands (`ac
 
 **Closing** (`billing.period.close`, target `YYYY-MM`): only the billing Owner (`owner` role) or the tenant's Owner; nothing posts in a closed month afterwards.
 
-**Roles**: `owner` (everything, closing months; the installer's), `bookkeeper` (everything but closing), `viewer` (reads). **Tools**: `billing.setup` (the small-business chart, 20 accounts, where missing), `billing.trialBalance` (a month's balances, totals and whether they balance). **Query**: `billing.trialBalance {period}`.
+**Roles**: `owner` (everything, closing months; the installer's), `bookkeeper` (everything but closing), `viewer` (reads). **Tools**: `billing.setup` (the small-business chart, 20 accounts, 24 since 55f-1, where missing), `billing.trialBalance` (a month's balances, totals and whether they balance). **Query**: `billing.trialBalance {period}`.
 
 **Tests**: Forge's `starter/crm` `TestBillingLedger` (posting, refusals, records written only by the command, reversal, closing) and `TestBillingLedgerProperty` (400 random entries, a quarter unbalanced by a cent or three, from eight workers across three months while one month closes: every trial balance is exactly zero, balances equal their lines, period counts equal their entries, nothing posts after the close); `decimal` `TestRound`, `TestFunctions`.
 
@@ -56,7 +56,7 @@ Invoices, quotes, payments and credit notes are written only by the app's comman
 
 **Tests**: Forge's `starter/crm` `TestBillingInvoices` covers drafts priced from items, refusals, issuing, keyed and duplicate payments, overpaying, a credit note, the trial balance, quotes, voiding and the viewer. `TestBillingPayNow` covers the Pay now link, a payment on the Stripe test server recorded once, a link that follows a partial payment, and reminder drafts.
 
-**Limits** (★): the daily reminder pass reads at most 5 000 invoices. Stripe Checkout takes the invoice's whole balance in one line, without its tax broken out. A refund on Stripe is not yet posted back.
+**Limits** (★): the daily reminder pass reads at most 5 000 invoices. Stripe Checkout takes the invoice's whole balance in one line, without its tax broken out. A refund on Stripe is posted back since 55f-1.
 
 ## Built in forge 55d: subscriptions and recurring invoices
 
@@ -66,7 +66,7 @@ Invoices, quotes, payments and credit notes are written only by the app's comman
 - **The subscribe link.** The tool `billing.subscribeLink {customer, item, quantity?, trialDays?, email?}` runs as the caller. It makes a subscription-mode Checkout session on the item's current price, with seats and an optional trial (at most 730 days). It is keyed by customer, item, price, quantity, trial and day, so asking again the same day gives the same link. Its metadata `{company, item}` carries onto the Stripe subscription. It refuses an item sold once, or one whose price is still being made.
 - **Subscriptions.** `billingSubscription` (id Stripe's `sub_…`) holds customer, item, status (`trialing`, `active`, `pastDue`, `unpaid`, `canceled`, `incomplete`, `incompleteExpired`, `paused`), quantity, price, `stripeCustomer`, `currentPeriodEnd`, `cancelAtPeriodEnd`, `trialEnd`, `endedAt` and `lastEventAt`. Only `billing.subscription.apply` writes it.
 - **Applying Stripe's events.** The triggers `onSubscriptionCreated`, `onSubscriptionUpdated` and `onSubscriptionDeleted` enqueue `billing-subscriptionApply` as the app. Each event is a job of its own (id `billing-sev-<event>`), and the jobs are keyed by subscription (`billing-sub-<id>`), so one subscription's events run in turn. The job counts only events on the settings' connection. It takes the company and item from the metadata, or else finds the item that has the subscription's price. `billing.subscription.apply` refuses an event older than `lastEventAt`, and never brings back a canceled subscription. So an event that comes twice or out of order changes nothing.
-- **Paid periods.** `onStripeInvoicePaid` takes a paid Stripe invoice of a subscription for more than nothing (a trial's first invoice is for 0). It enqueues `billing-stripeInvoicePaid` once per Stripe invoice, with the subscription's key, so it runs after the subscription's own events. That job waits, retrying, until the subscription is kept. It then drafts invoice `si-<in_…>` (one line: the item and period at the amount Stripe took), issues it (`fn-billing-issueInvoice`) and records Stripe's payment on it (`fn-billing-recordPayment`, method stripe, key `stripe-<in_…>`). Steps already done are passed over, and an invoice not yet readable to issue retries the job.
+- **Paid periods.** `onStripeInvoicePaid` takes a paid Stripe invoice of a subscription for more than nothing (a trial's first invoice is for 0). It enqueues `billing-stripeInvoicePaid` once per Stripe invoice, keyed `billing-sin-<subscription>` (since 55f-1; before, it shared the key of the subscription's own events, and when it came first it held them back until it gave up, so the period was never invoiced). That job waits, retrying, until the subscription is kept. It then drafts invoice `si-<in_…>` (one line: the item and period at the amount Stripe took), issues it (`fn-billing-issueInvoice`) and records Stripe's payment on it (`fn-billing-recordPayment`, method stripe, key `stripe-<in_…>`). Steps already done are passed over, and an invoice not yet readable to issue retries the job.
 - **The customer portal.** `billing.portalLink {subscription}` opens Stripe's customer portal for the subscription's Stripe customer. Changes made there come back as events.
 
 **Recurring invoices** (55d-2), billed by Axiom, not Stripe:
@@ -105,3 +105,44 @@ Invoices, quotes, payments and credit notes are written only by the app's comman
 - Every drawing keeps a new file, and older ones are not deleted.
 - A change to the customer's name or the business settings does not redraw existing PDFs.
 - The `download` action and the PDF in the billing app's pages come with the Billing app (55g).
+
+## Built in forge 55f-1: money in and money out
+
+What a business spends and earns without an invoice, what it moves between its own accounts, and what Stripe takes and pays out.
+
+**Entity types** (all `owner: app:billing`):
+
+| Type | Id | What it is |
+|---|---|---|
+| `billingVendor` | `v-<name>` | who is paid: name, website, usual `category`, notes. A name typed on an expense finds one, whatever its case, or makes one |
+| `billingExpense` | any | date, vendor, `amount`, `tax` included in it, `category` (an expense account), `paidFrom` (1000 Bank, 1050 Stripe, 2200 Credit card, or 3000 for the owner's own money), memo, `receipt`, `status` draft, posted or reversed, its `entry` |
+| `billingIncome` | any | money that came without an invoice: date, `from`, amount, `tax` included in it, `category` (4000 or 4900), `paidInto`, memo, `receipt` (what shows it), status, entry |
+| `billingTransfer` | its key | money between the business's own accounts, or put in (from 3000) or taken out (to 3200) by the owner: neither income nor an expense |
+| `billingStripeTxn` | Stripe's `txn_…` | one change of the Stripe balance: category, amount, fee, net, currency, `status` posted, noted (nothing to post) or check (a person says what it is), a note, its entry `st-<id>` |
+| `billingStripeSync` | the connection's | how far the balance is read: the cursor, the day reading began, when it ran, why it stopped |
+
+`billing.setup` also makes 3200 Owner's draws, 4800 Refunds (income's opposite), 6700 Postage and packing and 6800 Marketplace fees, where missing, so a business set up before runs *Set up* again. Stripe's fees go to 6600.
+
+**Drafts and posting.** `billing.expense.save` and `billing.income.save` make or change a draft, which counts nowhere and may be deleted. The tools `postDocument {kind, id, date?}`, `reverseDocument {kind, id, date?}` and `transfer {from, to, amount, date?, memo?, key?}` send `billing.entry.post`, whose `effects` gained `document {entity, id}`: the expense or income is marked posted in its entry's own commit, and refused when the entry does not move the document's amount. A posted document is never edited: reversing its entry marks it reversed, whoever reverses it. An income's tax goes to 2100, not to income. An expense's tax is kept for the record and counts in its category. A draft may lack a category, but cannot be posted without one. Nothing is posted into a closed month.
+
+**What Stripe does.** Once a day, `onStripeDaily` enqueues `billing-stripeSync` as the app for the settings' connection, and `billing.stripe.sync {from?}` does it now, or again from a day. The job reads `balance.list` ([Payments.md](Payments.md)) from its cursor and posts each change once, by the entry id `st-<txn>`, moving the cursor with `billing.stripe.advance`. The first run starts at the earliest Stripe payment in the books, else today.
+
+| Change | Entry |
+|---|---|
+| a payment the books know (by its payment intent, or by the subscription invoice it paid) | its fee: 6600 up, 1050 down |
+| a refund of one | 4800 up by the refund, 2100 down by its share of the invoice's sales tax, 1050 down |
+| a payout, or one that came back | 1050 to 1000, or back |
+| Stripe's own fee | 6600 up, 1050 down |
+| anything else: a payment the books do not know, a dispute, an adjustment, another currency | none: kept as `check` |
+
+`billing.settleStripe {transaction, account?, ignore?}` posts one of those as a person says: a payment the books do not know counts as income (4000 when no account is given), anything else needs an account, and `ignore` notes it. A refund whose payment is settled later is posted by the next run. A change from a month since closed is posted today, with its own date in the memo. Payments themselves stay `billing.recordPayment`'s, so none is counted twice; with everything settled, 1050 holds exactly what Stripe holds.
+
+**Tools for the chat**: `addExpense` and `addIncome` keep drafts that a person posts (accounts by code or name), and `moneySummary {from?, to?}` gives income and expenses by category and the profit, worked out in exact decimal by the graph, never by the model. The summary is accrual: an invoice counts when it is issued.
+
+**Tests**: Forge's `starter/crm` `TestBillingMoney` (each kind posted, the owner's money, refusals, a closed month, reversals), `TestBillingMoneyProperty` (60 random documents over three months, a third reversed: every month balances and each account holds what was left standing) and `TestBillingStripeBalance` (a payment, a partial refund, a subscription, fees, a dispute and a payout on the Stripe test server, read again from the start: 1050 equals Stripe's balance and nothing is posted twice); `payments/stripe` `TestBalancePagesOldestFirst`.
+
+**Limits** (★):
+- What Stripe held before the first run is not in 1050; enter it once as a journal entry.
+- A dispute waits for a person. Changes in a currency other than the business's own are only kept.
+- Receipts are attached, not read (55f-2). There are no pages yet (55g, 55h).
+- Reports by when money came in (cash) come with the books' pages (55l-2).

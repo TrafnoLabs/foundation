@@ -7,6 +7,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/manuscript"
+	"github.com/SgtFlame/foundation/backend/features/manuscript/imports"
 )
 
 const source = "manuscript"
@@ -14,8 +15,10 @@ const source = "manuscript"
 // OutlineID is Book outline.
 const OutlineID = "manuscript.outline"
 
-// Contribute registers the nodes.
-func Contribute(reg *extensions.Registry) {
+// Contribute registers the nodes; deps returns what reading an import
+// needs, once made.
+func Contribute(reg *extensions.Registry, deps func() imports.Deps) {
+	contributeImports(reg, deps)
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: OutlineID, Source: source, Order: 1400}, Title: "Book outline", Category: "Writing",
 		Description: "Puts books' pages in reading order with their word counts: each part, chapter and scene with its depth, what is said about it, its own words and the total with what is under it. Totals are sums made here, never stored, and leave out whatever is marked as not in the printed book.",

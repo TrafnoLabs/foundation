@@ -23,10 +23,7 @@ func init() {
 		Contribute: func(reg *extensions.Registry, env *Env) error {
 			docsEnv = env
 			drive.Contribute(reg)
-			docsnodes.Contribute(reg, func() docs.Deps {
-				kb := env.Knowledge()
-				return docs.Deps{Root: kb.Root, Volumes: kb.Volumes, Records: env.RecordDeps(), Files: env.RecordFiles(), Collab: kb.Collab, Parse: parseService(env)}
-			})
+			docsnodes.Contribute(reg, func() docs.Deps { return docsDeps(env) })
 			docs.ContributeCollab(reg, func() docs.CollabDeps {
 				return docs.CollabDeps{Root: env.Knowledge().Root, Records: env.RecordDeps()}
 			})
@@ -56,6 +53,12 @@ func init() {
 			return nil
 		},
 	})
+}
+
+// docsDeps are what Docs' nodes and those built on its pages need.
+func docsDeps(env *Env) docs.Deps {
+	kb := env.Knowledge()
+	return docs.Deps{Root: kb.Root, Volumes: kb.Volumes, Records: env.RecordDeps(), Files: env.RecordFiles(), Collab: kb.Collab, Parse: parseService(env)}
 }
 
 // docsEnv is the env docs was contributed with, read by docs.google when

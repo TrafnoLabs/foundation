@@ -1,0 +1,91 @@
+{
+  "id": "billingTransfer",
+  "name": "Transfer",
+  "owner": "app:billing",
+  "description": "Money moved between the business's own accounts, or put in or taken out by the owner (forge 55f-1). It is neither income nor an expense. Recorded only with its journal entry, by billing.transfer; a wrong one is reversed and entered again.",
+  "titleField": "memo",
+  "fields": [
+    {
+      "id": "memo",
+      "name": "What for",
+      "type": "text",
+      "description": "What it was for",
+      "searchable": true
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "type": "date",
+      "description": "The day it moved",
+      "required": true
+    },
+    {
+      "id": "from",
+      "name": "From",
+      "type": "relation",
+      "description": "The account it came from; 3000 Owner's equity when the owner puts money in",
+      "relation": {
+        "entity": "billingAccount"
+      },
+      "required": true
+    },
+    {
+      "id": "to",
+      "name": "To",
+      "type": "relation",
+      "description": "The account it went to; 3200 Owner's draws when the owner takes money out",
+      "relation": {
+        "entity": "billingAccount"
+      },
+      "required": true
+    },
+    {
+      "id": "amount",
+      "name": "Amount",
+      "type": "decimal",
+      "description": "How much",
+      "scale": 2,
+      "required": true
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "posted or reversed",
+      "options": [
+        {
+          "id": "posted",
+          "name": "Posted"
+        },
+        {
+          "id": "reversed",
+          "name": "Reversed"
+        }
+      ],
+      "default": "posted"
+    },
+    {
+      "id": "entry",
+      "name": "Entry",
+      "type": "relation",
+      "description": "Its journal entry",
+      "relation": {
+        "entity": "billingEntry"
+      }
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_date",
+      "fields": [
+        "date"
+      ]
+    }
+  ],
+  "access": {
+    "delete": "false",
+    "commands": [
+      "billing.entry.post"
+    ]
+  }
+}

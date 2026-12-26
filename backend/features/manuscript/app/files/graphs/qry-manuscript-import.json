@@ -1,0 +1,158 @@
+{
+  "id": "qry-manuscript-import",
+  "name": "import",
+  "description": "One import of the caller's (forge 81a-3) with the books it proposes; nothing when it is not theirs.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "query": "import",
+    "title": "An import",
+    "description": "One import: {id, title, state, volume, series, seriesTitle, files: [{id, name, folder, title, words, comments, warnings}], left: [{name, why}], layout: {books: [{title, sections: [{kind, title, file, from, to, head, words, start}]}], out: [{file, from, to, words, why}], rules: [{file, chapters, scenes}]}, words, total, made, started, books, error}, or null; params {import}. from and to are paragraph numbers of the file, to not included.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "import": {
+          "type": "string",
+          "description": "The import's id"
+        }
+      },
+      "required": [
+        "import"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "import",
+            "name": "import",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "(i ?? \"\") == \"\" ? \"none\" : string(i)"
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "r == nil ? nil : {id: id, title: r.title, state: r.state, volume: r.volume, series: r.series, seriesTitle: r.seriesTitle, files: map(r.files ?? [], ({id: #.id, name: #.name, folder: #.folder, title: #.title, words: #.words, comments: #.comments, warnings: #.warnings})), left: r.left ?? [], layout: r.layout, words: r.words, total: r.total, made: r.made, started: r.started ?? false, books: r.books ?? [], error: r.error}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "import"
+      },
+      "to": {
+        "node": "id",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

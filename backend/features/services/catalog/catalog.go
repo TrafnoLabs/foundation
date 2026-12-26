@@ -516,6 +516,8 @@ var Services = []services.Spec{
 		Ops: []services.OpSpec{
 			{Name: "ParseCSV", Idempotent: true},
 			{Name: "ParseDocx", Idempotent: true},
+			{Name: "ParseText", Idempotent: true},
+			{Name: "ParseArchive"},
 		},
 		Proxy: func(c *services.Client) any { return parseproxy.New(c) },
 		Serve: func(nc *nats.Conn, svc any, opts ...services.ServerOption) (*services.Server, error) {

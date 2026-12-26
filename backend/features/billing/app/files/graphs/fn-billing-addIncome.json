@@ -1,0 +1,509 @@
+{
+  "id": "fn-billing-addIncome",
+  "name": "Draft other income",
+  "description": "Keeps money that arrived without an invoice as a draft (forge 55f-1), as the caller, for a person to check and post: nothing counts in the books until then. An account may be given by its code or its name. Answers {id, kind, status} or {error}.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "from",
+            "type": "string",
+            "description": "Who or what it came from"
+          },
+          {
+            "id": "amount",
+            "type": "string",
+            "description": "How much in all, a decimal such as 24.90"
+          },
+          {
+            "id": "date",
+            "type": "string",
+            "description": "The day, YYYY-MM-DD (today when left out)"
+          },
+          {
+            "id": "category",
+            "type": "string",
+            "description": "The income account's code or name, such as 4000 or Other income; left out when unsure"
+          },
+          {
+            "id": "paidInto",
+            "type": "string",
+            "description": "Where it went: an account's code or name, such as 1000, Credit card, or 3000 for the owner's own money (Bank when left out)"
+          },
+          {
+            "id": "tax",
+            "type": "string",
+            "description": "The tax included, a decimal"
+          },
+          {
+            "id": "memo",
+            "type": "string",
+            "description": "What it was for"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nid",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "acctQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "accts",
+      "type": "records.query",
+      "title": "The chart of accounts",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let list = chart ?? [];\nlet cat = trim(string(category ?? \"\")); let via = trim(string(money ?? \"\"));\nlet fc = filter(list, {string(#._id) == cat || lower(string(#.name)) == lower(cat)});\nlet fv = filter(list, {string(#._id) == via || lower(string(#.name)) == lower(via)});\n{error: cat != \"\" \u0026\u0026 len(fc) == 0 ? \"there is no account called \" + cat + \"; income accounts are \" + join(map(filter(list, {#.type == \"income\"}), {string(#._id) + \" \" + string(#.name)}), \", \")\n   : via != \"\" \u0026\u0026 len(fv) == 0 ? \"there is no account called \" + via + \"; money is in \" + join(map(filter(list, {#.type in [\"asset\", \"liability\", \"equity\"]}), {string(#._id) + \" \" + string(#.name)}), \", \") : \"\",\n target: \"i-\" + string(fresh),\n args: fromPairs(filter([[\"from\", trim(string(src ?? \"\"))], [\"amount\", string(amount ?? \"\")], [\"date\", string(day ?? \"\")], [\"category\", len(fc) \u003e 0 ? string(fc[0]._id) : \"\"], [\"paidInto\", len(fv) \u003e 0 ? string(fv[0]._id) : \"\"], [\"tax\", string(tax ?? \"\")], [\"memo\", string(memo ?? \"\")]], {#[1] != \"\"})),\n answer: {id: \"i-\" + string(fresh), kind: \"income\", status: \"draft\"}}"
+      }
+    },
+    {
+      "id": "ifE",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.error != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "errText",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.error"
+      }
+    },
+    {
+      "id": "failOut",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "draft",
+            "type": "json",
+            "description": "{id, kind, status}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not kept"
+          }
+        ]
+      }
+    },
+    {
+      "id": "target",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.target"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.args"
+      }
+    },
+    {
+      "id": "post",
+      "type": "live.sendCommand",
+      "title": "Keep the draft",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.income.save"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.answer"
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "draft",
+            "type": "json",
+            "description": "{id, kind, status}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not kept"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "draft",
+            "type": "json",
+            "description": "{id, kind, status}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not kept"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "acctQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "accts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "category"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "category"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "paidInto"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "money"
+      }
+    },
+    {
+      "from": {
+        "node": "nid",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "fresh"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "src"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "amount"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "amount"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "date"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "tax"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "tax"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "memo"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "memo"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "errText",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "errText",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "target",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "post",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "target",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "draft"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "error"
+      }
+    }
+  ]
+}
