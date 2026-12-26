@@ -11,6 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	ideasapp "github.com/SgtFlame/foundation/backend/features/ideas/app"
+	"github.com/SgtFlame/foundation/backend/features/jobs"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 )
 
@@ -43,6 +44,8 @@ type onShelf struct {
 type whole struct {
 	ID, Title, Body, State string
 	Mine, Deleted          bool
+	Links                  []struct{ URL, Title, Image, Excerpt string }
+	Recordings             []struct{ ID string }
 	Catalogs               []shelf
 	Joined                 []struct{ Word, ID, Title string }
 }
@@ -243,6 +246,90 @@ func TestCatch(t *testing.T) {
 	s.ask(bo, "catalogs", map[string]any{}, &her)
 	want(t, "the starting kinds", strings.Join(her.Kinds, ","), "business,product,story,skill,place,question")
 	s.refused(bo, "person.set", fmt.Sprint(ana), map[string]any{"kinds": []string{}}, "")
+}
+
+// An idea with a page's address is kept at once; what the page is called
+// comes after, read as its owner, and nobody else learns of it.
+func TestPages(t *testing.T) {
+	s := newStack(t)
+	s.runTriggers()
+	s.setPage("https://example.com/lamp", page{Title: "The lamp maker", About: "Lamps from **driftwood**, made to order.", Picture: "https://example.com/lamp.jpg"})
+	s.setPage("https://example.com/slow", page{Fails: true, Later: true})
+	s.setPage("https://example.com/odd_(thing)", page{Title: "Odd", Picture: "http://192.168.1.1/x.png"})
+	pasted := s.idea(ana, map[string]any{"title": "https://example.com/lamp"})
+	inWords := s.idea(ana, map[string]any{"title": "Sell these", "body": "like (https://example.com/lamp), and https://example.com/odd_(thing).\nNot ftp://example.com or http:// alone"})
+	private := s.idea(ana, map[string]any{"title": "Secret harbour", "links": []any{map[string]any{"url": "http://169.254.169.254/latest"}}})
+	slow := s.idea(ana, map[string]any{"title": "https://example.com/slow"})
+	named := s.idea(ana, map[string]any{"links": []any{map[string]any{"url": "https://example.com/lamp", "title": "My lamp"}}})
+	if w := s.read(ana, pasted); len(w.Links) != 1 || w.Links[0].URL != "https://example.com/lamp" {
+		t.Fatalf("a pasted address is no link: %+v", w)
+	}
+	until(t, "the page's title", func() bool { return s.read(ana, pasted).Title == "The lamp maker" })
+	if l := s.read(ana, pasted).Links[0]; l.Title != "The lamp maker" || l.Excerpt != "Lamps from driftwood, made to order." || l.Image != "https://example.com/lamp.jpg" {
+		t.Errorf("read %+v", l)
+	}
+	until(t, "both pages", func() bool {
+		w := s.read(ana, inWords)
+		return len(w.Links) == 2 && w.Links[0].Title == "The lamp maker" && w.Links[1].Title == "Odd"
+	})
+	if w := s.read(ana, inWords); w.Title != "Sell these" || w.Links[1].Image != "" {
+		t.Errorf("read %+v", w)
+	}
+	want(t, "her own word stays", s.read(ana, named).Links[0].Title, "My lamp")
+	want(t, "an idea whose page is refused", s.read(ana, private).Title, "Secret harbour")
+	s.refused(bo, "idea.addPages", private, map[string]any{"pages": []any{}}, "no idea")
+
+	// What no page says is asked again later, and no more once it is named
+	until(t, "the slow page is tried", func() bool {
+		return slices.ContainsFunc(s.allJobs(), func(j jobs.Job) bool { return j.Status == jobs.StatusRetrying })
+	})
+	want(t, "while it waits", s.read(ana, slow).Title, "https://example.com/slow")
+	s.pagesMu.Lock()
+	for _, by := range s.readBy {
+		if by != ana {
+			t.Errorf("a page was read as %d", by)
+		}
+	}
+	tries := len(s.readBy)
+	s.pagesMu.Unlock()
+	s.as(ana, "idea.set", pasted, map[string]any{"body": "And one for the porch"})
+	if jobsNow := s.allJobs(); len(jobsNow) != 4 {
+		t.Errorf("%d jobs read pages, want one for each idea with a page nobody named", len(jobsNow))
+	}
+	if tries != 5 {
+		t.Errorf("%d pages were asked for", tries)
+	}
+
+	// An administrator reads which steps ran, and none of what they handled
+	all, _ := json.Marshal(s.allJobs())
+	for _, kept := range append(s.traces(), string(all)) {
+		for _, word := range []string{"lamp", "harbour", "example.com", "169.254", "driftwood", "Sell"} {
+			if strings.Contains(kept, word) {
+				t.Errorf("a job keeps %q: %s", word, kept)
+			}
+		}
+	}
+}
+
+// The chat keeps what a person said, as it is.
+func TestCapture(t *testing.T) {
+	s := newStack(t)
+	r := s.callAs(person(ana), "fn-ideas-capture", cognition.Values{"text": " Candles that smell like libraries "})
+	id, _ := r["idea"].(string)
+	if s.read(ana, id) == nil {
+		t.Fatalf("nothing is kept: %v", r)
+	}
+	want(t, "kept", s.read(ana, id).Title, "Candles that smell like libraries")
+	want(t, "its link", fmt.Sprint(r["link"]), "workbench:idea/"+id)
+	r = s.callAs(person(ana), "fn-ideas-capture", cognition.Values{"title": "Night library", "text": "Open from dusk.\nTea included."})
+	id, _ = r["idea"].(string)
+	if w := s.read(ana, id); w.Title != "Night library" || w.Body != "Open from dusk.\nTea included." {
+		t.Errorf("kept %+v", w)
+	}
+	r = s.callAs(person(ana), "fn-ideas-capture", cognition.Values{"text": "  "})
+	if r["idea"] != nil || !strings.Contains(fmt.Sprint(r["summary"]), "a few words") {
+		t.Errorf("nothing said gave %v", r)
+	}
 }
 
 // Shelves keep their order, and an idea may be on many or none.

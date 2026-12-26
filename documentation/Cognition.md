@@ -293,3 +293,9 @@ A run may start work in the background and collect it later, so one graph does s
 ## Changed in forge 68z-1: plainMarkdown
 
 Expressions (graphs, workflows' parameters and prefabs' `=` expressions) have `plainMarkdown(md, max?)` (`features/text/textexpr`): the words of a Markdown text on one line, cut to `max` characters after its signs are gone, for a title, a tab or an excerpt. It does what the *Plain text* node does.
+
+## Changed in forge 73b-1: private graphs
+
+A graph with `private: true` (`Graph.Private`, `bp.setInfo {private}`) handles what only its person may read. Its trace keeps which nodes ran, in which order and for how long; never a value, an output or an error's text, for which it says that it was not kept (`cognition.NotKept`). That holds for the graphs it calls (`cognition.WithPrivate` on the run's context), for the error a job keeps of it, and for the tool calls its model nodes make. Whoever started the run still gets its outputs and its error, and a sandbox run (`forge.test`, `sandbox.run`) shows its author everything.
+
+Set it on each graph of an app whose records an administrator may not read: whoever may open jobs or traces reads the values of any other. The Ideas app is the first.

@@ -99,6 +99,14 @@ function mayUse(app: AppInfo, ctx: Record<string, unknown>): boolean {
   return app.reach.some((r) => canIn(ctx, r.action, r.resource ? `tenant:${ctx.tenantId}/${r.resource}` : undefined))
 }
 
+// Whether an app is installed and the person may open it, for a command or
+// an action of its own beside its menu entry (forge 73b-1); ctx is what a
+// contribution's when is given
+export function mayOpenApp(id: string, ctx: Record<string, unknown>): boolean {
+  const app = installed.apps.find((a) => a.id === id)
+  return !!app && mayUse(app, ctx)
+}
+
 function apply(apps: AppInfo[], kinds: EditorKindInfo[]) {
   for (const remove of removers) remove()
   removers = []

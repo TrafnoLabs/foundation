@@ -28,10 +28,16 @@ type Graph struct {
 	Owner string `json:"owner,omitempty"`
 	// Spec is what its kind needs beyond the nodes, such as a command
 	// graph's command type and args schema (Kind.Spec).
-	Spec      json.RawMessage `json:"spec,omitempty"`
-	Variables []Variable      `json:"variables,omitempty"`
-	Nodes     []Node          `json:"nodes"`
-	Edges     []Edge          `json:"edges"`
+	Spec json.RawMessage `json:"spec,omitempty"`
+	// Private keeps what its runs handle out of what others can read (forge
+	// 73b-1): a trace names the nodes that ran and how long each took,
+	// never a value or an error's text, in the graphs it calls too. For
+	// graphs that work on something only one person may read, since whoever
+	// reads a tenant's runs or jobs would read it there.
+	Private   bool       `json:"private,omitempty"`
+	Variables []Variable `json:"variables,omitempty"`
+	Nodes     []Node     `json:"nodes"`
+	Edges     []Edge     `json:"edges"`
 }
 
 // ModeSpec is a mode graph's Spec (forge 06i).
