@@ -3,10 +3,9 @@ import { mulberry32 } from '../voxel/Noise.ts'
 // Real-time combat decided by the character's skills (forge 375 S4, a thin
 // 382 and 379). The player chooses what the character does: a target and a
 // stance, Strike, Pivot or Guard. The character's skills decide how well:
-// whether a swing lands, and whether it lands where it matters. A Hollowed
-// takes real harm only to the neck or the heart; any other hit staggers it
-// and it keeps coming (375 design › Fighting the Hollowed). The Hollowed
-// drive for the character, show a tell before each claw to a character who
+// whether a swing lands, and whether it lands where it matters. A creature
+// marked vitalOnly takes real harm only to the neck or the heart; any other
+// hit staggers it and it keeps coming. The foes drive for the character, show a tell before each claw to a character who
 // can read them, and are blocked by Guard.
 //
 // It is a pure simulation, deterministic from its seed and the orders
@@ -19,7 +18,7 @@ export type Stance = 'strike' | 'pivot' | 'guard'
 export interface Skills {
   blade: number
   polearm: number
-  // reading the opponent: from 1 the Hollowed's tells show before a claw
+  // reading the opponent: from 1 a foe's tells show before a claw
   reading: number
 }
 
@@ -37,9 +36,11 @@ export const WEAPONS: Record<string, Weapon> = {
   pitchfork: { id: 'pitchfork', title: 'Pitchfork', kind: 'polearm', reach: 2.3, swing: 1.3, aim: 0.15 },
 }
 
+// A kind of foe: a game's (its creatures)
 export interface CreatureKind {
   id: string
   title: string
+  color: string
   hp: number // for creatures harmed anywhere; ignored when vitalOnly
   vitalOnly: boolean // only a neck or heart wound ends it
   speed: number
@@ -47,14 +48,6 @@ export interface CreatureKind {
   clawEvery: number // seconds between claws
   claw: number // damage
   tell: number // seconds its tell shows before a claw lands
-}
-
-export const CREATURES: Record<string, CreatureKind> = {
-  hollowed: { id: 'hollowed', title: 'Hollowed', hp: 1, vitalOnly: true, speed: 3.2, reach: 1.25, clawEvery: 2.4, claw: 8, tell: 0.7 },
-}
-
-export function isHostile(kind: string | undefined): boolean {
-  return !!kind && kind in CREATURES
 }
 
 export interface Foe {
@@ -80,6 +73,7 @@ export type CombatEvent =
   | { kind: 'fallen' }
 
 export interface CombatOptions {
+  creatures: Readonly<Record<string, CreatureKind>>
   skills: Skills
   weapon: Weapon
   seed?: number
@@ -114,7 +108,7 @@ export class Combat {
     this.rand = mulberry32(opts.seed ?? 1)
     this.hp = opts.hp ?? HERO_HP
     for (const f of foes) {
-      const kind = CREATURES[f.kind]
+      const kind = opts.creatures[f.kind]
       if (!kind) continue
       this.foes.set(f.id, { id: f.id, kind, x: f.x, z: f.z, alive: true, hp: kind.hp, cooldown: 0.8 + this.rand() * 0.6, telling: 0, stagger: 0 })
     }
@@ -122,7 +116,7 @@ export class Combat {
 
   // One more joins the fight (S5: up through the hearthstone)
   addFoe(f: { id: string; kind: string; x: number; z: number }): void {
-    const kind = CREATURES[f.kind]
+    const kind = this.opts.creatures[f.kind]
     if (!kind || this.foes.has(f.id)) return
     this.foes.set(f.id, { id: f.id, kind, x: f.x, z: f.z, alive: true, hp: kind.hp, cooldown: 0.8 + this.rand() * 0.6, telling: 0, stagger: 0 })
   }

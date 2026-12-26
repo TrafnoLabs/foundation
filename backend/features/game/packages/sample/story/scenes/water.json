@@ -1,0 +1,11 @@
+{
+  "asleep": true,
+  "id": "water",
+  "kind": "pages",
+  "lines": [
+    "You are standing in the race with the water up to your knees, and it is not cold.",
+    "The wheel leans over you, still. A wooden pin lies on the stones where somebody dropped it."
+  ],
+  "step": "dream",
+  "title": "A dream of water"
+}

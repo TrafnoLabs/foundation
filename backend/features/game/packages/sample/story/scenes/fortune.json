@@ -1,0 +1,39 @@
+{
+  "cards": [
+    {
+      "clear": "The wheel, turning, and a child laughing at the spray.",
+      "dim": "Something that used to turn.",
+      "id": "wheel",
+      "place": "past",
+      "title": "The Wheel"
+    },
+    {
+      "clear": "A wooden pin on wet stones, under the race.",
+      "dim": "A small thing out of its place.",
+      "id": "pin",
+      "place": "now",
+      "title": "The Pin"
+    }
+  ],
+  "id": "fortune",
+  "kind": "reading",
+  "kindly": "The cards are quick tonight.",
+  "opening": "Tamsin sits down across the table.",
+  "question": "What do you tell her?",
+  "step": "fortune",
+  "tells": [
+    {
+      "answer": "Tamsin is back in a minute with the pin in her fist. \"You put it in,\" she says. \"You found it.\"",
+      "id": "pin",
+      "label": "The pin is under the race."
+    },
+    {
+      "answer": "\"Everything here is small,\" Tamsin says, and turns out a drawer. The pin is in it.",
+      "id": "little",
+      "label": "Something small is missing."
+    }
+  ],
+  "thin": "The cards are slow tonight.",
+  "title": "Cards for Tamsin",
+  "with": "miller"
+}

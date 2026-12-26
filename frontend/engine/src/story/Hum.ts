@@ -1,11 +1,11 @@
 import { moons } from '../sky/Moons.ts'
 import type { Dish, Rules } from './Rules.ts'
+import type { Say } from './Words.ts'
 
-// The Hum, Chill and Hunger (forge 375 S8; the design's rules 2 and 3):
-// one pool, the Hum, whose size the sky sets; it fills through stillness,
-// a breath in for four and out for six at a quiet hearth, not with time.
-// Spending it (the Hum cadence in a fight) leaves the Chill, the hands
-// gone white and cold, and Hunger spikes; hot rich food clears them.
+// The inner pool (the Hum), the Chill and Hunger (forge 375 S8): one pool
+// whose size the sky sets; it fills through stillness, a breath in and out
+// at a quiet hearth, not with time. Spending it leaves the Chill and
+// Hunger spikes; hot food clears them. The numbers and names are the game's.
 
 export interface Body {
   hum: number
@@ -45,10 +45,6 @@ export function stepBody(b: Body, dt: number, r: Rules): Body {
 export function cook(b: Body, d: { chill: number; hunger: number }): Body {
   return { hum: b.hum, chill: clamp(b.chill - d.chill), hunger: clamp(b.hunger - d.hunger) }
 }
-
-// The game's words for the body: the names of its three measures and what
-// it says when one is bad
-export type BodyWords = (name: 'hum' | 'chill' | 'hunger' | 'chilled' | 'ravenous' | 'hungry') => string
 
 // What the body says, worst first
 export function bodyLine(b: Body): 'chilled' | 'ravenous' | 'hungry' | null {
@@ -111,7 +107,7 @@ export class BodyHud {
   }
 
   // the body once the Hum is known; the clock (S9) whenever it is given
-  show(b: Body | null, pool: number, words: BodyWords, clock?: string): void {
+  show(b: Body | null, pool: number, words: Say<'body'>, clock?: string): void {
     this.el.style.display = b || clock ? 'block' : 'none'
     this.clock.textContent = clock ?? ''
     this.clock.style.display = clock ? 'block' : 'none'
@@ -135,6 +131,7 @@ export class BreathPrompt {
   private t = 0
   private inhale = 0
   private whole = 0
+  private words: Say<'stillness'> | null = null
   private readonly container: HTMLElement
   constructor(container: HTMLElement) {
     this.container = container
@@ -144,8 +141,9 @@ export class BreathPrompt {
     return !!this.el
   }
 
-  start(r: Rules): void {
+  start(r: Rules, words: Say<'stillness'>): void {
     if (this.el) return
+    this.words = words
     this.inhale = r.hum.breathIn
     this.whole = r.hum.breathIn + r.hum.breathOut
     this.t = 0
@@ -176,7 +174,7 @@ export class BreathPrompt {
     const k = inhale ? this.t / this.inhale : 1 - (this.t - this.inhale) / (this.whole - this.inhale)
     const size = 50 + 120 * k
     this.ring.style.width = this.ring.style.height = `${size}px`
-    this.label.textContent = inhale ? `In… ${Math.ceil(this.inhale - this.t)}` : `Out… ${Math.ceil(this.whole - this.t)}`
+    this.label.textContent = this.words!(inhale ? 'in' : 'out', { seconds: Math.ceil((inhale ? this.inhale : this.whole) - this.t) })
     return done
   }
 
@@ -187,12 +185,12 @@ export class BreathPrompt {
 }
 
 // The cooking panel by a hearth: each dish with the herb it needs
-export function showCooking(container: HTMLElement, items: Readonly<Record<string, number>>, onCook: (d: Dish) => void, dishes: readonly Dish[]): HTMLDivElement {
+export function showCooking(container: HTMLElement, items: Readonly<Record<string, number>>, onCook: (d: Dish) => void, dishes: readonly Dish[], words: Say<'cooking'>): HTMLDivElement {
   const el = document.createElement('div')
   el.dataset.cooking = ''
   el.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:360px;padding:16px 18px;border-radius:6px;background:#efe3c8;color:#3a2a18;font:13px Georgia,serif;box-shadow:0 8px 30px rgba(0,0,0,.6);z-index:4'
   const h = document.createElement('div')
-  h.textContent = 'At the hearth'
+  h.textContent = words('title')
   h.style.cssText = 'font-size:16px;font-weight:bold;margin-bottom:8px'
   el.appendChild(h)
   for (const d of dishes) {
@@ -201,7 +199,14 @@ export function showCooking(container: HTMLElement, items: Readonly<Record<strin
     b.dataset.dish = d.id
     b.disabled = have < 1
     b.style.cssText = 'display:block;width:100%;text-align:left;margin:6px 0;padding:8px 10px;border:1px solid #b39b70;border-radius:4px;background:#f8f0dc;color:inherit;font:inherit;cursor:pointer'
-    b.innerHTML = `<b>${d.title}</b> <span style="opacity:.7">(${d.herb}: ${have})</span><br><i>${d.line}</i>`
+    const title = document.createElement('b')
+    title.textContent = d.title
+    const needs = document.createElement('span')
+    needs.style.opacity = '0.7'
+    needs.textContent = words('needs', { herb: d.herb, held: have })
+    const line = document.createElement('i')
+    line.textContent = d.line
+    b.append(title, ' ', needs, document.createElement('br'), line)
     if (have < 1) b.style.opacity = '0.5'
     b.onclick = () => {
       el.remove()
@@ -210,7 +215,7 @@ export function showCooking(container: HTMLElement, items: Readonly<Record<strin
     el.appendChild(b)
   }
   const close = document.createElement('div')
-  close.textContent = 'Press C or click outside a dish to close.'
+  close.textContent = words('close')
   close.style.cssText = 'margin-top:6px;font-size:11px;opacity:.7'
   el.appendChild(close)
   container.appendChild(el)

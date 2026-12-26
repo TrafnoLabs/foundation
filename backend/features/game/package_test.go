@@ -15,7 +15,12 @@ import (
 
 // Every area can be laid out as its file says, with pieces the server has
 func TestPackageLayouts(t *testing.T) {
-	p, err := story.Load(os.DirFS("packages/first-hour"))
+	t.Run("first-hour", func(t *testing.T) { layouts(t, "first-hour", 3) })
+	t.Run("sample", func(t *testing.T) { layouts(t, "sample", 2) })
+}
+
+func layouts(t *testing.T, pack string, areas int) {
+	p, err := story.Load(os.DirFS("packages/" + pack))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +46,7 @@ func TestPackageLayouts(t *testing.T) {
 			placed[pl.ID] = pl
 		}
 	}
-	if laid != 3 {
+	if laid != areas {
 		t.Errorf("%d areas are laid out", laid)
 	}
 }
@@ -61,7 +66,33 @@ func TestPackageFiles(t *testing.T) {
 	if got := strings.Join(p.GatheredItems(), " "); got != "lavender mugwort nettle riverstones sage thyme valerian yarrow" {
 		t.Fatalf("gathered %s", got)
 	}
-	err = fs.WalkDir(dir, ".", func(name string, e fs.DirEntry, err error) error {
+	written(t, dir)
+}
+
+// The sample, a small story of invented people, uses each kind of scene once
+func TestSamplePackage(t *testing.T) {
+	dir := os.DirFS("packages/sample")
+	p, err := story.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := map[string]int{}
+	for _, s := range p.Scenes {
+		kinds[s.Kind]++
+	}
+	if len(kinds) != 4 || len(p.StepIDs()) != 13 {
+		t.Fatalf("scenes %v, steps %v", kinds, p.StepIDs())
+	}
+	for kind, n := range kinds {
+		if n != 1 {
+			t.Errorf("%d scenes of the kind %s", n, kind)
+		}
+	}
+	written(t, dir)
+}
+
+func written(t *testing.T, dir fs.FS) {
+	err := fs.WalkDir(dir, ".", func(name string, e fs.DirEntry, err error) error {
 		if err != nil || e.IsDir() {
 			return err
 		}

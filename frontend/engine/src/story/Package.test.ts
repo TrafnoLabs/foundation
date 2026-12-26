@@ -121,7 +121,7 @@ test('the captions end in a step, and nothing told on the road is under the grou
 
 test('a text is filled with what it is given', () => {
   assert.equal(fill('Day {day}: {card}, {card}. {other}', { day: 3, card: 'x' }), 'Day 3: x, x. {other}')
-  assert.throws(() => story.text('light', 'noon'))
+  assert.equal(story.words('light')('dawn'), 'Dawn.') // the engine's, where the game has none
   assert.throws(() => story.step('nothing'))
 })
 
@@ -174,7 +174,6 @@ test('pages, a reading and the nights are what they are asked as', () => {
   for (const id of ['ford', 'truedream', 'cache', 'stones']) assert.ok(story.pages(id).lines.length && story.step(story.pages(id).step))
   assert.throws(() => story.pages('council'))
   assert.throws(() => story.reading('council'))
-  assert.throws(() => story.night('nothing'))
   assert.equal(story.companion?.dialogue, 'veteran')
   assert.equal(story.readingWith('farmer', at('sleep')), 'reading')
   assert.equal(story.readingWith('farmer', at('sleep reading')), null)

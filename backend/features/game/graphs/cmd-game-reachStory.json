@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.reachStory",
     "title": "Save my place in the story",
-    "description": "Saves the sender's place in a story: the target is the story's starting area (the farmstead of the first hour), step the step just reached (empty to save only where they are), area the area they are in and x, z where they stand in it. game.story gives it back, so playing the story resumes there. What a step gives and spends is in the story's package (game.package), and counts the first time it is reached. item and spot record something gathered (S7); use spends one, cooking (S8); body saves the Hum, Chill and Hunger (S8); clock the story's day and hour (S9); told what the player told somebody (S10). Refused for a step or an item the package does not have, a use of something not held, or an area that does not exist.",
+    "description": "Saves the sender's place in a story: the target is the story's starting area, step the step just reached (empty to save only where they are), area the area they are in and x, z where they stand in it. game.story gives it back, so playing the story resumes there. What a step gives and spends is in the story's package (game.package), and counts the first time it is reached. item and spot record something gathered (S7); use spends one, cooking (S8); body saves the Hum, Chill and Hunger (S8); clock the story's day and hour (S9); told what the player told somebody (S10). Refused for a step or an item the package does not have, a use of something not held, or an area that does not exist.",
     "args": {
       "type": "object",
       "properties": {
@@ -47,11 +47,11 @@
         },
         "clock": {
           "type": "object",
-          "description": "S9: the story's clock as it is now: {day (days since the night of the first snow), hour (0 to 24)}; left out, the saved clock stays",
+          "description": "S9: the story's clock as it is now: {day (days since the story's start), hour (0 to 24)}; left out, the saved clock stays",
           "properties": {
             "day": {
               "type": "number",
-              "description": "Days since the night of the first snow"
+              "description": "Days since the story's start"
             },
             "hour": {
               "type": "number",
@@ -133,7 +133,7 @@
           {
             "id": "told",
             "type": "string",
-            "description": "What the player told Wenlan, or empty"
+            "description": "What the player told of a reading, or empty"
           },
           {
             "id": "area",
@@ -312,7 +312,7 @@
       },
       "config": {
         "path": "args",
-        "fix": "send a step of the first hour and a point in an existing area"
+        "fix": "send a step of the story and a point in an existing area"
       }
     }
   ],

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { wordsOf } from './Words.ts'
 import { almanac, canSleep, clockStart, clockText, isDay, nightOf, skyNote, sleep, stepClock } from './Clock.ts'
 import { rules } from './Package.fixture.ts'
 import { moons } from '../sky/Moons.ts'
@@ -11,7 +12,7 @@ test('the clock starts on the night of the first snow and a game hour is a real 
   assert.equal(later.day, 1)
   assert.ok(Math.abs(later.hour - 1) < 1e-9)
   assert.equal(nightOf(later, rules), 11) // the small hours are still the first night
-  assert.equal(clockText({ day: 1, hour: 14.5 }, rules), 'Day 2 · 14:30')
+  assert.equal(clockText({ day: 1, hour: 14.5 }, rules, wordsOf('light')), 'Day 2 · 14:30')
 })
 
 test('sleeping by a hearth wakes at seven the next morning, or the same one in the small hours', () => {
