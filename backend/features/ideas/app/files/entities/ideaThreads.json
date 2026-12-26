@@ -1,0 +1,73 @@
+{
+  "id": "ideaThreads",
+  "owner": "app:ideas",
+  "name": "Threads through ideas",
+  "description": "What recurs across one person's ideas (forge 73b-2), looked for when they ask, its id their user id. Only they read it.",
+  "fields": [
+    {
+      "id": "owner",
+      "name": "Person",
+      "type": "text",
+      "description": "Their user id",
+      "required": true
+    },
+    {
+      "id": "state",
+      "name": "State",
+      "type": "enum",
+      "description": "How far it is",
+      "options": [
+        {
+          "id": "reading",
+          "name": "Being read"
+        },
+        {
+          "id": "ready",
+          "name": "There"
+        },
+        {
+          "id": "failed",
+          "name": "Could not be looked for"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "asked",
+      "name": "Asked",
+      "type": "dateTime",
+      "description": "When they asked",
+      "required": true
+    },
+    {
+      "id": "read",
+      "name": "Ideas read",
+      "type": "number",
+      "description": "How many ideas were looked through"
+    },
+    {
+      "id": "threads",
+      "name": "Threads",
+      "type": "json",
+      "description": "What was found: [{name, about, ideas: [ids]}]"
+    },
+    {
+      "id": "error",
+      "name": "Why not",
+      "type": "text",
+      "description": "Why it could not be done"
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "create": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "update": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "commands": [
+      "ideas.threads.look",
+      "ideas.threads.found",
+      "ideas.threads.forget"
+    ]
+  }
+}

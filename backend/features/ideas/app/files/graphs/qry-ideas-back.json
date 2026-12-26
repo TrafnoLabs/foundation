@@ -1,0 +1,356 @@
+{
+  "id": "qry-ideas-back",
+  "name": "back",
+  "description": "The few ideas that came back to the caller this week (forge 73b-2), with when each was caught and the shelves it is on, and whether they asked for that.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "query": "back",
+    "title": "Something you left here",
+    "description": "The ideas the caller left that came back this week: {on (whether they asked for it), next, at, ideas: [{caughtAt, shelves: [names], and an idea's own fields as in list}]}.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "meId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "me == \"\" ? \"none\" : me"
+      }
+    },
+    {
+      "id": "person",
+      "type": "records.get",
+      "title": "Their settings",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaPerson"
+      }
+    },
+    {
+      "id": "ids",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat([\"none\"], p?.back == true ? (p.backIdeas ?? []) : [])"
+      }
+    },
+    {
+      "id": "ideasQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"key\", op: \"in\", value: ids}, {field: \"owner\", value: me}, {field: \"trashedAt\", op: \"eq\", value: nil}]}}"
+      }
+    },
+    {
+      "id": "ideas",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "placesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"idea\", op: \"in\", value: ids}, fields: [\"idea\", \"catalog\"]}"
+      }
+    },
+    {
+      "id": "places",
+      "type": "records.query",
+      "title": "Where they are",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaPlace"
+      }
+    },
+    {
+      "id": "catsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"key\", op: \"in\", value: uniq(concat([\"none\"], map(places ?? [], string(#.catalog))))}, fields: [\"name\", \"emoji\", \"trashedAt\"]}"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "records.query",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaCatalog"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(ideas ?? [], [string(#._id), #])); let shelf = fromPairs(map(filter(cats ?? [], #.trashedAt == nil), [string(#._id), trim(string(#.emoji ?? \"\") + \" \" + #.name)]));\n  {on: p?.back == true, next: p?.backNext, at: p?.backAt, ideas: map(filter(ids, by[#] != nil), { let v = by[#]; let id = #; ({id: string(v._id), title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", voice: len(v.recordings ?? []) \u003e 0, owner: string(v.owner), mine: string(v.owner) == me, caughtAt: v._createdAt, shelves: filter(map(filter(places ?? [], string(#.idea) == id), shelf[string(#.catalog)]), # != nil)}) })}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "meId",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "meId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "person",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "person",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ideasQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "meId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ideasQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "ideasQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ideas",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "placesQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "placesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "places",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "places",
+        "pin": "records"
+      },
+      "to": {
+        "node": "catsQ",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "catsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "person",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "ideas",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "places",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

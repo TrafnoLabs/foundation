@@ -78,6 +78,7 @@
     "commands": [
       "ideas.catalog.put",
       "ideas.catalog.takeOff",
+      "ideas.catalog.gather",
       "ideas.import.add"
     ]
   }

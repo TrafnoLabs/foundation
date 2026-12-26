@@ -1,0 +1,398 @@
+{
+  "id": "ideas-findThreads",
+  "name": "Look through the ideas",
+  "description": "Looks for the threads through someone's ideas, as them (forge 73b-2): the titles and first words of the 200 last alive. Private: no trace holds a word of them.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:ideas",
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "asked",
+            "type": "string",
+            "description": "When they asked"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "meId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "me == \"\" ? \"none\" : me"
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "title": "What they asked",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaThreads"
+      }
+    },
+    {
+      "id": "todo",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r != nil \u0026\u0026 r.state == \"reading\" \u0026\u0026 date(string(r.asked)).Equal(date(asked))"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "title": "Still wanted",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "ideasQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"owner\", value: me}, {field: \"trashedAt\", op: \"eq\", value: nil}]}, sort: [{field: \"spark\", desc: true}], limit: 200, fields: [\"title\", \"body\", \"kind\"]}"
+      }
+    },
+    {
+      "id": "ideas",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], ({id: string(#._id), title: #.title, words: plainMarkdown(string(#.body ?? \"\"), 240), kind: #.kind ?? \"\"}))"
+      }
+    },
+    {
+      "id": "find",
+      "type": "flow.callGraph",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "graph": "fn-ideas-threads",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "ideas",
+            "name": "ideas",
+            "type": "json",
+            "description": "The ideas: [{id, title, words, kind}]"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "threads",
+            "name": "threads",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "found",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "string(error ?? \"\") != \"\" ? {error: string(error)} : {threads: threads ?? [], read: len(l ?? [])}"
+      }
+    },
+    {
+      "id": "say",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "ideas.threads.found"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{error: \"the AI could not be asked\"}"
+      }
+    },
+    {
+      "id": "sayNot",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "command": "ideas.threads.found"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "meId",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "meId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "asked"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "asked"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "todo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "meId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ideasQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "ideasQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ideas",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ideas",
+        "pin": "records"
+      },
+      "to": {
+        "node": "list",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "find",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "find",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "find",
+        "pin": "error"
+      },
+      "to": {
+        "node": "found",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "find",
+        "pin": "threads"
+      },
+      "to": {
+        "node": "found",
+        "pin": "threads"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "found",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "find",
+        "pin": "then"
+      },
+      "to": {
+        "node": "say",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "meId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "say",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "value"
+      },
+      "to": {
+        "node": "say",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "find",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "sayNot",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "meId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sayNot",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sayNot",
+        "pin": "args"
+      }
+    }
+  ]
+}

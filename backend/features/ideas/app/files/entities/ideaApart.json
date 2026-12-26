@@ -1,0 +1,58 @@
+{
+  "id": "ideaApart",
+  "owner": "app:ideas",
+  "name": "Not related",
+  "description": "Two ideas a person said do not go together (forge 73b-2), its id both ideas' ids, the smaller first, and its maker's: they are not shown as near one another again. Only who said so sees it.",
+  "fields": [
+    {
+      "id": "a",
+      "name": "First",
+      "type": "relation",
+      "description": "One of the two ideas",
+      "relation": {
+        "entity": "idea"
+      },
+      "required": true
+    },
+    {
+      "id": "b",
+      "name": "Second",
+      "type": "relation",
+      "description": "The other",
+      "relation": {
+        "entity": "idea"
+      },
+      "required": true
+    },
+    {
+      "id": "owner",
+      "name": "Said by",
+      "type": "text",
+      "description": "The user id of who said so",
+      "required": true
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byA",
+      "fields": [
+        "a"
+      ]
+    },
+    {
+      "id": "byB",
+      "fields": [
+        "b"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "create": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "update": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "commands": [
+      "ideas.link.apart"
+    ]
+  }
+}
