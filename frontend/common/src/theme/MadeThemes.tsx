@@ -1,18 +1,10 @@
 // The themes people made (forge 82g-1), followed while somebody is signed in
 // and put among the app's own on all three points, as custom:<id>.
 
-import { useEffect, useMemo } from 'react'
-import { useQuery } from '../live/index.ts'
-import { userIdOf } from '../session/permissions.ts'
-import { useSession } from '../session/session.ts'
+import { useEffect } from 'react'
 import { contributeTheme } from './contribute.ts'
-import { choiceIdOf, type MadeTheme } from './made.ts'
-
-export function useMadeThemes(): { themes?: MadeTheme[]; mine: (t: MadeTheme) => boolean } {
-  const { data } = useQuery<{ themes: MadeTheme[] }>('themes.list')
-  const user = userIdOf(useSession())
-  return useMemo(() => ({ themes: data?.themes, mine: (t) => t.owner === user }), [data, user])
-}
+import { choiceIdOf } from './made.ts'
+import { useMadeThemes } from './useMadeThemes.ts'
 
 export default function MadeThemes({ onKnown }: { onKnown: (known: boolean) => void }) {
   const { themes, mine } = useMadeThemes()

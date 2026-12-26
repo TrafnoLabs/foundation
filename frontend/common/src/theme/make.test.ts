@@ -23,6 +23,11 @@ test('any colour gives a theme everybody can read, light and dark', () => {
 test('the colour chosen is there', () => {
   assert.equal(themeFromColor('#1f6f75', 'light').accent, '#1f6f75')
   assert.equal(themeFromColor('#85ced1', 'light').button, '#85ced1')
+  // from another theme only its shape and fonts are kept
+  const dark = themeFromColor('#1f6f75', 'dark', { ...builtin.light.tokens, radius: 3 })
+  assert.equal(dark.mode, 'dark')
+  assert.equal(dark.radius, 3)
+  assert.notEqual(dark.background, builtin.light.tokens.background)
 })
 
 test('fixing moves only what fails', () => {

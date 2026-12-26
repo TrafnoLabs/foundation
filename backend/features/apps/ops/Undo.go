@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/tools"
+	"github.com/SgtFlame/foundation/backend/features/ui/themes"
 )
 
 // Deps are what undo needs, made after the registry.
@@ -127,6 +128,23 @@ type Titles func(command string) string
 // describe is one op in a few words: its command's title, its target and
 // the item it changed (Add a page (tasks /mine)).
 func describe(e Entry, title Titles) string {
+	if e.TargetType == themes.TargetType {
+		// A made theme's id says nothing to a person: what changed does
+		keys := []string{}
+		for _, it := range Items(e) {
+			if it.Key != "" {
+				keys = append(keys, it.Key)
+			}
+		}
+		slices.Sort(keys)
+		switch {
+		case len(keys) == 0:
+			return title(e.Command)
+		case len(keys) > 3:
+			return fmt.Sprintf("%s (%d choices)", title(e.Command), len(keys))
+		}
+		return fmt.Sprintf("%s (%s)", title(e.Command), strings.Join(keys, ", "))
+	}
 	for _, it := range Items(e) {
 		if it.Key != "" {
 			return fmt.Sprintf("%s (%s %s)", title(e.Command), e.Target, it.Key)

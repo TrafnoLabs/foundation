@@ -29,7 +29,10 @@ export function themeFromColor(color: string, mode: Mode, keep: Pick<ThemeTokens
     line: mix(paper.background, paper.text, 0.15),
     ...signals[mode],
     ...(pale && contrastRatio(color, paper.surface) > 1.25 && { button: color, buttonText: textOn(color) }),
-    ...keep,
+    radius: keep.radius,
+    density: keep.density,
+    bodyFont: keep.bodyFont,
+    headingFont: keep.headingFont,
   })
 }
 

@@ -120,11 +120,11 @@ interface CardProps {
 
 function Card({ action, ...card }: CardProps) {
   return (
-    <Box sx={{ position: 'relative', display: 'flex' }}>
+    <Box sx={{ position: 'relative', display: 'flex', '@media (hover: hover)': { '& > .action': { opacity: 0 }, '&:hover > .action, &:focus-within > .action': { opacity: 1 } } }}>
       <CardButton {...card} />
       {action && (
         <Tooltip title={action.label}>
-          <IconButton size="small" aria-label={action.label} onClick={action.run} sx={{ position: 'absolute', top: 4, right: 4, bgcolor: 'background.paper', border: 1, borderColor: 'divider', '&:hover': { bgcolor: 'background.paper', borderColor: 'text.secondary' } }}>
+          <IconButton className="action" size="small" aria-label={action.label} onClick={action.run} sx={{ position: 'absolute', top: 4, right: 4, bgcolor: 'background.paper', border: 1, borderColor: 'divider', '&:hover': { bgcolor: 'background.paper', borderColor: 'text.secondary' } }}>
             {action.icon}
           </IconButton>
         </Tooltip>
