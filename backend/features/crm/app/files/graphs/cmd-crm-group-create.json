@@ -1,0 +1,426 @@
+{
+  "id": "cmd-crm-group-create",
+  "name": "crm.group.create",
+  "description": "Makes a group of contacts: args {name, description?, view?, shared?}. With view (a saved view over contacts) it holds whoever the view matches now; without, people are put in with group.add",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "command": "group.create",
+    "title": "Make a group of contacts",
+    "description": "Makes a group of contacts: args {name, description?, view?, shared?}. With view (a saved view over contacts) it holds whoever the view matches now; without, people are put in with group.add",
+    "args": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "What the group is called"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Who belongs in it"
+        },
+        "view": {
+          "type": "string",
+          "description": "The id of the saved view over contacts (crmSavedView) a group by a rule follows"
+        },
+        "shared": {
+          "type": "boolean",
+          "description": "Shown to everyone using the CRM, not only its owner"
+        },
+        "keptBy": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Only for an app: its own id when it puts the people in and takes them out itself; empty to hand the group to people"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "area": "rec",
+    "targetType": "crmGroup",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "viewQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: [string(args.view ?? \"-\")]}, limit: 1}"
+      }
+    },
+    {
+      "id": "views",
+      "type": "records.query",
+      "title": "The saved view it follows",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmSavedView"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "expr": "let v = first(views ?? []); let rule = (args.view ?? \"\") != \"\";\n{problem: state != nil ? \"there is a group \" + target + \" already\" : trim(args.name ?? \"\") == \"\" ? \"give the group a name\"\n   : rule \u0026\u0026 v == nil ? \"there is no saved view \" + args.view : rule \u0026\u0026 v.entity != \"crmContact\" ? \"that saved view is over something else than contacts\"\n   : rule \u0026\u0026 (args.shared ?? false) \u0026\u0026 !(v.shared ?? false) ? \"share the saved view first: the people you share the group with could not read it\"\n   : (args.keptBy ?? \"\") != \"\" \u0026\u0026 kind != \"app\" ? \"only an app keeps a group\" : \"\",\n groups: [{id: target, values: {name: trim(args.name ?? \"\"), description: args.description, kind: rule ? \"rule\" : \"picked\", view: rule ? args.view : nil,\n   owner: (me ?? \"\") == \"\" ? nil : me, shared: args.shared ?? false, keptBy: (args.keptBy ?? \"\") == \"\" ? nil : args.keptBy}}]}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "expr": "plan.problem != \"\"",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "expr": "plan.problem",
+        "type": "string"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "w0list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "expr": "plan.groups ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "flow.forEach",
+      "title": "create crmGroup (groups)",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "w0id",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w0w",
+      "type": "records.create",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmGroup"
+      }
+    },
+    {
+      "id": "w0v",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.values",
+        "type": "json"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "viewQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "viewQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "views",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "views",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "views"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w0w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0v",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0v",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0w",
+        "pin": "values"
+      }
+    }
+  ]
+}

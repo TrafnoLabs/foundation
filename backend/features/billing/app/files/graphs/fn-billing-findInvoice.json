@@ -74,7 +74,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let today = string(clock)[0:10];\nlet st = string(status ?? \"\");\nlet n = lower(string(number ?? \"\"));\nlet picked = filter(invoices ?? [], {\n  (n == \"\" || lower(string(#.number ?? \"\")) contains n) \u0026\u0026\n  (st == \"\" || (st == \"overdue\" ? (string(#.status ?? \"\") in [\"open\", \"partial\"] \u0026\u0026 string(#.due ?? \"9999\") \u003c today) : string(#.status ?? \"\") == st))});\nlet newest = sortBy(picked, -int(#.seq ?? 0));\n{count: len(picked), invoices: map(newest[0:min(50, len(newest))], ({id: string(#._id), number: string(#.number ?? \"\"), customer: string(#.customer ?? \"\"),\n  customerName: string(#._expanded?.customer?._title ?? \"\"), date: string(#.date ?? \"\"), due: string(#.due ?? \"\"), status: string(#.status ?? \"\"),\n  total: string(#.total ?? \"0.00\"), paid: string(#.paid ?? \"0.00\"), balance: string(#.balance ?? \"0.00\"),\n  overdue: string(#.status ?? \"\") in [\"open\", \"partial\"] \u0026\u0026 string(#.due ?? \"9999\") \u003c today}))}"
+        "expr": "let today = (let zs = string(books?.zone ?? \"\"); date(clock).In(timezone(zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\")).Format(\"2006-01-02\"));\nlet st = string(status ?? \"\");\nlet n = lower(string(number ?? \"\"));\nlet picked = filter(invoices ?? [], {\n  (n == \"\" || lower(string(#.number ?? \"\")) contains n) &&\n  (st == \"\" || (st == \"overdue\" ? (string(#.status ?? \"\") in [\"open\", \"partial\"] && string(#.due ?? \"9999\") < today) : string(#.status ?? \"\") == st))});\nlet newest = sortBy(picked, -int(#.seq ?? 0));\n{count: len(picked), invoices: map(newest[0:min(50, len(newest))], ({id: string(#._id), number: string(#.number ?? \"\"), customer: string(#.customer ?? \"\"),\n  customerName: string(#._expanded?.customer?._title ?? \"\"), date: string(#.date ?? \"\"), due: string(#.due ?? \"\"), status: string(#.status ?? \"\"),\n  total: string(#.total ?? \"0.00\"), paid: string(#.paid ?? \"0.00\"), balance: string(#.balance ?? \"0.00\"),\n  overdue: string(#.status ?? \"\") in [\"open\", \"partial\"] && string(#.due ?? \"9999\") < today}))}"
       }
     },
     {
@@ -92,6 +92,30 @@
             "description": "{count, invoices: [{id, number, customer, customerName, date, due, status, total, paid, balance, overdue}]}"
           }
         ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings, for its time zone",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingSettings"
       }
     }
   ],
@@ -174,6 +198,26 @@
       "to": {
         "node": "out",
         "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "rows",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
       }
     }
   ]

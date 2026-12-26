@@ -1,0 +1,498 @@
+{
+  "id": "qry-billing-spent",
+  "name": "spent",
+  "description": "What was spent in a month by category, and in that year with each vendor (forge 55h-1), live, read as the viewer from the posted expenses: those entered by hand or from a receipt. A draft counts nowhere, and one taken back no longer does. Fees Stripe takes are not expenses a person entered; billing.moneySummary counts those too. The totals are added up in exact decimal.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "query": "spent",
+    "title": "What was spent",
+    "description": "What the business spent in a month and in its year, from its posted expenses: {month, from, to, year, yearFrom, yearTo, currency, total, count, categories: [{id, name, amount, count}], vendors: [{id, name, amount, count, category}] (the year's, the most spent first), yearTotal, drafts}. params {month?: YYYY-MM, this month in the business's time zone when left out}.",
+    "action": "record.read",
+    "params": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "description": "YYYY-MM; this month when left out"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "month",
+            "type": "string",
+            "description": "The month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "range",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let zs = string(s?.zone ?? \"\"); let z = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\"; let local = date(clock).In(timezone(z));\nlet m = string(month ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])$\" ? string(month) : local.Format(\"2006-01\"); let start = date(m + \"-01\");\n{month: m, \"from\": m + \"-01\", to: start.AddDate(0, 1, -1).Format(\"2006-01-02\"), year: m[0:4], yearFrom: m[0:4] + \"-01-01\", yearTo: m[0:4] + \"-12-31\",\n next: date(local.Format(\"2006-01-02\"), \"2006-01-02\", z).AddDate(0, 0, 1).UTC().Format(\"2006-01-02T15:04:05Z\")}"
+      }
+    },
+    {
+      "id": "catsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"status\", op: \"eq\", value: \"posted\"}, {field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}]}, groupBy: \"category\", aggregates: [{op: \"sum\", field: \"amount\", as: \"amount\"}, {op: \"count\", as: \"count\"}]}"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "records.aggregate",
+      "title": "By category",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "vensQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"status\", op: \"eq\", value: \"posted\"}, {field: \"date\", op: \"gte\", value: range.yearFrom}, {field: \"date\", op: \"lte\", value: range.yearTo}]}, groupBy: \"vendor\", aggregates: [{op: \"sum\", field: \"amount\", as: \"amount\"}, {op: \"count\", as: \"count\"}]}"
+      }
+    },
+    {
+      "id": "vens",
+      "type": "records.aggregate",
+      "title": "By vendor",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "draftQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"status\", op: \"eq\", value: \"draft\"}, aggregates: [{op: \"count\", as: \"count\"}]}"
+      }
+    },
+    {
+      "id": "drafts",
+      "type": "records.aggregate",
+      "title": "What is not in the books yet",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "allQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "accts",
+      "type": "records.query",
+      "title": "The chart of accounts",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "venQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = filter(map(vens ?? [], string(#.key ?? \"\")), # != \"\"); {filter: {field: \"_id\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, limit: 1000}"
+      }
+    },
+    {
+      "id": "vendors",
+      "type": "records.query",
+      "title": "Their names",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingVendor"
+      }
+    },
+    {
+      "id": "result",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let an = fromPairs(map(chart ?? [], [string(#._id), string(#.name ?? \"\")])); let vn = fromPairs(map(vendors ?? [], [string(#._id), #]));\nlet cats = map(cs ?? [], ({id: string(#.key ?? \"\"), name: an[string(#.key ?? \"\")] ?? \"No category\", amount: dec(string(#.values.amount ?? \"0\"), 2), count: int(#.values.count ?? 0)}));\nlet vens = map(vs ?? [], (let v = vn[string(#.key ?? \"\")]; {id: string(#.key ?? \"\"), name: string(#.key ?? \"\") == \"\" ? \"Nobody named\" : string(v?.name ?? \"A vendor\"), amount: dec(string(#.values.amount ?? \"0\"), 2), count: int(#.values.count ?? 0), category: string(v?.category ?? \"\")}));\n{month: range.month, \"from\": range[\"from\"], to: range.to, year: range.year, yearFrom: range.yearFrom, yearTo: range.yearTo, currency: string(s?.currency ?? \"usd\"),\n total: dec(decSum(cats, \"amount\"), 2), count: sum(cats, #.count), yearTotal: dec(decSum(vens, \"amount\"), 2), drafts: int((first(ds ?? []) ?? {}).values?.count ?? 0),\n categories: sortBy(cats, float(#.amount), \"desc\"), vendors: sortBy(vens, float(#.amount), \"desc\")}"
+      }
+    },
+    {
+      "id": "next",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "range.next"
+      }
+    },
+    {
+      "id": "again",
+      "type": "live.rerunAt",
+      "title": "When the business's next day begins",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json",
+            "description": "What was spent"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "month"
+      },
+      "to": {
+        "node": "range",
+        "pin": "month"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "range",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "range",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "catsQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "catsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vensQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "vensQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vens",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "draftQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drafts",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "vens",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "venQ",
+        "pin": "vens"
+      }
+    },
+    {
+      "from": {
+        "node": "venQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vendors",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "result",
+        "pin": "cs"
+      }
+    },
+    {
+      "from": {
+        "node": "vens",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "result",
+        "pin": "vs"
+      }
+    },
+    {
+      "from": {
+        "node": "drafts",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "result",
+        "pin": "ds"
+      }
+    },
+    {
+      "from": {
+        "node": "accts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "vendors",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "vendors"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "result",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "result"
+      }
+    }
+  ]
+}
