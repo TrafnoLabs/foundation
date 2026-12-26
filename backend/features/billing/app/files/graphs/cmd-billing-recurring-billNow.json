@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-recurring-billNow",
   "name": "billing.recurring.billNow",
-  "description": "Bills a recurring invoice schedule's due date now (forge 55d-2) instead of waiting for the daily run: in the same commit as askedAt, enqueues billing-recurringRun with the id the daily run would use (billing-rec-\u003cschedule\u003e-\u003cdate\u003e), so the date is billed once whoever asks first. Refused when the schedule no longer bills or nothing is due yet.",
+  "description": "Bills a recurring invoice schedule's due date now (forge 55d-2) instead of waiting for the daily run: in the same commit as askedAt, enqueues billing-recurringRun with the id the daily run would use (billing-rec-<schedule>-<date>), so the date is billed once whoever asks first. Refused when the schedule no longer bills or nothing is due yet.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",
@@ -50,7 +50,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let today = string(clock)[0:10];\nlet d = string(state?.next ?? \"\") != \"\" ? string(state.next) : string(state?.start ?? \"\");\n{problem: state == nil ? \"there is no recurring invoice \" + target\n    : state.active == false ? \"the recurring invoice \" + string(state.name ?? target) + \" no longer bills\"\n    : !(target matches \"^[A-Za-z0-9_-]+$\") ? \"the schedule's id cannot name a job\"\n    : d == \"\" || d \u003e today ? \"nothing is due yet: it bills next on \" + d\n    : \"\",\n id: \"billing-rec-\" + target + \"-\" + d,\n key: \"billing-rec-\" + target,\n inputs: {recurring: target},\n set: {askedAt: string(clock)}}"
+        "expr": "let today = (let zs = string(books?.zone ?? \"\"); date(clock).In(timezone(zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\")).Format(\"2006-01-02\"));\nlet d = string(state?.next ?? \"\") != \"\" ? string(state.next) : string(state?.start ?? \"\");\n{problem: state == nil ? \"there is no recurring invoice \" + target\n    : state.active == false ? \"the recurring invoice \" + string(state.name ?? target) + \" no longer bills\"\n    : !(target matches \"^[A-Za-z0-9_-]+$\") ? \"the schedule's id cannot name a job\"\n    : d == \"\" || d > today ? \"nothing is due yet: it bills next on \" + d\n    : \"\",\n id: \"billing-rec-\" + target + \"-\" + d,\n key: \"billing-rec-\" + target,\n inputs: {recurring: target},\n set: {askedAt: string(clock)}}"
       }
     },
     {
@@ -163,6 +163,30 @@
       },
       "config": {
         "entity": "billingRecurring"
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings, for its time zone",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "entity": "billingSettings"
       }
     }
   ],
@@ -365,6 +389,26 @@
       "to": {
         "node": "keep",
         "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
       }
     }
   ]
