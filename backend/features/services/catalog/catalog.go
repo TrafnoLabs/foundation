@@ -431,6 +431,7 @@ var Services = []services.Spec{
 		Ops: []services.OpSpec{
 			{Name: "IndexFile"},
 			{Name: "Reindex"},
+			{Name: "Status"},
 			{Name: "Find"},
 		},
 		Proxy: func(c *services.Client) any { return indexproxy.New(c) },

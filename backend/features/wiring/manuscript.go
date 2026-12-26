@@ -1,6 +1,10 @@
 package wiring
 
 import (
+	foundation "github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/ai/amounts"
+	aisettings "github.com/SgtFlame/foundation/backend/features/ai/settings"
+	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/imports"
 	manuscriptnodes "github.com/SgtFlame/foundation/backend/features/manuscript/nodes"
@@ -18,9 +22,36 @@ func init() {
 			})
 			// Who and what is in a scene, and how they stand (forge 81b-1)
 			story.Contribute(reg, func() story.Deps {
-				return story.Deps{Docs: docsDeps(env), Chronicle: env.Chronicle, Changes: env.ChronicleChanges}
+				return story.Deps{Docs: docsDeps(env), Chronicle: env.Chronicle, Changes: env.ChronicleChanges, Price: priceOf(env)}
 			})
 			return nil
 		},
 	})
+}
+
+// priceOf is about what a model asked at the default level costs for so many
+// tokens, in dollars, priced as many small calls. Whoever pays with credits
+// is told no amount: the catalog's price is not theirs.
+func priceOf(env *Env) func(args foundation.ServiceArgs, in, out int) float64 {
+	return func(args foundation.ServiceArgs, in, out int) float64 {
+		if env.Config == nil || amounts.InCredits(args.Context(), args.Principal) {
+			return 0
+		}
+		levels, err := config.Read[aisettings.Levels](env.Config, args, aisettings.LevelsID)
+		if err != nil {
+			return 0
+		}
+		models, err := config.Read[aisettings.Models](env.Config, args, aisettings.ModelsID)
+		if err != nil {
+			return 0
+		}
+		level, _ := levels.Find("")
+		m, ok := models.ByID(level.ModelRef)
+		if !ok || (m.Pricing.Currency != "" && m.Pricing.Currency != "USD") {
+			return 0
+		}
+		const some = 10_000 // tokens of one call
+		micros := float64(m.Pricing.CostMicros(aisettings.Tokens{Input: some}))*float64(in) + float64(m.Pricing.CostMicros(aisettings.Tokens{Output: some}))*float64(out)
+		return micros / some / 1e6
+	}
 }

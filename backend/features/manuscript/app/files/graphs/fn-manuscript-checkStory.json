@@ -1,0 +1,224 @@
+{
+  "id": "fn-manuscript-checkStory",
+  "name": "Check a story for contradictions",
+  "description": "Has an AI check a book, or a chapter of it, for what contradicts its story bible or an earlier scene (forge 81b-2), as the caller and in the background; it changes nothing in the book.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "book",
+            "type": "string",
+            "description": "The book's page id"
+          },
+          {
+            "id": "page",
+            "type": "string",
+            "description": "Only this part, chapter or scene",
+            "optional": true
+          },
+          {
+            "id": "again",
+            "type": "bool",
+            "description": "Read unchanged scenes too",
+            "optional": true
+          },
+          {
+            "id": "stop",
+            "type": "bool",
+            "description": "Stop checking",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter([[\"page\", page], [\"again\", again], [\"stop\", stop]], #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 #[1] != false))"
+      }
+    },
+    {
+      "id": "check",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.book.check"
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "same",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id)"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "args",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "again"
+      },
+      "to": {
+        "node": "args",
+        "pin": "again"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "stop"
+      },
+      "to": {
+        "node": "args",
+        "pin": "stop"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "check",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "check",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "message"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "same",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "id"
+      }
+    }
+  ]
+}

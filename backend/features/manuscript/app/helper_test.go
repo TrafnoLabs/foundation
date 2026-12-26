@@ -23,12 +23,25 @@ type model struct {
 	mu     sync.Mutex
 	script []func(chatservice.CompleteArgs) chatservice.Message
 	asked  []chatservice.CompleteArgs
+	// answers, when set, takes the script's place: ok is false for a model
+	// that cannot be asked
+	answers func(chatservice.CompleteArgs) (text string, ok bool)
+	real    chatservice.Service // when set, a real model takes it
 }
 
 func (m *model) Complete(a chatservice.CompleteArgs) chatservice.CompleteResponse {
+	if m.real != nil {
+		return m.real.Complete(a)
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.asked = append(m.asked, a)
+	if m.answers != nil {
+		if text, ok := m.answers(a); ok {
+			return chatservice.CompleteResponse{Common: features.OK(), Message: chatservice.Message{Role: chatservice.RoleAssistant, Content: text}, Model: "m", FinishReason: "stop"}
+		}
+		return chatservice.CompleteResponse{Common: features.ServiceResponse{Code: http.StatusBadRequest, Message: "no model is set up"}}
+	}
 	if len(m.script) == 0 {
 		return chatservice.CompleteResponse{Common: features.ServiceResponse{Code: http.StatusServiceUnavailable, Message: "no model is set up"}}
 	}

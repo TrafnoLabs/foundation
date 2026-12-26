@@ -2664,6 +2664,9 @@ Built 2026-12-26 (`RBAC.md` › *Changed in forge 394a*). A resource type and a 
 ### Forge 81a-3: books brought in from files
 Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81a-3*). `manuscript/layout` works out books, chapters and scenes by rules as positions, never text; `manuscript/imports` reads files and plans the pages; `msImport` keeps an import while its author looks it over, and keyed jobs make it. The parse service gained `ParseText` and `ParseArchive` (`features/text/archive`, a child process: a program that serves calls `archive.ChildRequested` first in its `main`). A later source of files gives them to `manuscript.startImport`; whatever helps with a layout only changes the layout, through `manuscript.changeImport`. The app's pages (Forge's `manuscriptapp`, with 81a-2) change a proposed layout only through *Edit import layout*. **Every library app's graphs must be committed as an import writes them**, a *Call graph* node's pins with their names, descriptions, order and key order: see `TestGraphsAreAsImported`.
 
+### Forge 099-073: a table per embedding model
+Each embedding model's vectors are in LanceDB tables of their own (`features/db/lancetable`), so a model of any size can be chosen while the server runs, and `indexservice.Reindex` embeds the Volumes, Chronicle entries and searchable records again, with its progress in Settings (`AIChatEmbed.md` › *Changed in forge 099-073*). Later stores of embeddings open their tables through `lancetable` and add themselves with `indeximpl.WithPart`.
+
 ### Forge 393b-2: scenes and mechanics as data
 Built 2026-12-26 ([Game.md](Game.md) › *Scenes and mechanics as data*). A story package also holds its rules (clock, moons, pool, body), cards, dishes, journal, wards, senses, finds, companions and nights, and scenes of pages and readings. Later parts pass a story's `rules` to what needs a number, and add a new thing of a kind as a file.
 
@@ -2727,5 +2730,14 @@ Built 2026-12-26 (`Ideas.md` › *Changed in forge 73b-2*). In the `ideas` app: 
 ### Forge 7r-1: pieces for templates
 Built 2026-12-26 (`Cognition.md`, `ServerUI.md`, `Records.md` › *Changed in forge 7r-1*), for Forge's email templates: the pure node *Fill fields* (`text.fillFields`) over `text.Fill`; *Focus field*'s `insert`, which puts text at the person's cursor in an open Markdown editor; *Copy files* (`records.copyFiles`), which copies a record's files for another record of the person's. **Later parts**: fill a person's values into a text only with *Fill fields*, and put text into a Markdown field that may be open only through its editor or room.
 
+### Forge 393c-5: what a form for a game's part needs
+Built 2026-12-26 ([Game.md](Game.md) › *Games as definitions*): the live query `game.partKinds` gives every kind of part with a schema read from its Go type (`story.Kind.Schema`), and the fields a model is told now include those of an embedded type. Later parts: a new field of a kind that names another part takes an `of` tag, and one with a few allowed words an `in` tag, or its editor cannot offer what fits.
+
+### Forge 55h-1: files on a page, and what was spent
+Built 2026-12-26: `mui.fileDrop` and `mui.fileView` ([ServerUI.md](ServerUI.md#changed-in-forge-55h-1-files-on-a-page)), `billing.spent` and dates in the business's own zone ([Billing.md](Billing.md#built-in-forge-55h-1-what-was-spent)), and *Call graph* forgetting an earlier call's outputs ([Cognition.md](Cognition.md#changed-in-forge-55h-1-a-called-graphs-missing-outputs)).
+
 ### Forge 73c-1: the Idea companion
 Built 2026-12-26 (`Ideas.md`, `Records.md`, `Tools.md` › *Changed in forge 73c-1*). The 🌱 Idea companion chat mode (`features/ideas/mode`), `ideas.organize.apply|undo|keep` with `ideas.sorted`, and the tools `ideas.list|organize|takeBackSorting|link`. For every app: *Write records*, *Rank between*'s `count`, a private mode's calls kept with its conversation, an app tool's commands in a chat sent as `chat`, and an approval card that names things. **Later parts**: write more than a few dozen records with *Write records*, never a loop.
+
+### Forge 81b-2: checking a book for contradictions
+Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-2*). A model reads each scene beside what it has to agree with (`story.CheckInput`) and what it finds is kept on the scene, settled by its words. 81b-3 holds one book to another the same way: give `CheckInput` what the finished book says rather than writing a second check, and keep the notes and findings in `msSection.check`. A finding's *fixed* is worked out when read, never stored. A new kind of mistake is a line in `story.Kinds` and the prompt of `manuscript-sceneChecker`.

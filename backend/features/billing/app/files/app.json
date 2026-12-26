@@ -225,6 +225,11 @@
       "name": "moved",
       "graph": "qry-billing-moved",
       "description": "What came in and went out in a month (params month? YYYY-MM, way? in or out), from the posted entries: money that reached or left the bank, Stripe and the credit card, with the entries behind it."
+    },
+    {
+      "name": "spent",
+      "graph": "qry-billing-spent",
+      "description": "What the business spent in a month and in its year, from its posted expenses: {month, from, to, year, yearFrom, yearTo, currency, total, count, categories: [{id, name, amount, count}], vendors: [{id, name, amount, count, category}] (the year's, the most spent first), yearTotal, drafts}. params {month?: YYYY-MM, this month in the business's time zone when left out}."
     }
   ],
   "tools": [

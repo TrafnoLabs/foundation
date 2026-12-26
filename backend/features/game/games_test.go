@@ -156,6 +156,19 @@ func TestGameFollowed(t *testing.T) {
 	check.until("back", func(v any) bool { return at(v, "ok") == false })
 }
 
+// What a form over a part is made from
+func TestPartKindsQuery(t *testing.T) {
+	st := newStack(t)
+	st.follow("game.partKinds", obj{}).until("a dialogue's schema", func(v any) bool {
+		for _, k := range v.([]any) {
+			if at(k, "kind") == "dialogue" {
+				return at(k, "schema", "properties", "reaches", "of") == "step" && at(k, "example", "speaker") != nil
+			}
+		}
+		return false
+	})
+}
+
 // What a model reads before it changes a game
 func TestGameTools(t *testing.T) {
 	st := newStack(t)

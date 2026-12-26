@@ -107,15 +107,15 @@ func fields(t reflect.Type, in []reflect.Type) string {
 			return "another " + strings.ToLower(t.Name())
 		}
 		var out []string
-		for i := range t.NumField() {
-			name, options, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
+		for _, f := range reflect.VisibleFields(t) { // those of an embedded one too
+			name, options, _ := strings.Cut(f.Tag.Get("json"), ",")
 			if name == "" || name == "-" {
 				continue
 			}
 			if options == "omitempty" {
 				name += "?"
 			}
-			out = append(out, name+": "+fields(t.Field(i).Type, append(in, t)))
+			out = append(out, name+": "+fields(f.Type, append(in, t)))
 		}
 		return "{" + strings.Join(out, ", ") + "}"
 	case reflect.Map:

@@ -811,3 +811,9 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 ## Changed in forge 7r-3: rows chosen by checkboxes
 
 `mui.table` with `selection: multiple` has a checkbox on each row and one in the header for every row shown, each change sending `select {selected}` with all the chosen keys. A click on a row no longer chooses it, so a cell may be edited and a double click still opens the row. On a phone each card has its checkbox and a tap opens it.
+
+## Changed in forge 55h-1: files on a page
+
+- **`mui.fileDrop`** (`renderers/mui/files/`) takes files for a page to do something with, such as receipts to be read: dropped, chosen or, with `camera` on a phone, photographed. Each is uploaded for `entity`'s file fields and sent on its own with `upload {file}`. The browser shows only what is under way or failed; what became of a file is the page's to show. A photo is drawn again at most 2560 px large, which also drops where it was taken.
+- **`mui.fileView`** shows a record's file beside a form: a picture that opens larger, a PDF in the browser's own reader (on a phone, or when `small`, a button), or a text. It uses the records' file route, so only a reader of the record sees it.
+- For one file field of a saved record there is still `record.fieldEditor`.

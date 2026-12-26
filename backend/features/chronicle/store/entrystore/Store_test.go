@@ -5,12 +5,13 @@ import (
 	"testing"
 
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
+	"github.com/SgtFlame/foundation/backend/features/db/lancetable"
 )
 
 func TestStore(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
-	s, err := Open(ctx, dir, 3)
+	s, err := Open(ctx, dir, lancetable.Model{Name: "fake", Dimensions: 3})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,13 +79,17 @@ func TestStore(t *testing.T) {
 	}
 	s.Close()
 
-	// Another dimension starts over
-	s, err = Open(ctx, dir, 4)
+	// Another dimension is another table, with nothing embedded yet but its
+	// entries found by keywords (forge 099-073)
+	s, err = Open(ctx, dir, lancetable.Model{Name: "fake", Dimensions: 4})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
 	if hashes, _ := s.Hashes(ctx); len(hashes) != 0 {
 		t.Fatalf("hashes after a dimension change %v", hashes)
+	}
+	if got, err := s.KeywordSearch(ctx, me, "okapi", 5); err != nil || len(got) == 0 {
+		t.Fatalf("keyword search after a dimension change: %+v, %v", got, err)
 	}
 }

@@ -1,0 +1,1191 @@
+{
+  "id": "manuscript-storyCheck",
+  "name": "Check a scene",
+  "description": "Checks the next scene of a book that is new or changed, as a job of the person who asked (forge 81b-2): asks the Scene checker, keeps what holds of its answer on the scene, and hands on to a job for the scene after it. Tried again, or started again after it stopped, it goes on where it was, since a scene that was read is passed over.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "book",
+            "type": "string",
+            "description": "The book's page id"
+          },
+          {
+            "id": "page",
+            "type": "string",
+            "description": "What of it to check"
+          },
+          {
+            "id": "run",
+            "type": "string",
+            "description": "Which run this is"
+          },
+          {
+            "id": "from",
+            "type": "number",
+            "description": "Which scene to look from, from 0"
+          },
+          {
+            "id": "again",
+            "type": "bool",
+            "description": "Read unchanged scenes too"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "msBook"
+      }
+    },
+    {
+      "id": "on",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(r?.check?.state ?? \"\") == \"working\" \u0026\u0026 string(r?.check?.run ?? \"\") == run"
+      }
+    },
+    {
+      "id": "ifOn",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "next",
+      "type": "manuscript.sceneToCheck",
+      "title": "The next one",
+      "position": {
+        "x": 340,
+        "y": 200
+      }
+    },
+    {
+      "id": "some",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(scene ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "ifSome",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "ask",
+      "type": "flow.callGraph",
+      "title": "Read it",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "graph": "manuscript-sceneChecker",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "scene",
+            "name": "scene",
+            "type": "json",
+            "description": "All it reads, from Scene to check"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "answer",
+            "name": "answer",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "asked",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(e ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "ifAsked",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "settle",
+      "type": "manuscript.settleCheck",
+      "title": "What holds",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "is",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "c != nil"
+      }
+    },
+    {
+      "id": "ifIs",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "keepArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{check: c}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "title": "Keep it on the scene",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.section.checked"
+      }
+    },
+    {
+      "id": "okArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{run: run, done: int(at) + 1, of: max(1, int(of ?? 0)), read: 1, found: int(open ?? 0)}"
+      }
+    },
+    {
+      "id": "checked",
+      "type": "live.sendCommand",
+      "title": "Say how far it is",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.book.checked"
+      }
+    },
+    {
+      "id": "more",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "int(at) + 1 \u003c int(of ?? 0)"
+      }
+    },
+    {
+      "id": "ifMore",
+      "type": "flow.branch",
+      "position": {
+        "x": 4420,
+        "y": 0
+      }
+    },
+    {
+      "id": "nextId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"mscheck-\" + book + \"-\" + run + \"-\" + string(int(at) + 1)"
+      }
+    },
+    {
+      "id": "nextIn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{book: book, page: page, run: run, again: again ?? false, from: int(at) + 1}"
+      }
+    },
+    {
+      "id": "enqueue",
+      "type": "jobs.enqueue",
+      "title": "The scene after it",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "graph": "manuscript-storyCheck",
+        "wallSeconds": 900
+      }
+    },
+    {
+      "id": "restArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{run: run, done: max(1, int(of ?? 0)), of: max(1, int(of ?? 0)), read: 0, found: 0, error: found != true ? \"There is nothing here to read.\" : int(of ?? 0) == 0 ? \"There is no text here yet.\" : \"\"}"
+      }
+    },
+    {
+      "id": "rest",
+      "type": "live.sendCommand",
+      "title": "The rest is as it was",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.book.checked"
+      }
+    },
+    {
+      "id": "failArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{run: run, done: int(at ?? 0), of: max(1, int(of ?? 0)), error: \"It stopped: the AI could not be asked: \" + string(e ?? \"it gave no answer\")  + \". What it found so far is kept, and checking again goes on from there.\"}"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "live.sendCommand",
+      "title": "Say why not",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.book.checked"
+      }
+    },
+    {
+      "id": "lostArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{run: run, done: int(at ?? 0), of: max(1, int(of ?? 0)), error: \"It stopped: \" + string(why ?? \"what it found could not be kept\") + \". What it found before is kept.\"}"
+      }
+    },
+    {
+      "id": "lost",
+      "type": "live.sendCommand",
+      "title": "Say it could not be kept",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.book.checked"
+      }
+    },
+    {
+      "id": "end",
+      "type": "flow.return",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "on",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "on",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "next",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "next",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "again"
+      },
+      "to": {
+        "node": "next",
+        "pin": "again"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "scene"
+      },
+      "to": {
+        "node": "some",
+        "pin": "scene"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOn",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ifSome",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "some",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifSome",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSome",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "input"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "scene"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "error"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifAsked",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "asked",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifAsked",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAsked",
+        "pin": "true"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "scene"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "scene"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "input"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "input"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "answer"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "answer"
+      }
+    },
+    {
+      "from": {
+        "node": "settle",
+        "pin": "check"
+      },
+      "to": {
+        "node": "is",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "settle",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifIs",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifIs",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "settle",
+        "pin": "check"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "ifIs",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "scene"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "keepArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "at"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "of"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "of"
+      }
+    },
+    {
+      "from": {
+        "node": "settle",
+        "pin": "open"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "open"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "checked",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifIs",
+        "pin": "false"
+      },
+      "to": {
+        "node": "checked",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "checked",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "okArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "checked",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "at"
+      },
+      "to": {
+        "node": "more",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "of"
+      },
+      "to": {
+        "node": "more",
+        "pin": "of"
+      }
+    },
+    {
+      "from": {
+        "node": "checked",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifMore",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifMore",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "at"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "again"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "again"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "at"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMore",
+        "pin": "true"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "nextIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "restArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "of"
+      },
+      "to": {
+        "node": "restArgs",
+        "pin": "of"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "found"
+      },
+      "to": {
+        "node": "restArgs",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSome",
+        "pin": "false"
+      },
+      "to": {
+        "node": "rest",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "rest",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "restArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rest",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "at"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "of"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "of"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "error"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAsked",
+        "pin": "false"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "failArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "lostArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "at"
+      },
+      "to": {
+        "node": "lostArgs",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "of"
+      },
+      "to": {
+        "node": "lostArgs",
+        "pin": "of"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "lostArgs",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "lostArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "lost",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lost",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOn",
+        "pin": "false"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMore",
+        "pin": "false"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "enqueue",
+        "pin": "then"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "checked",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "rest",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "rest",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    }
+  ]
+}
