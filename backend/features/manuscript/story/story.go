@@ -26,6 +26,9 @@ type Deps struct {
 	Docs      docs.Deps // its pages, whose files are read, and records
 	Chronicle func() chronicleservice.Service
 	Changes   *chronicle.Changes // tells when a story bible changed
+	// Price is about what a model asked at the default level costs the
+	// caller for so many tokens, in dollars; 0 when there is no telling
+	Price func(args features.ServiceArgs, in, out int) float64
 }
 
 // ErrNone says that there is no such story for the reader.
@@ -48,11 +51,13 @@ type Story struct {
 
 // Book is one of the project's books.
 type Book struct {
-	ID      string  `json:"id"`
-	Title   string  `json:"title"`
-	Settled bool    `json:"settled"`
-	Look    any     `json:"look"` // how far an AI has looked for new people in it
-	Number  float64 `json:"-"`    // its place in the series' story
+	ID      string   `json:"id"`
+	Title   string   `json:"title"`
+	Settled bool     `json:"settled"`
+	Look    any      `json:"look"` // how far an AI has looked for new people in it
+	Checked any      `json:"-"`    // how far a check of it is (forge 81b-2)
+	Notices []string `json:"-"`    // the notices the author said are meant, by key
+	Number  float64  `json:"-"`    // its place in the series' story
 }
 
 // Scene is a page of a book, with who and what is in it. Scenes are in the
@@ -66,6 +71,7 @@ type Scene struct {
 	Added, Not []string
 	Who        []Present
 	Unsure     []Unsure
+	Check      *Check // what the last check of it left, nil before the first
 
 	file string // its document, empty when there is no reading it
 	text Text
@@ -197,7 +203,7 @@ func Load(args features.ServiceArgs, d Deps, project string) (*Story, error) {
 		return nil, err
 	}
 	pages = slices.DeleteFunc(pages, func(p map[string]any) bool { return p["trashedAt"] != nil })
-	books, err := find(args, d.Docs.Records, data.Query{Entity: manuscript.EntityBook, Filter: oneOf("_id", ids(pages)), Fields: []string{"settled", "storyNumber", "look"}})
+	books, err := find(args, d.Docs.Records, data.Query{Entity: manuscript.EntityBook, Filter: oneOf("_id", ids(pages)), Fields: []string{"settled", "storyNumber", "look", "check", "notices"}})
 	if err != nil {
 		return nil, err
 	}
@@ -246,11 +252,11 @@ func Load(args features.ServiceArgs, d Deps, project string) (*Story, error) {
 		if number == 0 {
 			number = float64(i + 1)
 		}
-		s.Books = append(s.Books, Book{ID: o.Book, Title: titled(str(byID[o.Book]["title"])), Settled: books[i]["settled"] == true, Look: books[i]["look"], Number: number})
+		s.Books = append(s.Books, Book{ID: o.Book, Title: titled(str(byID[o.Book]["title"])), Settled: books[i]["settled"] == true, Look: books[i]["look"], Checked: books[i]["check"], Notices: strs(books[i]["notices"]), Number: number})
 		for _, sec := range o.Sections {
 			sec.Title = titled(sec.Title)
 			r := kept[sec.ID]
-			sc := Scene{Section: sec, Book: i, Added: strs(r["cast"]), Not: strs(r["castNot"])}
+			sc := Scene{Section: sec, Book: i, Added: strs(r["cast"]), Not: strs(r["castNot"]), Check: checkOf(r["check"])}
 			volume := str(byID[sec.ID]["volume"])
 			if _, has := dirs[volume]; !has {
 				dirs[volume], _ = docs.VolumeDir(d.Docs.Root, args.Principal, volume)
@@ -266,6 +272,21 @@ func Load(args features.ServiceArgs, d Deps, project string) (*Story, error) {
 	s.order()
 	s.cast()
 	return s, nil
+}
+
+func checkOf(v any) *Check {
+	if v == nil {
+		return nil
+	}
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return nil
+	}
+	var c Check
+	if json.Unmarshal(raw, &c) != nil {
+		return nil
+	}
+	return &c
 }
 
 func titled(t string) string {

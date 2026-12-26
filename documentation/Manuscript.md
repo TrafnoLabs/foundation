@@ -181,3 +181,46 @@ Live queries, for those who may read the project and `null` for anyone else: `st
 ### Not covered
 
 Pictures on entries; joining two bibles when a book moves into a series (each keeps its own until 81b-1's open question is answered). The entries of a book whose page is removed for good stay in the database, and nobody can read them.
+
+## Built in forge 81b-2: checking a book for contradictions
+
+Built 2026-12-26 (`features/manuscript/story`: `check.go`, `findings.go`, `check_nodes.go`). Each scene is read by a model beside what it has to agree with, in the order things happen, and what cannot be so is kept with the scene until the author settles it. Nothing in a book is ever changed by it, and it starts only when somebody asks.
+
+### What is read with a scene
+
+`Story.CheckInput(i, checks)` puts it together, from the story bible and the scenes before it:
+
+- who is in the scene, whom they are tied to there (one step), the place and whose place it is, the societies of all of these; when a scene names no person, whoever was in the scene before, marked *perhaps*; and entries whose name is much like a word the scene has (*Wenlock* for *Wenlow*);
+- the rules of the world, and whether the dead stay dead (they do when no rule says otherwise);
+- the ways of the story's other societies, so that a custom in the wrong mouth can be told;
+- who has died by now, in which scene, and as whom they were reborn;
+- what happened in earlier scenes, and the facts noted there about whoever is here;
+- the words the author has said are meant.
+
+Everything has a short name (`E1`, `R1`, `O1`, `S3.1`), which is all the model may point with. One call answers four things: what happens, facts later scenes must agree with, who dies, and findings. So the notes that later scenes are checked against cost nothing extra.
+
+### What is kept, and how it settles
+
+One field, `msSection.check`: the notes, the findings and a hash of everything the scene was held to.
+
+- `Settle` drops a finding whose words are not in the scene, that points at nothing it was given, that the author has said is meant, or that asks about the same two people twice in a story. A rebirth is a question where some come back, and a mistake where the dead stay dead.
+- `story.findings {page}` gives the findings as *open*, *meant* or *fixed*. **Fixed is worked out when it is read**: the words are gone, or the two are one soul in the bible now. *Meant* is kept by `manuscript.section.finding {finding, meant}` and survives another check.
+- A scene is read again only when its text or anything it was held to has changed. Notes are kept while the text is unchanged, so changing an entry has the scenes it matters to read again and no others.
+
+### Running it
+
+`manuscript.checkStory {book, page?, again?, stop?}` (`manuscript.book.check`) runs `manuscript-storyCheck`, one keyed job a scene (`mscheck-<book>-<run>-<at>`), each starting the next, so a retry pays for one scene and nothing is found twice. Progress and the reason it stopped are on `msBook.check`; checking again goes on from there. The prompt is the graph `manuscript-sceneChecker`, which a tenant may edit. A project's checks that are graphs of its own (`docs.check`) run alone, after it; the built-in ones are put to the model together, from what the template says of them.
+
+The query's `run` says what a check would read before it is asked for: scenes, tokens and about what it costs, without a price where the tenant pays with credits.
+
+### What needs no model
+
+`notices` in the same query: two names easy to mix up, a new life that begins before the old one ends, a tie that ends before it begins, somebody in a scene before that life has begun. They are settled by `manuscript.book.notice {key, meant}`.
+
+### Tests
+
+`testdata/planted.json` is two invented books: 42 scenes with 20 mistakes and 10 traps that only look wrong, and 12 scenes where rebirth is real. `TestPlantedBooks` shows with a scripted reader that what each mistake contradicts is in front of the model when it reads the scene, that made-up answers are dropped and that a second check reads nothing. `TestSettlingFindings` and `TestRebirthIsAsked` cover the rest. `TestPlantedBooksForReal` (`CHECK_REPORT=1`, `GEMINI_API_KEY`) asks a real model and reports what it found, missed and got wrong. **It has not been run with a real one**, so how well it finds is not known.
+
+### Not covered
+
+Real societies are compared with what the model remembers, not looked up on the web, and are always a question. A tenant's own edit of a built-in check's graph is not read here; edit `manuscript-sceneChecker`.

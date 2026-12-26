@@ -24,6 +24,8 @@ const (
 	SceneQuery = "story.scene"
 	EntryQuery = "story.entry"
 	MapQuery   = "story.map"
+	// FindingsQuery is what checks found (forge 81b-2)
+	FindingsQuery = "story.findings"
 )
 
 // Settle is how long a query waits for more changes before it reads the
@@ -34,6 +36,7 @@ var Settle = 400 * time.Millisecond
 // Contribute registers the queries and the node that reads a passage.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributePassage(reg, deps)
+	contributeCheck(reg, deps)
 	type params struct {
 		Project, Page, Entry, Around, At string
 		Reader, Fields                   bool
@@ -50,25 +53,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				var p params
 				_ = json.Unmarshal(f.Params(), &p)
 				return follow(f, deps(), func(args features.ServiceArgs, d Deps) (any, error) {
-					project := p.Project
-					if project == "" && p.Page != "" {
-						of, err := ProjectOf(args, d, p.Page)
-						if err != nil {
-							return nil, err
-						}
-						project = of
-					}
-					if project == "" && p.Entry != "" {
-						project = projectOfEntry(args, d, p.Entry)
-					}
-					if project == "" {
-						return nil, nil
-					}
-					s, err := Load(args, d, project)
-					if errors.Is(err, ErrNone) {
-						return nil, nil
-					}
-					if err != nil {
+					s, err := storyOf(args, d, p.Project, p.Page, p.Entry)
+					if s == nil || err != nil {
 						return nil, err
 					}
 					return view(s, p), nil
@@ -104,6 +90,29 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		`{"project":"0N3K","at":"0N3M"}`, func(s *Story, p params) any {
 			return s.MapView(MapArgs{Around: p.Around, At: p.At, Reader: p.Reader, Types: p.Types, Fields: p.Fields})
 		})
+}
+
+// storyOf is the story of a project, of the one a page is in, or of an
+// entry's; nil when there is none the caller may read.
+func storyOf(args features.ServiceArgs, d Deps, project, page, entry string) (*Story, error) {
+	if project == "" && page != "" {
+		of, err := ProjectOf(args, d, page)
+		if err != nil {
+			return nil, err
+		}
+		project = of
+	}
+	if project == "" && entry != "" {
+		project = projectOfEntry(args, d, entry)
+	}
+	if project == "" {
+		return nil, nil
+	}
+	s, err := Load(args, d, project)
+	if errors.Is(err, ErrNone) {
+		return nil, nil
+	}
+	return s, err
 }
 
 // follow answers with value and again after whatever may change it: the
