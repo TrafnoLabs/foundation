@@ -194,6 +194,11 @@ func TestCreditsPayForTheServersKey(t *testing.T) {
 	if err := f.ask(5, "unpriced", 0); err != nil || f.model.last.MaxTokens != nil {
 		t.Fatal(err, f.model.last.MaxTokens)
 	}
+	// Amounts are told in credits while there are any, and never to who pays the provider
+	d := f.d
+	if !d.InCredits(context.Background(), features.ServicePrincipal(5)) || d.InCredits(context.Background(), features.ServicePrincipal(1)) {
+		t.Error("the wrong tenant is told amounts in credits")
+	}
 	if v := f.look(5); v.Left != 79.9 || len(v.Own) != 1 || v.Own[0] != "openai" {
 		t.Fatalf("%+v", v)
 	}

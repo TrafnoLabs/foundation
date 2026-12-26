@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/ai/amounts"
 	"slices"
 	"strconv"
 	"strings"
@@ -40,6 +41,8 @@ const (
 	StartToolID = "tools.start"
 	// RunPassagesID gives an agent run's numbered passages (forge 15a).
 	RunPassagesID = "tools.runPassages"
+	// AmountsID says how the run's principal counts AI use (forge 250b-3).
+	AmountsID = "ai.amounts"
 )
 
 // TypeToolSet is the data type of a tool set: []tools.Spec.
@@ -193,6 +196,20 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				out = append(out, p)
 			}
 			return cognition.Values{"passages": out, "segments": segments}, "", nil
+		},
+	})
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor:  extensions.Descriptor{ID: AmountsID, Order: 346, Source: "tools"},
+		Title:       "AI amounts",
+		Category:    "Tools",
+		Description: "Whether what AI use costs is told to the run's principal in AI credits rather than dollars (forge 250b-3): their tenant pays with credits. Give it to aiAmount(usd, credits) in an Expression that writes such an amount for people, in place of a dollar sign.",
+		Example:     "AI amounts, then an Expression \"Spent \" + aiAmount(a.spentUsd, credits, a.budgetUsd)",
+		Tags:        []string{"cost", "credits", "budget", "money"},
+		Pins: cognition.Pins{Out: []cognition.Pin{
+			cognition.DataPin("credits", "Credits", "bool", "Amounts are in credits"),
+		}},
+		Run: func(x *cognition.Exec, _ cognition.Values) (cognition.Values, string, error) {
+			return cognition.Values{"credits": amounts.InCredits(x.Context(), x.Principal)}, "", nil
 		},
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{

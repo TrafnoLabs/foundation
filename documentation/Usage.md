@@ -160,3 +160,12 @@ A deployment with the Infrastructure tenant (`serve --control-plane`) lets a ten
 - **Account…** has tabs: *Profile*, *Working time*, *Security*, *Tenants* and *AI*. All stay mounted, so what is typed in one is kept.
 - The model catalog in Settings still shows providers' list prices to those who may edit it.
 - **Tests**: `features/ai/credits/credits_test.go` (two processes over one JetStream never overspend, cut-off calls, own keys, the margin, a tenant told nothing in dollars), `usageservice/impl/Credits_test.go`.
+
+## Changed in forge 250b-3: amounts as text
+
+Where an app writes what AI cost as text, it says credits to whoever pays with them.
+
+- **`aiAmount(usd, credits, of?)`** in every expression (graphs, prefabs, workflows' parameters): "$1.25" or "125 credits", and with `of` "$0.42 of $5.00" or "42 of 500 credits" (`features/ai/amounts`).
+- **Who reads credits**: `amounts.InCredits(ctx, p)`. A prefab has it as `user.aiCredits` (looked up only when read), a graph as the pure node *AI amounts* (`ai.amounts`), output `credits`. `features/ai/credits` answers it (`Told`, kept 15 seconds per person): a tenant whose calls are counted, that is not free, and that has credits left or no key of its own. Without the Control Plane it is always dollars.
+- **Stored amounts stay in dollars**, what the tenant pays. The `assignments` app's texts and history lines use it; its prompts and tools keep dollars, so a model has one unit to work in.
+- **Tests**: `features/ai/amounts`, `features/text/textexpr`, `features/assignments` `TestStatusCardAndControlReplies`.
