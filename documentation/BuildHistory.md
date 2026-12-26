@@ -2667,6 +2667,9 @@ Built 2026-12-26 ([Game.md](Game.md) › *A story as data*). The story game's st
 ### Forge 394a: games belong to an application
 Built 2026-12-26 (`RBAC.md` › *Changed in forge 394a*). A resource type and a tool may name the application they belong to, and are there only in tenants that have it; `game.*` belongs to `gamebuilder`. A test that installs a policy and an application catalog with that package installs the app before it uses games.
 
+### Forge 81a-3: books brought in from files
+Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81a-3*). `manuscript/layout` works out books, chapters and scenes by rules as positions, never text; `manuscript/imports` reads files and plans the pages; `msImport` keeps an import while its author looks it over, and keyed jobs make it. The parse service gained `ParseText` and `ParseArchive` (`features/text/archive`, a child process: a program that serves calls `archive.ChildRequested` first in its `main`). A later source of files gives them to `manuscript.startImport`; whatever helps with a layout only changes the layout, through `manuscript.changeImport`. The app's pages (Forge's `manuscriptapp`, with 81a-2) change a proposed layout only through *Edit import layout*. **Every library app's graphs must be committed as an import writes them**, a *Call graph* node's pins with their names, descriptions, order and key order: see `TestGraphsAreAsImported`.
+
 ### Forge 393b-2: scenes and mechanics as data
 Built 2026-12-26 ([Game.md](Game.md) › *Scenes and mechanics as data*). A story package also holds its rules (clock, moons, pool, body), cards, dishes, journal, wards, senses, finds, companions and nights, and scenes of pages and readings. Later parts pass a story's `rules` to what needs a number, and add a new thing of a kind as a file.
 
