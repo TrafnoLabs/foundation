@@ -340,6 +340,22 @@ func gameQueries(reg *extensions.Registry) {
 		},
 	})
 	live.Queries.Register(reg, live.Query{
+		Descriptor: extensions.Descriptor{ID: "game.partKinds", Source: source}, Title: "The kinds of part of a game",
+		Description: "The kinds of thing a game is made of, in the order they are read, for a form over any of them: [{kind, title, description, folder, one (a game has one, with no id), schema: {type, properties, order, required, items, values (what each entry of a map holds), of (the kind of part it names, or condition), in (the only values it may have), same (another of what is around it)}, example}]. They do not change while the server runs.",
+		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
+		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
+		Action:      "game.read",
+		Run: func(f live.Feed) error {
+			kinds := PartKinds()
+			for i := range kinds {
+				kinds[i].Fields = "" // the schema says the same
+			}
+			f.Snapshot(kinds, nil)
+			<-f.Context().Done()
+			return nil
+		},
+	})
+	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.check", Source: source}, Title: "Is a game whole",
 		Description: "Whether everything a game's parts name is there and the story can be played: {ok, file, message}, the first thing wrong by the path its file would have (story/steps/arrive.json); null when there is no such game.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id"},` + branchParam + `},"required":["game"]}`),
