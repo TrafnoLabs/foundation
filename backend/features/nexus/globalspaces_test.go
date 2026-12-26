@@ -251,9 +251,15 @@ func TestGlobalSpaces(t *testing.T) {
 		}
 		return false
 	})
-	bos.has("town 2 member writer Open")
+	bos.has("town 2 member writer Open Leave")
 	bos.hasNot("staff")
 	if added != 2 {
 		t.Fatalf("%d guests added, not one per join", added)
 	}
+
+	// Leaving is offered since forge 26m-4, and goes through as he is there
+	if res := there(in2(bo, true), "space.leave", "town", map[string]any{}); res.Common.Code >= 300 {
+		t.Fatalf("Bo may not leave town: %s %+v", res.Common.Message, res.Problems)
+	}
+	bos.has("town 2 join writer Join")
 }
