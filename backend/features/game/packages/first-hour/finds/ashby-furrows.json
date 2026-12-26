@@ -2,6 +2,7 @@
   "id": "ashby-furrows",
   "model": "furrows",
   "order": 4,
+  "place": "lanes",
   "sense": {
     "from": "in the lane",
     "range": 26,

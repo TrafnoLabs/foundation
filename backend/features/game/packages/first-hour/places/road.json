@@ -1,0 +1,12 @@
+{
+  "area": "capital",
+  "at": {
+    "all": true
+  },
+  "does": [
+    {
+      "scene": "journey"
+    }
+  ],
+  "id": "road"
+}

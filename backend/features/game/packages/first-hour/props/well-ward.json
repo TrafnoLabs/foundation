@@ -1,0 +1,6 @@
+{
+  "id": "well-ward",
+  "model": "well-ward",
+  "place": "well",
+  "when": "done.farmward && done.wellward"
+}

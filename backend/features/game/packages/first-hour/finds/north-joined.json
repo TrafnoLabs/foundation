@@ -1,8 +1,9 @@
 {
   "along": 0.7,
   "id": "north-joined",
-  "model": "joined",
+  "model": "joined-furrows",
   "order": 3,
+  "place": "northroad",
   "sense": {
     "from": "up the north road",
     "range": 30,

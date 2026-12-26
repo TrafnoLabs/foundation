@@ -1,0 +1,25 @@
+{
+  "id": "frost-print",
+  "parts": [
+    {
+      "at": [
+        0,
+        0.05,
+        0
+      ],
+      "color": "#e4eef5",
+      "flat": true,
+      "opacity": 0.75,
+      "scale": [
+        0.7,
+        1,
+        1.4
+      ],
+      "shape": "disc",
+      "size": [
+        0.22,
+        10
+      ]
+    }
+  ]
+}
