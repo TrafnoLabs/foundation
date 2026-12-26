@@ -3,6 +3,8 @@
 Recording, DevTools' Usage tab, the debug capture, `Summary`, the Dashboard and its *Usage & cost* widget are built; see [Usage.md](../Usage.md).
 
 ## Budgets
+Prepaid credits, a hard limit on a tenant's use of the deployment's keys, are built ([Usage.md](../Usage.md#changed-in-forge-250b-1-prepaid-ai-credits)). What follows is for limits a tenant sets itself.
+
 An `ai.budget` section with daily and monthly limits per scope. A subscriber to `usage.Events` warns in the UI near a limit and, if configured, makes calls return 429 once it is exceeded (question 4). A **Budgets** editor shows limits and alerts per tenant and user. Cognition's run-level token and cost limits are enforced through the same records ([Cognition.md](Cognition.md)).
 
 ## Records

@@ -23,8 +23,8 @@ var (
 // groupColumns are the columns records can be grouped by.
 var groupColumns = map[string]string{"feature": "feature", "model": "model", "level": "level", "conversation": "conversation_id"}
 
-const sums = "COUNT(*) AS requests, SUM(input_tokens) AS input_tokens, SUM(cached_tokens) AS cached_tokens, SUM(output_tokens) AS output_tokens, " +
-	"SUM(thinking_tokens) AS thinking_tokens, SUM(embed_tokens) AS embed_tokens, SUM(cost_micros) AS cost_micros"
+const counts = "COUNT(*) AS requests, SUM(input_tokens) AS input_tokens, SUM(cached_tokens) AS cached_tokens, SUM(output_tokens) AS output_tokens, " +
+	"SUM(thinking_tokens) AS thinking_tokens, SUM(embed_tokens) AS embed_tokens, SUM(price_micros) AS price_micros, "
 
 // Summary sums the tenant's usage records for the Dashboard.
 func (s *service) Summary(args usageservice.SummaryArgs) usageservice.SummaryResponse {
@@ -60,6 +60,12 @@ func (s *service) Summary(args usageservice.SummaryArgs) usageservice.SummaryRes
 		}
 		return q
 	}
+	cost := "cost_micros"
+	if !usage.SeesCost(args.ServiceArgs) {
+		cost = usage.ShownCost
+	}
+	sums := counts + "SUM(" + cost + ") AS cost_micros"
+	const costliest = "cost_micros DESC, price_micros DESC"
 	resp := usageservice.SummaryResponse{Common: features.OK()}
 	if err := ranged().Select(sums).Scan(&resp.Totals).Error; err != nil {
 		return usageservice.SummaryResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
@@ -72,8 +78,8 @@ func (s *service) Summary(args usageservice.SummaryArgs) usageservice.SummaryRes
 	var keep []string
 	if okGroup && args.Limit > 0 {
 		var top []struct{ Group string }
-		err := ranged().Select("CAST(" + column + " AS TEXT) AS \"group\", SUM(cost_micros) AS cost").Group(column).
-			Order("cost DESC").Limit(args.Limit).Scan(&top).Error
+		err := ranged().Select("CAST(" + column + " AS TEXT) AS \"group\", SUM(" + cost + ") AS cost, SUM(price_micros) AS price").Group(column).
+			Order("cost DESC, price DESC").Limit(args.Limit).Scan(&top).Error
 		if err != nil {
 			return usageservice.SummaryResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 		}
@@ -92,7 +98,7 @@ func (s *service) Summary(args usageservice.SummaryArgs) usageservice.SummaryRes
 	if okGroup {
 		group = "CAST(" + column + " AS TEXT)"
 	}
-	q := ranged().Select(bucket + " AS bucket, " + group + " AS \"group\", " + sums).Group("bucket, \"group\"").Order("bucket, cost_micros DESC")
+	q := ranged().Select(bucket + " AS bucket, " + group + " AS \"group\", " + sums).Group("bucket, \"group\"").Order("bucket, " + costliest)
 	if keep != nil {
 		q = q.Where(column+" IN ?", keep)
 	}

@@ -1,0 +1,54 @@
+// Prepaid AI credits (forge 250b): what a tenant has left (the live query
+// ai.credits), and every tenant's for who gives them (ai.creditAccounts).
+
+import { live } from '../live/LiveConnection.ts'
+import { useQuery } from '../live/useQuery.ts'
+
+export interface AICreditsView {
+  metered: boolean // false where nothing is counted
+  own: string[] // the AI providers used with a key of one's own
+  free: boolean // no limit
+  given: number
+  left: number
+  month: number // used this month
+  grants: { id: string; credits: number; at: string }[] // newest first
+}
+
+export interface AICreditGrant {
+  id: string
+  credits: number
+  note?: string
+  by?: string
+  at: string
+}
+
+export interface AICreditAccount {
+  tenant: string
+  name: string
+  default: boolean // nothing was ever said about it
+  free: boolean
+  margin: number // percent
+  given: number
+  left: number
+  month: number
+  costLeft: number // the most what is left can cost, in millionths of a dollar
+  grants: AICreditGrant[] // oldest first
+}
+
+export const useAICredits = (on = true) => useQuery<AICreditsView>(on ? 'ai.credits' : undefined)
+export const useAICreditAccounts = () => useQuery<{ metered: boolean; accounts: AICreditAccount[] }>('ai.creditAccounts')
+
+async function ask(call: string, args: object): Promise<string> {
+  let summary = ''
+  await live.call(`aiCredits.${call}`, args, (_, data) => { summary = (data as { summary?: string }).summary ?? '' })
+  return summary
+}
+
+export const AICredits = {
+  // key names the gift, so sending it again gives it once
+  give: (gift: { tenant: string; dollars: number; margin?: number; note?: string; key: string }) => ask('give', gift),
+  change: (to: { tenant: string; free?: boolean; margin?: number }) => ask('change', to),
+}
+
+// What the providers are called where a person reads their ids
+export const providerNames: Record<string, string> = { gemini: 'Google Gemini', anthropic: 'Anthropic', openai: 'OpenAI', azure: 'Azure OpenAI', local: 'your own server' }

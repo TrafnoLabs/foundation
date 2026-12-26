@@ -152,6 +152,9 @@ type Env struct {
 	// once the config service is made (forge 45b-2b: public forms' branding
 	// and Turnstile key).
 	Config config.Reader
+	// ConfigChanges tells that settings changed (forge 250b-1: a tenant
+	// given AI credits is treated as one that set a key).
+	ConfigChanges *config.Changes
 	// OAuth is OAuth sign-in's deps (forge 66d-4a: a hand-off sign-in from
 	// a review page), set once the connections' deps are.
 	OAuth *oauth.Deps

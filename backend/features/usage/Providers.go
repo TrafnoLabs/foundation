@@ -31,33 +31,46 @@ type chatProvider struct {
 }
 
 func (c *chatProvider) Complete(ctx context.Context, in chatservice.ChatInput) (chatservice.ChatOutput, error) {
+	in, hold, err := c.recorder.reserveChat(ctx, c.name, in)
+	if err != nil {
+		return chatservice.ChatOutput{}, err
+	}
 	start := time.Now()
 	out, err := c.Provider.Complete(ctx, in)
-	c.record(ctx, in, out, err, start)
+	c.record(ctx, in, &out, 0, hold, err, start)
 	return out, err
 }
 
 func (c *chatProvider) Stream(ctx context.Context, in chatservice.ChatInput, onDelta func(chatservice.Delta) error) (chatservice.ChatOutput, error) {
+	in, hold, err := c.recorder.reserveChat(ctx, c.name, in)
+	if err != nil {
+		return chatservice.ChatOutput{}, err
+	}
 	start := time.Now()
-	first := true
+	first, received := true, 0
 	out, err := c.Provider.Stream(ctx, in, func(d chatservice.Delta) error {
+		received += len(d.Text)
 		if first {
 			first = false
 			firstWord.Since(start, in.Model)
 		}
 		return onDelta(d)
 	})
-	c.record(ctx, in, out, err, start)
+	c.record(ctx, in, &out, received, hold, err, start)
 	return out, err
 }
 
-func (c *chatProvider) record(ctx context.Context, in chatservice.ChatInput, out chatservice.ChatOutput, err error, start time.Time) {
-	u := out.Usage
+func (c *chatProvider) record(ctx context.Context, in chatservice.ChatInput, out *chatservice.ChatOutput, received int, hold Hold, err error, start time.Time) {
+	tokens, estimated := chatTokens(ctx, in, *out, received, err)
 	rec := newRecord(ctx, "chat", c.name, in.Model, err, start)
 	rec.Temperature = in.Temperature
-	rec.InputTokens, rec.CachedTokens, rec.OutputTokens, rec.ThinkingTokens = u.InputTokens, u.CachedTokens, u.OutputTokens, u.ThinkingTokens
+	rec.InputTokens, rec.CachedTokens, rec.OutputTokens, rec.ThinkingTokens = tokens.Input, tokens.Cached, tokens.Output, tokens.Thinking
+	rec.Estimated = estimated
+	hold.settle(&rec, tokens)
+	if rec.Hidden() {
+		out.Usage.ChargedMicros, out.Usage.Currency = rec.PriceMicros, Credits
+	}
 	sizeInput(&rec, in)
-	tokens := aisettings.Tokens{Input: u.InputTokens, Cached: u.CachedTokens, Output: u.OutputTokens, Thinking: u.ThinkingTokens}
 	if !c.recorder.Capturing(ctx) {
 		c.recorder.Record(ctx, rec, tokens)
 		return
@@ -141,6 +154,10 @@ type embedProvider struct {
 }
 
 func (e *embedProvider) Embed(ctx context.Context, in embedservice.EmbedInput) (embedservice.EmbedOutput, error) {
+	hold, err := e.recorder.reserveEmbed(ctx, e.name, in)
+	if err != nil {
+		return embedservice.EmbedOutput{}, err
+	}
 	start := time.Now()
 	out, err := e.Provider.Embed(ctx, in)
 	feature := "embed"
@@ -157,7 +174,9 @@ func (e *embedProvider) Embed(ctx context.Context, in embedservice.EmbedInput) (
 		}
 		rec.Estimated = true
 	}
-	e.recorder.Record(ctx, rec, aisettings.Tokens{Embed: rec.EmbedTokens})
+	used := aisettings.Tokens{Embed: rec.EmbedTokens}
+	hold.settle(&rec, used)
+	e.recorder.Record(ctx, rec, used)
 	return out, err
 }
 
@@ -196,6 +215,14 @@ type imageProvider struct {
 }
 
 func (i *imageProvider) GenerateImages(ctx context.Context, in providers.ImageInput) (providers.ImageOutput, error) {
+	asked := in.Model
+	if d, ok := i.Images.(interface{ ImageModel() string }); ok && asked == "" {
+		asked = d.ImageModel()
+	}
+	hold, err := i.recorder.reserveImages(ctx, i.name, asked, in)
+	if err != nil {
+		return providers.ImageOutput{}, err
+	}
 	start := time.Now()
 	out, err := i.Images.GenerateImages(ctx, in)
 	model := out.Model
@@ -204,9 +231,9 @@ func (i *imageProvider) GenerateImages(ctx context.Context, in providers.ImageIn
 	}
 	rec := newRecord(ctx, "image", i.name, model, err, start)
 	rec.InputTokens, rec.OutputTokens = out.Usage.InputTokens, out.Usage.OutputTokens
-	if i.recorder != nil {
-		i.recorder.Record(ctx, rec, aisettings.Tokens{Input: out.Usage.InputTokens, Output: out.Usage.OutputTokens})
-	}
+	used := aisettings.Tokens{Input: out.Usage.InputTokens, Output: out.Usage.OutputTokens}
+	hold.settle(&rec, used)
+	i.recorder.Record(ctx, rec, used)
 	return out, err
 }
 

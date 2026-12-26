@@ -33,7 +33,7 @@ func (s *service) GetTrace(args cognitionservice.GetTraceArgs) cognitionservice.
 		return cognitionservice.GetTraceResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
 	err = tenant().Model(&usage.Record{}).Where("run_id = ?", run.ID).
-		Select("node_id, COUNT(*) AS calls, SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens, SUM(thinking_tokens) AS thinking_tokens, SUM(cost_micros) AS cost_micros, MAX(currency) AS currency").
+		Select("node_id, COUNT(*) AS calls, SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens, SUM(thinking_tokens) AS thinking_tokens, SUM(" + usage.ShownMicros + ") AS cost_micros, MAX(" + usage.ShownCurrency + ") AS currency").
 		Group("node_id").Order("node_id").Scan(&resp.Usage).Error
 	if err != nil {
 		return cognitionservice.GetTraceResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}

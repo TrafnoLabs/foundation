@@ -1,0 +1,82 @@
+// The Account editor's AI tab (forge 250b-2): the tenant's prepaid AI
+// credits, in credits only, and keys of one's own.
+
+import { Alert, Box, Button, CircularProgress, LinearProgress, List, ListItem, ListItemText, Stack, Typography } from '@mui/material'
+import type { EditorRegistry } from '../../pages/workbench/EditorRegistry.ts'
+import { providerNames, useAICredits, type AICreditsView } from '../../services/AICredits.ts'
+import type { Scope } from '../../services/Config.ts'
+import { useSession } from '../../session/session.ts'
+import { useChangeable } from '../../settings/access.ts'
+import { configuration } from '../../settings/points.ts'
+import { TimeStamp } from '../../time/TimeStamp.tsx'
+import { useContributions } from '../../workbench/extensions/index.ts'
+import { SettingsObject } from '../settings/SettingsObject.ts'
+
+const count = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 1 })
+
+function Credits({ view, tenant }: { view: AICreditsView; tenant: string }) {
+  if (view.free) return <Typography variant="body2">{tenant} uses this Axiom's AI without a limit.</Typography>
+  const low = view.given > 0 && view.left < view.given / 10
+  return (
+    <Stack spacing={1.5}>
+      <Box>
+        <Typography variant="h4" component="p" sx={{ fontVariantNumeric: 'tabular-nums' }}>{count(view.left)}</Typography>
+        <Typography variant="body2" color="text.secondary">credits left of {count(view.given)} · {count(view.month)} used this month</Typography>
+      </Box>
+      {view.given > 0 && <LinearProgress variant="determinate" value={Math.min(100, (100 * view.left) / view.given)} color={low ? 'warning' : 'primary'} aria-label="Credits left" sx={{ height: 8, borderRadius: 1 }} />}
+      {view.left <= 0 ? (
+        <Alert severity="warning">Without credits, AI works only with a key of your own. Ask whoever runs this Axiom for more credits, or add a key below.</Alert>
+      ) : low ? (
+        <Alert severity="info">Few credits are left. When they are used up, AI stops until you get more or add a key of your own.</Alert>
+      ) : null}
+      <Typography variant="body2" color="text.secondary">
+        Everyone in {tenant} shares these credits. They pay for chat, agents, search and pictures made with this Axiom's AI keys, and they are never overdrawn.
+      </Typography>
+      {view.grants.length > 0 && (
+        <Box>
+          <Typography variant="subtitle2" component="h3">Added</Typography>
+          <List dense disablePadding aria-label="Credits added">
+            {view.grants.map((g) => (
+              <ListItem key={g.id} disableGutters>
+                <ListItemText primary={`${g.credits > 0 ? '+' : ''}${count(g.credits)} credits`} secondary={<TimeStamp value={g.at} variant="body2" />} />
+              </ListItem>
+            ))}
+          </List>
+        </Box>
+      )}
+    </Stack>
+  )
+}
+
+export default function AITab({ registry }: { registry: EditorRegistry }) {
+  const { account } = useSession()
+  const { data, error } = useAICredits()
+  const section = useContributions(configuration).find((s) => s.id === 'ai.providers')
+  const { schemaOf } = useChangeable()
+  const tenant = account?.tenants.find((t) => t.id === account.tenantId)?.name ?? 'Your tenant'
+  const may = (scope: Scope) => section && schemaOf(section, scope) !== undefined
+  const edit = (scope: Scope) => section && registry.edit(new SettingsObject(section, scope))
+  const own = (data?.own ?? []).map((id) => providerNames[id] ?? id)
+
+  return (
+    <Stack spacing={4} sx={{ maxWidth: 560 }}>
+      {error ? <Alert severity="error">{error.message}</Alert> : !data ? <CircularProgress size={24} /> : data.metered && (
+        <Stack spacing={1.5}>
+          <Typography variant="h6" component="h2">AI credits of {tenant}</Typography>
+          <Credits view={data} tenant={tenant} />
+        </Stack>
+      )}
+      <Stack spacing={1.5}>
+        <Typography variant="h6" component="h2">Keys of your own</Typography>
+        <Typography variant="body2" color="text.secondary">
+          With a key from Google, Anthropic, OpenAI or Azure, or a server of your own, AI is billed to you by them{data?.metered && !data.free ? ' and uses no credits' : ''}.
+        </Typography>
+        {own.length > 0 && <Typography variant="body2">In use: {own.join(', ')}.</Typography>}
+        <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+          {may('user') && <Button variant="outlined" onClick={() => edit('user')}>My keys…</Button>}
+          {may('tenant') && <Button variant="outlined" onClick={() => edit('tenant')}>Keys for everyone in {tenant}…</Button>}
+        </Stack>
+      </Stack>
+    </Stack>
+  )
+}
