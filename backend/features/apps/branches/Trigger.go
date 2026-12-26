@@ -40,6 +40,11 @@ func ContributeTrigger(reg *extensions.Registry) {
 		Subjects: func(args features.ServiceArgs, _ string, _ json.RawMessage) (live.Area, []string, error) {
 			return live.AreaDefinitions, livenodes.EventSubjects(args.Principal.TenantID, live.AreaDefinitions, TargetType, []string{EventMerged}), nil
 		},
+		// A game's branches are no app's (forge 393c-4)
+		Accept: func(_ features.ServiceArgs, _ json.RawMessage, e live.Event) bool {
+			var d struct{ App string }
+			return json.Unmarshal(e.Data, &d) != nil || appOwner.has(reg, d.App)
+		},
 		Inputs: func(_ features.ServiceArgs, _ json.RawMessage, e live.Event) (cognition.Values, error) {
 			var d struct{ App, Branch, Into, Commit string }
 			if err := json.Unmarshal(e.Data, &d); err != nil {

@@ -846,6 +846,20 @@ A game is written as the files of a folder and read back, for a git repository, 
 
 One change is at most 4 MB of files and 1000 events. What else a folder holds, notes, pictures, a README, is no part of the game: Axiom neither reads nor keeps it, and whoever writes the files back leaves it there. Forge's `forge game check|export|import <folder>` do that for folders.
 
+## Branches of a game (forge 393c-4)
+
+A game has branches, commits and merges as an app does ([Apps.md](Apps.md) › *Built in forge 19a to 19e*), through the same code: `apps/branches` asks what kind of owner a branch has.
+
+- **An owner of branches** is a `branches.Owner` on the point `apps.branchOwner`, registered with `branches.ContributeOwner`: which types it holds, which parts are one's own, its rights, how a part lands and what makes a merged one wrong. A game's branches are kept under `game_<id>` (`game.BranchOwner`). No app may have an id that begins so (`apps.KeptPrefixes`), and neither kind's commands reach the other's branches.
+- **What a branch holds**: the game itself (`game.set`), its parts and its areas. An area is a branch's only when it is the game's, so on a branch one is made with `game` and never taken out of it. Making, deleting and restoring a game are `main`'s alone.
+- **Changing on a branch**: every other `game.*` definition command, sent with the app `game_<id>` and the branch. The undo scope is `game:<id>@<branch>`.
+- **Reading a branch**: `game.parts`, `game.files`, `game.check` and `game.areas` take `branch`, and so do the tools `game.describe` and `game.readPart`. Play is always `main`'s.
+- **Commands**, all of `{game, …}`: `game.branch.create {name, from?, title?}`, `game.branch.abandon {branch}`, `game.commit {branch?, message, merge?}`, `game.discard {branch?, type, id}`, `game.merge.request {source, target?, again?}`, `game.merge.resolve {merge, type, id, path, take, value?}`, `game.merge.complete {merge}`; then `game.commit {merge}` on the target. **Queries**: `game.branches`, `game.history`, `game.partAt`, `game.merges`. All need `game.write` or `game.read`; nobody has to approve.
+- **Merging** is by key: two nodes of one dialogue or two pieces of one area merge, the same field changed on both is a conflict at its path (`gamePart:mill_dialogue_miller.nodes.greet.text`). Each merged part is read again as its kind and each area checked as the Area editor would; what cannot be both, such as two trees on one cell, is on the part as `wrong` and stops the landing (`merge_wrong`) until one side changes. A part's own `version` and times are no difference and no conflict.
+- **At most 1000 parts land at once**, one commit's limit.
+
+Tests: `features/game` `TestGameBranchesMerge`, `TestGameBranchConflicts`, `TestGameBranchBounds`; `features/apps/ops` `TestUndoOnGameBranch`.
+
 ## Decisions to review after seeing it
 
 - A terrain edit is a command graph of the existing `command` kind, not a new `game.command` kind; a game kind comes with the Node runner (346), when rules run per tick.

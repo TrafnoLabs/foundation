@@ -63,10 +63,11 @@ type reader struct {
 	reg   *extensions.Registry
 	mu    sync.Mutex
 	cache map[string]json.RawMessage
+	trees map[string]map[string]PartRef // by tenant and commit
 }
 
 func newReader(reg *extensions.Registry, deps func() Deps) *reader {
-	return &reader{deps: deps, reg: reg, cache: map[string]json.RawMessage{}}
+	return &reader{deps: deps, reg: reg, cache: map[string]json.RawMessage{}, trees: map[string]map[string]PartRef{}}
 }
 
 // projectorOf is the branchable projector folding a part type.
@@ -147,36 +148,53 @@ func (r *reader) chain(ctx context.Context, tenant uint64, id string, fn func(Co
 
 // refAt is the part's entry in the nearest commit from id that names it.
 func (r *reader) refAt(ctx context.Context, tenant uint64, id, typ, part string) (PartRef, bool, error) {
-	var found PartRef
-	ok := false
+	tree, err := r.tree(ctx, tenant, id)
+	found, ok := tree[typ+"."+part]
+	return found, ok, err
+}
+
+// tree is each part's nearest entry from commit id, removed ones too, by
+// key. A commit never changes, so its tree is kept: a branch of many parts
+// asks for it once for each.
+func (r *reader) tree(ctx context.Context, tenant uint64, id string) (map[string]PartRef, error) {
+	key := fmt.Sprintf("%d/%s", tenant, id)
+	r.mu.Lock()
+	tree, ok := r.trees[key]
+	r.mu.Unlock()
+	if ok {
+		return tree, nil
+	}
+	tree = map[string]PartRef{}
 	err := r.chain(ctx, tenant, id, func(c Commit) bool {
 		for _, p := range c.Parts {
-			if p.Type == typ && p.ID == part {
-				found, ok = p, true
-				return false
+			if _, seen := tree[p.Key()]; !seen {
+				tree[p.Key()] = p
 			}
 		}
 		return true
 	})
-	return found, ok, err
+	if err != nil {
+		return nil, err
+	}
+	r.mu.Lock()
+	if len(r.trees) >= 64 {
+		clear(r.trees)
+	}
+	r.trees[key] = tree
+	r.mu.Unlock()
+	return tree, nil
 }
 
 // partsAt are every part a commit holds, by key: each part's nearest
 // entry, removed ones left out.
 func (r *reader) partsAt(ctx context.Context, tenant uint64, id string) (map[string]PartRef, error) {
+	tree, err := r.tree(ctx, tenant, id)
 	out := map[string]PartRef{}
-	seen := map[string]bool{}
-	err := r.chain(ctx, tenant, id, func(c Commit) bool {
-		for _, p := range c.Parts {
-			if !seen[p.Key()] {
-				seen[p.Key()] = true
-				if !p.Removed {
-					out[p.Key()] = p
-				}
-			}
+	for k, p := range tree {
+		if !p.Removed {
+			out[k] = p
 		}
-		return true
-	})
+	}
 	return out, err
 }
 
@@ -205,15 +223,6 @@ func ownerOf(raw json.RawMessage) string {
 	return d.Prefab.Owner + d.Graph.Owner + d.Entity.Owner
 }
 
-// owned reports whether target t, with value v on main, is one of app's
-// parts: its manifest, or a part it owns.
-func owned(app string, t live.Target, v json.RawMessage) bool {
-	if t.Type == "app" {
-		return t.ID == app
-	}
-	return ownerOf(v) == apps.Owner(app)
-}
-
 // Base is the live.branching hook's Base: a part as branch b's head
 // commit holds it. A part no commit of the app names is main's as it is
 // now when the app does not own it (a library prefab, a built-in), and
@@ -223,6 +232,7 @@ func (r *reader) Base(ctx context.Context, tenant uint64, b live.Branch, project
 	if !ok {
 		return live.Projected{}, false, nil
 	}
+	o := ownerNamed(r.reg, b.App)
 	if rec.Head != "" {
 		ref, found, err := r.refAt(ctx, tenant, rec.Head, t.Type, t.ID)
 		if err != nil {
@@ -237,7 +247,7 @@ func (r *reader) Base(ctx context.Context, tenant uint64, b live.Branch, project
 		}
 	}
 	v, ok, err := r.deps().Projections.Get(ctx, tenant, projector, t.Key())
-	if err != nil || !ok || v.Value == nil || owned(b.App, t, v.Value) {
+	if err != nil || !ok || v.Value == nil || o.Owns(o.id(b.App), t, v.Value) {
 		return live.Projected{}, false, err
 	}
 	return v, true, nil
@@ -247,20 +257,30 @@ func (r *reader) Base(ctx context.Context, tenant uint64, b live.Branch, project
 // branch's parts the app owns, or parts it makes.
 func (r *reader) Check(ctx context.Context, tenant uint64, b live.Branch, projector string, t live.Target, state json.RawMessage) *live.Problem {
 	rec, ok := r.record(ctx, tenant, b.App, b.Name)
+	o := ownerNamed(r.reg, b.App)
 	switch {
 	case !ok:
-		return &live.Problem{Code: "branch_not_found", Path: "branch", Message: fmt.Sprintf("the app %s has no branch %q", b.App, b.Name), Fix: "make it with app.branch.create {app, name}"}
+		return &live.Problem{Code: "branch_not_found", Path: "branch", Message: fmt.Sprintf("the %s has no branch %q", o.who(b.App), b.Name), Fix: fmt.Sprintf("make it with %s.branch.create {%s, name}", o.ID, o.ID)}
 	case rec.Status != StatusOpen:
 		return &live.Problem{Code: "branch_closed", Path: "branch", Message: fmt.Sprintf("the branch %s is %s", b.Name, rec.Status), Fix: "make a new branch"}
 	}
-	if t.Type == "app" {
+	if !o.holds(r.reg, t.Type) || state == nil && !o.Makes(o.id(b.App), t) {
+		return &live.Problem{Code: "not_on_branch", Path: "target", Message: fmt.Sprintf("the branch %s is the %s's, not %s's", b.Name, o.who(b.App), t.ID)}
+	}
+	if state == nil {
+		return nil // a part the branch makes
+	}
+	if !o.isApp() {
+		if !o.Owns(o.id(b.App), t, state) {
+			return &live.Problem{Code: "not_owned", Path: "target", Message: fmt.Sprintf("%s %s is not the %s's, so a branch of it does not change it", t.Type, t.ID, o.who(b.App)), Fix: "change it on main"}
+		}
+		return nil
+	}
+	if t.Type == appType {
 		if t.ID != b.App {
 			return &live.Problem{Code: "not_on_branch", Path: "target", Message: fmt.Sprintf("the branch %s is the app %s's, not %s's", b.Name, b.App, t.ID)}
 		}
 		return nil
-	}
-	if state == nil {
-		return nil // a part the branch makes
 	}
 	if owner := ownerOf(state); owner != apps.Owner(b.App) {
 		who := "the tenant's library"
@@ -280,44 +300,46 @@ type Draft struct {
 }
 
 // drafts are the parts drafted on branch b: on a branch, its own drafts;
-// on main, the app's manifest and the parts it owns.
+// on main, the app's manifest and the parts it owns (another owner's
+// likewise).
 func (r *reader) drafts(ctx context.Context, tenant uint64, b live.Branch) ([]Draft, error) {
 	var out []Draft
-	for _, pr := range live.Projectors.All(r.reg) {
-		if !pr.Branchable {
-			continue
-		}
+	o := ownerNamed(r.reg, b.App)
+	settled := map[string]bool{}
+	for _, held := range o.parts(r.reg) {
+		projector, typ := held[0], held[1]
 		// Every change committed so far is in the drafts read
-		if err := r.deps().Projections.Settle(ctx, tenant, pr.ID); err != nil {
-			return nil, err
-		}
-		for _, typ := range pr.Types {
-			ctx, cancel := context.WithCancel(ctx)
-			entries, err := r.deps().Projections.WatchDrafts(ctx, tenant, pr.ID, typ+".*")
-			if err != nil {
-				cancel()
+		if !settled[projector] {
+			if err := r.deps().Projections.Settle(ctx, tenant, projector); err != nil {
 				return nil, err
 			}
-			for e := range entries {
-				if e == nil {
-					break
-				}
-				if e.Deleted {
-					continue
-				}
-				id := strings.TrimPrefix(e.Key, typ+".")
-				part, on := live.SplitBranchID(id)
-				t := live.Target{Area: live.AreaDefinitions, Type: typ, ID: part}
-				switch {
-				case b.IsMain() && on.IsMain() && !live.IsRemoved(e.Value.Value) && owned(b.App, t, e.Value.Value):
-				case !b.IsMain() && on == b:
-				default:
-					continue
-				}
-				out = append(out, Draft{PartRef: PartRef{Type: typ, ID: part, Target: id, Seq: e.Value.Seq, Removed: live.IsRemoved(e.Value.Value)}, Value: e.Value.Value})
-			}
-			cancel()
+			settled[projector] = true
 		}
+		ctx, cancel := context.WithCancel(ctx)
+		entries, err := r.deps().Projections.WatchDrafts(ctx, tenant, projector, typ+".*")
+		if err != nil {
+			cancel()
+			return nil, err
+		}
+		for e := range entries {
+			if e == nil {
+				break
+			}
+			if e.Deleted {
+				continue
+			}
+			id := strings.TrimPrefix(e.Key, typ+".")
+			part, on := live.SplitBranchID(id)
+			t := live.Target{Area: live.AreaDefinitions, Type: typ, ID: part}
+			switch {
+			case b.IsMain() && on.IsMain() && !live.IsRemoved(e.Value.Value) && o.Owns(o.id(b.App), t, e.Value.Value):
+			case !b.IsMain() && on == b:
+			default:
+				continue
+			}
+			out = append(out, Draft{PartRef: PartRef{Type: typ, ID: part, Target: id, Seq: e.Value.Seq, Removed: live.IsRemoved(e.Value.Value)}, Value: e.Value.Value})
+		}
+		cancel()
 	}
 	slices.SortFunc(out, func(a, b Draft) int { return strings.Compare(a.Key(), b.Key()) })
 	return out, nil
@@ -338,15 +360,18 @@ func (r *reader) Changes(ctx context.Context, tenant uint64, b live.Branch, head
 	}
 	out := []PartRef{}
 	seen := map[string]bool{}
+	byState := !ownerNamed(r.reg, b.App).isApp()
 	for _, d := range drafted {
 		seen[d.Key()] = true
 		prev, ok := at[d.Key()]
 		switch {
 		case d.Removed && !ok:
 			continue // made and removed on the branch
+		case byState && !ok && diff.Definition(d.Type, d.Value) == nil:
+			continue // made and deleted since, which its state says
 		case ok && !d.Removed && prev.Target == d.Target && prev.Seq == d.Seq:
 			continue
-		case ok && !d.Removed && r.same(ctx, tenant, prev, d):
+		case ok && !d.Removed && r.same(ctx, tenant, prev, d, byState):
 			continue // changed back, or discarded
 		}
 		out = append(out, d.PartRef)
@@ -363,9 +388,13 @@ func (r *reader) Changes(ctx context.Context, tenant uint64, b live.Branch, head
 	return out, nil
 }
 
-// same reports whether a draft holds what a commit's entry froze.
-func (r *reader) same(ctx context.Context, tenant uint64, prev PartRef, d Draft) bool {
+// same reports whether a draft holds what a commit's entry froze: with
+// byState as its definition alone, whatever its versions and times.
+func (r *reader) same(ctx context.Context, tenant uint64, prev PartRef, d Draft, byState bool) bool {
 	v, err := r.at(ctx, tenant, live.Target{Area: live.AreaDefinitions, Type: prev.Type, ID: prev.Target}, prev.Seq)
+	if err == nil && byState {
+		return len(diff.Part(d.Type, d.ID, v, d.Value)) == 0
+	}
 	return err == nil && Equal(v, d.Value)
 }
 
