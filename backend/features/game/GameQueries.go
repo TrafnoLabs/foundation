@@ -145,16 +145,21 @@ func ReadGame(ctx context.Context, store live.Store, tenant uint64, id string) (
 // followGame runs show on a game as it is, and again after each change once
 // it is still for a moment. The game's ID is "" while there is none.
 // With areas, its areas are followed too.
-func followGame(f live.Feed, id string, areas bool, show func(w *WholeGame, pos live.Position, first bool)) error {
+func followGame(f live.Feed, p gameParams, areas bool, show func(w *WholeGame, pos live.Position, first bool)) error {
+	id := p.Game
 	if !gameID.MatchString(id) {
 		return fmt.Errorf("%q is not a game's id", id)
 	}
+	if err := badBranch(p.Branch); err != nil {
+		return err
+	}
+	store := onBranch(f.Store(), id, p.Branch)
 	tenant := f.Args().Principal.TenantID
-	games, err := f.Store().Watch(f.Context(), tenant, GamesProjector, GameType+"."+id)
+	games, err := store.Watch(f.Context(), tenant, GamesProjector, GameType+"."+id)
 	if err != nil {
 		return err
 	}
-	parts, err := f.Store().Watch(f.Context(), tenant, PartsProjector, PartType+".*")
+	parts, err := store.Watch(f.Context(), tenant, PartsProjector, PartType+".*")
 	if err != nil {
 		return err
 	}
@@ -164,7 +169,7 @@ func followGame(f live.Feed, id string, areas bool, show func(w *WholeGame, pos 
 	var laid <-chan *live.Entry
 	stand := map[string]GameArea{} // the game's areas by their own ids
 	if areas {
-		if laid, err = f.Store().Watch(f.Context(), tenant, AreasProjector, AreaType+".*"); err != nil {
+		if laid, err = store.Watch(f.Context(), tenant, AreasProjector, AreaType+".*"); err != nil {
 			return err
 		}
 		waiting++
@@ -241,9 +246,9 @@ func byPart(stand map[string]GameArea) map[string]GameArea {
 
 // valueOfGame is a query's Run over what is made of a game: sent again when
 // it is another. made gives nil to keep what was sent last.
-func valueOfGame(f live.Feed, id string, areas bool, made func(w *WholeGame) any) error {
+func valueOfGame(f live.Feed, p gameParams, areas bool, made func(w *WholeGame) any) error {
 	var sent json.RawMessage
-	return followGame(f, id, areas, func(w *WholeGame, pos live.Position, first bool) {
+	return followGame(f, p, areas, func(w *WholeGame, pos live.Position, first bool) {
 		value := json.RawMessage(`null`)
 		if w.Game.ID != "" {
 			v := made(w)
@@ -268,6 +273,9 @@ func valueOfGame(f live.Feed, id string, areas bool, made func(w *WholeGame) any
 type gameParams struct {
 	Game string `json:"game"`
 	Kind string `json:"kind"`
+	ID   string `json:"id"`
+	// Branch is the game's branch read, main when left out (393c-4)
+	Branch string `json:"branch"`
 }
 
 func gameQueries(reg *extensions.Registry) {
@@ -282,14 +290,19 @@ func gameQueries(reg *extensions.Registry) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.parts", Source: source}, Title: "A game's parts",
 		Description: "What a game is made of, by <kind>/<id> (step/arrive; rules and play by the kind alone), of one kind when it is given: " + partFields,
-		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id"},"kind":{"type":"string","description":"One kind of part alone, e.g. dialogue"}},"required":["game"]}`),
+		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id"},"kind":{"type":"string","description":"One kind of part alone, e.g. dialogue"},` + branchParam + `},"required":["game"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"game":"the-mill","kind":"step"}`)},
 		Action:      "game.read",
 		Run: func(f live.Feed) error {
 			var p gameParams
 			_ = json.Unmarshal(f.Params(), &p)
-			sent := map[string]uint64{}
-			return followGame(f, p.Game, false, func(w *WholeGame, pos live.Position, first bool) {
+			// A merge or a discard may give a part an earlier version again
+			type mark struct {
+				version uint64
+				at      time.Time
+			}
+			sent := map[string]mark{}
+			return followGame(f, p, false, func(w *WholeGame, pos live.Position, first bool) {
 				now := map[string]Part{}
 				if w.Game.ID != "" {
 					for key, part := range w.Parts {
@@ -309,7 +322,7 @@ func gameQueries(reg *extensions.Registry) {
 						}
 					}
 					for key, part := range now {
-						if sent[key] != part.Version {
+						if was, ok := sent[key]; !ok || was.version != part.Version || !was.at.Equal(part.UpdatedAt) {
 							changed = true
 							raw, _ := json.Marshal(part)
 							f.Change(live.Delta{Op: "upsert", Key: key, Value: raw}, pos)
@@ -321,7 +334,7 @@ func gameQueries(reg *extensions.Registry) {
 				}
 				clear(sent)
 				for key, part := range now {
-					sent[key] = part.Version
+					sent[key] = mark{part.Version, part.UpdatedAt}
 				}
 			})
 		},
@@ -329,21 +342,21 @@ func gameQueries(reg *extensions.Registry) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.check", Source: source}, Title: "Is a game whole",
 		Description: "Whether everything a game's parts name is there and the story can be played: {ok, file, message}, the first thing wrong by the path its file would have (story/steps/arrive.json); null when there is no such game.",
-		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id"}},"required":["game"]}`),
+		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id"},` + branchParam + `},"required":["game"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"game":"the-mill"}`)},
 		Action:      "game.read",
 		Run: func(f live.Feed) error {
 			var p gameParams
 			_ = json.Unmarshal(f.Params(), &p)
-			return valueOfGame(f, p.Game, false, func(w *WholeGame) any { return w.Check() })
+			return valueOfGame(f, p, false, func(w *WholeGame) any { return w.Check() })
 		},
 	})
 }
 
 // followPackage sends a game's package, and again when it changed and is
 // whole. While it is not, players keep the one they have.
-func followPackage(f live.Feed, id string) error {
-	return valueOfGame(f, id, false, func(w *WholeGame) any {
+func followPackage(f live.Feed, p gameParams) error {
+	return valueOfGame(f, p, false, func(w *WholeGame) any {
 		p, err := w.Build()
 		if err != nil {
 			return nil

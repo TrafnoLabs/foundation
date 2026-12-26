@@ -3,6 +3,7 @@ package diff
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -259,6 +260,15 @@ func Definition(typ string, raw json.RawMessage) map[string]any { return definit
 // WithDefinition is a draft state with its definition replaced by def.
 func WithDefinition(typ string, state json.RawMessage, def map[string]any) (json.RawMessage, error) {
 	var v map[string]any
+	if bare[typ] && json.Unmarshal(state, &v) == nil {
+		out := maps.Clone(def)
+		for _, k := range kept {
+			if was, ok := v[k]; ok {
+				out[k] = was
+			}
+		}
+		return json.Marshal(out)
+	}
 	if len(state) > 0 && json.Unmarshal(state, &v) == nil && v[Inner[typ]] != nil {
 		v[Inner[typ]] = def
 		return json.Marshal(v)

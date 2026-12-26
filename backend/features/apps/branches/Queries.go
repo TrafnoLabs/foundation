@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
-	"github.com/SgtFlame/foundation/backend/features/apps"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
@@ -183,30 +182,46 @@ func (r *reader) historyOf(ctx context.Context, tenant uint64, app, branch strin
 	return out, nil
 }
 
-func contributeQueries(reg *extensions.Registry, r *reader) {
+func contributeQueries(reg *extensions.Registry, r *reader, o Owner) {
 	resource := func(p features.Principal, params json.RawMessage) string {
-		app, _, _ := appParam(params)
-		return apps.Resource(p, app)
+		app, _, _ := appParam(o.named(params))
+		return o.resource(p, app)
+	}
+	param := func(f live.Feed) (string, string, error) {
+		app, branch, err := appParam(o.named(f.Params()))
+		if err == nil && !o.has(reg, app) {
+			err = fmt.Errorf("%q is not %s id", o.id(app), aOr(o.ID))
+		}
+		return app, branch, err
+	}
+	// An owner's own queries have its words
+	register := func(q live.Query) {
+		if !o.isApp() {
+			text, ok := o.Queries[strings.TrimPrefix(q.ID, "app.")]
+			if !ok {
+				return
+			}
+			q.ID, q.Source = o.ID+strings.TrimPrefix(q.ID, "app"), o.Source
+			q.Title, q.Description, q.Params, q.Examples = text.Title, text.Description, json.RawMessage(text.Args), []json.RawMessage{json.RawMessage(text.Example)}
+			q.Action = o.Read
+		}
+		live.Queries.Register(reg, q)
 	}
 	drafts := func() [][2]string {
 		var out [][2]string
-		for _, pr := range live.Projectors.All(reg) {
-			if pr.Branchable {
-				for _, t := range pr.Types {
-					out = append(out, [2]string{pr.ID, t + ".*"})
-				}
-			}
+		for _, held := range o.parts(reg) {
+			out = append(out, [2]string{held[0], held[1] + ".*"})
 		}
 		return out
 	}
-	live.Queries.Register(reg, live.Query{
+	register(live.Query{
 		Descriptor: extensions.Descriptor{ID: "app.branches", Source: "apps"}, Title: "An app's branches",
 		Description: "An app's branches, main first: {app, branches: [{app, name, title, base: {branch, commit}, status (open, merged, abandoned), origin (manual, builder, requirements, merge), requirements, head, commits, mergedInto, createdBy, createdAt, changed: [{type, id, target, seq, removed}]}]}. changed are the parts a branch changed since its head, which app.commit would commit; main's head is empty until it is first committed or branched from.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"}},"required":["app"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"app":"tasks"}`)},
 		Action:      "app.read", Resource: resource,
 		Run: func(f live.Feed) error {
-			app, _, err := appParam(f.Params())
+			app, _, err := param(f)
 			if err != nil {
 				return err
 			}
@@ -231,7 +246,7 @@ func contributeQueries(reg *extensions.Registry, r *reader) {
 			})
 		},
 	})
-	live.Queries.Register(reg, live.Query{
+	register(live.Query{
 		Descriptor: extensions.Descriptor{ID: "app.partAt", Source: "apps"}, Title: "A part at a commit",
 		Description: "One part of an app as a commit froze it (forge 19c), read-only: {commit, type, id, seq, value}, value its draft's state then (a prefab's, graph's, entity type's or the manifest's view, as prefab.describe, cognition.graph, entity.describe or app.describe give a draft), or null when the commit does not hold it. A commit never changes, so the snapshot is all.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"commit":{"type":"string","description":"The commit's id (app.history)"},"type":{"type":"string","enum":["app","prefab","graph","entity"],"description":"The part's type"},"id":{"type":"string","description":"The part's id"}},"required":["commit","type","id"]}`),
@@ -240,13 +255,13 @@ func contributeQueries(reg *extensions.Registry, r *reader) {
 		Resource: func(p features.Principal, raw json.RawMessage) string {
 			var a struct{ Commit string }
 			_ = json.Unmarshal(raw, &a)
-			return apps.Resource(p, AppOfCommit(a.Commit))
+			return o.resource(p, AppOfCommit(a.Commit))
 		},
 		Run: func(f live.Feed) error {
 			var a struct{ Commit, Type, ID string }
 			_ = json.Unmarshal(f.Params(), &a)
-			if !live.ValidToken(a.Commit) || !live.ValidToken(a.ID) || !slices.Contains([]string{"app", "prefab", "graph", "entity"}, a.Type) {
-				return fmt.Errorf("give a commit, a type (app, prefab, graph, entity) and an id")
+			if !live.ValidToken(a.Commit) || !live.ValidToken(a.ID) || !o.holds(reg, a.Type) || !o.has(reg, AppOfCommit(a.Commit)) {
+				return fmt.Errorf("give a commit of %s, a part's type and its id", aOr(o.ID))
 			}
 			v, ok, err := r.PartAt(f.Context(), f.Args().Principal.TenantID, a.Commit, live.Target{Area: live.AreaDefinitions, Type: a.Type, ID: a.ID})
 			if err != nil {
@@ -261,14 +276,14 @@ func contributeQueries(reg *extensions.Registry, r *reader) {
 			return nil
 		},
 	})
-	live.Queries.Register(reg, live.Query{
+	register(live.Query{
 		Descriptor: extensions.Descriptor{ID: "app.merges", Source: "apps"}, Title: "An app's merges",
 		Description: "An app's merges of one branch into another (forge 19e), newest first: {app, merges: [{id, source, target, base, sourceHead, targetHead, status (conflicts, ready, landed, merged), open, kinds, approved, waiting, approvals, commit, parts: [{type, id, both, removed, conflicts: [{path, base, ours, theirs, absent}], resolutions, changes}]}]}. A merge whose branches were committed since it was prepared is stale: request it again.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"}},"required":["app"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"app":"tasks"}`)},
 		Action:      "app.read", Resource: resource,
 		Run: func(f live.Feed) error {
-			app, _, err := appParam(f.Params())
+			app, _, err := param(f)
 			if err != nil {
 				return err
 			}
@@ -292,14 +307,14 @@ func contributeQueries(reg *extensions.Registry, r *reader) {
 			})
 		},
 	})
-	live.Queries.Register(reg, live.Query{
+	register(live.Query{
 		Descriptor: extensions.Descriptor{ID: "app.history", Source: "apps"}, Title: "An app's history",
 		Description: "An app's commits, newest first: {app, commits: [{id, app, branch, parent, mergeParent, parts, message, author, createdAt, structured, semantic, approvals}]}. With branch, only the commits its head reaches (through merges too).",
 		Params:      json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"branch":{"type":"string","description":"Only the commits this branch's head reaches"}},"required":["app"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"app":"tasks"}`)},
 		Action:      "app.read", Resource: resource,
 		Run: func(f live.Feed) error {
-			app, branch, err := appParam(f.Params())
+			app, branch, err := param(f)
 			if err != nil {
 				return err
 			}
