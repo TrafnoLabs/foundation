@@ -159,6 +159,42 @@ func TestDocument(t *testing.T) {
 	}
 }
 
+// A graph's file holds its nodes as importing completes them (a *Call graph*
+// the signature of the graph it calls), so seeding the app again publishes
+// nothing new.
+func TestGraphsAreAsImported(t *testing.T) {
+	s := newStack(t)
+	d, err := manuscriptapp.Document()
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog := cognition.CatalogOf(s.reg)
+	graphs := map[string]cognition.Graph{}
+	for _, g := range d.Parts.Graphs {
+		graphs[g.ID] = g.Graph
+	}
+	for id, g := range graphs {
+		for _, n := range g.Nodes {
+			nt, ok := catalog.Type(n.Type)
+			if !ok || nt.Normalize == nil {
+				continue
+			}
+			got, err := nt.Normalize(cognition.Normalizing{ServiceArgs: s.args(), Config: n.Config,
+				Graph:     func(id string) (cognition.Graph, bool) { g, ok := graphs[id]; return g, ok },
+				Signature: func(g cognition.Graph) (in, out []cognition.Pin) { return cognition.SignatureOf(g, catalog.Types) }})
+			if err != nil {
+				t.Errorf("%s %s: %v", id, n.ID, err)
+				continue
+			}
+			var a, b any
+			_, _ = json.Unmarshal(n.Config, &a), json.Unmarshal(got, &b)
+			if !reflect.DeepEqual(a, b) {
+				t.Errorf("%s %s is\n%s\nimported it is\n%s", id, n.ID, n.Config, got)
+			}
+		}
+	}
+}
+
 // A series, a book in it, its parts, chapters and scenes made by the tools,
 // and pages added in Docs, which the app takes in by itself.
 func TestBookTree(t *testing.T) {

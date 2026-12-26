@@ -16,6 +16,7 @@ const (
 	ReadFilesID   = "manuscript.readFiles"
 	CheckLayoutID = "manuscript.checkLayout"
 	ImportStepsID = "manuscript.importSteps"
+	EditLayoutID  = "manuscript.editLayout"
 )
 
 var importKinds = []string{cognition.KindFunction, cognition.KindAgent, livenodes.KindAction, livenodes.KindTrigger}
@@ -100,6 +101,34 @@ func contributeImports(reg *extensions.Registry, deps func() imports.Deps) {
 				out["error"] = problems[0]
 			}
 			return out, cognition.Then, nil
+		},
+	})
+
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: EditLayoutID, Source: source, Order: 1425}, Title: "Edit import layout", Category: "Writing",
+		Description: "Makes one change to the books an import proposes, as an author looking them over does: another title or kind for a section, a section joined with the one above it, moved up or down, left out, or put back, or another title for a book. Every paragraph keeps its one place, whatever is changed. Check import layout still says whether the whole is right before it is kept.",
+		Example:     "Edit import layout with action join on section 4 of book 0, then keep it with changeImport",
+		Tags:        []string{"book", "import", "layout", "chapters", "join", "rename", "manuscript"},
+		Pins: cognition.Pins{
+			In: []cognition.Pin{layoutPin,
+				cognition.DataPin("action", "Action", "string", "book (its title), title, kind, join (with the one above), up, down, out (leave out) or back (put back as the last chapter of the book)"),
+				cognition.DataPin("book", "Book", "number", "Which book, from 0"),
+				cognition.DataPin("section", "Section", "number", "Which of its sections, from 0; for back, which of out"),
+				{ID: "value", Name: "Value", Type: "string", Optional: true, Description: "The title, or the kind: part, chapter, scene or matter"},
+				{ID: "file", Name: "File", Type: "string", Optional: true, Description: "The file the section seen there begins in: with it, a section that has moved since is refused rather than its neighbour changed"},
+				{ID: "from", Name: "From", Type: "number", Optional: true, Description: "The paragraph it begins at"}},
+			Out: []cognition.Pin{cognition.DataPin("layout", "Layout", "json", "The layout changed; as it was when it could not be"), okPin, errorPin},
+		},
+		Run: func(_ *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			var l layout.Layout
+			if err := into(in["layout"], &l); err != nil {
+				return nil, "", fmt.Errorf("layout is not a layout: %v", err)
+			}
+			action, _ := in["action"].(string)
+			value, _ := in["value"].(string)
+			file, _ := in["file"].(string)
+			got, bad := layout.Edit(l, layout.Change{Action: action, Book: number(in["book"], -1), Section: number(in["section"], -1), Value: value, File: file, From: number(in["from"], 0)})
+			return cognition.Values{"layout": plain(got), "ok": bad == "", "error": bad}, "", nil
 		},
 	})
 

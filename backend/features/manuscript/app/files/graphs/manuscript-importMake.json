@@ -79,15 +79,23 @@
           {
             "id": "import",
             "name": "import",
-            "type": "string"
+            "type": "string",
+            "description": "The import's id"
           },
           {
             "id": "from",
             "name": "from",
-            "type": "number"
+            "type": "number",
+            "description": "The first step, from 0"
           }
         ],
         "outputs": [
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          },
           {
             "id": "next",
             "name": "next",
@@ -110,12 +118,6 @@
             "id": "books",
             "name": "books",
             "type": "json",
-            "optional": true
-          },
-          {
-            "id": "error",
-            "name": "error",
-            "type": "string",
             "optional": true
           }
         ]
