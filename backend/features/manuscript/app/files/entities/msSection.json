@@ -1,0 +1,167 @@
+{
+  "id": "msSection",
+  "owner": "app:manuscript",
+  "name": "Section",
+  "description": "What the author keeps about one page of a book (forge 81a-1): a part, chapter, scene or front and back matter, its id the page's. Its title, text, order and place in the book are the page's. Every page under a book has one, made by the app when it was added in Docs.",
+  "fields": [
+    {
+      "id": "book",
+      "name": "Book",
+      "type": "text",
+      "description": "The book it is in, the nearest book page above it; none once its page is moved out of the book"
+    },
+    {
+      "id": "kind",
+      "name": "Kind",
+      "type": "enum",
+      "description": "What it is",
+      "options": [
+        {
+          "id": "part",
+          "name": "Part"
+        },
+        {
+          "id": "chapter",
+          "name": "Chapter"
+        },
+        {
+          "id": "scene",
+          "name": "Scene"
+        },
+        {
+          "id": "matter",
+          "name": "Matter"
+        }
+      ]
+    },
+    {
+      "id": "synopsis",
+      "name": "Synopsis",
+      "type": "text",
+      "description": "What happens in it"
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "How far it is",
+      "options": [
+        {
+          "id": "idea",
+          "name": "Idea"
+        },
+        {
+          "id": "drafted",
+          "name": "Drafted"
+        },
+        {
+          "id": "revised",
+          "name": "Revised"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        }
+      ]
+    },
+    {
+      "id": "pov",
+      "name": "Point of view",
+      "type": "text",
+      "description": "Whose eyes it is seen through: a character's entry in the story bible, by id"
+    },
+    {
+      "id": "place",
+      "name": "Place",
+      "type": "text",
+      "description": "Where it happens: a place's entry in the story bible, by id"
+    },
+    {
+      "id": "storyTime",
+      "name": "When",
+      "type": "text",
+      "description": "When it happens in the story, in the author's words, e.g. the night before the flood"
+    },
+    {
+      "id": "storyRank",
+      "name": "Story order",
+      "type": "rank",
+      "description": "Its place in the order things happen in the story, which may differ from the order they are told in",
+      "scope": "book"
+    },
+    {
+      "id": "target",
+      "name": "Word target",
+      "type": "number",
+      "description": "How many words it should have"
+    },
+    {
+      "id": "export",
+      "name": "In the book",
+      "type": "bool",
+      "description": "Whether it is in the printed book, with everything under it; false for a scene kept but cut"
+    },
+    {
+      "id": "splitFrom",
+      "name": "Split from",
+      "type": "text",
+      "description": "The page it was split from, for a merge to undo the split"
+    },
+    {
+      "id": "seam",
+      "name": "Seam",
+      "type": "text",
+      "description": "The text on both sides of the split when it cut a paragraph (Docs' Split document)"
+    },
+    {
+      "id": "carried",
+      "name": "Words merged in",
+      "type": "number",
+      "description": "Words a merge is about to bring here from another page, which nobody wrote today; cleared once counted"
+    },
+    {
+      "id": "volume",
+      "name": "Volume",
+      "type": "text",
+      "description": "The page's Volume, kept in step with the page",
+      "required": true
+    },
+    {
+      "id": "scope",
+      "name": "Scope",
+      "type": "list",
+      "description": "The page and every page above it, kept in step with the page, so who Docs lets reach the page reaches this",
+      "items": {
+        "id": "item",
+        "name": "Page",
+        "type": "text",
+        "description": "A page's id"
+      }
+    },
+    {
+      "id": "trashed",
+      "name": "In the trash",
+      "type": "bool",
+      "description": "Whether the page is in Docs' trash"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byBook",
+      "fields": [
+        "book",
+        "storyRank"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.read', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? []) || principal.hasRole('pageCommenter', record.scope ?? []) || principal.hasRole('pageGuest', record.scope ?? [])",
+    "create": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "update": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "commands": [
+      "manuscript.section.set",
+      "manuscript.section.place"
+    ]
+  }
+}

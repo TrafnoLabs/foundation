@@ -71,7 +71,13 @@ func MarkSaved(ctx context.Context, b *bus.Bus, s Saved, at time.Time) {
 			log.Debug(ctx, "page %s's editors were not kept: %s", page, edRes.Common.Message)
 		}
 	}
-	raw, _ := json.Marshal(map[string]any{"entity": EntityPage, "set": map[string]any{"lastSavedAt": at.Format(time.RFC3339), "hash": hash, "links": links}})
+	// Its words and whose edits this save holds (forge 81a-1), in the same
+	// change, so an app can tell who wrote how much from the event alone
+	savedBy := make([]string, 0, len(s.By))
+	for _, u := range s.By {
+		savedBy = append(savedBy, strconv.FormatUint(u, 10))
+	}
+	raw, _ := json.Marshal(map[string]any{"entity": EntityPage, "set": map[string]any{"lastSavedAt": at.Format(time.RFC3339), "hash": hash, "links": links, "words": s.Words, "savedBy": savedBy}})
 	res := b.Execute(bus.Request{ServiceArgs: args, ID: fmt.Sprintf("docs-saved-%s-%s-%d", page, hash[:16], at.UnixMilli()), Type: "record.update", Target: page, Args: raw})
 	if res.Common.Code >= 300 {
 		log.Debug(ctx, "page %s was saved but not marked: %s", page, res.Common.Message)

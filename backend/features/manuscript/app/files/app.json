@@ -1,0 +1,176 @@
+{
+  "id": "manuscript",
+  "name": "Writing",
+  "icon": "auto_stories",
+  "description": "Books, from the first idea to the last draft (forge 81a): novels, story collections and series, each a Docs page whose subpages are its parts, chapters and scenes, with what the author keeps about each (synopsis, status, point of view, place, when it happens), word counts and targets, the days' writing, and scenes split and merged without losing anything. Who may read or change a book is who may read or change its page in Docs.",
+  "entities": [
+    "msSeries",
+    "msBook",
+    "msSection",
+    "msDay",
+    "docsPage",
+    "peopleProfile"
+  ],
+  "commands": [
+    {
+      "type": "series.set",
+      "graph": "cmd-manuscript-series-set",
+      "action": "entity:msSeries.update",
+      "title": "Set a series",
+      "description": "Makes a Docs page a series (forge 81a-1), or changes what is said about it; its name is the page's title and its books are the pages under it that are books. Refused unless the sender may change the page, when the page is in the trash, or when it is a book or in one."
+    },
+    {
+      "type": "book.set",
+      "graph": "cmd-manuscript-book-set",
+      "action": "entity:msBook.update",
+      "title": "Set a book",
+      "description": "Makes a Docs page a book (forge 81a-1), or changes what is said about it; its title is the page's, and the pages under it become its parts, chapters and scenes. Refused unless the sender may change the page, when the page is in the trash, when it is a series, or when it is already in a book."
+    },
+    {
+      "type": "section.set",
+      "graph": "cmd-manuscript-section-set",
+      "action": "entity:msSection.update",
+      "title": "Set a section",
+      "description": "Says what a page of a book is (forge 81a-1): its kind, synopsis, status, point of view, place, when it happens, target, and whether it is printed. Every page under a book has these; the app itself sends it with no arguments when a page is added, moved, trashed or restored in Docs, to keep the book it is in. Refused unless the sender may change the page, or when the page is not in a book."
+    },
+    {
+      "type": "section.place",
+      "graph": "cmd-manuscript-section-place",
+      "action": "entity:msSection.update",
+      "title": "Place a section in the story",
+      "description": "Moves a section in the order things happen in the story (forge 81a-1), which its order in the book does not follow: directly after another section of the book, directly before one, or, given neither, to the end. Refused unless the sender may change its page."
+    },
+    {
+      "type": "day.credit",
+      "graph": "cmd-manuscript-day-credit",
+      "action": "entity:msDay.update",
+      "title": "Count words written",
+      "description": "Adds words to a person's day on a book (forge 81a-1), its target <user>_<book>_<date>. Only the app sends it, when a page's save added words; the change it comes from (seq) is counted once however often it is sent."
+    }
+  ],
+  "queries": [
+    {
+      "name": "books",
+      "graph": "qry-manuscript-books",
+      "description": "The books the caller may read, by title: {series: [{id, title, genre, synopsis, volume}], books: [{id, title, series, kind, genre, author, number, settled, storyNumber, synopsis, status, target, due, cover, volume, words, outside, counts, savedAt}]}; params {volume?}"
+    },
+    {
+      "name": "outline",
+      "graph": "qry-manuscript-outline",
+      "description": "One book in reading order: {book: {id, title, access, …}, words, outside, counts, sections: [{id, title, parent, depth, kind, number, status, synopsis, pov, place, storyTime, storyRank, target, words, total, export, inBook, subpages, savedAt}]}, or null when there is no such book the caller may read; params {book}. For what happens in a book, its chapters, its word count."
+    },
+    {
+      "name": "days",
+      "graph": "qry-manuscript-days",
+      "description": "The words the caller added each day, newest first: [{date, book, words}]; params {book?, from?, to?} (dates YYYY-MM-DD, both included). For how much did I write this week."
+    }
+  ],
+  "roles": [
+    {
+      "id": "editor",
+      "title": "Writing admin",
+      "installer": true,
+      "description": "Uses the writing app on every book whose pages they may reach in Docs",
+      "actions": [
+        "entity:msSeries.*",
+        "entity:msBook.*",
+        "entity:msSection.*",
+        "entity:msDay.read",
+        "entity:docsPage.read"
+      ]
+    },
+    {
+      "id": "writer",
+      "title": "Writer",
+      "members": true,
+      "description": "Held by every member of the tenant without a grant: plans and writes books, each only as far as Docs lets them reach its pages. Making pages also needs a Docs role",
+      "actions": [
+        "entity:msSeries.*",
+        "entity:msBook.*",
+        "entity:msSection.*",
+        "entity:msDay.read",
+        "entity:docsPage.read"
+      ],
+      "rowRules": {
+        "docsPage": "principal.may('volume.read', string(record.volume ?? '')) || principal.hasRole('pageMember', concat([string(record._id ?? '')], record.ancestors ?? [])) || principal.hasRole('pageCommenter', concat([string(record._id ?? '')], record.ancestors ?? [])) || principal.hasRole('pageGuest', concat([string(record._id ?? '')], record.ancestors ?? []))"
+      }
+    },
+    {
+      "id": "keeper",
+      "title": "Book keeper",
+      "byApp": true,
+      "description": "Held by the app itself (not given to people): keeps the books in step with their pages and counts the words added each day, in each person's own time zone",
+      "actions": [
+        "entity:msSeries.*",
+        "entity:msBook.*",
+        "entity:msSection.*",
+        "entity:msDay.*",
+        "entity:docsPage.read",
+        "entity:peopleProfile.read"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "createBook",
+      "graph": "fn-manuscript-createBook",
+      "title": "Start a book",
+      "effect": "write",
+      "description": "Starts a new book: title and volume (or series), optionally kind, genre, author, number, synopsis and target (words). Its chapters and scenes then go in it with createSection. For \"start a novel called The Salt Road\"."
+    },
+    {
+      "name": "createSeries",
+      "graph": "fn-manuscript-createSeries",
+      "title": "Start a series",
+      "effect": "write",
+      "description": "Starts a new series: title and volume, optionally parent, genre and synopsis. Its books then go in it with createBook. For \"I am writing a trilogy\"."
+    },
+    {
+      "name": "createSection",
+      "graph": "fn-manuscript-createSection",
+      "title": "Add to a book",
+      "effect": "write",
+      "description": "Adds a part, chapter or scene to a book: parent (the book's id, or a part's or chapter's from the outline query) and title, optionally after (a section it goes directly after), kind (part, chapter, scene or matter; by its place when left out), synopsis, status, storyTime, target (words) and markdown (its first text). For \"add a chapter where they reach the harbour\"."
+    },
+    {
+      "name": "splitSection",
+      "graph": "fn-manuscript-splitSection",
+      "title": "Split a scene",
+      "effect": "write",
+      "description": "Splits a scene or chapter in two: page, block (which top-level block of its document the place is in or before, from 0), optionally offset (characters into that block), before (the text just before the place, to be sure it is the right one) and title (the new page's). What follows the place becomes a new page right after it. Undone with mergeSection."
+    },
+    {
+      "name": "mergeSection",
+      "graph": "fn-manuscript-mergeSection",
+      "title": "Merge with the next",
+      "effect": "write",
+      "description": "Merges a scene or chapter with the next one under the same chapter, part or book: page (the first of the two). The next one's text, comments and synopsis go into it, and the next one goes to the trash, from which it can be restored."
+    }
+  ],
+  "triggers": [
+    {
+      "id": "onPage",
+      "title": "A page changed",
+      "description": "Keeps the books in step with their pages, as the app: a page added, moved, trashed or restored under a book gets or keeps its section, and a page deleted for good loses it; and counts the words a save added toward the day of whoever wrote them, in their own time zone, once.",
+      "graph": "manuscript-onPage"
+    },
+    {
+      "id": "onBook",
+      "title": "A page became a book",
+      "description": "Gives every page already under a page that became a book its section, those above first, as the app.",
+      "graph": "manuscript-onBook"
+    }
+  ],
+  "requires": {
+    "primitives": [
+      "mui",
+      "record"
+    ],
+    "apps": [
+      "docs"
+    ],
+    "optionalApps": [
+      "people"
+    ]
+  }
+}

@@ -1,0 +1,716 @@
+{
+  "id": "fn-manuscript-createSeries",
+  "name": "Start a series",
+  "description": "Starts a series (forge 81a-1), as the caller: a new Docs page, made a series, with the writing project all its books share. Gives its id.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "title",
+            "type": "string",
+            "description": "Its title"
+          },
+          {
+            "id": "volume",
+            "type": "string",
+            "description": "The Volume it goes in (kb.volumes)"
+          },
+          {
+            "id": "parent",
+            "type": "string",
+            "description": "A page it goes under; the Volume's top level when left out",
+            "optional": true
+          },
+          {
+            "id": "genre",
+            "type": "string",
+            "description": "Its genre, in the author's words",
+            "optional": true
+          },
+          {
+            "id": "synopsis",
+            "type": "string",
+            "description": "What it is about",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "under",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(parent ?? \"\")"
+      }
+    },
+    {
+      "id": "newId",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "pageId",
+      "type": "data.expression",
+      "title": "The new page's id, read once",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(fresh)"
+      }
+    },
+    {
+      "id": "parentId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "(p ?? \"\") == \"\" ? \"none\" : string(p)"
+      }
+    },
+    {
+      "id": "parentPage",
+      "type": "records.get",
+      "title": "The page it goes under",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "volumeId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(parent?.volume ?? volume ?? \"\")"
+      }
+    },
+    {
+      "id": "file",
+      "type": "docs.createPageFile",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "addArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{volume: volume, parent: parent ?? \"\", title: title ?? \"\", file: file, words: words}"
+      }
+    },
+    {
+      "id": "add",
+      "type": "live.sendCommand",
+      "title": "Add the page",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "docs.page.add"
+      }
+    },
+    {
+      "id": "unfile",
+      "type": "docs.removePageFile",
+      "title": "Remove the file again",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "notAdded",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "setArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter([[\"genre\", genre], [\"synopsis\", synopsis]], #[1] != nil \u0026\u0026 #[1] != \"\"))"
+      }
+    },
+    {
+      "id": "set",
+      "type": "live.sendCommand",
+      "title": "Make it a series",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.series.set"
+      }
+    },
+    {
+      "id": "trash",
+      "type": "live.sendCommand",
+      "title": "Trash the new page",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "command": "docs.page.trash"
+      }
+    },
+    {
+      "id": "trashRet",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "projectArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let g = lower(string(genre ?? \"\")); {page: id, name: title, kind: g contains \"fantas\" ? \"fantasy\" : g contains \"sci\" || g contains \"space\" ? \"scifi\" : g contains \"poe\" ? \"poetry\" : \"general\"}"
+      }
+    },
+    {
+      "id": "project",
+      "type": "live.sendCommand",
+      "title": "Its writing project",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "command": "docs.project.set"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "produced",
+            "type": "json"
+          }
+        ]
+      }
+    },
+    {
+      "id": "produced",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"msSeries\", id: id}"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "parent"
+      },
+      "to": {
+        "node": "under",
+        "pin": "parent"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "id"
+      },
+      "to": {
+        "node": "pageId",
+        "pin": "fresh"
+      }
+    },
+    {
+      "from": {
+        "node": "under",
+        "pin": "value"
+      },
+      "to": {
+        "node": "parentId",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "parentId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "parentPage",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "parentPage",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "parent"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "volume"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "file",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "file",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "file",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "parentPage",
+        "pin": "record"
+      },
+      "to": {
+        "node": "file",
+        "pin": "parent"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addArgs",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "under",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addArgs",
+        "pin": "parent"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "title"
+      },
+      "to": {
+        "node": "addArgs",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "file"
+      },
+      "to": {
+        "node": "addArgs",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "words"
+      },
+      "to": {
+        "node": "addArgs",
+        "pin": "words"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "then"
+      },
+      "to": {
+        "node": "add",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "addArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "unfile",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "file"
+      },
+      "to": {
+        "node": "unfile",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "unfile",
+        "pin": "then"
+      },
+      "to": {
+        "node": "notAdded",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "message"
+      },
+      "to": {
+        "node": "notAdded",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "genre"
+      },
+      "to": {
+        "node": "setArgs",
+        "pin": "genre"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "synopsis"
+      },
+      "to": {
+        "node": "setArgs",
+        "pin": "synopsis"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "set",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "setArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "trash",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "trash",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "trash",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "trashRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "trash",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "trashRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "message"
+      },
+      "to": {
+        "node": "trashRet",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "projectArgs",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "title"
+      },
+      "to": {
+        "node": "projectArgs",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "genre"
+      },
+      "to": {
+        "node": "projectArgs",
+        "pin": "genre"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "project",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "projectArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "project",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "project",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "project",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "project",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "produced",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "produced",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "produced"
+      }
+    }
+  ]
+}

@@ -137,6 +137,12 @@ type RestoreDocArgs struct {
 	Kind string
 	Ref  json.RawMessage
 	Doc  json.RawMessage
+	// Expect, for a document file, is the SHA-256 (hex) of the file Doc was
+	// made from (forge 81a-1: a page split in two). The document is left as
+	// it is, 409 doc_changed, when its file is another by now or its room
+	// holds changes not saved yet, so nobody's typing is lost.
+	// With Expect and no Doc, only that is checked.
+	Expect string
 }
 
 type RestoreDocResponse struct {

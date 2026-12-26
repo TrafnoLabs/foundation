@@ -1,0 +1,141 @@
+{
+  "id": "msBook",
+  "owner": "app:manuscript",
+  "name": "Book",
+  "description": "A book (forge 81a-1): a Docs page whose subpages are its parts, chapters and scenes, its id the page's. Its title and everything written are the page's; its word count is a sum of its pages'.",
+  "fields": [
+    {
+      "id": "kind",
+      "name": "Kind",
+      "type": "enum",
+      "description": "What it is",
+      "options": [
+        {
+          "id": "novel",
+          "name": "Novel"
+        },
+        {
+          "id": "novella",
+          "name": "Novella"
+        },
+        {
+          "id": "stories",
+          "name": "Stories"
+        }
+      ]
+    },
+    {
+      "id": "genre",
+      "name": "Genre",
+      "type": "text",
+      "description": "Its genre, in the author's words, e.g. cosy mystery"
+    },
+    {
+      "id": "author",
+      "name": "Author",
+      "type": "text",
+      "description": "The author's name as it is printed"
+    },
+    {
+      "id": "number",
+      "name": "Number in the series",
+      "type": "text",
+      "description": "Its number in its series as it is printed, e.g. 2 or 1.5"
+    },
+    {
+      "id": "settled",
+      "name": "Settled",
+      "type": "bool",
+      "description": "Whether this book is the truth the others of its series follow: when two disagree, the other is the one to change"
+    },
+    {
+      "id": "storyNumber",
+      "name": "Place in the story",
+      "type": "number",
+      "description": "When it happens in its series' story, 1 first, whatever its number on the spine: a prequel comes before the book it leads to"
+    },
+    {
+      "id": "synopsis",
+      "name": "Synopsis",
+      "type": "text",
+      "description": "What the book is about"
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "How far it is",
+      "options": [
+        {
+          "id": "planning",
+          "name": "Planning"
+        },
+        {
+          "id": "drafting",
+          "name": "Drafting"
+        },
+        {
+          "id": "revising",
+          "name": "Revising"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        }
+      ]
+    },
+    {
+      "id": "target",
+      "name": "Word target",
+      "type": "number",
+      "description": "How many words it should have"
+    },
+    {
+      "id": "due",
+      "name": "Date",
+      "type": "date",
+      "description": "When it should be done"
+    },
+    {
+      "id": "cover",
+      "name": "Cover",
+      "type": "file",
+      "description": "The cover's picture"
+    },
+    {
+      "id": "volume",
+      "name": "Volume",
+      "type": "text",
+      "description": "The page's Volume, kept in step with the page",
+      "required": true
+    },
+    {
+      "id": "scope",
+      "name": "Scope",
+      "type": "list",
+      "description": "The page and every page above it, kept in step with the page, so who Docs lets reach the page reaches this",
+      "items": {
+        "id": "item",
+        "name": "Page",
+        "type": "text",
+        "description": "A page's id"
+      }
+    },
+    {
+      "id": "trashed",
+      "name": "In the trash",
+      "type": "bool",
+      "description": "Whether the page is in Docs' trash"
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "read": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.read', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? []) || principal.hasRole('pageCommenter', record.scope ?? []) || principal.hasRole('pageGuest', record.scope ?? [])",
+    "create": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "update": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "commands": [
+      "manuscript.book.set"
+    ]
+  }
+}

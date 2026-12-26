@@ -20,7 +20,7 @@ import { useSession } from '../../session/session.ts'
 import type { CollabSession } from '../markdown/collab/CollabSession.ts'
 import { fragmentOf } from './content.ts'
 import { richTextSchema } from './extensions.ts'
-import { decodeAnchor, encodeAnchor } from './anchors.ts'
+import { decodeAnchor, encodeAnchor, findQuote } from './anchors.ts'
 import { setCommentRanges, type CommentRange } from './commentHighlights.ts'
 
 export interface Comment {
@@ -107,8 +107,8 @@ export function CommentsPanel({ editor, session, page, people = [], pending, onP
     const find = () => {
       const next = new Map<string, CommentRange>()
       for (const t of threads) {
-        if (t.resolved || !t.anchor) continue
-        const r = decodeAnchor(richTextSchema(), fragment, t.anchor)
+        if (t.resolved) continue
+        const r = (t.anchor && decodeAnchor(richTextSchema(), fragment, t.anchor)) || (t.quote && !editor.isDestroyed && findQuote(editor.state.doc, t.quote))
         if (r) next.set(t._id, { id: t._id, ...r })
       }
       setRanges(next)
@@ -124,7 +124,7 @@ export function CommentsPanel({ editor, session, page, people = [], pending, onP
       clearTimeout(timer)
       fragment.unobserveDeep(changed)
     }
-  }, [session, threads])
+  }, [editor, session, threads])
   useEffect(() => {
     if (!editor.isDestroyed) editor.view.dispatch(setCommentRanges(editor.state.tr, [...ranges.values()], active))
   }, [editor, ranges, active])

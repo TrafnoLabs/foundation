@@ -8,7 +8,7 @@
   "spec": {
     "command": "page.add",
     "title": "Add a page",
-    "description": "Adds the target page (its id, from createPage) for its new document file: args {volume, file {volumeId, path: pages/<target>.doc.json}, parent?, title?, template?, database? (a database row's page, under the database's page), docKind? (a technical page's kind, 35f-2)}. Use the createPage tool, which makes the file first; this alone makes no file.",
+    "description": "Adds the target page (its id, from createPage) for its new document file: args {volume, file {volumeId, path: pages/<target>.doc.json}, parent?, title?, template?, database? (a database row's page, under the database's page), docKind? (a technical page's kind, 35f-2), words? (how many the document starts with)}. Use the createPage tool, which makes the file first; this alone makes no file.",
     "args": {
       "type": "object",
       "properties": {
@@ -49,6 +49,10 @@
             "adr"
           ],
           "description": "A technical page's kind (forge 35f-2), as a built-in template gives it"
+        },
+        "words": {
+          "type": "integer",
+          "description": "How many words the document starts with, from Create page file (forge 81a-1)"
         }
       },
       "required": [
@@ -222,7 +226,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let v = string(args.volume ?? \"\");\nlet p = (args.parent ?? \"\") == \"\" ? nil : string(args.parent);\nlet f = args.file ?? {};\nlet d = (args.database ?? \"\") == \"\" ? nil : string(args.database);\n{problem: state != nil ? \"there is already a page \" + target\n  : !may ? (p == nil ? \"you may not add pages to Volume \" + v : \"you may not add pages under page \" + p)\n  : string(f.volumeId ?? \"\") != v || string(f.path ?? \"\") != \"pages/\" + target + \".doc.json\" ? \"the page's file is pages/\" + target + \".doc.json in its Volume: make pages with createPage\"\n  : p != nil && parent == nil ? \"there is no page \" + p\n  : p != nil && string(parent.volume ?? \"\") != v ? \"the parent page is in another Volume\"\n  : p != nil && parent.trashedAt != nil ? \"the parent page is in the trash\"\n  : d != nil && (db == nil || string(db.page ?? \"\") != (p ?? \"\")) ? \"a database's row page goes under the database's page\" : \"\",\n values: {title: string(args.title ?? \"\"), volume: v, file: {volumeId: v, path: \"pages/\" + target + \".doc.json\"}, parent: p,\n   ancestors: p == nil ? [] : concat(map(parent.ancestors ?? [], string(#)), [p]), childCount: 0, rank: rank, template: args.template ?? false, database: d, docKind: string(args.docKind ?? \"\") == \"\" ? nil : string(args.docKind)},\n parentUpdate: p == nil || d != nil ? [] : [{id: p, set: {childCount: int(parent.childCount ?? 0) + 1}, expect: parent._seq}]}",
+        "expr": "let v = string(args.volume ?? \"\");\nlet p = (args.parent ?? \"\") == \"\" ? nil : string(args.parent);\nlet f = args.file ?? {};\nlet d = (args.database ?? \"\") == \"\" ? nil : string(args.database);\n{problem: state != nil ? \"there is already a page \" + target\n  : !may ? (p == nil ? \"you may not add pages to Volume \" + v : \"you may not add pages under page \" + p)\n  : string(f.volumeId ?? \"\") != v || string(f.path ?? \"\") != \"pages/\" + target + \".doc.json\" ? \"the page's file is pages/\" + target + \".doc.json in its Volume: make pages with createPage\"\n  : p != nil && parent == nil ? \"there is no page \" + p\n  : p != nil && string(parent.volume ?? \"\") != v ? \"the parent page is in another Volume\"\n  : p != nil && parent.trashedAt != nil ? \"the parent page is in the trash\"\n  : d != nil && (db == nil || string(db.page ?? \"\") != (p ?? \"\")) ? \"a database's row page goes under the database's page\" : \"\",\n values: {title: string(args.title ?? \"\"), volume: v, file: {volumeId: v, path: \"pages/\" + target + \".doc.json\"}, parent: p,\n   ancestors: p == nil ? [] : concat(map(parent.ancestors ?? [], string(#)), [p]), childCount: 0, words: args.words, rank: rank, template: args.template ?? false, database: d, docKind: string(args.docKind ?? \"\") == \"\" ? nil : string(args.docKind)},\n parentUpdate: p == nil || d != nil ? [] : [{id: p, set: {childCount: int(parent.childCount ?? 0) + 1}, expect: parent._seq}]}",
         "type": "json"
       }
     },

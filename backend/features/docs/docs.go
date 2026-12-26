@@ -233,6 +233,7 @@ type Saved struct {
 	Hash   string
 	Links  []string
 	By     []uint64 // who edited since the last save, when the room knows (forge 35b-4)
+	Words  int      // its words, suggestions left out (forge 81a-1)
 }
 
 // SavedPage is the page whose document file an absolute path is, with the
@@ -256,6 +257,7 @@ func SavedPage(root, file string) (Saved, bool) {
 	sum := sha256.Sum256(raw)
 	s := Saved{Tenant: tenant, Page: id, Hash: hex.EncodeToString(sum[:]), Links: []string{}}
 	if doc, err := prosemirror.Parse(raw); err == nil {
+		s.Words = Words(doc)
 		for _, l := range Links(doc) {
 			if l != id {
 				s.Links = append(s.Links, l)

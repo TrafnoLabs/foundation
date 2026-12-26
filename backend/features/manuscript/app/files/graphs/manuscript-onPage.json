@@ -1,0 +1,1241 @@
+{
+  "id": "manuscript-onPage",
+  "name": "A page changed",
+  "description": "Keeps the books in step with their pages, as the app: a page added, moved, trashed or restored under a book gets or keeps its section, and a page deleted for good loses it; and counts the words a save added toward the day of whoever wrote them, in their own time zone, once.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage",
+        "events": [
+          "created",
+          "updated",
+          "deleted"
+        ]
+      }
+    },
+    {
+      "id": "what",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let v = changed ?? {}; let o = old ?? {}; let has = ((\"parent\" in v) || (\"parent\" in o) || (\"ancestors\" in v) || (\"trashedAt\" in v) || (\"trashedAt\" in o));\n change == \"deleted\" ? \"gone\" : change == \"created\" ? (len(record?.ancestors ?? []) \u003e 0 ? \"place\" : \"\") : has ? \"place\" : (\"words\" in v) \u0026\u0026 o.words != nil \u0026\u0026 int(v.words ?? 0) \u003e int(o.words) ? \"words\" : \"\""
+      }
+    },
+    {
+      "id": "isAny",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "what != \"\""
+      }
+    },
+    {
+      "id": "ifAny",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "book",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "msBook"
+      }
+    },
+    {
+      "id": "series",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "msSeries"
+      }
+    },
+    {
+      "id": "sec",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "msSection"
+      }
+    },
+    {
+      "id": "gone",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "what == \"gone\""
+      }
+    },
+    {
+      "id": "ifGone",
+      "type": "flow.branch",
+      "title": "Deleted for good",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "own",
+      "type": "data.expression",
+      "title": "What is kept about it",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat(book == nil ? [] : [\"msBook\"], series == nil ? [] : [\"msSeries\"], sec == nil ? [] : [\"msSection\"])"
+      }
+    },
+    {
+      "id": "eachGone",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "goneArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: item}"
+      }
+    },
+    {
+      "id": "del",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "record.delete"
+      }
+    },
+    {
+      "id": "place",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "what == \"place\""
+      }
+    },
+    {
+      "id": "ifPlace",
+      "type": "flow.branch",
+      "title": "Added, moved, trashed or restored",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "top",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "filter(own, # != \"msSection\")"
+      }
+    },
+    {
+      "id": "isTop",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(top) \u003e 0"
+      }
+    },
+    {
+      "id": "ifTop",
+      "type": "flow.branch",
+      "title": "A book or a series",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "eachTop",
+      "type": "flow.forEach",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "topArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: item, set: {volume: string(record?.volume ?? \"\"), scope: concat([id], map(record?.ancestors ?? [], string(#))), trashed: record?.trashedAt != nil}}"
+      }
+    },
+    {
+      "id": "keepTop",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "command": "record.update"
+      }
+    },
+    {
+      "id": "aboveQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([\"none\", id], map(record?.ancestors ?? [], string(#)))}, fields: [\"volume\"]}"
+      }
+    },
+    {
+      "id": "above",
+      "type": "records.query",
+      "title": "The books it is or is in",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "msBook"
+      }
+    },
+    {
+      "id": "mine",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "sec != nil || len(above ?? []) \u003e 0"
+      }
+    },
+    {
+      "id": "ifMine",
+      "type": "flow.branch",
+      "title": "In a book, or once in one",
+      "position": {
+        "x": 2380,
+        "y": 400
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "title": "Keep its section",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.section.set"
+      }
+    },
+    {
+      "id": "credit",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "let anc = concat(map(record?.ancestors ?? [], string(#)), [id]); let ids = map(above ?? [], string(#._id)); let found = filter(anc, # in ids);\n let delta = int(changed?.words ?? 0) - int(old?.words ?? 0); let carried = int(sec?.carried ?? 0); let joined = carried \u003e 0 \u0026\u0026 delta * 2 \u003e= carried; let words = joined ? max(0, delta - carried) : delta;\n let who = uniq(map(changed?.savedBy ?? record?.savedBy ?? [], string(#))); let n = len(who); let at = string(changed?.lastSavedAt ?? record?.lastSavedAt ?? \"\");\n {joined: joined, list: len(found) == 0 || n == 0 || words \u003c= 0 || at == \"\" ? [] : filter(map(0..n - 1, ({user: who[#], book: found[len(found) - 1], at: at, words: int(words / n) + (# \u003c words % n ? 1 : 0), seq: string(seq)})), #.words \u003e 0)}"
+      }
+    },
+    {
+      "id": "list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "credit.list"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each person who wrote",
+      "position": {
+        "x": 2040,
+        "y": 400
+      }
+    },
+    {
+      "id": "whoQ",
+      "type": "data.expression",
+      "title": "Their profile (People is optional, so the type is named here)",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"peopleProfile\", where: {_id: item.user}, limit: 1, fields: [\"zone\"]}"
+      }
+    },
+    {
+      "id": "who",
+      "type": "records.query",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "zone",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(who ?? []) == 0 ? \"\" : string(who[0].zone ?? \"\")"
+      }
+    },
+    {
+      "id": "at",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "item.at"
+      }
+    },
+    {
+      "id": "local",
+      "type": "time.convert",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "creditTo",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "item.user + \"_\" + item.book + \"_\" + local[:10]"
+      }
+    },
+    {
+      "id": "creditArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{user: item.user, book: item.book, date: local[:10], words: item.words, seq: item.seq}"
+      }
+    },
+    {
+      "id": "count",
+      "type": "live.sendCommand",
+      "title": "Count them",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.day.credit"
+      }
+    },
+    {
+      "id": "joined",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "credit.joined"
+      }
+    },
+    {
+      "id": "ifJoined",
+      "type": "flow.branch",
+      "title": "A merge brought words",
+      "position": {
+        "x": 2380,
+        "y": 1000
+      }
+    },
+    {
+      "id": "clearArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"msSection\", set: {carried: nil}}"
+      }
+    },
+    {
+      "id": "clear",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "command": "record.update"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "event"
+      },
+      "to": {
+        "node": "what",
+        "pin": "change"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "what",
+        "pin": "changed"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "what",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "what",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "what",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isAny",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifAny",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isAny",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifAny",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "book",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "series",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "sec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "what",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAny",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ifGone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifGone",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "book",
+        "pin": "record"
+      },
+      "to": {
+        "node": "own",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "series",
+        "pin": "record"
+      },
+      "to": {
+        "node": "own",
+        "pin": "series"
+      }
+    },
+    {
+      "from": {
+        "node": "sec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "own",
+        "pin": "sec"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGone",
+        "pin": "true"
+      },
+      "to": {
+        "node": "eachGone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eachGone",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "eachGone",
+        "pin": "item"
+      },
+      "to": {
+        "node": "goneArgs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "eachGone",
+        "pin": "body"
+      },
+      "to": {
+        "node": "del",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "del",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "goneArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "del",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "what",
+        "pin": "value"
+      },
+      "to": {
+        "node": "place",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGone",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifPlace",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "place",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifPlace",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "value"
+      },
+      "to": {
+        "node": "top",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "top",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isTop",
+        "pin": "top"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPlace",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ifTop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isTop",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifTop",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifTop",
+        "pin": "true"
+      },
+      "to": {
+        "node": "eachTop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "top",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eachTop",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "eachTop",
+        "pin": "item"
+      },
+      "to": {
+        "node": "topArgs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "topArgs",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "topArgs",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "eachTop",
+        "pin": "body"
+      },
+      "to": {
+        "node": "keepTop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "keepTop",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "topArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepTop",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "aboveQ",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "aboveQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "aboveQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "above",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "sec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "sec"
+      }
+    },
+    {
+      "from": {
+        "node": "above",
+        "pin": "records"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "above"
+      }
+    },
+    {
+      "from": {
+        "node": "ifTop",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifMine",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifMine",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMine",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "credit",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "credit",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "above",
+        "pin": "records"
+      },
+      "to": {
+        "node": "credit",
+        "pin": "above"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "credit",
+        "pin": "changed"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "credit",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "sec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "credit",
+        "pin": "sec"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "seq"
+      },
+      "to": {
+        "node": "credit",
+        "pin": "seq"
+      }
+    },
+    {
+      "from": {
+        "node": "credit",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "credit"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPlace",
+        "pin": "false"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "whoQ",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "whoQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "records"
+      },
+      "to": {
+        "node": "zone",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "at",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "local",
+        "pin": "instant"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "local",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "creditTo",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "local",
+        "pin": "local"
+      },
+      "to": {
+        "node": "creditTo",
+        "pin": "local"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "creditArgs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "local",
+        "pin": "local"
+      },
+      "to": {
+        "node": "creditArgs",
+        "pin": "local"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "count",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "creditTo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "creditArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "credit",
+        "pin": "value"
+      },
+      "to": {
+        "node": "joined",
+        "pin": "credit"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "ifJoined",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "joined",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifJoined",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifJoined",
+        "pin": "true"
+      },
+      "to": {
+        "node": "clear",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "clear",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "clearArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clear",
+        "pin": "args"
+      }
+    }
+  ]
+}

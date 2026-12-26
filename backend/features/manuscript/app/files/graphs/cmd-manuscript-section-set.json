@@ -1,0 +1,971 @@
+{
+  "id": "cmd-manuscript-section-set",
+  "name": "manuscript.section.set",
+  "description": "Says what a page of a book is (forge 81a-1): its kind, synopsis, status, point of view, place, when it happens, target, and whether it is printed. Every page under a book has these; the app itself sends it with no arguments when a page is added, moved, trashed or restored in Docs, to keep the book it is in. Refused unless the sender may change the page, or when the page is not in a book.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "section.set",
+    "title": "Set a section",
+    "description": "Says what the target page of a book is, changing only the fields given: args {kind?, synopsis?, status?, pov?, place?, storyTime?, target?, export?}. Its title, text and order are the page's own.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "What it is; left out when it is made, by its place: a chapter under the book or a part, else a scene",
+          "enum": [
+            "part",
+            "chapter",
+            "scene",
+            "matter"
+          ]
+        },
+        "synopsis": {
+          "type": "string",
+          "description": "What happens in it"
+        },
+        "status": {
+          "type": "string",
+          "description": "How far it is; idea when it is made",
+          "enum": [
+            "idea",
+            "drafted",
+            "revised",
+            "done"
+          ]
+        },
+        "pov": {
+          "type": "string",
+          "description": "Whose eyes it is seen through: a character's Chronicle entry id; empty for none"
+        },
+        "place": {
+          "type": "string",
+          "description": "Where it happens: a place's Chronicle entry id; empty for none"
+        },
+        "storyTime": {
+          "type": "string",
+          "description": "When it happens in the story, in the author's words"
+        },
+        "target": {
+          "description": "How many words it should have, a number; null for none"
+        },
+        "export": {
+          "type": "boolean",
+          "description": "Whether it is in the printed book, with everything under it"
+        },
+        "splitFrom": {
+          "type": "string",
+          "description": "The page it was split from (splitSection)"
+        },
+        "seam": {
+          "type": "string",
+          "description": "Where a paragraph was cut (splitSection)"
+        },
+        "carried": {
+          "description": "Words about to be merged in, which nobody wrote today (mergeSection), a number; null for none"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "msSection",
+    "projection": "records.record",
+    "action": "entity:msSection.update",
+    "events": [
+      "created",
+      "updated",
+      "moved"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "The page",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "volumeId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(page?.volume ?? \"\")"
+      }
+    },
+    {
+      "id": "write",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"write\""
+      }
+    },
+    {
+      "id": "may",
+      "type": "docs.mayUseVolume",
+      "title": "May change the page",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "bookQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([target], map(page?.ancestors ?? [], string(#)))}, fields: [\"volume\"]}"
+      }
+    },
+    {
+      "id": "books",
+      "type": "records.query",
+      "title": "The books it is or is in",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "msBook"
+      }
+    },
+    {
+      "id": "series",
+      "type": "records.get",
+      "title": "The series it is",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "msSeries"
+      }
+    },
+    {
+      "id": "bookId",
+      "type": "data.expression",
+      "title": "The nearest book above it",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let anc = map(page?.ancestors ?? [], string(#)); let ids = map(books ?? [], string(#._id)); let found = filter(anc, # in ids); len(found) == 0 ? \"none\" : found[len(found) - 1]"
+      }
+    },
+    {
+      "id": "parentId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(page?.parent ?? \"\") == \"\" ? \"none\" : string(page.parent)"
+      }
+    },
+    {
+      "id": "parent",
+      "type": "records.get",
+      "title": "What holds it",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "msSection"
+      }
+    },
+    {
+      "id": "lastQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {book: book}, sort: [{field: \"storyRank\", desc: true}], limit: 1, fields: [\"storyRank\"]}"
+      }
+    },
+    {
+      "id": "last",
+      "type": "records.query",
+      "title": "The last in story order",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "msSection"
+      }
+    },
+    {
+      "id": "after",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(tail ?? []) == 0 ? \"\" : string(tail[0].storyRank ?? \"\")"
+      }
+    },
+    {
+      "id": "endOf",
+      "type": "data.expression",
+      "title": "The end",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "rank",
+      "type": "records.rankBetween",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let anc = map(page?.ancestors ?? [], string(#));\nlet app = kind == \"app\"; let inBook = book != \"none\"; let isBook = target in map(books ?? [], string(#._id)) || series != nil;\nlet given = fromPairs(filter(toPairs(args ?? {}), #[0] in [\"kind\", \"synopsis\", \"status\", \"pov\", \"place\", \"storyTime\", \"target\", \"export\", \"splitFrom\", \"seam\", \"carried\"]));\nlet base = toPairs({volume: string(page?.volume ?? \"\"), scope: concat([target], anc), trashed: page?.trashedAt != nil});\nlet holds = string(parent?.kind ?? \"\");\nlet moved = state != nil \u0026\u0026 inBook \u0026\u0026 string(state.book ?? \"\") != book;\n{problem: page == nil ? \"there is no page \" + target\n  : isBook ? \"the page is a book or a series, not a section of one\"\n  : !app \u0026\u0026 !may ? \"you may not change page \" + target\n  : !app \u0026\u0026 page.trashedAt != nil ? \"the page is in the trash: restore it first\"\n  : !inBook \u0026\u0026 (!app || state == nil) ? \"the page is not in a book\" : \"\",\n how: state == nil ? \"create\" : moved ? \"move\" : \"update\",\n after: len(tail ?? []) == 0 ? \"\" : string(tail[0]._id),\n values: fromPairs(concat(base, moved ? [] : [[\"book\", inBook ? book : nil]], moved ? [[\"book\", book]] : [],\n   state != nil ? [] : [[\"kind\", string(page.parent ?? \"\") == book || holds == \"part\" ? \"chapter\" : holds == \"matter\" ? \"matter\" : \"scene\"], [\"status\", \"idea\"], [\"export\", true], [\"storyRank\", rank]],\n   toPairs(given)))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 4080,
+        "y": 0
+      }
+    },
+    {
+      "id": "isNew",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.how == \"create\""
+      }
+    },
+    {
+      "id": "ifNew",
+      "type": "flow.branch",
+      "position": {
+        "x": 4080,
+        "y": 200
+      }
+    },
+    {
+      "id": "isMoved",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.how == \"move\""
+      }
+    },
+    {
+      "id": "ifMoved",
+      "type": "flow.branch",
+      "title": "Into another book",
+      "position": {
+        "x": 4420,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "mvAfter",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.after"
+      }
+    },
+    {
+      "id": "create",
+      "type": "records.create",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "entity": "msSection"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "entity": "msSection"
+      }
+    },
+    {
+      "id": "move",
+      "type": "records.move",
+      "title": "Last in the other book's story order",
+      "position": {
+        "x": 4760,
+        "y": 200
+      },
+      "config": {
+        "entity": "msSection",
+        "field": "storyRank"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "access"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "may",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "bookQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "bookQ",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "bookQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "books",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "series",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "bookId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "books",
+        "pin": "records"
+      },
+      "to": {
+        "node": "bookId",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "parentId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "parentId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "parent",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "bookId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lastQ",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "lastQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "last",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "records"
+      },
+      "to": {
+        "node": "after",
+        "pin": "tail"
+      }
+    },
+    {
+      "from": {
+        "node": "after",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rank",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "endOf",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rank",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "books",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "series",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "series"
+      }
+    },
+    {
+      "from": {
+        "node": "bookId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "parent",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "parent"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "tail"
+      }
+    },
+    {
+      "from": {
+        "node": "rank",
+        "pin": "rank"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "rank"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifNew",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifNew",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isMoved",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNew",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifMoved",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isMoved",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifMoved",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mvAfter",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNew",
+        "pin": "true"
+      },
+      "to": {
+        "node": "create",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "create",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMoved",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMoved",
+        "pin": "true"
+      },
+      "to": {
+        "node": "move",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "move",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "mvAfter",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "set"
+      }
+    }
+  ]
+}
