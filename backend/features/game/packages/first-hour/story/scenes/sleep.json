@@ -1,0 +1,13 @@
+{
+  "id": "sleep",
+  "kind": "texts",
+  "texts": {
+    "healed": "A warm, dreamless night. The ache in your side is gone. {morning}",
+    "morning": "Day {day}; the day's card: {card}.",
+    "plain": "You sleep by the hearth. {morning}",
+    "warded": "A dreamless, healing night behind the ward: you wake warm through. {morning}",
+    "wardedHealed": "A dreamless, healing night behind the ward: you wake warm through, and the ache in your side is gone. {morning}",
+    "wounded": "You sleep by the hearth. Your side still aches: eat something hot before you sleep. {morning}"
+  },
+  "title": "A night by a hearth"
+}

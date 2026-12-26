@@ -7,17 +7,17 @@
   "spec": {
     "command": "game.reachStory",
     "title": "Save my place in the story",
-    "description": "Saves the sender's place in a story: the target is the story's starting area (the farmstead of the first hour), step the step just reached (empty to save only where they are), area the area they are in and x, z where they stand in it. game.story gives it back, so Play the first hour resumes there. item and spot record a herb gathered (S7); use spends one cooking and body saves the Hum, Chill and Hunger (S8); clock saves the story's day and hour (S9); told records what the player told Wenlan after his reading (S10), and the ditch step pays one silver; foretold is the conclusion drawn in the notes (S13); watch is the foretold night begun and defended the farmhouse held until dawn (S14); thanked is Wenlan's thanks the morning after, which gives items.knot (S15); dream is the dream at the ford in a blessed place, which gives items.wound until a warm night spends it with use: wound (S16); companion is the first companion joined, a veteran of the Drum (S17). Refused for an unknown step or item, or an area that does not exist. well is the well in the yard, where the Hollowed come up now both hearths are warded, which gives items.welllore (S26). wellward is the well warded with a sage and the river stones, which gives items.wellward (S27). track is the frost track from the warded well to the signpost (S28). ashby is the remnants of the raid on Ashby, reached in the area the signpost leads to, which gives items.ashbylore (S29). S30: told is word of Ashby given to Wenlan. S31: council is the hearth-watch meeting at Hawk's Rest.",
+    "description": "Saves the sender's place in a story: the target is the story's starting area (the farmstead of the first hour), step the step just reached (empty to save only where they are), area the area they are in and x, z where they stand in it. game.story gives it back, so playing the story resumes there. What a step gives and spends is in the story's package (game.package), and counts the first time it is reached. item and spot record something gathered (S7); use spends one, cooking (S8); body saves the Hum, Chill and Hunger (S8); clock the story's day and hour (S9); told what the player told somebody (S10). Refused for a step or an item the package does not have, a use of something not held, or an area that does not exist.",
     "args": {
       "type": "object",
       "properties": {
         "step": {
           "type": "string",
-          "description": "The step just reached: arrive, farmer, howl, signature, trail, fight, road, rest, morning, forage, herbal, stillness, cook, almanac, sleep, reading, ditch, foretold, watch, defended, thanked, dream, companion, stones, cache, bundles, truedream or ward; empty to save only the place"
+          "description": "The step just reached, one of the package's (game.package lists them); empty to save only the place"
         },
         "item": {
           "type": "string",
-          "description": "S7: a herb just gathered (thyme, nettle or yarrow; S20: lavender, mugwort, valerian or sage from the bundles; S22: riverstones from the culvert), with spot; empty for none"
+          "description": "S7: something just gathered, one of the package's items that name where they are gathered, with spot; empty for none"
         },
         "spot": {
           "type": "string",
@@ -25,7 +25,7 @@
         },
         "use": {
           "type": "string",
-          "description": "S8: a herb spent, cooking at a hearth (thyme, nettle, yarrow, valerian, sage, mugwort or lavender); empty for none. Refused unless the player holds one"
+          "description": "S8: an item spent, such as a herb cooked at a hearth; empty for none. Refused unless the player holds one"
         },
         "body": {
           "type": "object",
@@ -61,7 +61,7 @@
         },
         "told": {
           "type": "string",
-          "description": "S10: what the player told Wenlan after his three-card reading: all (the ditch and the warning in the last card) or ditch (only the ditch); empty for nothing new"
+          "description": "S10: what the player told somebody, as the story keeps it: all or ditch; empty for nothing new"
         },
         "area": {
           "type": "string",
@@ -237,6 +237,15 @@
       }
     },
     {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The story's steps and items",
+      "position": {
+        "x": 500,
+        "y": 750
+      }
+    },
+    {
       "id": "check",
       "type": "data.expression",
       "title": "Why it is refused",
@@ -245,7 +254,7 @@
         "y": 150
       },
       "config": {
-        "expr": "!started || start?.deleted == true ? \"there is no area \" + target + \" to start a story in\" : (step ?? \"\") not in [\"\", \"arrive\", \"farmer\", \"howl\", \"signature\", \"trail\", \"fight\", \"road\", \"rest\", \"morning\", \"forage\", \"herbal\", \"stillness\", \"cook\", \"almanac\", \"sleep\", \"reading\", \"ditch\", \"foretold\", \"watch\", \"defended\", \"thanked\", \"dream\", \"companion\", \"stones\", \"cache\", \"bundles\", \"truedream\", \"ward\", \"tried\", \"hearthward\", \"farmward\", \"well\", \"wellward\", \"track\", \"ashby\", \"told\", \"council\", \"northroad\", \"reeve\", \"aldermere\", \"steward\", \"waited\", \"kingscouncil\"] ? \"there is no step \" + step + \" in the story\" : (item ?? \"\") not in [\"\", \"thyme\", \"nettle\", \"yarrow\", \"lavender\", \"mugwort\", \"valerian\", \"sage\", \"riverstones\"] ? \"there is no herb \" + item + \" to gather\" : (told ?? \"\") not in [\"\", \"all\", \"ditch\"] ? \"told must be all or ditch\" : (use ?? \"\") != \"\" && ((place?.items ?? {})[use] ?? 0) < 1 ? \"you have no \" + use + \" to use\" : !found || here?.deleted == true ? \"there is no area \" + area : x < 0 || z < 0 || x > here.width * 10 + 1 || z > here.depth * 10 + 1 ? \"the point is outside \" + here.name : \"\"",
+        "expr": "!started || start?.deleted == true ? \"there is no area \" + target + \" to start a story in\" : (step ?? \"\") != \"\" && step not in steps ? \"there is no step \" + step + \" in the story\" : (item ?? \"\") != \"\" && item not in items ? \"there is no herb \" + item + \" to gather\" : (told ?? \"\") not in [\"\", \"all\", \"ditch\"] ? \"told must be all or ditch\" : (use ?? \"\") != \"\" && ((place?.items ?? {})[use] ?? 0) < 1 ? \"you have no \" + use + \" to use\" : !found || here?.deleted == true ? \"there is no area \" + area : x < 0 || z < 0 || x > here.width * 10 + 1 || z > here.depth * 10 + 1 ? \"the point is outside \" + here.name : \"\"",
         "type": "string"
       }
     },
@@ -406,6 +415,26 @@
       "to": {
         "node": "check",
         "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "steps"
+      },
+      "to": {
+        "node": "check",
+        "pin": "steps"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "items"
+      },
+      "to": {
+        "node": "check",
+        "pin": "items"
       }
     },
     {

@@ -9,11 +9,6 @@ type P = { x: number; z: number }
 
 export const WAYMARK_REACH = 2.6 // metres from a waymark
 
-// The waymarks show once the hearth-watch has met
-export function northRoadReady(done: Readonly<Record<string, boolean>>): boolean {
-  return !!done.council && !done.northroad
-}
-
 export interface Waymark {
   id: string
   along: number // 0 at the furrows' end, 1 at the area's north edge
@@ -40,5 +35,3 @@ export function waymarkAt(spots: readonly (Waymark & P)[], p: P): (Waymark & P) 
 }
 
 export const NORTH_SENSE = 'Woodsmoke long gone cold, and many feet'
-export const NORTH_LINE =
-  'Corran Vey crouches at the water and says nothing for a while. "Two villages walked north in a winter, and nobody heard," he says. "They crossed here, and the snow did the rest." He stands. "Back to the Rest. The reeve will want to know there are two."'

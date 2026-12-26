@@ -80,5 +80,3 @@ export const STONES_MEMORY: DreamScene = {
     'The hum fades. You are standing in the ring in the snow, and the stars overhead have names now.',
   ],
 }
-
-export const STARLORE_LINE = 'You remember the names of the winter stars. On nights the lesser moon is more than half lit, the Hum holds one more.'

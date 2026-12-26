@@ -14,13 +14,4 @@ export function wellSpot(pieces: readonly { piece: string; x: number; z: number 
   return yard ? { x: (yard.x + 1.5) * cell - 7, z: (yard.z + 1.5) * cell - 6 } : null
 }
 
-// Whether the well calls now: both hearths warded, the well not yet looked into
-export function wellReady(done: Readonly<Record<string, boolean>>): boolean {
-  return !!done.hearthward && !!done.farmward && !done.well
-}
-
 export const WELL_SENSE = 'Frost, at noon, and a breath of cold air'
-export const WELL_LINE = 'Frost furs the well\'s stones though the sun is high. You lean over the rim: the water is skinned with ice, a cold breath comes up the shaft, and on the inner stones, just below the lip, four parallel grooves are scored into the frost. The hearths are shut to them now. This is the road they will take.'
-
-// S27: the well warded as the hearths were, five stones and sage round its rim
-export const WELL_WARD_LINE = 'You lay the sage round the well\'s rim and set the five stones on it, one at each quarter and the last on the windlass beam over the shaft. The cold breath stops mid-draw. Far down, something scrapes against the stones, waits, and goes back the way it came.'

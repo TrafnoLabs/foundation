@@ -18,11 +18,6 @@ export function cacheSpot(pieces: readonly { piece: string; x: number; z: number
   return bed ? { x: (bed.x + 0.5) * cell, z: (bed.z + 0.5) * cell } : null
 }
 
-// Whether the cache can be found now: after the stones, not yet opened
-export function cacheReady(done: Readonly<Record<string, boolean>>): boolean {
-  return !!done.stones && !done.cache
-}
-
 export const POULTICE: Dish = {
   id: 'poultice',
   herb: 'yarrow',
@@ -41,5 +36,3 @@ export const CACHE_NOTES: DreamScene = {
     'You tie the thread again and keep the pages. The cottage feels, for a moment, less empty.',
   ],
 }
-
-export const CACHE_LINE = 'You can make a yarrow poultice now: press C at a hearth with yarrow in your herbal. It closes a wound and takes the cold out.'
