@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { atInn, innSpot, kingsCouncilReady, newMoonNight, waitForNewMoon, waitReady } from './NewMoon.ts'
+import { atInn, innSpot, newMoonNight, waitForNewMoon } from './NewMoon.ts'
 import { FIRST_NIGHT, nightOf } from './Clock.ts'
 
 test('the inn stands at the south edge in the middle (S36)', () => {
@@ -22,12 +22,3 @@ test('waiting at the inn passes to dusk on the next new-moon night (S36)', () =>
   assert.equal(nightOf(waitForNewMoon({ day: 31 - FIRST_NIGHT, hour: 9 })), 60)
 })
 
-test('the council sits on the new-moon night once the player waited (S36)', () => {
-  assert.ok(waitReady({ steward: true }))
-  assert.ok(!waitReady({ steward: true, kingscouncil: true }))
-  const night = waitForNewMoon({ day: 5, hour: 12 })
-  assert.ok(kingsCouncilReady({ waited: true }, night))
-  assert.ok(!kingsCouncilReady({ waited: true }, { day: 5, hour: 12 }))
-  assert.ok(!kingsCouncilReady({}, night))
-  assert.ok(!kingsCouncilReady({ waited: true, kingscouncil: true }, night))
-})

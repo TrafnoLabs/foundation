@@ -1,0 +1,12 @@
+{
+  "every": 7,
+  "id": "journey",
+  "kind": "captions",
+  "lines": [
+    "Day one. The road south out of Hawk's Rest, the snow thinning to slush. Fallowford by dark: a mill town, its wheel locked in ice. The innkeeper has heard of no emptied villages, and does not want to.",
+    "Day two. Carters and a priest on a mule. At Harrow Cross the waymark has a new iron grate bolted over the well beside it, and nobody in the square will say who ordered it.",
+    "Day three. Rain, then fog off the river. In Wexley a woman at the ford asks Corran if they have come about her brother's village, up in the hills. Corran gives her the reeve's name, and nothing else."
+  ],
+  "step": "aldermere",
+  "title": "The road to the capital"
+}

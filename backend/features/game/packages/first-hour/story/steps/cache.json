@@ -1,0 +1,9 @@
+{
+  "gives": {
+    "hedgecraft": 1
+  },
+  "how": "Back at Hawk's Rest, listen for a draught (hold F to focus your senses) and look by the box bed.",
+  "id": "cache",
+  "says": "You can make a yarrow poultice now: press C at a hearth with yarrow in your herbal. It closes a wound and takes the cold out.",
+  "title": "The hedge-witch's cache"
+}

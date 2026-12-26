@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BODY_START, breathe, cook, DISHES, humPool, spendHum, stepBody } from './Hum.ts'
-import { HERBS } from './FirstHourStory.ts'
+import { pack } from './Package.fixture.ts'
 
 test('the sky sets the pool: small in the greater moon\'s dark, larger when it is full (S8)', () => {
   const pools = Array.from({ length: 30 }, (_, n) => humPool(n))
@@ -31,5 +31,5 @@ test('hot food clears it: thyme milk the Chill, nettle soup the Hunger, from the
   assert.equal(milk.chill, 0)
   const soup = cook(b, DISHES.find((d) => d.id === 'nettleSoup')!)
   assert.ok(soup.hunger <= 10)
-  for (const d of DISHES) assert.ok(HERBS.some((h) => h.id === d.herb), d.herb)
+  for (const d of DISHES) assert.ok(pack.items[d.herb], d.herb)
 })

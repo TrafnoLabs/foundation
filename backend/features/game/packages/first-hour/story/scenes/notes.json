@@ -1,0 +1,8 @@
+{
+  "id": "notes",
+  "kind": "texts",
+  "texts": {
+    "empty": "Nothing to write down yet."
+  },
+  "title": "The notes"
+}
