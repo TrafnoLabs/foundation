@@ -1,0 +1,24 @@
+{
+  "outpost": {
+    "contracts": [
+      "first-flight",
+      "beacon-iron",
+      "cobalt-shipyard",
+      "ore-haul",
+      "pad-rock",
+      "ore-run",
+      "bulk-ore",
+      "station-ore",
+      "refinery-ore",
+      "jump-trial",
+      "cutter-chip",
+      "refinery-chip",
+      "blockworks-chip",
+      "shipyard-chip",
+      "spaceport-chip"
+    ],
+    "line": "Fliers and diggers welcome. The moon gives you enough to build a small ship and not a scrap more; anything bigger is made of what is out there, in the asteroids and what is left of the broken moons. Do me a job and the work will teach you something.",
+    "name": "Quartermaster Ines Varga",
+    "title": "The Pole Beacon outpost"
+  }
+}

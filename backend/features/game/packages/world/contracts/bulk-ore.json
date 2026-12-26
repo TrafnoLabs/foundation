@@ -1,0 +1,12 @@
+{
+  "description": "Job board, for pilots of Trade 2: bring 30 m³ of ore in one trip, a hauler nearly full.",
+  "id": "bulk-ore",
+  "job": true,
+  "level": 2,
+  "needs": {
+    "ore": 30
+  },
+  "skill": "trade",
+  "title": "Bulk ore for the smelter",
+  "xp": 100
+}

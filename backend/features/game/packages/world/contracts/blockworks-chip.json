@@ -1,0 +1,15 @@
+{
+  "description": "With a refinery and storage running, the quartermaster will trust you with the block works' blueprint: bring 10 steel plates, 6 coils of copper wire and 2 battery cells in your pack, with a ship parked within 40 m of the beacon. The block works assembles components from storage into finished blocks (forge 360 V37).",
+  "id": "blockworks-chip",
+  "needs": {
+    "parts": {
+      "cell": 2,
+      "plate": 10,
+      "wire": 6
+    }
+  },
+  "skill": "prospecting",
+  "title": "A blueprint chip for the block works",
+  "unlocks": "blockworks",
+  "xp": 150
+}

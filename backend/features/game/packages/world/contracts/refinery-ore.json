@@ -1,0 +1,13 @@
+{
+  "description": "Job board, for pilots of Trade 4: bring 100 m³ of ore in one trip. Only an ore barge carries it, and only with ion thruster kits fitted.",
+  "design": "barge",
+  "id": "refinery-ore",
+  "job": true,
+  "level": 4,
+  "needs": {
+    "ore": 100
+  },
+  "skill": "trade",
+  "title": "Ore for the refinery",
+  "xp": 200
+}

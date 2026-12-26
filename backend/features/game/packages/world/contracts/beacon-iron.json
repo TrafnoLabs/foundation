@@ -1,0 +1,10 @@
+{
+  "description": "Refine iron aboard a prospector and hand 1 m³ of it over from the ship's hold, parked within 40 m of the beacon.",
+  "id": "beacon-iron",
+  "needs": {
+    "iron": 1
+  },
+  "skill": "prospecting",
+  "title": "Iron for the beacon",
+  "xp": 100
+}

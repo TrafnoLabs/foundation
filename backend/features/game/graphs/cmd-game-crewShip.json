@@ -88,7 +88,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let crew = found ? (ship.crew ?? []) : []; let seats = {skiff: 1, prospector: 1, hauler: 2}; !found ? \"there is no ship \" + target : !aboard ? (user in crew ? \"\" : \"you are not aboard this ship\") : len(ship.placed) \u003c ship.blocks ? \"finish the ship before crewing it\" : ship.pilot == user ? \"you are flying this ship; leave the seat first\" : user in crew ? \"you are already aboard\" : len(crew) \u003e= (seats[ship.design] ?? 0) ? \"the ship's crew seat is taken\" : \"\"",
+        "expr": "let crew = found ? (ship.crew ?? []) : []; !found ? \"there is no ship \" + target : !aboard ? (user in crew ? \"\" : \"you are not aboard this ship\") : len(ship.placed) < ship.blocks ? \"finish the ship before crewing it\" : ship.pilot == user ? \"you are flying this ship; leave the seat first\" : user in crew ? \"you are already aboard\" : len(crew) >= (designs[ship.design]?.crew ?? 0) ? \"the ship's crew seat is taken\" : \"\"",
         "type": "string"
       }
     },
@@ -147,6 +147,28 @@
       "config": {
         "path": "args",
         "fix": "board a finished ship whose crew seat is free, or leave one you are aboard"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 510
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 510
       }
     }
   ],
@@ -319,6 +341,36 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

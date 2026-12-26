@@ -1,0 +1,13 @@
+{
+  "assembled": true,
+  "color": "#1a2a6c",
+  "cost": {
+    "solarCell": 2,
+    "wire": 1
+  },
+  "does": "power",
+  "id": "solar",
+  "mass": 30,
+  "shape": "slab",
+  "title": "Solar panel"
+}

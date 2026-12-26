@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.dockShip",
     "title": "Park a ship on a bay",
-    "description": "Parks a cutter, hauler, freighter or barge back on a free bay floor (forge 360 V41); the target is the ship's id and bay the bay floor's. The bay's docking clamp holds the ship again (it is launched with game.launchShip before it flies), the bay floor holds it, and its pilot stands up. Refused for a ship that is not a chip ship, a ship already clamped, a ship someone else is flying, a ship still moving faster than 2 m/s, a bay floor that is not finished, holds another ship, is in another world or is more than 12 m from the ship.",
+    "description": "Parks a ship whose design needs a bay back on a free bay floor (forge 360 V41); the target is the ship's id and bay the bay floor's. The bay's docking clamp holds the ship again (it is launched with game.launchShip before it flies), the bay floor holds it, and its pilot stands up. Refused for a ship whose design needs no bay, a ship already clamped, a ship someone else is flying, a ship still moving faster than 2 m/s, a bay floor that is not finished, holds another ship, is in another world or is more than 12 m from the ship.",
     "args": {
       "type": "object",
       "properties": {
@@ -107,7 +107,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let d2 = (!found || !hasBay) ? 0 : (shipVal.x - b.x) ** 2 + (shipVal.y - b.y) ** 2 + (shipVal.z - b.z) ** 2; let speed2 = !found ? 0 : shipVal.v[0] ** 2 + shipVal.v[1] ** 2 + shipVal.v[2] ** 2; !found ? \"there is no ship \" + target : !(shipVal.design in [\"cutter\", \"hauler\", \"freighter\", \"barge\"]) ? \"only a cutter, hauler, freighter or barge parks on a bay floor\" : (shipVal.bay ?? \"\") != \"\" ? \"a docking clamp already holds this ship\" : shipVal.pilot != \"\" && shipVal.pilot != user ? \"someone else is flying this ship\" : !hasBay || b.design != \"bay\" || b.world != shipVal.world ? \"there is no bay floor \" + (bay ?? \"\") : len(b.placed) < b.blocks ? \"that bay floor is not finished\" : (b.holds ?? \"\") != \"\" ? \"that bay floor already holds the ship \" + b.holds : d2 > 144 ? \"that bay floor is more than 12 m from the ship: fly over it\" : speed2 > 4 ? \"slow down to park: the ship is still moving faster than 2 m/s\" : \"\"",
+        "expr": "let d2 = (!found || !hasBay) ? 0 : (shipVal.x - b.x) ** 2 + (shipVal.y - b.y) ** 2 + (shipVal.z - b.z) ** 2; let speed2 = !found ? 0 : shipVal.v[0] ** 2 + shipVal.v[1] ** 2 + shipVal.v[2] ** 2; !found ? \"there is no ship \" + target : !(designs[shipVal.design]?.needsBay ?? false) ? \"only a ship laid out on a bay floor parks on one\" : (shipVal.bay ?? \"\") != \"\" ? \"a docking clamp already holds this ship\" : shipVal.pilot != \"\" && shipVal.pilot != user ? \"someone else is flying this ship\" : !hasBay || designs[b.design]?.can?.bay == nil || b.world != shipVal.world ? \"there is no bay floor \" + (bay ?? \"\") : len(b.placed) < b.blocks ? \"that bay floor is not finished\" : (b.holds ?? \"\") != \"\" ? \"that bay floor already holds the ship \" + b.holds : d2 > 144 ? \"that bay floor is more than 12 m from the ship: fly over it\" : speed2 > 4 ? \"slow down to park: the ship is still moving faster than 2 m/s\" : \"\"",
         "type": "string"
       }
     },
@@ -208,7 +208,7 @@
       },
       "config": {
         "path": "args",
-        "fix": "fly a cutter, hauler, freighter or barge slowly to within 12 m of a finished, empty bay floor and name it as bay"
+        "fix": "fly a ship that was laid out on a bay slowly to within 12 m of a finished, empty bay floor and name it as bay"
       }
     },
     {
@@ -220,6 +220,28 @@
         "y": 400
       },
       "config": {}
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 560
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 560
+      }
     }
   ],
   "edges": [
@@ -481,6 +503,36 @@
       "to": {
         "node": "check",
         "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

@@ -1,11 +1,14 @@
 package game
 
 import (
+	"context"
 	"embed"
 	"encoding/json"
 	"io/fs"
 	"maps"
+	"strings"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/game/story"
@@ -24,7 +27,16 @@ var packageFiles embed.FS
 // StoryPackageID is the Story package node.
 const StoryPackageID = "game.storyPackage"
 
-var storyPackage = loadPackage("sample")
+// storyPackage is what plays where there is no game: the sample's story in
+// an area, and the built-in world in a world.
+var storyPackage = func() *story.Package {
+	p, w := *loadPackage("sample"), loadPackage("world")
+	p.World, p.Designs, p.Blocks, p.Contracts = w.World, w.Designs, w.Blocks, w.Contracts
+	return &p
+}()
+
+// BuiltIn is the package that plays where there is no game.
+func BuiltIn() *story.Package { return storyPackage }
 
 func loadPackage(id string) *story.Package {
 	files, err := fs.Sub(packageFiles, "packages/"+id)
@@ -41,7 +53,7 @@ func loadPackage(id string) *story.Package {
 func contributePackage(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.package", Source: source}, Title: "A story's package",
-		Description: "What a story game is made of, whole, as a player's browser plays it: a game made here when game names it (sent again when it changed and is whole, as game.check says; null until it is), else the built-in one. Each by id: {id, title, description, format, lines: {<id>: {title, main?, steps (in order)}}, steps: {<id>: {title, how, ready? (when it can be reached; else once the one before it was), gives?, spends? ({<item>: n}, the first time), says?, then? {step, after (seconds), sound?} (one that follows by itself)}}, scenes: {<id>: {kind: captions {lines, every (seconds), step (reached after the last)} or texts {texts: {<name>: text}} (words said in place of the engine's own, which are plain: the scene's id is opening, light, card, body, stillness, cooking, herbal, sleep, dream, reading, notes, almanac, fight, defence or hints) or pages {lines, step, asleep? (when it comes to a sleeper)} or reading {with (the dialogue it takes the place of), cards, tells: [{id, label, answer}], step}, when?}}, items: {<id>: {title, note?, color?, gathered?: {at, order}, effect?, mends? (sleep takes it away)}}, dialogues, rules: {clock, moons, hum, body, reading, senses} (the numbers of its mechanics), play (which mechanics it has and the step each opens from and reaches: {begins, road, fight, rest, sleep, card, body, stillness, cook, herbal, almanac, notes, focus, greets, raider}; one left out is not played), creatures: {<id>: {title, color, hp, vitalOnly?, speed, reach, clawEvery, claw, tell}} (the foes: a person of that kind is one), and what they are made of: cards, dishes, notes, links, wards, senses, finds, companions, nights ({title, hour, step? (reached when it comes), holds? (the step it waits for), here? (only in a blessed place), far, come, begins?, says?, lost}); and where it happens: areas (each known by start, inside, empty, with a dialogue or called a name, with a layout to make one from), places (in an area, found by its pieces: at; does, says, gather), props (what stands at a place and when) and models (their shapes)}. An effect is {speed?, chill?, cook? (each times), hum? (more), reveal?, ache?, when?}. ready and when read done.<step>, items.<item>, told, day, hour, night, dark, greater and lesser (how much of each moon is lit).",
+		Description: "What a story game is made of, whole, as a player's browser plays it: a game made here when game names it (sent again when it changed and is whole, as game.check says; null until it is), else the built-in one. Each by id: {id, title, description, format, lines: {<id>: {title, main?, steps (in order)}}, steps: {<id>: {title, how, ready? (when it can be reached; else once the one before it was), gives?, spends? ({<item>: n}, the first time), says?, then? {step, after (seconds), sound?} (one that follows by itself)}}, scenes: {<id>: {kind: captions {lines, every (seconds), step (reached after the last)} or texts {texts: {<name>: text}} (words said in place of the engine's own, which are plain: the scene's id is opening, light, card, body, stillness, cooking, herbal, sleep, dream, reading, notes, almanac, fight, defence or hints) or pages {lines, step, asleep? (when it comes to a sleeper)} or reading {with (the dialogue it takes the place of), cards, tells: [{id, label, answer}], step}, when?}}, items: {<id>: {title, note?, color?, gathered?: {at, order}, effect?, mends? (sleep takes it away)}}, dialogues, rules: {clock, moons, hum, body, reading, senses} (the numbers of its mechanics), play (which mechanics it has and the step each opens from and reaches: {begins, road, fight, rest, sleep, card, body, stillness, cook, herbal, almanac, notes, focus, greets, raider}; one left out is not played), creatures: {<id>: {title, color, hp, vitalOnly?, speed, reach, clawEvery, claw, tell}} (the foes: a person of that kind is one), and what they are made of: cards, dishes, notes, links, wards, senses, finds, companions, nights ({title, hour, step? (reached when it comes), holds? (the step it waits for), here? (only in a blessed place), far, come, begins?, says?, lost}); and where it happens: areas (each known by start, inside, empty, with a dialogue or called a name, with a layout to make one from), places (in an area, found by its pieces: at; does, says, gather), props (what stands at a place and when) and models (their shapes)}. An effect is {speed?, chill?, cook? (each times), hum? (more), reveal?, ache?, when?}. ready and when read done.<step>, items.<item>, told, day, hour, night, dark, greater and lesser (how much of each moon is lit). A game with a world to build in has world ({outpost: {name, title, line, contracts (in order)}}), blocks ({<id>: {title, mass, color, glow?, shape?, does?, cost?, assembled?}}), designs (ships and buildings: {<id>: {title, description, blockSize, blocks: [{type, at, push?}], static?, lift?, crew?, chip? (its blocks cost what they cost), needsBay?, launchesFrom?, ground?, opens?: {with?, skill?, level?, says}, can?: {bed, bench, forge, fabricator, store, assembler, arms, bay, pad or tower: {at?, alone?, power?}}}}) and contracts ({<id>: {title, description, skill, xp, needs?, design?, unlocks?, job?, level?}}); one of a world alone has no play and rules.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"A game's id (game.games); left out, the built-in story"},` + branchParam + `}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`), json.RawMessage(`{"game":"the-mill"}`)},
 		Action:      "game.read",
@@ -59,21 +71,31 @@ func contributePackage(reg *extensions.Registry, deps func() Deps) {
 	builtIn := playable(storyPackage)
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: StoryPackageID, Source: source, Order: 980}, Title: "Story package", Category: "Game",
-		Description: "The steps a player may reach in the story, the items they may gather and what they may tell somebody of a reading, with what each step gives and spends: from a game's parts as they are now when a game is given, else from the built-in story. For a command that takes only those, such as saving a player's place.",
+		Description: "What a game is made of, for a command that decides by it: the steps a player may reach in its story, the items they may gather and what they may tell somebody of a reading, with what each step gives and spends; and of its world, the ships and buildings with what they can do, the blocks and the contracts. From a game's parts as they are now when a game, or a world of one, is given; else the built-in story and world.",
 		Example:     "Story package, its steps into the expression that refuses a step the story does not have",
-		Tags:        []string{"game", "story", "steps", "items"},
+		Tags:        []string{"game", "story", "steps", "items", "ships", "contracts"},
 		Sample:      builtIn,
 		Pins: cognition.Pins{In: []cognition.Pin{
 			{ID: "game", Name: "Game", Type: "string", Optional: true, Description: "A game's id (an area's game); left out or empty, the built-in story"},
+			{ID: "world", Name: "World", Type: "string", Optional: true, Description: "A world's id, in place of a game: the game it belongs to"},
 		}, Out: []cognition.Pin{
 			cognition.DataPin("steps", "Steps", "json", "The steps' ids, the main line's in order and then the other lines'; none when there is no such game"),
 			cognition.DataPin("items", "Items", "json", "The ids of the items that can be gathered"),
 			cognition.DataPin("tells", "Tells", "json", "The ids of what may be told of a reading"),
 			cognition.DataPin("gives", "Gives", "json", "What each step gives the first time, {<step>: {<item>: n}}, a step that gives nothing left out"),
 			cognition.DataPin("spends", "Spends", "json", "What each step spends the first time, the same way"),
+			cognition.DataPin("designs", "Designs", "json", "The ships and buildings, {<id>: {name, count (of its blocks), types (each one's), static, chip, needsBay, launchesFrom, ground, crew, lift, opens? ({with, skill, level, says}), seat (the block's index, -1 for none), holds and refines (the indices of the blocks that do), powered (it has a battery), can: {<use>: {at (the indices of the blocks it is done at), power (of those it needs one of), alone, and a forge's load, rate and fed}}}}"),
+			cognition.DataPin("blocks", "Blocks", "json", "The types of block, {<id>: {title, cost: {<component>: n}, assembled}}"),
+			cognition.DataPin("contracts", "Contracts", "json", "The outpost's contracts, {<id>: {title, skill, xp, needs, design, unlocks, job, level}}"),
 		}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			id, _ := cognition.Get[string](in, "game")
+			if world, _ := cognition.Get[string](in, "world"); id == "" && world != "" {
+				var err error
+				if id, err = gameOfWorld(x.Context(), deps().Store, x.Principal.TenantID, world); err != nil {
+					return nil, "", err
+				}
+			}
 			if id == "" {
 				return maps.Clone(builtIn), "", nil
 			}
@@ -100,9 +122,95 @@ func playable(p *story.Package) cognition.Values {
 			spends[id] = plainCounts(s.Spends)
 		}
 	}
-	return cognition.Values{"steps": plainList(p.StepIDs()), "items": plainList(p.GatheredItems()), "tells": plainList(p.ToldIDs()), "gives": gives, "spends": spends}
+	designs, blocks, contracts := map[string]any{}, map[string]any{}, map[string]any{}
+	for id, d := range p.Designs {
+		designs[id] = plainDesign(d, p.Blocks)
+	}
+	for id, b := range p.Blocks {
+		blocks[id] = map[string]any{"title": b.Title, "cost": plainAmounts(b.Cost), "assembled": b.Assembled}
+	}
+	for id, c := range p.Contracts {
+		needs := story.ContractNeeds{}
+		if c.Needs != nil {
+			needs = *c.Needs
+		}
+		contracts[id] = map[string]any{"title": c.Title, "skill": c.Skill, "xp": c.XP, "design": c.Design, "unlocks": c.Unlocks, "job": c.Job, "level": c.Level,
+			"needs": map[string]any{"complete": needs.Complete, "jump": needs.Jump, "rock": needs.Rock, "iron": needs.Iron, "ore": needs.Ore, "parts": plainAmounts(needs.Parts)}}
+	}
+	return cognition.Values{"steps": plainList(p.StepIDs()), "items": plainList(p.GatheredItems()), "tells": plainList(p.ToldIDs()), "gives": gives, "spends": spends,
+		"designs": designs, "blocks": blocks, "contracts": contracts}
 }
 
+// plainDesign is what a command asks of a ship or a building.
+func plainDesign(d *story.Design, blocks map[string]*story.Block) map[string]any {
+	types := make([]any, len(d.Blocks))
+	for i, b := range d.Blocks {
+		types[i] = b.Type
+	}
+	lift, seat := d.Lift, -1
+	if lift == 0 {
+		lift = 1
+	}
+	if seats := d.Doing("seat", blocks); len(seats) > 0 {
+		seat = seats[0]
+	}
+	can := map[string]any{}
+	for name, u := range d.Can.Uses() {
+		use := map[string]any{"at": plainList(d.Of(u.At)), "power": plainList(d.Of(u.Power)), "alone": u.Alone}
+		if name == "forge" {
+			use["load"], use["rate"], use["fed"] = d.Can.Forge.Load, d.Can.Forge.Rate, d.Can.Forge.Fed
+		}
+		can[name] = use
+	}
+	out := map[string]any{"name": strings.ToLower(d.Title), "count": len(d.Blocks), "types": types, "static": d.Static, "chip": d.Chip, "needsBay": d.NeedsBay, "launchesFrom": d.LaunchesFrom,
+		"ground": d.Ground, "crew": d.Crew, "lift": lift, "seat": seat, "holds": plainList(d.Doing("hold", blocks)), "refines": plainList(d.Doing("refine", blocks)),
+		"powered": len(d.Doing("store", blocks)) > 0, "can": can}
+	if o := d.Opens; o != nil {
+		out["opens"] = map[string]any{"with": plainList(o.With), "skill": o.Skill, "level": o.Level, "says": o.Says}
+	}
+	return out
+}
+
+// gameOfWorld is the game a world belongs to; "" for one of no game.
+func gameOfWorld(ctx context.Context, store live.Store, tenant uint64, id string) (string, error) {
+	if !live.ValidToken(id) {
+		return "", nil
+	}
+	v, ok, err := store.Get(ctx, tenant, WorldsProjector, WorldType+"."+id)
+	if err != nil || !ok {
+		return "", err
+	}
+	var w World
+	err = json.Unmarshal(v.Value, &w)
+	return w.Game, err
+}
+
+// ofWorld is a query of something the game of a world has, whole or not.
+func ofWorld(reg *extensions.Registry, deps func() Deps, d extensions.Descriptor, title, description string, of func(*story.Package) any) {
+	live.Queries.Register(reg, live.Query{
+		Descriptor: d, Title: title, Description: description,
+		Params:   json.RawMessage(`{"type":"object","properties":{"world":{"type":"string","description":"The world's id; left out, what a world of no game has"}}}`),
+		Examples: []json.RawMessage{json.RawMessage(`{}`), json.RawMessage(`{"world":"w123"}`)},
+		Action:   "game.read",
+		Resource: func(p features.Principal, _ json.RawMessage) string { return Resource(p) },
+		Run: func(f live.Feed) error {
+			var p struct {
+				World string `json:"world"`
+			}
+			_ = json.Unmarshal(f.Params(), &p)
+			game, err := gameOfWorld(f.Context(), deps().Store, f.Args().Principal.TenantID, p.World)
+			if err != nil {
+				return err
+			}
+			if game != "" {
+				return valueOfGame(f, gameParams{Game: game}, false, func(w *WholeGame) any { return of(w.assemble()) })
+			}
+			f.Snapshot(of(storyPackage), live.Position{})
+			<-f.Context().Done()
+			return nil
+		},
+	})
+}
 func plainCounts(counts map[string]int) map[string]any {
 	out := map[string]any{}
 	for item, n := range counts {
@@ -111,7 +219,15 @@ func plainCounts(counts map[string]int) map[string]any {
 	return out
 }
 
-func plainList(ids []string) []any {
+func plainAmounts(counts map[string]float64) map[string]any {
+	out := map[string]any{}
+	for item, n := range counts {
+		out[item] = n
+	}
+	return out
+}
+
+func plainList[T any](ids []T) []any {
 	out := make([]any, len(ids))
 	for i, id := range ids {
 		out[i] = id

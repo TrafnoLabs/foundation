@@ -1,16 +1,15 @@
 package game
 
 import (
-	"embed"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"math"
 	"sort"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/game/story"
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
@@ -52,60 +51,6 @@ const (
 	EventUndocked       = "undocked"    // {world, ship} (V40: the ship this bay floor held was launched; the bay is empty again)
 	EventParked         = "parked"      // {world, bay} (V41: the ship was flown back onto a free bay floor, whose clamp holds it again; its pilot stands up)
 )
-
-// ShipDesign is a premade ship: its blocks in its own grid, x right, y up
-// and -z forward, the cockpit's facing.
-type ShipDesign struct {
-	ID          string        `json:"id"`
-	Title       string        `json:"title"`
-	Description string        `json:"description"`
-	BlockSize   float64       `json:"blockSize"`
-	Blocks      []DesignBlock `json:"blocks"`
-	// V13: a building (a static grid): never flown, no cockpit
-	Static bool `json:"static,omitempty"`
-	// V25: the share of its holds its stock thrusters lift; ion thruster
-	// kits (Ship.Boost) add to it, up to a full hold (the ore barge's 0.5)
-	Lift float64 `json:"lift,omitempty"`
-	// V31: laid out from an earned design chip (ships from blocks, the
-	// user, 2026-11-27): each block costs the components BlockCosts names,
-	// taken from the placer's pack
-	Chip bool `json:"chip,omitempty"`
-}
-
-// BlockCosts is what each block of a chip design costs in components
-// (V31; the engine's ship/Blueprint.ts and cmd-game-placeBlock agree).
-var BlockCosts = map[string]map[string]float64{
-	"armor":     {"plate": 2},
-	"cockpit":   {"plate": 3, "wire": 2},
-	"thruster":  {"nozzle": 1, "plate": 1, "wire": 1},
-	"gyro":      {"plate": 2, "wire": 3},
-	"battery":   {"cell": 2, "wire": 1},
-	"solar":     {"solarCell": 2, "wire": 1},
-	"light":     {"wire": 1},
-	"cargo":     {"plate": 4},
-	"refinery":  {"plate": 6, "wire": 4},   // V32
-	"concrete":  {"cement": 2},             // V33
-	"deck":      {"plate": 1},              // V34: the bay floor's
-	"clamp":     {"plate": 4, "wire": 2},   // V34
-	"kiln":      {"plate": 3, "cement": 2}, // V35: the refinery's
-	"control":   {"plate": 2, "wire": 3},
-	"rack":      {"plate": 3},                         // V36: storage's
-	"assembler": {"plate": 4, "wire": 3, "nozzle": 1}, // V37: the block works'
-	"press":     {"plate": 6, "cement": 2},
-	"arm":       {"plate": 2, "wire": 2, "cell": 1},
-	"crane":     {"plate": 6, "wire": 2}, // V38: the shipyard's
-	"tank":      {"plate": 5, "wire": 1}, // V39: the spaceport tower's
-}
-
-// DesignBlock is one block of a design: armor, cockpit, gyro, light,
-// battery, cargo, refinery, solar, a building's log, door (an opening) or
-// bed (V13), bench (V14), or thruster (push: the way it pushes the ship: up, down, forward, back,
-// left, right).
-type DesignBlock struct {
-	Type string `json:"type"`
-	At   [3]int `json:"at"`
-	Push string `json:"push,omitempty"`
-}
 
 // Ship is a ship as game.ships keeps it.
 type Ship struct {
@@ -208,71 +153,6 @@ type Cargo struct {
 
 // CargoPerHold is what one cargo block holds, in m³; the loadShip blueprint checks it.
 const CargoPerHold = 6.0
-
-//go:embed designs/*.json
-var designFiles embed.FS
-
-var designs = map[string]ShipDesign{}
-
-func init() {
-	entries, err := fs.ReadDir(designFiles, "designs")
-	if err != nil {
-		panic(err)
-	}
-	for _, e := range entries {
-		raw, _ := designFiles.ReadFile("designs/" + e.Name())
-		var d ShipDesign
-		if err := json.Unmarshal(raw, &d); err != nil {
-			panic("game: designs/" + e.Name() + ": " + err.Error())
-		}
-		if why := d.Check(); why != "" {
-			panic("game: designs/" + e.Name() + ": " + why)
-		}
-		designs[d.ID] = d
-	}
-}
-
-// DesignOf gives a built-in ship design.
-func DesignOf(id string) (ShipDesign, bool) {
-	d, ok := designs[id]
-	return d, ok
-}
-
-// Check gives why a design is not sound, or "": one cockpit, no two blocks
-// in one cell, thrusters with a push, known types.
-func (d ShipDesign) Check() string {
-	seen := map[[3]int]bool{}
-	cockpits := 0
-	for i, b := range d.Blocks {
-		if seen[b.At] {
-			return fmt.Sprintf("blocks %d: two blocks at %v", i, b.At)
-		}
-		seen[b.At] = true
-		switch b.Type {
-		case "cockpit":
-			cockpits++
-		case "armor", "gyro", "light", "battery", "cargo", "refinery", "solar", "log", "door", "bed", "bench", "forge", "fabricator", "concrete", "deck", "clamp", "kiln", "control", "rack", "assembler", "press", "arm", "crane", "tank":
-		case "thruster":
-			switch b.Push {
-			case "up", "down", "forward", "back", "left", "right":
-			default:
-				return fmt.Sprintf("blocks %d: a thruster pushes up, down, forward, back, left or right", i)
-			}
-		default:
-			return fmt.Sprintf("blocks %d: unknown block type %q", i, b.Type)
-		}
-	}
-	if d.Static {
-		if cockpits != 0 {
-			return "a building has no cockpit"
-		}
-		return ""
-	}
-	if cockpits != 1 {
-		return "a design has one cockpit"
-	}
-	return ""
-}
 
 func foldShip(f live.Fold) (json.RawMessage, error) {
 	var s Ship
@@ -439,7 +319,7 @@ func round3(v float64) float64 { return math.Max(0, math.Round(v*1000)/1000) }
 
 func clamp01(v float64) float64 { return math.Min(1, math.Max(0, math.Round(v*10000)/10000)) }
 
-func contributeShips(reg *extensions.Registry) {
+func contributeShips(reg *extensions.Registry, deps func() Deps) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: ShipsProjector, Source: source}, Title: "Ships",
 		Description: "Each ship in the worlds, keyed gameShip.<shipId>: " + shipFields,
@@ -477,17 +357,7 @@ func contributeShips(reg *extensions.Registry) {
 			return p.World + ".*", nil
 		}),
 	})
-	live.Queries.Register(reg, live.Query{
-		Descriptor: extensions.Descriptor{ID: "game.shipDesigns", Source: source}, Title: "Ship designs",
-		Description: "The premade ship designs by id: {id, title, description, blockSize, blocks: [{type (armor, cockpit, gyro, light, thruster), at: [x, y, z] in the design's grid (x right, y up, -z forward), push (a thruster's push: up, down, forward, back, left, right)}]}. Built in; they do not change while the server runs.",
-		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
-		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
-		Action:      "game.read",
-		Resource:    func(p features.Principal, _ json.RawMessage) string { return Resource(p) },
-		Run: func(f live.Feed) error {
-			f.Snapshot(designs, live.Position{})
-			<-f.Context().Done()
-			return nil
-		},
-	})
+	ofWorld(reg, deps, extensions.Descriptor{ID: "game.shipDesigns", Source: source}, "Ship designs",
+		"The ships and buildings a world has to lay out, by id: {id, title, description, blockSize, blocks: [{type, at: [x, y, z] in the design's grid (x right, y up, -z forward), push? (a thruster's)}], static? (a building), chip? (each block costs components), needsBay?, launchesFrom?, crew?, lift?, opens? ({with, skill, level, says}, when it can be laid out), can? (what it does: bed, bench, forge, fabricator, store, assembler, arms, bay, pad or tower)}, then again as its game changes",
+		func(p *story.Package) any { return p.Designs })
 }

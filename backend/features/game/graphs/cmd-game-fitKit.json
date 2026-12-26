@@ -96,7 +96,7 @@
         "y": 150
       },
       "config": {
-        "expr": "!found ? \"there is no ship \" + target : ship.design == \"cabin\" ? \"a cabin has no thrusters to fit\" : (ship?.boost ?? 0) >= 0.4999 ? \"the ship already has two ion thruster kits\" : (pack?.kits ?? 0) < 1 ? \"you have no ion thruster kit: make one at a cabin's fabricator\" : \"\"",
+        "expr": "!found ? \"there is no ship \" + target : designs[ship.design]?.static ?? false ? \"a \" + designs[ship.design].name + \" has no thrusters to fit\" : (ship?.boost ?? 0) >= 0.4999 ? \"the ship already has two ion thruster kits\" : (pack?.kits ?? 0) < 1 ? \"you have no ion thruster kit: make one at a fabricator\" : \"\"",
         "type": "string"
       }
     },
@@ -154,7 +154,29 @@
       },
       "config": {
         "path": "args",
-        "fix": "build the forge (block 75) with game.placeBlock, take any iron waiting in it with game.takeIngots, and bring ore from the asteroids or the wrecks"
+        "fix": "make an ion thruster kit at a fabricator (game.fabricate with item ionKit, then game.takeFabricated) and fit it to a ship"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 560
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 560
       }
     }
   ],
@@ -327,6 +349,36 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

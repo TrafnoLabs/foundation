@@ -4,10 +4,9 @@
 // finished block from the pack in place of its components. The server
 // decides (game.assemble); this module picks what U at the assembler makes.
 
-import { BLOCK_COSTS, type Cost } from './Blueprint.ts'
+import type { Blocks, Designs } from '../story/World.ts'
+import type { Cost } from './Blueprint.ts'
 
-// The blocks the assembler knows: a ship's and a building's shell
-export const ASSEMBLES = ['armor', 'cockpit', 'thruster', 'gyro', 'battery', 'solar', 'light', 'cargo', 'concrete', 'deck'] as const
 export const ASSEMBLE_MAX = 10 // at most this many a press of U
 export const DEPOT_REACH = 30
 
@@ -20,14 +19,14 @@ export function affordable(stock: Readonly<Record<string, number>>, cost: Cost):
 
 // What U at the assembler makes: the block the blueprints laid out nearby
 // still want most that storage pays for, else the first it pays for
-export function nextAssembly(stock: Readonly<Record<string, number>>, wanted: Readonly<Record<string, number>> = {}): { block: string; count: number } | null {
-  const known = ASSEMBLES as readonly string[]
+export function nextAssembly(blocks: Blocks, stock: Readonly<Record<string, number>>, wanted: Readonly<Record<string, number>> = {}): { block: string; count: number } | null {
+  const pays = (t: string) => affordable(stock, blocks[t].cost ?? {})
+  const known = Object.keys(blocks).filter((t) => blocks[t].assembled && pays(t) >= 1)
   const want = Object.entries(wanted)
-    .filter(([t, n]) => known.includes(t) && n > 0 && affordable(stock, BLOCK_COSTS[t]) >= 1)
+    .filter(([t, n]) => known.includes(t) && n > 0)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]
-  if (want) return { block: want[0], count: Math.min(want[1], affordable(stock, BLOCK_COSTS[want[0]]), ASSEMBLE_MAX) }
-  const any = known.find((t) => affordable(stock, BLOCK_COSTS[t]) >= 1)
-  return any ? { block: any, count: Math.min(affordable(stock, BLOCK_COSTS[any]), ASSEMBLE_MAX) } : null
+  if (want) return { block: want[0], count: Math.min(want[1], pays(want[0]), ASSEMBLE_MAX) }
+  return known.length ? { block: known[0], count: Math.min(pays(known[0]), ASSEMBLE_MAX) } : null
 }
 
 // The blocks still to place in chip blueprints, by type
@@ -48,18 +47,16 @@ export function finishedBlocks(stock: Readonly<Record<string, number>>): Record<
 }
 
 // V38: the shipyard's robot arms place a ship's blocks from finished blocks
-// in storage: only a cutter, hauler, freighter or barge laid out on a bay in
-// the yard (within 25 m), up to 8 a turn, in the ship's block order
+// in storage: only a ship laid out on a bay in the yard (within 25 m), up to 8 a turn, in the ship's block order
 export const YARD_REACH = 25
 export const ARMS_PER_TURN = 8
-export const YARD_BUILDS = ['cutter', 'hauler', 'freighter', 'barge'] as const
 
 interface Shipish { id: string; design: string; types?: string[]; placed: number[]; blocks: number; x: number; y: number; z: number }
 
 // The ship the arms work on: the nearest unfinished one the yard builds
-export function yardShip<T extends Shipish>(yard: { x: number; y: number; z: number }, ships: readonly T[]): T | null {
+export function yardShip<T extends Shipish>(yard: { x: number; y: number; z: number }, ships: readonly T[], designs: Designs): T | null {
   const near = ships
-    .filter((s) => (YARD_BUILDS as readonly string[]).includes(s.design) && s.placed.length < s.blocks && Math.hypot(s.x - yard.x, s.y - yard.y, s.z - yard.z) <= YARD_REACH)
+    .filter((s) => designs(s.design)?.needsBay && s.placed.length < s.blocks && Math.hypot(s.x - yard.x, s.y - yard.y, s.z - yard.z) <= YARD_REACH)
     .sort((a, b) => Math.hypot(a.x - yard.x, a.y - yard.y, a.z - yard.z) - Math.hypot(b.x - yard.x, b.y - yard.y, b.z - yard.z))
   return near[0] ?? null
 }
