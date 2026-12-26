@@ -110,7 +110,7 @@ func checkLevels(value map[string]any) []config.FieldError {
 // the tenant's or the server's to choose, never a user's, so a user cannot
 // send the server's calls elsewhere.
 func endpoint(title, about, keyAbout, urlAbout string, version bool) string {
-	props := `"apiKey": {"type": "secret", "title": "API key", "description": "` + keyAbout + `"},
+	props := `"apiKey": {"type": "secret", "title": "API key", "sentTo": "baseURL", "description": "` + keyAbout + `"},
         "baseURL": {"type": "string", "title": "Base URL", "format": "url", "scopes": ["app", "tenant"], "description": "` + urlAbout + `"}`
 	if version {
 		props += `,

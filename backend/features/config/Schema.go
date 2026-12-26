@@ -33,6 +33,11 @@ type Schema struct {
 	// Widget picks how a form shows the field: "slider" shows an integer
 	// or number with min and max as a slider with marks (forge 15b)
 	Widget string `json:"widget,omitempty"`
+	// SentTo names the setting beside a secret that says where the secret
+	// is sent: the secret of a wider scope is not used with the address of
+	// a narrower one, so nobody has the server's key sent to a server of
+	// their own (forge 099-069)
+	SentTo string `json:"sentTo,omitempty"`
 }
 
 type EnumOption struct {

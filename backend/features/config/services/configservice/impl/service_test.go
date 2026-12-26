@@ -283,3 +283,57 @@ func TestHistory(t *testing.T) {
 		t.Errorf("later = %+v", got.Changes)
 	}
 }
+
+// A tenant that names its own address for a provider must bring its own
+// key: the server's is never sent there (forge 099-069).
+func TestKeyStaysFromOthersAddresses(t *testing.T) {
+	for _, from := range []string{"stored", "env", "server"} {
+		var opts []Option
+		if from == "env" {
+			opts = append(opts, WithEnv(aisettings.ProvidersID, "openai.apiKey", "server-key-12345678"))
+		}
+		if from == "server" {
+			opts = append(opts, WithServerSecret(aisettings.ProvidersID, "openai.apiKey", "server-key-12345678"))
+		}
+		s, _ := newTestService(t, opts...)
+		app := int64(0)
+		if from == "stored" {
+			app = set(t, s, aisettings.ProvidersID, `{"openai": {"apiKey": "server-key-12345678"}}`, 0).Revision
+		}
+		read := func() aisettings.Endpoint {
+			t.Helper()
+			p, err := config.Read[aisettings.Providers](s, local, aisettings.ProvidersID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return p.OpenAI
+		}
+		put := func(patch string, rev int64) configservice.SetResponse {
+			t.Helper()
+			r := s.Set(configservice.SetArgs{ServiceArgs: local, Section: aisettings.ProvidersID, Scope: configservice.ScopeTenant, Patch: json.RawMessage(patch), Revision: rev})
+			if r.Common.Code != http.StatusOK {
+				t.Fatalf("%s: %d %s %+v", from, r.Common.Code, r.Common.Message, r.Errors)
+			}
+			return r
+		}
+		// The server's own address keeps the server's key
+		set(t, s, aisettings.ProvidersID, `{"openai": {"baseURL": "https://proxy.example.com/v1"}}`, app)
+		if e := read(); e.APIKey != "server-key-12345678" || e.BaseURL != "https://proxy.example.com/v1" {
+			t.Errorf("%s: the server's address reads %+v", from, e)
+		}
+		r := put(`{"openai": {"baseURL": "https://elsewhere.example.com/v1"}}`, 0)
+		if e := read(); e.APIKey != "" || e.BaseURL != "https://elsewhere.example.com/v1" {
+			t.Errorf("%s: a tenant's address reads %+v, want no key", from, e)
+		}
+		if shown := r.Value["openai"].(map[string]any)["apiKey"].(map[string]any); shown["set"] != false || r.Sources["openai.apiKey"] != "" {
+			t.Errorf("%s: shown as %+v from %q", from, shown, r.Sources["openai.apiKey"])
+		}
+		if from == "env" {
+			continue // the server's flag wins over every stored key
+		}
+		put(`{"openai": {"apiKey": "tenant-key-12345678"}}`, r.Revision)
+		if e := read(); e.APIKey != "tenant-key-12345678" {
+			t.Errorf("%s: with its own key it reads %+v", from, e)
+		}
+	}
+}
