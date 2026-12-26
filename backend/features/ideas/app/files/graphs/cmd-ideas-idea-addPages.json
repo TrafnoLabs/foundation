@@ -1,0 +1,306 @@
+{
+  "id": "cmd-ideas-idea-addPages",
+  "name": "ideas.idea.addPages",
+  "description": "Puts what was read from the pages an idea links to beside their addresses (forge 73b-1): each page's title, first words and picture's address, where it has none. The app does this itself after an idea is kept with a page's address. An idea named only by that address takes the page's title.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "command": "idea.addPages",
+    "title": "Say what an idea's pages are called",
+    "description": "Fills in what the target idea's links are called, once their pages were read: args {pages: [{url, title?, image?, excerpt?}]}, only for addresses the idea has, and only what is blank. The app does this itself; for a person's own change use idea.set.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "The page's address, http or https"
+              },
+              "title": {
+                "type": "string",
+                "description": "Its title"
+              },
+              "image": {
+                "type": "string",
+                "description": "A picture's address"
+              },
+              "excerpt": {
+                "type": "string",
+                "description": "A few words from it"
+              }
+            },
+            "required": [
+              "url"
+            ]
+          },
+          "maxItems": 50,
+          "description": "What was read, by the address the idea has"
+        }
+      },
+      "required": [
+        "pages"
+      ]
+    },
+    "area": "rec",
+    "targetType": "idea",
+    "projection": "records.record",
+    "action": "entity:idea.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let pages = args.pages ?? []; let named = find(pages, string(#.url) == string(state?.title ?? \"\") \u0026\u0026 trim(string(#.title ?? \"\")) != \"\");\nlet filled = map(state?.links ?? [], { let l = #; let p = find(pages, string(#.url) == string(l.url));\n  ({url: l.url, title: trim(string(l.title ?? \"\")) != \"\" ? l.title : trim(string(p?.title ?? \"\")), image: string(l.image ?? \"\") != \"\" ? l.image : string(p?.image ?? \"\"), excerpt: string(l.excerpt ?? \"\") != \"\" ? l.excerpt : trim(string(p?.excerpt ?? \"\"))}) });\n{problem: kind != \"user\" ? \"only a person keeps ideas\" : state == nil || string(state.owner ?? \"\") != me ? \"there is no idea \" + target + \" of yours\" : state.trashedAt != nil ? \"the idea was deleted\" : \"\",\n values: fromPairs(concat([[\"links\", filled]], named == nil ? [] : [[\"title\", trim(string(named.title))]]))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "idea"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

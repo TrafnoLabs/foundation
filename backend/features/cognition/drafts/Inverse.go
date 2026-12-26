@@ -141,6 +141,9 @@ func graphInverse(id string, before, after cognition.Graph) []live.Op {
 			in.Spec = json.RawMessage(`{}`)
 		}
 	}
+	if before.Private != after.Private {
+		in.Private, changed = &before.Private, true
+	}
 	if changed {
 		ops = append(ops, live.OpOf("bp.setInfo", id, in))
 	}

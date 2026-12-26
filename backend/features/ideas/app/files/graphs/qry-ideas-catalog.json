@@ -8,7 +8,7 @@
   "spec": {
     "query": "catalog",
     "title": "A catalog",
-    "description": "One catalog and its ideas in order: {catalog: {id, name, emoji, colour, question, owner, mine, adds, shared, readers, adders, everyone (what its owner shared)}, ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, owner, mine}], more}, or null when there is none the caller may read; params {id, limit?, state?}.",
+    "description": "One catalog and its ideas in order: {catalog: {id, name, emoji, colour, question, owner, mine, adds, shared, readers, adders, everyone (what its owner shared)}, ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, voice, owner, mine}], more}, or null when there is none the caller may read; params {id, limit?, state?}.",
     "params": {
       "type": "object",
       "properties": {
@@ -31,6 +31,7 @@
     },
     "action": "record.read"
   },
+  "private": true,
   "nodes": [
     {
       "id": "event",
@@ -122,7 +123,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let c = cat; let ideas = filter(map(places ?? [], #._expanded?.idea), # != nil \u0026\u0026 #.trashedAt == nil \u0026\u0026 ((state ?? \"\") == \"\" || #.state == state));\nc == nil || c.trashedAt != nil ? nil : {catalog: {id: string(c._id), name: c.name, emoji: c.emoji ?? \"\", colour: c.colour ?? \"\", question: c.question ?? \"\", owner: string(c.owner), mine: string(c.owner) == me,\n    adds: string(c.owner) == me || me in (c.adders ?? []) || c.everyone == \"add\", shared: len(c.audience ?? []) \u003e 1, readers: string(c.owner) == me ? (c.readers ?? []) : [], adders: string(c.owner) == me ? (c.adders ?? []) : [], everyone: string(c.owner) == me ? (c.everyone ?? \"none\") : \"\"}, ideas: map(ideas, { let v = #; ({id: string(v._id), title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", owner: string(v.owner), mine: string(v.owner) == me}) }), more: (next ?? \"\") != \"\"}"
+        "expr": "let c = cat; let ideas = filter(map(places ?? [], #._expanded?.idea), # != nil \u0026\u0026 #.trashedAt == nil \u0026\u0026 ((state ?? \"\") == \"\" || #.state == state));\nc == nil || c.trashedAt != nil ? nil : {catalog: {id: string(c._id), name: c.name, emoji: c.emoji ?? \"\", colour: c.colour ?? \"\", question: c.question ?? \"\", owner: string(c.owner), mine: string(c.owner) == me,\n    adds: string(c.owner) == me || me in (c.adders ?? []) || c.everyone == \"add\", shared: len(c.audience ?? []) \u003e 1, readers: string(c.owner) == me ? (c.readers ?? []) : [], adders: string(c.owner) == me ? (c.adders ?? []) : [], everyone: string(c.owner) == me ? (c.everyone ?? \"none\") : \"\"}, ideas: map(ideas, { let v = #; ({id: string(v._id), title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", voice: len(v.recordings ?? []) \u003e 0, owner: string(v.owner), mine: string(v.owner) == me}) }), more: (next ?? \"\") != \"\"}"
       }
     },
     {

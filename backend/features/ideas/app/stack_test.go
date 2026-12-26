@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -51,6 +52,7 @@ import (
 	uicomponents "github.com/SgtFlame/foundation/backend/features/ui/components"
 	uinodes "github.com/SgtFlame/foundation/backend/features/ui/nodes"
 	"github.com/SgtFlame/foundation/backend/features/ui/prefabs"
+	"github.com/SgtFlame/foundation/backend/features/web"
 	"gorm.io/gorm"
 )
 
@@ -69,6 +71,10 @@ type stack struct {
 	jobs   jobs.Deps
 	runs   *gorm.DB // what the engine kept of each run
 	n      atomic.Int64
+
+	pagesMu sync.Mutex
+	pages   map[string]page // the stand-in web, by address
+	readBy  []uint64        // who read a page
 }
 
 type jobSettings struct{ s jobs.Settings }
@@ -123,6 +129,7 @@ func newStack(t *testing.T) *stack {
 	installs.Contribute(reg, func() installs.Deps { return installDep })
 	branches.Contribute(reg, func() branches.Deps { return branchDeps })
 	authznodes.Contribute(reg)
+	s.standInWeb()
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))
 	if err != nil {
 		t.Fatal(err)
@@ -305,6 +312,44 @@ func wordsEmbed(_ features.ServiceArgs, text, _ string, _ bool) ([]float32, erro
 		v[i] /= float32(math.Sqrt(n))
 	}
 	return v, nil
+}
+
+// page is what a stand-in web page says, or how it fails.
+type page struct {
+	Title, About, Picture string
+	Fails, Later          bool // refused; and whether it may answer later
+}
+
+// standInWeb gives Read web page its own pins over pages this test wrote:
+// features/web tests the real one, private addresses among them.
+func (s *stack) standInWeb() {
+	s.pages = map[string]page{}
+	from := extensions.NewRegistry()
+	web.ContributeNodes(from, nil)
+	for _, n := range cognition.Nodes.All(from) {
+		if n.ID != web.ReadNodeID {
+			continue
+		}
+		n.Run = func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			url, _ := cognition.Get[string](in, "url")
+			s.pagesMu.Lock()
+			defer s.pagesMu.Unlock()
+			s.readBy = append(s.readBy, x.Principal.UserID)
+			p, ok := s.pages[url]
+			if !ok || p.Fails {
+				return cognition.Values{"failure": map[string]any{"code": "refused", "message": url + " is not read", "retryable": p.Later}}, "error", nil
+			}
+			return cognition.Values{"title": p.Title, "description": p.About, "url": url,
+				"page": map[string]any{"meta": map[string]any{"og": map[string]any{"image": p.Picture}}}}, cognition.Then, nil
+		}
+		cognition.Nodes.Register(s.reg, n)
+	}
+}
+
+func (s *stack) setPage(url string, p page) {
+	s.pagesMu.Lock()
+	defer s.pagesMu.Unlock()
+	s.pages[url] = p
 }
 
 // allJobs are every job the tenant ran.

@@ -8,7 +8,7 @@
   "spec": {
     "query": "search",
     "title": "Search ideas",
-    "description": "The ideas the caller may read that match a text by its words or its meaning, best first: {ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, owner, mine}]}; params {text, state?, limit? (20, at most 50)}. For do I have anything about lighthouses.",
+    "description": "The ideas the caller may read that match a text by its words or its meaning, best first: {ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, voice, owner, mine}]}; params {text, state?, limit? (20, at most 50)}. For do I have anything about lighthouses.",
     "params": {
       "type": "object",
       "properties": {
@@ -31,6 +31,7 @@
     },
     "action": "record.read"
   },
+  "private": true,
   "nodes": [
     {
       "id": "event",
@@ -101,7 +102,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let l = filter(found ?? [], (state ?? \"\") == \"\" || #.state == state); {ideas: map(l[:min(len(l), max(1, min(50, int((n ?? 0) == 0 ? 20 : n))))], { let v = #; ({id: string(v._id), title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", owner: string(v.owner), mine: string(v.owner) == me}) })}"
+        "expr": "let l = filter(found ?? [], (state ?? \"\") == \"\" || #.state == state); {ideas: map(l[:min(len(l), max(1, min(50, int((n ?? 0) == 0 ? 20 : n))))], { let v = #; ({id: string(v._id), title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", voice: len(v.recordings ?? []) \u003e 0, owner: string(v.owner), mine: string(v.owner) == me}) })}"
       }
     },
     {

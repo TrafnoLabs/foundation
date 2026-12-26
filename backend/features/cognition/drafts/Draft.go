@@ -85,6 +85,7 @@ type Info struct {
 	Description *string         `json:"description,omitempty"`
 	Owner       *string         `json:"owner,omitempty"`
 	Spec        json.RawMessage `json:"spec,omitempty"`
+	Private     *bool           `json:"private,omitempty"`
 }
 
 // Removal removes nodes, with their edges, and edges.
@@ -215,6 +216,9 @@ func Apply(d *Draft, e live.Event) error {
 		}
 		if in.Spec != nil {
 			g.Spec = in.Spec
+		}
+		if in.Private != nil {
+			g.Private = *in.Private
 		}
 	case EventPublished:
 		p, err := decode[Publication](e.Data)
