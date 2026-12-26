@@ -1,0 +1,12 @@
+{
+  "claw": 5,
+  "clawEvery": 3,
+  "color": "#b89a4a",
+  "hp": 3,
+  "id": "strawman",
+  "reach": 1.2,
+  "speed": 2.4,
+  "tell": 0.9,
+  "title": "Straw man",
+  "vitalOnly": false
+}

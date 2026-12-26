@@ -209,11 +209,11 @@ func contributeAreas(reg *extensions.Registry) {
 		Descriptor: extensions.Descriptor{ID: "game.createArea"}, Title: "Make an area",
 		Description: "Makes a game area: a place laid out from a piece set's pieces on a grid of 10 × 10 m cells, width cells east to west and depth north to south. Empty at first; place pieces with game.placePiece.",
 		Args: json.RawMessage(`{"type":"object","properties":{
-  "name":{"type":"string","description":"The area's name, at most 80 characters, e.g. Sheaflands farmstead"},
+  "name":{"type":"string","description":"The area's name, at most 80 characters, e.g. North farm"},
   "pieceSet":{"type":"string","description":"The piece set it is laid out from (farmland by default; game.pieceSets lists them)"},
   "width":{"type":"integer","minimum":1,"maximum":64,"description":"Cells from west to east (16 by default)"},
   "depth":{"type":"integer","minimum":1,"maximum":64,"description":"Cells from north to south (16 by default)"}},"required":["name"]}`),
-		Examples:  []json.RawMessage{json.RawMessage(`{"name":"Sheaflands farmstead","pieceSet":"farmland","width":12,"depth":10}`)},
+		Examples:  []json.RawMessage{json.RawMessage(`{"name":"North farm","pieceSet":"farmland","width":12,"depth":10}`)},
 		Events:    []string{EventCreated},
 		NewTarget: NewAreaID,
 	}, func(d live.Decision, _ GameArea, exists bool) ([]live.NewEvent, []live.Problem) {
@@ -262,7 +262,7 @@ func contributeAreas(reg *extensions.Registry) {
   "name":{"type":"string","description":"The area's new name"},
   "width":{"type":"integer","minimum":1,"maximum":64,"description":"Cells from west to east"},
   "depth":{"type":"integer","minimum":1,"maximum":64,"description":"Cells from north to south"}}}`),
-		Examples: []json.RawMessage{json.RawMessage(`{"name":"Farmstead at night"}`), json.RawMessage(`{"width":20,"depth":14}`)},
+		Examples: []json.RawMessage{json.RawMessage(`{"name":"North farm at night"}`), json.RawMessage(`{"width":20,"depth":14}`)},
 		Events:   []string{EventChanged},
 	}, func(d live.Decision, a GameArea, exists bool) ([]live.NewEvent, []live.Problem) {
 		set, ps := alive(d, a, exists)

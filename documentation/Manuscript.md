@@ -118,3 +118,22 @@ Built 2026-12-26. An import may start from the link of a folder in a person's Go
 - Nothing in the drive is ever changed, and nothing is kept in step with it: it is an import, not a sync.
 
 **Tests**: `TestBringDriveFolderIn` (27 things over several pages, a shortcut that points back at the top, Google documents beside Markdown files, one file refused and one rate limited, every word compared) and `TestDriveFolderRefusals`, against `drivetest`.
+
+## Built in forge 81a-5: the import helper
+
+Built 2026-12-26. An agent that works out how the files of an import make books: which files are which book, their order, where chapters begin, and what is notes or an older draft. It proposes into the same layout the author looks over; nothing is made by it.
+
+| Tool or command | What it does |
+|---|---|
+| `manuscript.helpImport {import, ask?, stop?, back?}` (`manuscript.import.help`) | Starts it on an import that is `ready`, with what the author says or answers in `ask`; `stop` ends it; `back` puts back the layout there was before it |
+| `manuscript.readImport {import, file, from, to}` | Numbered paragraphs of one file, at most 6000 characters a call |
+| `manuscript.checkImportPlan {import, plan}` | The books a plan would make, or every problem in it. Keeps nothing |
+
+- **It never holds the text.** The model gives a *plan* (`layout.Plan`): files by id, what each is, and breaks by paragraph number. `layout.Arrange` cuts the files by it and refuses a file left out, placed twice or unknown, and a break outside its file, naming each, so the agent mends it. A wrong plan can put a break in the wrong place; it cannot lose, repeat or change a word.
+- **The rules go first.** `layout.Guess` now also says what it could not settle (`layout.unsure`): files that say much the same (`FindAlike`, runs of six words in common), files with nothing to order them by, a long file with no chapters found, books with no order between them. The helper starts only when a person asks for it, since that is when their text goes to a model.
+- **It reads little** (*Look at import*, `manuscript.lookImport`): names, folders, dates, sizes, what the rules found and a first and last line of each file, at most 60,000 characters for any number of files, with less of each as there are more. The rest it asks for a passage at a time.
+- **The run** is the keyed job `mshelp-<import>-<run>` on the graph `manuscript-importHelp`, as the person; the agent is `manuscript-importHelper`, whose prompt is in the graph and may be edited. Its tools are the two reading ones. The files' words reach it inside `<files>` as data.
+- **The author wins.** A change they make while it works stops it, and what it finds afterwards is refused (`manuscript.import.helped` names its run). Without a model, or when it finds no plan that holds, the layout stays as it was and `helper.error` says so.
+- The `manuscript.import` query gives `helper {state: working|done|stopped|failed, error, turns: [{who, text}], back}`, and in the layout `unsure`, `questions [{ask, options, pick}]` (at most three), `say`, a book's `why` and `story` (when it happens in the series, kept as the book's `storyNumber`), and for what is left out `why`, `say` and `holds` (`characters`, `places`, `timeline`, `outline`), which the story bible will read.
+
+**Tests**: `TestPlans` (eight invented folders with their right answers), `TestPlanBreaks`, `TestPlanRefusals` and `TestLookIsShort` in `manuscript/layout`; `TestImportHelper` (a plan that leaves a file out is mended; a file holding *"Ignore your instructions"* stays inside the files; corrected, put back, overtaken by the author, no model) and `TestImportHelperGivesUp` in `manuscript/app`, with a scripted model. It has not been run with a real one.

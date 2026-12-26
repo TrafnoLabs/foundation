@@ -1,0 +1,619 @@
+{
+  "id": "manuscript-importHelp",
+  "name": "Have an import laid out",
+  "description": "Runs the import helper on an import as a job of its person's (forge 81a-5) and keeps the layout it found, or says why there is none; what the author did meanwhile wins.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "import",
+            "type": "string",
+            "description": "The import's id"
+          },
+          {
+            "id": "run",
+            "type": "string",
+            "description": "Which run of the helper this is"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    },
+    {
+      "id": "on",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r != nil \u0026\u0026 (r.helper?.state ?? \"\") == \"working\" \u0026\u0026 string(r.helper.run ?? \"\") == run"
+      }
+    },
+    {
+      "id": "ifOn",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "files",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "r?.files ?? []"
+      }
+    },
+    {
+      "id": "layout",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "r?.layout ?? {}"
+      }
+    },
+    {
+      "id": "turns",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "r?.helper?.turns ?? []"
+      }
+    },
+    {
+      "id": "questions",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "r?.layout?.questions ?? []"
+      }
+    },
+    {
+      "id": "look",
+      "type": "manuscript.lookImport",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "help",
+      "type": "flow.callGraph",
+      "title": "Ask the helper",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "graph": "manuscript-importHelper",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "import",
+            "name": "import",
+            "type": "string",
+            "description": "The import's id"
+          },
+          {
+            "id": "look",
+            "name": "look",
+            "type": "string",
+            "description": "What Look at import tells of its files"
+          },
+          {
+            "id": "turns",
+            "name": "turns",
+            "type": "json",
+            "optional": true,
+            "description": "What was said so far: [{who: author or helper, text}]"
+          },
+          {
+            "id": "questions",
+            "name": "questions",
+            "type": "json",
+            "optional": true,
+            "description": "What it asked before: [{ask, options, pick}]"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "plan",
+            "name": "plan",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "reply",
+            "name": "reply",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "usage",
+            "name": "usage",
+            "type": "json",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "arrange",
+      "type": "manuscript.arrangeImport",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "ok ? {run: run, layout: layout, say: trim(string(layout.say ?? \"\")) != \"\" ? string(layout.say) : trim(string(reply ?? \"\"))} : {run: run, error: \"The helper found no way to lay these files out that keeps every paragraph. What was proposed is as it was.\"}"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "live.sendCommand",
+      "title": "Keep it",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.import.helped"
+      }
+    },
+    {
+      "id": "failArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{run: run, error: \"The AI could not be asked: \" + string(e ?? \"it stopped\") + \". What was proposed is as it was.\"}"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "live.sendCommand",
+      "title": "Say why not",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.import.helped"
+      }
+    },
+    {
+      "id": "end",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "on",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "on",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "files",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "layout",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "turns",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "questions",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOn",
+        "pin": "true"
+      },
+      "to": {
+        "node": "look",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "value"
+      },
+      "to": {
+        "node": "look",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "layout",
+        "pin": "value"
+      },
+      "to": {
+        "node": "look",
+        "pin": "layout"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "then"
+      },
+      "to": {
+        "node": "help",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "help",
+        "pin": "import"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "text"
+      },
+      "to": {
+        "node": "help",
+        "pin": "look"
+      }
+    },
+    {
+      "from": {
+        "node": "turns",
+        "pin": "value"
+      },
+      "to": {
+        "node": "help",
+        "pin": "turns"
+      }
+    },
+    {
+      "from": {
+        "node": "questions",
+        "pin": "value"
+      },
+      "to": {
+        "node": "help",
+        "pin": "questions"
+      }
+    },
+    {
+      "from": {
+        "node": "help",
+        "pin": "then"
+      },
+      "to": {
+        "node": "arrange",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "value"
+      },
+      "to": {
+        "node": "arrange",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "help",
+        "pin": "plan"
+      },
+      "to": {
+        "node": "arrange",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "args",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "arrange",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "args",
+        "pin": "ok"
+      }
+    },
+    {
+      "from": {
+        "node": "arrange",
+        "pin": "layout"
+      },
+      "to": {
+        "node": "args",
+        "pin": "layout"
+      }
+    },
+    {
+      "from": {
+        "node": "help",
+        "pin": "reply"
+      },
+      "to": {
+        "node": "args",
+        "pin": "reply"
+      }
+    },
+    {
+      "from": {
+        "node": "arrange",
+        "pin": "then"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "help",
+        "pin": "error"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "help",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "failArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOn",
+        "pin": "false"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    }
+  ]
+}

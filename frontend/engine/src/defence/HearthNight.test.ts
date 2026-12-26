@@ -29,7 +29,7 @@ test('the hearthstone is the cell in front of the hearth, and a barrel there cou
 })
 
 test('left alone, the watcher whistles one, two, three, and the family is taken', () => {
-  const n = new HearthNight(kitchen(false), { seed: 3 })
+  const n = new HearthNight(kitchen(false), { kind: 'husk', seed: 3 })
   const ev = run(n, 999)
   const blasts = ev.filter((e) => e.kind === 'whistle').map((e) => (e as { blasts: number }).blasts)
   assert.deepEqual(blasts, [1, 2, 3])
@@ -38,25 +38,25 @@ test('left alone, the watcher whistles one, two, three, and the family is taken'
 })
 
 test('a barrel on the hearthstone holds it down longer', () => {
-  const through = (barrel: boolean) => run(new HearthNight(kitchen(barrel), { seed: 3 }), 999).find((e) => e.kind === 'through')!.at
+  const through = (barrel: boolean) => run(new HearthNight(kitchen(barrel), { kind: 'husk', seed: 3 }), 999).find((e) => e.kind === 'through')!.at
   assert.ok(through(true) - through(false) > 20)
 })
 
 test('while the character is in the house the watcher is not clawed, and dawn finds the house held', () => {
-  const n = new HearthNight(kitchen(false), { seed: 5, length: 120 })
+  const n = new HearthNight(kitchen(false), { kind: 'husk', seed: 5, length: 120 })
   run(n, 999, () => n.inside.size > 0)
   assert.equal(n.watcherHp, WATCHER_HP)
   assert.equal(n.outcome, 'held')
 })
 
 test('slaying what came through leaves the house quiet once none are left to come', () => {
-  const n = new HearthNight(kitchen(false), { seed: 5, raiders: 2 })
+  const n = new HearthNight(kitchen(false), { kind: 'husk', seed: 5, raiders: 2 })
   for (const e of run(n, 120, () => true)) if (e.kind === 'through') n.slay(e.foe.id)
   assert.ok(n.quietForGood)
 })
 
 test('a warded hearthstone stirs once and nothing comes through (S25)', () => {
-  const n = new HearthNight(kitchen(false), { warded: true, length: 120, seed: 3 })
+  const n = new HearthNight(kitchen(false), { kind: 'husk', warded: true, length: 120, seed: 3 })
   const seen: string[] = []
   for (let t = 0; t < 130; t += 0.5) for (const e of n.step(0.5, false)) seen.push(e.kind)
   assert.deepEqual(seen, ['settled', 'dawn'])

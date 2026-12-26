@@ -1,3 +1,4 @@
+import type { Say } from '../story/Words.ts'
 import type { Stance } from './Combat.ts'
 
 // The fight's panel (forge 375 S4): the character's health, the three
@@ -10,6 +11,7 @@ export class CombatHud {
   private readonly buttons = new Map<Stance, HTMLButtonElement>()
   private readonly weaponEl: HTMLDivElement
   private readonly log: HTMLDivElement
+  private readonly label = document.createElement('span')
 
   constructor(container: HTMLElement, onStance: (s: Stance) => void) {
     this.el = document.createElement('div')
@@ -19,10 +21,8 @@ export class CombatHud {
       'background:rgba(16,14,12,0.88);border:1px solid #5a3a30;font:12px system-ui,sans-serif;color:#eadfc8'
     const top = document.createElement('div')
     top.style.cssText = 'display:flex;justify-content:space-between;margin-bottom:4px'
-    const label = document.createElement('span')
-    label.textContent = 'Health'
     this.hpText = document.createElement('span')
-    top.append(label, this.hpText)
+    top.append(this.label, this.hpText)
     const track = document.createElement('div')
     track.style.cssText = 'height:6px;background:#2a1f1a;border-radius:3px;overflow:hidden;margin-bottom:8px'
     this.bar = document.createElement('div')
@@ -30,10 +30,9 @@ export class CombatHud {
     track.append(this.bar)
     const row = document.createElement('div')
     row.style.cssText = 'display:flex;gap:4px;margin-bottom:6px'
-    ;(['strike', 'pivot', 'guard'] as Stance[]).forEach((s, i) => {
+    ;(['strike', 'pivot', 'guard'] as Stance[]).forEach((s) => {
       const b = document.createElement('button')
       b.dataset.stance = s
-      b.textContent = `${i + 1} ${s[0].toUpperCase()}${s.slice(1)}`
       b.style.cssText = 'flex:1;padding:4px 0;border-radius:4px;border:1px solid #4a3f30;background:transparent;color:#f3e7cf;font:12px system-ui,sans-serif;cursor:pointer'
       b.onclick = (e) => {
         e.stopPropagation()
@@ -51,8 +50,13 @@ export class CombatHud {
     container.appendChild(this.el)
   }
 
-  show(on: boolean): void {
+  show(on: boolean, words?: Say<'fight'>): void {
     this.el.style.display = on ? 'block' : 'none'
+    if (words) {
+      this.label.textContent = words('health')
+      let n = 0
+      for (const [s, b] of this.buttons) b.textContent = `${++n} ${words(s)}`
+    }
     if (!on) this.log.replaceChildren()
   }
 

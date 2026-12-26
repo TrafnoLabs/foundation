@@ -427,6 +427,18 @@
       }
     },
     {
+      "id": "bookArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "int(item.story ?? 0) \u003e 0 ? {storyNumber: int(item.story)} : {}"
+      }
+    },
+    {
       "id": "setBook",
       "type": "live.sendCommand",
       "position": {
@@ -458,7 +470,7 @@
       "type": "data.expression",
       "position": {
         "x": 2040,
-        "y": 1400
+        "y": 1600
       },
       "config": {
         "type": "bool",
@@ -479,7 +491,7 @@
       "type": "data.expression",
       "position": {
         "x": 2040,
-        "y": 1600
+        "y": 1800
       },
       "config": {
         "type": "json",
@@ -503,7 +515,7 @@
       "type": "data.expression",
       "position": {
         "x": 2040,
-        "y": 1800
+        "y": 2000
       },
       "config": {
         "type": "json",
@@ -542,7 +554,7 @@
       "type": "flow.return",
       "position": {
         "x": 2040,
-        "y": 2000
+        "y": 2200
       },
       "config": {
         "outputs": [
@@ -1219,6 +1231,16 @@
     },
     {
       "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "bookArgs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
         "node": "ifBook",
         "pin": "true"
       },
@@ -1239,7 +1261,7 @@
     },
     {
       "from": {
-        "node": "none",
+        "node": "bookArgs",
         "pin": "value"
       },
       "to": {

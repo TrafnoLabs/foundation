@@ -1,5 +1,10 @@
 {
   "how": "Click the farmhouse door to go in, then click Wenlan to talk.",
   "id": "farmer",
+  "then": {
+    "after": 2.5,
+    "sound": "howl",
+    "step": "howl"
+  },
   "title": "Talk to Wenlan Harrow by the hearth"
 }

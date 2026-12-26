@@ -1,0 +1,9 @@
+{
+  "how": "Sleep in the spare room: press R by its hearth once it is dark.",
+  "id": "dream",
+  "says": "You wake knowing how the wheel turned. {morning}",
+  "teaches": {
+    "reading": 1
+  },
+  "title": "A dream of water"
+}

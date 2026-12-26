@@ -1,0 +1,264 @@
+{
+  "id": "cmd-manuscript-import-helped",
+  "name": "manuscript.import.helped",
+  "description": "Keeps what the import helper worked out (forge 81a-5): the layout, beside the one there was, and what it says; only its own job sends it. Refused when the author stopped it or changed something themselves meanwhile, since what they did wins.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "import.helped",
+    "title": "Keep what the helper found",
+    "description": "Keeps the helper's layout of the target import: args {run, layout?, say?, error?}. Only the helper's own job.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "description": "Which run of the helper this is"
+        },
+        "layout": {
+          "type": "object",
+          "description": "The books it proposes"
+        },
+        "say": {
+          "type": "string",
+          "description": "What it says to the author"
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it found nothing"
+        }
+      },
+      "required": [
+        "run"
+      ]
+    },
+    "area": "rec",
+    "targetType": "msImport",
+    "projection": "records.record",
+    "action": "entity:msImport.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let h = state?.helper ?? {}; let turns = h.turns ?? []; let say = trim(string(args.say ?? \"\"));\n{problem: state == nil ? \"there is no import \" + target : (h.state ?? \"\") != \"working\" || string(h.run ?? \"\") != args.run || !(string(state.state) in [\"ready\", \"failed\"]) ? \"the helper was stopped\" : \"\",\n values: fromPairs(concat([[\"helper\", fromPairs(concat(toPairs(h), [[\"state\", args.layout == nil ? \"failed\" : \"done\"], [\"error\", string(args.error ?? \"\")]], say == \"\" ? [] : [[\"turns\", concat(turns, [{who: \"helper\", text: say}])]], args.layout == nil ? [] : [[\"before\", state.layout]]))]],\n   args.layout == nil ? [] : [[\"layout\", args.layout], [\"state\", \"ready\"], [\"error\", \"\"]]))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

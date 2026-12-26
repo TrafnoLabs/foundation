@@ -201,7 +201,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "concat(got ?? [], [{file: file, name: name, folder: string(f.folder ?? \"\")}])"
+        "expr": "concat(got ?? [], [{file: file, name: name, folder: string(f.folder ?? \"\"), modified: string(f.modified ?? \"\")}])"
       }
     },
     {

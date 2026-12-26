@@ -1,5 +1,6 @@
 import { cook, spendHum, type Body } from './Hum.ts'
 import type { Card, CardDef, Dish, EffectDef, Rules } from './Rules.ts'
+import type { Say } from './Words.ts'
 
 // The day's card (forge 375 S11): a daily one-card draw gives a tone for
 // the day, a light buff or warning. Each morning's card is the same for a
@@ -57,8 +58,8 @@ export function aching(b: Body, ache: number): Body {
   return b.chill < ache ? { ...b, chill: ache } : b
 }
 
-// The card drawn at the cottage's hearth, shown over the view until clicked
-export function showCard(container: HTMLElement, card: Card): HTMLDivElement {
+// The card drawn by a hearth, shown over the view until clicked
+export function showCard(container: HTMLElement, card: Card, words: Say<'card'>): HTMLDivElement {
   const el = document.createElement('div')
   el.dataset.card = card.id
   el.style.cssText =
@@ -73,7 +74,7 @@ export function showCard(container: HTMLElement, card: Card): HTMLDivElement {
   meaning.textContent = card.meaning
   const foot = document.createElement('div')
   foot.style.cssText = 'margin-top:14px;font:11px system-ui,sans-serif;opacity:0.6'
-  foot.textContent = 'The first card. Click to put it away.'
+  foot.textContent = words('foot')
   el.append(title, meaning, foot)
   el.addEventListener('click', () => el.remove())
   container.appendChild(el)

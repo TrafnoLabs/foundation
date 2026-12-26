@@ -1,7 +1,7 @@
 {
   "id": "kitchen",
   "title": "Farmhouse rooms",
-  "description": "The inside of a Sheaflands farmhouse: a room with walls round its edge and a wooden floor, cells of 2 m; a hearth, a table, benches, a box bed, shelves, barrels, a door and windows. Placeholder models made in code (forge 375 S3).",
+  "description": "The inside of a farmhouse: a room with walls round its edge and a wooden floor, cells of 2 m; a hearth, a table, benches, a box bed, shelves, barrels, a door and windows. Placeholder models made in code.",
   "cell": 2,
   "interior": true,
   "edgeTypes": {
