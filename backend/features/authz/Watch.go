@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -116,7 +117,8 @@ func (pol *Policy) compare() {
 }
 
 // accessPrint is everything a principal's access comes from, as text to
-// compare: its grants with their roles, and its groups.
+// compare: its grants with their roles, its groups, and the types it lacks
+// for want of their app.
 func (pol *Policy) accessPrint(p features.Principal) (string, error) {
 	roles, err := pol.Roles()
 	if err != nil {
@@ -139,7 +141,8 @@ func (pol *Policy) accessPrint(p features.Principal) (string, error) {
 		Expires            *time.Time
 		Role               Role
 	}
-	parts := make([]string, 0, len(grants))
+	parts := make([]string, 0, len(grants)+1)
+	parts = append(parts, strings.Join(pol.missingTypes(p.TenantID), " "))
 	for _, g := range grants {
 		raw, err := json.Marshal(part{Resource: g.Resource, Group: g.GroupID, GroupRoleID: g.GroupRoleID, Expires: g.ExpiresAt, Role: roles[g.RoleID]})
 		if err != nil {
