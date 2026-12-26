@@ -106,6 +106,18 @@ export const sideBarItems = defineExtensionPoint<SideBarItemContribution>(
   'Small items at the foot of the main menu, such as a running timer',
 )
 
+// Something drawn over the workbench wherever it is asked for, on a phone
+// too (forge 26m-4: the dialogs of a channel's menu). It draws nothing until
+// then; a dialog of one editor belongs in that editor.
+export interface OverlayContribution extends Contribution {
+  component: ComponentType<WorkbenchContext> // usually lazy(() => import(...))
+}
+
+export const overlays = defineExtensionPoint<OverlayContribution>(
+  'workbench.overlay',
+  'Dialogs drawn over the workbench wherever they are asked for, on a phone too',
+)
+
 // A command, such as opening an editor. A command with a section is listed
 // in the main menu under that section.
 export interface CommandContribution extends Contribution {

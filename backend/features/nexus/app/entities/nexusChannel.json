@@ -288,6 +288,13 @@
       "name": "People",
       "type": "number",
       "description": "How many are in a conversation of several people; 0 while it is being made (forge 26m-3)"
+    },
+    {
+      "id": "rank",
+      "name": "Position",
+      "type": "rank",
+      "scope": "space",
+      "description": "Its place among its space's channels, the same for everyone (forge 26m-4), set only by nexus.channel.move; without one it comes after those that have one, by name"
     }
   ],
   "indexes": [

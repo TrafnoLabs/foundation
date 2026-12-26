@@ -155,6 +155,7 @@ import WavingHandIcon from '@mui/icons-material/WavingHand'
 import ChecklistIcon from '@mui/icons-material/Checklist'
 import AccountTreeIcon from '@mui/icons-material/AccountTree'
 import AppsIcon from '@mui/icons-material/Apps'
+import NotificationsIcon from '@mui/icons-material/NotificationsNone'
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
@@ -278,6 +279,7 @@ export const icons: Record<string, ComponentType<SvgIconProps>> = {
   checklist: ChecklistIcon,
   account_tree: AccountTreeIcon,
   apps: AppsIcon,
+  notifications: NotificationsIcon,
   arrow_upward: ArrowUpwardIcon,
   arrow_downward: ArrowDownwardIcon,
   // An app's frame and navigation (forge 05d)

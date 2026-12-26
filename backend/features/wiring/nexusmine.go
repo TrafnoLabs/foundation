@@ -22,7 +22,7 @@ func init() {
 				if env == nil {
 					return mine.Deps{}
 				}
-				return mine.Deps{Records: env.RecordDeps(), Subscriptions: env.Subscriptions, Member: liveservice.MemberArgs,
+				return mine.Deps{Records: env.RecordDeps(), Subscriptions: env.Subscriptions, Member: liveservice.MemberArgs, Bus: env.RecordDeps().Bus,
 					Name: func(ctx context.Context, tenant uint64) string {
 						if env.Identity == nil {
 							return ""
