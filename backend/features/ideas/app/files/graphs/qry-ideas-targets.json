@@ -1,0 +1,562 @@
+{
+  "id": "qry-ideas-targets",
+  "name": "targets",
+  "description": "What the caller may make of an idea here (forge 73d-1): only what the apps installed and the caller's own rights allow.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "query": "targets",
+    "title": "What an idea may become",
+    "description": "What an idea of the caller's may become here: {targets: [{id, title, icon, about, where (the app), needs (volume or plan, when a place is to be chosen, else empty), places: [{id, name}]}]}. One whose app is not installed, or in which the caller may make nothing, is left out.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "on",
+      "type": "apps.installed",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "act0",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"record.create\""
+      }
+    },
+    {
+      "id": "res0",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant:\" + tenant + \"/app:docs/entity:docsPage\""
+      }
+    },
+    {
+      "id": "may0",
+      "type": "authz.can",
+      "title": "docsPage",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "act1",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"record.create\""
+      }
+    },
+    {
+      "id": "res1",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant:\" + tenant + \"/app:forms/entity:formsForm\""
+      }
+    },
+    {
+      "id": "may1",
+      "type": "authz.can",
+      "title": "formsForm",
+      "position": {
+        "x": 680,
+        "y": 200
+      }
+    },
+    {
+      "id": "act2",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"record.create\""
+      }
+    },
+    {
+      "id": "res2",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant:\" + tenant + \"/app:gtm/entity:gtmContentItem\""
+      }
+    },
+    {
+      "id": "may2",
+      "type": "authz.can",
+      "title": "gtmContentItem",
+      "position": {
+        "x": 680,
+        "y": 400
+      }
+    },
+    {
+      "id": "act3",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"record.create\""
+      }
+    },
+    {
+      "id": "res3",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant:\" + tenant + \"/app:gtm/entity:gtmLandingPage\""
+      }
+    },
+    {
+      "id": "may3",
+      "type": "authz.can",
+      "title": "gtmLandingPage",
+      "position": {
+        "x": 680,
+        "y": 600
+      }
+    },
+    {
+      "id": "act4",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"record.create\""
+      }
+    },
+    {
+      "id": "res4",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant:\" + tenant + \"/app:tasks/entity:tasksProject\""
+      }
+    },
+    {
+      "id": "may4",
+      "type": "authz.can",
+      "title": "tasksProject",
+      "position": {
+        "x": 680,
+        "y": 800
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "vols",
+      "type": "live.runQuery",
+      "title": "The Volumes they may add to",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "query": "kb.volumes",
+        "quiet": true
+      }
+    },
+    {
+      "id": "plansQ",
+      "type": "data.expression",
+      "title": "Go to market is optional, so the type is named here",
+      "position": {
+        "x": 0,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"gtmPlan\", filter: {field: \"status\", op: \"ne\", value: \"archived\"}, limit: 50}"
+      }
+    },
+    {
+      "id": "plans",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let vs = fromJSON(toJSON(vols ?? {})); let places = {volume: map(filter(vs.volumes ?? [], #.writes ?? false), ({id: string(#.id), name: #.name})), plan: map(plans ?? [], ({id: string(#._id), name: string(#.name)}))};\nlet may = fromPairs([[\"docs/entity:docsPage\", m0], [\"forms/entity:formsForm\", m1], [\"gtm/entity:gtmContentItem\", m2], [\"gtm/entity:gtmLandingPage\", m3], [\"tasks/entity:tasksProject\", m4]]);\nlet entries = [{\"id\": \"project\", \"title\": \"A project\", \"icon\": \"checklist\", \"about\": \"A project in Tasks, named after it, to work out what comes first.\", \"where\": \"Tasks\", \"needs\": \"\", \"apps\": [\"tasks\", \"taskboard\"], \"may\": [\"tasks/entity:tasksProject\"]}, {\"id\": \"page\", \"title\": \"A page\", \"icon\": \"article\", \"about\": \"A page in Docs with its words and links, to write on.\", \"where\": \"Docs\", \"needs\": \"volume\", \"apps\": [\"docs\", \"docsapp\"], \"may\": [\"docs/entity:docsPage\"]}, {\"id\": \"post\", \"title\": \"A post\", \"icon\": \"campaign\", \"about\": \"A draft on your content calendar. Nothing is posted.\", \"where\": \"Go to market\", \"needs\": \"plan\", \"apps\": [\"gtm\", \"gtmapp\"], \"may\": [\"gtm/entity:gtmContentItem\"]}, {\"id\": \"landing\", \"title\": \"A landing page\", \"icon\": \"public\", \"about\": \"A draft page with its words and picture. Nobody sees it until you publish it.\", \"where\": \"Go to market\", \"needs\": \"\", \"apps\": [\"gtm\", \"gtmapp\"], \"may\": [\"gtm/entity:gtmLandingPage\"]}, {\"id\": \"try\", \"title\": \"Try it small\", \"icon\": \"science\", \"about\": \"A draft page that asks: would you want this? The answers are counted here. It takes no money, and nobody sees it until you publish it.\", \"where\": \"Go to market\", \"needs\": \"\", \"apps\": [\"gtm\", \"gtmapp\", \"forms\"], \"may\": [\"gtm/entity:gtmLandingPage\", \"forms/entity:formsForm\"]}];\n{targets: map(filter(entries, all(#.apps, # in on) \u0026\u0026 all(#.may, may[#]) \u0026\u0026 (#.needs == \"\" || len(places[#.needs]) \u003e 0)), ({id: #.id, title: #.title, icon: #.icon, about: #.about, where: #.where, needs: #.needs, places: #.needs == \"\" ? [] : places[#.needs]}))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "res0",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "act0",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may0",
+        "pin": "action"
+      }
+    },
+    {
+      "from": {
+        "node": "res0",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may0",
+        "pin": "resource"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "res1",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "act1",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may1",
+        "pin": "action"
+      }
+    },
+    {
+      "from": {
+        "node": "res1",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may1",
+        "pin": "resource"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "res2",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "act2",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may2",
+        "pin": "action"
+      }
+    },
+    {
+      "from": {
+        "node": "res2",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may2",
+        "pin": "resource"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "res3",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "act3",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may3",
+        "pin": "action"
+      }
+    },
+    {
+      "from": {
+        "node": "res3",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may3",
+        "pin": "resource"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "res4",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "act4",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may4",
+        "pin": "action"
+      }
+    },
+    {
+      "from": {
+        "node": "res4",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may4",
+        "pin": "resource"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vols",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "plansQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plans",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "apps"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "on"
+      }
+    },
+    {
+      "from": {
+        "node": "vols",
+        "pin": "data"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "vols"
+      }
+    },
+    {
+      "from": {
+        "node": "plans",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "plans"
+      }
+    },
+    {
+      "from": {
+        "node": "may0",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "m0"
+      }
+    },
+    {
+      "from": {
+        "node": "may1",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "m1"
+      }
+    },
+    {
+      "from": {
+        "node": "may2",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "m2"
+      }
+    },
+    {
+      "from": {
+        "node": "may3",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "m3"
+      }
+    },
+    {
+      "from": {
+        "node": "may4",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "m4"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

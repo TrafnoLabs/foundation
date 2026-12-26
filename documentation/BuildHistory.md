@@ -2744,3 +2744,9 @@ Built 2026-12-26 (`CRM.md` › *Built in forge 7r-3*): `crmGroup` and `crmGroupM
 
 ### Forge 81b-2: checking a book for contradictions
 Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-2*). A model reads each scene beside what it has to agree with (`story.CheckInput`) and what it finds is kept on the scene, settled by its words. 81b-3 holds one book to another the same way: give `CheckInput` what the finished book says rather than writing a second check, and keep the notes and findings in `msSection.check`. A finding's *fixed* is worked out when read, never stored. A new kind of mistake is a line in `story.Kinds` and the prompt of `manuscript-sceneChecker`.
+
+### Forge 393l-1: play recorded, to compare with
+Built 2026-12-26 ([Game.md](Game.md) › *Recording play*): `GAME_RECORDING=<folder>` makes the tests of `features/game` write every command, answer, event and final state, alike in two runs. Later parts: a rule moved out of a blueprint or a constant into a game's parts must leave the recording as it was; and a play test sends its commands through `stack.ok`, which waits for the projections a next command reads.
+
+### Forge 73d-1: an idea becomes something
+Built 2026-12-26 (`Ideas.md`, `Apps.md` › *Changed in forge 73d-1*). `ideas.makeInto` with `ideas.targets`, `ideas.idea.became`, the entity types `ideaBecame` and `ideaAnswer`, the node *Installed apps* and `writes` on `kb.volumes`. **Later parts**: an app an idea may become adds its entry and its `fn-ideas-into<What>` graph (the Store's product, forge 74a-1); give what a graph makes in another app an id worked out from its source, so that a retry makes it once.
