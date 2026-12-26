@@ -86,8 +86,9 @@ func setup(t *testing.T) *fixture {
 	var branchDeps branches.Deps
 	branches.Contribute(reg, func() branches.Deps { return branchDeps }) // app.branch.*, app.commit (forge 19a)
 	ui.ContributeOverlays(reg)
-	made.Contribute(reg, func() made.Deps { return madeDeps })                                     // chat.mode.* (forge 15h)
-	game.Contribute(reg, func() game.Deps { return game.Deps{} })                                  // game.* worlds (forge 360 V1)
+	made.Contribute(reg, func() made.Deps { return madeDeps }) // chat.mode.* (forge 15h)
+	var gameDeps game.Deps
+	game.Contribute(reg, func() game.Deps { return gameDeps })                                     // game.* worlds (forge 360 V1)
 	guides.Contribute(reg, func() guides.Deps { return guides.Deps{} })                            // guide.* (forge 170k-2)
 	themes.Contribute(reg, func() live.Store { return nil }, func() *engine.Engine { return nil }) // theme.* (forge 82g-1)
 	ui.Pages.Register(reg, ui.Page{Descriptor: extensions.Descriptor{ID: "demo/main", Source: "test"}, App: "demo", Title: "Demo"})
@@ -107,6 +108,7 @@ func setup(t *testing.T) *fixture {
 	eng := engine.New(traces.In(gdb), reg, nil)
 	eng.SetSource(drafts.Source{Store: p})
 	f := &fixture{t: t, reg: reg, bus: bus.New(p), subs: subscribe.New(p, reg), p: p}
+	gameDeps = game.Deps{Store: p}
 	undoDeps = ops.Deps{Bus: f.bus, Store: p}
 	branchDeps = branches.Deps{Projections: p}
 	nodeDeps = livenodes.Deps{Engine: eng, Bus: f.bus, Subscriptions: f.subs, Store: p}
@@ -554,6 +556,10 @@ func steps() []step {
 		s("game.changePart", "the-mill_dialogue_miller", m{"game": "the-mill", "kind": "dialogue", "id": "miller", "set": m{"nodes": m{"greet": m{"text": "You again."}, "bye": m{"text": "Go on, then.", "choices": []m{{"text": "Bye.", "end": true}}}}}}),
 		s("game.changePart", "the-mill_rules", m{"game": "the-mill", "kind": "rules", "set": m{"clock": m{"startHour": 9}}}),
 		s("game.removePart", "the-mill_item_rope", m{"game": "the-mill", "kind": "item", "id": "rope"}),
+		s("game.setArea", "farm1", m{"game": "the-mill", "part": "mill"}),
+		s("game.setArea", "farm1", m{"game": ""}),
+		s("game.layOutAreas", "the-mill", m{}),
+		s("game.placePiece", "the-mill_mill", m{"id": "stack", "piece": "tree", "x": 8, "z": 6}),
 		s("game.delete", "the-mill", m{}),
 		s("game.restore", "the-mill", m{}),
 		// Guides (forge 170k-2)

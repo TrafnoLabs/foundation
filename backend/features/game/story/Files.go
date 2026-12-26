@@ -265,6 +265,19 @@ func Files(files fs.FS) (Game, []File, error) {
 	return g, out, nil
 }
 
+// Assemble puts together what there is of a game, whole or not: for what
+// asks only which steps and items it has. Parts it cannot read are left out.
+func Assemble(g Game, parts []File) *Package {
+	p := empty()
+	p.ID, p.Title, p.Description, p.Format = g.ID, g.Title, g.Description, g.Format
+	for _, part := range parts {
+		if k, ok := KindOf(part.Kind); ok {
+			_ = k.add(p, part.ID, part.Value)
+		}
+	}
+	return p
+}
+
 // Build puts a game together from its parts and checks it as Load does,
 // naming the file of the first thing wrong.
 func Build(g Game, parts []File) (*Package, error) {
