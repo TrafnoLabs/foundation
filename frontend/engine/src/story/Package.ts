@@ -3,6 +3,8 @@ import type { Step } from '../objectives/FirstHour.ts'
 import { condition, type StoryState } from './Condition.ts'
 import { drawCard, together, type Effect } from './DayCard.ts'
 import type { CardDef, CompanionDef, Dish, EffectDef, FindDef, LinkDef, NightDef, Note, PagesDef, ReadingDef, Rules, SenseDef, Teaches, WardDef } from './Rules.ts'
+import type { PlaceDef, StoryArea } from './Places.ts'
+import type { ModelDef, PropDef } from './Props.ts'
 import { moons } from '../sky/Moons.ts'
 import type { Skills } from '../combat/Combat.ts'
 
@@ -27,6 +29,10 @@ export interface StoryPackage {
   finds: Readonly<Record<string, FindDef>>
   companions: Readonly<Record<string, CompanionDef>>
   nights: Readonly<Record<string, NightDef>>
+  areas: Readonly<Record<string, StoryArea>>
+  places: Readonly<Record<string, PlaceDef>>
+  props: Readonly<Record<string, PropDef>>
+  models: Readonly<Record<string, ModelDef>>
 }
 
 export interface StoryStepDef {
@@ -143,10 +149,13 @@ export class Story {
     return fill(t, vars)
   }
 
-  // Whether a scene can happen now
-  open(scene: string, s: StoryState): boolean {
-    const when = this.scene(scene).when
-    return !when || condition(when)(s)
+  // The step a scene ends in
+  endOf(scene: string): string {
+    return this.scene(scene).step ?? ''
+  }
+
+  isPages(scene: string): boolean {
+    return this.scene(scene).kind === 'pages'
   }
 
   captions(scene: string): Captions {
@@ -201,6 +210,12 @@ export class Story {
     return s as ReadingDef
   }
 
+  // The reading that takes the place of a talk now
+  readingWith(dialogue: string, s: StoryState): string | null {
+    const all = Object.values(this.pack.scenes)
+    return all.find((x) => x.kind === 'reading' && x.with === dialogue && this.ready(x.step!, s))?.id ?? null
+  }
+
   // What the notes hold, from the steps reached
   notes(done: Readonly<Record<string, boolean>>): Note[] {
     return inOrder(this.pack.notes).filter((n) => done[n.step])
@@ -217,15 +232,25 @@ export class Story {
     return inOrder(this.pack.wards).find((w) => !s.done[w.id] && holds(w.when, s)) ?? null
   }
 
-  // Whether the ward of a kind of place is laid
-  warded(at: WardDef['at'], done: Readonly<Record<string, boolean>>): boolean {
-    return Object.values(this.pack.wards).some((w) => w.at === at && done[w.id])
+  // The wards laid
+  laid(done: Readonly<Record<string, boolean>>): WardDef[] {
+    return inOrder(this.pack.wards).filter((w) => done[w.id])
   }
 
   // A smell or sound, if it is there now
   sense(id: string, s: StoryState): SenseDef | null {
     const d = this.pack.senses[id]
     return d && (!d.step || this.ready(d.step, s)) && holds(d.when, s) ? d : null
+  }
+
+  senses(s: StoryState): SenseDef[] {
+    return inOrder(this.pack.senses).filter((d) => this.sense(d.id, s))
+  }
+
+  model(id: string): ModelDef {
+    const m = this.pack.models[id]
+    if (!m) throw new Error(`the story ${this.pack.id} has no model ${id}`)
+    return m
   }
 
   finds(step: string): FindDef[] {
@@ -265,7 +290,7 @@ function inOrder<T extends { order: number }>(all: Readonly<Record<string, T>>):
   return Object.values(all).sort((a, b) => a.order - b.order)
 }
 
-function holds(when: string | undefined, s: StoryState): boolean {
+export function holds(when: string | undefined, s: StoryState): boolean {
   return !when || condition(when)(s)
 }
 

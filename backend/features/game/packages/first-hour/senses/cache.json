@@ -1,6 +1,8 @@
 {
   "from": "by the box bed",
   "id": "cache",
+  "order": 11,
+  "place": "bed",
   "range": 14,
   "sense": "sound",
   "step": "cache",

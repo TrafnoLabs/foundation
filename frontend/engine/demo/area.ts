@@ -1,17 +1,18 @@
 // The engine's area demo (forge 375 S1): the Sheaflands farmstead laid out
 // from the farmland set, edited with the server's fit rules run locally.
 // `yarn dev` in frontend/engine serves it at /area.html. ?webgl=1, ?night=1
+import sample from '../../../backend/features/game/packages/first-hour/areas/farmstead.json'
 import farmland from '../../../backend/features/game/piecesets/farmland.json'
 import { AreaViewport } from '../src/area/AreaViewport.ts'
 import type { AreaDef, PieceSet, Placement } from '../src/area/PieceSet.ts'
-import { farmstead } from '../src/area/Samples.ts'
 
 const set = farmland as unknown as PieceSet
 
 const q = new URLSearchParams(location.search)
 const pieces: Record<string, Placement> = {}
-farmstead.pieces.forEach((p, i) => (pieces[`p${i}`] = { ...p, id: `p${i}` }))
-let area: AreaDef = { id: 'demo', name: farmstead.name, pieceSet: 'farmland', width: farmstead.width, depth: farmstead.depth, pieces, version: 1 }
+const farmstead = sample.layout
+farmstead.pieces.forEach((p, i) => (pieces[`p${i}`] = { rot: 0, ...p, id: `p${i}` }))
+let area: AreaDef = { id: 'demo', name: sample.title, pieceSet: 'farmland', width: farmstead.width, depth: farmstead.depth, pieces, version: 1 }
 let n = 1000
 const viewport = await AreaViewport.create(document.getElementById('view') as HTMLElement, {
   set,

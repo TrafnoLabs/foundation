@@ -1,0 +1,17 @@
+{
+  "area": "farmstead",
+  "at": {
+    "by": [
+      1.6,
+      1.0
+    ],
+    "cell": [
+      1,
+      2
+    ],
+    "piece": "field",
+    "which": "southeast"
+  },
+  "id": "bank",
+  "reach": 1.6
+}

@@ -1,8 +1,9 @@
 {
   "along": 0.45,
   "id": "north-post",
-  "model": "post",
+  "model": "rope-post",
   "order": 2,
+  "place": "northroad",
   "sense": {
     "from": "up the north road",
     "range": 30,

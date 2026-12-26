@@ -117,14 +117,3 @@ export class ReadingScene {
     return true
   }
 }
-
-// Where the willow bough lies: the low (south-east) corner of the field
-// piece furthest east, in metres, and the field's middle; null without a
-// field. size is the field piece's cells, east and south (farmland's 1 × 2).
-export function ditchSpot(pieces: Readonly<Record<string, { piece: string; x: number; z: number }>>, cell: number, size: readonly [number, number] = [1, 2]): { x: number; z: number; field: { x: number; z: number; w: number; d: number } } | null {
-  const fields = Object.values(pieces).filter((p) => p.piece === 'field')
-  if (!fields.length) return null
-  const f = fields.reduce((a, b) => (b.x > a.x || (b.x === a.x && b.z > a.z) ? b : a))
-  const [w, d] = size
-  return { x: (f.x + w) * cell - 0.6, z: (f.z + d) * cell + 0.4, field: { x: (f.x + w / 2) * cell, z: (f.z + d / 2) * cell, w: w * cell, d: d * cell } }
-}

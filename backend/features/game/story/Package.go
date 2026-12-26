@@ -9,7 +9,8 @@
 //	items/<id>.json           what a player may hold, and where it is gathered
 //	dialogues/<id>.json       what a person says
 //
-// with the files of its mechanics (Mechanics.go) beside them.
+// with the files of its mechanics (Mechanics.go) and of where it happens
+// (Places.go) beside them.
 //
 // Load checks the whole package and names the file of the first thing
 // wrong with it. A file is JSON with its keys in order, indented by two
@@ -54,6 +55,11 @@ type Package struct {
 	Finds      map[string]*Find      `json:"finds"`
 	Companions map[string]*Companion `json:"companions"`
 	Nights     map[string]*Night     `json:"nights"`
+
+	Areas  map[string]*Area  `json:"areas"`
+	Places map[string]*Place `json:"places"`
+	Props  map[string]*Prop  `json:"props"`
+	Models map[string]*Model `json:"models"`
 }
 
 // Line is steps in the order they are played.
@@ -106,7 +112,9 @@ type Scene struct {
 	Texts map[string]string `json:"texts,omitempty"`
 	// Passes is the time captions take, once their step is reached.
 	Passes *Passes `json:"passes,omitempty"`
-	// A reading's own
+	// A reading's own. With is the dialogue it takes the place of while its
+	// step can be reached.
+	With     string        `json:"with,omitempty"`
 	Opening  string        `json:"opening,omitempty"`
 	Kindly   string        `json:"kindly,omitempty"` // when the cards speak clearly
 	Thin     string        `json:"thin,omitempty"`   // when they do not
@@ -126,9 +134,9 @@ type Item struct {
 }
 
 // Gathered is where an item is taken by walking up to it. An item without
-// it only ever comes from a step.
+// it comes from a step, or is taken for a ward.
 type Gathered struct {
-	At    string `json:"at"`
+	At    string `json:"at"`    // the place
 	Order int    `json:"order"` // its place among those gathered there
 }
 
@@ -228,6 +236,18 @@ func Load(files fs.FS) (*Package, error) {
 		return nil, err
 	}
 	if p.Nights, err = folder(files, "nights", dashedID, func(v *Night) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Areas, err = folder(files, "areas", dashedID, func(v *Area) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Places, err = folder(files, "places", dashedID, func(v *Place) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Props, err = folder(files, "props", dashedID, func(v *Prop) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Models, err = folder(files, "models", dashedID, func(v *Model) string { return v.ID }); err != nil {
 		return nil, err
 	}
 	if err := p.check(); err != nil {
@@ -409,6 +429,9 @@ func (p *Package) check() error {
 			return fmt.Errorf("%s: there is no step %q for its end to reach", file, d.Reaches)
 		}
 	}
+	if err := p.checkPlaces(); err != nil {
+		return err
+	}
 	return p.checkMechanics()
 }
 
@@ -445,7 +468,7 @@ func (p *Package) checkScene(file string, s *Scene) error {
 			return fmt.Errorf("%s: a scene of texts needs texts by name", file)
 		}
 	case Reading:
-		own.Step, own.Opening, own.Kindly, own.Thin, own.Question, own.Cards, own.Tells = s.Step, s.Opening, s.Kindly, s.Thin, s.Question, s.Cards, s.Tells
+		own.Step, own.With, own.Opening, own.Kindly, own.Thin, own.Question, own.Cards, own.Tells = s.Step, s.With, s.Opening, s.Kindly, s.Thin, s.Question, s.Cards, s.Tells
 		if err := p.checkReading(file, s); err != nil {
 			return err
 		}
@@ -524,9 +547,15 @@ func (p *Package) StepIDs() []string {
 
 // GatheredItems are the ids of the items a player may gather.
 func (p *Package) GatheredItems() []string {
+	warded := map[string]bool{}
+	for _, w := range p.Wards {
+		for _, g := range w.Gathers {
+			warded[g.Item] = true
+		}
+	}
 	var out []string
 	for _, id := range sorted(p.Items) {
-		if p.Items[id].Gathered != nil {
+		if p.Items[id].Gathered != nil || warded[id] {
 			out = append(out, id)
 		}
 	}

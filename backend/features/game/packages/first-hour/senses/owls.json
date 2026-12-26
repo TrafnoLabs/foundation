@@ -1,6 +1,8 @@
 {
   "from": "toward the barn",
   "id": "owls",
+  "order": 5,
+  "place": "barnyard",
   "range": 20,
   "sense": "sound",
   "text": "The owls have gone silent",

@@ -25,6 +25,10 @@ export const pack: StoryPackage = {
   finds: folder('finds/'),
   companions: folder('companions/'),
   nights: folder('nights/'),
+  areas: folder('areas/'),
+  places: folder('places/'),
+  props: folder('props/'),
+  models: folder('models/'),
 }
 export const story = new Story(pack)
 export const rules = pack.rules
