@@ -936,7 +936,7 @@ The first ship ([Game.md](Game.md) › *Built in V3*). Later game work must:
 The first night of hearth defence ([Game.md](Game.md) › *Built in S5*). Later game work must:
 
 - keep a night's rules in `defence/HearthNight.ts`, pure and seeded, beside `Combat`, so the Node runner (346) can run both;
-- signal with the book's whistle code (one: the stone moved, two: something came through, three: about to die), never a new code;
+- signal with the whistle code (one: the stone moved, two: something came through, three: about to die), never a new code;
 - treat a person of kind `watcher` as a house's hearth-watch.
 
 ## Game V4 (forge 360)
