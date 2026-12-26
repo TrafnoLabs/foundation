@@ -12,11 +12,23 @@
       "description": "Its place in the count of invoices"
     },
     {
+      "id": "prefix",
+      "name": "Number prefix",
+      "type": "text",
+      "description": "What its number starts with, taken from the settings when it was made; INV- when empty"
+    },
+    {
+      "id": "offset",
+      "name": "Number offset",
+      "type": "number",
+      "description": "What is added to its sequence, taken from the settings when it was made; 1000 when empty"
+    },
+    {
       "id": "number",
       "name": "Number",
       "type": "formula",
-      "description": "The invoice's number, INV- and 1000 plus its sequence: INV-1001",
-      "formula": "\"INV-\" + string(1000 + seq)"
+      "description": "The invoice's number: its prefix (INV-), then 1000 plus its sequence: INV-1001. The settings choose another prefix and next number (billing.numbering.set)",
+      "formula": "((prefix ?? \"\") == \"\" ? \"INV-\" : string(prefix)) + string(int(offset ?? 1000) + int(seq))"
     },
     {
       "id": "customer",

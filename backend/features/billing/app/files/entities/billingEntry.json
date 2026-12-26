@@ -115,6 +115,13 @@
         "sourceKind",
         "sourceId"
       ]
+    },
+    {
+      "id": "by_status",
+      "fields": [
+        "status",
+        "date"
+      ]
     }
   ],
   "access": {

@@ -71,6 +71,12 @@
         "account",
         "period"
       ]
+    },
+    {
+      "id": "by_date",
+      "fields": [
+        "date"
+      ]
     }
   ],
   "access": {
