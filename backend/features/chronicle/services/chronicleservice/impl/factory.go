@@ -43,6 +43,14 @@ func WithUserName(name func(user uint64) string) Option {
 	}
 }
 
+// WithChanges sets where changes to projects' story bibles are told
+// (forge 81b-1: the story queries).
+func WithChanges(changes *chronicle.Changes) Option {
+	return func(s *service) {
+		s.changes = changes
+	}
+}
+
 var (
 	instance *service
 	once     sync.Once
@@ -56,6 +64,9 @@ func CreateService(opts ...Option) chronicleservice.Service {
 	})
 	return instance
 }
+
+// New is a service of its own, for tests of what stands on it.
+func New(opts ...Option) chronicleservice.Service { return newService(opts...) }
 
 func newService(opts ...Option) *service {
 	s := &service{}

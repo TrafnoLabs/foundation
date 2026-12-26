@@ -35,6 +35,7 @@ interface GraphNodeProp {
   label?: string
   type?: string
   ports?: { in?: string[]; out?: string[] }
+  strong?: boolean
 }
 
 interface GraphEdgeProp {
@@ -43,6 +44,8 @@ interface GraphEdgeProp {
   target: string
   sourceHandle?: string
   targetHandle?: string
+  label?: string
+  dashed?: boolean
 }
 
 interface NodeData extends Record<string, unknown> {
@@ -50,6 +53,7 @@ interface NodeData extends Record<string, unknown> {
   ports: { in?: string[]; out?: string[] }
   outline?: string // another user's colour, when they have it selected
   outlineBy?: string
+  strong?: boolean
 }
 
 // Node bodies are the canvas's children, rendered by key
@@ -88,7 +92,25 @@ function UiGraphNode({ id, data, selected }: NodeProps<Node<NodeData>>) {
   )
 }
 
-const nodeTypes = { ui: UiGraphNode }
+// A thing on a map (mode map, forge 81b-1): lines reach its middle from any
+// side and are drawn behind it, so it needs no ports
+const middle = { left: '50%', top: '50%', opacity: 0, pointerEvents: 'none' as const, border: 0, minWidth: 0, minHeight: 0, width: 1, height: 1 }
+function UiMapNode({ data, selected }: NodeProps<Node<NodeData>>) {
+  return (
+    <Paper
+      variant="outlined"
+      sx={{ px: 1.25, py: 0.5, borderRadius: 4, maxWidth: 200, cursor: 'pointer', borderWidth: data.strong ? 2 : 1, borderColor: selected || data.strong ? 'primary.main' : 'divider' }}
+    >
+      <Handle type="target" position={Side.Top} style={middle} isConnectable={false} />
+      <Typography variant="body2" noWrap title={data.label} sx={{ fontWeight: data.strong ? 600 : 500 }}>
+        {data.label}
+      </Typography>
+      <Handle type="source" position={Side.Top} style={middle} isConnectable={false} />
+    </Paper>
+  )
+}
+
+const nodeTypes = { ui: UiGraphNode, map: UiMapNode }
 
 function Canvas(p: RendererProps) {
   const flowTheme = useFlowTheme()
@@ -96,6 +118,8 @@ function Canvas(p: RendererProps) {
   const flow = useReactFlow()
   const propNodes = useMemo(() => (p.props.nodes as GraphNodeProp[]) ?? [], [p.props.nodes])
   const propEdges = useMemo(() => (p.props.edges as GraphEdgeProp[]) ?? [], [p.props.edges])
+  const map = p.props.mode === 'map'
+  const theme = useTheme()
   const palette = (p.props.palette as { id: string; label?: string }[]) ?? []
 
   // Who else has which node selected
@@ -122,18 +146,27 @@ function Canvas(p: RendererProps) {
         const o = outlines.get(n.id)
         return {
           id: n.id,
-          type: 'ui',
+          type: map ? 'map' : 'ui',
           position: dragging.current.has(n.id) && old ? old.position : (n.position ?? { x: 0, y: 0 }),
           selected: old?.selected,
-          data: { label: n.label ?? n.id, ports: n.ports ?? { in: ['in'], out: ['out'] }, outline: o?.color, outlineBy: o?.name },
+          data: { label: n.label ?? n.id, ports: n.ports ?? { in: ['in'], out: ['out'] }, outline: o?.color, outlineBy: o?.name, strong: n.strong },
         }
       })
     })
-  }, [propNodes, outlines])
+  }, [propNodes, outlines, map])
 
   const edges: Edge[] = useMemo(
-    () => propEdges.map((e) => ({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle, targetHandle: e.targetHandle })),
-    [propEdges],
+    () => propEdges.map((e) => ({
+      id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle, targetHandle: e.targetHandle, label: e.label || undefined,
+      ...(e.dashed ? { style: { strokeDasharray: '5 4' } } : {}),
+      ...(map ? {
+        type: 'straight',
+        labelStyle: { fill: theme.palette.text.secondary, fontSize: 11 },
+        labelBgStyle: { fill: theme.palette.background.default },
+        labelBgPadding: [4, 2] as [number, number],
+      } : {}),
+    })),
+    [propEdges, map, theme],
   )
 
   const onNodesChange = (changes: NodeChange<Node<NodeData>>[]) => {
@@ -172,6 +205,8 @@ function Canvas(p: RendererProps) {
             nodeTypes={nodeTypes}
             {...flowTheme}
             fitView
+            minZoom={map ? 0.2 : undefined}
+            nodesConnectable={!map}
             onNodesChange={onNodesChange}
             onNodeDragStop={(_, node, dragged) => {
               for (const n of dragged.length ? dragged : [node]) {
@@ -195,7 +230,7 @@ function Canvas(p: RendererProps) {
               p.emit('select', selection)
             }}
             onNodeDoubleClick={(_, node) => p.emit('open', { id: node.id })}
-            deleteKeyCode={['Backspace', 'Delete']}
+            deleteKeyCode={map ? null : ['Backspace', 'Delete']}
           >
             <Background />
             <Controls showInteractive={false} />

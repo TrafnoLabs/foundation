@@ -34,6 +34,10 @@ import (
 	appimpl "github.com/SgtFlame/foundation/backend/features/apps/services/appservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	calendarnodes "github.com/SgtFlame/foundation/backend/features/calendar/nodes"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
+	chroniclenodes "github.com/SgtFlame/foundation/backend/features/chronicle/nodes"
+	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
+	chronicleimpl "github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/drafts"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
@@ -58,6 +62,7 @@ import (
 	manuscriptapp "github.com/SgtFlame/foundation/backend/features/manuscript/app"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/imports"
 	manuscriptnodes "github.com/SgtFlame/foundation/backend/features/manuscript/nodes"
+	"github.com/SgtFlame/foundation/backend/features/manuscript/story"
 	"github.com/SgtFlame/foundation/backend/features/people"
 	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
@@ -110,6 +115,9 @@ type stack struct {
 	connDeps   func() connections.Deps
 	n          atomic.Int64
 	chat       *model // what the model answers (forge 81a-5)
+	// the story bible beside the scenes (forge 81b-1)
+	entries chronicleservice.Service
+	changes *chronicle.Changes
 }
 
 type jobSettings struct{ s jobs.Settings }
@@ -195,6 +203,12 @@ func newStack(t *testing.T) *stack {
 	s.chat = &model{}
 	toolsnodes.Contribute(reg, func() toolsnodes.Deps { return toolsnodes.Deps{Calls: noCalls{}, Chat: s.chat, Registry: reg} })
 	calendarnodes.Contribute(reg)
+	s.changes = chronicle.NewChanges()
+	chroniclenodes.Contribute(reg, func() chroniclenodes.Deps { return chroniclenodes.Deps{Entries: s.entries} })
+	story.Settle = 50 * time.Millisecond
+	story.Contribute(reg, func() story.Deps {
+		return story.Deps{Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data}, Chronicle: func() chronicleservice.Service { return s.entries }, Changes: s.changes}
+	})
 	manuscriptnodes.Contribute(reg, func() imports.Deps {
 		return imports.Deps{Parse: s.parse, Files: s.files, Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab}}
 	})
@@ -207,9 +221,14 @@ func newStack(t *testing.T) *stack {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Migrate(gdb, slices.Concat(cognition.Models(), records.Models(), ui.Models(), apps.Models())...); err != nil {
+	if err := db.Migrate(gdb, slices.Concat(cognition.Models(), records.Models(), ui.Models(), apps.Models(), chronicle.Models())...); err != nil {
 		t.Fatal(err)
 	}
+	s.entries = chronicleimpl.New(chronicleimpl.WithDB(gdb), chronicleimpl.WithChanges(s.changes))
+	chronicle.SetProjectAccess(func(ctx context.Context, p features.Principal) []chronicle.ProjectGrant {
+		return docs.ProjectAccess(ctx, s.data, p)
+	})
+	t.Cleanup(func() { chronicle.SetProjectAccess(nil) })
 	srv := natsd.StartTest(t)
 	p := project.New(srv.JS(), reg)
 	s.files = recordsfiles.New(srv.JS())
@@ -266,6 +285,7 @@ func newStack(t *testing.T) *stack {
 	ui.ContributeAccess(reg)
 	ui.ContributePrefabAccess(reg)
 	kbservice.ContributeAccess(reg)
+	chronicle.ContributeAccess(reg)
 	notifications.ContributeAccess(reg)
 	parseservice.ContributeAccess(reg)
 	jobs.ContributeAccess(reg)

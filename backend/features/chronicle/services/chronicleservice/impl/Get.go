@@ -14,8 +14,8 @@ import (
 // roundText is how much of a linked round's message Get returns.
 const roundText = 200
 
-// Get returns one of the principal's entries with its links and the rounds
-// that made or changed it, or an entry shared with them on its own.
+// Get returns one of the principal's entries, or of a project they read,
+// with its links and the rounds that made or changed it, or an entry shared with them on its own.
 func (s *service) Get(args chronicleservice.GetArgs) chronicleservice.GetResponse {
 	if failed := check(args.ServiceArgs, "chronicle.read", args.ID); failed != nil {
 		return chronicleservice.GetResponse{Common: *failed}
@@ -25,13 +25,13 @@ func (s *service) Get(args chronicleservice.GetArgs) chronicleservice.GetRespons
 		return chronicleservice.GetResponse{Common: *failed}
 	}
 	resp := chronicleservice.GetResponse{Common: features.OK(), Entry: entry}
-	if !mine(args.Principal, entry) {
+	if entry.Scope == "" && !s.mayChange(args.ServiceArgs, entry) {
 		return resp // someone else's shared entry: its links and rounds are theirs
 	}
 	fail := func(err error) chronicleservice.GetResponse {
 		return chronicleservice.GetResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
-	if err := s.owned(args.ServiceArgs).Where("from_id = ? OR to_id = ?", entry.ID, entry.ID).Order("id").Find(&resp.Links).Error; err != nil {
+	if err := s.links(args.ServiceArgs).Where("from_id = ? OR to_id = ?", entry.ID, entry.ID).Order("id").Find(&resp.Links).Error; err != nil {
 		return fail(err)
 	}
 	var made []chronicle.EntryRound
