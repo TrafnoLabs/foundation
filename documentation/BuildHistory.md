@@ -2726,3 +2726,6 @@ Built 2026-12-26 (`Ideas.md` › *Changed in forge 73b-2*). In the `ideas` app: 
 
 ### Forge 7r-1: pieces for templates
 Built 2026-12-26 (`Cognition.md`, `ServerUI.md`, `Records.md` › *Changed in forge 7r-1*), for Forge's email templates: the pure node *Fill fields* (`text.fillFields`) over `text.Fill`; *Focus field*'s `insert`, which puts text at the person's cursor in an open Markdown editor; *Copy files* (`records.copyFiles`), which copies a record's files for another record of the person's. **Later parts**: fill a person's values into a text only with *Fill fields*, and put text into a Markdown field that may be open only through its editor or room.
+
+### Forge 73c-1: the Idea companion
+Built 2026-12-26 (`Ideas.md`, `Records.md`, `Tools.md` › *Changed in forge 73c-1*). The 🌱 Idea companion chat mode (`features/ideas/mode`), `ideas.organize.apply|undo|keep` with `ideas.sorted`, and the tools `ideas.list|organize|takeBackSorting|link`. For every app: *Write records*, *Rank between*'s `count`, a private mode's calls kept with its conversation, an app tool's commands in a chat sent as `chat`, and an approval card that names things. **Later parts**: write more than a few dozen records with *Write records*, never a loop.
