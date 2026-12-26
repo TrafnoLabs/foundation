@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/ai/amounts"
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
@@ -426,7 +427,7 @@ func (e *evaluator) read(r *Render, sc *scope, from string) (any, error) {
 		}
 		return getPath(e.app(), rest), nil
 	case "user":
-		return getPath(e.user(), rest), nil
+		return getPath(e.user(rest == paysInCredits), rest), nil
 	case "client":
 		return r.Client(rest), nil
 	case "local":
@@ -463,9 +464,17 @@ func (e *evaluator) appSettings(r *Render, path string) any {
 	return r.Query(appSettingsQuery, path)
 }
 
-func (e *evaluator) user() map[string]any {
+// paysInCredits is the user.* that says whether the viewer counts AI use in
+// credits, for aiAmount (forge 250b-3); looked up only for what reads it.
+const paysInCredits = "aiCredits"
+
+func (e *evaluator) user(credits bool) map[string]any {
 	p := e.s.principal
-	return map[string]any{"id": strconv.FormatUint(p.UserID, 10), "tenant": strconv.FormatUint(p.TenantID, 10), "kind": p.Kind, "guest": p.Guest}
+	u := map[string]any{"id": strconv.FormatUint(p.UserID, 10), "tenant": strconv.FormatUint(p.TenantID, 10), "kind": p.Kind, "guest": p.Guest}
+	if credits {
+		u[paysInCredits] = amounts.InCredits(e.s.ctx, p)
+	}
+	return u
 }
 
 // expression runs an "=" binding over props, state, queries, app, user,
@@ -504,7 +513,7 @@ func (e *evaluator) expression(r *Render, sc *scope, src string) (any, error) {
 		c, _ := r.Client("").(map[string]any)
 		maps.Copy(client, c)
 	}
-	env := map[string]any{"props": inst.props, "state": state, "queries": queries, "app": app, "user": e.user(), "slots": slotsOf, "client": client}
+	env := map[string]any{"props": inst.props, "state": state, "queries": queries, "app": app, "user": e.user(slices.Contains(reads, [2]string{"user", paysInCredits})), "slots": slotsOf, "client": client}
 	if env["state"] == nil {
 		env["state"] = map[string]any{}
 	}

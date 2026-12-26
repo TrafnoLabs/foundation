@@ -57,6 +57,11 @@ const (
 	MaxEditRadius = 6.0
 )
 
+// App is the application games belong to: where the deployment has it, a
+// tenant's people see, change and play games only while it is installed
+// there. Worlds and areas stay when it is taken out.
+const App = "gamebuilder"
+
 // Resource is where game definitions and play are checked: the tenant.
 func Resource(p features.Principal) string { return authz.Tenant(p) }
 
@@ -64,7 +69,7 @@ func Resource(p features.Principal) string { return authz.Tenant(p) }
 // change their definitions, and play (edit terrain).
 func ContributeAccess(reg *extensions.Registry) {
 	authz.ResourceTypes.Register(reg, authz.ResourceType{
-		Descriptor: extensions.Descriptor{ID: "game", Source: source, Order: 60}, Title: "Games", Parent: "tenant",
+		Descriptor: extensions.Descriptor{ID: "game", Source: source, Order: 60}, Title: "Games", Parent: "tenant", App: App,
 		Actions: []authz.Action{
 			{Name: "read", Title: "See games and their worlds", Class: authz.ClassRead},
 			{Name: "write", Title: "Make and change game definitions such as worlds", Class: authz.ClassWrite},

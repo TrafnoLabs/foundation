@@ -1,0 +1,278 @@
+{
+  "id": "qry-ideas-list",
+  "name": "list",
+  "description": "The caller's own ideas (forge 73a-1), those last alive first, a page at a time.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "query": "list",
+    "title": "Ideas",
+    "description": "The caller's own ideas, last alive first: {ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, owner, mine}], next}; params {loose? (only those on no catalog), state?, kind?, tag?, limit? (50, at most 200), cursor? (next of the page before)}. For what ideas do I have.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "loose": {
+          "type": "boolean",
+          "description": "Only those on no catalog"
+        },
+        "state": {
+          "type": "string",
+          "description": "Only ideas in this state: loose, growing, resting or became"
+        },
+        "kind": {
+          "type": "string",
+          "description": "Only this kind"
+        },
+        "tag": {
+          "type": "string",
+          "description": "Only with this tag"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "How many (50 when left out, at most 200)"
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next of the page before"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "loose",
+            "name": "loose",
+            "type": "boolean"
+          },
+          {
+            "id": "state",
+            "name": "state",
+            "type": "string"
+          },
+          {
+            "id": "kind",
+            "name": "kind",
+            "type": "string"
+          },
+          {
+            "id": "tag",
+            "name": "tag",
+            "type": "string"
+          },
+          {
+            "id": "limit",
+            "name": "limit",
+            "type": "number"
+          },
+          {
+            "id": "cursor",
+            "name": "cursor",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let conds = concat([{field: \"owner\", value: me}], loose == true ? [{field: \"loose\", value: true}] : [], [{field: \"trashedAt\", op: \"eq\", value: nil}],\n  (state ?? \"\") == \"\" ? [] : [{field: \"state\", value: state}], (kind ?? \"\") == \"\" ? [] : [{field: \"kind\", value: kind}], (tag ?? \"\") == \"\" ? [] : [{field: \"tags\", op: \"contains\", value: tag}]);\n{filter: {\"and\": conds}, sort: [{field: \"spark\", desc: true}], limit: max(1, min(200, int((n ?? 0) == 0 ? 50 : n))), fields: [\"title\", \"body\", \"kind\", \"tags\", \"links\", \"images\", \"state\", \"spark\", \"owner\", \"loose\"], cursor: cursor ?? \"\"}"
+      }
+    },
+    {
+      "id": "ideas",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{ideas: map(ideas ?? [], { let v = #; ({id: string(v._id), title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", owner: string(v.owner), mine: string(v.owner) == me}) }), next: next ?? \"\"}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "loose"
+      },
+      "to": {
+        "node": "q",
+        "pin": "loose"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "q",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "q",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "tag"
+      },
+      "to": {
+        "node": "q",
+        "pin": "tag"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "limit"
+      },
+      "to": {
+        "node": "q",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "cursor"
+      },
+      "to": {
+        "node": "q",
+        "pin": "cursor"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ideas",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ideas",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "ideas",
+        "pin": "next"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

@@ -13,6 +13,9 @@ func TestPlainText(t *testing.T) {
 		`plainMarkdown(msg.text, 7)`:            "Look at…",
 		`plainMarkdown(msg.gone)`:               "",
 		`split(plainMarkdown("_a_ b"), " ")[0]`: "a",
+		`aiAmount(0.42, false)`:                 "$0.42",
+		`aiAmount(0.42, msg.gone, 5)`:           "$0.42 of $5.00",
+		`aiAmount(msg.gone, true, 5)`:           "0 of 500 credits",
 	} {
 		p, err := expr.Compile(src, append([]expr.Option{expr.Env(map[string]any{"msg": map[string]any{}})}, Functions...)...)
 		if err != nil {

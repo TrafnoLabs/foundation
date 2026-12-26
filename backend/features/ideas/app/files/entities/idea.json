@@ -1,0 +1,160 @@
+{
+  "id": "idea",
+  "owner": "app:ideas",
+  "name": "Idea",
+  "description": "One idea a person caught (forge 73a-1). Only its owner reads it, whatever role anyone holds, unless it is on a shelf they share; nobody else changes it. It has no due date, score or progress, and is never overdue.",
+  "fields": [
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "What it is called; made from its first words when it was left out",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "body",
+      "name": "Text",
+      "type": "markdown",
+      "description": "What there is to say about it, as Markdown",
+      "searchable": true
+    },
+    {
+      "id": "kind",
+      "name": "Kind",
+      "type": "text",
+      "description": "What sort of idea it is, a word from its owner's own list, e.g. business, story, place",
+      "searchable": true
+    },
+    {
+      "id": "tags",
+      "name": "Tags",
+      "type": "tags",
+      "description": "Words to find it by",
+      "searchable": true
+    },
+    {
+      "id": "links",
+      "name": "Links",
+      "type": "json",
+      "description": "Pages it came from or points at: [{url, title?, image?, excerpt?}]"
+    },
+    {
+      "id": "images",
+      "name": "Pictures",
+      "type": "list",
+      "description": "Its pictures",
+      "items": {
+        "id": "item",
+        "name": "Picture",
+        "type": "file",
+        "description": "A picture its owner uploaded"
+      }
+    },
+    {
+      "id": "state",
+      "name": "State",
+      "type": "enum",
+      "description": "How it is: loose (just caught, the default), growing, resting (kept for later, needing no reason) or became something",
+      "options": [
+        {
+          "id": "loose",
+          "name": "Loose"
+        },
+        {
+          "id": "growing",
+          "name": "Growing"
+        },
+        {
+          "id": "resting",
+          "name": "Resting"
+        },
+        {
+          "id": "became",
+          "name": "Became something"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "spark",
+      "name": "Last felt alive",
+      "type": "dateTime",
+      "description": "When it was caught, or last woken"
+    },
+    {
+      "id": "owner",
+      "name": "Owner",
+      "type": "text",
+      "description": "The user id of whose idea it is",
+      "required": true
+    },
+    {
+      "id": "loose",
+      "name": "On no shelf",
+      "type": "bool",
+      "description": "Whether it is on no shelf; kept by the app"
+    },
+    {
+      "id": "key",
+      "name": "Key",
+      "type": "text",
+      "description": "Its own id, by which several are read at once",
+      "required": true
+    },
+    {
+      "id": "audience",
+      "name": "Who sees it",
+      "type": "list",
+      "description": "Who may read it: user ids, and everyone for every member of the tenant. Kept by the app from the shelves it is on",
+      "items": {
+        "id": "item",
+        "name": "A user id, or everyone",
+        "type": "text",
+        "description": "A user id, or everyone"
+      }
+    },
+    {
+      "id": "trashedAt",
+      "name": "Deleted",
+      "type": "dateTime",
+      "description": "When it was deleted; it is kept 30 days and can be brought back"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byOwner",
+      "fields": [
+        "owner",
+        "spark"
+      ]
+    },
+    {
+      "id": "byLoose",
+      "fields": [
+        "owner",
+        "loose",
+        "spark"
+      ]
+    },
+    {
+      "id": "byKey",
+      "fields": [
+        "key"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user || record.trashedAt == nil && (principal.user in (record.audience ?? []) || principal.member && 'everyone' in (record.audience ?? [])))",
+    "create": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "update": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "commands": [
+      "ideas.idea.set",
+      "ideas.idea.delete",
+      "ideas.idea.restore",
+      "ideas.catalog.put"
+    ]
+  },
+  "titleField": "title"
+}

@@ -1,0 +1,206 @@
+{
+  "id": "qry-ideas-catalogs",
+  "name": "catalogs",
+  "description": "The catalogs the caller may read (forge 73a-1): their own in their order, then those shared with them by name.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "query": "catalogs",
+    "title": "Catalogs",
+    "description": "The caller's catalogs, in their order, then those shared with them: {catalogs: [{id, name, emoji, colour, question, owner, mine, adds (may put ideas on it), shared}], kinds: [their kinds of idea]}.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"or\": [{field: \"audience\", op: \"contains\", value: me}, {field: \"audience\", op: \"contains\", value: \"everyone\"}]}}"
+      }
+    },
+    {
+      "id": "all",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaCatalog"
+      }
+    },
+    {
+      "id": "meId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "me == \"\" ? \"none\" : me"
+      }
+    },
+    {
+      "id": "person",
+      "type": "records.get",
+      "title": "Their settings",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaPerson"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let live = filter(cats ?? [], #.trashedAt == nil);\nlet own = sortBy(filter(live, string(#.owner) == me), string(#.rank ?? \"\")); let others = sortBy(filter(live, string(#.owner) != me), lower(string(#.name)));\n{catalogs: map(concat(own, others), { let c = #; ({id: string(c._id), name: c.name, emoji: c.emoji ?? \"\", colour: c.colour ?? \"\", question: c.question ?? \"\", owner: string(c.owner), mine: string(c.owner) == me,\n    adds: string(c.owner) == me || me in (c.adders ?? []) || c.everyone == \"add\", shared: len(c.audience ?? []) \u003e 1}) }), kinds: person?.kinds ?? [\"business\", \"product\", \"story\", \"skill\", \"place\", \"question\"]}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "meId",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "meId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "person",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "person",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

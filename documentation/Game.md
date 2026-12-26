@@ -2,6 +2,8 @@
 
 The web game engine (Forge plans 300 to 347) and the games built on it (350 to 390). This document covers what is built: **V1**, the voxel game's first tracer bullet ([forge 360-VoxelRPG.md › V1](../../forge/documentation/plans/archive/360-VoxelRPG.md#the-first-tracer-bullet-v1-in-detail)), in which two people fly over a generated moon and dig and fill it together, with the server deciding every edit.
 
+In a deployment that packages the `gamebuilder` application, everything under `game.*` is there only in tenants that have it installed (forge 394a, [RBAC.md](RBAC.md)).
+
 ## Built in V1 (forge 360)
 
 ### The engine package, `@foundation/engine`
