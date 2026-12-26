@@ -15,6 +15,7 @@ import {
 } from '@mui/material'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import SubjectIcon from '@mui/icons-material/Subject'
+import { formatCost } from '../../../components/chat/levels.ts'
 import { log } from '../../../logging/index.ts'
 import { Usage, type UsageRecord } from '../../../services/Usage.ts'
 import CaptureDialog from './CaptureDialog.tsx'
@@ -23,6 +24,7 @@ const pageSize = 50
 
 function cost(r: UsageRecord): string {
   if (!r.currency) return '–'
+  if (r.currency === 'credits') return formatCost(r.costMicros, r.currency)
   const amount = r.costMicros / 1_000_000
   return `${r.currency === 'USD' ? '$' : r.currency + ' '}${amount < 0.01 && amount > 0 ? amount.toFixed(6) : amount.toFixed(4)}`
 }
@@ -59,13 +61,15 @@ function UsageViewer() {
   }, [page])
   useEffect(load, [load])
 
-  const shownCost = records.reduce((sum, r) => sum + (r.currency ? r.costMicros : 0), 0) / 1_000_000
+  const sum = (of: UsageRecord[]) => of.reduce((n, r) => n + (r.currency ? r.costMicros : 0), 0)
+  const credits = sum(records.filter((r) => r.currency === 'credits'))
+  const money = sum(records.filter((r) => r.currency !== 'credits')) / 1_000_000
 
   return (
     <Stack sx={{ height: '100%' }}>
       <Stack direction="row" sx={{ alignItems: 'center', px: 1 }}>
         <Typography variant="caption" sx={{ flex: 1, color: 'text.secondary' }}>
-          {total} AI calls · this page ${shownCost.toFixed(4)}
+          {total} AI calls · this page {money > 0 || !credits ? `$${money.toFixed(4)}` : ''}{credits ? ` ${formatCost(credits, 'credits')}` : ''}
         </Typography>
         <Tooltip title="Reload">
           <IconButton size="small" onClick={load} aria-label="Reload the usage records">

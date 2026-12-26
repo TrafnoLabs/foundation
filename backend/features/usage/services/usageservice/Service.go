@@ -109,7 +109,10 @@ type Totals struct {
 	OutputTokens   int64
 	ThinkingTokens int64
 	EmbedTokens    int64
-	CostMicros     int64
+	// CostMicros leaves out what credits paid, for all but who gives them,
+	// and PriceMicros is what credits paid, 10 000 to a credit (forge 250b-2)
+	CostMicros  int64
+	PriceMicros int64
 }
 
 type SummaryRow struct {

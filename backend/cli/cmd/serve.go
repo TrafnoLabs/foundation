@@ -982,6 +982,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		wiringEnv.Figures = figures.NewStore(metricsTarget)                                // the monitoring pages (forge 72c-1)
 		wiringEnv.Logs = victoria.Target                                                   // the alerts' rules over logs (forge 72d-1)
 		wiringEnv.Config = configService                                                   // features read settings (features/wiring: forms)
+		wiringEnv.ConfigChanges = configChanges                                            // features tell that settings changed (AI credits)
 		notifications.SetSettings(func(args features.ServiceArgs) notifications.Settings { // keepDays and muted kinds (forge 26e)
 			s, err := config.Read[notifications.Settings](configService, args, notifications.SectionID)
 			if err != nil {
