@@ -113,6 +113,21 @@ var graphs = []cognition.Graph{
 			Area: "rec", TargetType: "card", Projection: data.Projector, Action: "record.update", Events: []string{"created", "updated"}}),
 	},
 	{
+		// Many writes in one node: tasks made from titles, one changed and
+		// one deleted (forge 73c-1)
+		ID: "cmd-task-pile", Name: "task.pile", Kind: livenodes.KindCommand,
+		Nodes: []cognition.Node{
+			node("event", livenodes.OnCommand, map[string]any{"outputs": []any{map[string]any{"id": "writes", "type": "json"}, map[string]any{"id": "n", "type": "number"}}}),
+			node("end", "data.expression", map[string]any{"expr": `""`, "type": "string"}),
+			node("ranks", "records.rankBetween", nil),
+			node("w", "data.expression", map[string]any{"expr": `map(writes, #.values != nil ? {values: {title: #.values.title, tags: [ranks[#index]]}} : #)`, "type": "json"}),
+			node("many", "records.writeMany", map[string]any{"entity": "task"}),
+		},
+		Edges: edges("event.then -> many.then", "end.value -> ranks.after", "end.value -> ranks.before", "event.n -> ranks.count", "event.writes -> w.writes", "ranks.ranks -> w.ranks", "w.value -> many.writes"),
+		Spec: spec(livenodes.CommandSpec{Command: "task.pile", Title: "Pile", Description: "Writes many tasks at once.",
+			Area: "rec", TargetType: "plan", Projection: data.Projector, Action: "record.create", Events: []string{"created", "updated", "deleted"}}),
+	},
+	{
 		ID: "qry-task-open", Name: "task.open", Kind: livenodes.KindQuery,
 		Nodes: []cognition.Node{
 			node("event", livenodes.OnQuery, nil),
@@ -265,6 +280,40 @@ func TestWriteNodesCommitAsOneBatch(t *testing.T) {
 	bad = f.on("task.plan", "p3", map[string]any{"existing": "e1", "gone": "e1"})
 	if bad.Common.Code != 422 || !strings.Contains(fmt.Sprint(bad.Problems), "required") {
 		t.Errorf("want the missing title refused, got %d %+v", bad.Common.Code, bad.Problems)
+	}
+}
+
+// Write records makes, changes and deletes more records in one node than a
+// loop may, all in the command's commit, with a rank for each from one Rank
+// between; one write refused refuses them all.
+func TestWriteManyCommitsAsOneBatch(t *testing.T) {
+	f := setup(t)
+	f.ok("record.create", "e1", map[string]any{"entity": "task", "values": map[string]any{"title": "Existing"}})
+	f.ok("record.create", "g1", map[string]any{"entity": "task", "values": map[string]any{"title": "Gone"}})
+	var writes []any
+	for n := range 300 {
+		writes = append(writes, map[string]any{"values": map[string]any{"title": fmt.Sprintf("Task %03d", n)}})
+	}
+	f.ok("task.pile", "p1", map[string]any{"n": 300, "writes": append(writes, map[string]any{"id": "e1", "set": map[string]any{"done": true}}, map[string]any{"id": "g1", "delete": true})})
+	got := f.tasks()
+	if len(got) != 301 || string(got["Existing"]["done"]) != "true" || got["Gone"] != nil {
+		t.Fatalf("want 300 tasks and Existing done, got %d %v", len(got), got["Existing"])
+	}
+	last := ""
+	for n := range 300 {
+		if rank := string(got[fmt.Sprintf("Task %03d", n)]["tags"]); rank <= last {
+			t.Fatalf("the rank %s of task %d is not after %s", rank, n, last)
+		} else {
+			last = rank
+		}
+	}
+	bad := f.on("task.pile", "p2", map[string]any{"n": 1, "writes": []any{writes[0], map[string]any{"id": "nope", "delete": true}}})
+	if bad.Common.Code != 422 || !strings.Contains(fmt.Sprint(bad.Problems), `no task record "nope"`) || len(f.tasks()) != 301 {
+		t.Errorf("want the missing record refused and nothing made, got %d %+v", bad.Common.Code, bad.Problems)
+	}
+	bad = f.on("task.pile", "p3", map[string]any{"n": 1, "writes": []any{map[string]any{"id": "e1", "set": map[string]any{}, "delete": true}}})
+	if bad.Common.Code < 400 || !strings.Contains(bad.Common.Message+fmt.Sprint(bad.Problems), "one of values, set and delete") {
+		t.Errorf("want an unclear write refused, got %d %+v", bad.Common.Code, bad)
 	}
 }
 

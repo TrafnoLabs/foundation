@@ -611,7 +611,7 @@ Ordered positions (forge's `documentation/plans/archive/030a-Ranks.md`): a card'
 - **`record.move {entity, field, after?, before?, set?, expect?}`** (action `record.update`, `records/data/Ranks.go`): `after` and `before` are the ids of the records it goes between (left out: the start or the end); the decision reads them (no expectation on them, so a neighbour moving meanwhile is no conflict) and sets the rank and the other values in `set` in one `updated` event, so a board drop changes `status` and position together. Two moves of one card end in the later commit's place; two cards dropped in one gap both stay there.
 - **A rank is set only by moving**: `record.update` (and *Update record*) refuses a rank field with a fix naming `record.move`; `record.create` and import take a typed rank (the *Rank between* node's).
 - **Rebalancing**: the follower `records.ranks` watches `updated` events and, for a rank longer than `records.RankRebalanceAt` (64), sends the internal `record.rebalance {entity, field, scope}` (id `rebalance-<seq>-<field>`), which rewrites that scope's ranks with `EvenRanks` in their order as one atomic batch (scopes over `data.MaxRebalance`, 900, are left as they are; their ranks still order them).
-- **Node *Rank between*** (`records.rankBetween`, pure): two ranks in, one out, for graphs that make records in place (a new card at the top of its column).
+- **Node *Rank between*** (`records.rankBetween`, pure): two ranks in, one out, for graphs that make records in place (a new card at the top of its column). With `count` it gives that many in order, `ranks` (at most 500; forge 73c-1).
 - In the browser `record.fieldEditor` shows a rank read-only, as it does a computed field; `EntityField.scope` in `services/Entities.ts`.
 
 ## Built in forge 40c: CSV import and `record.upsert`
@@ -697,3 +697,7 @@ A record takes only files its writer uploaded, so a file on one record cannot be
 ## Changed in forge 73b-2: the records like one
 
 *Search records* takes `like`, a record's id, with an entity type set (`data.SearchQuery.Like`): the records of its type nearest to it in meaning, itself left out, those hidden from the caller too. It compares the vector the search index already keeps, so nothing is embedded and no model is asked; a record kept without one is matched by the words of its title. Someone who may not read the record is told it does not exist. When the index is missing or cannot answer, nothing is near, rather than an error, since this is a suggestion beside something else.
+
+## Changed in forge 73c-1: many records in one node
+
+***Write records*** (`records.writeMany`, command graphs, config `entity`) makes, changes and deletes up to 500 records of one type in the order given: `writes` is a list of `{id?, values}`, `{id, set}` or `{id, delete: true}`, and `ids` comes out in the same order. Each write is checked as `record.create`, `record.update` or `record.delete` is, the first one refused refuses the command, and all of them are part of the command's one commit (at most 1000 events). Use it in place of *For each* around *Create record* when there may be more than a few dozen, since a command graph runs at most 200 nodes. Several places in an order come from one *Rank between* with `count`.

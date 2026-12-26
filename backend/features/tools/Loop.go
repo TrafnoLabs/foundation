@@ -305,8 +305,10 @@ func (l Loop) call(args RunArgs, step, n int, c chatservice.ToolCall, offer *off
 			sa := args.ServiceArgs
 			sa.Ctx = persist
 			kept := &rec
-			if cognition.IsPrivate(persist) {
-				// A private graph's run keeps that a tool was called, not with what
+			if cognition.IsPrivate(persist) && rec.RoundID == 0 {
+				// A private graph's run keeps that a tool was called, not with
+				// what. A chat round's calls are part of its conversation, which
+				// only its owner reads, as its text is (forge 73c-1)
 				bare := rec
 				bare.Args, bare.Result, bare.Error = "", "", ""
 				kept = &bare

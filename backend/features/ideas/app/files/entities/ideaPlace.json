@@ -79,7 +79,9 @@
       "ideas.catalog.put",
       "ideas.catalog.takeOff",
       "ideas.catalog.gather",
-      "ideas.import.add"
+      "ideas.import.add",
+      "ideas.organize.apply",
+      "ideas.organize.undo"
     ]
   }
 }
