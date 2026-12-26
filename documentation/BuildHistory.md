@@ -2694,6 +2694,9 @@ Built 2026-12-26 ([Game.md](Game.md) › *Which mechanics a story has, and its w
 ### Forge 55g-2: an editable grid, and saves that notice each other
 Built 2026-12-26: `mui.editableGrid`, rows typed or pasted as in a spreadsheet, and the column format `amount` ([ServerUI.md](ServerUI.md#changed-in-forge-55g-2-an-editable-grid)); `expect`, `saves` and `savedBy` on invoices and quotes ([Billing.md](Billing.md#built-in-forge-55g-2-saves-that-notice-each-other)). Later parts type lines with that grid, keep its rows in the page's state, and never a grid of text fields of their own.
 
+### Forge 81b-1: the story bible beside the text
+Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-1*, [Chronicle.md](Chronicle.md) › *Changed in forge 81b-1*). A project's Chronicle entries are its writers' together; `manuscript/story` finds who is in each scene and how they stand there, live, and keeps only an author's corrections. The checks (81b-2, 81b-3) read `story.Load` for who is in a scene, the ties that hold there and what the reader knows, and the *Rules of the world* entries for what a death means; they must not look names up again. The bible is per writing project and needs no book, so a game may have one. A stack that seeds the starter contributes `story.Contribute` and `chroniclenodes.ContributeBible`.
+
 ### Forge 393c-1: games as definitions
 Built 2026-12-26 ([Game.md](Game.md) › *Games as definitions*). A game people make is a `game` definition and a `gamePart` for each file a package would have (`game.create`, `putPart`, `changePart`, `removePart`), checked a part at a time when written and whole by `game.check`; `game.package {game}` puts it together. Later parts: a new kind of file is an entry in `story.Kinds` (`story/Files.go`), which gives it its command, checks, tools and file at once; a package's files must be written as `story.Write` writes them.
 
