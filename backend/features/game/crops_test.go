@@ -11,6 +11,7 @@ import (
 
 // V9: crops are planted only in the planet's soil, ripen, and are harvested as food
 func TestCrops(t *testing.T) {
+	t.Parallel()
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Garden moon"}).Target
 	st.refused("game.plant", world, map[string]any{"x": 0, "y": 103, "z": 0}) // the moon's dust
@@ -36,6 +37,7 @@ func TestCrops(t *testing.T) {
 
 // V10: a ration is eaten from the pack, and the body's needs are saved with where the player stands
 func TestNeeds(t *testing.T) {
+	t.Parallel()
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Hungry moon"}).Target
 	if r := st.refused("game.eat", world, map[string]any{}); !strings.Contains(r.Common.Message, "no food") {
@@ -56,6 +58,7 @@ func TestNeeds(t *testing.T) {
 
 // V12: fish from the planet's shore, grazers hunted and gone a while, food in the pack
 func TestForage(t *testing.T) {
+	t.Parallel()
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Wild moon"}).Target
 	st.refused("game.forage", world, map[string]any{"kind": "fish", "x": 0, "y": 101, "z": 0})
@@ -83,6 +86,7 @@ func TestForage(t *testing.T) {
 
 // V15: a wreck's block salvaged gives scrap as ore, once, for everyone
 func TestSalvage(t *testing.T) {
+	t.Parallel()
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Wreck moon"}).Target
 	at := map[string]any{"x": 40, "y": 90, "z": 0}
@@ -118,6 +122,7 @@ func TestSalvage(t *testing.T) {
 
 // V16: a drone of the current surge shot down pays scrap, once per player
 func TestDownDrone(t *testing.T) {
+	t.Parallel()
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Surge moon"}).Target
 	cur := time.Now().UnixMilli() / game.SurgePeriodMs

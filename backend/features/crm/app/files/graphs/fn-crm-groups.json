@@ -1,0 +1,190 @@
+{
+  "id": "fn-crm-groups",
+  "name": "Groups of contacts",
+  "description": "The groups of contacts the caller may read, for a model: each with its id, name, kind, who keeps it and how many people it holds; with a group, its people too.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:crm",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "group",
+            "type": "string",
+            "optional": true,
+            "description": "A group's id, to list its people too (at most 200), each with why an email to the group would leave them out"
+          }
+        ]
+      }
+    },
+    {
+      "id": "list",
+      "type": "live.runQuery",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "query": "crm.groups"
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{group: group ?? \"\"}"
+      }
+    },
+    {
+      "id": "people",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "crm.groupPeople"
+      }
+    },
+    {
+      "id": "shown",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "(group ?? \"\") == \"\" ? nil : {problem: found?.problem, count: found?.count, reach: found?.reach, skipped: found?.skipped, people: (found?.people ?? [])[:min(200, len(found?.people ?? []))]}"
+      }
+    },
+    {
+      "id": "groupsOf",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "list?.groups ?? []"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "groups",
+            "type": "json",
+            "description": "[{id, name, description, kind, shared, keptBy, ownerName, count, change}]"
+          },
+          {
+            "id": "people",
+            "type": "json",
+            "description": "The group's people: {count, reach, skipped, people: [{id, name, email, company, skip}]}"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "group"
+      },
+      "to": {
+        "node": "params",
+        "pin": "group"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "group"
+      },
+      "to": {
+        "node": "shown",
+        "pin": "group"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "data"
+      },
+      "to": {
+        "node": "shown",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "data"
+      },
+      "to": {
+        "node": "groupsOf",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "groupsOf",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "groups"
+      }
+    },
+    {
+      "from": {
+        "node": "shown",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "people"
+      }
+    }
+  ]
+}

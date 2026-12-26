@@ -807,3 +807,13 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 
 - **`mui.editableGrid`** (`renderers/mui/grid/`): rows typed straight into cells. Tab goes to the next cell, Enter to the row below (adding one after the last), the arrows between rows; cells copied from a spreadsheet are pasted across rows and columns, `$1,240.50` becoming `1240.50`. A click in a number selects it, so typing replaces it; a second click puts the caret in it. The browser holds the rows and sends `change {rows}` a moment after typing stops or when the cell is left: keep them in the page's state and bind `rows` to it. A `readOnly` column is worked out by the page and follows the server's answer without disturbing what is being typed. A select option's `fill` sets other cells of the row. Rows have ids of their own, `newRow` is what one starts with, `maxRows` is said when pasted rows pass it, and `problems` shows what is wrong under a row. On a phone each row is a card. The logic without React is `gridRows.ts`, tested by `yarn test`. It is for lines a page keeps; records themselves are `record.form` or `mui.table`.
 - A table column's `format` may be **`amount`**: money with its cents, where `money` rounds 1,000 and more.
+
+## Changed in forge 7r-3: rows chosen by checkboxes
+
+`mui.table` with `selection: multiple` has a checkbox on each row and one in the header for every row shown, each change sending `select {selected}` with all the chosen keys. A click on a row no longer chooses it, so a cell may be edited and a double click still opens the row. On a phone each card has its checkbox and a tap opens it.
+
+## Changed in forge 55h-1: files on a page
+
+- **`mui.fileDrop`** (`renderers/mui/files/`) takes files for a page to do something with, such as receipts to be read: dropped, chosen or, with `camera` on a phone, photographed. Each is uploaded for `entity`'s file fields and sent on its own with `upload {file}`. The browser shows only what is under way or failed; what became of a file is the page's to show. A photo is drawn again at most 2560 px large, which also drops where it was taken.
+- **`mui.fileView`** shows a record's file beside a form: a picture that opens larger, a PDF in the browser's own reader (on a phone, or when `small`, a button), or a text. It uses the records' file route, so only a reader of the record sees it.
+- For one file field of a saved record there is still `record.fieldEditor`.

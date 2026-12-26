@@ -305,3 +305,7 @@ Set it on each graph of an app whose records an administrator may not read: whoe
 ***Fill fields*** (`text.fillFields`, `text.Fill` in `features/text/Fill.go`, category *Text*, pure, allowed in every kind) fills a template's fields for one person: `{text, values, fallbacks?}` → `text`, `fields` (those the text names, in order), `missing` (known fields with neither a value nor a fallback), `unknown` (names `values` does not have) and `complete` (nothing left). A field is `{{firstName}}`, spaces inside the braces allowed; what it cannot fill stays as it is written, so a person sees it.
 
 A value is somebody else's text: it goes in as one line of at most 200 characters, never read again for fields, and escaped so that a name cannot become a link or formatting in a Markdown text. With `plain` (config) it is put in as it is, for a subject. An empty value counts as none, and takes its fallback. Expressions still have no template function of their own: joining a person's name into a text by hand skips all of this.
+
+## Changed in forge 55h-1: a called graph's missing outputs
+
+*Call graph* gives null for each declared output that the graph it called returned no value for. In a loop such a pin used to keep the value of an earlier turn, so a second receipt could show the first one's error. Test: `cognition/engine` `TestCallGraphInALoopForgetsTheLastCall`.

@@ -14,7 +14,9 @@
     "crmSavedView",
     "crmEnrichSettings",
     "crmProspectWatch",
-    "crmProspect"
+    "crmProspect",
+    "crmGroup",
+    "crmGroupMember"
   ],
   "commands": [
     {
@@ -149,6 +151,41 @@
       "action": "entity:crmProspect.update",
       "title": "Add a prospect to the CRM",
       "description": "Adds the target company prospect to the CRM as a company with its website (which starts its research), or links the company already there by domain, and a contact for each person prospect chosen (all not dismissed when none are named), with name, title and where they were found but no email; marks them added. args {people?}"
+    },
+    {
+      "type": "group.create",
+      "graph": "cmd-crm-group-create",
+      "action": "entity:crmGroup.create",
+      "title": "Make a group of contacts",
+      "description": "Makes a group of contacts, picked one by one or by a saved view over contacts: args {name, description?, view?, shared?}"
+    },
+    {
+      "type": "group.update",
+      "graph": "cmd-crm-group-update",
+      "action": "entity:crmGroup.update",
+      "title": "Change a group of contacts",
+      "description": "Changes the target group: args {name?, description?, shared?, view?}"
+    },
+    {
+      "type": "group.delete",
+      "graph": "cmd-crm-group-delete",
+      "action": "entity:crmGroup.delete",
+      "title": "Delete a group of contacts",
+      "description": "Deletes the target group; the contacts stay"
+    },
+    {
+      "type": "group.add",
+      "graph": "cmd-crm-group-add",
+      "action": "entity:crmGroup.update",
+      "title": "Put people in a group",
+      "description": "Puts up to 500 people in the target group, by contact id or by address (making contacts of new ones): args {contacts?, people?: [{name, email}], from?: [group ids]}"
+    },
+    {
+      "type": "group.remove",
+      "graph": "cmd-crm-group-remove",
+      "action": "entity:crmGroup.update",
+      "title": "Take people out of a group",
+      "description": "Takes people out of the target group; the contacts stay: args {contacts}"
     }
   ],
   "queries": [
@@ -166,6 +203,16 @@
       "name": "pipelineTotals",
       "graph": "qry-crm-pipelineTotals",
       "description": "Count, total and weighted amount of a pipeline's active deals per stage or owner: params {pipeline, groupBy}"
+    },
+    {
+      "name": "groups",
+      "graph": "qry-crm-groups",
+      "description": "The groups of contacts the person may read, with how many people each holds. No params"
+    },
+    {
+      "name": "groupPeople",
+      "graph": "qry-crm-groupPeople",
+      "description": "Who is in a group now and which of them an email to it would reach: params {group}"
     }
   ],
   "roles": [
@@ -185,7 +232,9 @@
         "entity:crmSavedView.*",
         "entity:crmEnrichSettings.*",
         "entity:crmProspectWatch.*",
-        "entity:crmProspect.*"
+        "entity:crmProspect.*",
+        "entity:crmGroup.*",
+        "entity:crmGroupMember.*"
       ]
     },
     {
@@ -203,7 +252,9 @@
         "entity:crmSavedView.*",
         "entity:crmEnrichSettings.read",
         "entity:crmProspectWatch.*",
-        "entity:crmProspect.*"
+        "entity:crmProspect.*",
+        "entity:crmGroup.*",
+        "entity:crmGroupMember.*"
       ]
     }
   ],
@@ -298,6 +349,20 @@
       "title": "Prospects",
       "effect": "read",
       "description": "Lists prospects (newest first) of a watch or of every watch the caller may read, by state (new when left out) and kind (company when left out), each with its fit, why it fits, its signals, the posts behind it and, for a company, its decision makers with their roles"
+    },
+    {
+      "name": "groups",
+      "graph": "fn-crm-groups",
+      "title": "Groups of contacts",
+      "effect": "read",
+      "description": "The CRM's groups of contacts, such as beta testers, and with a group's id the people in it"
+    },
+    {
+      "name": "addToGroup",
+      "graph": "fn-crm-addToGroup",
+      "title": "Put people in a group",
+      "effect": "write",
+      "description": "Puts contacts, or people by name and address, in one of the CRM's groups, making the group when asked"
     }
   ],
   "settings": {
