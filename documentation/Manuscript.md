@@ -148,7 +148,7 @@ It is **worked out when it is asked for, from the text as it is saved, and never
 
 - `story.Finder` looks for each entry's name, its aliases, and for people their first and last names, unless two people share one. Titles (*Dr.*, *Captain*) are never a name alone. Whole words only, with the case they are written in; a word the book also writes in lower case (*will*, *rose*) counts as a name only inside a sentence. Rules, events, love stories and sources are about the story, not in it, and are not looked for (`chronicle.Met`).
 - A name that two entries both have, such as an alias of each, is settled by whichever of them is there by a name of its own, else it is `unsure` and the author is asked.
-- What the author says is kept on the section (`msSection.cast`, by `manuscript.section.cast {page, entry, here}`): `yes` for somebody there and unnamed, `no` for somebody named who is not there, `found` to go back to the text. The scene's point of view and place (`pov`, `place`) count as being there.
+- What the author says is kept on the section (`msSection.cast` and `castNot`, by `manuscript.section.cast {page, entry, here}`): `yes` for somebody there and unnamed, `no` for somebody named who is not there, `found` to go back to the text. The scene's point of view and place (`pov`, `place`) count as being there.
 - *First seen* is the first scene in reading order that has the entry, so it follows when scenes move.
 
 ### Ties, in time
