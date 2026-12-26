@@ -168,8 +168,7 @@ export const SIGNATURE_TEXT =
   'Burnt sugar and old iron. The snow by the well is scorched in a ring, frost-black handprints on the stones, ' +
   "and the Brannocks' lantern lies where it fell. Three furrows lead west, toward the barn."
 
-// The lesser deck the cottage keeps (the user: the book's artifacts stay
-// with the cast; the player finds lesser decks). Placeholder cards; the
+// The lesser deck the cottage keeps. Placeholder cards; the
 // first draw sets the tone for the next day.
 export interface Card {
   id: string
