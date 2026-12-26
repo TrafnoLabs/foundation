@@ -1,6 +1,7 @@
 package data
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -194,4 +195,28 @@ func FileContent(args features.ServiceArgs, d Deps, entity, record, field, file 
 	}
 	ref.Size = int64(len(body))
 	return ref, body, "", nil
+}
+
+// CopyFiles copies files a record holds into uploads of the principal's own,
+// for another record's file field (forge 7r-1): the principal must read the
+// record that holds them (its row rule included) and be able to write the
+// entity type they go to. A file that cannot be copied is left out, with why.
+func CopyFiles(args features.ServiceArgs, d Deps, from HeldBy, ids []string, entity string) (copied []records.FileRef, problems []string, err error) {
+	max := int64(d.settings(args).MaxFileMB) << 20
+	for _, id := range ids {
+		ref, body, problem, err := FileContent(args, d, from.Entity, from.Record, from.Field, id, max)
+		if err != nil {
+			return nil, nil, err
+		}
+		if problem != "" {
+			problems = append(problems, problem)
+			continue
+		}
+		ref, err = Upload(args, d, entity, ref.Name, ref.ContentType, bytes.NewReader(body))
+		if err != nil {
+			return nil, nil, err
+		}
+		copied = append(copied, ref)
+	}
+	return copied, problems, nil
 }

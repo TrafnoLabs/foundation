@@ -169,3 +169,7 @@ Where an app writes what AI cost as text, it says credits to whoever pays with t
 - **Who reads credits**: `amounts.InCredits(ctx, p)`. A prefab has it as `user.aiCredits` (looked up only when read), a graph as the pure node *AI amounts* (`ai.amounts`), output `credits`. `features/ai/credits` answers it (`Told`, kept 15 seconds per person): a tenant whose calls are counted, that is not free, and that has credits left or no key of its own. Without the Control Plane it is always dollars.
 - **Stored amounts stay in dollars**, what the tenant pays. The `assignments` app's texts and history lines use it; its prompts and tools keep dollars, so a model has one unit to work in.
 - **Tests**: `features/ai/amounts`, `features/text/textexpr`, `features/assignments` `TestStatusCardAndControlReplies`.
+
+## Changed in forge 73b-2: private calls are not captured
+
+A model call made by a graph marked `private` (`Cognition.md` › *Changed in forge 73b-1*) carries `features.Meta.Private`, and `usage.capture` never keeps its prompt or reply, whatever the setting says. Its tokens and cost are recorded as ever.

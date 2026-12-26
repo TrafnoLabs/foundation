@@ -28,9 +28,59 @@
       "name": "Salt",
       "type": "text",
       "description": "A secret their imported ideas are named with, so that a list imported twice makes no idea twice; made by the app, shown to nobody"
+    },
+    {
+      "id": "back",
+      "name": "Ideas come back",
+      "type": "bool",
+      "description": "Whether a few ideas they left come back each week (forge 73b-2); off until they turn it on"
+    },
+    {
+      "id": "backNext",
+      "name": "Next",
+      "type": "dateTime",
+      "description": "When the next ones come"
+    },
+    {
+      "id": "backAt",
+      "name": "Came",
+      "type": "dateTime",
+      "description": "When these came"
+    },
+    {
+      "id": "backIdeas",
+      "name": "Come back",
+      "type": "list",
+      "description": "The ideas that came back and are not answered",
+      "items": {
+        "id": "item",
+        "name": "An idea's id",
+        "type": "text",
+        "description": "An idea's id"
+      }
+    },
+    {
+      "id": "backSeen",
+      "name": "Came before",
+      "type": "list",
+      "description": "The ideas that came back lately, which wait before they come again",
+      "items": {
+        "id": "item",
+        "name": "An idea's id",
+        "type": "text",
+        "description": "An idea's id"
+      }
     }
   ],
-  "indexes": [],
+  "indexes": [
+    {
+      "id": "byBack",
+      "fields": [
+        "back",
+        "backNext"
+      ]
+    }
+  ],
   "access": {
     "read": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
     "create": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
@@ -38,7 +88,10 @@
     "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
     "commands": [
       "ideas.person.set",
-      "ideas.import.start"
+      "ideas.import.start",
+      "ideas.back.set",
+      "ideas.back.bring",
+      "ideas.back.answer"
     ]
   }
 }
