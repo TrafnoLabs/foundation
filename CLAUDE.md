@@ -474,3 +474,6 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 **Themes** (forge 82, `documentation/Themes.md`): an app is drawn in the theme its person chose, so never write a colour into a component: use the MUI palette, or `theme.look` for what draws outside MUI; put a canvas in `FlowSurface` with `useFlowTheme()` and a Monaco editor on `useMonacoTheme`. A theme is tokens (data, never CSS), shipped with `contributeTheme` or made by a person with `theme.*` ops, and is held to `checkTheme`.
 
 **Fields in a text** (forge 7r-1, `documentation/Cognition.md` › *Changed in forge 7r-1*): fill `{{firstName}}` and the like only with *Fill fields* (`text.Fill`), which treats a person's name as a stranger's text; put text into a Markdown field a person has open with *Focus field*'s `insert`, never by `record.update`, and give a record another's file only with *Copy files*.
+
+
+**Groups of contacts** (forge 7r-3, `documentation/CRM.md` › *Built in forge 7r-3*): people are put in a CRM group only by `crm.group.add`, an app's own groups with `keptBy` and a `ref` per person; whatever writes to a group reads who, and why somebody is left out, from `crm.groupPeople`, never from `crmGroupMember`.

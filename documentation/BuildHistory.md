@@ -2739,5 +2739,8 @@ Built 2026-12-26: `mui.fileDrop` and `mui.fileView` ([ServerUI.md](ServerUI.md#c
 ### Forge 73c-1: the Idea companion
 Built 2026-12-26 (`Ideas.md`, `Records.md`, `Tools.md` › *Changed in forge 73c-1*). The 🌱 Idea companion chat mode (`features/ideas/mode`), `ideas.organize.apply|undo|keep` with `ideas.sorted`, and the tools `ideas.list|organize|takeBackSorting|link`. For every app: *Write records*, *Rank between*'s `count`, a private mode's calls kept with its conversation, an app tool's commands in a chat sent as `chat`, and an approval card that names things. **Later parts**: write more than a few dozen records with *Write records*, never a loop.
 
+### Forge 7r-3: groups of contacts
+Built 2026-12-26 (`CRM.md` › *Built in forge 7r-3*): `crmGroup` and `crmGroupMember`, picked or by a saved view, shared or one's own, or kept by an app; `crmContact.noGroupMail`; `crm.groups`, `crm.groupPeople`, `crm.addToGroup`. *Query* and *Aggregate* no longer ignore a request made with `fromPairs`. **Later parts**: read a group's people from `crm.groupPeople`, whose `skip` says why somebody is not written to.
+
 ### Forge 81b-2: checking a book for contradictions
 Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-2*). A model reads each scene beside what it has to agree with (`story.CheckInput`) and what it finds is kept on the scene, settled by its words. 81b-3 holds one book to another the same way: give `CheckInput` what the finished book says rather than writing a second check, and keep the notes and findings in `msSection.check`. A finding's *fixed* is worked out when read, never stored. A new kind of mistake is a line in `story.Kinds` and the prompt of `manuscript-sceneChecker`.
