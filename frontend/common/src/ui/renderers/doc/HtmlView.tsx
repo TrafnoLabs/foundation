@@ -7,7 +7,7 @@
 // tenant's record files until remote images are allowed.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material'
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography, useTheme } from '@mui/material'
 import type { RendererProps } from '../../points.ts'
 import { foldQuotes, frameStyle, mismatched, policy, sanitize } from './htmlSanitize.ts'
 
@@ -24,14 +24,20 @@ export function HtmlView(p: RendererProps) {
   const [height, setHeight] = useState(40)
   const [pending, setPending] = useState<{ href: string; text: string }>()
 
+  const look = useTheme().look
+  const page = useMemo(() => {
+    if (!look || look.id === 'light' || look.tokens.mode === 'dark') return undefined
+    return { paper: look.tokens.surface, text: look.tokens.text, link: look.tokens.accent }
+  }, [look])
+
   const { srcDoc, remoteImages } = useMemo(() => {
     const clean = sanitize(html, allowRemote)
     const doc =
       `<!doctype html><html><head><meta charset="utf-8">` +
       `<meta http-equiv="Content-Security-Policy" content="${escapeAttr(policy(location.origin, allowRemote))}">` +
-      `<style>${frameStyle}</style></head><body>${clean.body}</body></html>`
+      `<style>${frameStyle(page)}</style></head><body>${clean.body}</body></html>`
     return { srcDoc: doc, remoteImages: clean.remoteImages }
-  }, [html, allowRemote])
+  }, [html, allowRemote, page])
 
   const emit = useRef(p.emit)
   emit.current = p.emit
@@ -93,7 +99,7 @@ export function HtmlView(p: RendererProps) {
         </Alert>
       )}
       <Box component="iframe" ref={frame} title="Message" sandbox="allow-same-origin" referrerPolicy="no-referrer" srcDoc={srcDoc}
-        sx={{ display: 'block', width: width ? `${width}px` : '100%', maxWidth: '100%', mx: width ? 'auto' : undefined, height: shown, border: 0, bgcolor: '#fff', borderRadius: 1 }}
+        sx={{ display: 'block', width: width ? `${width}px` : '100%', maxWidth: '100%', mx: width ? 'auto' : undefined, height: shown, border: 0, bgcolor: page?.paper ?? '#fff', borderRadius: 1 }}
         scrolling={maxHeight && height > maxHeight ? 'yes' : 'no'} />
       <Dialog open={!!pending} onClose={() => setPending(undefined)} maxWidth="sm">
         <DialogTitle>This link goes somewhere else</DialogTitle>

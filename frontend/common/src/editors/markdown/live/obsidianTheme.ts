@@ -4,6 +4,7 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { EditorView } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 import { alpha, type Theme } from '@mui/material'
+import { syntaxColors } from '../../../theme/syntax.ts'
 
 const calloutColors = (theme: Theme): Record<string, string> => ({
   note: theme.palette.primary.main,
@@ -24,7 +25,10 @@ const mono = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 export function obsidianTheme(theme: Theme) {
   const { palette } = theme
   const dark = palette.mode === 'dark'
+  const code = syntaxColors[palette.mode]
   const codeBackground = alpha(palette.text.primary, 0.06)
+
+  const heading = { fontFamily: theme.typography.h1.fontFamily }
 
   const callouts = Object.fromEntries(
     Object.entries(calloutColors(theme)).flatMap(([type, color]) => [
@@ -45,9 +49,9 @@ export function obsidianTheme(theme: Theme) {
       '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': {
         backgroundColor: alpha(palette.primary.main, 0.2),
       },
-      '.cm-lp-h1': { fontSize: '1.9em', fontWeight: 700, lineHeight: 1.3, paddingTop: '0.4em' },
-      '.cm-lp-h2': { fontSize: '1.6em', fontWeight: 700, lineHeight: 1.3, paddingTop: '0.3em' },
-      '.cm-lp-h3': { fontSize: '1.35em', fontWeight: 600, paddingTop: '0.2em' },
+      '.cm-lp-h1': { fontSize: '1.9em', fontWeight: 700, lineHeight: 1.3, paddingTop: '0.4em', ...heading },
+      '.cm-lp-h2': { fontSize: '1.6em', fontWeight: 700, lineHeight: 1.3, paddingTop: '0.3em', ...heading },
+      '.cm-lp-h3': { fontSize: '1.35em', fontWeight: 600, paddingTop: '0.2em', ...heading },
       '.cm-lp-h4': { fontSize: '1.2em', fontWeight: 600 },
       '.cm-lp-h5': { fontSize: '1.1em', fontWeight: 600 },
       '.cm-lp-h6': { fontSize: '1em', fontWeight: 600, color: palette.text.secondary },
@@ -88,12 +92,12 @@ export function obsidianTheme(theme: Theme) {
     { tag: [t.processingInstruction, t.meta, t.contentSeparator], color: palette.text.disabled },
     { tag: t.labelName, color: palette.primary.main },
     // Fenced code
-    { tag: t.keyword, color: dark ? '#c792ea' : '#7c4dff' },
-    { tag: [t.string, t.special(t.string)], color: dark ? '#c3e88d' : '#2e7d32' },
+    { tag: t.keyword, color: code.keyword },
+    { tag: [t.string, t.special(t.string)], color: code.string },
     { tag: t.comment, color: palette.text.disabled, fontStyle: 'italic' },
-    { tag: [t.number, t.bool, t.null], color: dark ? '#f78c6c' : '#d84315' },
-    { tag: [t.typeName, t.className], color: dark ? '#ffcb6b' : '#ef6c00' },
-    { tag: [t.function(t.variableName), t.definition(t.variableName)], color: dark ? '#82aaff' : '#1565c0' },
+    { tag: [t.number, t.bool, t.null], color: code.number },
+    { tag: [t.typeName, t.className], color: code.type },
+    { tag: [t.function(t.variableName), t.definition(t.variableName)], color: code.name },
   ])
 
   return [editorTheme, syntaxHighlighting(highlight)]

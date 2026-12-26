@@ -26,6 +26,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type D
 import { presentName } from '../../../live/PresenceAvatars.tsx'
 import type { RendererProps } from '../../points.ts'
 import { useUiHost } from '../../UiHostContext.ts'
+import { useFlowTheme } from '../../../theme/context.ts'
+import { FlowSurface } from '../../../theme/FlowSurface.tsx'
 
 interface GraphNodeProp {
   id: string
@@ -89,7 +91,7 @@ function UiGraphNode({ id, data, selected }: NodeProps<Node<NodeData>>) {
 const nodeTypes = { ui: UiGraphNode }
 
 function Canvas(p: RendererProps) {
-  const theme = useTheme()
+  const flowTheme = useFlowTheme()
   const host = useUiHost()
   const flow = useReactFlow()
   const propNodes = useMemo(() => (p.props.nodes as GraphNodeProp[]) ?? [], [p.props.nodes])
@@ -168,7 +170,7 @@ function Canvas(p: RendererProps) {
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
-            colorMode={theme.palette.mode}
+            {...flowTheme}
             fitView
             onNodesChange={onNodesChange}
             onNodeDragStop={(_, node, dragged) => {
@@ -206,9 +208,11 @@ function Canvas(p: RendererProps) {
 
 function GraphCanvas(p: RendererProps) {
   return (
-    <ReactFlowProvider>
-      <Canvas {...p} />
-    </ReactFlowProvider>
+    <FlowSurface>
+      <ReactFlowProvider>
+        <Canvas {...p} />
+      </ReactFlowProvider>
+    </FlowSurface>
   )
 }
 

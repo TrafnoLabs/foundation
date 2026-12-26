@@ -8,11 +8,16 @@ import { Extension } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { Node as PmNode } from '@tiptap/pm/model'
+import { mix } from '../../theme/color.ts'
+import { complete } from '../../theme/derive.ts'
+import { fontFamily } from '../../theme/fonts.ts'
+import { onPainted, paintedLook } from '../../theme/painted.ts'
 
 export const isMermaid = (language: unknown): boolean => typeof language === 'string' && language.trim().toLowerCase() === 'mermaid'
 
 const key = new PluginKey<DecorationSet>('mermaid')
-const drawn = new Map<string, Promise<string>>() // diagram text → SVG or an error's text
+const drawn = new Map<string, Promise<string>>() // diagram text → SVG or an error's text, in the theme drawn now
+const boxes = new Map<HTMLElement, string>() // the diagrams on the page → their text
 let next = 0
 
 type MermaidApi = typeof import('mermaid').default
@@ -20,10 +25,48 @@ let loading: Promise<MermaidApi> | undefined
 
 function load(): Promise<MermaidApi> {
   return (loading ??= import('mermaid').then((m) => {
-    const dark = typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
-    m.default.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default' })
+    m.default.initialize(config())
     return m.default
   }))
+}
+
+function config(): Parameters<MermaidApi['initialize']>[0] {
+  const base = { startOnLoad: false, securityLevel: 'strict' } as const
+  const look = paintedLook()
+  if (!look || look.id === 'light' || look.id === 'dark') {
+    const dark = look ? look.id === 'dark' : window.matchMedia?.('(prefers-color-scheme: dark)').matches
+    return { ...base, theme: dark ? 'dark' : 'default' }
+  }
+  const t = complete(look.tokens)
+  return {
+    ...base,
+    theme: 'base',
+    themeVariables: {
+      darkMode: t.mode === 'dark', background: t.surface, fontFamily: fontFamily(t.bodyFont), textColor: t.text, lineColor: t.quiet,
+      primaryColor: mix(t.surface, t.accent, 0.18), primaryTextColor: t.text, primaryBorderColor: t.accent,
+      secondaryColor: t.bar, tertiaryColor: t.background, noteBkgColor: t.bar, noteTextColor: t.text, noteBorderColor: t.line,
+    },
+  }
+}
+
+// Another theme: every diagram on the page is drawn again in it
+onPainted(() => {
+  drawn.clear()
+  if (!loading) return
+  void loading.then((m) => {
+    m.initialize(config())
+    for (const [box, text] of boxes) {
+      if (box.isConnected) fill(box, text)
+      else boxes.delete(box)
+    }
+  })
+})
+
+function fill(box: HTMLElement, text: string) {
+  const p = draw(text)
+  void p.then((svg) => {
+    if (drawn.get(text) === p) box.innerHTML = svg
+  })
 }
 
 function draw(text: string): Promise<string> {
@@ -49,9 +92,10 @@ function decorations(doc: PmNode): DecorationSet {
         box.className = 'mermaid-diagram'
         box.contentEditable = 'false'
         box.style.cssText = 'display:flex;justify-content:center;padding:8px 0;overflow-x:auto'
-        void draw(text).then((svg) => { box.innerHTML = svg })
+        boxes.set(box, text)
+        fill(box, text)
         return box
-      }, { side: 1, key: `mermaid:${text}`, ignoreSelection: true }))
+      }, { destroy: (box) => boxes.delete(box as HTMLElement), side: 1, key: `mermaid:${text}`, ignoreSelection: true }))
       return false
     }
     return true

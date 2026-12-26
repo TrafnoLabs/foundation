@@ -238,6 +238,18 @@ func itemsOf(command string, raw json.RawMessage, add func(kind, key string)) {
 		default:
 			add("step", str("step"))
 		}
+	case "theme": // themes people make (forge 82g-1): per token
+		switch name {
+		case "set":
+			tokens, _ := a["tokens"].(map[string]any)
+			for k := range tokens {
+				add("token", k)
+			}
+		case "duplicate":
+			add("", "")
+		default:
+			fields("field")
+		}
 	case "ui":
 		if n, ok := a["node"].(map[string]any); ok {
 			key, _ := n["key"].(string)

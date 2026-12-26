@@ -125,6 +125,6 @@ export async function loadServerSections(): Promise<void> {
   const existing = extensions.get(configuration)
   for (const s of sections) {
     const own = existing.find((c) => c.id === s.id)
-    extensions.contribute(configuration, { ...s, server: true, Editor: own?.Editor })
+    extensions.contribute(configuration, { ...s, server: true, Editor: own?.Editor, savesItself: own?.savesItself })
   }
 }

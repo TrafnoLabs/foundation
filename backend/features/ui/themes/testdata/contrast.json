@@ -1,0 +1,218 @@
+[
+ {
+  "name": "readable",
+  "tokens": {
+   "mode": "light",
+   "background": "#f4fbfb",
+   "surface": "#ffffff",
+   "text": "#16343a",
+   "quiet": "#41595d",
+   "accent": "#1f6f75",
+   "accentText": "#ffffff",
+   "line": "#c9e6e7",
+   "success": "#2f7d4f",
+   "warning": "#a8620a",
+   "danger": "#c0392b",
+   "radius": 10,
+   "density": "comfortable",
+   "bodyFont": "inter",
+   "headingFont": "inter"
+  },
+  "fails": []
+ },
+ {
+  "name": "quiet too pale",
+  "tokens": {
+   "mode": "light",
+   "background": "#f4fbfb",
+   "surface": "#ffffff",
+   "text": "#16343a",
+   "quiet": "#aaaaaa",
+   "accent": "#1f6f75",
+   "accentText": "#ffffff",
+   "line": "#c9e6e7",
+   "success": "#2f7d4f",
+   "warning": "#a8620a",
+   "danger": "#c0392b",
+   "radius": 10,
+   "density": "comfortable",
+   "bodyFont": "inter",
+   "headingFont": "inter"
+  },
+  "fails": [
+   "quiet on background",
+   "quiet on surface",
+   "quiet on bar"
+  ]
+ },
+ {
+  "name": "a bar the text is lost on",
+  "tokens": {
+   "mode": "light",
+   "background": "#f4fbfb",
+   "surface": "#ffffff",
+   "text": "#16343a",
+   "quiet": "#41595d",
+   "accent": "#1f6f75",
+   "accentText": "#ffffff",
+   "line": "#c9e6e7",
+   "success": "#2f7d4f",
+   "warning": "#a8620a",
+   "danger": "#c0392b",
+   "radius": 10,
+   "density": "comfortable",
+   "bodyFont": "inter",
+   "headingFont": "inter",
+   "bar": "#16343a"
+  },
+  "fails": [
+   "text on bar",
+   "quiet on bar"
+  ]
+ },
+ {
+  "name": "a pale button takes the page's text",
+  "tokens": {
+   "mode": "light",
+   "background": "#f4fbfb",
+   "surface": "#ffffff",
+   "text": "#16343a",
+   "quiet": "#41595d",
+   "accent": "#1f6f75",
+   "accentText": "#ffffff",
+   "line": "#c9e6e7",
+   "success": "#2f7d4f",
+   "warning": "#a8620a",
+   "danger": "#c0392b",
+   "radius": 10,
+   "density": "comfortable",
+   "bodyFont": "inter",
+   "headingFont": "inter",
+   "button": "#ff8a7a"
+  },
+  "fails": []
+ },
+ {
+  "name": "a pale button with white words",
+  "tokens": {
+   "mode": "light",
+   "background": "#f4fbfb",
+   "surface": "#ffffff",
+   "text": "#16343a",
+   "quiet": "#41595d",
+   "accent": "#1f6f75",
+   "accentText": "#ffffff",
+   "line": "#c9e6e7",
+   "success": "#2f7d4f",
+   "warning": "#a8620a",
+   "danger": "#c0392b",
+   "radius": 10,
+   "density": "comfortable",
+   "bodyFont": "inter",
+   "headingFont": "inter",
+   "button": "#ff8a7a",
+   "buttonText": "#ffffff"
+  },
+  "fails": [
+   "buttonText on button"
+  ]
+ },
+ {
+  "name": "Aqua Splash itself as the accent",
+  "tokens": {
+   "mode": "light",
+   "background": "#f4fbfb",
+   "surface": "#ffffff",
+   "text": "#16343a",
+   "quiet": "#41595d",
+   "accent": "#85ced1",
+   "accentText": "#ffffff",
+   "line": "#c9e6e7",
+   "success": "#2f7d4f",
+   "warning": "#a8620a",
+   "danger": "#c0392b",
+   "radius": 10,
+   "density": "comfortable",
+   "bodyFont": "inter",
+   "headingFont": "inter"
+  },
+  "fails": [
+   "accent on background",
+   "accent on surface",
+   "accentText on accent",
+   "buttonText on button"
+  ]
+ },
+ {
+  "name": "faint signals",
+  "tokens": {
+   "mode": "light",
+   "background": "#f4fbfb",
+   "surface": "#ffffff",
+   "text": "#16343a",
+   "quiet": "#41595d",
+   "accent": "#1f6f75",
+   "accentText": "#ffffff",
+   "line": "#c9e6e7",
+   "success": "#a0e0b0",
+   "warning": "#ffd479",
+   "danger": "#c0392b",
+   "radius": 10,
+   "density": "comfortable",
+   "bodyFont": "inter",
+   "headingFont": "inter"
+  },
+  "fails": [
+   "success on surface",
+   "warning on surface"
+  ]
+ },
+ {
+  "name": "one chart colour is lost",
+  "tokens": {
+   "mode": "light",
+   "background": "#f4fbfb",
+   "surface": "#ffffff",
+   "text": "#16343a",
+   "quiet": "#41595d",
+   "accent": "#1f6f75",
+   "accentText": "#ffffff",
+   "line": "#c9e6e7",
+   "success": "#2f7d4f",
+   "warning": "#a8620a",
+   "danger": "#c0392b",
+   "radius": 10,
+   "density": "comfortable",
+   "bodyFont": "inter",
+   "headingFont": "inter",
+   "chart": [
+    "#1f6f75",
+    "#d9f0f0"
+   ]
+  },
+  "fails": [
+   "chart 2 on surface"
+  ]
+ },
+ {
+  "name": "dark, readable",
+  "tokens": {
+   "mode": "dark",
+   "background": "#0e1517",
+   "surface": "#162023",
+   "text": "#e6eef0",
+   "quiet": "#9fb0b4",
+   "accent": "#7fd0d4",
+   "accentText": "#0e1517",
+   "line": "#c9e6e7",
+   "success": "#7ccf98",
+   "warning": "#e8b366",
+   "danger": "#ff8a80",
+   "radius": 10,
+   "density": "comfortable",
+   "bodyFont": "inter",
+   "headingFont": "inter"
+  },
+  "fails": []
+ }
+]
