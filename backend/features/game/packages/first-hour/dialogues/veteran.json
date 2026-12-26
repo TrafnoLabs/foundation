@@ -1,0 +1,63 @@
+{
+  "description": "The first companion offers to walk with the player (375 S17). A veteran from the Drum. Placeholder name and lines.",
+  "id": "veteran",
+  "nodes": {
+    "danger": {
+      "choices": [
+        {
+          "next": "join",
+          "text": "We're walking."
+        }
+      ],
+      "text": "Twenty years in the Drum. I know what dangerous is. Now, are we walking?"
+    },
+    "door": {
+      "choices": [
+        {
+          "next": "laugh",
+          "text": "Not quite alone. Wenlan had a poker."
+        },
+        {
+          "next": "offer",
+          "text": "What do you want?"
+        }
+      ],
+      "text": "Morning. Don't get up. Name's Corran Vey; I stood twenty years in the Drum before my knees gave out. They're saying at the well you held Harrow's house against the eyeless ones, alone, through a night with no moon."
+    },
+    "join": {
+      "choices": [
+        {
+          "end": true,
+          "text": "Let's go."
+        }
+      ],
+      "text": "Lead on. I'll keep a step behind, and closer when it counts."
+    },
+    "laugh": {
+      "choices": [
+        {
+          "next": "offer",
+          "text": "You're offering to come with me?"
+        }
+      ],
+      "text": "Ha. Good man, Harrow. Still. Whatever comes up out of the dark comes again, and a pike at your flank is worth two at your back."
+    },
+    "offer": {
+      "choices": [
+        {
+          "next": "join",
+          "text": "Walk with me, then."
+        },
+        {
+          "next": "danger",
+          "text": "It's dangerous."
+        }
+      ],
+      "text": "I'm too old to farm and too stubborn to sit. You go looking where the eyeless ones went; I'll take their flank while you take their front. Neck or heart, isn't it? I remember."
+    }
+  },
+  "reaches": "companion",
+  "speaker": "Corran Vey",
+  "start": "door",
+  "title": "Corran Vey, a veteran of the Drum, at the cottage door"
+}

@@ -1,13 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { aching, dreams, remembered, WOUND_CHILL } from './Remember.ts'
-
-test('the ford is dreamt once, in a blessed place, after the thanks', () => {
-  assert.equal(dreams({ thanked: true }, true), true)
-  assert.equal(dreams({ thanked: true }, false), false)
-  assert.equal(dreams({ defended: true }, true), false)
-  assert.equal(dreams({ thanked: true, dream: true }, true), false)
-})
+import { aching, remembered, WOUND_CHILL } from './Remember.ts'
 
 test('the dream teaches the long spear, and its wound keeps a little Chill', () => {
   const base = { blade: 2, polearm: 1, reading: 1 }

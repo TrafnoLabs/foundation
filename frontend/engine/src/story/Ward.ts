@@ -16,18 +16,6 @@ export function riverStonesReady(done: Readonly<Record<string, boolean>>, items:
   return !!done.truedream && !items.riverstones && !done.ward
 }
 
-// Whether the ward can be laid: the pattern, the stones and a sage
-export function wardReady(done: Readonly<Record<string, boolean>>, items: Readonly<Record<string, number>>): boolean {
-  return !!done.truedream && !done.ward && (items.riverstones ?? 0) >= 1 && (items.sage ?? 0) >= 1
-}
-
-// What is missing for the ward, worst first, or '' when it can be laid
-export function wardMissing(items: Readonly<Record<string, number>>): string {
-  if (!(items.riverstones ?? 0)) return 'The ward wants five river stones: the culvert by the east field has them'
-  if (!(items.sage ?? 0)) return 'The ward wants sage to lay along the sill'
-  return ''
-}
-
 // The threshold: the middle of the door's cell, inside the cottage
 export function thresholdSpot(pieces: readonly { piece: string; x: number; z: number }[], cell: number): { x: number; z: number } | null {
   const d = pieces.find((p) => p.piece === 'door')
@@ -38,6 +26,3 @@ export function thresholdSpot(pieces: readonly { piece: string; x: number; z: nu
 export function wardedNight<T extends { chill: number }>(b: T): T {
   return { ...b, chill: 0 }
 }
-
-export const STONES_LINE = 'In the culvert, where the bough was, five river stones washed pale. You weigh them in your hand: these are the ones.'
-export const WARD_LINE = 'You lay the sage along the sill and set the five stones in their order, naming each. Something in the cottage settles, like a held breath let go. Nothing unwelcome crosses here now.'

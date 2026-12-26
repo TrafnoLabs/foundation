@@ -35,11 +35,6 @@ export function bankSageReady(done: Readonly<Record<string, boolean>>, items: Re
   return !!w && !items.sage && !picked[wardSpots(w).sage]
 }
 
-// Whether the hearth ward can be laid: the lore, the stones and a sage
-export function hearthWardReady(done: Readonly<Record<string, boolean>>, items: Readonly<Record<string, number>>, ward: Ward = 'hearthward'): boolean {
-  return nextHearthWard(done) === ward && (items.riverstones ?? 0) >= 1 && (items.sage ?? 0) >= 1
-}
-
 // S25: whether a house's hearth is warded: Hawk's Rest's (a house with
 // nobody in it) once the hearth ward is laid, a house with Wenlan in it
 // once the farm ward is
@@ -49,19 +44,13 @@ export function hearthWarded(done: Readonly<Record<string, boolean>>, house: { n
   return !!done.farmward && people.some((n) => n.dialogue === 'farmer' || n.kind === 'watcher')
 }
 
-// What is missing for the hearth ward, worst first, or '' when it can be laid
-export function hearthWardMissing(items: Readonly<Record<string, number>>, what = 'The hearthstone'): string {
-  if (!(items.riverstones ?? 0)) return `${what} wants five river stones, as the door had: the culvert has more`
-  if (!(items.sage ?? 0)) return `${what} wants sage: some has seeded itself on the ditch bank by the culvert`
-  return ''
+// What a ward still wants, worst first, or null when both are in hand
+export function wardLacks(items: Readonly<Record<string, number>>): 'stones' | 'sage' | null {
+  if (!items.riverstones) return 'stones'
+  return items.sage ? null : 'sage'
 }
 
 // Where the sage grows: on the bank a little east of the culvert
 export function bankSageSpot(ditch: { x: number; z: number }): { x: number; z: number } {
   return { x: ditch.x + 2.2, z: ditch.z + 0.6 }
 }
-
-export const FARM_WARD_LINE = 'Wenlan watches you kneel on his hearthstone, the one they came up through. Sage round its edge, a stone at each corner and its heart. "My grandmother did something like that," he says, very quietly. "I thought it was for luck."'
-export const FARM_WARDED_NIGHT = 'The hearthstone stirs once, near midnight, and settles. Nothing comes through a warded hearth.'
-export const SAGE_LINE = 'On the ditch bank, where the clean water runs now, a clump of sage has seeded itself. You take a handful.'
-export const HEARTH_WARD_LINE = 'You kneel on the hearthstone, lay the sage around its edge and set the five stones at its corners and its heart. The fire leans toward you and steadies. The hearth is a threshold, and it is warded now.'

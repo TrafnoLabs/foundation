@@ -16,7 +16,9 @@ import (
 // game.stories folds it per player, keyed <areaId>.<userId>, and the
 // game.story query gives it back, so Play the first hour resumes where the
 // player stopped. The steps themselves are played in the browser
-// (frontend/engine/src/story); the server keeps which were reached.
+// (frontend/engine/src/story); the server keeps which were reached. What
+// they are, and what each gives and spends, is the story's package's
+// (StoryPackage.go).
 
 const (
 	// StoryType is a story's target type on the game area, with its starting area's id as its id.
@@ -28,72 +30,6 @@ const (
 	// EventReached is a step of a story reached, or only the player's place: {step, area, x, z}.
 	EventReached = "reached"
 )
-
-// StorySteps are the first hour's steps in order (375 › the first hour).
-// S7 adds the first day: the morning's card, foraging and the herbal.
-var StorySteps = []string{"arrive", "farmer", "howl", "signature", "trail", "fight", "road", "rest", "morning", "forage", "herbal", "stillness", "cook", "almanac", "sleep", "reading", "ditch", "foretold", "watch", "defended", "thanked", "dream", "companion", "stones", "cache", "bundles", "truedream", "ward", "tried", "hearthward", "farmward", "well", "wellward", "track", "ashby", "told", "council", "northroad", "reeve", "aldermere", "steward", "waited", "kingscouncil"}
-
-// S10: the step that pays for Wenlan's reading, and the coin it pays
-const (
-	StepDitch = "ditch"
-	Silver    = "silver"
-	// S15: Wenlan's thanks after the foretold night, and the knot of the
-	// last sheaf he gives, which wards off the Chill
-	StepThanked = "thanked"
-	Knot        = "knot"
-	// S16: the dream at the ford, and the wound it leaves until a warm
-	// night (spent with use: wound)
-	StepDream = "dream"
-	Wound     = "wound"
-	// S18: the Nine Sisters remember at a lesser full moon, and the star
-	// lore they give, which makes card readings clearer
-	StepStones = "stones"
-	Starlore   = "starlore"
-	// S19: the hedge-witch's cache at Hawk's Rest, and the hedge-craft
-	// notes in it, which teach the yarrow poultice
-	StepCache  = "cache"
-	Hedgecraft = "hedgecraft"
-	// S21: the true dream the dream tincture brings, and the threshold
-	// ward's lore it leaves
-	StepTrueDream = "truedream"
-	Wardlore      = "wardlore"
-	// S22: the threshold ward laid at Hawk's Rest: it spends a sage and the
-	// river stones, and the ward stands from then on
-	StepWard    = "ward"
-	RiverStones = "riverstones"
-	Ward        = "ward"
-	Sage        = "sage"
-	// S23: the night the ward is tried: it holds the door, and one comes up
-	// through the hearthstone instead; the hearth lore it leaves (a
-	// hearthstone is a threshold too)
-	StepTried  = "tried"
-	Hearthlore = "hearthlore"
-	// S24: the hearth ward laid on Hawk's Rest's hearthstone: it spends a
-	// sage and the river stones, and the hearth is warded from then on
-	StepHearthWard = "hearthward"
-	HearthWard     = "hearthward"
-	// S25: the hearth ward laid on Wenlan's farmhouse hearthstone, the same way
-	StepFarmWard = "farmward"
-	FarmWard     = "farmward"
-	// S26: the well, where the Hollowed come up now the hearths are shut: it
-	// gives items.welllore
-	StepWell = "well"
-	WellLore = "welllore"
-	// S27: the well warded as the hearths were: it spends a sage and the
-	// river stones and gives items.wellward
-	StepWellWard = "wellward"
-	WellWard     = "wellward"
-	// S28: the frost track from the well to the signpost, the Hollowed's road
-	StepTrack = "track"
-	// S29: the remnants of the raid on Ashby, through the signpost: it gives
-	// items.ashbylore (taken, not killed)
-	StepAshby = "ashby"
-	AshbyLore = "ashbylore"
-)
-
-// StoryItems are what a player may gather in a story (S7: herbs for the herbal;
-// S20: the hedge-witch's dried bundles at Hawk's Rest).
-var StoryItems = []string{"thyme", "nettle", "yarrow", "lavender", "mugwort", "valerian", "sage", "riverstones"}
 
 // StoryPlace is a player's place in one story.
 type StoryPlace struct {
@@ -151,100 +87,17 @@ func foldStory(f live.Fold) (json.RawMessage, error) {
 	if p.Done == nil {
 		p.Done = map[string]bool{}
 	}
-	if d.Step == StepDitch && !p.Done[StepDitch] {
-		// S10: Wenlan pays a silver for the reading once the ditch runs
+	// what the step gives and spends, the first time it is reached
+	if step := storyPackage.Steps[d.Step]; step != nil && !p.Done[d.Step] && len(step.Gives)+len(step.Spends) > 0 {
 		if p.Items == nil {
 			p.Items = map[string]int{}
 		}
-		p.Items[Silver]++
-	}
-	if d.Step == StepThanked && !p.Done[StepThanked] {
-		if p.Items == nil {
-			p.Items = map[string]int{}
+		for item, n := range step.Spends {
+			p.Items[item] = max(0, p.Items[item]-n)
 		}
-		p.Items[Knot] = 1
-	}
-	if d.Step == StepDream && !p.Done[StepDream] {
-		if p.Items == nil {
-			p.Items = map[string]int{}
+		for item, n := range step.Gives {
+			p.Items[item] += n
 		}
-		p.Items[Wound] = 1
-	}
-	if d.Step == StepStones && !p.Done[StepStones] {
-		if p.Items == nil {
-			p.Items = map[string]int{}
-		}
-		p.Items[Starlore] = 1
-	}
-	if d.Step == StepCache && !p.Done[StepCache] {
-		if p.Items == nil {
-			p.Items = map[string]int{}
-		}
-		p.Items[Hedgecraft] = 1
-	}
-	if d.Step == StepTrueDream && !p.Done[StepTrueDream] {
-		if p.Items == nil {
-			p.Items = map[string]int{}
-		}
-		p.Items[Wardlore] = 1
-	}
-	if d.Step == StepWard && !p.Done[StepWard] {
-		if p.Items == nil {
-			p.Items = map[string]int{}
-		}
-		if p.Items[Sage] > 0 {
-			p.Items[Sage]--
-		}
-		p.Items[RiverStones] = 0
-		p.Items[Ward] = 1
-	}
-	if d.Step == StepTried && !p.Done[StepTried] {
-		if p.Items == nil {
-			p.Items = map[string]int{}
-		}
-		p.Items[Hearthlore] = 1
-	}
-	if d.Step == StepFarmWard && !p.Done[StepFarmWard] {
-		if p.Items == nil {
-			p.Items = map[string]int{}
-		}
-		if p.Items[Sage] > 0 {
-			p.Items[Sage]--
-		}
-		p.Items[RiverStones] = 0
-		p.Items[FarmWard] = 1
-	}
-	if d.Step == StepWellWard && !p.Done[StepWellWard] {
-		if p.Items == nil {
-			p.Items = map[string]int{}
-		}
-		if p.Items[Sage] > 0 {
-			p.Items[Sage]--
-		}
-		p.Items[RiverStones] = 0
-		p.Items[WellWard] = 1
-	}
-	if d.Step == StepAshby && !p.Done[StepAshby] {
-		if p.Items == nil {
-			p.Items = map[string]int{}
-		}
-		p.Items[AshbyLore] = 1
-	}
-	if d.Step == StepWell && !p.Done[StepWell] {
-		if p.Items == nil {
-			p.Items = map[string]int{}
-		}
-		p.Items[WellLore] = 1
-	}
-	if d.Step == StepHearthWard && !p.Done[StepHearthWard] {
-		if p.Items == nil {
-			p.Items = map[string]int{}
-		}
-		if p.Items[Sage] > 0 {
-			p.Items[Sage]--
-		}
-		p.Items[RiverStones] = 0
-		p.Items[HearthWard] = 1
 	}
 	if d.Told != "" {
 		p.Told = d.Told
@@ -309,7 +162,7 @@ func contributeStories(reg *extensions.Registry) {
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.story", Source: source}, Title: "My place in a story",
-		Description: fmt.Sprintf("The caller's place in a story known by its starting area: {done: {<step>: true}, last (the last step reached), area (the area they were last in), at: [x, z] (where they stood in it), items: {<herb>: n} and picked: {<spot>: true} (what they gathered, S7, less what they cooked), body: {hum, chill, hunger} (S8), clock: {day, hour} (S9), told (S10: what the player told Wenlan after his reading; the ditch pays items.silver; thanked gives items.knot, S15; dream gives items.wound, healed with use: wound, S16; stones gives items.starlore, S18; cache items.hedgecraft, S19; truedream items.wardlore, S21; ward spends a sage and items.riverstones and gives items.ward, S22; tried gives items.hearthlore, S23; hearthward spends a sage and items.riverstones and gives items.hearthward, S24; farmward the same at Wenlan's hearth, giving items.farmward, S25; well gives items.welllore, S26; wellward spends a sage and items.riverstones and gives items.wellward, S27)}, then each change as they play. The first hour's steps are %v.", StorySteps),
+		Description: fmt.Sprintf("The caller's place in a story known by its starting area: {done: {<step>: true}, last (the last step reached), area (the area they were last in), at: [x, z] (where they stood in it), items: {<herb>: n} and picked: {<spot>: true} (what they gathered, S7, less what they cooked), body: {hum, chill, hunger} (S8), clock: {day, hour} (S9), told (S10: what the player told Wenlan after his reading)}, then each change as they play. A step gives and spends the items its file in the story's package names, the first time it is reached (game.package). The steps are %v.", storyPackage.StepIDs()),
 		Params:      json.RawMessage(`{"type":"object","properties":{"story":{"type":"string","description":"The story's starting area's id (the farmstead)"}},"required":["story"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"story":"a123"}`)},
 		Action:      "game.read",

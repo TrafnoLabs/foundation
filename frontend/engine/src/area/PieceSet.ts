@@ -63,6 +63,10 @@ export interface Dialogue {
   id: string
   title?: string
   speaker: string
+  // the dialogue it takes the place of, and while what holds; the step its end reaches
+  for?: string
+  when?: string
+  reaches?: string
   start: string
   nodes: Record<string, { text: string; choices: { text: string; next?: string }[] }>
 }

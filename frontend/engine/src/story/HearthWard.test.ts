@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bankSageReady, bankSageSpot, hearthStonesReady, hearthWarded, hearthWardMissing, hearthWardReady, nextHearthWard, wardSpots } from './HearthWard.ts'
+import { bankSageReady, bankSageSpot, hearthStonesReady, hearthWarded, nextHearthWard, wardLacks, wardSpots } from './HearthWard.ts'
 
 test('the hearth ward wants the lore, five stones and a sage (S24)', () => {
   assert.equal(hearthStonesReady({ ward: true }, {}), false)
@@ -10,11 +10,9 @@ test('the hearth ward wants the lore, five stones and a sage (S24)', () => {
   assert.equal(bankSageReady({ tried: true }, {}, {}), true)
   assert.equal(bankSageReady({ tried: true }, { sage: 1 }, {}), false)
   assert.equal(bankSageReady({ tried: true }, {}, { 'ditch-sage': true }), false)
-  assert.equal(hearthWardReady({ tried: true }, { riverstones: 1 }), false)
-  assert.equal(hearthWardReady({ tried: true }, { riverstones: 1, sage: 1 }), true)
-  assert.match(hearthWardMissing({}), /river stones/)
-  assert.match(hearthWardMissing({ riverstones: 1 }), /sage/)
-  assert.equal(hearthWardMissing({ riverstones: 1, sage: 1 }), '')
+  assert.equal(wardLacks({ sage: 1 }), 'stones')
+  assert.equal(wardLacks({ riverstones: 1 }), 'sage')
+  assert.equal(wardLacks({ riverstones: 1, sage: 1 }), null)
   assert.deepEqual(bankSageSpot({ x: 10, z: 4 }), { x: 12.2, z: 4.6 })
 })
 
@@ -28,8 +26,6 @@ test('then Wenlan\'s hearth, from a third handful of stones and sage; warded hea
   assert.equal(bankSageReady(done, {}, { 'ditch-sage': true }), true)
   assert.equal(bankSageReady(done, {}, { 'ditch-sage-2': true }), false)
   assert.notEqual(wardSpots('farmward').stones, wardSpots('hearthward').stones)
-  assert.equal(hearthWardReady(done, { riverstones: 1, sage: 1 }, 'farmward'), true)
-  assert.equal(hearthWardReady(done, { riverstones: 1, sage: 1 }, 'hearthward'), false)
   const hawk = { npcs: {} }
   const kitchen = { npcs: { w: { dialogue: 'farmer' }, h: { kind: 'watcher' } } }
   assert.equal(hearthWarded({ hearthward: true }, hawk), true)
@@ -45,6 +41,4 @@ test('then the well, once looked into, from a fourth handful (S27)', () => {
   assert.equal(nextHearthWard({ ...done, well: true, wellward: true }), null)
   assert.equal(hearthStonesReady({ ...done, well: true }, {}), true)
   assert.equal(wardSpots('wellward').stones, 'culvert-stones-4')
-  assert.equal(hearthWardReady({ ...done, well: true }, { riverstones: 1, sage: 1 }, 'wellward'), true)
-  assert.match(hearthWardMissing({}, 'The well'), /^The well wants five river stones/)
 })

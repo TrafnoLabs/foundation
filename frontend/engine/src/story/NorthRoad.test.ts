@@ -1,12 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { northRoadReady, waymarkAt, waymarkSpots, WAYMARKS } from './NorthRoad.ts'
-
-test('the north road opens once the hearth-watch has met (S32)', () => {
-  assert.equal(northRoadReady({ told: true }), false)
-  assert.equal(northRoadReady({ council: true }), true)
-  assert.equal(northRoadReady({ council: true, northroad: true }), false)
-})
+import { waymarkAt, waymarkSpots, WAYMARKS } from './NorthRoad.ts'
 
 test('the waymarks run north from the furrows to the ford', () => {
   const s = waymarkSpots(30, 20, 2)

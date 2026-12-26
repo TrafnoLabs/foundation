@@ -1,0 +1,9 @@
+{
+  "gives": {
+    "silver": 1
+  },
+  "how": "Find the willow bough the cards showed, at the low corner of the east field, and walk up to it to haul it out.",
+  "id": "ditch",
+  "says": "You haul the willow bough out of the culvert. The water goes with a gulp and a gurgle, and the wheat stands up out of it. Wenlan presses a silver into your hand: \"The cards were right.\"",
+  "title": "Clear the ditch"
+}

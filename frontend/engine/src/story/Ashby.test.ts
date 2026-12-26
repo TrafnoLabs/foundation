@@ -1,15 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ashbyReady, remnantAt, remnantSpots, REMNANTS, trackPrints, trackReady } from './Ashby.ts'
-
-test('the track calls after the well ward, the remnants after the track (S28, S29)', () => {
-  assert.equal(trackReady({ well: true }), false)
-  assert.equal(trackReady({ wellward: true }), true)
-  assert.equal(trackReady({ wellward: true, track: true }), false)
-  assert.equal(ashbyReady({ wellward: true }), false)
-  assert.equal(ashbyReady({ track: true }), true)
-  assert.equal(ashbyReady({ track: true, ashby: true }), false)
-})
+import { remnantAt, remnantSpots, REMNANTS, trackPrints } from './Ashby.ts'
 
 test('frost prints run from the well to the signpost (S28)', () => {
   const prints = trackPrints({ x: 0, z: 0 }, { x: 10, z: 0 })
