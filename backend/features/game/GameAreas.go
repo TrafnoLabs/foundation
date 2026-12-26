@@ -160,14 +160,14 @@ func contributeGameAreas(reg *extensions.Registry, deps func() Deps) {
 			return nil, noGame(d.Target.ID, "target")
 		}
 		ctx, tenant := d.Context(), d.Principal.TenantID
-		w, err := ReadGame(ctx, deps().Store, tenant, d.Target.ID)
+		w, err := ReadGame(ctx, live.StoreFor(ctx, deps().Store), tenant, d.Target.ID)
 		if err != nil {
 			return nil, problem("", "", "the game cannot be read: "+err.Error(), "")
 		}
 		if w == nil {
 			return nil, noGame(d.Target.ID, "target")
 		}
-		made, err := AreasOf(ctx, deps().Store, tenant, w.Game.ID)
+		made, err := AreasOf(ctx, live.StoreFor(ctx, deps().Store), tenant, w.Game.ID)
 		if err != nil {
 			return nil, problem("", "", "the areas cannot be read: "+err.Error(), "")
 		}

@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
-	"github.com/SgtFlame/foundation/backend/features/apps"
 	"github.com/SgtFlame/foundation/backend/features/apps/diff"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
@@ -52,6 +51,10 @@ type MergePart struct {
 	Resolutions map[string]diff.Resolution `json:"resolutions,omitempty"`
 	// Changes are what landing the candidate changes on the target
 	Changes []diff.Change `json:"changes"`
+	// Wrong says why the two sides' changes, though nowhere the same,
+	// cannot stand together (forge 393c-4: two pieces of an area on one
+	// cell): it does not land.
+	Wrong string `json:"wrong,omitempty"`
 }
 
 // Merge is a merge of a branch into another, the apps.merge projection's
@@ -70,11 +73,13 @@ type Merge struct {
 	Approvals  []Approval  `json:"approvals,omitempty"`
 	Kinds      []string    `json:"kinds,omitempty"`
 	Approved   bool        `json:"approved,omitempty"`
-	Waiting    []string    `json:"waiting,omitempty"`
-	Open       int         `json:"open"` // conflicts open
-	CreatedBy  uint64      `json:"createdBy,string"`
-	CreatedAt  time.Time   `json:"createdAt"`
-	UpdatedAt  time.Time   `json:"updatedAt"`
+	// Free is true when landing it needs no approval, as a game's does not
+	Free      bool      `json:"free,omitempty"`
+	Waiting   []string  `json:"waiting,omitempty"`
+	Open      int       `json:"open"` // conflicts open
+	CreatedBy uint64    `json:"createdBy,string"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 func mergeTarget(id string) live.Target {
@@ -115,6 +120,9 @@ func (m *Merge) settle() {
 	raw, _ := json.Marshal(pd)
 	m.Kinds = KindsOf(Commit{Structured: raw})
 	m.Approved, m.Waiting = ApprovalStatus(Commit{Structured: raw, Approvals: m.Approvals})
+	if m.Free {
+		m.Approved, m.Waiting = true, nil
+	}
 	if m.Status == MergeLanded || m.Status == MergeMerged {
 		return
 	}
@@ -260,6 +268,7 @@ func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[
 		keys[k] = p
 	}
 	m.Parts = []MergePart{}
+	o := ownerNamed(r.reg, m.App)
 	for _, k := range slices.Sorted(func(yield func(string) bool) {
 		for k := range keys {
 			if !yield(k) {
@@ -312,6 +321,14 @@ func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[
 		if len(part.Changes) == 0 && len(part.Conflicts) == 0 {
 			continue // both sides made the same change
 		}
+		if !o.isApp() {
+			if part.Both && part.Candidate != nil && o.Wrong != nil {
+				part.Wrong = o.Wrong(live.Target{Area: live.AreaDefinitions, Type: ref.Type, ID: ref.ID}, part.Candidate)
+			}
+			if !part.Both {
+				part.Candidate = nil // as the source's head has it, read there when it lands
+			}
+		}
 		m.Parts = append(m.Parts, part)
 	}
 	return nil
@@ -319,18 +336,34 @@ func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[
 
 func newMergeID(app string) string { return fmt.Sprintf("%s-m%d", app, features.NewTSID()) }
 
-// contributeMerge registers the merge projector and its commands.
-func contributeMerge(reg *extensions.Registry, r *reader) {
+func contributeMergeProjector(reg *extensions.Registry) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: MergeProjector, Source: "apps"}, Title: "App merges",
 		Description: "Every merge of one app branch into another (forge 19e), keyed appMerge.<app>-m<n>: {id, app, source, target, base, sourceHead, targetHead, parts: [{type, id, both, removed, candidate, conflicts, resolutions, changes}], status (conflicts, ready, landed, merged), commit, approvals, kinds, approved, waiting, open}",
 		Area:        live.AreaDefinitions, Types: []string{MergeType}, Fold: foldMerge,
 	})
+}
+
+// contributeMerge registers the merge commands of one kind of owner.
+func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 	register := func(c live.Command, newTarget func(args features.ServiceArgs, raw json.RawMessage) string, decide func(d live.Decision, m Merge, has bool) ([]live.NewEvent, []live.Problem)) {
 		c.Area, c.TargetType, c.Projection, c.NoBranch = live.AreaDefinitions, MergeType, MergeProjector, true
-		c.NewTargetFor = newTarget
-		c.Resource = func(p features.Principal, t live.Target) string { return apps.Resource(p, AppOfMerge(t.ID)) }
+		if !o.isApp() {
+			text, ok := o.Commands[strings.TrimPrefix(c.ID, "app.")]
+			if !ok {
+				return
+			}
+			c.ID, c.Source = o.ID+strings.TrimPrefix(c.ID, "app"), o.Source
+			c.Title, c.Description, c.Args, c.Examples = text.Title, text.Description, json.RawMessage(text.Args), []json.RawMessage{json.RawMessage(text.Example)}
+			c.Action = o.Write
+		}
+		c.NewTargetFor = func(args features.ServiceArgs, raw json.RawMessage) string { return newTarget(args, o.named(raw)) }
+		c.Resource = func(p features.Principal, t live.Target) string { return o.resource(p, AppOfMerge(t.ID)) }
 		c.Decide = func(d live.Decision) ([]live.NewEvent, []live.Problem) {
+			d.Args = o.named(d.Args)
+			if !o.has(reg, AppOfMerge(d.Target.ID)) {
+				return nil, problem("merge_not_found", "merge", fmt.Sprintf("there is no such merge of %s", aOr(o.ID)), "")
+			}
 			var m Merge
 			has := d.State != nil && json.Unmarshal(d.State, &m) == nil && m.ID != ""
 			events, problems := decide(d, m, has)
@@ -382,11 +415,11 @@ func contributeMerge(reg *extensions.Registry, r *reader) {
 		ctx, tenant := d.Context(), d.Principal.TenantID
 		src, ok := r.record(ctx, tenant, a.App, a.Source)
 		if !ok || src.Status != StatusOpen {
-			return nil, problem("branch_not_found", "source", fmt.Sprintf("the app %s has no open branch %q", a.App, a.Source), "")
+			return nil, problem("branch_not_found", "source", fmt.Sprintf("the %s has no open branch %q", o.who(a.App), a.Source), "")
 		}
 		tgt, ok := r.record(ctx, tenant, a.App, a.Target)
 		if !ok || tgt.Status != StatusOpen {
-			return nil, problem("branch_not_found", "target", fmt.Sprintf("the app %s has no open branch %q", a.App, a.Target), "")
+			return nil, problem("branch_not_found", "target", fmt.Sprintf("the %s has no open branch %q", o.who(a.App), a.Target), "")
 		}
 		if src.Head == "" || src.Head == src.Base.Commit && src.Commits == 0 {
 			return nil, problem("nothing_to_merge", "source", fmt.Sprintf("the branch %s has no commit of its own", a.Source), "commit it first")
@@ -403,7 +436,7 @@ func contributeMerge(reg *extensions.Registry, r *reader) {
 				}
 			}
 		}
-		m := Merge{ID: d.Target.ID, App: a.App, Source: a.Source, Target: a.Target, SourceHead: src.Head, TargetHead: tgt.Head}
+		m := Merge{ID: d.Target.ID, App: a.App, Source: a.Source, Target: a.Target, SourceHead: src.Head, TargetHead: tgt.Head, Free: !o.isApp()}
 		if err := r.prepare(ctx, tenant, &m, keep); err != nil {
 			return nil, problem("", "source", err.Error(), "")
 		}
@@ -493,7 +526,7 @@ func contributeMerge(reg *extensions.Registry, r *reader) {
 		}
 		switch {
 		case m.Open > 0:
-			return nil, problem("merge_conflicts", "merge", fmt.Sprintf("%d conflicts are open", m.Open), "resolve them with app.merge.resolve")
+			return nil, problem("merge_conflicts", "merge", fmt.Sprintf("%d conflicts are open", m.Open), fmt.Sprintf("resolve them with %s.merge.resolve", o.ID))
 		case !m.Approved:
 			return nil, problem("merge_not_approved", "merge", fmt.Sprintf("the merge waits for approval of %s", strings.Join(m.Waiting, ", ")), "ask its approvers")
 		}
@@ -508,19 +541,29 @@ func contributeMerge(reg *extensions.Registry, r *reader) {
 		if tgt.Head != m.TargetHead || src.Head != m.SourceHead {
 			return nil, problem("merge_stale", "merge", "a branch was committed since the merge was prepared", "request the merge again with again: "+m.ID)
 		}
+		for _, p := range m.Parts {
+			if p.Wrong != "" {
+				return nil, problem("merge_wrong", "merge", fmt.Sprintf("%s cannot be both as %s and as %s have it: %s", p.ID, m.Source, m.Target, p.Wrong), fmt.Sprintf("change it on %s, commit, and request the merge again", m.Source))
+			}
+		}
 		tb := live.Branch{App: m.App, Name: m.Target}
 		changes, err := r.Changes(ctx, tenant, tb, tgt.Head)
 		if err != nil {
 			return nil, problem("", "", err.Error(), "")
 		}
 		if len(changes) > 0 {
-			return nil, problem("app_uncommitted", "merge", fmt.Sprintf("%s has uncommitted changes", m.Target), "commit or discard them first")
+			return nil, problem(o.ID+"_uncommitted", "merge", fmt.Sprintf("%s has uncommitted changes", m.Target), "commit or discard them first")
 		}
 		events := []live.NewEvent{}
 		for _, p := range m.Parts {
 			draft := live.Target{Area: live.AreaDefinitions, Type: p.Type, ID: p.ID}.OnBranch(tb)
 			state := p.Candidate
-			if p.Removed {
+			if o.Land != nil {
+				var err error
+				if state, err = r.landing(d, o, m, p, draft); err != nil {
+					return nil, problem("", "", err.Error(), "")
+				}
+			} else if p.Removed {
 				if tb.IsMain() {
 					return nil, problem("merge_removes_on_main", "merge", fmt.Sprintf("the merge removes %s %s, which main removes only by its own command", p.Type, p.ID), "delete it on main with its delete command, commit, and request the merge again")
 				}
@@ -539,4 +582,31 @@ func readInto(d live.Decision, projector string, t live.Target, v any) (bool, er
 		return false, err
 	}
 	return true, json.Unmarshal(raw, v)
+}
+
+// landing is the state a merge gives a part whose owner says how it lands:
+// the candidate's, else as the source's head has it, over what the target
+// holds now.
+func (r *reader) landing(d live.Decision, o Owner, m Merge, p MergePart, draft live.Target) (json.RawMessage, error) {
+	pr, ok := r.projectorOf(p.Type)
+	if !ok {
+		return nil, fmt.Errorf("%s is not a part", p.Type)
+	}
+	// Read through the decision, so a change made meanwhile refuses the commit
+	now, err := d.Read(pr.ID, draft)
+	if err != nil {
+		return nil, err
+	}
+	if now == nil || live.IsRemoved(now) {
+		if now, err = r.state(d.Context(), d.Principal.TenantID, m.TargetHead, p.Type, p.ID); err != nil {
+			return nil, err
+		}
+	}
+	state := p.Candidate
+	if state == nil && !p.Removed {
+		if state, err = r.state(d.Context(), d.Principal.TenantID, m.SourceHead, p.Type, p.ID); err != nil {
+			return nil, err
+		}
+	}
+	return o.Land(p.Type, state, now)
 }

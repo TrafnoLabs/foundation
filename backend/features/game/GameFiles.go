@@ -106,13 +106,13 @@ func contributeGameFiles(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.files", Source: source}, Title: "A game as files",
 		Description: "A game as the files of its folder: {game, files: {<path>: what the file holds}}, whole or not, each of its areas laid out as it stands in the Area editor; null when there is no such game. game.putFiles changes them.",
-		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id"}},"required":["game"]}`),
+		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id"},` + branchParam + `},"required":["game"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"game":"the-mill"}`)},
 		Action:      "game.read",
 		Run: func(f live.Feed) error {
 			var p gameParams
 			_ = json.Unmarshal(f.Params(), &p)
-			return valueOfGame(f, p.Game, true, func(w *WholeGame) any { return GameFiles{Game: w.Game.ID, Files: w.Paths()} })
+			return valueOfGame(f, p, true, func(w *WholeGame) any { return GameFiles{Game: w.Game.ID, Files: w.Paths()} })
 		},
 	})
 
@@ -146,14 +146,14 @@ func contributeGameFiles(reg *extensions.Registry, deps func() Deps) {
 		if len(d.Args) > MaxFiles {
 			return nil, tooMuch()
 		}
-		w, err := ReadGame(d.Context(), deps().Store, d.Principal.TenantID, g.ID)
+		w, err := ReadGame(d.Context(), live.StoreFor(d.Context(), deps().Store), d.Principal.TenantID, g.ID)
 		if err != nil {
 			return nil, problem("", "", "the game cannot be read: "+err.Error(), "")
 		}
 		if w == nil {
 			return nil, noGame(d.Target.ID, "target")
 		}
-		made, err := AreasOf(d.Context(), deps().Store, d.Principal.TenantID, g.ID)
+		made, err := AreasOf(d.Context(), live.StoreFor(d.Context(), deps().Store), d.Principal.TenantID, g.ID)
 		if err != nil {
 			return nil, problem("", "", "the areas cannot be read: "+err.Error(), "")
 		}
