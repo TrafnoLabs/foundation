@@ -1,0 +1,8 @@
+{
+  "id": "main",
+  "main": true,
+  "steps": [
+    "arrive"
+  ],
+  "title": "The story"
+}

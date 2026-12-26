@@ -125,7 +125,7 @@ func TestLoadRefuses(t *testing.T) {
 		{"items/apple.json", `{"id":"apple","title":"Apple","color":"red"}`, `items/apple.json: "red" is not a color`},
 		{"game.json", `{"id":"small","title":"Small","format":2}`, "game.json: its format is 2"},
 		{"game.json", "", "game.json: the file is missing"},
-		{"game.json", `{"id":"small","title":"Small","format":1,"cards":{}}`, "game.json: what the game is made of goes in files"},
+		{"game.json", `{"id":"small","title":"Small","format":1,"cards":{}}`, "game.json: json: unknown field"},
 		{"rules.json", "", "rules.json: the file is missing"},
 		{"rules.json", strings.Replace(rules, `"dawn":6`, `"dawn":21`, 1), "rules.json: a clock needs"},
 		{"rules.json", strings.Replace(rules, `"period":13`, `"period":0`, 1), "rules.json: the lesser moon needs a period"},
