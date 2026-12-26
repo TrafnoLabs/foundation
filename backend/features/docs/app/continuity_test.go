@@ -45,10 +45,10 @@ func TestContinuity(t *testing.T) {
 	s := newStack(t)
 	lib := &bible{}
 	s.retrieval = lib
-	book := s.create("", "The Two Moons")
+	book := s.create("", "The Salt Road")
 	chapter := s.create(book, "Chapter One")
 	s.page(chapter) // settled, so Check continuity reads it
-	s.write(chapter, "Wenlan looked up at the moons, her grey eyes bright. She worked the binding without a cut.")
+	s.write(chapter, "Wenlan looked up at the stars, her grey eyes bright. She worked the binding without a cut.")
 	s.do("docs.project.set", "bookProject", map[string]any{"page": book, "kind": "fantasy", "tense": "past", "pointOfView": "third limited"})
 	if docstools.ModeForKind("fantasy") != "docsFantasyWriter" {
 		t.Fatal("no mode for fantasy projects")

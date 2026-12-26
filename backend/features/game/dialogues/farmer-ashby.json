@@ -1,7 +1,7 @@
 {
   "id": "farmer-ashby",
   "title": "Wenlan Harrow, when you come back from Ashby",
-  "description": "The Sheaflands farmer after the player has seen what is left of Ashby (375 S30: word of Ashby). Placeholder lines following the user's lore: the Hollowed come from villages other Hollowed raided, whose people were taken, not killed; old Brannock, taken the night the player came, was one of them.",
+  "description": "The Sheaflands farmer after the player has seen what is left of Ashby (375 S30: word of Ashby). Placeholder lines: the village's people were taken, not killed, and so was old Brannock, the night the player came.",
   "speaker": "Wenlan Harrow",
   "start": "greet",
   "nodes": {

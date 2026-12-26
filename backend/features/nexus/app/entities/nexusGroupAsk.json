@@ -1,0 +1,101 @@
+{
+  "name": "Conversation asked for",
+  "description": "What a person asks of a private conversation of several people (forge 26m-3): start one, add people or rename it, by nexus.group.start, nexus.group.add and nexus.channel.rename; the app's onGroupAsk trigger does it. Whoever asked reads it",
+  "owner": "app:nexus",
+  "titleField": "channel",
+  "fields": [
+    {
+      "id": "kind",
+      "name": "Asked",
+      "type": "enum",
+      "options": [
+        {
+          "id": "start",
+          "name": "Start"
+        },
+        {
+          "id": "add",
+          "name": "Add people"
+        },
+        {
+          "id": "rename",
+          "name": "Rename"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "channel",
+      "name": "Conversation",
+      "type": "text",
+      "required": true,
+      "description": "The conversation's id, dm-g-<id>"
+    },
+    {
+      "id": "by",
+      "name": "Asked by",
+      "type": "relation",
+      "relation": {
+        "entity": "user"
+      },
+      "required": true
+    },
+    {
+      "id": "people",
+      "name": "People",
+      "type": "json",
+      "description": "The user ids of everyone who will be in it, whoever asked included"
+    },
+    {
+      "id": "added",
+      "name": "Added",
+      "type": "json",
+      "description": "The user ids of those it adds"
+    },
+    {
+      "id": "from",
+      "name": "Grown from",
+      "type": "text",
+      "description": "The direct conversation it was started from"
+    },
+    {
+      "id": "history",
+      "name": "Earlier messages",
+      "type": "enum",
+      "options": [
+        {
+          "id": "new",
+          "name": "Only new messages"
+        },
+        {
+          "id": "all",
+          "name": "The whole conversation"
+        }
+      ],
+      "description": "What those added see"
+    },
+    {
+      "id": "space",
+      "name": "Space",
+      "type": "text",
+      "description": "The space they share; empty between members of the tenant"
+    },
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text"
+    },
+    {
+      "id": "createdAt",
+      "name": "Asked at",
+      "type": "createdAt"
+    }
+  ],
+  "access": {
+    "commands": [
+      "nexus.group.start",
+      "nexus.group.add",
+      "nexus.channel.rename"
+    ]
+  }
+}
