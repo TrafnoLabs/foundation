@@ -78,7 +78,7 @@ type Line struct {
 	ID    string   `json:"id"`
 	Title string   `json:"title"`
 	Main  bool     `json:"main,omitempty"`
-	Steps []string `json:"steps"`
+	Steps []string `json:"steps" of:"step"`
 }
 
 // Step is one thing the player does.
@@ -88,11 +88,11 @@ type Step struct {
 	How   string `json:"how"` // what the player is told to do
 	// Ready is when it can be reached; empty, once the step before it in
 	// its line was.
-	Ready string `json:"ready,omitempty"`
+	Ready string `json:"ready,omitempty" of:"condition"`
 	// Gives and Spends change what the player holds, the first time only.
 	// Spending never takes more than is held.
-	Gives  map[string]int `json:"gives,omitempty"`
-	Spends map[string]int `json:"spends,omitempty"`
+	Gives  map[string]int `json:"gives,omitempty" of:"item"`
+	Spends map[string]int `json:"spends,omitempty" of:"item"`
 	// Teaches raises skills by this much once it is reached.
 	Teaches map[string]int `json:"teaches,omitempty"`
 	Says    string         `json:"says,omitempty"` // said once it is reached; {name} is filled in
@@ -116,12 +116,12 @@ const (
 // Scene is something shown.
 type Scene struct {
 	ID    string            `json:"id"`
-	Kind  string            `json:"kind"`
+	Kind  string            `json:"kind" in:"captions texts pages reading"`
 	Title string            `json:"title"`
-	When  string            `json:"when,omitempty"` // when it can happen; empty, whenever the game asks
+	When  string            `json:"when,omitempty" of:"condition"` // when it can happen; empty, whenever the game asks
 	Lines []string          `json:"lines,omitempty"`
-	Every float64           `json:"every,omitempty"` // seconds from one line to the next
-	Step  string            `json:"step,omitempty"`  // the step reached after the last line
+	Every float64           `json:"every,omitempty"`          // seconds from one line to the next
+	Step  string            `json:"step,omitempty" of:"step"` // the step reached after the last line
 	Texts map[string]string `json:"texts,omitempty"`
 	// Asleep pages are a dream a night in a blessed place brings, once
 	// their step can be reached.
@@ -130,7 +130,7 @@ type Scene struct {
 	Passes *Passes `json:"passes,omitempty"`
 	// A reading's own. With is the dialogue it takes the place of while its
 	// step can be reached.
-	With     string        `json:"with,omitempty"`
+	With     string        `json:"with,omitempty" of:"dialogue"`
 	Opening  string        `json:"opening,omitempty"`
 	Kindly   string        `json:"kindly,omitempty"` // when the cards speak clearly
 	Thin     string        `json:"thin,omitempty"`   // when they do not
@@ -154,8 +154,8 @@ type Item struct {
 // Gathered is where an item is taken by walking up to it. An item without
 // it comes from a step, or is taken for a ward.
 type Gathered struct {
-	At    string `json:"at"`    // the place
-	Order int    `json:"order"` // its place among those gathered there
+	At    string `json:"at" of:"place"` // the place
+	Order int    `json:"order"`         // its place among those gathered there
 }
 
 // Dialogue is one conversation: nodes of the speaker's text, each with the
@@ -167,9 +167,9 @@ type Dialogue struct {
 	Speaker     string `json:"speaker"`
 	// For is the dialogue it takes the place of while When holds. Of
 	// several that could, the first by id does.
-	For     string                  `json:"for,omitempty"`
-	When    string                  `json:"when,omitempty"`
-	Reaches string                  `json:"reaches,omitempty"` // the step its end reaches
+	For     string                  `json:"for,omitempty" of:"dialogue"`
+	When    string                  `json:"when,omitempty" of:"condition"`
+	Reaches string                  `json:"reaches,omitempty" of:"step"` // the step its end reaches
 	Start   string                  `json:"start"`
 	Nodes   map[string]DialogueNode `json:"nodes"`
 }
