@@ -935,6 +935,9 @@ export function MuiTable(p: P) {
   )
 }
 
+// toggled is the chosen rows with one more, or one fewer.
+const toggled = (selected: Set<string>, key: string) => (selected.has(key) ? [...selected].filter((k) => k !== key) : [...selected, key])
+
 type TableProps = P & { shown: { row: Record<string, unknown>; key: string }[]; searching: boolean }
 
 // TableCards draws a table's rows as a list of cards: the first column as
@@ -954,14 +957,7 @@ function TableCards({ shown, searching, ...p }: TableProps) {
   }
   const [head, ...rest] = columns.filter((c) => c.type !== 'actions')
   const actions = columns.filter((c) => c.type === 'actions')
-  const tap = (key: string) => {
-    if (selection === 'none') {
-      p.emit('open', { key })
-      return
-    }
-    const next = selection === 'single' ? [key] : selected.has(key) ? [...selected].filter((k) => k !== key) : [...selected, key]
-    p.emit('select', { selected: next })
-  }
+  const tap = (key: string) => (selection === 'single' ? p.emit('select', { selected: [key] }) : p.emit('open', { key }))
   return (
     <Box ref={scroller} data-compact="table" sx={{ height: (p.props.height as number) ?? '100%', minHeight: 240, overflow: 'auto' }}>
       <Box sx={{ height: virtual.getTotalSize(), position: 'relative' }}>
@@ -969,7 +965,10 @@ function TableCards({ shown, searching, ...p }: TableProps) {
           const { row, key } = shown[v.index]
           return (
             <div key={key} data-index={v.index} ref={virtual.measureElement} style={{ position: 'absolute', top: 0, left: 0, right: 0, transform: `translateY(${v.start}px)`, padding: '4px 0' }}>
-              <Paper variant="outlined" onClick={() => tap(key)} sx={{ p: 1.5, minHeight: TOUCH, cursor: 'pointer', borderColor: selected.has(key) ? 'primary.main' : undefined }}>
+              <Paper variant="outlined" onClick={() => tap(key)} sx={{ p: 1.5, minHeight: TOUCH, cursor: 'pointer', position: 'relative', pr: selection === 'multiple' ? 6 : undefined, borderColor: selected.has(key) ? 'primary.main' : undefined }}>
+                {selection === 'multiple' && (
+                  <Checkbox checked={selected.has(key)} onClick={(e) => e.stopPropagation()} onChange={() => p.emit('select', { selected: toggled(selected, key) })} slotProps={{ input: { 'aria-label': 'Choose' } }} sx={{ position: 'absolute', top: 0, right: 0, width: TOUCH, height: TOUCH }} />
+                )}
                 {head && (
                   <Typography variant="subtitle2" component="div" noWrap>
                     <TableCellValue column={head} row={row} rowKey={key} emit={p.emit} />
@@ -1015,9 +1014,15 @@ function TableGrid({ shown, searching, ...p }: TableProps) {
     queueMicrotask(() => p.emit('page', { offset: rows.length }))
   }
   const select = (key: string) => {
-    if (selection === 'none') return
-    const next = selection === 'single' ? [key] : selected.has(key) ? [...selected].filter((k) => k !== key) : [...selected, key]
-    p.emit('select', { selected: next })
+    if (selection === 'single') p.emit('select', { selected: [key] })
+  }
+  // Several rows are chosen by their checkboxes alone, so a click may still
+  // edit a cell and a double click open the row (forge 7r-3)
+  const many = selection === 'multiple'
+  const chosen = many ? shown.filter((r) => selected.has(r.key)).length : 0
+  const all = () => {
+    const here = new Set(shown.map((r) => r.key))
+    p.emit('select', { selected: chosen === shown.length ? [...selected].filter((k) => !here.has(k)) : [...selected, ...[...here].filter((k) => !selected.has(k))] })
   }
   const pad = items.length ? items[0].start : 0
   const after = items.length ? virtual.getTotalSize() - items[items.length - 1].end : 0
@@ -1029,6 +1034,11 @@ function TableGrid({ shown, searching, ...p }: TableProps) {
       <Table size="small" stickyHeader>
         <TableHead>
           <TableRow>
+            {many && (
+              <TableCell padding="checkbox">
+                <Checkbox size="small" disabled={!shown.length} checked={shown.length > 0 && chosen === shown.length} indeterminate={chosen > 0 && chosen < shown.length} onChange={all} slotProps={{ input: { 'aria-label': 'Choose all' } }} />
+              </TableCell>
+            )}
             {columns.map((c) => (
               <TableCell key={c.field} align={c.align} sx={{ width: c.width }}>
                 {c.sortable ? (
@@ -1049,7 +1059,12 @@ function TableGrid({ shown, searching, ...p }: TableProps) {
           {items.map((v) => {
             const { row, key } = shown[v.index]
             return (
-              <TableRow key={key} ref={virtual.measureElement} data-index={v.index} hover selected={selected.has(key)} onClick={() => select(key)} onDoubleClick={() => p.emit('open', { key })} sx={{ cursor: selection !== 'none' ? 'pointer' : undefined }}>
+              <TableRow key={key} ref={virtual.measureElement} data-index={v.index} hover selected={selected.has(key)} onClick={() => select(key)} onDoubleClick={() => p.emit('open', { key })} sx={{ cursor: selection === 'single' ? 'pointer' : undefined }}>
+                {many && (
+                  <TableCell padding="checkbox" onDoubleClick={(e) => e.stopPropagation()}>
+                    <Checkbox size="small" checked={selected.has(key)} onChange={() => p.emit('select', { selected: toggled(selected, key) })} slotProps={{ input: { 'aria-label': 'Choose' } }} sx={{ p: 0.5 }} />
+                  </TableCell>
+                )}
                 {columns.map((c) => (
                   <TableCell key={c.field} align={c.align} sx={c.align === 'right' ? { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } : undefined}><TableCellValue column={c} row={row} rowKey={key} emit={p.emit} /></TableCell>
                 ))}

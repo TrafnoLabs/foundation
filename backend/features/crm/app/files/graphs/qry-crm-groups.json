@@ -1,0 +1,212 @@
+{
+  "id": "qry-crm-groups",
+  "name": "groups",
+  "description": "The groups of contacts the caller may read, by name, live. No params.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "query": "groups",
+    "title": "The groups of contacts",
+    "description": "The groups of contacts the person may read (their own and the shared ones), by name: each with its kind (picked or rule), who made it or which app keeps it, how many people it holds (none said for a rule) and change (whether they may change it). No params.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "whole",
+      "type": "data.expression",
+      "title": "On the whole tenant",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "manager",
+      "type": "authz.hasRole",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "manager"
+      }
+    },
+    {
+      "id": "groups",
+      "type": "records.query",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "entity": "crmGroup",
+        "sort": [
+          {
+            "field": "name"
+          }
+        ],
+        "limit": 500,
+        "expand": [
+          "owner"
+        ]
+      }
+    },
+    {
+      "id": "tally",
+      "type": "records.aggregate",
+      "title": "How many people each holds",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "entity": "crmGroupMember",
+        "groupBy": "group",
+        "aggregates": [
+          {
+            "op": "count",
+            "as": "n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = fromPairs(map(tally ?? [], [string(#.key), int(#.values?.n ?? 0)]));\n{groups: map(groups ?? [], ({id: #._id, name: #.name, description: #.description ?? \"\", kind: #.kind ?? \"picked\", shared: #.shared ?? false, keptBy: #.keptBy ?? \"\", view: string(#.view ?? \"\"),\n  owner: string(#.owner ?? \"\"), ownerName: string(#._expanded?.owner?._title ?? \"\"), count: (#.kind ?? \"picked\") == \"rule\" ? nil : n[#._id] ?? 0,\n  change: (#.keptBy ?? \"\") == \"\" \u0026\u0026 (string(#.owner ?? \"\") == me || (manager ?? false) || (boss ?? false))}))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "whole",
+        "pin": "value"
+      },
+      "to": {
+        "node": "manager",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "groups",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "groups"
+      }
+    },
+    {
+      "from": {
+        "node": "tally",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "out",
+        "pin": "tally"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "out",
+        "pin": "boss"
+      }
+    },
+    {
+      "from": {
+        "node": "manager",
+        "pin": "has"
+      },
+      "to": {
+        "node": "out",
+        "pin": "manager"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

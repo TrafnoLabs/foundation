@@ -399,6 +399,37 @@ func TestCallGraphCatchKeepsTheCalleesError(t *testing.T) {
 	}
 }
 
+// Forge 55h-1: in a loop, an output a call gave no value reads as null, never
+// as the value an earlier item's call gave.
+func TestCallGraphInALoopForgetsTheLastCall(t *testing.T) {
+	out := json.RawMessage(`{"outputs": [{"id": "out", "type": "string"}]}`)
+	callee := cognition.Graph{Kind: cognition.KindFunction,
+		Nodes: []cognition.Node{
+			{ID: "on", Type: "event.call", Config: json.RawMessage(`{"outputs": [{"id": "name", "type": "string", "description": "who"}]}`)},
+			{ID: "is", Type: "data.expression", Config: json.RawMessage(`{"expr": "name == \"b\"", "type": "bool", "inputs": [{"id": "name", "type": "string"}]}`)},
+			{ID: "if", Type: "flow.branch"}, {ID: "yes", Type: "flow.return", Config: out}, {ID: "no", Type: "flow.return", Config: out},
+		},
+		Edges: []cognition.Edge{edge("on", "then", "if", "then"), edge("on", "name", "is", "name"), edge("is", "value", "if", "condition"),
+			edge("if", "true", "yes", "then"), edge("on", "name", "yes", "out"), edge("if", "false", "no", "then")},
+	}
+	e, _, _ := newEngine(t, map[string]cognition.Graph{"callee": callee})
+	ins, outs := cognition.SignatureOf(callee, e.NodeTypes())
+	cfg, _ := json.Marshal(map[string]any{"graph": "callee", "inputs": ins, "outputs": outs})
+	caller := cognition.Graph{ID: "caller",
+		Variables: []cognition.Variable{{ID: "acc", Name: "Acc", Type: "string", Default: ">"}},
+		Nodes: []cognition.Node{{ID: "start", Type: "test.start"}, {ID: "list", Type: "test.list"}, {ID: "fe", Type: "flow.forEach"}, {ID: "call", Type: "flow.callGraph", Config: cfg},
+			{ID: "get", Type: "data.getVariable", Config: varConfig("acc")}, {ID: "cat", Type: "test.concat"}, {ID: "set", Type: "data.setVariable", Config: varConfig("acc")},
+			{ID: "get2", Type: "data.getVariable", Config: varConfig("acc")}, {ID: "ret", Type: "flow.return", Config: returns("string")}},
+		Edges: []cognition.Edge{edge("start", "then", "fe", "then"), edge("list", "out", "fe", "list"), edge("fe", "body", "call", "then"), edge("fe", "item", "call", "name"),
+			edge("call", "then", "set", "then"), edge("get", "value", "cat", "a"), edge("call", "out", "cat", "b"), edge("cat", "out", "set", "value"),
+			edge("fe", "completed", "ret", "then"), edge("get2", "value", "ret", "out")},
+	}
+	res, err := e.Run(RunArgs{ServiceArgs: args(), Graph: &caller, Event: "test.start"})
+	if err != nil || res.Outputs["out"] != ">b" {
+		t.Fatalf("out = %v, %v; want >b", res.Outputs["out"], err)
+	}
+}
+
 // Forge 15b: Call graph's Graph override runs another graph with the same
 // signature in place of the configured one, and refuses one that lacks
 // the configured graph's inputs or outputs with graph_signature.

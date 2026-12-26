@@ -19,7 +19,7 @@ export interface Attachment {
 
 // redraw draws a JPEG again at most 2560 px on its longer side: smaller,
 // and without the camera's hidden details, where it was taken among them.
-async function redraw(file: File): Promise<File> {
+export async function redraw(file: File): Promise<File> {
   if (file.type !== 'image/jpeg') return file
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const { width, height } = photoSize(bitmap.width, bitmap.height)

@@ -170,6 +170,18 @@
       "name": "Enrichment suggestions",
       "type": "json",
       "description": "{field: {value, at}}: what enrichment found for a field a person had typed, for the rep to accept or dismiss"
+    },
+    {
+      "id": "noGroupMail",
+      "name": "No group email since",
+      "type": "dateTime",
+      "description": "Set when this person is not to be written to as one of a group: they asked, unsubscribed, or someone here decided so. Empty: they may be. Writing to them alone is unaffected"
+    },
+    {
+      "id": "noGroupMailWhy",
+      "name": "Why no group email",
+      "type": "text",
+      "description": "Why, such as asked on the phone, or unsubscribed"
     }
   ],
   "indexes": [
