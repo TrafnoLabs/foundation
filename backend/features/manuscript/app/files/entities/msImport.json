@@ -120,6 +120,12 @@
       "description": "The books it makes: {books: [{title, sections: [{kind, title, file, from, to, head, words, start}]}], out: [{file, from, to, words, why}], rules}"
     },
     {
+      "id": "helper",
+      "name": "The helper",
+      "type": "json",
+      "description": "The import helper (forge 81a-5): {state: working, done, stopped or failed, run, error, turns: [{who: author or helper, text}], before: the layout before it changed it}"
+    },
+    {
       "id": "words",
       "name": "Words",
       "type": "number",
@@ -173,6 +179,8 @@
       "manuscript.import.start",
       "manuscript.import.take",
       "manuscript.import.change",
+      "manuscript.import.help",
+      "manuscript.import.helped",
       "manuscript.import.make",
       "manuscript.import.report",
       "manuscript.import.discard"

@@ -48,6 +48,8 @@ type Given struct {
 	Name   string `json:"name,omitempty"`
 	Folder string `json:"folder,omitempty"`
 	Page   string `json:"page,omitempty"`
+	// Modified is when it last changed, when whoever gave it knows
+	Modified string `json:"modified,omitempty"`
 }
 
 // Item is one read file, as the import's record keeps it. What it says is
@@ -61,6 +63,7 @@ type Item struct {
 	Words    int             `json:"words"`
 	Comments int             `json:"comments"`
 	Warnings []string        `json:"warnings"`
+	Modified string          `json:"modified,omitempty"` // when it last changed, RFC 3339
 }
 
 // Left is a file that was not read, and why, in plain words.
@@ -97,7 +100,7 @@ var whyLeft = map[string]string{
 // A file that cannot be read is left and named, never a reason to stop.
 func (d Deps) Read(args features.ServiceArgs, given []Given) ([]Item, []layout.File, []Left, error) {
 	items, files, left := []Item{}, []layout.File{}, []Left{}
-	add := func(name, folder, title string, raw []byte, comments []Comment, warnings []string) error {
+	add := func(name, folder, title, modified string, raw []byte, comments []Comment, warnings []string) error {
 		if len(items) >= MaxFiles {
 			left = append(left, Left{path.Join(folder, name), whyLeft["tooMany"]})
 			return nil
@@ -110,15 +113,15 @@ func (d Deps) Read(args features.ServiceArgs, given []Given) ([]Item, []layout.F
 		if warnings == nil {
 			warnings = []string{}
 		}
-		it := Item{ID: "f" + strconv.Itoa(len(items)+1), Name: name, Folder: folder, Title: title, Words: layout.Words(doc.Content), Comments: len(comments), Warnings: warnings}
+		it := Item{ID: "f" + strconv.Itoa(len(items)+1), Name: name, Folder: folder, Title: title, Words: layout.Words(doc.Content), Comments: len(comments), Warnings: warnings, Modified: modified}
 		if it.Doc, err = d.keep(args, it.ID, kept{Format: prosemirror.Format, Doc: doc, Comments: comments}); err != nil {
 			return err
 		}
 		items = append(items, it)
-		files = append(files, layout.File{ID: it.ID, Name: name, Folder: folder, Title: title, Blocks: doc.Content})
+		files = append(files, layout.File{ID: it.ID, Name: name, Folder: folder, Title: title, Modified: modified, Blocks: doc.Content})
 		return nil
 	}
-	one := func(id, name, folder string) error {
+	one := func(id, name, folder, modified string) error {
 		switch strings.ToLower(path.Ext(name)) {
 		case ".docx":
 			r := d.Parse.ParseDocx(parseservice.ParseDocxArgs{ServiceArgs: args, File: id})
@@ -133,7 +136,7 @@ func (d Deps) Read(args features.ServiceArgs, given []Given) ([]Item, []layout.F
 			for _, c := range r.Comments {
 				comments = append(comments, Comment{Author: c.Author, Text: c.Text, Quote: c.Quote})
 			}
-			return add(name, folder, r.Title, r.File, comments, r.Warnings)
+			return add(name, folder, r.Title, modified, r.File, comments, r.Warnings)
 		case ".md", ".markdown", ".txt", ".text":
 			r := d.Parse.ParseText(parseservice.ParseTextArgs{ServiceArgs: args, File: id})
 			if r.Common.Code >= 500 {
@@ -143,7 +146,7 @@ func (d Deps) Read(args features.ServiceArgs, given []Given) ([]Item, []layout.F
 				left = append(left, Left{path.Join(folder, name), r.Common.Message})
 				return nil
 			}
-			return add(name, folder, "", r.File, nil, nil)
+			return add(name, folder, "", modified, r.File, nil, nil)
 		}
 		left = append(left, Left{path.Join(folder, name), whyLeft["kind"]})
 		return nil
@@ -157,7 +160,7 @@ func (d Deps) Read(args features.ServiceArgs, given []Given) ([]Item, []layout.F
 				continue
 			}
 			title, _ := page["title"].(string)
-			if err := add(title, folder, title, raw, nil, nil); err != nil {
+			if err := add(title, folder, title, "", raw, nil, nil); err != nil {
 				return nil, nil, nil, err
 			}
 			continue
@@ -166,7 +169,7 @@ func (d Deps) Read(args features.ServiceArgs, given []Given) ([]Item, []layout.F
 			return nil, nil, nil, errors.New("files cannot be read here")
 		}
 		if strings.ToLower(path.Ext(g.Name)) != ".zip" {
-			if err := one(g.ID, g.Name, folder); err != nil {
+			if err := one(g.ID, g.Name, folder, g.Modified); err != nil {
 				return nil, nil, nil, err
 			}
 			continue
@@ -189,7 +192,7 @@ func (d Deps) Read(args features.ServiceArgs, given []Given) ([]Item, []layout.F
 				continue
 			}
 			dir, name := path.Split(f.Path)
-			if err := one(f.File.ID, name, cleanFolder(path.Join(folder, dir))); err != nil {
+			if err := one(f.File.ID, name, cleanFolder(path.Join(folder, dir)), f.Modified); err != nil {
 				return nil, nil, nil, err
 			}
 			// the zip itself is kept, so its files need not be kept twice
@@ -248,7 +251,7 @@ func (d Deps) Load(args features.ServiceArgs, items []Item) ([]layout.File, map[
 		if err := json.Unmarshal(raw, &k); err != nil || k.Doc.Type != "doc" {
 			return nil, nil, gone
 		}
-		files = append(files, layout.File{ID: it.ID, Name: it.Name, Folder: it.Folder, Title: it.Title, Blocks: k.Doc.Content})
+		files = append(files, layout.File{ID: it.ID, Name: it.Name, Folder: it.Folder, Title: it.Title, Modified: it.Modified, Blocks: k.Doc.Content})
 		comments[it.ID] = k.Comments
 	}
 	return files, comments, nil
@@ -277,6 +280,7 @@ type Step struct {
 	Parent   string            `json:"parent"` // the page it goes under; a comment's page
 	Title    string            `json:"title"`
 	Alone    bool              `json:"alone"` // a book in no series
+	Story    int               `json:"story"` // when a book happens in its series' story, 0 for not said
 	Document *prosemirror.File `json:"document,omitempty"`
 	Body     string            `json:"body,omitempty"`
 	Quote    string            `json:"quote,omitempty"`
@@ -319,7 +323,7 @@ func Steps(w Where, l layout.Layout, files []layout.File, comments map[string][]
 	}
 	for bi, b := range l.Books {
 		book := pageID(w.Import, StepBook, strconv.Itoa(bi))
-		steps = append(steps, Step{What: StepBook, ID: book, Parent: series, Title: b.Title, Alone: series == ""})
+		steps = append(steps, Step{What: StepBook, ID: book, Parent: series, Title: b.Title, Alone: series == "", Story: b.Story})
 		made = append(made, Made{ID: book, Title: b.Title})
 		part, chapter := "", ""
 		for si, s := range b.Sections {

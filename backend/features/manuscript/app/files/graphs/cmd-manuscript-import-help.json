@@ -1,0 +1,414 @@
+{
+  "id": "cmd-manuscript-import-help",
+  "name": "manuscript.import.help",
+  "description": "Has the import helper (forge 81a-5) work out how an import's files make books, in the background and as the sender: an AI reads what the rules found and as little of the files as settles it, and changes what the import proposes. Nothing is made, and no word of the text can change. With ask, what the author says about it; with stop, it stops; with back, what was proposed before it is put back.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "import.help",
+    "title": "Have an import laid out",
+    "description": "Has the helper lay the target import out, or do so again with what the author says: args {ask?, stop?, back?}. Use the helpImport tool.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "ask": {
+          "type": "string",
+          "description": "What the author says about the files, or answers to the helper's questions"
+        },
+        "stop": {
+          "type": "boolean",
+          "description": "Stop the helper, leaving what is proposed as it is"
+        },
+        "back": {
+          "type": "boolean",
+          "description": "Put back what was proposed before the helper's last change"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "msImport",
+    "projection": "records.record",
+    "action": "entity:msImport.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = string(state?.state ?? \"\"); let h = state?.helper ?? {}; let working = (h.state ?? \"\") == \"working\"; let stop = args?.stop ?? false; let back = args?.back ?? false; let ask = trim(string(args?.ask ?? \"\")); let turns = h.turns ?? [];\n{problem: state == nil ? \"there is no import \" + target : !(s in [\"ready\", \"failed\"]) || state.layout == nil ? \"the import is not ready to lay out\" : (state.started ?? false) ? \"some of its pages may be made already: make the rest, or discard it and start again\"\n   : stop ? (working ? \"\" : \"the helper is not at work\") : back ? (h.before == nil ? \"there is nothing to put back\" : \"\") : working ? \"the helper is at work already\" : len(ask) \u003e 4000 ? \"say it in fewer words\" : \"\",\n start: !stop \u0026\u0026 !back, run: string(state?._seq ?? 0),\n values: fromPairs(concat([[\"helper\", fromPairs(concat(toPairs(h), stop ? [[\"state\", \"stopped\"]] : back ? [[\"state\", \"done\"], [\"error\", \"\"], [\"before\", nil], [\"turns\", []]]\n     : [[\"state\", \"working\"], [\"error\", \"\"], [\"run\", string(state?._seq ?? 0)], [\"turns\", ask == \"\" ? turns : concat(turns[max(0, len(turns) - 19):], [{who: \"author\", text: ask}])]]))]], back ? [[\"layout\", h.before]] : []))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    },
+    {
+      "id": "start",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.start"
+      }
+    },
+    {
+      "id": "ifStart",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"mshelp-\" + target + \"-\" + plan.run"
+      }
+    },
+    {
+      "id": "jobIn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{import: target, run: plan.run}"
+      }
+    },
+    {
+      "id": "enqueue",
+      "type": "jobs.enqueue",
+      "title": "Lay it out",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "graph": "manuscript-importHelp",
+        "wallSeconds": 1200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "start",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifStart",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "start",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifStart",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifStart",
+        "pin": "true"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jobIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

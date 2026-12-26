@@ -30,7 +30,7 @@ func (s *service) ParseArchive(args parseservice.ParseArchiveArgs) parseservice.
 	out := parseservice.ParseArchiveResponse{Common: features.OK(), Files: []parseservice.ArchiveFile{}, Name: name}
 	var stored *features.ServiceResponse // why a file could not be kept
 	err := read(args.Context(), content, args.Extensions, func(e archive.Entry, body []byte) error {
-		f := parseservice.ArchiveFile{Path: e.Path, Why: e.Why}
+		f := parseservice.ArchiveFile{Path: e.Path, Why: e.Why, Modified: e.Modified}
 		if e.Why == "" {
 			ref, fail := s.keep(args.ServiceArgs, path.Base(e.Path), body)
 			if fail != nil {
