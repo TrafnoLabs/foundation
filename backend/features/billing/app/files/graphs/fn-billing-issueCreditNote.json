@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-issueCreditNote",
   "name": "Credit an invoice",
-  "description": "Takes an amount off an open invoice with a credit note (forge 55c), as the caller: one journal entry debits the invoice's first income account (4000 Sales) and credits Accounts receivable (1100), and the same commit records the credit note and lowers the invoice's balance. The tax already posted stays as it was (credit tax with a manual entry). Answers {creditNote, invoice, amount} or {error}.",
+  "description": "Takes an amount off an open invoice with a credit note (forge 55c), as the caller: one journal entry debits the invoice's first income account (4000 Sales) and credits Accounts receivable (1100), and the same commit records the credit note and lowers the invoice's balance. The tax already posted stays as it was (credit tax with a manual entry). Answers {creditNote, invoice, amount} or {error}. Without a date it counts on today in the business's time zone (forge 55g-2).",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",
@@ -36,6 +36,30 @@
             "description": "Its date, YYYY-MM-DD (today when left out)"
           }
         ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 700
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 260,
+        "y": 700
+      },
+      "config": {
+        "entity": "billingSettings"
       }
     },
     {
@@ -75,7 +99,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let cid = \"cn-\" + string(fresh);\nlet d = string(day ?? \"\") != \"\" ? string(day) : string(clock)[0:10];\nlet acct = len(i?.lines ?? []) \u003e 0 ? string(i.lines[0].account ?? \"4000\") : \"4000\";\nlet amt = string(amount ?? \"\");\n{error: i == nil ? \"there is no invoice \" + string(id ?? \"\") : \"\",\n target: cid,\n args: {date: d, memo: \"Credit note for \" + string(i?.number ?? id) + (string(reason ?? \"\") != \"\" ? \": \" + string(reason) : \"\"), sourceKind: \"creditNote\", sourceId: cid,\n        lines: [{account: acct, debit: amt, memo: string(reason ?? \"\")}, {account: \"1100\", credit: amt, memo: string(i?.number ?? \"\")}],\n        effects: {apply: {invoice: string(id ?? \"\"), amount: amt, kind: \"credit\"}, record: {entity: \"billingCreditNote\", id: cid, values: {reason: string(reason ?? \"\")}}}},\n answer: {creditNote: cid, invoice: string(id ?? \"\"), amount: amt}}"
+        "expr": "let zs = string(s?.zone ?? \"\"); let today = date(clock).In(timezone(zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\")).Format(\"2006-01-02\");\nlet cid = \"cn-\" + string(fresh);\nlet d = string(day ?? \"\") != \"\" ? string(day) : today;\nlet acct = len(i?.lines ?? []) > 0 ? string(i.lines[0].account ?? \"4000\") : \"4000\";\nlet amt = string(amount ?? \"\");\n{error: i == nil ? \"there is no invoice \" + string(id ?? \"\") : \"\",\n target: cid,\n args: {date: d, memo: \"Credit note for \" + string(i?.number ?? id) + (string(reason ?? \"\") != \"\" ? \": \" + string(reason) : \"\"), sourceKind: \"creditNote\", sourceId: cid,\n        lines: [{account: acct, debit: amt, memo: string(reason ?? \"\")}, {account: \"1100\", credit: amt, memo: string(i?.number ?? \"\")}],\n        effects: {apply: {invoice: string(id ?? \"\"), amount: amt, kind: \"credit\"}, record: {entity: \"billingCreditNote\", id: cid, values: {reason: string(reason ?? \"\")}}}},\n answer: {creditNote: cid, invoice: string(id ?? \"\"), amount: amt}}"
       }
     },
     {
@@ -464,6 +488,26 @@
       "to": {
         "node": "noOut",
         "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "s"
       }
     }
   ]
