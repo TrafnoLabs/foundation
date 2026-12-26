@@ -93,6 +93,7 @@ type session struct {
 	base  string
 	token string
 	hc    *http.Client
+	keys  string // the resource keys of older links, as Drive's header has them
 }
 
 func (*session) Close() error { return nil }
@@ -131,6 +132,30 @@ func (s *session) Call(ctx adapter.Context, op string, raw json.RawMessage) (jso
 			return nil, connectors.Errorf(connectors.CodeInvalid, "exportDocx needs the document's fileId")
 		}
 		out, err := s.export(ctx, a.FileID)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(out)
+	case "listFolder":
+		var a struct {
+			Folder string `json:"folder"`
+		}
+		if err := json.Unmarshal(raw, &a); err != nil {
+			return nil, connectors.Errorf(connectors.CodeInvalid, "the arguments are not listFolder's: %v", err)
+		}
+		out, err := s.folder(ctx, a.Folder)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(out)
+	case "download":
+		var a struct {
+			FileID string `json:"fileId"`
+		}
+		if err := json.Unmarshal(raw, &a); err != nil || strings.TrimSpace(a.FileID) == "" {
+			return nil, connectors.Errorf(connectors.CodeInvalid, "download needs the file's fileId")
+		}
+		out, err := s.download(ctx, a.FileID)
 		if err != nil {
 			return nil, err
 		}
@@ -188,27 +213,36 @@ func (s *session) export(ctx adapter.Context, id string) (Exported, error) {
 	if meta.MimeType != GoogleDocType {
 		return Exported{}, connectors.Errorf(connectors.CodeInvalid, "%q is not a Google document", meta.Name)
 	}
-	res, err := s.do(ctx, "/files/"+url.PathEscape(id)+"/export?mimeType="+url.QueryEscape(DocxType))
-	if err != nil {
-		return Exported{}, err
-	}
-	defer res.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(res.Body, MaxExportBytes+1))
-	if err != nil {
-		return Exported{}, connectors.Errorf(connectors.CodeUnavailable, "the export was cut off: %v", err)
-	}
-	if len(body) > MaxExportBytes {
-		return Exported{}, connectors.Errorf(connectors.CodeInvalid, "%q exports to more than 10 MB", meta.Name)
-	}
 	name := strings.TrimSpace(meta.Name)
 	if name == "" {
 		name = "Untitled document"
 	}
-	ref, err := s.o.Files().Put(ctx, ctx.Tenant(), ctx.Args.Principal.UserID, name+".docx", DocxType, bytes.NewReader(body), MaxExportBytes)
+	ref, err := s.keep(ctx, "/files/"+url.PathEscape(id)+"/export?mimeType="+url.QueryEscape(DocxType), name+".docx", DocxType, MaxExportBytes)
 	if err != nil {
-		return Exported{}, connectors.Errorf(connectors.CodeUnavailable, "the export cannot be stored: %v", err)
+		return Exported{}, err
 	}
 	return Exported{File: ref, Name: name, Modified: meta.Modified}, nil
+}
+
+// keep stores what a path answers as a file the caller uploaded.
+func (s *session) keep(ctx adapter.Context, path, name, contentType string, limit int64) (records.FileRef, error) {
+	res, err := s.do(ctx, path)
+	if err != nil {
+		return records.FileRef{}, err
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
+	if err != nil {
+		return records.FileRef{}, connectors.Errorf(connectors.CodeUnavailable, "%q was cut off: %v", name, err)
+	}
+	if int64(len(body)) > limit {
+		return records.FileRef{}, connectors.Errorf(connectors.CodeInvalid, "%q is more than %d MB", name, limit>>20)
+	}
+	ref, err := s.o.Files().Put(ctx, ctx.Tenant(), ctx.Args.Principal.UserID, name, contentType, bytes.NewReader(body), limit)
+	if err != nil {
+		return records.FileRef{}, connectors.Errorf(connectors.CodeUnavailable, "%q cannot be stored: %v", name, err)
+	}
+	return ref, nil
 }
 
 func (s *session) getJSON(ctx adapter.Context, path string, out any) error {
@@ -231,6 +265,9 @@ func (s *session) do(ctx adapter.Context, path string) (*http.Response, error) {
 		return nil, connectors.Errorf(connectors.CodeInvalid, "%v", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+s.token)
+	if s.keys != "" {
+		req.Header.Set("X-Goog-Drive-Resource-Keys", s.keys)
+	}
 	res, err := s.hc.Do(req)
 	if err != nil {
 		return nil, connectors.Errorf(connectors.CodeUnavailable, "Drive cannot be reached: %v", err)
@@ -269,7 +306,7 @@ func statusError(res *http.Response) error {
 	case res.StatusCode == http.StatusTooManyRequests || reason == "rateLimitExceeded" || reason == "userRateLimitExceeded":
 		return connectors.Errorf(connectors.CodeRateLimited, "Drive asks to slow down: %s", msg)
 	case res.StatusCode == http.StatusNotFound:
-		return connectors.Errorf(connectors.CodeNotFound, "there is no such document in the drive")
+		return connectors.Errorf(connectors.CodeNotFound, "there is no such document or folder in the drive, or this account may not open it")
 	case reason == "exportSizeLimitExceeded":
 		return connectors.Errorf(connectors.CodeInvalid, "the document exports to more than 10 MB")
 	case res.StatusCode == http.StatusForbidden && (reason == "insufficientPermissions" || reason == "forbidden"):
