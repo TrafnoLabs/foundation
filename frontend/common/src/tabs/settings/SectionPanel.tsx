@@ -157,12 +157,16 @@ function SectionPanel({ section, shown, scope, open, page, onDirty }: {
                 Not saved
               </Typography>
             )}
-            <Button size="small" disabled={!dirty || saving} onClick={discard}>
-              Discard
-            </Button>
-            <Button size="small" variant="contained" disabled={!dirty || saving} onClick={() => void save()}>
-              Save
-            </Button>
+            {!section.savesItself && (
+              <>
+                <Button size="small" disabled={!dirty || saving} onClick={discard}>
+                  Discard
+                </Button>
+                <Button size="small" variant="contained" disabled={!dirty || saving} onClick={() => void save()}>
+                  Save
+                </Button>
+              </>
+            )}
             {!page && (
               <Tooltip title="Edit in a tab">
                 <IconButton size="small" onClick={() => open(new SettingsObject(section, scope))} aria-label={`Edit ${section.title}`}>
@@ -208,7 +212,7 @@ function SectionPanel({ section, shown, scope, open, page, onDirty }: {
         </Alert>
       )}
       {Editor ? (
-        <Editor value={value} onChange={(v) => edit(v as Value)} schema={schema} errors={ctx.errors} />
+        <Editor value={value} onChange={(v) => edit(v as Value)} schema={schema} errors={ctx.errors} scope={scope} />
       ) : (
         <SchemaField schema={shown} path="" value={value} ctx={ctx} />
       )}

@@ -13,7 +13,7 @@ import Collaboration from '@tiptap/extension-collaboration'
 import CollaborationCursor from '@tiptap/extension-collaboration-cursor'
 import {
   Box, Button, Checkbox, Divider, FormControlLabel, IconButton, InputBase, List, ListItemButton, ListItemText, MenuItem, Popover, Select,
-  Stack, TextField, Tooltip, Typography, useTheme,
+  Stack, TextField, Tooltip, Typography, alpha, useTheme,
 } from '@mui/material'
 import FormatBoldIcon from '@mui/icons-material/FormatBold'
 import FormatItalicIcon from '@mui/icons-material/FormatItalic'
@@ -351,6 +351,7 @@ export function RichTextView(p: RichTextViewProps) {
               boxShadow: paged ? 2 : undefined, '--rt-page-bg': paged && setup.color ? setup.color : theme.palette.background.paper,
               ...pageCss,
               ...blockCss,
+              '& .ProseMirror h1, & .ProseMirror h2, & .ProseMirror h3, & .ProseMirror h4': { fontFamily: theme.typography.h1.fontFamily },
               '& .ProseMirror': { outline: 'none', minHeight: minHeight - 16, lineHeight: 1.6, ...stylesCss(styles) },
               '& .ProseMirror > *:first-of-type': { mt: 0 },
               '& .ProseMirror a': { color: 'primary.main' },
@@ -380,8 +381,8 @@ export function RichTextView(p: RichTextViewProps) {
               '& .rt-math': { fontFamily: 'monospace', bgcolor: 'action.hover', borderRadius: 0.5, px: 0.5 },
               '& .rt-mention': { color: 'primary.main', fontWeight: 500 },
               // Suggestions and comments (35b-3)
-              '& .rt-ins': { color: 'success.main', textDecoration: 'underline', textDecorationColor: 'currentColor', bgcolor: 'rgba(46,125,50,0.08)' },
-              '& .rt-del': { color: 'error.main', textDecoration: 'line-through', bgcolor: 'rgba(211,47,47,0.08)' },
+              '& .rt-ins': { color: 'success.main', textDecoration: 'underline', textDecorationColor: 'currentColor', bgcolor: alpha(theme.palette.success.main, 0.08) },
+              '& .rt-del': { color: 'error.main', textDecoration: 'line-through', bgcolor: alpha(theme.palette.error.main, 0.08) },
               '& .rt-comment': { bgcolor: 'rgba(255,193,7,0.25)', borderBottom: '2px solid rgba(255,193,7,0.8)', cursor: 'pointer' },
               '& .rt-comment-active': { bgcolor: 'rgba(255,193,7,0.5)' },
               '& .rt-find': { bgcolor: 'warning.light', color: 'common.black' },

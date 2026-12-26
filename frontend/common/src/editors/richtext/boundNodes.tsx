@@ -263,7 +263,7 @@ function BoundView({ node, editor, getPos, selected }: NodeViewProps) {
   }
   return (
     <NodeViewWrapper as="figure" className={`rt-bound rt-${type}`} data-bound={type === boundTable ? 'table' : 'figure'}
-      style={{ margin: '1em 0', outline: selected ? '2px solid var(--rt-chip-outline, #1976d2)' : undefined, outlineOffset: 2 }}>
+      style={{ margin: '1em 0', outline: selected ? '2px solid var(--mui-palette-primary-main, Highlight)' : undefined, outlineOffset: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <NodeViewContent as="figcaption" className="rt-bound-caption" style={{ fontWeight: 600, flex: 1, minHeight: '1.4em' }} />
         {writer && b.entity && !editing && (

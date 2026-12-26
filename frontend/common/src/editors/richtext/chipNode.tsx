@@ -50,7 +50,7 @@ function ChipView({ node, selected }: NodeViewProps) {
   const Icon = attrs.kind === 'user' ? PersonIcon : attrs.kind === 'date' ? EventIcon : attrs.entity === 'docsPage' ? DescriptionIcon : LinkIcon
   return (
     <NodeViewWrapper as="span" className="rt-chip" data-chip={attrs.kind} data-chip-id={attrs.id ?? attrs.date ?? ''}
-      style={{ outline: selected ? '2px solid var(--rt-chip-outline, #1976d2)' : undefined }}>
+      style={{ outline: selected ? '2px solid var(--mui-palette-primary-main, Highlight)' : undefined }}>
       <Icon sx={{ fontSize: '1em', verticalAlign: '-0.15em', mr: 0.25 }} />
       {attrs.kind === 'record' ? <LiveRecord attrs={attrs} /> : chipText(attrs).replace(/^@/, '')}
     </NodeViewWrapper>

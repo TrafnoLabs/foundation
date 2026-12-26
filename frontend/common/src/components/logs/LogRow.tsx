@@ -20,7 +20,7 @@ export const levelStyles: Record<LogLevel, LevelStyle> = {
   info: { icon: InfoOutlinedIcon },
   warn: {
     icon: WarningIcon,
-    color: ({ palette }) => (palette.mode === 'dark' ? palette.warning.light : '#5c3c00'),
+    color: ({ palette }) => (palette.mode === 'dark' ? palette.warning.light : `color-mix(in srgb, ${palette.warning.dark} 45%, ${palette.common.black})`),
     bg: ({ palette }) => alpha(palette.warning.main, 0.12),
   },
   error: {

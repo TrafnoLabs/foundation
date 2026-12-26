@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/tools"
+	"github.com/SgtFlame/foundation/backend/features/ui/themes"
 )
 
 // Deps are what undo needs, made after the registry.
@@ -52,9 +53,9 @@ func ParseScope(s string) (Scope, error) {
 			kind, id = "manifest", app
 		}
 	}
-	// gameWorld: a game world definition (forge 360 V1); gameArea: a game area (forge 375 S1); guide (forge 170k-6)
-	if !slices.Contains([]string{"app", "manifest", "prefab", "graph", "entity", "gameWorld", "gameArea", "guide"}, kind) || !live.ValidToken(id) {
-		return Scope{}, log.Code("invalid_scope").Errorf("%q is not a scope: use app:<id>, app:<id>/manifest, prefab:<id>, graph:<id>, entity:<id>, gameWorld:<id>, gameArea:<id> or guide:<id>", s)
+	// gameWorld: a game world definition (forge 360 V1); gameArea: a game area (forge 375 S1); guide (forge 170k-6); theme (forge 82g-1)
+	if !slices.Contains([]string{"app", "manifest", "prefab", "graph", "entity", "gameWorld", "gameArea", "guide", "theme"}, kind) || !live.ValidToken(id) {
+		return Scope{}, log.Code("invalid_scope").Errorf("%q is not a scope: use app:<id>, app:<id>/manifest, prefab:<id>, graph:<id>, entity:<id>, gameWorld:<id>, gameArea:<id>, guide:<id> or theme:<id>", s)
 	}
 	return Scope{Kind: kind, ID: id, Branch: branch}, nil
 }
@@ -127,6 +128,23 @@ type Titles func(command string) string
 // describe is one op in a few words: its command's title, its target and
 // the item it changed (Add a page (tasks /mine)).
 func describe(e Entry, title Titles) string {
+	if e.TargetType == themes.TargetType {
+		// A made theme's id says nothing to a person: what changed does
+		keys := []string{}
+		for _, it := range Items(e) {
+			if it.Key != "" {
+				keys = append(keys, it.Key)
+			}
+		}
+		slices.Sort(keys)
+		switch {
+		case len(keys) == 0:
+			return title(e.Command)
+		case len(keys) > 3:
+			return fmt.Sprintf("%s (%d choices)", title(e.Command), len(keys))
+		}
+		return fmt.Sprintf("%s (%s)", title(e.Command), strings.Join(keys, ", "))
+	}
 	for _, it := range Items(e) {
 		if it.Key != "" {
 			return fmt.Sprintf("%s (%s %s)", title(e.Command), e.Target, it.Key)
@@ -515,7 +533,7 @@ func runStatus(f live.Feed) error {
 	if err != nil {
 		return err
 	}
-	may := readable(f.Args())
+	may := readable(f.Args(), f.Store())
 	var list []Entry
 	pos := live.Position{}
 	started := false

@@ -8,13 +8,14 @@ import '../../../../editors/markdown/source/monacoSetup.ts'
 import { useEffect, useRef, useState } from 'react'
 import Editor, { DiffEditor, type OnMount } from '@monaco-editor/react'
 import * as monaco from 'monaco-editor'
-import { Alert, Box, Stack, Tooltip, Typography, useTheme } from '@mui/material'
+import { Alert, Box, Stack, Tooltip, Typography } from '@mui/material'
 import { MonacoBinding } from 'y-monaco'
 import { Collab } from '../../../../services/Collab.ts'
 import { useCollabSession, useCollabState } from '../../../../editors/markdown/collab/useCollabSession.ts'
 import { useRemoteCursorStyles } from '../../../../editors/markdown/source/remoteCursors.ts'
 import type { RendererProps } from '../../../points.ts'
 import { toMarkers } from './codeMarkers.ts'
+import { useMonacoTheme } from '../../../../theme/useMonacoTheme.ts'
 
 type MonacoEditor = Parameters<OnMount>[0]
 type Room = { fileId: string; readOnly: boolean } | { error: string }
@@ -51,7 +52,6 @@ function CodeEditor({ fileId, readOnly, p, height, onClosed }: { fileId: string;
   const diffWith = typeof p.props.diffWith === 'string' ? p.props.diffWith : undefined
   const session = useCollabSession(fileId, readOnly || diffWith !== undefined)
   const state = useCollabState(session)
-  const theme = useTheme()
   const [editor, setEditor] = useState<MonacoEditor>()
   const language = str(p.props.language) || 'shell'
   useRemoteCursorStyles(session.awareness)
@@ -111,7 +111,7 @@ function CodeEditor({ fileId, readOnly, p, height, onClosed }: { fileId: string;
   }, [state.status])
 
   const locked = readOnly || !state.loaded || state.status === 'closed'
-  const monacoTheme = theme.palette.mode === 'dark' ? 'vs-dark' : 'vs'
+  const monacoTheme = useMonacoTheme()
   const label = str(p.props.label) || undefined
   return (
     <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, bgcolor: 'background.paper', overflow: 'hidden', ...(p.props.sx as object) }} data-doc-code={fileId} aria-label={label}>

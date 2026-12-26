@@ -173,7 +173,7 @@ function MainMenu({ registry, wide, asked }: { registry: EditorRegistry; wide?: 
   const flown = viewOf(flyView)
 
   return (
-    <Stack component="nav" ref={nav} aria-label="Axiom" aria-busy={!ready} sx={{ width: wide ? undefined : collapsed ? 52 : 260, flex: wide ? 1 : undefined, minWidth: 0, minHeight: 0, flexShrink: wide ? undefined : 0, borderRight: 1, borderColor: 'divider' }}>
+    <Stack component="nav" ref={nav} aria-label="Axiom" aria-busy={!ready} sx={{ width: wide ? undefined : collapsed ? 52 : 260, flex: wide ? 1 : undefined, minWidth: 0, minHeight: 0, flexShrink: wide ? undefined : 0, borderRight: 1, borderColor: 'divider', bgcolor: 'var(--theme-bar)' }}>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: collapsed ? 'center' : undefined, height: 44, flexShrink: 0 }}>
         {openView ? header(shownView?.title ?? openView.title, () => setView(undefined)) : !collapsed && (
           <Typography variant="subtitle1" component="h2" sx={{ flex: 1, pl: 2 }}>Axiom</Typography>

@@ -44,6 +44,7 @@ import (
 	uicomponents "github.com/SgtFlame/foundation/backend/features/ui/components"
 	uinodes "github.com/SgtFlame/foundation/backend/features/ui/nodes"
 	"github.com/SgtFlame/foundation/backend/features/ui/prefabs"
+	"github.com/SgtFlame/foundation/backend/features/ui/themes"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
@@ -85,9 +86,10 @@ func setup(t *testing.T) *fixture {
 	var branchDeps branches.Deps
 	branches.Contribute(reg, func() branches.Deps { return branchDeps }) // app.branch.*, app.commit (forge 19a)
 	ui.ContributeOverlays(reg)
-	made.Contribute(reg, func() made.Deps { return madeDeps })          // chat.mode.* (forge 15h)
-	game.Contribute(reg, func() game.Deps { return game.Deps{} })       // game.* worlds (forge 360 V1)
-	guides.Contribute(reg, func() guides.Deps { return guides.Deps{} }) // guide.* (forge 170k-2)
+	made.Contribute(reg, func() made.Deps { return madeDeps })                                     // chat.mode.* (forge 15h)
+	game.Contribute(reg, func() game.Deps { return game.Deps{} })                                  // game.* worlds (forge 360 V1)
+	guides.Contribute(reg, func() guides.Deps { return guides.Deps{} })                            // guide.* (forge 170k-2)
+	themes.Contribute(reg, func() live.Store { return nil }, func() *engine.Engine { return nil }) // theme.* (forge 82g-1)
 	ui.Pages.Register(reg, ui.Page{Descriptor: extensions.Descriptor{ID: "demo/main", Source: "test"}, App: "demo", Title: "Demo"})
 	ops.Contribute(reg)
 	var undoDeps ops.Deps
@@ -125,6 +127,10 @@ func as(user, tenant uint64) features.ServiceArgs {
 }
 
 var ada = as(1, 1)
+
+// harbour is a readable theme's tokens (forge 82g-1).
+var harbour = map[string]any{"mode": "light", "background": "#f4fbfb", "surface": "#ffffff", "text": "#16343a", "quiet": "#41595d", "accent": "#1f6f75", "accentText": "#ffffff",
+	"line": "#c9e6e7", "success": "#2f7d4f", "warning": "#a8620a", "danger": "#c0392b", "radius": 10, "density": "comfortable", "bodyFont": "inter", "headingFont": "inter"}
 
 // send sends one command as args in request, for app.
 func (f *fixture) send(args features.ServiceArgs, request, app, typ, target string, a any) bus.Result {
@@ -209,6 +215,8 @@ func (f *fixture) state(command, target string, seq uint64) string {
 		projector, key = made.Projector, made.TargetType+"."+target
 	case "guide":
 		projector, key = guides.Projector, guides.TargetType+"."+target
+	case "theme":
+		projector, key = themes.Projector, themes.TargetType+"."+target
 	case "game":
 		projector, key = game.WorldsProjector, game.WorldType+"."+target
 		if strings.Contains(command, "Area") || strings.Contains(command, "Piece") || strings.Contains(command, "Npc") || strings.Contains(command, "Door") {
@@ -284,6 +292,14 @@ func (f *fixture) state(command, target string, seq uint64) string {
 			return "null"
 		}
 		out = []any{a.Name, a.Width, a.Depth, a.Pieces, a.Npcs}
+	case themes.Projector:
+		var x themes.Theme
+		_ = json.Unmarshal(v.Value, &x)
+		x.Rev, x.UpdatedAt = 0, time.Time{}
+		if x.Deleted {
+			return "null"
+		}
+		out = x
 	case made.Projector:
 		var x made.Mode
 		_ = json.Unmarshal(v.Value, &x)
@@ -480,6 +496,15 @@ func steps() []step {
 		s("chat.mode.update", "mode-1", m{"everywhere": true}),
 		s("chat.mode.share", "mode-1", m{"shared": true}),
 		s("chat.mode.delete", "mode-1", m{}),
+		// Themes people make (forge 82g-1)
+		s("theme.create", "harbour", m{"title": "Harbour", "tokens": harbour}),
+		s("theme.set", "harbour", m{"tokens": m{"accent": "#1a5c61", "button": "#ff8a7a", "buttonText": "#16343a"}}),
+		s("theme.set", "harbour", m{"tokens": m{"button": nil, "buttonText": nil}}),
+		s("theme.rename", "harbour", m{"title": "Harbour wall"}),
+		s("theme.share", "harbour", m{"shared": true}),
+		s("theme.duplicate", "harbour2", m{"of": "harbour"}),
+		s("theme.delete", "harbour", m{}),
+		s("theme.restore", "harbour", m{}),
 		// Game worlds (forge 360 V1)
 		s("game.createWorld", "moon1", m{"name": "Moon one", "generator": m{"seed": 3}}),
 		s("game.setWorld", "moon1", m{"generator": m{"seed": 9, "craters": 40}}),

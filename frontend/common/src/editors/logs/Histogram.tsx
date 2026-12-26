@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Box, Stack, Typography } from '@mui/material'
+import { Box, Stack, Typography, type Theme } from '@mui/material'
 import type { HitsSeries } from '../../services/Logs.ts'
 
 // Bar colours by level; other values (an unlevelled record) are grey
 const levelColors: Record<string, string> = {
-  debug: '#9e9e9e',
-  info: '#64b5f6',
-  warn: '#ffb300',
-  error: '#e53935',
+  debug: 'grey.500',
+  info: 'info.light',
+  warn: 'warning.main',
+  error: 'error.main',
 }
 const stackOrder = ['error', 'warn', 'info', 'debug']
+
+const colour = (theme: Theme, path: string) => {
+  const [name, shade] = path.split('.') as ['grey', 500]
+  return theme.palette[name][shade]
+}
 
 const height = 72
 const axis = 14
@@ -120,7 +125,7 @@ function Histogram({ series, stepMs, start, end, onSelect }: HistogramProps) {
                 {b.counts.map((c) => {
                   const h = (c.count / max) * (height - 2)
                   y -= h
-                  return <rect key={c.level} x={x(b.time)} y={y} width={barWidth} height={h} fill={levelColors[c.level] ?? '#bdbdbd'} />
+                  return <Box component="rect" key={c.level} x={x(b.time)} y={y} width={barWidth} height={h} sx={{ fill: (t) => colour(t, levelColors[c.level] ?? 'grey.400') }} />
                 })}
               </g>
             )
@@ -140,14 +145,14 @@ function Histogram({ series, stepMs, start, end, onSelect }: HistogramProps) {
             </text>
           ))}
           {drag && (
-            <rect
+            <Box
+              component="rect"
               x={Math.min(drag.from, drag.to)}
               y={0}
               width={Math.abs(drag.to - drag.from)}
               height={height}
-              fill="#1976d2"
               fillOpacity={0.15}
-              stroke="#1976d2"
+              sx={{ fill: (t) => t.palette.primary.main, stroke: (t) => t.palette.primary.main }}
             />
           )}
         </svg>
