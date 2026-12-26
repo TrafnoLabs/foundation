@@ -435,7 +435,7 @@ func TestPrivate(t *testing.T) {
 		if s.read(who, secret) != nil || s.open(who, private) != nil {
 			t.Errorf("%d reads what is private", who)
 		}
-		for _, e := range []string{"idea", "ideaCatalog", "ideaPlace", "ideaLink", "ideaReach", "ideaPerson", "ideaImport", "ideaApart", "ideaThreads"} {
+		for _, e := range []string{"idea", "ideaCatalog", "ideaPlace", "ideaLink", "ideaReach", "ideaPerson", "ideaImport", "ideaApart", "ideaThreads", "ideaSorting"} {
 			found, err := data.Find(person(who), s.data, data.Query{Entity: e})
 			raw, _ := json.Marshal(found)
 			if err == nil && (strings.Contains(string(raw), secret) || strings.Contains(string(raw), private) || strings.Contains(string(raw), "hotel")) {
