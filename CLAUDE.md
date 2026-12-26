@@ -454,3 +454,6 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 **Text people write to each other** (forge 68z-1, `documentation/ServerUI.md` › *Changed in forge 68z-1*): draw it with `chat.text` (`MessageText` in React) and take it with `chat.composer` or `chat.textField` (`MessageBox`), never through HTML of your own; open any link from content only with `openOutside`, and show only its words with `plainMarkdown(text, max)` in an expression.
 
 **Several owners** (forge 68x-3, `documentation/Nexus.md` › *Changed in forge 68x-3*): a Nexus space may have several owners, each a membership with the role `owner`; never decide by `nexusSpace.owner`, which only names the first, but by a permission or *Space owners* (`nexus.spaceOwners`). A member's spaces and channels, global ones too, come from the live query `nexus.mine` (forge 26m).
+
+
+**Conversations of several people** (forge 26m-3, `documentation/Nexus.md` › *Changed in forge 26m-3*): start and add to one only with `nexus.group.start` and `nexus.group.add`; what somebody added later may not read is hidden by the role `latecomer` on a message's `part`, so a new record about a Nexus message carries its `part` and the same clause in its read rule.
