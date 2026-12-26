@@ -23,7 +23,9 @@ type File struct {
 	Name   string // as it was called, with its extension
 	Folder string // the folders it was in, "Book One/Part 2"; "" for none
 	Title  string // the document's own title, when it has one
-	Blocks []prosemirror.Node
+	// Modified is when it last changed, RFC 3339; "" when nothing says
+	Modified string
+	Blocks   []prosemirror.Node
 }
 
 // Layout is what an import would make.
@@ -31,6 +33,20 @@ type Layout struct {
 	Books []Book  `json:"books"`
 	Out   []Span  `json:"out"`   // what is left out, and why
 	Rules []Found `json:"rules"` // how each file was cut
+	// Unsure is what the rules could not settle, in plain words
+	Unsure []string `json:"unsure,omitempty"`
+	// Questions are what the import helper leaves to the author (forge
+	// 81a-5), and Say what it did, in its words
+	Questions []Question `json:"questions,omitempty"`
+	Say       string     `json:"say,omitempty"`
+}
+
+// Question is something only the author knows, with the answers there are
+// and the one the layout already follows.
+type Question struct {
+	Ask     string   `json:"ask"`
+	Options []string `json:"options"`
+	Pick    string   `json:"pick"`
 }
 
 // Book is one book: its sections in reading order. What holds a section
@@ -39,6 +55,11 @@ type Layout struct {
 type Book struct {
 	Title    string    `json:"title"`
 	Sections []Section `json:"sections"`
+	// Why says what makes these files this book, when a helper laid it out
+	Why string `json:"why,omitempty"`
+	// Story is when it happens in its series' story, 1 first: a prequel's
+	// is lower than that of the book written before it. 0 says nothing
+	Story int `json:"story,omitempty"`
 }
 
 // Section is a part, chapter, scene or matter: the blocks From up to (not
@@ -62,6 +83,10 @@ type Span struct {
 	To    int    `json:"to"`
 	Words int    `json:"words"`
 	Why   string `json:"why"`
+	// Say is why in the helper's words, and Holds what notes are about
+	// (characters, places, timeline, outline or other), for the story bible
+	Say   string `json:"say,omitempty"`
+	Holds string `json:"holds,omitempty"`
 }
 
 // The rules a file's chapters and scenes may be found by.
@@ -73,9 +98,12 @@ const (
 	ByMarks     = "marks"    // * * * or # between scenes
 	ByGaps      = "gaps"     // a wider gap between scenes
 	ByNothing   = "none"     // nothing marks them
+	ByHelper    = "helper"   // the import helper read where they begin
 	WhyNotes    = "notes"    // a file whose name says it is notes
 	WhySame     = "same"     // the same text as another file
 	WhyEmpty    = "empty"    // nothing written in it
+	WhyOlder    = "older"    // an older draft of what is in a book
+	WhyOther    = "other"    // no part of a book, as the helper says in Say
 	maxLine     = 90         // a heading that is only a line of text is no longer
 	frontWords  = 400        // more than this before the first chapter is story, not front matter
 	startLetter = 60         // of a section's first words

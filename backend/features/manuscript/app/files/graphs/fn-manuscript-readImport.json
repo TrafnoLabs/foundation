@@ -1,0 +1,225 @@
+{
+  "id": "fn-manuscript-readImport",
+  "name": "Read a file being brought in",
+  "description": "Some paragraphs of a file of one of the caller's imports, numbered (forge 81a-5), for whoever lays it out to see where a chapter begins or which draft is the later.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "import",
+            "type": "string",
+            "description": "The import's id"
+          },
+          {
+            "id": "file",
+            "type": "string",
+            "description": "The file, by its id in the import, such as f3"
+          },
+          {
+            "id": "from",
+            "type": "number",
+            "description": "The first paragraph, from 0",
+            "optional": true
+          },
+          {
+            "id": "to",
+            "type": "number",
+            "description": "The paragraph after the last",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    },
+    {
+      "id": "files",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "r?.files ?? []"
+      }
+    },
+    {
+      "id": "read",
+      "type": "manuscript.importPassage",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "text",
+            "type": "string"
+          },
+          {
+            "id": "next",
+            "type": "number"
+          },
+          {
+            "id": "paragraphs",
+            "type": "number"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "files",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "read",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "file"
+      },
+      "to": {
+        "node": "read",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "read",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "to"
+      },
+      "to": {
+        "node": "read",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "then"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "text"
+      },
+      "to": {
+        "node": "done",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "next"
+      },
+      "to": {
+        "node": "done",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "paragraphs"
+      },
+      "to": {
+        "node": "done",
+        "pin": "paragraphs"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "error"
+      },
+      "to": {
+        "node": "done",
+        "pin": "error"
+      }
+    }
+  ]
+}
