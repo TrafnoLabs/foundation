@@ -3,6 +3,7 @@ package search_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"math"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/db/lancetable"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
@@ -56,18 +58,21 @@ func embed(_ features.ServiceArgs, text, _ string, query bool) ([]float32, error
 }
 
 type fixture struct {
-	t     *testing.T
-	bus   *bus.Bus
-	subs  *subscribe.Subscriptions
-	index *search.Index
-	deps  data.Deps
-	reg   *extensions.Registry
-	n     atomic.Int64
+	t         *testing.T
+	bus       *bus.Bus
+	subs      *subscribe.Subscriptions
+	index     *search.Index
+	deps      data.Deps
+	reg       *extensions.Registry
+	n         atomic.Int64
+	model     atomic.Pointer[lancetable.Model]
+	embedding atomic.Pointer[search.Embed] // in place of embed
 }
 
 func setup(t *testing.T) *fixture {
 	reg := extensions.NewRegistry()
 	f := &fixture{t: t, reg: reg}
+	f.model.Store(&lancetable.Model{Name: "words", Dimensions: dims})
 	var entityDeps entities.Deps
 	entities.Contribute(reg, func() entities.Deps { return entityDeps })
 	data.Contribute(reg, func() data.Deps { return f.deps })
@@ -76,7 +81,12 @@ func setup(t *testing.T) *fixture {
 	p := project.New(srv.JS(), reg)
 	t.Cleanup(p.Close)
 	f.bus, f.subs = bus.New(p), subscribe.New(p, reg)
-	f.index = search.New(t.TempDir(), dims, embed, func() data.Deps { return f.deps })
+	f.index = search.New(t.TempDir(), func(context.Context) (lancetable.Model, error) { return *f.model.Load(), nil }, func(args features.ServiceArgs, text, title string, query bool) ([]float32, error) {
+		if e := f.embedding.Load(); e != nil {
+			return (*e)(args, text, title, query)
+		}
+		return embed(args, text, title, query)
+	}, func() data.Deps { return f.deps })
 	t.Cleanup(f.index.Close)
 	f.deps = data.Deps{Projections: p, Bus: f.bus, Search: f.index}
 	entityDeps = entities.Deps{Projections: p, OnPublish: func(args features.ServiceArgs) error { return data.Follow(args, f.deps) }}
@@ -290,7 +300,7 @@ func (s *listSink) Failed(resp features.ServiceResponse) { panic(resp.Message) }
 // Who reads the changes stops when their context ends: a reader left
 // waiting kept its whole page in memory (forge 72f-2).
 func TestChangesEnd(t *testing.T) {
-	x := search.New(t.TempDir(), 0, nil, nil)
+	x := search.New(t.TempDir(), lancetable.Fixed(lancetable.Model{}), nil, nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	ch := x.Changes(ctx, 1)
 	cancel()
@@ -301,5 +311,76 @@ func TestChangesEnd(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("still open")
+	}
+}
+
+// Switching the embedding model finds records by keywords at once, and by
+// meaning again once Reindex has gone through them, also when the new model
+// makes vectors of another size or answers late (forge 099-073).
+func TestSwitchingTheEmbeddingModel(t *testing.T) {
+	f := setup(t)
+	f.ok("entity.create", "page", map[string]any{"name": "Page", "fields": []any{map[string]any{"name": "title", "type": "text", "searchable": true}}})
+	f.ok("entity.publish", "page", map[string]any{"rev": 1})
+	f.eventually("publishing", func() bool { _, problems := data.Entity(as(1), f.deps.Projections, "page"); return problems == nil })
+	add := func(title string) string {
+		return f.ok("record.create", "", map[string]any{"entity": "page", "values": map[string]any{"title": title}}).Target
+	}
+	byMeaning := func(text string) []string {
+		return f.found(1, data.SearchQuery{Entity: "page", Text: text, LexicalSemantic: 5})
+	}
+	zebra := add("Zebra crossing")
+	f.eventually("finding zebra", func() bool { return slices.Contains(byMeaning("zebra"), zebra) })
+
+	// Another model, of another size, that is out of reach
+	const wide = 24
+	var calls atomic.Int64
+	down := search.Embed(func(features.ServiceArgs, string, string, bool) ([]float32, error) {
+		calls.Add(1)
+		return nil, errors.New("out of reach")
+	})
+	f.embedding.Store(&down)
+	f.model.Store(&lancetable.Model{Name: "wide", Dimensions: wide})
+	if got := f.found(1, data.SearchQuery{Entity: "page", Text: "zebra"}); !slices.Equal(got, []string{zebra}) {
+		t.Fatalf("by keywords at once: %v", got)
+	}
+	lion := add("Lion")
+	f.eventually("finding lion by keywords", func() bool {
+		return slices.Equal(f.found(1, data.SearchQuery{Entity: "page", Text: "lion"}), []string{lion})
+	})
+	ctx := context.Background()
+	if err := f.index.Reindex(ctx, features.LocalTenantID, false); err == nil || !strings.Contains(err.Error(), "out of reach") {
+		t.Fatalf("a reindex that could not embed: %v", err)
+	}
+
+	// It answers: only what has no vector of it is embedded
+	calls.Store(0)
+	up := search.Embed(func(args features.ServiceArgs, text, title string, query bool) ([]float32, error) {
+		calls.Add(1)
+		v, err := embed(args, text, title, query)
+		return append(v, make([]float32, wide-dims)...), err
+	})
+	f.embedding.Store(&up)
+	for _, want := range []int64{2, 0} {
+		calls.Store(0)
+		if err := f.index.Reindex(ctx, features.LocalTenantID, false); err != nil || calls.Load() != want {
+			t.Fatalf("reindex: %d embedded, not %d; %v", calls.Load(), want, err)
+		}
+	}
+	if got := byMeaning("zebra"); !slices.Contains(got, zebra) {
+		t.Fatalf("by meaning again: %v", got)
+	}
+	calls.Store(0)
+	if err := f.index.Reindex(ctx, features.LocalTenantID, true); err != nil || calls.Load() != 2 {
+		t.Fatalf("everything again: %d embedded, %v", calls.Load(), err)
+	}
+
+	// Back to a model of the first one's size: its vectors are not the first's
+	f.embedding.Store(nil)
+	f.model.Store(&lancetable.Model{Name: "words-2", Dimensions: dims})
+	if err := f.index.Reindex(ctx, features.LocalTenantID, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := byMeaning("lion"); !slices.Contains(got, lion) {
+		t.Fatalf("by meaning: %v", got)
 	}
 }

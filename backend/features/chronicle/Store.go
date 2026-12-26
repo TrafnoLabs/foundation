@@ -12,6 +12,7 @@ type Row struct {
 	Hash     string
 	Title    string
 	Text     string
+	Model    string    // the embedding model of Vector
 	Vector   []float32 // nil when the entry could not be embedded: it is found by keywords only
 }
 
@@ -49,4 +50,10 @@ type Store interface {
 	VectorSearch(ctx context.Context, owner Owner, vector []float32, k int) ([]Match, error)
 	// KeywordSearch returns the owner's k entries best matching query by BM25, best first.
 	KeywordSearch(ctx context.Context, owner Owner, query string, k int) ([]Match, error)
+}
+
+// Settler is a Store with a table per embedding model (forge 099-073).
+type Settler interface {
+	// Settle drops the entries of other models than the one named.
+	Settle(ctx context.Context, model string, dimensions int) error
 }

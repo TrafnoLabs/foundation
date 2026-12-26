@@ -5,11 +5,15 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
+	"slices"
 	"sync"
 
 	"github.com/SgtFlame/foundation/backend/features"
-	"github.com/SgtFlame/foundation/backend/features/db"
+	"github.com/SgtFlame/foundation/backend/features/ai/services/embedservice"
+	"github.com/SgtFlame/foundation/backend/features/db/lancetable"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
@@ -32,46 +36,58 @@ type Embed func(args features.ServiceArgs, text, title string, query bool) ([]fl
 // Index is the records' search index, data.Searcher: a Store per tenant
 // under the LanceDB root.
 type Index struct {
-	root       string
-	dimensions int
-	embed      Embed
-	deps       func() data.Deps
+	*lancetable.Tenants[*Store]
+	embed Embed
+	deps  func() data.Deps
 
-	mu     sync.Mutex
-	stores map[uint64]*Store
-	subs   map[uint64]map[chan live.Position]struct{}
+	mu      sync.Mutex
+	writing map[uint64]*sync.Mutex // one record of a tenant is indexed at a time, so the latest text wins
+	subs    map[uint64]map[chan live.Position]struct{}
 }
 
-// New keeps the tenants' search tables under root (<data-dir>/lancedb);
-// embed may be nil, for keyword search alone.
-func New(root string, dimensions int, embed Embed, deps func() data.Deps) *Index {
-	return &Index{root: root, dimensions: dimensions, embed: embed, deps: deps, stores: map[uint64]*Store{}, subs: map[uint64]map[chan live.Position]struct{}{}}
+// ErrNoKey is Embed's error while there is no AI key to embed with: the
+// texts wait for one, found by keywords.
+var ErrNoKey = errors.New("there is no AI key to embed with")
+
+// ErrRefused is Embed's error for a text the model policy keeps from the
+// model: it is found by keywords, and nothing is missing.
+var ErrRefused = errors.New("the model policy keeps this text from the embedding model")
+
+// EmbedWith is the Embed of the service that service gives, which may be nil
+// until the server has made it.
+func EmbedWith(service func() embedservice.Service) Embed {
+	return func(args features.ServiceArgs, text, title string, query bool) ([]float32, error) {
+		s := service()
+		if s == nil {
+			return nil, errors.New("embedding is not ready")
+		}
+		purpose := embedservice.PurposeDocument
+		if query {
+			purpose = embedservice.PurposeQuery
+		}
+		args.Meta = args.Meta.WithFeature("records-search")
+		resp := s.Embed(embedservice.EmbedArgs{ServiceArgs: args, Texts: []string{text}, Purpose: purpose, Title: title})
+		switch {
+		case resp.Common.ErrorCode == "provider_not_configured":
+			return nil, ErrNoKey
+		case resp.Common.ErrorCode == "model_not_allowed":
+			return nil, ErrRefused
+		case resp.Common.Code != http.StatusOK || len(resp.Vectors) == 0:
+			return nil, fmt.Errorf("embedding failed with %d: %s", resp.Common.Code, resp.Common.Message)
+		}
+		return resp.Vectors[0], nil
+	}
+}
+
+// New keeps the tenants' search tables under root (<data-dir>/lancedb), one
+// per embedding model (lancetable, forge 099-073); embed may be nil, for
+// keyword search alone.
+func New(root string, current lancetable.Current, embed Embed, deps func() data.Deps) *Index {
+	return &Index{Tenants: lancetable.NewTenants(root, current, Open), embed: embed, deps: deps, writing: map[uint64]*sync.Mutex{}, subs: map[uint64]map[chan live.Position]struct{}{}}
 }
 
 // Close closes every tenant's table.
-func (x *Index) Close() {
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	for _, s := range x.stores {
-		_ = s.Close()
-	}
-	x.stores = map[uint64]*Store{}
-}
-
-// For is a tenant's table, opened on first use.
-func (x *Index) For(ctx context.Context, tenant uint64) (*Store, error) {
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	if s, ok := x.stores[tenant]; ok {
-		return s, nil
-	}
-	s, err := Open(ctx, db.TenantDir(x.root, tenant), x.dimensions)
-	if err != nil {
-		return nil, err
-	}
-	x.stores[tenant] = s
-	return s, nil
-}
+func (x *Index) Close() { _ = x.Tenants.Close() }
 
 // Follow starts the indexer in the principal's tenant.
 func (x *Index) Follow(args features.ServiceArgs) error {
@@ -131,7 +147,7 @@ func (x *Index) indexEvent(e live.Event) error {
 	if problems == nil {
 		et = &t
 	}
-	changed, err := x.indexRecord(args, d, et, e.Target.Type, e.Target.ID)
+	changed, _, err := x.indexRecord(args, d, et, e.Target.Type, e.Target.ID, false)
 	if err != nil {
 		return err
 	}
@@ -142,20 +158,25 @@ func (x *Index) indexEvent(e live.Event) error {
 }
 
 // indexRecord brings one record's row up to date: removed when the record
-// is gone or has nothing to search, written again when its text changed.
-// e is nil when the type has no published version.
-func (x *Index) indexRecord(args features.ServiceArgs, d data.Deps, e *records.EntityType, entity, id string) (bool, error) {
+// is gone or has nothing to search, written again when its text or the
+// embedding model changed, or in any case with force. e is nil when the type
+// has no published version. missed is why the row has no vector.
+func (x *Index) indexRecord(args features.ServiceArgs, d data.Deps, e *records.EntityType, entity, id string, force bool) (changed bool, missed, err error) {
 	ctx := args.Context()
-	s, err := x.For(ctx, args.Principal.TenantID)
+	tenant := args.Principal.TenantID
+	lock := x.lockOf(tenant)
+	lock.Lock()
+	defer lock.Unlock()
+	s, err := x.For(ctx, tenant)
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
 	key := data.Key(entity, id)
 	var r data.Record
 	if e != nil {
-		v, ok, err := d.Projections.Get(ctx, args.Principal.TenantID, data.Projector, key)
+		v, ok, err := d.Projections.Get(ctx, tenant, data.Projector, key)
 		if err != nil {
-			return false, err
+			return false, nil, err
 		}
 		if ok && v.Value != nil {
 			_ = json.Unmarshal(v.Value, &r)
@@ -168,28 +189,161 @@ func (x *Index) indexRecord(args features.ServiceArgs, d data.Deps, e *records.E
 	if text == "" {
 		had, err := s.Hash(ctx, key, false)
 		if err != nil || had == "" {
-			return false, err
+			return false, nil, err
 		}
-		return true, s.Delete(ctx, key)
+		return true, nil, s.Delete(ctx, key)
 	}
 	sum := sha256.Sum256([]byte(title + "\n" + text))
-	hash := hex.EncodeToString(sum[:8])
-	had, err := s.Hash(ctx, key, x.embed != nil)
-	if err != nil {
-		return false, err
-	}
-	if had == hash {
-		return false, nil
+	hash := hex.EncodeToString(sum[:8]) + "@" + s.model.Name
+	if !force {
+		had, err := s.Hash(ctx, key, x.embed != nil)
+		if err != nil {
+			return false, nil, err
+		}
+		if had == hash {
+			return false, nil, nil
+		}
 	}
 	row := Row{Entity: entity, RecordID: id, Hash: hash, Title: title, Text: text}
 	if x.embed != nil {
-		if v, err := x.embed(args, text, title, false); err == nil {
-			row.Vector = v
-		} else {
-			log.With("entity", entity).Debug(ctx, "record %s is searched by keywords only: %v", id, err)
+		if row.Vector, missed = x.embed(args, text, title, false); missed != nil {
+			row.Vector = nil
+			log.With("entity", entity).Debug(ctx, "record %s is searched by keywords only: %v", id, missed)
+		}
+		// Vectors go only into their own model's table, which the setting
+		// may have changed from while this one was made
+		if now, err := x.Current(ctx); err != nil || now != s.model {
+			return false, nil, errors.Join(errModelChanged, err)
 		}
 	}
-	return true, s.Put(ctx, row)
+	return true, missed, s.Put(ctx, row)
+}
+
+var errModelChanged = errors.New("the embedding model has just changed")
+
+func (x *Index) lockOf(tenant uint64) *sync.Mutex {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if x.writing[tenant] == nil {
+		x.writing[tenant] = &sync.Mutex{}
+	}
+	return x.writing[tenant]
+}
+
+// maxMissed is how many records in a row may fail to be embedded before a
+// reindex gives up: the model is busy or out of reach.
+const maxMissed = 3
+
+// Reindex embeds a tenant's records that have no vector or one of another
+// model, in the background of what the indexer does. With force it embeds
+// every searchable record again, so rows that were lost come back too. Once
+// all are embedded, the tables of other models are dropped.
+func (x *Index) Reindex(ctx context.Context, tenant uint64, force bool) error {
+	d := x.deps()
+	args := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipal(tenant)}
+	s, err := x.For(ctx, tenant)
+	if err != nil {
+		return err
+	}
+	stale, err := s.Stale(ctx, force)
+	if err != nil {
+		return err
+	}
+	if force {
+		if stale, err = x.withLost(ctx, d, tenant, stale); err != nil {
+			return err
+		}
+	}
+	types := map[string]*records.EntityType{}
+	missed, changed := 0, false
+	var why error
+	for _, r := range stale {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		et, known := types[r.Entity]
+		if !known {
+			if t, problems := data.Entity(args, d.Projections, r.Entity); problems == nil {
+				et = &t
+			}
+			types[r.Entity] = et
+		}
+		if et == nil {
+			continue // deleted or not published now; its rows are left as they are
+		}
+		wrote, miss, err := x.indexRecord(args, d, et, r.Entity, r.RecordID, force)
+		if err != nil {
+			return err
+		}
+		changed = changed || wrote
+		if miss == nil || errors.Is(miss, ErrRefused) {
+			missed = 0
+			continue
+		}
+		if errors.Is(miss, ErrNoKey) {
+			return nil // a key set later reindexes
+		}
+		why = miss
+		if missed++; missed == maxMissed {
+			break
+		}
+	}
+	if changed {
+		x.changed(tenant, live.Position{})
+	}
+	if why != nil {
+		return why
+	}
+	return x.Settle(ctx, tenant, s.model)
+}
+
+// ReindexAll reindexes every tenant tenants lists; the error is the first
+// tenant's that has one, the others being reindexed all the same.
+func (x *Index) ReindexAll(ctx context.Context, tenants func() ([]uint64, error), force bool) error {
+	ids, err := tenants()
+	if err != nil {
+		return err
+	}
+	var first error
+	for _, id := range ids {
+		if err := x.Reindex(ctx, id, force); err != nil && first == nil {
+			first = err
+		}
+	}
+	return first
+}
+
+// withLost adds to rows the searchable records that have none.
+func (x *Index) withLost(ctx context.Context, d data.Deps, tenant uint64, rows []Match) ([]Match, error) {
+	for _, projector := range []string{entities.PublishedProjector, data.Projector} {
+		if err := d.Projections.Settle(ctx, tenant, projector); err != nil {
+			return nil, err
+		}
+	}
+	types, err := data.PublishedTypes(ctx, d, tenant)
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	for _, r := range rows {
+		seen[data.Key(r.Entity, r.RecordID)] = true
+	}
+	for _, e := range types {
+		if !slices.ContainsFunc(e.Visible(), func(f records.Field) bool { return f.Searchable }) {
+			continue
+		}
+		all, err := data.RecordsOf(d, tenant, e.ID)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range all {
+			var id string
+			if json.Unmarshal(r[data.MetaID], &id) == nil && !seen[data.Key(e.ID, id)] {
+				rows = append(rows, Match{Entity: e.ID, RecordID: id})
+			}
+		}
+	}
+	return rows, nil
 }
 
 // republished indexes an entity type's records again when a publication
@@ -219,7 +373,7 @@ func (x *Index) republished(e live.Event) error {
 	for _, r := range all {
 		var id string
 		_ = json.Unmarshal(r[data.MetaID], &id)
-		if _, err := x.indexRecord(args, d, &p.Entity, e.Target.ID, id); err != nil {
+		if _, _, err := x.indexRecord(args, d, &p.Entity, e.Target.ID, id, false); err != nil {
 			return err
 		}
 	}
