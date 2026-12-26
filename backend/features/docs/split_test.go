@@ -49,6 +49,9 @@ func TestSplitThenJoin(t *testing.T) {
 				t.Fatalf("%d/%d: %v", b, o, err)
 			}
 			cuts++
+			if mid && !Fits(Seam(head, tail), head, tail) {
+				t.Fatalf("%d/%d: the halves do not meet at their seam", b, o)
+			}
 			back, err := JoinDocuments(head, tail, mid)
 			if err != nil {
 				t.Fatal(err)
@@ -92,6 +95,19 @@ func TestSplitRefused(t *testing.T) {
 	head, tail, _, _ := SplitDocument([]byte(scene), Cut{Block: 1, Offset: 4})
 	if !strings.Contains(string(head), `"p1"`) || strings.Contains(string(tail), `"p1"`) || !strings.Contains(string(tail), `"align":"left"`) {
 		t.Errorf("ids: %s / %s", head, tail)
+	}
+}
+
+// Halves something was written between since are not made one paragraph.
+func TestSeam(t *testing.T) {
+	head, tail, _, _ := SplitDocument([]byte(scene), Cut{Block: 1, Offset: 4})
+	seam := Seam(head, tail)
+	if seam == "" || !Fits(seam, head, tail) {
+		t.Fatalf("seam %q", seam)
+	}
+	more, _ := JoinDocuments(head, []byte(`{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Written since."}]}]}`), false)
+	if Fits(seam, more, tail) || Fits("", head, tail) || Fits(seam, tail, head) {
+		t.Error("a seam that is gone still fits")
 	}
 }
 

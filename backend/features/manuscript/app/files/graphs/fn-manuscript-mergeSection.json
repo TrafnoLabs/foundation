@@ -1,0 +1,1333 @@
+{
+  "id": "fn-manuscript-mergeSection",
+  "name": "Merge with the next",
+  "description": "Merges a page of a book with the one after it (forge 81a-1), as the caller: the next page's text goes at the end of this one, with its comments and synopsis, and the next page goes to the trash. A version of both is kept first. Two halves of a split paragraph become one again. Refused when either has subpages, or when someone's typing in either is not saved yet. Words brought along are not counted as written today.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "page",
+            "type": "string",
+            "description": "The first of the two pages"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "The page",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "sec",
+      "type": "records.get",
+      "title": "What is said about it",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "msSection"
+      }
+    },
+    {
+      "id": "sibQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {parent: string(page?.parent ?? \"none\"), volume: string(page?.volume ?? \"\")}, sort: [{field: \"rank\"}], fields: [\"trashedAt\", \"childCount\", \"title\"]}"
+      }
+    },
+    {
+      "id": "sibs",
+      "type": "records.query",
+      "title": "The pages beside it",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "next",
+      "type": "data.expression",
+      "title": "The page after it",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let l = filter(sibs ?? [], #.trashedAt == nil); let i = findIndex(l, string(#._id) == page); i != nil \u0026\u0026 i \u003e= 0 \u0026\u0026 i + 1 \u003c len(l) ? l[i + 1] : nil"
+      }
+    },
+    {
+      "id": "nextId",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "next == nil ? \"none\" : string(next._id)"
+      }
+    },
+    {
+      "id": "nextSec",
+      "type": "records.get",
+      "title": "What is said about the next",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "msSection"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "page == nil ? \"there is no page \" + id : sec == nil || (sec.book ?? \"\") == \"\" ? \"the page is not in a book\" : next == nil ? \"there is nothing after it to merge it with\" : int(page.childCount ?? 0) \u003e 0 || int(next.childCount ?? 0) \u003e 0 ? \"pages with others under them are not merged: move those first\" : \"\""
+      }
+    },
+    {
+      "id": "isBad",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "bad != \"\""
+      }
+    },
+    {
+      "id": "ifBad",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "badRet",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "seam",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(sec?.splitFrom ?? \"\") == page ? string(sec.seam ?? \"\") : \"\""
+      }
+    },
+    {
+      "id": "join",
+      "type": "docs.joinDocuments",
+      "position": {
+        "x": 2720,
+        "y": 200
+      }
+    },
+    {
+      "id": "ifJoin",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "joinRet",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vSnap",
+      "type": "docs.snapshotPage",
+      "position": {
+        "x": 3400,
+        "y": 200
+      }
+    },
+    {
+      "id": "vId",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"v\" + page + \"-\" + hash[:12]"
+      }
+    },
+    {
+      "id": "vArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{page: page, snapshot: snapshot, hash: hash}"
+      }
+    },
+    {
+      "id": "vAdd",
+      "type": "live.sendCommand",
+      "title": "Keep a version of it",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "command": "docs.version.add"
+      }
+    },
+    {
+      "id": "vDrop",
+      "type": "docs.removeSnapshot",
+      "title": "Drop the copy of a version already kept",
+      "position": {
+        "x": 4420,
+        "y": 0
+      }
+    },
+    {
+      "id": "wSnap",
+      "type": "docs.snapshotPage",
+      "position": {
+        "x": 4760,
+        "y": 0
+      }
+    },
+    {
+      "id": "wId",
+      "type": "data.expression",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"v\" + page + \"-\" + hash[:12]"
+      }
+    },
+    {
+      "id": "wArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 5100,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{page: page, snapshot: snapshot, hash: hash}"
+      }
+    },
+    {
+      "id": "wAdd",
+      "type": "live.sendCommand",
+      "title": "Keep a version of it",
+      "position": {
+        "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "command": "docs.version.add"
+      }
+    },
+    {
+      "id": "wDrop",
+      "type": "docs.removeSnapshot",
+      "title": "Drop the copy of a version already kept",
+      "position": {
+        "x": 5780,
+        "y": 0
+      }
+    },
+    {
+      "id": "carryArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let b = string(other?.synopsis ?? \"\"); let a = string(sec?.synopsis ?? \"\"); fromPairs(concat([[\"carried\", added]], b == \"\" ? [] : [[\"synopsis\", a == \"\" ? b : a + \"\\n\" + b]]))"
+      }
+    },
+    {
+      "id": "carry",
+      "type": "live.sendCommand",
+      "title": "Say what comes with it",
+      "position": {
+        "x": 6120,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.section.set"
+      }
+    },
+    {
+      "id": "carryRet",
+      "type": "flow.return",
+      "position": {
+        "x": 6460,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "put",
+      "type": "docs.replaceDocument",
+      "title": "Put both in it",
+      "position": {
+        "x": 6460,
+        "y": 200
+      }
+    },
+    {
+      "id": "ifPut",
+      "type": "flow.branch",
+      "position": {
+        "x": 6800,
+        "y": 0
+      }
+    },
+    {
+      "id": "undoArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{carried: nil, synopsis: string(sec?.synopsis ?? \"\")}"
+      }
+    },
+    {
+      "id": "undo",
+      "type": "live.sendCommand",
+      "title": "As it was",
+      "position": {
+        "x": 7140,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.section.set"
+      }
+    },
+    {
+      "id": "undoRet",
+      "type": "flow.return",
+      "position": {
+        "x": 7480,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "comments",
+      "type": "docs.moveComments",
+      "position": {
+        "x": 7140,
+        "y": 200
+      }
+    },
+    {
+      "id": "trash",
+      "type": "live.sendCommand",
+      "title": "Trash the next page",
+      "position": {
+        "x": 7480,
+        "y": 200
+      },
+      "config": {
+        "command": "docs.page.trash"
+      }
+    },
+    {
+      "id": "trashRet",
+      "type": "flow.return",
+      "position": {
+        "x": 7820,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page1",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(page)"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 7820,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "sec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "sibQ",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "sibQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sibs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "sibs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "next",
+        "pin": "sibs"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "next",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nextSec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "sec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "sec"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isBad",
+        "pin": "bad"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifBad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isBad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifBad",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifBad",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badRet",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "nextSec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "seam",
+        "pin": "sec"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "seam",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "ifBad",
+        "pin": "false"
+      },
+      "to": {
+        "node": "join",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "join",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "join",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "seam",
+        "pin": "value"
+      },
+      "to": {
+        "node": "join",
+        "pin": "seam"
+      }
+    },
+    {
+      "from": {
+        "node": "join",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifJoin",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "join",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifJoin",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifJoin",
+        "pin": "false"
+      },
+      "to": {
+        "node": "joinRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "join",
+        "pin": "error"
+      },
+      "to": {
+        "node": "joinRet",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ifJoin",
+        "pin": "true"
+      },
+      "to": {
+        "node": "vSnap",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "vSnap",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "vId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "vSnap",
+        "pin": "hash"
+      },
+      "to": {
+        "node": "vId",
+        "pin": "hash"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "vArgs",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "vSnap",
+        "pin": "snapshot"
+      },
+      "to": {
+        "node": "vArgs",
+        "pin": "snapshot"
+      }
+    },
+    {
+      "from": {
+        "node": "vSnap",
+        "pin": "hash"
+      },
+      "to": {
+        "node": "vArgs",
+        "pin": "hash"
+      }
+    },
+    {
+      "from": {
+        "node": "vSnap",
+        "pin": "then"
+      },
+      "to": {
+        "node": "vAdd",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "vId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vAdd",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "vArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vAdd",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "vAdd",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "vDrop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "vDrop",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "vSnap",
+        "pin": "snapshot"
+      },
+      "to": {
+        "node": "vDrop",
+        "pin": "snapshot"
+      }
+    },
+    {
+      "from": {
+        "node": "vAdd",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "wSnap",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "vDrop",
+        "pin": "then"
+      },
+      "to": {
+        "node": "wSnap",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wSnap",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "wSnap",
+        "pin": "hash"
+      },
+      "to": {
+        "node": "wId",
+        "pin": "hash"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wArgs",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "wSnap",
+        "pin": "snapshot"
+      },
+      "to": {
+        "node": "wArgs",
+        "pin": "snapshot"
+      }
+    },
+    {
+      "from": {
+        "node": "wSnap",
+        "pin": "hash"
+      },
+      "to": {
+        "node": "wArgs",
+        "pin": "hash"
+      }
+    },
+    {
+      "from": {
+        "node": "wSnap",
+        "pin": "then"
+      },
+      "to": {
+        "node": "wAdd",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "wId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wAdd",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "wArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wAdd",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "wAdd",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "wDrop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wDrop",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "wSnap",
+        "pin": "snapshot"
+      },
+      "to": {
+        "node": "wDrop",
+        "pin": "snapshot"
+      }
+    },
+    {
+      "from": {
+        "node": "wAdd",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "carry",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "wDrop",
+        "pin": "then"
+      },
+      "to": {
+        "node": "carry",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nextSec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "carryArgs",
+        "pin": "other"
+      }
+    },
+    {
+      "from": {
+        "node": "sec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "carryArgs",
+        "pin": "sec"
+      }
+    },
+    {
+      "from": {
+        "node": "join",
+        "pin": "added"
+      },
+      "to": {
+        "node": "carryArgs",
+        "pin": "added"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "carry",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "carryArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "carry",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "carry",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "carryRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "carry",
+        "pin": "message"
+      },
+      "to": {
+        "node": "carryRet",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "carry",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "put",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "put",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "join",
+        "pin": "document"
+      },
+      "to": {
+        "node": "put",
+        "pin": "document"
+      }
+    },
+    {
+      "from": {
+        "node": "join",
+        "pin": "hash"
+      },
+      "to": {
+        "node": "put",
+        "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifPut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifPut",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "sec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "undoArgs",
+        "pin": "sec"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPut",
+        "pin": "false"
+      },
+      "to": {
+        "node": "undo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "undo",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "undoArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undo",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "undo",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "undoRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "undo",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "undoRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "error"
+      },
+      "to": {
+        "node": "undoRet",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPut",
+        "pin": "true"
+      },
+      "to": {
+        "node": "comments",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "comments",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "comments",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "comments",
+        "pin": "then"
+      },
+      "to": {
+        "node": "trash",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "trash",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "trash",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "trashRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "trash",
+        "pin": "message"
+      },
+      "to": {
+        "node": "trashRet",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "page1",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "trash",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "page1",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "id"
+      }
+    }
+  ]
+}

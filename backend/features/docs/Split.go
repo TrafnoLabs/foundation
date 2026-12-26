@@ -372,3 +372,47 @@ func (d Deps) execute(r bus.Request) bus.Result {
 	}
 	return d.Records.Bus.Execute(r)
 }
+
+// seamMark is between the two sides of a seam.
+const seamMark = "\u2016"
+
+// Seam remembers where SplitDocument cut a block in two: the text on both
+// sides, at most 40 characters each. JoinDocuments makes the two halves one
+// block again only while Fits says that they still meet there.
+func Seam(head, tail []byte) string {
+	before, after, ok := edges(head, tail)
+	if !ok {
+		return ""
+	}
+	b, a := []rune(before), []rune(after)
+	return string(b[max(0, len(b)-40):]) + seamMark + string(a[:min(40, len(a))])
+}
+
+// Fits tells whether a's last block and b's first are still the halves of
+// the block cut at the seam, so nothing was written between them since.
+func Fits(seam string, a, b []byte) bool {
+	left, right, ok := strings.Cut(seam, seamMark)
+	if !ok {
+		return false
+	}
+	before, after, ok := edges(a, b)
+	return ok && strings.HasSuffix(before, left) && strings.HasPrefix(after, right)
+}
+
+// edges are the text of a's last block and of b's first, when both hold
+// text and are of one type.
+func edges(a, b []byte) (string, string, bool) {
+	x, err := prosemirror.Parse(a)
+	if err != nil {
+		return "", "", false
+	}
+	y, err := prosemirror.Parse(b)
+	if err != nil || len(x.Content) == 0 || len(y.Content) == 0 {
+		return "", "", false
+	}
+	last, first := x.Content[len(x.Content)-1], y.Content[0]
+	if !textblock(last) || last.Type != first.Type {
+		return "", "", false
+	}
+	return inlineText(last.Content), inlineText(first.Content), true
+}
