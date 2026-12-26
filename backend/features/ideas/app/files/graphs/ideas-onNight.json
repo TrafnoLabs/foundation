@@ -1,7 +1,7 @@
 {
   "id": "ideas-onNight",
   "name": "What was deleted 30 days ago",
-  "description": "Removes for good the ideas and catalogs deleted more than 30 days ago, with their places and links, every night.",
+  "description": "Removes for good the ideas and catalogs deleted more than 30 days ago, with their places and links, every night, and lists brought in or given up two days ago.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:ideas",
@@ -49,6 +49,30 @@
       },
       "config": {
         "entity": "ideaCatalog"
+      }
+    },
+    {
+      "id": "listsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"started\", op: \"lt\", value: date(time).Add(duration(\"-48h\")).UTC().Format(\"2006-01-02T15:04:05Z\")}, limit: 200, fields: [\"owner\"]}"
+      }
+    },
+    {
+      "id": "lists",
+      "type": "records.query",
+      "title": "Lists brought in or given up",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "ideaImport"
       }
     },
     {
@@ -131,7 +155,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let ps = map(places ?? [], ({entity: \"ideaPlace\", id: string(#._id)})); let ls = map(links ?? [], ({entity: \"ideaLink\", id: string(#._id)})); let whole = len(ps) \u003c 300 \u0026\u0026 len(ls) \u003c 300;\n  concat(ps, ls, whole ? map(ideas ?? [], ({entity: \"idea\", id: string(#._id)})) : [], whole ? map(cats ?? [], ({entity: \"ideaCatalog\", id: string(#._id)})) : [])"
+        "expr": "let ps = map(places ?? [], ({entity: \"ideaPlace\", id: string(#._id)})); let ls = map(links ?? [], ({entity: \"ideaLink\", id: string(#._id)})); let whole = len(ps) \u003c 300 \u0026\u0026 len(ls) \u003c 300;\n  concat(ps, ls, map(lists ?? [], ({entity: \"ideaImport\", id: string(#._id)})), whole ? map(ideas ?? [], ({entity: \"idea\", id: string(#._id)})) : [], whole ? map(cats ?? [], ({entity: \"ideaCatalog\", id: string(#._id)})) : [])"
       }
     },
     {
@@ -211,6 +235,26 @@
     },
     {
       "from": {
+        "node": "event",
+        "pin": "time"
+      },
+      "to": {
+        "node": "listsQ",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "listsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lists",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
         "node": "ideas",
         "pin": "records"
       },
@@ -277,6 +321,16 @@
       "to": {
         "node": "links",
         "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "lists",
+        "pin": "records"
+      },
+      "to": {
+        "node": "all",
+        "pin": "lists"
       }
     },
     {

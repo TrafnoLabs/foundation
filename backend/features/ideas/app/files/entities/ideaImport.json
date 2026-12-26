@@ -1,0 +1,141 @@
+{
+  "id": "ideaImport",
+  "owner": "app:ideas",
+  "name": "Ideas being brought in",
+  "description": "A list someone brings their ideas in from (forge 73b-3): what they gave, and what it would make, until they said yes or no. Only they read it. The app removes it two days later, or when they start another.",
+  "fields": [
+    {
+      "id": "owner",
+      "name": "Person",
+      "type": "text",
+      "description": "Their user id",
+      "required": true
+    },
+    {
+      "id": "started",
+      "name": "Started",
+      "type": "dateTime",
+      "description": "When they gave it",
+      "required": true
+    },
+    {
+      "id": "state",
+      "name": "State",
+      "type": "enum",
+      "description": "How far it is",
+      "options": [
+        {
+          "id": "reading",
+          "name": "Being read"
+        },
+        {
+          "id": "ready",
+          "name": "To look over"
+        },
+        {
+          "id": "making",
+          "name": "Being brought in"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        },
+        {
+          "id": "failed",
+          "name": "Could not be read"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "file",
+      "name": "File",
+      "type": "file",
+      "description": "The file given"
+    },
+    {
+      "id": "text",
+      "name": "Text",
+      "type": "longText",
+      "description": "Or the list itself"
+    },
+    {
+      "id": "shelf",
+      "name": "Shelf",
+      "type": "text",
+      "description": "The catalog the ideas go on; empty for none"
+    },
+    {
+      "id": "rows",
+      "name": "Ideas",
+      "type": "json",
+      "description": "What it would make, in few words: [{id, title, excerpt, tags}]"
+    },
+    {
+      "id": "there",
+      "name": "There already",
+      "type": "json",
+      "description": "Titles the person has already"
+    },
+    {
+      "id": "out",
+      "name": "Left out",
+      "type": "json",
+      "description": "The rows they do not want, by id"
+    },
+    {
+      "id": "known",
+      "name": "How many there",
+      "type": "number",
+      "description": "How many they have already"
+    },
+    {
+      "id": "more",
+      "name": "How many more",
+      "type": "number",
+      "description": "New ones past what one import takes"
+    },
+    {
+      "id": "left",
+      "name": "Not read",
+      "type": "json",
+      "description": "What could not be read: [{name, why}]"
+    },
+    {
+      "id": "error",
+      "name": "Why not",
+      "type": "text",
+      "description": "Why the list could not be read"
+    },
+    {
+      "id": "made",
+      "name": "Made",
+      "type": "number",
+      "description": "How many ideas were made"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byOwner",
+      "fields": [
+        "owner",
+        "started"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "create": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "update": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "commands": [
+      "ideas.import.start",
+      "ideas.import.found",
+      "ideas.import.leave",
+      "ideas.import.make",
+      "ideas.import.add",
+      "ideas.import.done",
+      "ideas.import.discard"
+    ]
+  }
+}

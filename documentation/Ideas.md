@@ -1,6 +1,6 @@
 # Ideas
 
-The `ideas` library app (`backend/features/ideas/app`, forge 73) is a place for every idea a person has: caught in a second, kept on shelves of their own making, joined to one another, and shared only when they say so. Forge's starter seeds it; Forge holds its pages. It is data only: entity types, graphs and a manifest under `files/`, with no Go of its own.
+The `ideas` library app (`backend/features/ideas/app`, forge 73) is a place for every idea a person has: caught in a second, kept on shelves of their own making, joined to one another, and shared only when they say so. Forge's starter seeds it; Forge holds its pages. It is entity types, graphs and a manifest under `files/`; the one thing in Go is reading an imported list (forge 73b-3).
 
 Its rules bind every part built on it: nothing is due, scored, counted as unfinished or called abandoned; catching never waits for a title or a shelf; and nobody but its owner reads an idea until they share a shelf it is on.
 
@@ -14,8 +14,9 @@ Built 2026-12-26.
 | `ideaCatalog` | a shelf: `name`, `emoji`, `colour`, `question`, `rank`, and whom it is shared with (`readers`, `adders`, `everyone`) | its owner and those it is shared with |
 | `ideaPlace` | an idea on a shelf, id `<catalog>_<idea>`, with its `rank` there | the shelf's readers |
 | `ideaLink` | two ideas joined, with a word if they like | only who joined them |
-| `ideaPerson` | a person's own list of kinds, id their user id | only them |
+| `ideaPerson` | a person's own list of kinds, id their user id, and the `salt` of their imports | only them |
 | `ideaReach` | a shelf or idea whose readers changed, waiting to be worked out | only the app |
+| `ideaImport` | a list being brought in: what was given, the ideas it would make, those left out, how far it is | only who gave it |
 
 ### Private, from administrators too
 
@@ -51,3 +52,15 @@ With 2,000 ideas: a page of 50 in 25 ms, by tag in 140 ms, a shelf of 200 in 200
 - **`ideas.capture {text, title?}`** is the chat's tool for *save that as an idea*. It is a write, so the chat asks first.
 - **Every graph that handles an idea's words is `private`** (`Cognition.md` › *Changed in forge 73b-1*): its run says which nodes ran, and nothing of what they handled. Only `ideas-reach` and the two triggers' graphs, which read ids and audiences, are not. A new graph here is private unless it can name no word of an idea.
 - The address of a page's picture is kept but never drawn: showing it would tell that site who is looking.
+
+## Changed in forge 73b-3: bringing a list in
+
+A person brings in the ideas they keep elsewhere: a pasted list, a CSV, a Markdown or text file, or a zip of them. Nothing is made until they have looked it over.
+
+- **Reading** is `features/ideas/imports` behind the node *Read idea list* (`ideas.readList`, wired in `wiring/ideas.go`). In a list each line, bullet, checkbox or numbered item is an idea, and what is set in under it is its words; a heading over a list is a tag, one over text is an idea. A Markdown file is one idea, named by its front matter, its first heading or its file name, unless it is itself a list. A CSV gives a row each, its columns known by name (`name`, `notes`, `tags`, …) and any other kept in the words as `Cost: low`. A CSV and a zip are opened only by `parseservice`.
+- **The steps**: `ideas.import.start {text | file}` keeps the list and enqueues `ideas-importRead`; `ideas.import.leave {ids | leave, take}` says what is not wanted; `ideas.import.make {shelf?}` enqueues `ideas-importMake`, which sends the ideas eight at a time through `ideas.import.add`; `ideas.import.discard` forgets the list, and stops one being made. The live query `ideas.import {}` is the caller's own list. `found`, `add` and `done` are the app's to send.
+- **Given again, only what is new comes in.** An imported idea's id is made from its title, lower case, and its owner's `salt`, a random token. So two windows importing one list make each idea once. The salt is there because an id can be seen where the words cannot: without it, someone could try a title and see whether the id exists. An idea the person has under the same title, however it was made, is passed over too.
+- **Limits**: 1000 new ideas an import, and the page says how many more there are; giving the list again takes the next ones. A pasted list is at most 1,000,000 characters.
+- **As private as an idea**: `ideaImport` is read by its owner alone, the jobs are given its id only, and the graphs are `private`. A list is removed two days after it was given, or when another is; an uploaded file stays in the tenant's file store, readable by nobody else.
+
+Measured: 400 lines looked over in about a second and made in four; 1000 made in seven.

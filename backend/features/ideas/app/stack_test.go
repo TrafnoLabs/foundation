@@ -37,6 +37,8 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	ideasapp "github.com/SgtFlame/foundation/backend/features/ideas/app"
+	"github.com/SgtFlame/foundation/backend/features/ideas/imports"
+	ideasnodes "github.com/SgtFlame/foundation/backend/features/ideas/nodes"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
@@ -48,6 +50,11 @@ import (
 	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
 	recordsnodes "github.com/SgtFlame/foundation/backend/features/records/nodes"
 	recordsearch "github.com/SgtFlame/foundation/backend/features/records/search"
+	"github.com/SgtFlame/foundation/backend/features/records/services/filesservice"
+	filesimpl "github.com/SgtFlame/foundation/backend/features/records/services/filesservice/impl"
+	"github.com/SgtFlame/foundation/backend/features/text/archive"
+	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice"
+	parseimpl "github.com/SgtFlame/foundation/backend/features/text/services/parseservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/ui"
 	uicomponents "github.com/SgtFlame/foundation/backend/features/ui/components"
 	uinodes "github.com/SgtFlame/foundation/backend/features/ui/nodes"
@@ -69,6 +76,8 @@ type stack struct {
 	graphs map[string]cognition.Graph
 	pol    *authz.Policy
 	jobs   jobs.Deps
+	files  *recordsfiles.Store
+	parse  parseservice.Service
 	runs   *gorm.DB // what the engine kept of each run
 	n      atomic.Int64
 
@@ -129,6 +138,7 @@ func newStack(t *testing.T) *stack {
 	installs.Contribute(reg, func() installs.Deps { return installDep })
 	branches.Contribute(reg, func() branches.Deps { return branchDeps })
 	authznodes.Contribute(reg)
+	ideasnodes.Contribute(reg, func() imports.Deps { return imports.Deps{Parse: s.parse, Files: s.files} })
 	s.standInWeb()
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))
 	if err != nil {
@@ -155,7 +165,10 @@ func newStack(t *testing.T) *stack {
 	}
 	nodeDeps = livenodes.Deps{Engine: eng, Bus: b, Subscriptions: subs, Store: p}
 	draftDeps = drafts.Deps{Engine: eng, Projections: p}
-	dataDeps = data.Deps{Projections: p, Bus: b, Tables: tables, Files: recordsfiles.New(srv.JS())}
+	s.files = recordsfiles.New(srv.JS())
+	uploads := filesimpl.New(filesimpl.WithStore(s.files))
+	s.parse = parseimpl.New(parseimpl.WithFiles(func() filesservice.Service { return uploads }), parseimpl.WithZip(archive.InProcess))
+	dataDeps = data.Deps{Projections: p, Bus: b, Tables: tables, Files: s.files}
 	index := recordsearch.New(t.TempDir(), 16, wordsEmbed, func() data.Deps { return dataDeps })
 	t.Cleanup(index.Close)
 	dataDeps.Search = index
@@ -187,6 +200,7 @@ func newStack(t *testing.T) *stack {
 	ui.ContributePrefabAccess(reg)
 	notifications.ContributeAccess(reg)
 	jobs.ContributeAccess(reg)
+	parseservice.ContributeAccess(reg)
 	pol := authz.NewPolicy(appDB, reg)
 	authz.Install(pol)
 	t.Cleanup(func() { authz.Install(nil) })
