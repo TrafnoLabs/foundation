@@ -54,3 +54,67 @@ A split makes the new page before it cuts the old one, and a merge joins before 
 ### Tests
 
 `go test ./features/manuscript/...` runs the app over Docs and People installed in a tenant: `TestBookTree`, `TestPagesBecomeABook`, `TestStoryOrder`, `TestSplitAndMerge`, `TestDays`, `TestAccessIsDocs`, `TestManyScenesMoved` (120 scenes moved by two people at once; the outline equals Docs' tree), `TestDocument`, and `TestOutlines` for the counting.
+
+## Built in forge 81a-3: bringing books in
+
+Built 2026-12-26. Files a person already wrote in become books: read, laid out by rules, looked over by their author, and only then made. Its pages are Forge's and come with the app's.
+
+### From files to a layout
+
+`manuscript.startImport {files | pages, volume | series | volume and seriesTitle}` keeps an `msImport` record and enqueues its reading. Files are `.docx`, `.md`, `.txt` or a `.zip` of them, uploaded by the caller; pages are Docs pages. Reading (*Read manuscript files*, `manuscript.readFiles`, over `manuscript/imports`) gives each file's document, which is kept as a file of its own beside the original, since a record is small and a book is not. A file that cannot be read is named in `left` with why, and never stops the others. At most 300 files.
+
+**The layout** (`manuscript/layout`) says which books come of it: `{books: [{title, sections: [{kind, title, file, from, to, head, words, start}]}], out: [{file, from, to, words, why}], rules}`. It holds paragraph numbers, never text, so whoever changes one, a person or a model, can put a break in the wrong place but cannot change a word. `layout.Check` refuses one that leaves a paragraph without a place or uses one twice.
+
+`layout.Guess` proposes the first one, with no model:
+
+- **Files**: in the order of the numbers in their names (*2* before *10*). A file that is a whole book is one; else a folder's files are one book together, its subfolders parts or chapters. Files named as notes, outlines, backups and the like, empty files and second copies are left out, with why.
+- **Chapters** in a file: headings; else lines such as *Chapter Twelve*; else a number alone on a line; else page breaks.
+- **Scenes**: `* * *`, `#`, a rule, or else a wider gap.
+- `rules` says for each file which of these was used.
+
+### Looking it over, and making it
+
+| Tool, query or command | What it does |
+|---|---|
+| `manuscript.import {import}`, `manuscript.imports` | The caller's own import, live, and all of theirs. `state` is `reading`, `ready`, `making`, `done` or `failed` |
+| `manuscript.changeImport {import, layout?, volume?, series?, seriesTitle?}` | Checked before it is kept. Refused once the books were begun |
+| `manuscript.makeImport {import}` | Makes the books. After a failure it goes on where it stopped |
+| `manuscript.import.discard` | Forgets the import; its books stay |
+
+Making runs as the person, 40 pages a job (`msmake-<import>-<run>-<from>`), one job of an import at a time. **Every page's id is worked out from the import and the page's place in the layout**, so a job that runs again finds what it already made: `docs.CreatePageFile` takes a file that is there with the same bytes as its own, and refuses one with others. Word comments go on the page their quoted text is on, with their author's name; tracked changes stay as suggestions, and a heading that holds more than text keeps all of it in the page. Words brought in are not counted as written that day. When it ends, its person is notified with a link to the first book.
+
+A page of Docs that is brought in stays as it is: the book is made beside it.
+
+### Changing a layout one step at a time
+
+A page of the app never sends a layout back whole: *Edit import layout* (`manuscript.editLayout`) makes one change to the layout it is given: `title`, `kind`, `join` (with the section above), `up`, `down`, `out`, `back`, or `book` (a book's title). The pure `layout.Edit` behind it keeps every paragraph in one place, so what it gives always passes `layout.Check`. Its `file` and `from` pins name where the section began as the person saw it; when something else is there now, the change is refused in words and nothing moves. The notification and the import open the book itself, through `workbench:msBook/<id>`.
+
+### The parse service
+
+`parseservice.ParseText` reads a plain text or Markdown file (UTF-8, UTF-16 or Windows-1252), and `ParseArchive` the files of a zip through `features/text/archive`, whose child process (`archive.ChildRequested`, called first in `cli/main.go`) is ended when it passes its time or memory. The names, sizes and number of files the child gives are checked again by the server.
+
+### Not covered
+
+- Scrivener projects, `.rtf` and `.odt`: they are named in `left`.
+- Discarding an import keeps the files that were given.
+- A layout over 400 KB is refused.
+
+### Tests
+
+`TestOneFile` and `TestFolders` in `manuscript/layout` lay out 17 invented manuscripts in different styles, every word accounted for. `TestBringSeriesIn` brings in a zip of two books, notes, a picture and a broken file, and compares every word of 60 scenes with the file; `TestImportGoesOn` runs a job twice; `TestGraphsAreAsImported` fails when a graph of the app is not written exactly as an import writes it, since the starter would then publish the app again at every start; `TestImportRefusals` has the broken file, another person's upload and a page as the source.
+
+## Built in forge 81a-4: a folder of an online drive
+
+Built 2026-12-26. An import may start from the link of a folder in a person's Google Drive. It is looked into first; what they choose is copied and then read exactly as uploaded files are ([81a-3](#built-in-forge-81a-3-bringing-books-in)).
+
+| Tool or command | What it does |
+|---|---|
+| `manuscript.startImport {drive: {connection, link}, …}` | Keeps the import as `listing` and enqueues `manuscript-importList`. The connection is one of `docs.drive@1` the caller may use |
+| `manuscript.takeImportFiles {import, files}` (`manuscript.import.take`) | The ids to take, at most 300. The import is then `fetching`, and `reading` once they are here |
+
+- **States**: `listing`, `choosing`, `fetching`, then `reading` and the rest as before. `manuscript.import` gives `drive: {name, link, more, files: [{id, name, folder, kind, size, modified, why}], taken, copied}`, where `why` says why a file cannot be a book (a picture, a sheet, over 32 MB).
+- **Looking in** (`manuscript-importList`) copies nothing. The import takes the folder's name unless it was given one. What the drive refuses (a folder the account may not open, a sign-in that lapsed) ends it as `failed`, in words; a busy drive is tried again.
+- **Copying** (`manuscript-importFetch`) runs as the person, ten files a job, one job after the other (`msfetch-<import>-<run>-<position>`). The position comes from what the record says was copied, so a job that runs again copies only the ten that were not finished. A file the drive will not give goes in `left` with why. When the drive stays busy the import fails and the files can be taken again.
+- Nothing in the drive is ever changed, and nothing is kept in step with it: it is an import, not a sync.
+
+**Tests**: `TestBringDriveFolderIn` (27 things over several pages, a shortcut that points back at the top, Google documents beside Markdown files, one file refused and one rate limited, every word compared) and `TestDriveFolderRefusals`, against `drivetest`.

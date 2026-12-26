@@ -14,6 +14,7 @@ import {
   Box,
   Button,
   Card,
+  CardActionArea,
   CardActions,
   CardContent,
   CardHeader,
@@ -128,6 +129,15 @@ export function MuiStack(p: P) {
 
 export function MuiGrid(p: P) {
   const min = p.props.minWidth as number
+  if (min > 0 && p.props.even) {
+    return (
+      <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}px), 1fr))`, gap: (p.props.spacing as number) ?? 2, ...sxOf(p) }}>
+        {(p.node.children ?? []).map((c) => (
+          <Box key={c.key} sx={{ minWidth: 0 }}>{p.renderChild(c.key)}</Box>
+        ))}
+      </Box>
+    )
+  }
   if (min > 0) {
     // As many a row as fit (forge 72c-1): a child's size is its share of the
     // row, and how much wider than the others it stays
@@ -157,12 +167,21 @@ export function MuiBox(p: P) {
 
 export function MuiCard(p: P) {
   const actions = p.slot('actions')
-  return (
-    <Card variant={(p.props.variant as 'elevation' | 'outlined') ?? 'elevation'} sx={{ minWidth: 0, ...sxOf(p) }}>
+  const media = p.slot('media')
+  const inside = (
+    <>
+      {media}
       {(p.props.title !== undefined || p.props.subtitle !== undefined) && (
         <CardHeader title={str(p.props.title)} subheader={p.props.subtitle ? str(p.props.subtitle) : undefined} slotProps={{ title: { variant: 'subtitle1' } }} sx={{ pb: 0 }} />
       )}
       <CardContent>{p.children}</CardContent>
+    </>
+  )
+  return (
+    <Card variant={(p.props.variant as 'elevation' | 'outlined') ?? 'elevation'} sx={{ minWidth: 0, ...sxOf(p) }}>
+      {p.handles('click') ? (
+        <CardActionArea component="div" aria-label={str(p.props.label) || undefined} onClick={() => p.emit('click')}>{inside}</CardActionArea>
+      ) : inside}
       {actions.length > 0 && <CardActions>{actions}</CardActions>}
     </Card>
   )
@@ -257,6 +276,7 @@ export function MuiImage(p: P) {
   const width = typeof p.props.width === 'number' ? p.props.width : undefined
   const height = typeof p.props.height === 'number' ? p.props.height : undefined
   if (!src) return null
+  if (p.props.cover === true) return <Box component="img" src={src} alt={str(p.props.alt)} sx={{ width: '100%', height: height ?? 140, objectFit: 'cover', display: 'block', borderRadius: p.props.rounded ? 1 : 0 }} />
   return <Box component="img" src={src} alt={str(p.props.alt)} sx={{ width, height, maxWidth: '100%', display: 'block', borderRadius: p.props.rounded ? 1 : 0 }} />
 }
 
@@ -515,8 +535,11 @@ export function MuiAutocomplete(p: P) {
 
 export function MuiButton(p: P) {
   const compact = useCompact()
+  // A name reads as it is written; a large one is a heading and gives no way
+  const heads = p.props.plain && p.props.size === 'large'
+  const plain = p.props.plain ? { textTransform: 'none', minWidth: 0, maxWidth: '100%', textAlign: 'left', lineHeight: 1.4, ...(heads ? { fontSize: 'h6.fontSize', flexShrink: 0 } : {}) } as const : {}
   return (
-    <Button sx={compact ? { minHeight: TOUCH } : undefined} variant={(p.props.variant as 'text') ?? 'text'} color={(p.props.color as 'primary') ?? 'primary'} disabled={!!p.props.disabled}
+    <Button sx={{ ...(compact ? { minHeight: TOUCH } : {}), ...plain }} size={p.props.size as 'medium'} variant={(p.props.variant as 'text') ?? 'text'} color={(p.props.color as 'primary') ?? 'primary'} disabled={!!p.props.disabled}
       startIcon={p.props.icon ? <NamedIcon name={str(p.props.icon)} /> : undefined} onClick={() => p.emit('click')}>
       {str(p.props.label)}
     </Button>
@@ -992,7 +1015,10 @@ function TableGrid({ shown, searching, ...p }: TableProps) {
   const pad = items.length ? items[0].start : 0
   const after = items.length ? virtual.getTotalSize() - items[items.length - 1].end : 0
   return (
-    <Box ref={scroller} sx={{ height, overflow: 'auto' }}>
+    // The rows are measured, and the browser's own scroll anchoring is off:
+    // with both holding the place, a table with rows of several lines never
+    // came to rest near its end (forge 81a-4)
+    <Box ref={scroller} sx={{ height, overflow: 'auto', overflowAnchor: 'none' }}>
       <Table size="small" stickyHeader>
         <TableHead>
           <TableRow>
@@ -1016,7 +1042,7 @@ function TableGrid({ shown, searching, ...p }: TableProps) {
           {items.map((v) => {
             const { row, key } = shown[v.index]
             return (
-              <TableRow key={key} hover selected={selected.has(key)} onClick={() => select(key)} onDoubleClick={() => p.emit('open', { key })} sx={{ cursor: selection !== 'none' ? 'pointer' : undefined }}>
+              <TableRow key={key} ref={virtual.measureElement} data-index={v.index} hover selected={selected.has(key)} onClick={() => select(key)} onDoubleClick={() => p.emit('open', { key })} sx={{ cursor: selection !== 'none' ? 'pointer' : undefined }}>
                 {columns.map((c) => (
                   <TableCell key={c.field} align={c.align} sx={c.align === 'right' ? { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } : undefined}><TableCellValue column={c} row={row} rowKey={key} emit={p.emit} /></TableCell>
                 ))}

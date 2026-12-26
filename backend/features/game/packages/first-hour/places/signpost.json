@@ -1,0 +1,14 @@
+{
+  "area": "farmstead",
+  "at": {
+    "door": true,
+    "piece": "signpost"
+  },
+  "does": [
+    {
+      "step": "track"
+    }
+  ],
+  "id": "signpost",
+  "reach": 3
+}

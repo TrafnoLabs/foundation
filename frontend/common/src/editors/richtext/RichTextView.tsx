@@ -13,7 +13,7 @@ import Collaboration from '@tiptap/extension-collaboration'
 import CollaborationCursor from '@tiptap/extension-collaboration-cursor'
 import {
   Box, Button, Checkbox, Divider, FormControlLabel, IconButton, InputBase, List, ListItemButton, ListItemText, MenuItem, Popover, Select,
-  Stack, TextField, Tooltip, Typography, useTheme,
+  Stack, TextField, Tooltip, Typography, alpha, useTheme,
 } from '@mui/material'
 import FormatBoldIcon from '@mui/icons-material/FormatBold'
 import FormatItalicIcon from '@mui/icons-material/FormatItalic'
@@ -120,6 +120,9 @@ export interface RichTextViewProps {
   // A docs page's comments beside the text (forge 35b-3), people being
   // whom @mentions and assignment offer
   comments?: { page: string; people?: Person[] }
+  // The text comes first (forge 81a-2): comments show once there are some, and
+  // a reader sees neither them nor a bar
+  quiet?: boolean
   // The ✨ menu's AI actions (forge 35b-5), sent to the chat by the editor
   onAsk?(r: AiRequest): void
   // Smart chips (forge 35b-4): the records typing @ offers beside the
@@ -348,6 +351,7 @@ export function RichTextView(p: RichTextViewProps) {
               boxShadow: paged ? 2 : undefined, '--rt-page-bg': paged && setup.color ? setup.color : theme.palette.background.paper,
               ...pageCss,
               ...blockCss,
+              '& .ProseMirror h1, & .ProseMirror h2, & .ProseMirror h3, & .ProseMirror h4': { fontFamily: theme.typography.h1.fontFamily },
               '& .ProseMirror': { outline: 'none', minHeight: minHeight - 16, lineHeight: 1.6, ...stylesCss(styles) },
               '& .ProseMirror > *:first-of-type': { mt: 0 },
               '& .ProseMirror a': { color: 'primary.main' },
@@ -377,8 +381,8 @@ export function RichTextView(p: RichTextViewProps) {
               '& .rt-math': { fontFamily: 'monospace', bgcolor: 'action.hover', borderRadius: 0.5, px: 0.5 },
               '& .rt-mention': { color: 'primary.main', fontWeight: 500 },
               // Suggestions and comments (35b-3)
-              '& .rt-ins': { color: 'success.main', textDecoration: 'underline', textDecorationColor: 'currentColor', bgcolor: 'rgba(46,125,50,0.08)' },
-              '& .rt-del': { color: 'error.main', textDecoration: 'line-through', bgcolor: 'rgba(211,47,47,0.08)' },
+              '& .rt-ins': { color: 'success.main', textDecoration: 'underline', textDecorationColor: 'currentColor', bgcolor: alpha(theme.palette.success.main, 0.08) },
+              '& .rt-del': { color: 'error.main', textDecoration: 'line-through', bgcolor: alpha(theme.palette.error.main, 0.08) },
               '& .rt-comment': { bgcolor: 'rgba(255,193,7,0.25)', borderBottom: '2px solid rgba(255,193,7,0.8)', cursor: 'pointer' },
               '& .rt-comment-active': { bgcolor: 'rgba(255,193,7,0.5)' },
               '& .rt-find': { bgcolor: 'warning.light', color: 'common.black' },
@@ -404,11 +408,11 @@ export function RichTextView(p: RichTextViewProps) {
           </Box>
           {showChanges && editor && <SuggestionsPanel editor={editor} me={me} suggestOnly={!!p.suggestOnly} onClose={() => setShowChanges(false)} />}
           {p.comments && editor && (
-            <CommentsPanel editor={editor} session={session} page={p.comments.page} people={p.comments.people} pending={pending}
+            <CommentsPanel editor={editor} session={session} page={p.comments.page} people={p.comments.people} pending={pending} quiet={p.quiet}
               onPendingDone={() => setPending(undefined)} onAccess={setCommentAccess} active={activeComment} onActive={setActiveComment} />
           )}
         </Box>
-        <StatusBar editor={editor} state={state} readOnly={p.readOnly} pages={paged ? layout?.pages : undefined} />
+        {!(p.quiet && p.readOnly) && <StatusBar editor={editor} state={state} readOnly={p.readOnly} pages={paged ? layout?.pages : undefined} />}
       </Box>
       {p.mode === 'page' && <PageSetupDialog doc={session.doc} open={setupOpen} onClose={() => setSetupOpen(false)} />}
       {p.mode === 'page' && (
@@ -512,7 +516,9 @@ function useEditorTick(editor: Editor | null) {
 
 function StatusBar({ editor, state, readOnly, pages }: { editor: Editor | null; state: CollabState; readOnly: boolean; pages?: number }) {
   useEditorTick(editor)
-  const words = (editor?.storage.characterCount?.words?.() as number | undefined) ?? 0
+  // Of this editor's own document, named: the count CharacterCount keeps may be
+  // another editor's made from the same extensions, and it said 0 words
+  const words = (editor?.storage.characterCount?.words?.({ node: editor.state.doc }) as number | undefined) ?? 0
   return (
     <Stack direction="row" spacing={1} sx={{ px: 1, py: 0.25, borderTop: 1, borderColor: 'divider', alignItems: 'center' }}>
       <Typography variant="caption" color={state.saveError ? 'error' : 'text.secondary'} sx={{ flex: 1 }} data-doc-status>

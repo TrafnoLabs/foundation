@@ -42,3 +42,11 @@ func (p *Proxy) ParseCSV(args parseservice.ParseCSVArgs) parseservice.ParseCSVRe
 func (p *Proxy) ParseDocx(args parseservice.ParseDocxArgs) parseservice.ParseDocxResponse {
 	return services.Call[parseservice.ParseDocxResponse](p.C, Service, "ParseDocx", args, services.Idempotent())
 }
+
+func (p *Proxy) ParseText(args parseservice.ParseTextArgs) parseservice.ParseTextResponse {
+	return services.Call[parseservice.ParseTextResponse](p.C, Service, "ParseText", args, services.Idempotent())
+}
+
+func (p *Proxy) ParseArchive(args parseservice.ParseArchiveArgs) parseservice.ParseArchiveResponse {
+	return services.Call[parseservice.ParseArchiveResponse](p.C, Service, "ParseArchive", args)
+}

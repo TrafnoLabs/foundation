@@ -45,7 +45,8 @@ function Figure({ label, value, note }: { label: string; value: string; note?: s
 }
 
 function useColors(): Record<Part['id'], string> {
-  const [messages, tools, results, system] = seriesColors(useTheme().palette.mode)
+  const theme = useTheme()
+  const [messages, tools, results, system] = seriesColors(theme.palette.mode, theme.look?.tokens.chart)
   return { messages, tools, results, system }
 }
 

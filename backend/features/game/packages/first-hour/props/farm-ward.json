@@ -1,0 +1,6 @@
+{
+  "id": "farm-ward",
+  "model": "hearth-ward",
+  "place": "farmHearthstone",
+  "when": "done.farmward"
+}

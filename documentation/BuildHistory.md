@@ -2667,8 +2667,23 @@ Built 2026-12-26 ([Game.md](Game.md) › *A story as data*). The story game's st
 ### Forge 394a: games belong to an application
 Built 2026-12-26 (`RBAC.md` › *Changed in forge 394a*). A resource type and a tool may name the application they belong to, and are there only in tenants that have it; `game.*` belongs to `gamebuilder`. A test that installs a policy and an application catalog with that package installs the app before it uses games.
 
+### Forge 81a-3: books brought in from files
+Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81a-3*). `manuscript/layout` works out books, chapters and scenes by rules as positions, never text; `manuscript/imports` reads files and plans the pages; `msImport` keeps an import while its author looks it over, and keyed jobs make it. The parse service gained `ParseText` and `ParseArchive` (`features/text/archive`, a child process: a program that serves calls `archive.ChildRequested` first in its `main`). A later source of files gives them to `manuscript.startImport`; whatever helps with a layout only changes the layout, through `manuscript.changeImport`. The app's pages (Forge's `manuscriptapp`, with 81a-2) change a proposed layout only through *Edit import layout*. **Every library app's graphs must be committed as an import writes them**, a *Call graph* node's pins with their names, descriptions, order and key order: see `TestGraphsAreAsImported`.
+
 ### Forge 393b-2: scenes and mechanics as data
 Built 2026-12-26 ([Game.md](Game.md) › *Scenes and mechanics as data*). A story package also holds its rules (clock, moons, pool, body), cards, dishes, journal, wards, senses, finds, companions and nights, and scenes of pages and readings. Later parts pass a story's `rules` to what needs a number, and add a new thing of a kind as a file.
 
 ### Forge 55f-1: money in and money out
 Expenses, vendors, income without an invoice and transfers over Billing's ledger, posted by `billing.entry.post`'s `document` effect ([Billing.md](Billing.md#built-in-forge-55f-1-money-in-and-money-out)); `payments.stripe@1` gained `balance.list` and `payment.invoice` ([Payments.md](Payments.md#built-in-forge-55f-1)), which a daily keyed job reads so account 1050 holds what Stripe holds.
+
+### Forge 73a-2: the Ideas app's pages
+Built 2026-12-26 (`Ideas.md` and `ServerUI.md` › *Changed in forge 73a-2*). `ideas.board` and small additions to `mui.card`, `mui.image`, `mui.grid` and `mui.button` for pages of picture cards; the pages are forge's.
+
+### Forge 82: themes
+Built 2026-12-26 (`Themes.md`). A person chooses how the app, its tabs and its canvases look (`ui.theme`), from Light, Dark, what an app contributes and what people make. **Later parts**: draw only with the palette or `theme.look`, never a colour written into a component (`hardcoded.test.ts` names the file); put a new canvas in `FlowSurface` with `useFlowTheme()`, a new Monaco editor on `useMonacoTheme`; and look at a new page in Light, in Dark and in one of an app's own themes. Tabs follow the page, so on a light computer they are light now, where they were always dark. The colours of tabs and edges that could not be read were strengthened. A made theme (`theme.*`, `features/ui/themes`) is a definition with undo; a new token is added in `tokens.ts`, `tokens.go`, the contrast fixture and `themePropose.json`, and is optional, since themes already made lack it.
+
+### Forge 81a-4: a folder from Google Drive
+Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81a-4*, [Docs.md](Docs.md) › *Built in forge 35d-2*). `docs.drive@1` gained `listFolder` (a folder by its link, with all its subfolders) and `download` (one file into the caller's uploads); the manuscript app looks into a folder, lets its person choose, copies ten files a job and reads them as any import. Another drive (Dropbox, OneDrive) is a type implementing `docs.drive@1`; the import needs no change for it. A graph that pages through outside files keeps what it did on its record and works out where it is from that, never from a counter in the job's inputs. `mui.table` measures its rows and turns the browser's scroll anchoring off: without both, a table with rows of several lines never came to rest near its end.
+
+### Forge 393b-3: where a story happens, as data
+Built 2026-12-26 ([Game.md](Game.md) › *Where a story happens, as data*). A story package also holds its areas (how each is known and laid out), places (found by their pieces, with what happens there), props and models of plain shapes. Later parts add a place or a thing as a file and ask the engine's `Ground` what is there; `AreaViewport` names no place.

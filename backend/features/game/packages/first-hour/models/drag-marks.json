@@ -1,0 +1,50 @@
+{
+  "id": "drag-marks",
+  "parts": [
+    {
+      "at": [
+        -0.45,
+        0.04,
+        0
+      ],
+      "color": "#241c15",
+      "flat": true,
+      "opacity": 0.8,
+      "shape": "plane",
+      "size": [
+        0.14,
+        1.1
+      ]
+    },
+    {
+      "at": [
+        0,
+        0.04,
+        0
+      ],
+      "color": "#241c15",
+      "flat": true,
+      "opacity": 0.8,
+      "shape": "plane",
+      "size": [
+        0.14,
+        1.1
+      ]
+    },
+    {
+      "at": [
+        0.45,
+        0.04,
+        0
+      ],
+      "color": "#241c15",
+      "flat": true,
+      "opacity": 0.8,
+      "shape": "plane",
+      "size": [
+        0.14,
+        1.1
+      ]
+    }
+  ]
+}

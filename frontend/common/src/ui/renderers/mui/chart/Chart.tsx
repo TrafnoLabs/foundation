@@ -59,7 +59,7 @@ export default function MuiChart(p: RendererProps) {
     return { series: s, xs: xsOf(s, Array.isArray(props.order) ? props.order : undefined, props.kind === 'funnel') }
   }, [props.series, props.rows, props.xField, props.yField, props.seriesField, props.order, props.kind, labels])
 
-  const colors = seriesColors(mode)
+  const colors = seriesColors(mode, theme.look?.tokens.chart)
   const grey = otherColor(mode)
   const colorAt = (i: number, other?: boolean) => (other ? grey : colors[i % colors.length])
   const xLabel = (x: string) => (x === otherKey ? 'Other' : labels[x] !== undefined && labels[x] !== null ? String(labels[x]) : x)

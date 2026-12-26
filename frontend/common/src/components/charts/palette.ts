@@ -8,8 +8,10 @@ const dark = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', 
 
 export const maxSeries = 7 // plus Other, so a stack never needs a ninth colour
 
-export function seriesColors(mode: 'light' | 'dark'): readonly string[] {
-  return mode === 'dark' ? dark : light
+// own is a theme's six (theme/tokens.ts), before the ones checked here
+export function seriesColors(mode: 'light' | 'dark', own?: readonly string[]): readonly string[] {
+  const checked = mode === 'dark' ? dark : light
+  return own?.length ? [...own, ...checked].slice(0, checked.length) : checked
 }
 
 export function otherColor(mode: 'light' | 'dark'): string {
