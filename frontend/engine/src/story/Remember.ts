@@ -1,18 +1,12 @@
 import type { PagesDef } from './Rules.ts'
+import type { Say } from './Words.ts'
 
-// Remembering (forge 375 S16; the play design's reference rule 8):
-// "sleeping in blessed places unlocks a skill or a memory scene outright.
-// Dreams replay past-life fights; wounds taken there ache (dream wounds)
-// until a warm, dreamless night." The cottage at Hawk's Rest, which
-// approved of its guest the first night, is the first blessed place: after
-// the village's thanks, a night there brings the dream of a fight at a
-// frozen ford. The character wakes with the old hands' feel for the long
-// spear (polearm +1) and an ache in the side that keeps a little of the
-// Chill until they sleep warm (something hot eaten since waking).
+// A dream or something read (forge 375 S16): sleeping in a blessed place, or
+// after some dishes, brings one; the pages are the game's.
 
 // The dream on a dark panel, a line at a time; click or a key goes on, and
 // done() runs after the last
-export function showDream(container: HTMLElement, scene: PagesDef, done: () => void): HTMLDivElement {
+export function showDream(container: HTMLElement, scene: PagesDef, words: Say<'dream'>, done: () => void): HTMLDivElement {
   const el = document.createElement('div')
   el.dataset.dream = ''
   el.style.cssText =
@@ -28,7 +22,7 @@ export function showDream(container: HTMLElement, scene: PagesDef, done: () => v
   let i = 0
   const show = () => {
     text.textContent = scene.lines[i]
-    more.textContent = i < scene.lines.length - 1 ? 'Click to go on' : 'Click to wake'
+    more.textContent = words(i < scene.lines.length - 1 ? 'on' : 'wake')
   }
   const next = () => {
     i++

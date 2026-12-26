@@ -101,6 +101,7 @@ export interface World {
   area: AreaDef
   set: PieceSet
   start: string // the area the story began in
+  foes: Readonly<Record<string, unknown>> // the kinds of creature
   doors: () => readonly { id: string; at: P }[]
 }
 
@@ -109,8 +110,8 @@ export interface Spot extends P {
   herb: Herb
 }
 
-export function isArea(a: StoryArea, w: { area: AreaDef; set: Pick<PieceSet, 'interior'>; start: string }): boolean {
-  const people = Object.values(w.area.npcs ?? {}).filter((n) => n.kind !== 'hollowed') // whatever came in the night does not live here
+export function isArea(a: StoryArea, w: { area: AreaDef; set: Pick<PieceSet, 'interior'>; start: string; foes: World['foes'] }): boolean {
+  const people = Object.values(w.area.npcs ?? {}).filter((n) => !w.foes[n.kind ?? '']) // whatever came in the night does not live here
   return (
     !!a.start === (w.area.id === w.start) &&
     (a.start || !!a.inside === !!w.set.interior) &&

@@ -1,0 +1,20 @@
+{
+  "id": "main",
+  "main": true,
+  "steps": [
+    "arrive",
+    "miller",
+    "noise",
+    "shed",
+    "fight",
+    "road",
+    "rest",
+    "morning",
+    "forage",
+    "cook",
+    "dream",
+    "fortune",
+    "wheel"
+  ],
+  "title": "The mill"
+}

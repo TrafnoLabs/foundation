@@ -258,6 +258,20 @@ type Night struct {
 	Hour    float64 `json:"hour"`              // when it begins
 	Length  float64 `json:"length,omitempty"`  // seconds to dawn; the engine's own when left out
 	Raiders int     `json:"raiders,omitempty"` // how many come; the engine's own when left out
+	// Step is reached by waiting for the night, and Holds by holding the
+	// house until its dawn. The night can be waited for from when its first
+	// step can be reached until it was held.
+	Step  string `json:"step,omitempty"`
+	Holds string `json:"holds"`
+	// Here holds the night in the blessed place the player waits in, and on
+	// its next night with no moon; else it is at the house the host opens,
+	// on the first there is.
+	Here   bool   `json:"here,omitempty"`
+	Far    string `json:"far"`              // said away from a hearth to wait by
+	Come   string `json:"come"`             // said when the night has come already
+	Begins string `json:"begins,omitempty"` // as a night held here begins, over the watch; {day} is filled in
+	Says   string `json:"says,omitempty"`   // and to the player
+	Lost   string `json:"lost"`
 }
 
 // ReadingCard is one of the cards laid for somebody.
@@ -552,6 +566,17 @@ func (p *Package) checkMechanics() error {
 		n, file := p.Nights[id], "nights/"+id+".json"
 		if n.Title == "" || n.Hour < 0 || n.Hour >= 24 || n.Length < 0 || n.Raiders < 0 {
 			return fmt.Errorf("%s: a night needs a title, an hour it begins at, and no less than nobody coming", file)
+		}
+		if n.Far == "" || n.Come == "" || n.Lost == "" || n.Here != (n.Begins != "" && n.Says != "") {
+			return fmt.Errorf("%s: a night needs what is said far from a hearth, once it has come and when it is lost, and one held here (only that) how it begins", file)
+		}
+		if err := p.step(file, n.Holds); err != nil {
+			return err
+		}
+		if n.Step != "" {
+			if err := p.step(file, n.Step); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

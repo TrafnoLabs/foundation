@@ -1,0 +1,14 @@
+{
+  "area": "mill",
+  "at": {
+    "door": true,
+    "piece": "barn"
+  },
+  "does": [
+    {
+      "step": "shed"
+    }
+  ],
+  "id": "shed",
+  "reach": 4
+}

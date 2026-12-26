@@ -1,0 +1,61 @@
+{
+  "almanac": {
+    "from": "rest",
+    "step": "almanac"
+  },
+  "begins": {
+    "step": "arrive",
+    "until": "farmer"
+  },
+  "body": {
+    "from": "herbal"
+  },
+  "card": {
+    "step": "morning"
+  },
+  "cook": {
+    "from": "herbal",
+    "step": "cook"
+  },
+  "fight": {
+    "from": "trail",
+    "step": "fight"
+  },
+  "focus": {
+    "from": "howl"
+  },
+  "greets": {
+    "says": "Hawk's Rest knows you now. Someone has left a loaf and a cup of milk on the cottage step, and the woman at the well nods as you pass: \"You're the one who held Harrow's house.\"",
+    "when": "done.defended"
+  },
+  "herbal": {
+    "from": "morning",
+    "lists": [
+      {
+        "at": "trees"
+      },
+      {
+        "at": "shelves",
+        "when": "done.cache"
+      }
+    ],
+    "step": "herbal"
+  },
+  "notes": {
+    "from": "ditch"
+  },
+  "raider": "hollowed",
+  "rest": {
+    "step": "rest"
+  },
+  "road": {
+    "step": "road"
+  },
+  "sleep": {
+    "step": "sleep"
+  },
+  "stillness": {
+    "from": "herbal",
+    "step": "stillness"
+  }
+}

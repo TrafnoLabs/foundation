@@ -1,0 +1,8 @@
+{
+  "gives": {
+    "pin": 1
+  },
+  "how": "Talk to Tamsin again: she wants the cards read.",
+  "id": "fortune",
+  "title": "Cards for Tamsin"
+}

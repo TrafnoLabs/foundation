@@ -1,0 +1,10 @@
+{
+  "from": "from the shed",
+  "id": "shed",
+  "order": 1,
+  "place": "shed",
+  "range": 30,
+  "sense": "sound",
+  "step": "shed",
+  "text": "Something dragging over boards"
+}

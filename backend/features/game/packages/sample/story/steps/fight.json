@@ -1,0 +1,9 @@
+{
+  "gives": {
+    "scratch": 1
+  },
+  "how": "Click the straw man to fight it. 1 Strike, 2 Pivot, 3 Guard.",
+  "id": "fight",
+  "says": "Only straw now. Tamsin points you to the spare room, down the lane at the signpost.",
+  "title": "Straw and string"
+}

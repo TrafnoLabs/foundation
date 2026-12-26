@@ -19,8 +19,8 @@ function laid(id: string): { area: AreaDef; set: PieceSet } {
   const npcs = Object.fromEntries(people.map((n, i): [string, Npc] => [`n${i}`, { ...n, id: `n${i}` }]))
   return { area: { id, name: title, pieceSet, width, depth, version: 1, pieces: Object.fromEntries(named.map((p) => [p.id, p])), npcs }, set: sets[pieceSet] }
 }
-const world = (id: string): World => ({ ...laid(id), start: 'farmstead', doors: () => [] })
-const empty = (name: string, width: number, depth: number): World => ({ area: { id: name, name, pieceSet: 'farmland', width, depth, version: 1, pieces: {} }, set: sets.farmland, start: 'farmstead', doors: () => [] })
+const world = (id: string): World => ({ ...laid(id), start: 'farmstead', foes: pack.creatures, doors: () => [] })
+const empty = (name: string, width: number, depth: number): World => ({ area: { id: name, name, pieceSet: 'farmland', width, depth, version: 1, pieces: {} }, set: sets.farmland, start: 'farmstead', foes: pack.creatures, doors: () => [] })
 const play = (steps: string, more: Parameters<typeof at>[1] = {}, picked: string[] = [], seen: string[] = []) => ({ s: at(steps, more), picked: Object.fromEntries(picked.map((p) => [p, true])), seen: new Set(seen) })
 
 test("every area's layout fits, piece by piece", () => {

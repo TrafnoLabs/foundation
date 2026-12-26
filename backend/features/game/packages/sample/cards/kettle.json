@@ -1,0 +1,10 @@
+{
+  "effect": {
+    "cook": 1.25,
+    "line": "hot food does more"
+  },
+  "id": "kettle",
+  "meaning": "Something is about to boil.",
+  "order": 1,
+  "title": "The Kettle"
+}

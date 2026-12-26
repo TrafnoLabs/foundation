@@ -1,3 +1,5 @@
+import type { Say } from '../story/Words.ts'
+
 // The hearth-defence panel (forge 375 S5): time to dawn, the hearth-watch's
 // health, whether a barrel weighs the stone down, and the last signal heard.
 // Pure DOM; the viewport owns it.
@@ -29,13 +31,13 @@ export class NightHud {
     if (!on) this.signal.textContent = ''
   }
 
-  update(left: number, watcher: { hp: number; max: number } | null, barrel: boolean, inside: number): void {
+  update(left: number, watcher: { hp: number; max: number } | null, barrel: boolean, inside: number, words: Say<'defence'>): void {
     const m = Math.floor(left / 60)
     const s = Math.floor(left % 60)
-    this.clock.textContent = left > 0 ? `Hearth defence · ${m}:${String(s).padStart(2, '0')} to dawn` : 'Hearth defence · dawn'
-    const parts = [watcher ? `Hearth-watch ${Math.ceil(watcher.hp)} / ${watcher.max}` : 'No hearth-watch in the house']
-    parts.push(barrel ? 'a barrel on the hearthstone' : 'nothing on the hearthstone')
-    if (inside) parts.push(`${inside} came through`)
+    this.clock.textContent = left > 0 ? words('clock', { time: `${m}:${String(s).padStart(2, '0')}` }) : words('clockDawn')
+    const parts = [watcher ? words('watcher', { health: Math.ceil(watcher.hp), most: watcher.max }) : words('noWatcher')]
+    parts.push(words(barrel ? 'barrel' : 'bare'))
+    if (inside) parts.push(words('inside', { foes: inside }))
     this.watch.textContent = parts.join(' · ')
   }
 
