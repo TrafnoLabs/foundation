@@ -717,6 +717,15 @@ func (r *room) drop() {
 	}
 }
 
+// unsaved reports whether the document holds changes its file does not
+// have yet (forge 81a-1). A document still being opened by someone counts,
+// since what they are given is not known yet.
+func (r *room) unsaved() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.dirty || r.changedSince || !r.seeded && len(r.clients) > 0
+}
+
 // empty reports whether the room has no clients.
 func (r *room) empty() bool {
 	r.mu.Lock()
