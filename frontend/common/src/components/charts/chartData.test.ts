@@ -62,6 +62,7 @@ test('a pie folds small slices; a funnel keeps every stage in order', () => {
 test('formats', () => {
   assert.equal(formatValue(1234.5, 'number', 'USD', 'en-US'), '1,234.5')
   assert.equal(formatValue(1234.5, 'money', 'USD', 'en-US'), '$1,235')
+  assert.equal(formatValue(5599.99, 'amount', 'USD', 'en-US'), '$5,599.99')
   assert.equal(formatValue(12.5, 'money', 'EUR', 'en-US'), '€12.50')
   assert.equal(formatValue(0.255, 'percent', 'USD', 'en-US'), '25.5%')
   assert.equal(formatValue(3725, 'duration'), '1h 2m')

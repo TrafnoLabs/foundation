@@ -1,0 +1,1100 @@
+{
+  "id": "fn-billing-addCustomer",
+  "name": "Add a customer",
+  "description": "Makes a customer for a quote or an invoice (forge 55g-2), as the caller: a company of the CRM and, when a person or an email address is given, a contact in it. A company that already has the name is used, not made again, and so is a contact there with the same email address.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "variables": [
+    {
+      "id": "",
+      "name": "company",
+      "type": "string"
+    },
+    {
+      "id": "",
+      "name": "contact",
+      "type": "string"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "name",
+            "type": "string",
+            "description": "The customer, a company or a person"
+          },
+          {
+            "id": "person",
+            "type": "string",
+            "description": "Who the invoices go to"
+          },
+          {
+            "id": "email",
+            "type": "string",
+            "description": "Their email address"
+          }
+        ]
+      }
+    },
+    {
+      "id": "given",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{name: trim(string(name ?? \"\")), person: trim(string(person ?? \"\")), email: lower(trim(string(email ?? \"\")))}"
+      }
+    },
+    {
+      "id": "noErr",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "g.name == \"\" ? \"give the customer a name\" : g.email != \"\" \u0026\u0026 !(g.email matches \"^[^@ ]+@[^@ ]+[.][^@ ]+$\") ? g.email + \" is no email address\" : \"\""
+      }
+    },
+    {
+      "id": "badE",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p != \"\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "badOut",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "customer",
+            "type": "json",
+            "description": "{company, contact, made}: the ids; contact empty without a person or an email address"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not made"
+          }
+        ]
+      }
+    },
+    {
+      "id": "coQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {name: g.name}, limit: 1}"
+      }
+    },
+    {
+      "id": "co",
+      "type": "records.query",
+      "title": "A company with that name",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmCompany"
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "keep",
+      "type": "data.setVariable",
+      "title": "The company",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "variable": "company",
+        "type": "string"
+      }
+    },
+    {
+      "id": "coId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(found ?? []) \u003e 0 ? string(found[0]._id) : string(id)"
+      }
+    },
+    {
+      "id": "company",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "variable": "company",
+        "type": "string"
+      }
+    },
+    {
+      "id": "isNewE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(found ?? []) == 0"
+      }
+    },
+    {
+      "id": "isNew",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "coArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmCompany\", values: {name: g.name}}"
+      }
+    },
+    {
+      "id": "make",
+      "type": "live.sendCommand",
+      "title": "Make the company",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "noOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "customer",
+            "type": "json",
+            "description": "{company, contact, made}: the ids; contact empty without a person or an email address"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not made"
+          }
+        ]
+      }
+    },
+    {
+      "id": "hasPersonE",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "g.person != \"\" || g.email != \"\""
+      }
+    },
+    {
+      "id": "hasPerson",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 200
+      }
+    },
+    {
+      "id": "alone",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{company: c, contact: \"\", made: len(found ?? []) == 0}"
+      }
+    },
+    {
+      "id": "aloneOut",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "customer",
+            "type": "json",
+            "description": "{company, contact, made}: the ids; contact empty without a person or an email address"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not made"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ctQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: g.email != \"\" ? {company: c, email: g.email} : {company: c, name: g.person}, limit: 1}"
+      }
+    },
+    {
+      "id": "ct",
+      "type": "records.query",
+      "title": "A contact already there",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "fresh2",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 1000
+      }
+    },
+    {
+      "id": "ctId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(found ?? []) \u003e 0 ? string(found[0]._id) : string(id)"
+      }
+    },
+    {
+      "id": "keep2",
+      "type": "data.setVariable",
+      "title": "The contact",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "variable": "contact",
+        "type": "string"
+      }
+    },
+    {
+      "id": "contact",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "variable": "contact",
+        "type": "string"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{company: c, contact: p, made: len(found ?? []) == 0}"
+      }
+    },
+    {
+      "id": "newPersonE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(found ?? []) == 0"
+      }
+    },
+    {
+      "id": "newPerson",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "ctArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"crmContact\", values: fromPairs(concat([[\"name\", g.person != \"\" ? g.person : g.email], [\"company\", c]], g.email != \"\" ? [[\"email\", g.email]] : []))}"
+      }
+    },
+    {
+      "id": "add",
+      "type": "live.sendCommand",
+      "title": "Make the contact",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "customer",
+            "type": "json",
+            "description": "{company, contact, made}: the ids; contact empty without a person or an email address"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not made"
+          }
+        ]
+      }
+    },
+    {
+      "id": "halfOut",
+      "type": "flow.return",
+      "title": "The company is there, its contact is not",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "customer",
+            "type": "json",
+            "description": "{company, contact, made}: the ids; contact empty without a person or an email address"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not made"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "name"
+      },
+      "to": {
+        "node": "given",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "person"
+      },
+      "to": {
+        "node": "given",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "email"
+      },
+      "to": {
+        "node": "given",
+        "pin": "email"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "value"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badE",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "customer"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "value"
+      },
+      "to": {
+        "node": "coQ",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "coQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "co",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "false"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "coId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "co",
+        "pin": "records"
+      },
+      "to": {
+        "node": "coId",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "coId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "co",
+        "pin": "records"
+      },
+      "to": {
+        "node": "isNewE",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "then"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNewE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "value"
+      },
+      "to": {
+        "node": "coArgs",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "true"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "company",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "coArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "customer"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hasPersonE",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "false"
+      },
+      "to": {
+        "node": "hasPerson",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "hasPerson",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "hasPersonE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hasPerson",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "company",
+        "pin": "value"
+      },
+      "to": {
+        "node": "alone",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "co",
+        "pin": "records"
+      },
+      "to": {
+        "node": "alone",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "hasPerson",
+        "pin": "false"
+      },
+      "to": {
+        "node": "aloneOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "alone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "aloneOut",
+        "pin": "customer"
+      }
+    },
+    {
+      "from": {
+        "node": "noErr",
+        "pin": "value"
+      },
+      "to": {
+        "node": "aloneOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "company",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ctQ",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ctQ",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "ctQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ct",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ct",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ctId",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh2",
+        "pin": "id"
+      },
+      "to": {
+        "node": "ctId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "hasPerson",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ctId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep2",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "company",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "contact",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "co",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "ct",
+        "pin": "records"
+      },
+      "to": {
+        "node": "newPersonE",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "keep2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "newPerson",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newPersonE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newPerson",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "company",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ctArgs",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ctArgs",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "newPerson",
+        "pin": "true"
+      },
+      "to": {
+        "node": "add",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "contact",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ctArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newPerson",
+        "pin": "false"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "customer"
+      }
+    },
+    {
+      "from": {
+        "node": "noErr",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "halfOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "alone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "halfOut",
+        "pin": "customer"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "message"
+      },
+      "to": {
+        "node": "halfOut",
+        "pin": "error"
+      }
+    }
+  ]
+}
