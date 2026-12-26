@@ -624,6 +624,15 @@ A game has branches, commits and merges as an app does ([Apps.md](Apps.md) › *
 
 Tests: `features/game` `TestGameBranchesMerge`, `TestGameBranchConflicts`, `TestGameBranchBounds`; `features/apps/ops` `TestUndoOnGameBranch`.
 
+## Recording play (forge 393l-1)
+With `GAME_RECORDING=<folder>` the package's tests write what they played, one file a test: every command with its answer, every event of the `game` stream, and the ships, packs, players, crops, wildlife, wrecks and surges at the end. Ids made on the way and times are written by their order, so two runs of the same game give the same files, and `diff -r` shows what a change did to it:
+
+```bash
+GAME_RECORDING=/tmp/before go test -count=1 -timeout 25m ./features/game
+```
+
+A test sends one command after another as a player does, so `stack.ok` waits until what the command changed can be read. The tests of ships and crops run beside each other: most of their time is waiting for a forge.
+
 ## Decisions to review after seeing it
 
 - A terrain edit is a command graph of the existing `command` kind, not a new `game.command` kind; a game kind comes with the Node runner (346), when rules run per tick.
