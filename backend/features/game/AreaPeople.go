@@ -28,7 +28,7 @@ const npcSchema = `"name":{"type":"string","description":"What the player sees t
   "x":{"type":"number","minimum":0,"description":"Metres from the area's west edge"},
   "z":{"type":"number","minimum":0,"description":"Metres from the area's north edge"},
   "facing":{"type":"number","description":"The way they face in radians: 0 north, turning clockwise"},
-  "dialogue":{"type":"string","description":"What they say when talked to: a dialogue's id (game.dialogues lists them)"}`
+  "dialogue":{"type":"string","description":"What they say when talked to: a dialogue's id (game.dialogues lists the built-in story's; in a game's area, one of that game's)"}`
 
 func contributeAreaPeople(register func(live.Command, areaDecide), alive func(live.Decision, GameArea, bool) (*PieceSet, []live.Problem), missing func(live.Decision) []live.Problem) {
 	register(live.Command{
@@ -77,24 +77,6 @@ func contributeAreaPeople(register func(live.Command, areaDecide), alive func(li
 		return []live.NewEvent{{Type: EventLinked, Data: areaChange{ID: in.ID, Link: in.Area}}}, nil
 	})
 
-	checkNpc := func(set *PieceSet, a GameArea, n Npc) []live.Problem {
-		if strings.TrimSpace(n.Name) == "" || len(n.Name) > 80 {
-			return problem("", "args.name", "a person's name is 1 to 80 characters", "")
-		}
-		w, dp := float64(a.Width)*set.Cell, float64(a.Depth)*set.Cell
-		if math.IsNaN(n.X) || math.IsNaN(n.Z) || n.X < 0 || n.Z < 0 || n.X > w || n.Z > dp {
-			return problem("", "args", fmt.Sprintf("%s at %g, %g m is outside the %g × %g m area", n.Name, n.X, n.Z, w, dp), "stand them inside the area")
-		}
-		if n.Dialogue != "" {
-			if _, ok := DialogueOf(n.Dialogue); !ok {
-				return problem("", "args.dialogue", fmt.Sprintf("there is no dialogue %q", n.Dialogue), "use one game.dialogues lists")
-			}
-		}
-		if n.Kind != "" && !live.ValidToken(n.Kind) {
-			return problem("", "args.kind", "a kind is letters, digits, - and _", "")
-		}
-		return nil
-	}
 	asArgs := func(n Npc) map[string]any {
 		return map[string]any{"id": n.ID, "name": n.Name, "kind": n.Kind, "x": n.X, "z": n.Z, "facing": n.Facing, "dialogue": n.Dialogue}
 	}
@@ -124,7 +106,7 @@ func contributeAreaPeople(register func(live.Command, areaDecide), alive func(li
 			return nil, problem("npc_exists", "args.id", fmt.Sprintf("the area already has a person %q", n.ID), "leave id out to make one, or move them with game.moveNpc")
 		}
 		n.Name = strings.TrimSpace(n.Name)
-		if ps := checkNpc(set, a, n); ps != nil {
+		if ps := checkNpc(d, set, a, n); ps != nil {
 			return nil, ps
 		}
 		d.Undo("", live.OpOf("game.removeNpc", d.Target.ID, map[string]any{"id": n.ID}))
@@ -183,7 +165,7 @@ func contributeAreaPeople(register func(live.Command, areaDecide), alive func(li
 			d.Undo("")
 			return nil, nil
 		}
-		if ps := checkNpc(set, a, n); ps != nil {
+		if ps := checkNpc(d, set, a, n); ps != nil {
 			return nil, ps
 		}
 		d.Undo("", live.OpOf("game.moveNpc", d.Target.ID, asArgs(old)))
@@ -215,4 +197,29 @@ func contributeAreaPeople(register func(live.Command, areaDecide), alive func(li
 		return []live.NewEvent{{Type: EventNpcRemoved, Data: areaChange{ID: old.ID}}}, nil
 	})
 	_ = missing
+}
+
+// checkNpc says what is wrong with somebody standing in an area. What they
+// say is a dialogue of the area's game, or of the built-in story.
+func checkNpc(d live.Decision, set *PieceSet, a GameArea, n Npc) []live.Problem {
+	if strings.TrimSpace(n.Name) == "" || len(n.Name) > 80 {
+		return problem("", "args.name", "a person's name is 1 to 80 characters", "")
+	}
+	w, dp := float64(a.Width)*set.Cell, float64(a.Depth)*set.Cell
+	if math.IsNaN(n.X) || math.IsNaN(n.Z) || n.X < 0 || n.Z < 0 || n.X > w || n.Z > dp {
+		return problem("", "args", fmt.Sprintf("%s at %g, %g m is outside the %g × %g m area", n.Name, n.X, n.Z, w, dp), "stand them inside the area")
+	}
+	if n.Dialogue != "" {
+		if a.Game != "" {
+			if ps := hasPart(d, a.Game, "dialogue", n.Dialogue, "args.dialogue"); ps != nil {
+				return ps
+			}
+		} else if _, ok := DialogueOf(n.Dialogue); !ok {
+			return problem("", "args.dialogue", fmt.Sprintf("there is no dialogue %q", n.Dialogue), "use one game.dialogues lists")
+		}
+	}
+	if n.Kind != "" && !live.ValidToken(n.Kind) {
+		return problem("", "args.kind", "a kind is letters, digits, - and _", "")
+	}
+	return nil
 }

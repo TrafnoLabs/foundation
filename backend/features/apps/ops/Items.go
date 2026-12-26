@@ -69,6 +69,15 @@ func Items(e Entry) []Item {
 		game, _, _ := strings.Cut(e.Target, "_")
 		out = append(out, Item{Target: "game:" + game, Kind: "part", Key: fmt.Sprintf("%s@%d", e.Target, e.Seq)})
 	}
+	// Laying out a game's areas makes areas and links doors of others: what
+	// it changed are those, as its inverse names them (forge 393c-2)
+	if e.Command == "game.layOutAreas" {
+		for _, inv := range e.Inverse {
+			itemsOf(inv.Command, inv.Args, func(kind, key string) {
+				out = append(out, Item{Target: "gameArea:" + inv.Target, Kind: kind, Key: key})
+			})
+		}
+	}
 	return out
 }
 
@@ -128,7 +137,7 @@ func itemsOf(command string, raw json.RawMessage, add func(kind, key string)) {
 		case "placeNpc", "moveNpc", "removeNpc": // people (forge 375 S3): per person
 			add("npc", str("id"))
 		case "setArea":
-			for _, k := range []string{"name", "width", "depth"} {
+			for _, k := range []string{"name", "width", "depth", "game", "part"} {
 				if _, ok := a[k]; ok {
 					add("field", k)
 				}
