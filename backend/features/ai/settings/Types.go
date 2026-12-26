@@ -74,6 +74,9 @@ type Model struct {
 	// it is sent
 	NoTools      bool `json:"noTools"`
 	NoJSONSchema bool `json:"noJSONSchema"`
+	// NoImages: the model reads text alone, so a call that shows it a
+	// picture is refused before it is sent (forge 55f-2)
+	NoImages bool `json:"noImages"`
 	// Dimensions is the size of an embed model's vectors when it makes only
 	// one size (most models a firm runs); 0 when it makes the size it is
 	// asked (Gemini, OpenAI's text-embedding-3), which is the stores' size

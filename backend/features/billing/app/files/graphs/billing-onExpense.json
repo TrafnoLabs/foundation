@@ -1,0 +1,249 @@
+{
+  "id": "billing-onExpense",
+  "name": "The expense of a receipt changed",
+  "description": "When an expense is posted or a draft is deleted (forge 55f-2), brings the receipt it was made from in step (billing.receipt.settle).",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingExpense",
+        "events": [
+          "updated",
+          "deleted"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "goE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "v == nil || v?.status != nil"
+      }
+    },
+    {
+      "id": "go",
+      "type": "flow.branch",
+      "title": "Posted or deleted?",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {expense: string(id)}, limit: 1}"
+      }
+    },
+    {
+      "id": "recs",
+      "type": "records.query",
+      "title": "Its receipt",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingReceipt"
+      }
+    },
+    {
+      "id": "hasE",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(rows ?? []) \u003e 0"
+      }
+    },
+    {
+      "id": "has",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "recId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string((rows ?? [])[0]?._id ?? \"none\")"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "settle",
+      "type": "live.sendCommand",
+      "title": "Follow it",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.receipt.settle"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "goE",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "go",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "q",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "recs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "recs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "hasE",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "true"
+      },
+      "to": {
+        "node": "has",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "hasE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "has",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "recs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "recId",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "true"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "recId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "settle",
+        "pin": "args"
+      }
+    }
+  ]
+}

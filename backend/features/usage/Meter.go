@@ -77,6 +77,9 @@ const (
 	// anImage is more than an image model bills for one image it made or is
 	// shown, its thinking included.
 	anImage = 8000
+	// aPicture is more than a chat model bills for one picture it is shown,
+	// whatever its size (forge 55f-2).
+	aPicture = 6000
 )
 
 // reserveChat holds a chat call, and gives it as it may be made: with no
@@ -117,6 +120,7 @@ func most(in chatservice.ChatInput) int {
 	n := around + rec.SystemBytes + rec.MessageBytes + rec.ResultBytes + rec.ToolBytes + len(in.JSONSchema)
 	for _, m := range in.Messages {
 		parts += len(m.ToolCalls) + len(m.Results)
+		n += len(m.Images) * aPicture
 		for _, c := range m.ToolCalls {
 			n += len(c.Signature)
 		}

@@ -195,6 +195,7 @@ var modelsSchema = `{
           },
           "noTools": {"type": "boolean", "title": "Cannot call tools", "description": "A call with tools is refused for this model"},
           "noJSONSchema": {"type": "boolean", "title": "Cannot follow a JSON Schema", "description": "A call asking for JSON output is refused for this model"},
+          "noImages": {"type": "boolean", "title": "Cannot look at pictures", "description": "A call that shows a picture, such as a photo of a receipt, is refused for this model"},
           "pricing": {
             "type": "object",
             "title": "Pricing",
