@@ -92,6 +92,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeShips(reg)
 	contributeOutpost(reg)
 	contributePackage(reg)
+	contributeGames(reg, deps)
 	contributeStories(reg)
 	contributeCrops(reg)
 	contributeWildlife(reg)
@@ -102,4 +103,5 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeGraphs(reg)
 	contributeTools(reg, deps)
 	contributeAreaTools(reg, deps)
+	contributeGameTools(reg, deps)
 }

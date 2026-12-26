@@ -65,6 +65,14 @@ type Package struct {
 	Models map[string]*Model `json:"models"`
 }
 
+// Game is game.json: what the game is called, and the version of its files.
+type Game struct {
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description,omitempty"`
+	Format      int    `json:"format"`
+}
+
 // Line is steps in the order they are played.
 type Line struct {
 	ID    string   `json:"id"`
@@ -188,84 +196,48 @@ var (
 
 // Load reads a package from the folder holding its game.json and checks it.
 func Load(files fs.FS) (*Package, error) {
-	p := &Package{}
-	if err := read(files, "game.json", p); err != nil {
+	p := empty()
+	raw, err := file(files, "game.json")
+	if err != nil {
 		return nil, err
 	}
-	if !dashedID.MatchString(p.ID) || p.Title == "" {
-		return nil, fmt.Errorf("game.json: a game needs an id and a title")
-	}
-	if p.Format != Format {
-		return nil, fmt.Errorf("game.json: its format is %d; this server reads format %d", p.Format, Format)
-	}
-	if !reflect.DeepEqual(p, &Package{ID: p.ID, Title: p.Title, Description: p.Description, Format: p.Format}) {
-		return nil, fmt.Errorf("game.json: what the game is made of goes in files of its own")
-	}
-	p.Rules = &Rules{}
-	if err := read(files, "rules.json", p.Rules); err != nil {
+	var g Game
+	if err := decode("game.json", raw, &g); err != nil {
 		return nil, err
 	}
-	p.Play = &Play{}
-	if err := read(files, "play.json", p.Play); err != nil {
+	p.ID, p.Title, p.Description, p.Format = g.ID, g.Title, g.Description, g.Format
+	if err := p.named(); err != nil {
 		return nil, err
 	}
-	var err error
-	if p.Creatures, err = folder(files, "creatures", dashedID, func(v *Creature) string { return v.ID }); err != nil {
-		return nil, err
-	}
-	if p.Lines, err = folder(files, "story/lines", dashedID, func(l *Line) string { return l.ID }); err != nil {
-		return nil, err
-	}
-	if p.Steps, err = folder(files, "story/steps", plainID, func(s *Step) string { return s.ID }); err != nil {
-		return nil, err
-	}
-	if p.Scenes, err = folder(files, "story/scenes", dashedID, func(s *Scene) string { return s.ID }); err != nil {
-		return nil, err
-	}
-	if p.Items, err = folder(files, "items", plainID, func(i *Item) string { return i.ID }); err != nil {
-		return nil, err
-	}
-	if p.Dialogues, err = folder(files, "dialogues", dashedID, func(d *Dialogue) string { return d.ID }); err != nil {
-		return nil, err
-	}
-	if p.Cards, err = folder(files, "cards", dashedID, func(v *Card) string { return v.ID }); err != nil {
-		return nil, err
-	}
-	if p.Dishes, err = folder(files, "dishes", dashedID, func(v *Dish) string { return v.ID }); err != nil {
-		return nil, err
-	}
-	if p.Notes, err = folder(files, "journal/notes", dashedID, func(v *Note) string { return v.ID }); err != nil {
-		return nil, err
-	}
-	if p.Links, err = folder(files, "journal/links", dashedID, func(v *Link) string { return v.ID }); err != nil {
-		return nil, err
-	}
-	if p.Wards, err = folder(files, "wards", plainID, func(v *Ward) string { return v.ID }); err != nil {
-		return nil, err
-	}
-	if p.Senses, err = folder(files, "senses", dashedID, func(v *Sense) string { return v.ID }); err != nil {
-		return nil, err
-	}
-	if p.Finds, err = folder(files, "finds", dashedID, func(v *Find) string { return v.ID }); err != nil {
-		return nil, err
-	}
-	if p.Companions, err = folder(files, "companions", dashedID, func(v *Companion) string { return v.ID }); err != nil {
-		return nil, err
-	}
-	if p.Nights, err = folder(files, "nights", dashedID, func(v *Night) string { return v.ID }); err != nil {
-		return nil, err
-	}
-	if p.Areas, err = folder(files, "areas", dashedID, func(v *Area) string { return v.ID }); err != nil {
-		return nil, err
-	}
-	if p.Places, err = folder(files, "places", dashedID, func(v *Place) string { return v.ID }); err != nil {
-		return nil, err
-	}
-	if p.Props, err = folder(files, "props", dashedID, func(v *Prop) string { return v.ID }); err != nil {
-		return nil, err
-	}
-	if p.Models, err = folder(files, "models", dashedID, func(v *Model) string { return v.ID }); err != nil {
-		return nil, err
+	for _, k := range Kinds {
+		if k.Single {
+			raw, err := file(files, k.Path(""))
+			if err != nil {
+				return nil, err
+			}
+			if err := k.add(p, "", raw); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		entries, err := fs.ReadDir(files, k.Folder)
+		if err != nil {
+			continue // a game may have none of these yet
+		}
+		for _, e := range entries {
+			name := path.Join(k.Folder, e.Name())
+			id, ok := strings.CutSuffix(e.Name(), ".json")
+			if e.IsDir() || !ok {
+				return nil, fmt.Errorf("%s: only .json files belong here", name)
+			}
+			raw, err := file(files, name)
+			if err != nil {
+				return nil, err
+			}
+			if err := k.add(p, id, raw); err != nil {
+				return nil, err
+			}
+		}
 	}
 	if err := p.check(); err != nil {
 		return nil, err
@@ -273,12 +245,16 @@ func Load(files fs.FS) (*Package, error) {
 	return p, nil
 }
 
-// read decodes one file, refusing fields it does not know.
-func read(files fs.FS, name string, v any) error {
+func file(files fs.FS, name string) ([]byte, error) {
 	raw, err := fs.ReadFile(files, name)
 	if err != nil {
-		return fmt.Errorf("%s: the file is missing or cannot be read", name)
+		return nil, fmt.Errorf("%s: the file is missing or cannot be read", name)
 	}
+	return raw, nil
+}
+
+// decode reads one file, refusing fields it does not know.
+func decode(name string, raw []byte, v any) error {
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.DisallowUnknownFields()
 	if err := d.Decode(v); err != nil {
@@ -288,33 +264,6 @@ func read(files fs.FS, name string, v any) error {
 		return fmt.Errorf("%s: it holds more than one value", name)
 	}
 	return nil
-}
-
-func folder[T any](files fs.FS, dir string, id *regexp.Regexp, idOf func(*T) string) (map[string]*T, error) {
-	out := map[string]*T{}
-	entries, err := fs.ReadDir(files, dir)
-	if err != nil {
-		return out, nil // a game may have none of these yet
-	}
-	for _, e := range entries {
-		name := path.Join(dir, e.Name())
-		base, ok := strings.CutSuffix(e.Name(), ".json")
-		if e.IsDir() || !ok {
-			return nil, fmt.Errorf("%s: only .json files belong here", name)
-		}
-		v := new(T)
-		if err := read(files, name, v); err != nil {
-			return nil, err
-		}
-		if idOf(v) != base {
-			return nil, fmt.Errorf("%s: its id is %q; it must be its file's name", name, idOf(v))
-		}
-		if !id.MatchString(base) {
-			return nil, fmt.Errorf("%s: %q cannot be an id", name, base)
-		}
-		out[base] = v
-	}
-	return out, nil
 }
 
 func sorted[T any](m map[string]T) []string {

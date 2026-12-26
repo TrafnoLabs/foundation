@@ -62,7 +62,26 @@ func Items(e Entry) []Item {
 			itemsOf(inv.Command, inv.Args, add)
 		}
 	}
+	// A game's part is also something in its game, so making or deleting
+	// the game overlaps it (forge 393c-1); its key is the op's own, so two
+	// ops on parts meet only in the parts themselves
+	if e.TargetType == "gamePart" {
+		game, _, _ := strings.Cut(e.Target, "_")
+		out = append(out, Item{Target: "game:" + game, Kind: "part", Key: fmt.Sprintf("%s@%d", e.Target, e.Seq)})
+	}
 	return out
+}
+
+// leaves are the paths of what a merge patch sets.
+func leaves(path string, patch map[string]any, add func(path string)) {
+	for k, v := range patch {
+		at := strings.TrimPrefix(path+"/"+k, "/")
+		if m, ok := v.(map[string]any); ok && len(m) > 0 {
+			leaves(at, m, add)
+		} else {
+			add(at)
+		}
+	}
 }
 
 // whole are the commands that make, replace, delete or restore a target.
@@ -114,6 +133,13 @@ func itemsOf(command string, raw json.RawMessage, add func(kind, key string)) {
 					add("field", k)
 				}
 			}
+		case "set": // a game's title and description (forge 393c-1)
+			fields("field")
+		case "putPart", "removePart": // a game's part, whole
+			add("", "")
+		case "changePart": // per field of it, however deep: two nodes of one dialogue are two things
+			set, _ := a["set"].(map[string]any)
+			leaves("", set, func(path string) { add("node", path) })
 		default:
 			if g, ok := a["generator"].(map[string]any); ok {
 				for k := range g {

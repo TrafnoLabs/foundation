@@ -30,7 +30,7 @@ type Deps struct {
 // prefab, graph or entity type (prefab:<id>, graph:<id>, entity:<id>). A
 // request is in a scope when one of its ops is.
 type Scope struct {
-	Kind string `json:"kind"` // app, manifest, prefab, graph, entity, gameWorld or gameArea
+	Kind string `json:"kind"` // app, manifest, prefab, graph, entity, gameWorld, gameArea, game or guide
 	ID   string `json:"id"`
 	// Branch is the app's branch the scope is on (forge 19a: prefab:x@b),
 	// "" for main: an editor on a branch undoes that branch's ops alone.
@@ -54,8 +54,8 @@ func ParseScope(s string) (Scope, error) {
 		}
 	}
 	// gameWorld: a game world definition (forge 360 V1); gameArea: a game area (forge 375 S1); guide (forge 170k-6); theme (forge 82g-1)
-	if !slices.Contains([]string{"app", "manifest", "prefab", "graph", "entity", "gameWorld", "gameArea", "guide", "theme"}, kind) || !live.ValidToken(id) {
-		return Scope{}, log.Code("invalid_scope").Errorf("%q is not a scope: use app:<id>, app:<id>/manifest, prefab:<id>, graph:<id>, entity:<id>, gameWorld:<id>, gameArea:<id>, guide:<id> or theme:<id>", s)
+	if !slices.Contains([]string{"app", "manifest", "prefab", "graph", "entity", "gameWorld", "gameArea", "game", "guide", "theme"}, kind) || !live.ValidToken(id) {
+		return Scope{}, log.Code("invalid_scope").Errorf("%q is not a scope: use app:<id>, app:<id>/manifest, prefab:<id>, graph:<id>, entity:<id>, gameWorld:<id>, gameArea:<id>, game:<id>, guide:<id> or theme:<id>", s)
 	}
 	return Scope{Kind: kind, ID: id, Branch: branch}, nil
 }
@@ -72,6 +72,8 @@ func (s Scope) Has(e Entry) bool {
 		return e.TargetType == "app" && e.Target == s.ID
 	case "graph":
 		return e.TargetType == drafts.TargetType && e.Target == s.ID
+	case "game": // with its parts, <game>_<kind>_<id>
+		return e.TargetType == "game" && e.Target == s.ID || e.TargetType == "gamePart" && strings.HasPrefix(e.Target, s.ID+"_")
 	}
 	return e.TargetType == s.Kind && e.Target == s.ID
 }
