@@ -1,7 +1,7 @@
 {
   "id": "farmland",
   "title": "Farmland",
-  "description": "Sheaflands farmland: grass, roads, fences, fields, trees, a farmhouse, a barn and a farmstead yard. Placeholder models made in code (forge 375 S1).",
+  "description": "Farmland: grass, roads, fences, fields, trees, a farmhouse, a barn and a farmstead yard. Placeholder models made in code.",
   "cell": 10,
   "edgeTypes": {
     "grass": "Open ground: meets grass",

@@ -1,0 +1,24 @@
+{
+  "area": "mill",
+  "at": {
+    "by": [
+      0,
+      1.5
+    ],
+    "cell": [
+      0.5,
+      1
+    ],
+    "each": [
+      "tree"
+    ]
+  },
+  "gather": {
+    "model": "sprig",
+    "says": "{herb}. {note}",
+    "step": "forage"
+  },
+  "id": "trees",
+  "reach": 2,
+  "when": "done.morning"
+}

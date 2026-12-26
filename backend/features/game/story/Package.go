@@ -5,7 +5,8 @@
 //	game.json                 the game's id, title and format
 //	story/lines/<id>.json     a line of steps in order; one line is the main one
 //	story/steps/<id>.json     a step: when it is ready, what it gives, spends and says
-//	story/scenes/<id>.json    captions shown one after another, or the texts something says
+//	story/scenes/<id>.json    captions shown one after another, or the game's own words for a mechanic
+//	play.json                 which steps the engine's own mechanics open and reach (Play.go)
 //	items/<id>.json           what a player may hold, and where it is gathered
 //	dialogues/<id>.json       what a person says
 //
@@ -45,7 +46,9 @@ type Package struct {
 	Items       map[string]*Item     `json:"items"`
 	Dialogues   map[string]*Dialogue `json:"dialogues"`
 
+	Play       *Play                 `json:"play"`
 	Rules      *Rules                `json:"rules"`
+	Creatures  map[string]*Creature  `json:"creatures"`
 	Cards      map[string]*Card      `json:"cards"`
 	Dishes     map[string]*Dish      `json:"dishes"`
 	Notes      map[string]*Note      `json:"notes"`
@@ -85,13 +88,15 @@ type Step struct {
 	// Teaches raises skills by this much once it is reached.
 	Teaches map[string]int `json:"teaches,omitempty"`
 	Says    string         `json:"says,omitempty"` // said once it is reached; {name} is filled in
+	Then    *Then          `json:"then,omitempty"` // what follows by itself
 }
 
 // The kinds of scene.
 const (
 	// Captions are lines shown one after another, which end by reaching a step.
 	Captions = "captions"
-	// Texts are lines by name, said when what they are about happens.
+	// Texts are the game's own words in place of the engine's (words.json),
+	// by name.
 	Texts = "texts"
 	// Pages cover the view, a dream or something read, turned by the
 	// player, and end by reaching a step.
@@ -110,6 +115,9 @@ type Scene struct {
 	Every float64           `json:"every,omitempty"` // seconds from one line to the next
 	Step  string            `json:"step,omitempty"`  // the step reached after the last line
 	Texts map[string]string `json:"texts,omitempty"`
+	// Asleep pages are a dream a night in a blessed place brings, once
+	// their step can be reached.
+	Asleep bool `json:"asleep,omitempty"`
 	// Passes is the time captions take, once their step is reached.
 	Passes *Passes `json:"passes,omitempty"`
 	// A reading's own. With is the dialogue it takes the place of while its
@@ -131,6 +139,8 @@ type Item struct {
 	Color    string    `json:"color,omitempty"` // #rrggbb
 	Gathered *Gathered `json:"gathered,omitempty"`
 	Effect   *Effect   `json:"effect,omitempty"` // while it is held
+	// Mends ends it after a warm night, or one a ward heals.
+	Mends bool `json:"mends,omitempty"`
 }
 
 // Gathered is where an item is taken by walking up to it. An item without
@@ -195,7 +205,14 @@ func Load(files fs.FS) (*Package, error) {
 	if err := read(files, "rules.json", p.Rules); err != nil {
 		return nil, err
 	}
+	p.Play = &Play{}
+	if err := read(files, "play.json", p.Play); err != nil {
+		return nil, err
+	}
 	var err error
+	if p.Creatures, err = folder(files, "creatures", dashedID, func(v *Creature) string { return v.ID }); err != nil {
+		return nil, err
+	}
 	if p.Lines, err = folder(files, "story/lines", dashedID, func(l *Line) string { return l.ID }); err != nil {
 		return nil, err
 	}
@@ -365,6 +382,14 @@ func (p *Package) check() error {
 				return fmt.Errorf("%s: it can teach blade, polearm or reading, by 1 or more; not %q by %d", file, skill, s.Teaches[skill])
 			}
 		}
+		if t := s.Then; t != nil {
+			if p.Steps[t.Step] == nil || t.Step == id {
+				return fmt.Errorf("%s: there is no other step %q to follow it", file, t.Step)
+			}
+			if t.After < 0 || (t.Sound != "" && !slices.Contains(Sounds, t.Sound)) {
+				return fmt.Errorf("%s: what follows comes some seconds after it, with one of the engine's sounds (%s) or none", file, strings.Join(Sounds, ", "))
+			}
+		}
 		if s.Ready == "" {
 			if before[id] != "" {
 				waits[id] = []string{before[id]}
@@ -432,7 +457,10 @@ func (p *Package) check() error {
 	if err := p.checkPlaces(); err != nil {
 		return err
 	}
-	return p.checkMechanics()
+	if err := p.checkMechanics(); err != nil {
+		return err
+	}
+	return p.checkPlay()
 }
 
 // checkScene refuses a scene without what its kind needs, or with what
@@ -455,7 +483,7 @@ func (p *Package) checkScene(file string, s *Scene) error {
 			return err
 		}
 	case Pages:
-		own.Lines, own.Step = s.Lines, s.Step
+		own.Lines, own.Step, own.Asleep = s.Lines, s.Step, s.Asleep
 		if len(s.Lines) == 0 {
 			return fmt.Errorf("%s: pages need lines", file)
 		}
@@ -466,6 +494,9 @@ func (p *Package) checkScene(file string, s *Scene) error {
 		own.Texts = s.Texts
 		if len(s.Texts) == 0 {
 			return fmt.Errorf("%s: a scene of texts needs texts by name", file)
+		}
+		if err := checkWords(file, s); err != nil {
+			return err
 		}
 	case Reading:
 		own.Step, own.With, own.Opening, own.Kindly, own.Thin, own.Question, own.Cards, own.Tells = s.Step, s.With, s.Opening, s.Kindly, s.Thin, s.Question, s.Cards, s.Tells

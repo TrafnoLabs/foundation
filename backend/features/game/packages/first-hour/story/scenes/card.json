@@ -1,0 +1,8 @@
+{
+  "id": "card",
+  "kind": "texts",
+  "texts": {
+    "foot": "The first card. Click to put it away."
+  },
+  "title": "The day's card"
+}

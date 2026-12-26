@@ -1,0 +1,17 @@
+{
+  "area": "mill",
+  "at": {
+    "cell": [
+      1.5,
+      1.5
+    ],
+    "piece": "yard"
+  },
+  "does": [
+    {
+      "scene": "wheel"
+    }
+  ],
+  "id": "well",
+  "reach": 4
+}

@@ -737,7 +737,7 @@ The story game's steps, dialogues, captions and items are files, not code. `feat
 | `game.json` | `id`, `title`, `description`, `format` (1) |
 | `story/lines/<id>.json` | a line of the story: its steps in order. One line is `main`; others are side lines |
 | `story/steps/<id>.json` | `title`, `how` (what the player is told to do), `ready?` (when it can be reached; else once the step before it in its line was), `gives?` and `spends?` (`{<item>: n}`, the first time it is reached), `says?` (said once it is) |
-| `story/scenes/<id>.json` | `captions` (`lines`, one every `every` seconds, then the `step` they end in) or `texts` (named lines the engine's mechanics say); `when?` |
+| `story/scenes/<id>.json` | `captions` (`lines`, one every `every` seconds, then the `step` they end in) or `texts` (the engine's own words said another way, since 393b-4: below); `when?` |
 | `items/<id>.json` | `title`, `note?`, `color?`, `gathered?` (`{at, order}`: a place where things are gathered) |
 | `dialogues/<id>.json` | a talk, as in S3; `for` and `when` make it take the place of another person's talk for a while, and `reaches` is the step its end reaches |
 
@@ -745,7 +745,7 @@ The story game's steps, dialogues, captions and items are files, not code. `feat
 - **Checks**: `story.Load` refuses a file that names a step, item or dialogue that does not exist, a condition that does not read, a step in no line or one that waits for itself (through others too), an unknown field or a file of another kind, always naming the file. The server does not start with a package that fails.
 - **Texts** may hold `{names}` which the engine fills, such as `{herb}` or `{card}`.
 - **Server**: the `game.package` query gives the package whole; the *Story package* node (`game.storyPackage`) gives its step and item ids to the `game.reachStory` graph, and the `game.stories` projector gives and spends what a step's file says. A player's place keeps its shape and step names, so saves go on. These replace `StorySteps` and `StoryItems` in the sections above.
-- **Engine**: `story/Package.ts` `Story` answers what is ready, held, next and said. Call `viewport.setStory(pack)` before `playStory`; without a package there is no story to play. How each mechanic works is code, what it is made of is data since 393b-2, and where it happens since 393b-3 (below).
+- **Engine**: `story/Package.ts` `Story` answers what is ready, held, next and said. Call `viewport.setStory(pack)` before `playStory`; without a package there is no story to play. How each mechanic works is code, what it is made of is data since 393b-2, where it happens since 393b-3, and which mechanics it has since 393b-4 (below).
 - **Tests**: `features/game/story` (loading, refusals, conditions), `TestPackageFiles`, `story/Condition.test.ts` and `story/Package.test.ts`, which read the same files.
 
 ## Scenes and mechanics as data (forge 393b-2)
@@ -783,6 +783,22 @@ An author lays the ground out as they like, so the story never says *at 12, 30*.
 - **Engine**: `story/Places.ts` finds areas and places, `story/Props.ts` builds models and trails, and `story/Ground.ts` (`Ground`) says for the area shown what stands there, can be gathered, found and sensed now. `AreaViewport` draws that and runs the deeds; it knows no place by name. `Samples.ts` and the files that each placed and drew one thing are gone.
 - **Checks** (`story/Places.go`): everything named must exist; one area begins the story and each of the others says what it is known by; a place is found one way; a prop stands at one spot; a trail stays in its area; a ward's step spends what the ward says is lacking; a layout is within its size (`TestPackageLayouts` fits it to its piece set). A model has at most 400 parts, six deep, 64 segments to a round, and nothing over 500 m, so a file cannot stop a browser.
 - **Tests**: `story/story_test.go` (a refusal for each check), `story/Places.test.ts`.
+
+## Which mechanics a story has, and its words (forge 393b-4)
+
+The engine knows how a fight, a night of holding a house, cooking or a dream works. Which of them a story has, which step each opens from or reaches, its foes and what is said are the package's:
+
+| File | Holds |
+|---|---|
+| `play.json` | required, though it may be `{}`: `begins` (the step the opening ends in, `until` another), `road` (going to another area by a signpost), `fight` (winning one), `rest`, `sleep`, `card` (putting the day's card away), `body`, `stillness`, `cook`, `herbal` (with its `lists`, each `at` a place and `when`), `almanac`, `notes`, `focus`, each a `step` it reaches and a step it is there `from`; `greets` (`when`, `says`: said on coming to a blessed area) and `raider` (the creature that comes on a night of hearth defence). A mechanic left out is not in the story |
+| `creatures/<id>.json` | a foe: `title`, `color`, `hp`, `vitalOnly?` (only the neck or the heart ends it), `speed`, `reach`, `clawEvery`, `claw`, `tell`. Somebody in an area whose `kind` is a creature's id is that foe |
+| `nights/<id>.json` | also when a night begins and ends the story's steps: `step?` (reached when it comes), `holds` (reached by holding the house), `here?` (only in a blessed area), `far`, `come`, `begins?`, `says?`, `lost` |
+
+- **A step may be followed by another by itself**: `then` (`step`, `after` seconds, `sound?`, one the engine makes: `howl`). Pages may come to a sleeper (`asleep` on the scene, once its step can be reached and its `when` holds). An item with `mends` is gone after a warm night's sleep.
+- **Words**: `story/words.json` (Go) and `story/Words.ts` (the engine) hold the same plain words for every button, hint and line the mechanics say, grouped as `opening`, `light`, `card`, `body`, `stillness`, `cooking`, `herbal`, `sleep`, `dream`, `reading`, `notes`, `almanac`, `fight`, `defence` and `hints`; `story/Words.test.ts` fails when the two differ. A package says any of them its own way in a `texts` scene with the group's id, naming only those it changes. `story.Load` refuses a group or name the engine does not ask for, and a `{name}` it does not fill, so a story can never lack a text.
+- **Engine**: `Story.play`, `open(mechanic, done)`, `words(group)`, `nightNow`, `asleep`, `mending`. `Combat` and `HearthNight` are given their creatures. No engine file names a step, a person or a place, or reads a package's files; only its tests and the demo do.
+- **Piece sets** (`features/game/piecesets`) stay with the engine: they are the editor's library of plain farmland and rooms, for any game. A game's own sets come with its files (forge 393j).
+- **The sample**: `packages/sample` is *The mill*, thirteen steps with invented people, using each kind of scene and most mechanics once. `story/Sample.test.ts` plays its steps, and `yarn dev` in `frontend/engine` plays it at `/area.html?play=1`. Copy it to begin a package, and use it in tests and guides.
 
 ## Decisions to review after seeing it
 

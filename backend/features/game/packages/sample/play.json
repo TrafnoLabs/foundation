@@ -1,0 +1,38 @@
+{
+  "begins": {
+    "step": "arrive",
+    "until": "miller"
+  },
+  "card": {
+    "step": "morning"
+  },
+  "cook": {
+    "from": "forage",
+    "step": "cook"
+  },
+  "fight": {
+    "from": "shed",
+    "step": "fight"
+  },
+  "focus": {
+    "from": "noise"
+  },
+  "greets": {
+    "says": "The spare room is aired, and there is bread on the sill.",
+    "when": "done.morning"
+  },
+  "herbal": {
+    "from": "morning",
+    "lists": [
+      {
+        "at": "trees"
+      }
+    ]
+  },
+  "rest": {
+    "step": "rest"
+  },
+  "road": {
+    "step": "road"
+  }
+}

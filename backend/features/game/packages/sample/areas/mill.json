@@ -1,0 +1,70 @@
+{
+  "id": "mill",
+  "layout": {
+    "depth": 7,
+    "people": [
+      {
+        "dialogue": "miller",
+        "kind": "wife",
+        "name": "Tamsin Reed",
+        "x": 74,
+        "z": 33
+      },
+      {
+        "kind": "strawman",
+        "name": "Straw man",
+        "x": 6,
+        "z": 44
+      }
+    ],
+    "pieceSet": "farmland",
+    "pieces": [
+      {
+        "piece": "yard",
+        "x": 3,
+        "z": 2
+      },
+      {
+        "piece": "road",
+        "x": 4,
+        "z": 0
+      },
+      {
+        "piece": "road",
+        "x": 4,
+        "z": 1
+      },
+      {
+        "id": "sign",
+        "leads": "spare",
+        "piece": "signpost",
+        "x": 3,
+        "z": 0
+      },
+      {
+        "id": "shed",
+        "piece": "barn",
+        "x": 0,
+        "z": 1
+      },
+      {
+        "piece": "farmhouse",
+        "x": 6,
+        "z": 1
+      },
+      {
+        "piece": "tree",
+        "x": 0,
+        "z": 5
+      },
+      {
+        "piece": "tree",
+        "x": 8,
+        "z": 5
+      }
+    ],
+    "width": 9
+  },
+  "start": true,
+  "title": "The mill"
+}

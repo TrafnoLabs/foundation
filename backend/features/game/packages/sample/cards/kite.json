@@ -1,0 +1,10 @@
+{
+  "effect": {
+    "line": "quick feet",
+    "speed": 1.2
+  },
+  "id": "kite",
+  "meaning": "Go where the wind goes.",
+  "order": 2,
+  "title": "The Kite"
+}

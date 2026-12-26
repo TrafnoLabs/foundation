@@ -6,7 +6,7 @@ import { Input } from '../input/Input.ts'
 import { Renderer } from '../render/Renderer.ts'
 import { WalkGrid, type Point } from '../nav/WalkGrid.ts'
 import { moonLight, moons, type MoonPhase } from '../sky/Moons.ts'
-import { Combat, HERO_HP, isHostile, WEAPONS, type CombatEvent, type Skills, type Stance } from '../combat/Combat.ts'
+import { Combat, HERO_HP, WEAPONS, type CombatEvent, type CreatureKind, type Skills, type Stance } from '../combat/Combat.ts'
 import { CombatHud } from '../combat/CombatHud.ts'
 import { HearthNight, WATCHER_HP } from '../defence/HearthNight.ts'
 import { NightHud } from '../defence/NightHud.ts'
@@ -14,9 +14,11 @@ import { whistle } from '../defence/Whistle.ts'
 import { DialoguePanel } from './DialoguePanel.ts'
 import { FirstHourPanel } from '../objectives/FirstHour.ts'
 import { JournalScene } from '../story/Journal.ts'
-import { nextGreaterFull, nextLesserFull, nextNoMoon, type CardDef, type Rules } from '../story/Rules.ts'
+import { nextGreaterFull, nextLesserFull, nextNoMoon, type CardDef, type NightDef, type PagesDef, type Rules } from '../story/Rules.ts'
 import { edgePoint, SensesLayer, senseCues, spread, type Source } from '../story/Senses.ts'
-import { howl, showHerbal } from '../story/FirstHourStory.ts'
+import { showHerbal } from '../story/Herbal.ts'
+import { howl } from '../story/Howl.ts'
+import { wordsOf, type Say, type WordScene } from '../story/Words.ts'
 import { dialogueNow, fill, holds, Story, type StoryPackage } from '../story/Package.ts'
 import type { StoryState } from '../story/Condition.ts'
 import { aching, cookWith, drawCard, showCard, spendWith, together, type Effect } from '../story/DayCard.ts'
@@ -79,14 +81,14 @@ export interface AreaViewportOptions {
   // Play (S3): the character walked through a linked door; the host
   // fetches the area it leads to and gives it back with travel()
   onTravel?: (area: string) => void
-  // S14: the story's foretold night has come: the host starts the night of hearth defence at the farmhouse
+  // S14: the story's foretold night has come: the host starts the night of hearth defence at a house
   onStoryNight?: () => void
   // A person was selected in the editor (null: none)
   onNpcSelect?: (id: string | null) => void
   // S4: the weapon in hand in play (WEAPONS: sword, pitchfork) and the character's skills
   weapon?: string
   skills?: Skills
-  // S6: a step of the first hour reached (step empty: only the place, saved
+  // S6: a step of the story reached (step empty: only the place, saved
   // now and then); the host sends it as game.reachStory to the story's area.
   // S7: item and spot, a herb gathered
   onStory?: (s: { step: string; area: string; x: number; z: number; item?: string; spot?: string; use?: string; told?: string; body?: Body; clock?: Clock }) => void
@@ -105,12 +107,11 @@ export interface StoryPlace {
   body?: Body
   // S9: the story's day and hour when last saved
   clock?: Clock
-  // S10: what the player told Wenlan after his reading
+  // what the player told somebody after a reading
   told?: string
 }
 
-// The thimble's skills at the first fight (375 › the first hour): a little
-// blade from muscle memory, a farm hand's polearm, the first of reading
+// A beginner's skills, for a host that gives none
 export const STARTING_SKILLS: Skills = { blade: 2, polearm: 1, reading: 1 }
 
 export interface AreaStats {
@@ -135,7 +136,7 @@ export interface AreaStats {
   combat: { hp: number; stance: Stance; weapon: string; foes: number; alive: number; over: 'won' | 'fallen' | null; target: string | null } | null
   // A night of hearth defence (S5)
   hearth: { house: string; time: number; left: number; watcherHp: number; barrel: boolean; inside: number; outcome: 'held' | 'taken' | null; signals: number[] } | null
-  // The first hour (S6): the story's area, the steps done and the next, and the card drawn
+  // The story (S6): its area, the steps done and the next, and the card drawn
   story: { area: string; done: string[]; next: string | null; card: string | null; items: Record<string, number> } | null
 }
 
@@ -222,7 +223,7 @@ export class AreaViewport {
   private skills: Skills
   private approachTick = 0
   private loopTime = 0
-  // S6: the first hour being played: its area, the steps done, the marks the
+  // S6: the story being played: its area, the steps done, the marks the
   // raid left, where to stand after resuming in another area, the door last
   // taken, the last place saved and the card drawn
   private story: { area: string; done: Record<string, boolean>; card: string | null; items: Record<string, number>; picked: Record<string, boolean>; body: Body; clock: Clock; told: string } | null = null
@@ -235,7 +236,7 @@ export class AreaViewport {
   private bodyHud!: BodyHud
   private breath!: BreathPrompt
   private cooking: HTMLDivElement | null = null
-  // S10: the reading for Wenlan while it is shown
+  // the reading for somebody while it is shown
   reading: ReadingScene | null = null
   private wasNearHearth = false
   private bodySaved: Body | null = null
@@ -257,7 +258,7 @@ export class AreaViewport {
   private resumeAt: { area: string; at: Point } | null = null
   private via = ''
   private talkingWith = ''
-  private welcomed = false // S15: Hawk's Rest's welcome said this session
+  private welcomed = false // the story's welcome said this session
   // S17: the first companion, walking with the character once joined
   private companion: { model: CharacterModel; at: { x: number; z: number }; cooldown: number } | null = null
   private ateHot = false // S16: something hot eaten since the last sleep (a warm night heals a dream wound)
@@ -411,6 +412,17 @@ export class AreaViewport {
   setStory(pack: StoryPackage): void {
     this.book = new Story(pack)
     this.setDialogues(pack.dialogues)
+    this.syncNpcs(true) // its creatures have a look of their own
+  }
+
+  // One scene's words: the story's where it has them, else the engine's
+  private words<S extends WordScene>(scene: S): Say<S> {
+    return this.book ? this.book.words(scene) : wordsOf(scene)
+  }
+
+  // The kind of creature somebody is, or nothing for a person
+  private creature(n: Npc | undefined): CreatureKind | undefined {
+    return this.book?.pack.creatures[n?.kind ?? '']
   }
 
   private get tale(): Story {
@@ -522,13 +534,13 @@ export class AreaViewport {
     this.startCombat()
     this.forgetPlaces()
     const bySign = this.via === 'signpost'
-    if (bySign) this.reach('road')
     this.via = ''
-    // S15: word of the night has gone up the road to Hawk's Rest ahead of you
-    const st = this.story
-    if (st?.done.defended && bySign && !this.welcomed) {
+    if (!bySign || !this.story) return
+    const { road, greets } = this.tale.play
+    if (road) this.reach(road.step)
+    if (greets && holds(greets.when, this.storyState()!) && !this.welcomed) {
       this.welcomed = true
-      this.say(this.tale.text('village', 'welcome'))
+      this.say(greets.says)
     }
   }
 
@@ -572,7 +584,8 @@ export class AreaViewport {
       this.grid.visible = false
       if (this.story) {
         this.saved = { x: at.x, z: at.z, t: this.loopTime }
-        this.reach('arrive')
+        const begins = this.tale.play.begins
+        if (begins) this.reach(begins.step)
       }
     } else {
       if (this.story) this.savePlace(true)
@@ -940,7 +953,7 @@ export class AreaViewport {
   // Adds, moves and removes the people to match the area (S3)
   private syncNpcs(force = false): void {
     const hide = this.foesHidden()
-    const want = Object.fromEntries(Object.entries(this.area.npcs ?? {}).filter(([, n]) => !(hide && isHostile(n.kind))))
+    const want = Object.fromEntries(Object.entries(this.area.npcs ?? {}).filter(([, n]) => !(hide && this.creature(n))))
     if (force) {
       for (const have of this.npcs.values()) {
         this.scene.remove(have.model.group)
@@ -954,13 +967,14 @@ export class AreaViewport {
       if (have?.key === key) continue
       if (this.combat?.foes.has(id)) continue // a foe in a fight moves by the fight, not the definition
       if (!have) {
-        const model = new CharacterModel(npcColor(n), isHostile(n.kind))
+        const foe = this.creature(n)
+        const model = new CharacterModel(foe ? parseInt(foe.color.slice(1), 16) : npcColor(n), !!foe)
         this.scene.add(model.group)
         const label = document.createElement('div')
         label.dataset.npc = id
         label.style.cssText =
           'position:absolute;z-index:2;padding:1px 6px;border-radius:3px;font:12px Georgia,serif;color:#f3e7cf;pointer-events:none;' +
-          `background:${isHostile(n.kind) ? 'rgba(90,20,14,0.8)' : 'rgba(20,16,12,0.75)'};transform:translate(-50%,-160%);white-space:nowrap`
+          `background:${foe ? 'rgba(90,20,14,0.8)' : 'rgba(20,16,12,0.75)'};transform:translate(-50%,-160%);white-space:nowrap`
         this.container.appendChild(label)
         have = { key, model, label }
         this.npcs.set(id, have)
@@ -984,12 +998,13 @@ export class AreaViewport {
   private startCombat(): void {
     this.endCombat()
     if (this.foesHidden()) return
-    const foes = Object.values(this.area.npcs ?? {}).filter((n) => isHostile(n.kind))
+    const foes = Object.values(this.area.npcs ?? {}).filter((n) => this.creature(n))
     if (!foes.length || !this.playing) return
     const walk = this.walk
     this.combat = new Combat(
       foes.map((n) => ({ id: n.id, kind: n.kind!, x: n.x, z: n.z })),
       {
+        creatures: this.book?.pack.creatures ?? {},
         skills: this.story ? this.tale.skills(this.skills, this.story.done) : this.skills,
         weapon: WEAPONS[this.weapon] ?? WEAPONS.sword,
         seed: hash(this.area.id + this.area.version),
@@ -997,8 +1012,8 @@ export class AreaViewport {
         cadenceAllowed: () => this.cadenceAllowed(),
       },
     )
-    this.hud.show(true)
-    this.hud.say(`${foes.length === 1 ? 'A Hollowed' : `${foes.length} Hollowed`}. Only the neck or the heart will end them.`)
+    this.hud.show(true, this.words('fight'))
+    this.hud.say(this.words('fight')(foes.length === 1 ? 'one' : 'many', { foes: foes.length }))
     this.updateHud()
     this.updateHint()
   }
@@ -1078,24 +1093,25 @@ export class AreaViewport {
   }
 
   private showEvent(e: CombatEvent): void {
-    const name = (id: string) => this.area.npcs?.[id]?.name ?? 'It'
+    const words = this.words('fight')
+    const name = (id: string) => ({ foe: this.area.npcs?.[id]?.name ?? words('it') })
     switch (e.kind) {
       case 'tell':
         this.floatText(e.foe, '!', '#ffcc66')
         break
       case 'miss':
-        this.hud.say('Your swing goes wide.')
+        this.hud.say(words('wide'))
         break
       case 'futile':
-        this.floatText(e.foe, 'hacked', '#b9ad94')
-        this.hud.say(`You cut ${name(e.foe)} half through. It keeps coming.`)
+        this.floatText(e.foe, words('hacked'), '#b9ad94')
+        this.hud.say(words('futile', name(e.foe)))
         break
       case 'hurt':
         this.floatText(e.foe, `-${e.damage}`, '#ff8a65')
         break
       case 'kill': {
         this.hearth?.slay(e.foe)
-        this.hud.say(e.vital === 'heart' ? `Through the heart. ${name(e.foe)} falls to ash.` : `Beheaded. ${name(e.foe)} falls to ash.`)
+        this.hud.say(words(e.vital === 'heart' ? 'heart' : 'neck', name(e.foe)))
         const have = this.npcs.get(e.foe)
         if (have) {
           const pile = ashPile()
@@ -1106,30 +1122,29 @@ export class AreaViewport {
           this.npcs.delete(e.foe)
         }
         if (this.combat?.over === 'won') {
-          this.hud.say('Quiet again. Nothing left but ash and rags.')
-          if (this.story && this.area.id === this.story.area) {
-            this.tell('fight')
-          }
+          this.hud.say(words('won'))
+          const fight = this.story && this.tale.play.fight
+          if (fight && this.area.id === this.story!.area) this.tell(fight.step)
         }
         break
       }
       case 'claw':
-        if (e.blocked) this.hud.say(e.read ? 'You read the lunge and turn it on your knife arm. An opening.' : `Your guard takes most of it (-${e.damage}).`)
-        else if (e.dodged) this.hud.say('You pivot clear of the claws.')
-        else this.hud.say(`Nails rake you, burning (-${e.damage}).`)
+        if (e.blocked) this.hud.say(words(e.read ? 'read' : 'guarded', { damage: e.damage }))
+        else if (e.dodged) this.hud.say(words('dodged'))
+        else this.hud.say(words('clawed', { damage: e.damage }))
         break
       case 'cadence':
-        if (this.story?.done.stillness) {
+        if (this.story && this.stills()) {
           this.story.body = spendWith(this.story.body, this.dayEffect(), this.rules)
-          this.hud.say('Strike, Pivot, Guard: the Hum answers the old cadence. Your next strike is aimed; your hands go cold.')
+          this.hud.say(words('spent'))
           break
         }
-        this.hud.say('Strike, Pivot, Guard: the old cadence. Your next strike is aimed.')
+        this.hud.say(words('cadence'))
         break
       case 'fallen':
-        this.hud.say('You go down under them. Press Stop to try again.')
+        this.hud.say(words('fallen'))
         this.path = []
-        this.flash('You were overwhelmed')
+        this.flash(words('overwhelmed'))
         break
     }
   }
@@ -1227,7 +1242,7 @@ export class AreaViewport {
       this.combat?.attack(null)
       // a person: walk up to them and talk
       const n = this.npcAt(hit.x, hit.z)
-      if (n && !isHostile(n.kind)) {
+      if (n && !this.creature(n)) {
         if (!this.walkNear({ x: n.x, z: n.z })) this.flash('No way there')
         else this.arrival = { kind: 'talk', id: n.id }
         return
@@ -1388,7 +1403,7 @@ export class AreaViewport {
   private buildWalk(): void {
     const t0 = performance.now()
     const c = this.set.cell
-    // rooms (2 m cells) need a finer grid than the farmstead to pass between furniture
+    // rooms (2 m cells) need a finer grid than a field to pass between furniture
     const grid = new WalkGrid(this.area.width * c, this.area.depth * c, c < 5 ? 0.25 : 1)
     const v = new THREE.Vector3()
     for (const { group } of this.pieces.values()) {
@@ -1417,7 +1432,7 @@ export class AreaViewport {
         grid.block(minX, minZ, maxX - minX, maxZ - minZ)
       }
     }
-    for (const n of Object.values(this.area.npcs ?? {})) if (!isHostile(n.kind)) grid.block(n.x - 0.4, n.z - 0.4, 0.8, 0.8)
+    for (const n of Object.values(this.area.npcs ?? {})) if (!this.creature(n)) grid.block(n.x - 0.4, n.z - 0.4, 0.8, 0.8)
     this.walk = grid
     this.navMs = performance.now() - t0
     // A piece laid on the character, or on its way, moves it aside or finds another way
@@ -1498,20 +1513,20 @@ export class AreaViewport {
     this.orbit.target.z += (pos.z - this.orbit.target.z) * k
   }
 
-  // A short message in place of the hint
   // --- Hearth defence (S5) ---
 
   // Starts a night of hearth defence at a house (an interior area holding a
   // hearth and, by day, a hearth-watch), while playing; length in seconds
   startHearthNight(house: AreaDef, opts: { length?: number; seed?: number; raiders?: number; cell?: number } = {}): boolean {
-    if (!this.playing || !this.book) return false // the night's words are a story's (setStory)
+    const raider = this.book?.play.raider
+    if (!this.playing || !raider) return false // who comes is a story's (setStory)
     // S25: a warded hearth lets nothing through
     const warded = this.hearthWarded(house)
-    this.hearth = new HearthNight(house, { seed: opts.seed ?? hash(house.id + house.version), length: opts.length, raiders: opts.raiders, cell: opts.cell ?? 2, warded })
+    this.hearth = new HearthNight(house, { seed: opts.seed ?? hash(house.id + house.version), length: opts.length, raiders: opts.raiders, cell: opts.cell ?? 2, warded, kind: raider })
     this.hearthSignals = []
     this.nightHud.show(true)
     const watcher = this.hearth.watcher?.name
-    this.nightHud.say(this.tale.text('defence', watcher ? 'watched' : 'unwatched', { watcher: watcher ?? '', house: house.name }))
+    this.nightHud.say(this.words('defence')(watcher ? 'watched' : 'unwatched', { watcher: watcher ?? '', house: house.name }))
     this.updateNightHud()
     return true
   }
@@ -1522,21 +1537,21 @@ export class AreaViewport {
     if (!h || area.id !== h.house) return area
     // those slain are gone; those still standing keep where they stand
     const npcs = Object.fromEntries(Object.entries(area.npcs ?? {}).filter(([id]) => !id.startsWith('raider-') || h.inside.has(id)))
-    for (const f of h.inside.values()) if (!npcs[f.id]) npcs[f.id] = { id: f.id, name: 'Hollowed', kind: f.kind, x: f.x, z: f.z, facing: Math.PI }
+    for (const f of h.inside.values()) if (!npcs[f.id]) npcs[f.id] = { id: f.id, name: this.book?.pack.creatures[f.kind]?.title ?? '', kind: f.kind, x: f.x, z: f.z, facing: Math.PI }
     return { ...area, npcs }
   }
 
   private updateNightHud(): void {
     const h = this.hearth
     if (!h) return
-    this.nightHud.update(h.left, h.watcher ? { hp: h.watcherHp, max: WATCHER_HP } : null, h.barrel, h.inside.size)
+    this.nightHud.update(h.left, h.watcher ? { hp: h.watcherHp, max: WATCHER_HP } : null, h.barrel, h.inside.size, this.words('defence'))
   }
 
   private nightTick = 0
   private stepHearth(dt: number): void {
     const h = this.hearth!
     const present = this.area.id === h.house
-    const words = (name: string, vars?: Record<string, string>) => this.tale.text('defence', name, vars)
+    const words = this.words('defence')
     for (const e of h.step(dt, present)) {
       switch (e.kind) {
         case 'whistle': {
@@ -1557,27 +1572,23 @@ export class AreaViewport {
           }
           break
         case 'settled':
-          this.nightHud.say(this.tale.text('wards', 'settled'))
-          this.hud.say(this.tale.text('wards', 'settled'))
+          this.nightHud.say(words('settled'))
+          this.hud.say(words('settled'))
           break
-        case 'taken':
+        case 'taken': {
           this.nightHud.say(words(h.watcher ? 'taken' : 'takenUnwatched', { watcher: h.watcher?.name ?? '' }))
-          if (this.story && this.ready('tried') && h.house !== this.story.area && this.story.done.defended) this.say(this.tale.text('nights', 'triedLost'))
-          else if (this.story?.done.watch && !this.story.done.defended) this.say(this.tale.text('nights', 'lost'))
+          const night = this.nightHeld()
+          if (night) this.say(night.lost)
           else this.flash(words('lost'))
           break
-        case 'dawn':
+        }
+        case 'dawn': {
           this.nightHud.say(words('dawn'))
           this.flash(words('held'))
-          // S23: the night the ward was tried, held
-          if (this.story && this.ready('tried') && h.house !== this.story.area && this.story.done.defended) {
-            this.tell('tried')
-          }
-          // S14: the foretold night, survived
-          if (this.story?.done.watch && !this.story.done.defended) {
-            this.tell('defended')
-          }
+          const night = this.nightHeld()
+          if (night) this.tell(night.holds)
           break
+        }
       }
     }
     this.nightTick -= dt
@@ -1587,22 +1598,22 @@ export class AreaViewport {
     }
   }
 
-  // --- The first hour (S6) ---
+  // --- The story (S6) ---
 
-  // Plays the first hour from this area (the farmstead) at night, resuming
+  // Plays the story from this area, its start, resuming
   // from the place the server keeps: the steps done, and the area and point
   // the player last stood at (the host travels there through onTravel)
   playStory(place: StoryPlace | null): void {
     if (!this.book) return // there is no story to play (setStory)
     if (this.playing) this.play(false)
-    this.story = { area: this.area.id, done: { ...(place?.done ?? {}) }, card: null, items: { ...(place?.items ?? {}) }, picked: { ...(place?.picked ?? {}) }, body: { ...(place?.body ?? this.rules.body) }, clock: { ...(place?.clock ?? (place?.done.rest ? sleep(clockStart(this.rules), this.rules) : clockStart(this.rules))) }, told: place?.told ?? '' }
+    this.story = { area: this.area.id, done: { ...(place?.done ?? {}) }, card: null, items: { ...(place?.items ?? {}) }, picked: { ...(place?.picked ?? {}) }, body: { ...(place?.body ?? this.rules.body) }, clock: { ...(place?.clock ?? (place && this.tale.play.rest && this.tale.rested(place.done) ? sleep(clockStart(this.rules), this.rules) : clockStart(this.rules))) }, told: place?.told ?? '' }
     // S9: the light and the moons follow the story's clock
     this.storyDay = isDay(this.story.clock, this.rules)
     this.setLighting(this.storyDay ? 'day' : 'night')
     this.setNight(nightOf(this.story.clock, this.rules))
     const at = place?.at ? { x: place.at[0], z: place.at[1] } : null
     this.play(true)
-    this.syncNpcs(true) // the Hollowed hide until the trail is followed
+    this.syncNpcs(true) // the foes hide until their step
     if (at && place?.area && place.area !== this.area.id) {
       this.resumeAt = { area: place.area, at }
       this.opts.onTravel?.(place.area)
@@ -1612,22 +1623,44 @@ export class AreaViewport {
       this.saved = { ...at, t: this.loopTime }
     }
     const next = this.tale.next(this.story.done)
-    this.say(next === 'arrive' || next === 'farmer' ? this.tale.text('opening', 'start') : next ? this.tale.step(next).how : this.tale.text('opening', 'over'))
+    const begins = this.tale.play.begins
+    const opening = this.words('opening')
+    this.say(!next ? opening('over') : next === begins?.step || next === begins?.until ? opening('start') : this.tale.step(next).how)
     this.showStory()
     this.updateHint()
   }
 
   // Marks a step reached, once, with what it gives and spends, and tells the host where
+  // Counts a step as done, with what it gives and spends the first time and
+  // what follows it, as the server does; the caller sends it and shows it
+  private mark(step: string): void {
+    const st = this.story
+    if (!st || !step || st.done[step]) return
+    st.items = this.tale.held(step, st.items)
+    st.done[step] = true
+    this.follow(step)
+  }
+
   private reach(step: string): void {
     const st = this.story
     if (!st || st.done[step]) return
-    st.items = this.tale.held(step, st.items)
-    st.done[step] = true
+    this.mark(step)
     const p = this.player()
     this.opts.onStory?.({ step, area: this.area.id, x: round1(p?.x ?? 0), z: round1(p?.z ?? 0), ...this.stateToSave() })
     if (p) this.saved = { x: p.x, z: p.z, t: this.loopTime }
     this.showStory()
     this.updateHint()
+  }
+
+  // What follows a step by itself, some seconds after it
+  private follow(step: string): void {
+    const then = this.tale.step(step).then
+    if (!then) return
+    setTimeout(() => {
+      if (!this.story || this.story.done[then.step]) return
+      if (then.sound === 'howl') howl()
+      this.tell(then.step)
+    }, (then.after ?? 0) * 1000)
   }
 
   // Reaches a step and says what is said once it is
@@ -1713,7 +1746,7 @@ export class AreaViewport {
     const day = isDay(st.clock, this.rules)
     if (day !== this.storyDay) {
       this.setLighting(day ? 'day' : 'night')
-      if (this.storyDay !== null && !this.slept) this.say(this.tale.text('light', day ? 'dawn' : 'dusk'))
+      if (this.storyDay !== null && !this.slept) this.say(this.words('light')(day ? 'dawn' : 'dusk'))
       this.storyDay = day
       this.slept = false
     }
@@ -1722,13 +1755,13 @@ export class AreaViewport {
       const moving = this.path.length > 0 || !!this.combat || !this.nearHearth()
       if (moving) {
         this.breath.stop()
-        this.say(this.tale.text('stillness', 'breaks'))
+        this.say(this.words('stillness')('breaks'))
       } else if (this.breath.step(dt)) {
         st.body = breathe(st.body, this.humPool())
-        if (!st.done.stillness) this.tell('stillness')
+        if (!this.stills()) this.tell(this.tale.play.stillness!.step)
         if (st.body.hum >= this.humPool()) {
           this.breath.stop()
-          this.say(this.tale.text('stillness', 'full', { hum: st.body.hum }))
+          this.say(this.words('stillness')('full', { hum: st.body.hum }))
         }
       }
     }
@@ -1738,35 +1771,44 @@ export class AreaViewport {
       this.updateHint()
     }
     const today = this.today()
-    this.bodyHud.show(st.done.herbal ? st.body : null, this.humPool(), (name) => this.tale.text('body', name), clockText(st.clock, this.rules) + (today && st.done.morning ? ` · ${today.title}: ${today.effect?.line ?? ''}` : ''))
+    const card = this.tale.play.card
+    const drawn = today && (!card || st.done[card.step]) ? ` · ${this.words('card')('today', { card: today.title, effect: today.effect?.line ?? '' })}` : ''
+    this.bodyHud.show(this.tale.open('body', st.done) ? st.body : null, this.humPool(), this.words('body'), clockText(st.clock, this.rules, this.words('light')) + drawn)
+  }
+
+  // Whether the player has learned stillness
+  private stills(): boolean {
+    const step = this.tale.play.stillness?.step
+    return !!step && !!this.story?.done[step]
   }
 
   // B by a hearth: stillness, breath by breath
   private startStillness(): void {
     const st = this.story
-    if (!st || !st.done.herbal) return
+    if (!st || !this.tale.open('stillness', st.done)) return
+    const words = this.words('stillness')
     if (this.breath.active) {
       this.breath.stop()
       return
     }
-    if (this.combat) return this.flash('Not in a fight')
-    if (!this.nearHearth()) return this.flash('Stillness needs a quiet place: stand by a hearth')
-    if (st.body.hum >= this.humPool()) return this.flash('The Hum is already full')
+    if (this.combat) return this.flash(words('fighting'))
+    if (!this.nearHearth()) return this.flash(words('far'))
+    if (st.body.hum >= this.humPool()) return this.flash(words('already'))
     this.path = []
-    if (!st.done.stillness) this.say(this.tale.text('stillness', 'begins'))
-    this.breath.start(this.rules)
+    if (!this.stills()) this.say(words('begins', { in: this.rules.hum.breathIn, out: this.rules.hum.breathOut }))
+    this.breath.start(this.rules, words)
   }
 
   // C by a hearth: cook a hot dish from the herbal's herbs
   private openCooking(): void {
     const st = this.story
-    if (!st || !st.done.herbal) return
+    if (!st || !this.tale.open('cook', st.done)) return
     if (this.cooking?.isConnected) {
       this.cooking.remove()
       this.cooking = null
       return
     }
-    if (!this.nearHearth()) return this.flash('Stand by a hearth to cook')
+    if (!this.nearHearth()) return this.flash(this.words('cooking')('far'))
     this.cooking = showCooking(
       this.container,
       st.items,
@@ -1783,21 +1825,23 @@ export class AreaViewport {
         if (d.dream) this.dreamt = d.dream
         const p = this.player()
         const used = (step: string, use: string) => this.opts.onStory?.({ step, area: this.area.id, x: round1(p?.x ?? 0), z: round1(p?.z ?? 0), use, ...this.stateToSave() })
-        st.done.cook = true
+        const step = this.tale.play.cook?.step ?? ''
+        this.mark(step)
         this.ateHot = true
-        used('cook', d.herb)
+        used(step, d.herb)
         for (const item of [...ends, ...(d.also ?? [])]) used('', item)
         this.showStory()
         this.say(`${d.title}. ${d.line}${ends.length && d.cleared ? ` ${d.cleared}` : ''}`)
       },
       this.tale.dishes(this.storyState()!),
+      this.words('cooking'),
     )
   }
 
   // A fight's cadence spends a Hum, once stillness has been learned
   private cadenceAllowed(): boolean {
     const st = this.story
-    if (!st || !st.done.stillness) return !st // outside the story, as before
+    if (!st || !this.stills()) return !st // outside the story, as before
     return st.body.hum >= 1
   }
 
@@ -1816,15 +1860,16 @@ export class AreaViewport {
     }, 9000)
   }
 
-  // The Hollowed wait unseen in the story's area until the drag marks are
-  // followed, and are gone once the fight is won
+  // The foes of the story's first area wait unseen until their step, and
+  // are gone once the fight is won
   private foesHidden(): boolean {
     const st = this.story
-    if (!st || this.area.id !== st.area) return false
-    return !st.done.trail || !!st.done.fight
+    const fight = st && this.tale.play.fight
+    if (!fight || this.area.id !== st.area) return false
+    return (!!fight.from && !st.done[fight.from]) || !!st.done[fight.step]
   }
 
-  // The talk ended: it may reach a step, and after the farmer's the first howl follows
+  // The talk ended: it may reach a step
   private talkEnded(): void {
     const was = this.talkingWith
     this.talkingWith = ''
@@ -1833,12 +1878,6 @@ export class AreaViewport {
     const step = this.dialogues[was]?.reaches
     if (!this.story || !step || this.story.done[step]) return
     this.tell(step)
-    if (step !== 'farmer') return
-    setTimeout(() => {
-      if (!this.story || this.story.done.howl) return
-      howl()
-      this.tell('howl')
-    }, 2500)
   }
 
   // The story's places in this area
@@ -1846,7 +1885,7 @@ export class AreaViewport {
     const w = this.known?.world
     const start = this.story!.area
     if (!w || w.area !== this.area || w.set !== this.set || w.start !== start) {
-      this.known = new Ground(this.tale, { area: this.area, set: this.set, start, doors: () => this.doors() }, hash(start))
+      this.known = new Ground(this.tale, { area: this.area, set: this.set, start, foes: this.tale.pack.creatures, doors: () => this.doors() }, hash(start))
     }
     return this.known!
   }
@@ -1895,10 +1934,10 @@ export class AreaViewport {
     if (!st || this.reading?.el.isConnected) return true
     this.caption.style.display = 'none'
     const def = this.tale.reading(scene)
-    const clear = clarity(nightOf(st.clock, this.rules), !!st.done.stillness, this.rules) >= this.rules.reading.clear
-    this.reading = new ReadingScene(this.container, who, def, clear, (told, answer) => {
+    const clear = clarity(nightOf(st.clock, this.rules), this.stills(), this.rules) >= this.rules.reading.clear
+    this.reading = new ReadingScene(this.container, who, def, clear, this.words('reading'), (told, answer) => {
       this.reading = null
-      st.done[def.step] = true
+      this.mark(def.step)
       st.told = told
       const p = this.player()
       this.opts.onStory?.({ step: def.step, area: this.area.id, x: round1(p?.x ?? 0), z: round1(p?.z ?? 0), told, ...this.stateToSave() })
@@ -1912,14 +1951,15 @@ export class AreaViewport {
   // K: the herbal, once something is gathered; reading it after foraging is a step
   private openHerbal(): void {
     const st = this.story
-    if (!st) return
+    const page = st && this.tale.play.herbal
+    if (!page) return
     if (this.herbal?.isConnected) {
       this.herbal.remove()
       this.herbal = null
       return
     }
-    this.herbal = showHerbal(this.container, st.items, [...this.tale.gathered('trees'), ...(st.done.cache ? this.tale.gathered('shelves') : [])], this.tale.text('herbal', 'title'))
-    if (st.done.forage) this.reach('herbal')
+    this.herbal = showHerbal(this.container, st.items, this.tale.herbal(this.storyState()!), this.words('herbal'))
+    if (page.step && this.ready(page.step)) this.reach(page.step)
   }
 
   // What the story has drawn in the area, for tests
@@ -1927,19 +1967,19 @@ export class AreaViewport {
     return [this.things]
   }
 
-  // Each frame of the first hour: the signature found, the trail followed,
-  // and the place saved now and then
+  // Each frame of the story: its clock, its places, and the player's place saved now and then
   private stepStory(): void {
     const st = this.story!
     const p = this.player()
     if (!p) return
-    // S7: the first morning, once play has reached where the player rested
-    if (st.done.rest && !st.done.morning && !this.resumeAt) {
+    // the first morning, once play has reached where the player rested
+    const morning = this.tale.play.card?.step
+    if (morning && this.tale.rested(st.done) && this.ready(morning) && !this.resumeAt) {
       const card = drawCard(this.tale.deck, hash(st.area) + 1)
       st.card = card.id
-      this.reach('morning')
-      showCard(this.container, card)
-      this.say(this.said('morning', { card: card.title }))
+      this.reach(morning)
+      showCard(this.container, card, this.words('card'))
+      this.say(this.said(morning, { card: card.title }))
     }
     this.stepPlaces(p)
     this.stepSenses(p)
@@ -2079,7 +2119,7 @@ export class AreaViewport {
     if (this.tale.isPages(scene)) {
       this.path = []
       const pages = this.tale.pages(scene)
-      showDream(this.container, pages, () => {
+      this.dream(pages, () => {
         this.telling = false
         this.tell(pages.step)
       })
@@ -2094,7 +2134,7 @@ export class AreaViewport {
   // S25: whether nothing can come up through a house's hearth
   private hearthWarded(house: AreaDef): boolean {
     if (!this.story) return false
-    const w = { area: house, set: { interior: true }, start: this.story.area }
+    const w = { area: house, set: { interior: true }, start: this.story.area, foes: this.tale.pack.creatures }
     const { places, areas } = this.tale.pack
     return this.tale.laid(this.story.done).some(({ at }) => places[at]?.at.hearthstone && isArea(areas[places[at].area], w))
   }
@@ -2103,11 +2143,7 @@ export class AreaViewport {
   private waitForDarkMoon(step: string): void {
     const st = this.story!
     st.clock = waitForNewMoon(st.clock, this.rules)
-    const fade = document.createElement('div')
-    fade.style.cssText = 'position:absolute;inset:0;background:#000;opacity:1;transition:opacity 2s;z-index:3;pointer-events:none'
-    this.container.appendChild(fade)
-    setTimeout(() => (fade.style.opacity = '0'), 600)
-    setTimeout(() => fade.remove(), 2800)
+    this.fadeIn()
     if (st.done[step]) this.savePlace(true)
     else this.reach(step)
     // after the clock's own dusk caption, which the jump to evening brings
@@ -2148,134 +2184,124 @@ export class AreaViewport {
     return Object.values(this.area.pieces).some((pl) => pl.piece === 'hearth' && Math.hypot((pl.x + 1) * c - p.x, (pl.z + 0.5) * c - p.z) < 3.5)
   }
 
-  // R by Hawk's Rest's hearth: rest, and draw the first card
+  // R by a hearth: what can be done here first, then a night to hold, then
+  // sleep; the first rest draws the first card
   private rest(): void {
     const st = this.story
-    if (this.doHere('rest')) return
-    if (st?.done.foretold && !st.done.defended) return this.waitForDark()
-    // S23: once the ward is laid, R at Hawk's Rest waits for the night it is tried
-    if (this.ready('tried') && this.blessed()) return this.wardNight()
-    if (st?.done.rest) return this.sleepHere()
-    if (!st || !st.done.road || st.done.rest) return
-    if (!this.nearHearth()) {
-      this.flash('Stand by the hearth to rest')
-      return
-    }
+    if (!st || this.doHere('rest')) return
+    const night = this.tale.nightNow(this.storyState()!, this.blessed())
+    if (night) return this.waitForNight(night)
+    if (this.tale.rested(st.done)) return this.sleepHere()
+    const { step } = this.tale.play.rest!
+    if (!this.ready(step)) return
+    if (!this.nearHearth()) return this.flash(this.words('sleep')('restFar'))
     const card = drawCard(this.tale.deck, hash(st.area))
     st.card = card.id
-    this.reach('rest')
-    showCard(this.container, card)
-    this.say(this.said('rest'))
+    this.reach(step)
+    showCard(this.container, card, this.words('card'))
+    this.say(this.said(step))
     setTimeout(() => {
       if (this.story === st) st.clock = sleep(st.clock, this.rules)
     }, 4000)
   }
 
-  // S14: R by a hearth once the notes foretold the night: the days pass
-  // until it, and the night of hearth defence at the farmhouse begins
-  private waitForDark(): void {
+  // R by a hearth while a night can be waited for: the days pass to a night
+  // with no moon, and the house is held, here or where the host opens it
+  private waitForNight(n: NightDef): void {
     const st = this.story!
-    if (!this.nearHearth()) return this.flash('Stand by a hearth to wait for the dark night')
-    if (this.hearth && !this.hearth.outcome) return this.flash('The night has come: keep the watch at the farmhouse')
-    const n = nextNoMoon(nightOf(st.clock, this.rules) - 1, this.rules)
-    st.clock = { day: dayOf(n, this.rules), hour: this.tale.night('watch').hour }
+    if (!this.nearHearth()) return this.flash(n.far)
+    if (this.hearth && !this.hearth.outcome) return this.flash(n.come)
+    const night = nextNoMoon(nightOf(st.clock, this.rules) - (n.here ? 0 : 1), this.rules)
+    st.clock = { day: dayOf(night, this.rules), hour: n.hour }
     this.slept = true
-    const fade = document.createElement('div')
-    fade.style.cssText = 'position:absolute;inset:0;background:#000;opacity:1;transition:opacity 2s;z-index:3;pointer-events:none'
-    this.container.appendChild(fade)
-    setTimeout(() => (fade.style.opacity = '0'), 600)
-    setTimeout(() => fade.remove(), 2800)
-    if (st.done.watch) this.savePlace(true)
-    else this.reach('watch')
-    this.say(this.said('watch', { day: st.clock.day + 1 }))
+    this.fadeIn()
+    const day = { day: st.clock.day + 1 }
+    if (!n.step || st.done[n.step]) this.savePlace(true)
+    else this.reach(n.step)
+    if (n.here) {
+      this.startHearthNight(this.area, { length: n.length, raiders: n.raiders, seed: hash(this.area.id) + night, cell: this.set.cell })
+      this.nightHud.say(fill(n.begins ?? '', day))
+      this.say(fill(n.says ?? '', day))
+      return
+    }
+    if (n.step) this.say(this.said(n.step, day))
     this.opts.onStoryNight?.()
   }
 
-  // S23: R by Hawk's Rest's hearth once the ward is laid: the days pass to
-  // the next night with no moon; the ward holds the door, and one comes up
-  // through the hearthstone instead
-  private wardNight(): void {
-    const st = this.story!
-    if (!this.nearHearth()) return this.flash('Stand by the hearth to wait for the dark night')
-    if (this.hearth && !this.hearth.outcome) return this.flash('The night has come: hold the cottage until dawn')
-    const n = nextNoMoon(nightOf(st.clock, this.rules), this.rules)
-    const { hour, length, raiders } = this.tale.night('tried')
-    st.clock = { day: dayOf(n, this.rules), hour }
-    this.slept = true
+  // The story's night being held, if this is one
+  private nightHeld(): NightDef | null {
+    const s = this.storyState()
+    const n = s && this.tale.nightNow(s, true)
+    return n && (!n.step || s.done[n.step]) ? n : null
+  }
+
+  // The view comes back from black after time has passed
+  private fadeIn(): void {
     const fade = document.createElement('div')
     fade.style.cssText = 'position:absolute;inset:0;background:#000;opacity:1;transition:opacity 2s;z-index:3;pointer-events:none'
     this.container.appendChild(fade)
     setTimeout(() => (fade.style.opacity = '0'), 600)
     setTimeout(() => fade.remove(), 2800)
-    this.savePlace(true)
-    this.startHearthNight(this.area, { length, raiders, seed: hash(this.area.id) + n, cell: this.set.cell })
-    this.nightHud.say(this.tale.text('nights', 'alone', { day: st.clock.day + 1 }))
-    this.say(this.tale.text('nights', 'door'))
   }
 
-  // S9: R by a hearth once night is falling: sleep until seven
+  // R by a hearth once night is falling: sleep until morning
   private sleepHere(): void {
     const st = this.story!
-    if (!this.nearHearth()) return this.flash('Stand by a hearth to sleep')
-    if (!canSleep(st.clock, this.rules)) return this.flash(`Too early to sleep: night falls at ${this.rules.clock.dusk}:00`)
+    const words = this.words('sleep')
+    if (!this.nearHearth()) return this.flash(words('far'))
+    if (!canSleep(st.clock, this.rules)) return this.flash(words('early', { hour: this.rules.clock.dusk }))
     st.clock = sleep(st.clock, this.rules)
     this.slept = true
     const card = drawCard(this.tale.deck, hash(st.area) + st.clock.day)
     st.card = card.id
-    if (st.done.almanac) this.reach('sleep')
+    const step = this.tale.play.sleep?.step
+    if (step && (st.done[step] || this.ready(step))) this.reach(step)
     else this.savePlace(true)
-    const fade = document.createElement('div')
-    fade.style.cssText = 'position:absolute;inset:0;background:#000;opacity:1;transition:opacity 2s;z-index:3;pointer-events:none'
-    this.container.appendChild(fade)
-    setTimeout(() => (fade.style.opacity = '0'), 600)
-    setTimeout(() => fade.remove(), 2800)
+    this.fadeIn()
     const line = card.effect?.line
-    const morning = this.tale.text('sleep', 'morning', { day: st.clock.day + 1, card: `${card.title}${line ? `: ${line}` : ''}` })
+    const morning = words('morning', { day: st.clock.day + 1, card: `${card.title}${line ? `: ${line}` : ''}` })
     const warm = this.ateHot
     this.ateHot = false
-    // S21: the dream tincture brings a true dream, wherever the night is slept
-    const dream = this.dreamt && this.tale.pages(this.dreamt)
-    if (dream && !st.done[dream.step]) {
+    const putAway = () => showCard(this.container, card, this.words('card'))
+    // a dream brought on by a dish comes wherever the night is slept
+    const brought = this.dreamt && this.tale.pages(this.dreamt)
+    if (brought && !st.done[brought.step]) {
       this.dreamt = null
-      showDream(this.container, dream, () => {
-        this.reach(dream.step)
-        showCard(this.container, card)
-        this.say(this.said(dream.step, { morning }))
+      return this.dream(brought, () => {
+        this.reach(brought.step)
+        putAway()
+        this.say(this.said(brought.step, { morning }))
       })
-      return
     }
-    // S16: a blessed place's dream, or a warm night that heals its wound
-    if (this.blessed() && this.ready('dream')) {
-      showDream(this.container, this.tale.pages('ford'), () => {
-        this.reach('dream')
+    const asleep = this.blessed() ? this.tale.asleep(this.storyState()!) : null
+    if (asleep) {
+      return this.dream(asleep, () => {
+        this.reach(asleep.step)
         this.restartCombat()
-        showCard(this.container, card)
-        this.say(this.said('dream', { morning }))
+        putAway()
+        this.say(this.said(asleep.step, { morning }))
         this.knock()
       })
-      return
     }
-    if (st.done.dream && !st.done.companion && this.blessed()) this.knock()
-    showCard(this.container, card)
-    // S22: a warded place's night is dreamless and healing
-    if (this.blessed() && this.tale.laid(st.done).some((w) => w.heals && this.storyGround.has(w.at))) {
-      st.body = { ...st.body, chill: 0 }
-      const healed = !!st.items.wound
-      st.items.wound = 0
+    if (this.blessed()) this.knock()
+    putAway()
+    // a night behind a ward that heals is dreamless; a warm one mends too
+    const warded = this.blessed() && this.tale.laid(st.done).some((w) => w.heals && this.storyGround.has(w.at))
+    if (warded) st.body = { ...st.body, chill: 0 }
+    const hurt = this.tale.mending(st.items)
+    const healed = hurt.length > 0 && (warded || warm)
+    if (healed) {
       const p = this.player()
-      if (healed) this.opts.onStory?.({ step: '', area: this.area.id, x: round1(p?.x ?? 0), z: round1(p?.z ?? 0), use: 'wound', ...this.stateToSave() })
-      else this.savePlace(true)
-      this.say(this.tale.text('sleep', healed ? 'wardedHealed' : 'warded', { morning }))
-      return
-    }
-    if (st.items.wound && warm) {
-      st.items.wound = 0
-      const p = this.player()
-      this.opts.onStory?.({ step: '', area: this.area.id, x: round1(p?.x ?? 0), z: round1(p?.z ?? 0), use: 'wound', ...this.stateToSave() })
-      this.say(this.tale.text('sleep', 'healed', { morning }))
-      return
-    }
-    this.say(this.tale.text('sleep', st.items.wound ? 'wounded' : 'plain', { morning }))
+      for (const item of hurt) {
+        st.items[item] = 0
+        this.opts.onStory?.({ step: '', area: this.area.id, x: round1(p?.x ?? 0), z: round1(p?.z ?? 0), use: item, ...this.stateToSave() })
+      }
+    } else if (warded) this.savePlace(true)
+    this.say(words(warded ? (healed ? 'wardedHealed' : 'warded') : healed ? 'healed' : hurt.length ? 'wounded' : 'plain', { morning }))
+  }
+
+  private dream(pages: PagesDef, done: () => void): void {
+    showDream(this.container, pages, this.words('dream'), done)
   }
 
   // S16: whether the area is a blessed place, where sleep brings a dream
@@ -2283,11 +2309,11 @@ export class AreaViewport {
     return !!this.story && this.storyGround.blessed
   }
 
-  // S17: a knock at the cottage door in the morning: the first companion
+  // A knock in the morning, once whoever comes to go with the player can
   private knock(): void {
     const who = this.tale.companion
     const d = who && this.dialogues[who.dialogue]
-    if (!d) return
+    if (!d || !this.ready(who.step)) return
     setTimeout(() => {
       if (!this.playing || !this.story || this.story.done[who.step]) return
       this.talkingWith = d.id
@@ -2327,14 +2353,14 @@ export class AreaViewport {
     if (r.strike && c && c.over !== 'fallen') {
       const e = c.allyStrike(r.strike, def.polearm, def.aim)
       if (!e) return
-      const foe = this.area.npcs?.[r.strike]?.name ?? 'it'
+      const foe = this.area.npcs?.[r.strike]?.name ?? this.words('fight')('it')
       if (e.kind === 'kill') {
         this.showEvent(e)
         this.hud.say(fill(def.kill, { foe, vital: e.vital ?? 'heart' }))
       } else if (e.kind === 'futile') {
-        this.floatText(r.strike, 'pike', '#b9ad94')
+        this.floatText(r.strike, this.words('fight')('ally'), '#b9ad94')
         this.hud.say(fill(def.futile, { foe }))
-      } else if (e.kind === 'miss') this.floatText(r.strike, 'parried', '#8a8a8a')
+      } else if (e.kind === 'miss') this.floatText(r.strike, this.words('fight')('parried'), '#8a8a8a')
     }
   }
 
@@ -2343,7 +2369,7 @@ export class AreaViewport {
     if (this.combat) this.startCombat()
   }
 
-  // S13: N, the notes, once Wenlan's ditch is clear: link two that belong together
+  // N, the notes: link two that belong together
   openJournal(): void {
     const st = this.story
     if (!st) return
@@ -2352,15 +2378,15 @@ export class AreaViewport {
       this.journal = null
       return
     }
-    if (!st.done.ditch) {
-      this.say(this.tale.text('notes', 'empty'))
+    if (!this.tale.open('notes', st.done)) {
+      this.say(this.words('notes')('empty'))
       return
     }
     // the day the next night with no moon falls on, for what the notes tell of it
     const day = dayOf(nextNoMoon(nightOf(st.clock, this.rules), this.rules), this.rules) + 1
     const link = (a: string, b: string) => this.tale.link(a, b, { day })
     const concluded = Object.values(this.tale.pack.links).filter((l) => l.step && st.done[l.step]).map((l) => link(l.of[0], l.of[1])!)
-    this.journal = new JournalScene(this.container, this.tale.notes(st.done), concluded, link, (c) => {
+    this.journal = new JournalScene(this.container, this.tale.notes(st.done), concluded, link, this.words('notes'), (c) => {
       this.say(c.text)
       if (c.step) this.reach(c.step)
     })
@@ -2369,14 +2395,15 @@ export class AreaViewport {
   // S9: M, the moon almanac
   private openAlmanac(): void {
     const st = this.story
-    if (!st || !st.done.rest) return
+    const page = st && this.tale.play.almanac
+    if (!page || !this.tale.open('almanac', st.done)) return
     if (this.almanacEl?.isConnected) {
       this.almanacEl.remove()
       this.almanacEl = null
       return
     }
-    this.almanacEl = showAlmanac(this.container, st.clock, this.rules, (name, vars) => this.tale.text('almanac', name, vars))
-    if (st.done.cook) this.reach('almanac')
+    this.almanacEl = showAlmanac(this.container, st.clock, this.rules, this.words('almanac'), this.words('light'))
+    if (page.step && this.ready(page.step)) this.reach(page.step)
   }
 
   private flash(text: string): void {
@@ -2529,11 +2556,11 @@ export class AreaViewport {
 
   private updateHint(): void {
     this.hint.textContent = this.talk.open
-      ? 'Pick an answer · 1 to 9 · Esc to end the talk'
+      ? this.words('hints')('talking')
       : this.playing && this.story && !this.combat
-      ? `The story · click to walk, talk or go through a door · J hides the steps${this.nearHearth() && this.story.done.road && !this.story.done.rest ? ' · R to rest by the hearth' : ''}${this.story.done.morning ? ' · K: the herbal' : ''}${this.story.done.herbal && this.nearHearth() ? ' · B: stillness · C: cook' : ''}${this.story.done.rest ? ' · M: the almanac' : ''}${this.story.done.rest && this.nearHearth() && canSleep(this.story.clock, this.rules) ? ' · R: sleep' : ''}${this.story.done.ditch ? ' · N: notes' : ''}${this.offer ? ` · ${this.offer}` : ''}${this.focus ? ' · focusing: your senses sharpen' : this.story.done.howl ? ' · hold F to focus your senses' : ''}`
+      ? this.storyHints()
       : this.playing && this.combat
-      ? 'Fighting · click a Hollowed to attack it · 1 Strike · 2 Pivot · 3 Guard · click the ground to back away'
+      ? this.words('hints')('fighting')
       : this.playing
       ? 'Playing · click the ground to walk there · click a person to talk · click a door to go through · Esc to stop walking'
       : this.npcTool
@@ -2545,6 +2572,27 @@ export class AreaViewport {
       : this.selected
         ? 'R to turn · Alt+arrows to move · Delete to remove · Esc to deselect'
         : 'Pick a piece to place · click a piece to select · right-drag to turn the view · WASD to pan · wheel to zoom'
+  }
+
+  // What the story lets the player do now
+  private storyHints(): string {
+    const { done, clock } = this.story!
+    const words = this.words('hints')
+    const near = this.nearHearth()
+    const { rest } = this.tale.play
+    const all = [
+      words('story'),
+      near && rest && this.ready(rest.step) && words('rest'),
+      this.tale.open('herbal', done) && words('herbal'),
+      near && this.tale.open('stillness', done) && words('stillness'),
+      near && this.tale.open('cook', done) && words('cook'),
+      this.tale.open('almanac', done) && words('almanac'),
+      near && this.tale.rested(done) && canSleep(clock, this.rules) && words('sleep'),
+      this.tale.open('notes', done) && words('notes'),
+      this.offer,
+      this.focus ? words('focusing') : this.tale.open('focus', done) && words('focus'),
+    ]
+    return all.filter(Boolean).join(' · ')
   }
 
   private render(): void {
@@ -2578,7 +2626,7 @@ function round1(v: number): number {
 
 // A person's cloak, by their look
 function npcColor(n: Npc): number {
-  return { farmer: 0x7a6a3a, wife: 0x6b3b4a, child: 0x4a6b5a, hollowed: 0x6f6a64 }[n.kind ?? ''] ?? 0x8a5a3a
+  return { farmer: 0x7a6a3a, wife: 0x6b3b4a, child: 0x4a6b5a }[n.kind ?? ''] ?? 0x8a5a3a
 }
 
 function hash(s: string): number {
