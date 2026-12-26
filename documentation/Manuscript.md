@@ -13,7 +13,7 @@ A book's parts, chapters and scenes are the pages under it, in Docs' own order. 
 | Type | What it holds | Written by |
 |---|---|---|
 | `msSeries` | `genre`, `synopsis` | `manuscript.series.set` |
-| `msBook` | `kind` (novel, novella, stories, other), `genre`, `author` as printed, `number` in the series, `settled` (the book the others are held to), `storyNumber` (when it happens in the series' story: a prequel's is not its number), `synopsis`, `status`, `target`, `due`, `cover` | `manuscript.book.set` |
+| `msBook` | `kind` (novel, novella, stories), `genre`, `author` as printed, `number` in the series, `settled` (the book the others are held to), `storyNumber` (when it happens in the series' story: a prequel's is not its number), `synopsis`, `status`, `target`, `due`, `cover` | `manuscript.book.set` |
 | `msSection` | `book`, `kind` (part, chapter, scene, matter), `synopsis`, `status` (idea, drafted, revised, done), `pov`, `place`, `storyTime` in words, `storyRank` (order in the story, scoped by book), `target`, `export` (printed or left out), `splitFrom` and `seam` (from a split), `carried` (words a merge brought, not counted as written) | `manuscript.section.set`, `.place` |
 | `msDay` | the words a person added to a book on a date in their own zone: `user`, `book`, `date`, `words`, and `seen`, the changes already counted. Id `<user>_<book>_<date>` | `manuscript.day.credit`, from the app only |
 
