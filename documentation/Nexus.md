@@ -788,3 +788,16 @@ A name card opened in another tenant's page started the conversation with `nexus
 - **As for every private channel**, the tenant's Owner and administrators, and a Nexus administrator, may read one.
 
 Tested by `TestConversationsOfSeveralPeople` and `TestConversationsWithGuests`.
+
+## Changed in forge 26m-4: channels in an order, and what each row offers
+
+**Where**: `cmd-nexus-channel-move`, `qry-nexus-channels`, `nexus/rowmenu`, `nexus/mine` (`send.go`: the node *Send in Messaging*, `nexus.send`), `identity/guest/home`.
+
+- **The order of a space's channels** is `nexusChannel.rank` (a `rank` field, scope `space`), the same for everyone in the space. `nexus.channels` gives the channels with a rank first, by it, then the rest by name; `nexus.mine` and `guest.home` keep that order. So a space nobody has arranged stays alphabetical, and a new channel comes last in one that is.
+- **`nexus.channel.move {after?, before?}`** (its target the channel) sets it, for holders of `space.manageChannels` alone, a channel's owner not being enough. It refuses a channel of no space, a direct conversation, an archived channel and a neighbour in another space. The first move in a space gives every unranked channel the mover sees a rank, in the order shown, in the same commit. A private channel the mover is not in is neither moved nor named, and keeps coming last for those who see it. Never set `rank` in any other way.
+- **`actions`** on each channel and space row of `nexus.channels`: the ids of what its reader may do with it, worked out from the same permissions the commands check (`TestRowActions` sends each command as every kind of person and compares). **`rowmenu`** turns them into the menu's entries, with one table of labels, icons and order; `nexus.mine` and `guest.home` give them as `menu`. Add an action there and in the query, never in a client.
+- **Guests** move, rename and archive nothing: `manageChannels` is a member's permission.
+- ***Send in Messaging*** (`nexus.send`) sends one of the Nexus app's own commands from an app's page as the person running it, in their tenant or, with `tenant: 2`, in the global one, where they are checked as `liveservice.MemberArgs` says they are there. It leaves by *Refused* with the reason.
+- `guest.home`'s channels carry `count` (read and unread), `move` and `menu`, and leave archived channels out.
+
+Tested by `TestChannelOrder`, `TestRowActions` and `TestSpacePermissionMatrix`.
