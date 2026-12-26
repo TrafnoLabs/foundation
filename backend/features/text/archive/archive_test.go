@@ -45,8 +45,8 @@ func readers(t *testing.T) map[string]Reader {
 }
 
 func TestRead(t *testing.T) {
-	raw := zipped(t, "Two Moons/", "", "Two Moons/Part One/1.docx", "one", "Two Moons/Pärt/2.TXT", "two\nlines", "map.png", "png",
-		"__MACOSX/._1.docx", "x", ".DS_Store", "x", "Two Moons/~$1.docx", "x", "../../etc/passwd.txt", "x", "/abs.txt", "x", `win\dows.txt`, "three", "empty.txt", "")
+	raw := zipped(t, "Salt Road/", "", "Salt Road/Part One/1.docx", "one", "Salt Road/Pärt/2.TXT", "two\nlines", "map.png", "png",
+		"__MACOSX/._1.docx", "x", ".DS_Store", "x", "Salt Road/~$1.docx", "x", "../../etc/passwd.txt", "x", "/abs.txt", "x", `win\dows.txt`, "three", "empty.txt", "")
 	for name, read := range readers(t) {
 		t.Run(name, func(t *testing.T) {
 			var got []string
@@ -54,7 +54,7 @@ func TestRead(t *testing.T) {
 				got = append(got, e.Path+"="+string(b)+e.Why)
 				return nil
 			})
-			want := "Two Moons/Part One/1.docx=one|Two Moons/Pärt/2.TXT=two\nlines|map.png=kind|win/dows.txt=three|empty.txt="
+			want := "Salt Road/Part One/1.docx=one|Salt Road/Pärt/2.TXT=two\nlines|map.png=kind|win/dows.txt=three|empty.txt="
 			if err != nil || strings.Join(got, "|") != want {
 				t.Fatalf("%v\n got %q\nwant %q", err, strings.Join(got, "|"), want)
 			}

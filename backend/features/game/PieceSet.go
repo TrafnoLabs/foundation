@@ -7,7 +7,7 @@ import (
 	"sort"
 )
 
-// Piece sets (forge 375 S1): the pieces an area is laid out from. Each
+// Piece sets: the pieces an area is laid out from. Each
 // piece covers a footprint of whole cells (10 × 10 m), turns in steps of
 // 90°, and has an edge type on each cell-length segment of each side.
 // Two pieces may touch only where their segments meet by the set's rules
@@ -53,7 +53,7 @@ type PieceSet struct {
 	EdgeTypes   map[string]string `json:"edgeTypes"`
 	Meets       [][2]string       `json:"meets"` // pairs of different types that may touch
 	Pieces      []Piece           `json:"pieces"`
-	// Interior sets (S3) are rooms: walls round the area's edge, a floor
+	// Interior sets are rooms: walls round the area's edge, a floor
 	Interior bool `json:"interior,omitempty"`
 }
 
@@ -150,7 +150,7 @@ type Placement struct {
 	X     int    `json:"x"`
 	Z     int    `json:"z"`
 	Rot   int    `json:"rot"`
-	// Link is the area a door piece leads to (game.linkDoor, S3)
+	// Link is the area a door piece leads to (game.linkDoor)
 	Link string `json:"link,omitempty"`
 }
 

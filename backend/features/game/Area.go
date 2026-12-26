@@ -11,7 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// Areas (forge 375 S1): a story game's places, laid out from a piece set's
+// Areas: a story game's places, laid out from a piece set's
 // pieces on a grid of 10 × 10 m cells. An area is a definition on the def
 // stream (type gameArea, projector game.areas); placing, moving and
 // removing a piece are ops with inverses, each checked by Fit, so the
@@ -32,14 +32,14 @@ const (
 	EventPlaced  = "placed"  // {placement}
 	EventMoved   = "moved"   // {placement}
 	EventRemoved = "removed" // {id}
-	// S3: doors and people
+	// Doors and people
 	EventLinked     = "linked"     // {id, link}
 	EventNpcPlaced  = "npcPlaced"  // {npc}
 	EventNpcMoved   = "npcMoved"   // {npc}
 	EventNpcRemoved = "npcRemoved" // {id}
 )
 
-// Npc is a person standing in an area (S3): where, facing which way, and
+// Npc is a person standing in an area: where, facing which way, and
 // what they say when the player talks to them.
 type Npc struct {
 	ID       string  `json:"id"`

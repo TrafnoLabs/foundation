@@ -6,7 +6,7 @@ import { rules } from './Package.fixture.ts'
 
 const first = rules.clock.firstNight
 
-test('waiting at the inn passes to dusk on the next new-moon night (S36)', () => {
+test('waiting at the inn passes to dusk on the next new-moon night', () => {
   assert.ok(newMoonNight(30, rules) && newMoonNight(60, rules) && !newMoonNight(31, rules))
   const c = waitForNewMoon({ day: 5, hour: 12 }, rules)
   assert.equal(nightOf(c, rules), 30)

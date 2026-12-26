@@ -1,6 +1,0 @@
-{
-  "id": "threshold-ward",
-  "model": "threshold-ward",
-  "place": "threshold",
-  "when": "done.ward"
-}

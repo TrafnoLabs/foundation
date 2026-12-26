@@ -3,7 +3,7 @@ import { humPool } from './Hum.ts'
 import type { Rules } from './Rules.ts'
 import type { Say } from './Words.ts'
 
-// The story's clock and the moon almanac (forge 375 S9). How long an hour
+// The story's clock and the moon almanac. How long an hour
 // is, when night falls and which calendar night the story starts on are the
 // game's rules. A night belongs to the evening it starts in, so the small
 // hours count as the night before.

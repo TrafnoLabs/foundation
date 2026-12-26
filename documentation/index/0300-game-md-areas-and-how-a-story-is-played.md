@@ -1,0 +1,1 @@
+| [Game.md](Game.md) › *Areas and how a story is played* | Story game areas from piece sets with edge fit rules, their ops, doors and people; the area viewport, night lights and the moons; Play: walking, talking, fights decided by skill, a night of holding a house, the body, the clock, cards, senses and notes; a player's saved place |

@@ -1,6 +1,6 @@
 import type { Say } from '../story/Words.ts'
 
-// The hearth-defence panel (forge 375 S5): time to dawn, the hearth-watch's
+// The hearth-defence panel: time to dawn, the watcher's
 // health, whether a barrel weighs the stone down, and the last signal heard.
 // Pure DOM; the viewport owns it.
 export class NightHud {

@@ -1,7 +1,6 @@
 import { mulberry32 } from '../voxel/Noise.ts'
 
-// Real-time combat decided by the character's skills (forge 375 S4, a thin
-// 382 and 379). The player chooses what the character does: a target and a
+// Real-time combat decided by the character's skills. The player chooses what the character does: a target and a
 // stance, Strike, Pivot or Guard. The character's skills decide how well:
 // whether a swing lands, and whether it lands where it matters. A creature
 // marked vitalOnly takes real harm only to the neck or the heart; any other
@@ -28,7 +27,7 @@ export interface Weapon {
   kind: 'blade' | 'polearm'
   reach: number // metres from the character's centre to where it strikes
   swing: number // seconds between strikes
-  aim: number // added to the chance of a vital hit: polearms reach the heart (375 › pikes beat swords)
+  aim: number // added to the chance of a vital hit: polearms reach the heart (a pike beats a sword)
 }
 
 export const WEAPONS: Record<string, Weapon> = {
@@ -80,7 +79,7 @@ export interface CombatOptions {
   hp?: number
   // Where a foe may stand (the walk grid), so they go round furniture rather than through it
   walkable?: (x: number, z: number) => boolean
-  // S8: whether the cadence may come now (the story spends a Hum on it); left out, always
+  // Whether the cadence may come now (the story spends a Hum on it); left out, always
   cadenceAllowed?: () => boolean
 }
 
@@ -114,7 +113,7 @@ export class Combat {
     }
   }
 
-  // One more joins the fight (S5: up through the hearthstone)
+  // One more joins the fight (up through the hearthstone)
   addFoe(f: { id: string; kind: string; x: number; z: number }): void {
     const kind = this.opts.creatures[f.kind]
     if (!kind || this.foes.has(f.id)) return
@@ -173,7 +172,7 @@ export class Combat {
 
   private pending: CombatEvent[] = []
 
-  // S17: a companion's strike at a foe (from its flank): whether it lands,
+  // A companion's strike at a foe (from its flank): whether it lands,
   // and for one harmed only in the neck or heart, whether it is vital
   allyStrike(id: string, skill: number, aim: number): CombatEvent | null {
     const f = this.foes.get(id)

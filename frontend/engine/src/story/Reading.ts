@@ -2,7 +2,7 @@ import { moons } from '../sky/Moons.ts'
 import type { ReadingDef, Rules } from './Rules.ts'
 import type { Say } from './Words.ts'
 
-// A reading of cards for somebody (forge 375 S10): the cards are laid face
+// A reading of cards for somebody: the cards are laid face
 // down and turned in order. How clearly they speak follows the lesser moon
 // and whether the reader has learned stillness; then the player chooses
 // what to tell. The cards and all that is said are the game's.

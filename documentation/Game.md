@@ -49,25 +49,55 @@ In a deployment that packages the `gamebuilder` application, everything under `g
 
 `/workbench?open=<workbench link>` opens any subject that a `workbench.subjectOpener` handles (`openDeepLink` in `ui/editorKinds.ts`), for example `?open=workbench:gameWorld/w123`.
 
-## Built in S1 and S2 (forge 375)
+## Areas and how a story is played
 
-The story game's first two tracer bullets: areas laid out from pieces, then walked at night.
+A story game is laid out as areas, edited together and walked at night or by day. What a story says, names and counts is its package's (*A story as data* and after, below); this is what the engine and the server do for any of them.
 
 ### Piece sets and areas, `features/game`
 
-- **Piece sets** are JSON files embedded from `features/game/piecesets/` (`farmland.json` first). A set has a cell size (10 m), edge types (`grass`, `road`) and pieces. Each piece has a footprint in whole cells, a model name and the edge type of each cell along each side (`n`, `e`, `s`, `w`). `PieceSet.go` turns a piece clockwise (`Turned`) and checks a placement (`Fit`): inside the area, not over another piece, and every edge meeting a neighbour's edge of a type it may meet. A misfit names the cell, for example "the Farmhouse would cover the Road end at cell 7, 6". The browser's `area/PieceSet.ts` is a port with the same messages, tested against the same JSON.
+- **Piece sets** are JSON files embedded from `features/game/piecesets/` (`farmland.json`, cells of 10 m; `kitchen.json`, an interior with cells of 2 m). Each piece has a footprint in whole cells, a model name and the edge type of each cell along each side (`n`, `e`, `s`, `w`). `PieceSet.go` turns a piece clockwise (`Turned`) and checks a placement (`Fit`): inside the area, not over another piece, and every edge meeting a neighbour's edge of a type it may meet. A misfit names the cell, for example "the Farmhouse would cover the Road end at cell 7, 6". The browser's `area/PieceSet.ts` is a port with the same messages, tested against the same JSON.
+- An `interior` set has walls round the area's edge and floor in every cell. A piece marked `boundary` (hearth, shelves, door, window) must stand on that edge, its wall side at the model's north, so a piece on the south wall is turned twice.
 - **Areas** are definitions on the `def` area, target type `gameArea`, projection `game.areas`. The ops are `game.createArea {name, pieceSet, width, depth}`, `game.setArea` (refused when shrinking past a piece), `game.placePiece {id?, piece, x, z, rot}`, `game.movePiece`, `game.removePiece`, `game.deleteArea` and `game.restoreArea`, each with its inverse. A misfit is refused with `piece_misfit`. An area has at most 64 cells a side.
-- **Queries**: `game.areas {deleted?}`, `game.area {id}` and `game.pieceSets`.
-- **Tool**: `game.describeArea {area}` returns the area, an ASCII map with one character per cell, its legend and a digest of each piece. A model reads the layout from it without a picture.
-- `apps/ops` knows the `gameArea` scope and its items (a piece by id, the area's fields), and `TestEveryOpUndoes` covers each area op.
+- **Doors**: a piece marked `door` (the farmhouse, the barn, the signpost, an interior's door) may lead to another area. `game.linkDoor {id, area}` sets the placement's `link`, or clears it with `area: ""`. It is refused for a piece with no door (`not_a_door`), for the area itself and for an area that does not exist.
+- **People** stand in an area in metres: `game.placeNpc {id?, name, kind, x, z, facing, dialogue}`, `game.moveNpc` (fields left out keep their value) and `game.removeNpc`, each with its inverse. They are kept as the area's `npcs`.
+- **Queries**: `game.areas {deleted?}`, `game.area {id}`, `game.pieceSets` and `game.dialogues` (the built-in story's). **Tool**: `game.describeArea {area}` returns the area, an ASCII map with one character per cell, its legend, a digest of each piece, the people and where each door leads. A model reads the layout from it without a picture.
+- `apps/ops` knows the `gameArea` scope and its items (a piece or a person by id, a door's link, the area's fields), and `TestEveryOpUndoes` covers each area op.
 
 ### The area viewport, `frontend/engine/src/area`
 
-- `Models.ts` builds each piece's placeholder model from code (grass, roads, fences, trees, a copse, fields, the farmhouse, the barn, the yard). A model names its night lights (`userData.lights`) and what a walker cannot cross (`userData.blockers`, rectangles in the model's own metres).
-- `AreaViewport` shows an area with an orbit camera (`camera/OrbitCamera.ts`: right-drag turns, middle-drag or W A S D pans, Q and E turn, the wheel zooms). With a piece in hand it shows a ghost model, a green or red footprint and the edge marks. Clicking places a piece, or selects one; R turns it, Alt and the arrows move it, Delete removes it. It sends each change to its host as an intent and draws what the server sends back. Others' cursors and selections show in their colours.
-- **Night** lights the area with two moons as directional lights with shadows, the models' point lights, and fog. The moons' brightness follows their phases from the calendar night (`sky/Moons.ts`: the greater moon over 30 nights, the lesser over 13), and a corner of the view draws both discs with their phase names, since the top-down camera never sees the sky.
-- **Play** (`play(true)`) builds a walk grid from the placed pieces' blockers, turned and moved with each piece, and stands a placeholder character (`CharacterModel`) on the yard. A click on the ground walks it there along an A* path, straightened by line of sight, at 4 m/s with a walk animation; the camera follows. The cursor shows whether the ground under it can be reached. A piece laid while playing rebuilds the grid. `walkTo(x, z)` and `player()` serve tests and tools.
-- `nav/WalkGrid.ts` is the walk grid: 1 m cells, blocked rectangles grown by the walker's radius, 8-way A* without cutting corners. It stands in for the Recast navigation mesh until areas have height levels, and it is deterministic, so the server can run the same grid when it takes movement over (S4).
+- `Models.ts` builds each piece's placeholder model from code. A model names its night lights (`userData.lights`), what a walker cannot cross (`userData.blockers`, rectangles in the model's own metres) and where one stands to go through its door (`userData.door`).
+- `AreaViewport` shows an area with an orbit camera (`camera/OrbitCamera.ts`: right-drag turns, middle-drag or W A S D pans, Q and E turn, the wheel zooms). With a piece in hand it shows a ghost model, a green or red footprint and the edge marks. Clicking places a piece, or selects one; R turns it, Alt and the arrows move it, Delete removes it. With a person in hand (`setNpcTool(kind)`) a click stands one there. It sends each change to its host as an intent and draws what the server sends back. Others' cursors and selections show in their colours.
+- **Night** lights the area with two moons as directional lights with shadows, the models' point lights, and fog. The moons' brightness follows their phases from the calendar night (`sky/Moons.ts`), and a corner of the view draws both discs with their phase names, since the top-down camera never sees the sky.
+- **Play** (`play(true)`) builds a walk grid from the placed pieces' blockers and stands a placeholder character on the area. A click on the ground walks it there along an A* path, straightened by line of sight, at 4 m/s; the camera follows. `walkTo(x, z)` and `player()` serve tests and tools. `nav/WalkGrid.ts` has 1 m cells, blocked rectangles grown by the walker's radius, and 8-way A* without cutting corners. It stands in for the Recast navigation mesh until areas have height levels, and it is deterministic, so the server can run the same grid when it takes movement over.
+- **Talking and travelling**: clicking a person walks up to them and opens the talk panel (`area/DialoguePanel.ts`: their line and numbered answers, keys 1 to 9 and Escape). Clicking a linked door walks to it and calls `onTravel(area)`; the host reads that area and calls `travel(area, set)`, and the character comes in by the door that leads back. Stop returns to the area being edited.
+
+### Fights and nights
+
+- **`combat/Combat.ts`** is a pure simulation, deterministic from its seed and the orders given, so it runs in Node tests and later in the Node runner (346). The player chooses a target and a stance; the character's skills (`blade`, `polearm`, `reading`, 0 to 5) decide whether a strike lands (`hitChance`) and whether it is vital (`vitalChance`).
+  - **Stances**: *Strike* attacks, *Pivot* circles the target, dodging half the claws and setting up a flank strike, and *Guard* turns claws on the knife arm (a fifth of the damage; none if the tell was read, which leaves an opening). Strike, Pivot, Guard held in turn and back to Strike is the **cadence**, from blade skill 2: the next strike is aimed. Once a story teaches stillness, each cadence spends one of the inner pool (`CombatOptions.cadenceAllowed`).
+  - **Foes** are a story's `creatures`. One that is `vitalOnly` takes harm only to the neck or the heart; any other hit staggers it, and it keeps coming. They drive for the character, slide round blocked cells, and show a tell (`!`) before each claw to a character with reading 1 or more.
+  - **Weapons**: *Sword and knife* (blade, reach 1.5 m) and *Pitchfork* (polearm, reach 2.3 m, slower, aiming for the heart).
+  - Clicking a foe makes it the target; keys 1, 2 and 3 set the stance, or the fight panel (`combat/CombatHud.ts`). `setWeapon`, `setSkills`, `setStance` and `fight(id)` serve hosts and tests.
+  - A **companion** (`story/Companion.ts`) keeps a step behind, comes through doors, and in a fight strikes from the foe's flank, decided by `Combat.allyStrike` as the character's own strikes are.
+- **`defence/HearthNight.ts`** is a pure, seeded night of holding one house (an interior with a hearth). The hearthstone moves 20 to 40 s into the night; the first of the story's `raider` comes up through it 15 s later, and another every 20 to 30 s (2 by default). A **barrel** on the hearthstone (the cell before the hearth, `hearthOf`) holds it down 25 s longer, and a warded hearth (`warded`) lets nothing through.
+  - A person of kind `watcher` whistles a code: one blast when the stone moves, two when something comes through, three when about to die (`defence/Whistle.ts`, Web Audio and no sound file). They hold off what came through, and are clawed; when they fall the night is lost. While the character is in the house they stand back. With no watcher nobody whistles, and the house falls as soon as something comes through. Dawn (3 minutes by default) ends the night: the house held.
+  - `startHearthNight(house)` starts one while playing; it runs whatever area is shown (`defence/NightHud.ts`: time to dawn, the watcher's health, the stone, how many came).
+
+### Playing a story, `frontend/engine/src/story`
+
+- **`playStory(place)`** plays from the area shown, resuming from a saved place: the steps done, what is held, and the area and point last stood at. The steps panel stands below the moons and a caption tells the story at the bottom. Each step goes out through `onStory`, and the place every 15 s after moving 3 m and on Stop.
+- **The body** (`Hum.ts`): an inner pool (`hum`) whose size the moons set, and Chill and Hunger from 0 to 100. Stillness by a hearth (B) fills the pool a breath at a time (`breathe`; moving or a fight breaks it); spending one chills and starves (`spendHum`); hunger grows, faster while chilled, and the chill fades (`stepBody`). C cooks at a hearth.
+- **The clock** (`Clock.ts`): days and hours from the story's first night. The light follows dawn and dusk, and the calendar night, the moons and the pool follow the clock; the small hours belong to the night before. R by a hearth sleeps once it is evening. M opens the almanac of the coming nights with both moons.
+- **The day's card** (`DayCard.ts`) is `drawCard(seed + day)`, so nothing new is saved; its effect and those of items held add up.
+- **A reading** (`Reading.ts`) lays cards face down, turned by a click, then asks what to tell. How clear each vision is comes from the lesser moon's light, and stillness makes it at least half clear.
+- **Senses** (`Senses.ts`): at most three smells or sounds within reach, strongest first, as soft cues at the screen's edge toward their source. Holding F carries every sense further and names where the clearest comes from.
+- **The notes** (`Journal.ts`, N): what the story has written down; clicking two links them, or says that they do not fit.
+- **Dreams, wards and waiting**: sleeping in a blessed area may bring a dream (`Remember.ts`); a ward is laid by walking to its place with what it takes; and a night, or the greater moon's dark (`NewMoon.ts`), is waited for by a hearth.
+
+### A player's place
+
+`game.reachStory` (`cmd-game-reachStory`) on the target `story.<areaId>` saves it, the story being known by its starting area: `{step, area, x, z}`, with `item` and `spot` (gathered, each spot once), `use` (one spent, refused unless held), `body`, `clock` and `told`. An empty step saves only the rest. It is refused for a step, item or answer the story does not have, a missing area or a point outside it. `game.stories` folds it per player, keyed `<areaId>.<userId>`; `game.story {story}` gives `{done, last, area, at, items, picked, body, clock, told}`; `game.storyLog`, keyed by target, is the command's own state. What a step gives and spends counts the first time it is reached, as its event says; an event from before 0.5 does not say, and gives nothing when it is folded again.
+
 
 ## Built in V2 (forge 360)
 
@@ -79,33 +109,6 @@ The voxel game's second tracer bullet: walk on the moon, fly to an asteroid with
 - **`VoxelViewport`** has two modes: **fly** (the editor's camera, as in V1) and **walk** (G switches; `setMode`, `onModeChange`). Walking, the brush reaches 8 m from the eyes, and each dig or fill sends what it takes (`took: {dust, rock}`) or needs (`needs`), reckoned from the terrain with `VoxelWorld.contentsOf`. A panel shows the pack, the pull, the speed and the thrust pack.
 - **The pack** (a thin 362d and 363d): the `cmd-game-editTerrain` blueprint now reads the sender's pack (`game.packs`, keyed `<worldId>.<userId>`). A dig adds what it took, bounded by its sphere's volume, and is refused when the pack (4 m³) would overflow; a fill spends dust first, then rock, is made of whichever it spent more of, and is refused when the pack holds too little. Edits without `took` or `needs`, the editor's, leave the pack alone. Each edit carries the pack's change as `pack: {dust, rock}`. `game.pack {world}` gives the caller's own pack. The engine's `LocalEditLog` (the demo) runs the same rules.
 - The edit's distance limit now reaches the asteroids: the moon's radius plus its hills plus 150 m.
-
-## Built in S3 (forge 375)
-
-The story game's third tracer bullet: go into the farmhouse and talk to the farmer.
-
-- **Interiors** are separate areas (375 open question 7). A piece set may be `interior`: walls stand round the area's edge and every cell is floor. `kitchen.json` is the first, with cells of 2 m: hearth, table, bench, box bed, shelves, barrels, a door and a window. A piece marked `boundary` (hearth, shelves, door, window) must stand on the area's edge; `Fit` and `fit` refuse it elsewhere with "the Hearth at cell 2, 2 must stand on the area's edge". Such pieces draw their wall side at the model's north, so a piece on the south wall is turned twice.
-- **Doors**: a piece marked `door` (the farmhouse, the barn, the kitchen's door) may lead to another area. `game.linkDoor {id, area}` sets the placement's `link`, or clears it with `area: ""`. It is refused for a piece with no door (`not_a_door`), for the area itself and for an area that does not exist. Its inverse restores the old link, and `removePiece`'s inverse keeps the link.
-- **People** stand in an area in metres: `game.placeNpc {id?, name, kind, x, z, facing, dialogue}`, `game.moveNpc` (fields left out keep their value) and `game.removeNpc`, each with its inverse. They are kept as the area's `npcs`. `apps/ops` knows their items (a person by id, a door's link), and `TestEveryOpUndoes` covers all four ops.
-- **Dialogues** are JSON files embedded from `features/game/packages/first-hour/dialogues/` (`farmer.json` first), read with the `game.dialogues` query: a speaker, a start node, and nodes of a line with answers that lead to another node or end the talk. `Dialogue.Check` refuses an answer that leads nowhere. The farmer's lines are placeholders drawn from the first hour's beats.
-- `game.describeArea` lists the people and where each door leads.
-- **In the viewport**: `interiorShell` draws an interior's plank floor and walls. People are `CharacterModel`s with their names above them. With a person in hand (`setNpcTool(kind)`) a click stands one there; a click on a person selects them, Alt and the arrows move them half a metre, Delete removes them. In Play, clicking a person walks up to them and opens the talk panel (`area/DialoguePanel.ts`: their line and numbered answers, keys 1 to 9 and Escape). Clicking a linked door walks to the point its model names (`userData.door`) and calls `onTravel(area)`. The host reads that area and calls `travel(area, set)`, and the character comes in by the door that leads back. Stop returns to the area being edited. People block the walk grid. Stats add `areaShown`, `npcs` and `talking`.
-
-## Built in S4 (forge 375)
-
-The story game's fourth tracer bullet: the first fight, two Hollowed at the barn, decided by the character's skills.
-
-- **`combat/Combat.ts`** is a pure simulation, deterministic from its seed and the orders given, so it runs in Node tests and later in the Node runner (346). The player chooses a target and a stance; the character's skills (`blade`, `polearm`, `reading`, 0 to 5) decide whether a strike lands (`hitChance`) and whether it is vital (`vitalChance`).
-  - **Stances**: *Strike* attacks, *Pivot* circles the target, dodging half the claws and setting up a flank strike, and *Guard* turns claws on the knife arm (a fifth of the damage; none if the tell was read, which leaves an opening). Strike, Pivot, Guard held in turn and back to Strike is the old **cadence**, from blade skill 2: the next strike is aimed.
-  - **The Hollowed** (`CREATURES.hollowed`) take harm only to the neck or the heart. Any other hit staggers them, and they keep coming. They drive for the character, slide round blocked cells, and show a tell (`!`) before each claw to a character with reading 1 or more.
-  - **Weapons**: *Sword and knife* (blade, reach 1.5 m) and *Pitchfork* (polearm, reach 2.3 m, slower, aiming for the heart).
-  - A test checks that the thimble's starting skills (`STARTING_SKILLS`: blade 2, polearm 1, reading 1) win most fights against two Hollowed by striking alone, but not all of them.
-- **In the viewport**: a person whose kind is a creature (`isHostile`) is a foe. They are drawn ash-grey and hunched with ember eyes and a red label, and they do not block the walk grid. Play starts a fight when the area holds foes:
-  - Clicking a foe makes it the target. The character closes on it and strikes, and in Pivot circles it.
-  - Keys 1, 2 and 3 set the stance, or use the fight panel (`combat/CombatHud.ts`: health, stances, the weapon and skill, and the last three things that happened).
-  - A slain foe leaves a heap of ash and rags (`ashPile`).
-  - Stop ends the fight and stands the foes back where they were placed.
-  - `setWeapon`, `setSkills`, `setStance`, `fight(id)` and `doorPoints()` serve hosts and tests, and stats add `combat`.
 
 ## Built in V3 (forge 360)
 
@@ -119,14 +122,6 @@ The voxel game's third tracer bullet: lay out a small ship from a premade design
   - `game.ships` folds them by ship, and `game.worldShips {world}` lists a world's ships from `game.worldShips` (keyed `<worldId>.<shipId>`).
 - **The flight model** (`ship/Ship.ts`, `ShipBody`, a thin 364 and 365) runs in the pilot's browser and in Node tests. Only placed blocks count: their mass, the thrust each way of the placed thrusters (6 kN each), and turning only with the gyroscope. Inertial dampeners hold the ship still against the pull of the nearest body when the helm is let go, within what its thrusters can give, so a skiff without lift thrusters falls. It rests on the ground, lifted along up from its lowest block faces. `lookQuat`, `rotate` and `blockWorld` are its quaternion helpers.
 - **In the viewport** (`ship/ShipLayer.ts`): placed blocks are boxes, thrusters with a nozzle; blocks still to place are a translucent outline. Walking, an outline block within 8 m and nearer than the ground lights up, and a left click places it (`onShipIntent({kind: 'place'})`). F within 3 m of a placed cockpit sits in it. Flying, W and S push forward and back, A and D sideways, Space up, C down, the mouse turns and Q and E roll. A chase camera follows it, and its place goes to the server four times a second. F leaves the seat, standing beside the cockpit. Other people's ships are eased toward the server's place, carried on by their velocity. `startShip(design)` lays a ship out a few metres ahead on the ground, facing the player's way; `sit(id)`, `leaveSeat()`, `setShips`, `setShipDesigns` serve hosts and tests, and stats add `ships` and `piloting`.
-
-## Built in S5 (forge 375)
-
-The story game's fifth tracer bullet: a night of hearth defence at one house, with one hearth-watch and whistle signals.
-
-- **`defence/HearthNight.ts`** is a pure, seeded night at one house (an interior area with a hearth). The stone moves 20 to 40 s into the night; the first Hollowed comes up through the hearthstone 15 s later, and another every 20 to 30 s (2 by default). A **barrel** stood on the hearthstone (the cell in front of the hearth, `hearthOf`) holds it down 25 s longer.
-- The **hearth-watch** is a person of kind `watcher` standing in the house. They whistle a code: one blast when the stone moves, two when something comes through, three when about to die. Alone with what came through they hold it off with the pike and are clawed (45 health, 6 a claw). When they fall the family is taken and the night is lost. While the character is in the house, the watch stands back and takes no harm. Dawn (3 minutes by default) ends the night: the house held. With no watch in the house, nobody whistles and the family is taken as soon as something comes through.
-- **In the viewport**: `startHearthNight(house)` starts a night while playing. The night runs whatever area is shown. Whistles play as a tin whistle through Web Audio (`defence/Whistle.ts`, no sound file), and each signal's meaning shows in the night panel (`defence/NightHud.ts`: time to dawn, the watch's health, the hearthstone, how many came through). Travelling into the house shows what came through standing by the hearth, and the fight of S4 begins (`Combat.addFoe` adds each newcomer). A slain one is gone from the night too. Stop ends the night. Stats add `hearth`.
 
 ## Built in V4 (forge 360)
 
@@ -188,17 +183,7 @@ A reason to leave the moon (the user, 2026-11-26: the moon has what a first ship
 - **Ore** (`MATERIAL_ORE`, voxel material 2): `MoonParams.ore` (0 to 1) puts veins of ore in a body's rock; the moon has none and the asteroids `0.6`. Surface nets pass `(rocky + ore) / solid` per vertex, so the terrain material blends dust, rock and a blue-grey speckled ore. A dig's `took`, the pack (`game.pack`'s `ore`) and a ship's hold (`cargo.ore`) carry ore; fills never spend it; `game.loadShip` loads ore first.
 - **Contracts with needs and unlocks** (`contracts/contracts.json`): each contract may give `needs` (`complete`, `iron`, `ore`), `design` (the ship it must be handed in from) and `unlocks` (a design). `game.handIn` reads them from one table, takes the iron and ore from the hold and records the unlock, which `game.players` folds into `unlocked` on `game.player`. Two new contracts: *Cobalt for the shipyard* (2 ore, Mining, unlocks the hauler) and *Ore haul* (12 ore, from a hauler, Mining).
 - **The hauler** (`designs/hauler.json`): 58 blocks with six holds (36 m³) and a refinery; `game.startShip` refuses it until the sender has it unlocked, and the ship graphs know its holds, refinery and crew seat.
-- **Names** (placeholders, the user, 2026-11-26): the farmer is Wenlan Harrow and the quartermaster Ines Varga.
 - The first-hour guide has twelve steps: mine ore on an asteroid, hand in the cobalt, build a hauler.
-
-## Built in S6 (forge 375)
-
-The story game's sixth tracer bullet: the first hour end to end, with saves (the user, 2026-11-26: as written in the play design's first hour).
-
-- **Saves**: `game.reachStory {step, area, x, z}` (`cmd-game-reachStory`) on the target `story.<areaId>`, where the story is known by its starting area (the farmstead). It is refused for a step not in the first hour (`StorySteps`: arrive, farmer, howl, signature, trail, fight, road, rest), a missing area, or a point outside it; an empty step saves only the place. `game.stories` folds it per player, keyed `<areaId>.<userId>`, and the `game.story {story}` query gives `{done, last, area, at}`. `game.storyLog` (keyed by target) is the command's own state.
-- **`story/FirstHourStory.ts`**: the steps with their how-to (the ids are the server's; a test checks them), the raid signature's text, the drag marks (`dragMarks`), a howl made with Web Audio, and a lesser deck of five placeholder cards (`drawCard`, `showCard`).
-- **The signpost** (farmland piece `signpost`, a door) stands where the north road leaves the farmstead (`Samples.SIGNPOST`) and leads to **Hawk's Rest** (`Samples.hawksRest`), an empty one-room cottage of the kitchen set.
-- **In the viewport**: `playStory(place)` plays the first hour from the area shown, resuming from the saved place: the steps done, and the area and point last stood at (in another area, through `onTravel`). Talking to the farmer brings the first howl; the raid signature (a scorched ring and a dropped lantern by the well) and three furrows to the barn's door appear; standing by the signature reads it, reaching the barn shows the two Hollowed (hidden until then and gone after the fight) and starts the fight; going through the signpost reaches the road, and R by Hawk's Rest's hearth rests and draws the first card. Each step is sent through `onStory`, and the place every 15 s after moving 3 m and on Stop. The steps panel is `FirstHourPanel` below the moons; a caption tells the story at the bottom. Stats add `story`.
 
 ## Built in V9 (forge 360)
 
@@ -209,14 +194,6 @@ A thin first step off the moon to a planet with air (the user's progression, 202
 - **Crops**: `game.plant {x, y, z}` (`cmd-game-plant`) plants barley on the planet's surface, refused off it or within 1.5 m of another crop; `game.harvest {crop}` (`cmd-game-harvest`) takes a ripe one (90 s, `RipeSeconds`) as a ration of food, which `game.packs` folds (`Pack.Food`). `game.crops` keeps each world's crops, keyed `terrain.<worldId>`, and the `game.crops {world}` query lists them. `editTerrain`, `standAt` and `startShip` allow points near the planet.
 - **In the viewport**: walking, P plants where the player looks on the planet's soil and H harvests the ripe crop beside them; crops grow from small and green to full and gold. The pack line shows food, and the first-hour guide adds *Grow food on the green planet* (thirteen steps). Stats add `crops`.
 
-## Built in S7 (forge 375)
-
-The story game's seventh tracer bullet: the first day after the first hour (the user, 2026-11-26: "both, a thin slice each").
-
-- **Steps**: `StorySteps` gains `morning`, `forage` and `herbal`; `game.reachStory` takes `item` and `spot` (a herb gathered: `StoryItems` thyme, nettle, yarrow), refused for an unknown item, and `game.story` gives `items` (counts) and `picked` (the spots gathered, each counted once).
-- **`story/FirstHourStory.ts`**: `HERBS` (title, colour, the herbal's line), `herbSpots(pieces, cell)` (one herb by each of the area's first three tree or copse pieces, in a fixed order, keyed by the piece's id) and `showHerbal` (the herbal page).
-- **In the viewport**: once `rest` is done, play continuing (after any resume) reaches `morning`: day light, the day's card drawn and shown. In the story's starting area the herbs grow by the trees; walking within 2 m of one gathers it (sent through `onStory` with `item` and `spot`); all three reach `forage`, and K opens the herbal, which reaches `herbal`, the story's last step for now. Stats' `story` adds `items`.
-
 ## Built in V10 (forge 360)
 
 The voxel game's tenth tracer bullet: the body's needs, a thin 362e (the user, 2026-11-26: full survival).
@@ -224,15 +201,6 @@ The voxel game's tenth tracer bullet: the body's needs, a thin 362e (the user, 2
 - **`survival/Needs.ts`**: `Needs {air, fed, health}` (0 to 100), `stepNeeds(needs, {breathable}, dt)` with the rates in `NEEDS` (a suit holds 240 s of air and refills at 25 a second; full to hungry in 30 minutes; no air costs 6 health a second, starving 0.25; health comes back at 0.5 a second while fed above 20), `eat` (a ration gives 35), `warning` and the `NeedsHud` (three bars at the bottom right).
 - **In the viewport**: the needs run while the player walks, flies a ship or rides as crew. Air fills in the planet's air, aboard a ship and within 14 m of the outpost's quartermaster; E eats a ration from the pack (`ShipIntent` `eat`). At no health the player blacks out and wakes by the outpost with full air and 60 health. The needs go with each saved place (`stand` carries `needs`) and come back from `game.player`. Stats add `needs`, `breathable` and `blackouts`.
 - **Server**: `game.eat {}` (`cmd-game-eat`, target the world) refuses an empty pack and emits `ate {pack: {food: -1}}`, which `game.packs` folds; `game.standAt` takes `needs {air, fed, health}` (each rounded and clamped), which `game.players` keeps as `needs` (a stand without them keeps the last).
-
-## Built in S8 (forge 375)
-
-The story game's eighth tracer bullet: the Hum, Chill and Hunger (the design's rules 2 and 3), using the herbs of S7.
-
-- **`story/Hum.ts`**: `Body {hum, chill, hunger}`; `humPool(night)`, a thimble line's small pool set by the moons (1 in the greater moon's dark, up to 4 when it is full, one more at the lesser's full); `breathe` (stillness, one Hum a breath up to the pool), `spendHum` (the cadence: 40 Chill and 15 Hunger), `stepBody` (hunger grows over about 25 minutes, faster while chilled; the chill fades over 15), `DISHES` and `cook` (thyme in hot milk clears the Chill, nettle soup eases Hunger), the `BodyHud` (Hum pips, Chill and Hunger bars), the `BreathPrompt` (a ring swelling four seconds and falling six) and `showCooking`.
-- **Combat**: `CombatOptions.cadenceAllowed` gates the Strike, Pivot, Guard cadence; in the story, once stillness is learned, each cadence needs and spends a Hum.
-- **In the viewport**: after the herbal, B by a hearth starts stillness (moving, a fight or leaving the hearth breaks it; the first breath reaches `stillness`), and C opens the hearth's cooking (cooking reaches `cook` and spends the herb). The body is sent with every step and saved place (`onStory` `body`, `use`).
-- **Server**: `game.reachStory` takes `use` (a herb spent, refused unless held: the graph reads `game.stories`) and `body {hum, chill, hunger}` (clamped); `StorySteps` gains `stillness` and `cook`; `game.story` gives `body` and counts a spent herb off `items`.
 
 ## Built in V11 (forge 360)
 
@@ -242,14 +210,6 @@ The voxel game's eleventh tracer bullet: the job board (the user, 2026-11-26: th
 - **`game.handIn`** (`cmd-game-handIn`) knows the jobs: it refuses a job above the sender's Trade level and checks rock in the hold; it emits `job: true` and `rock`, and once the Trade experience reaches 200 (level 3) it unlocks the **freighter**. `game.players` counts each job in `jobs` instead of marking it done; the ship's hold gives up the rock.
 - **The freighter** (`designs/freighter.json`, 82 blocks, eleven holds): `game.startShip` refuses it until unlocked.
 - **Engine**: `handInProblem` never calls a job done and checks its Trade level and rock; the quartermaster's panel shows a *Job board* section with how many times each was done, the skills line Trade, and scrolls when long.
-
-## Built in S9 (forge 375)
-
-The story game's ninth tracer bullet: the moon clock and the day and night loop (the design's rule 1; the play design's 20 to 30 minute days).
-
-- **`story/Clock.ts`**: `Clock {day, hour}` from the night of the first snow (calendar night 11, 21:00); a game hour is a real minute (`SECONDS_PER_HOUR`), dawn at 6 and dusk at 19; `nightOf` (the small hours belong to the night before), `sleep` (wake at 7), `canSleep` (from 18:00), `clockText`, `skyNote` (moondark, the lesser's full and dark, waxing and waning, and the rare Doubling and Double Dark, both moons within half a night), `almanac(from, n)` with each night's Hum pool, and `showAlmanac`.
-- **In the viewport**: the story's clock runs while playing; the light follows dawn and dusk, and the calendar night (and so the moons and the Hum pool) follows the clock. M opens the almanac (once cooking is done it reaches `almanac`); R by a hearth from 18:00 sleeps until seven, draws the day's card and, after the almanac, reaches `sleep`. The clock shows above the Hum and goes with every save (`onStory` `clock`).
-- **Server**: `game.reachStory` takes `clock {day, hour}` (the hour kept within a day), `StorySteps` gains `almanac` and `sleep`, and `game.story` gives `clock`.
 
 ## Built in V12 (forge 360)
 
@@ -261,14 +221,6 @@ The voxel game's twelfth tracer bullet: fishing and hunting on the planet with a
 - **`game.forage`** (`cmd-game-forage`, area `game`, target the world's terrain) takes `{kind: fish|hunt, animal, x, y, z}`: refused away from the planet (120 to 160 m from its centre), for an unknown grazer, or one taken less than 300 s ago; it emits `foraged` with `pack: {food}`, which `game.packs` adds to the sender's pack. The `game.wildlife` projector (keyed `terrain.<world>`, folding **every** terrain event so the command's expected sequence holds) keeps `{taken, fish, hunted}`; the live `game.wildlife {world}` query sends it to every player, so a grazer one person hunts is gone for everyone until it comes back.
 - The first hour's *Grow food* step counts only once the hauler is built, so a fish never finishes the guide.
 
-## Built in S10 (forge 375)
-
-The story game's tenth tracer bullet: a three-card reading for Wenlan Harrow (the design's rule 7 and the play design's card readings; the quest is the design's *a farmer's winter wheat is drowning and a card reading shows the blocked ditch*).
-
-- **`story/Reading.ts`**: `WENLAN_READING`, three placeholder cards of the lesser deck (past *The Plough*, present *The Willow*, future *The Ash*), each with a faint and a clear vision; `clarity(night, stillness)` from the lesser moon's light (at least a half once stillness is learned), `vision`, `wenlanAnswer`, `ditchSpot` (the low south-east corner of the field piece furthest east) and `ReadingScene`, the cards laid face down and turned left to right by a click, then the choice of what to tell: *all of it* (the ditch and the warning of the last card) or *only the ditch*.
-- **In the viewport**: once the first day is over (`sleep`), clicking Wenlan opens the reading instead of his talk; the choice reaches `reading` with `told`. On the farmstead a willow bough lies across the culvert at the east field's low corner and water stands over the barley; walking up to the bough clears it and reaches `ditch`, and Wenlan pays a silver.
-- **Server**: `StorySteps` gains `reading` and `ditch`; `game.reachStory` takes `told` (`all` or `ditch`), kept as `told` in `game.story`, and the first `ditch` adds one `silver` to `items`.
-
 ## Built in V13 (forge 360)
 
 The voxel game's thirteenth tracer bullet: a cabin on the planet with air (the user's progression: a cabin), and the engine's first **buildings**.
@@ -279,14 +231,6 @@ The voxel game's thirteenth tracer bullet: a cabin on the planet with air (the u
 - Fixed on the way: a player who has only stood or slept somewhere has no `levels`, which broke the viewport's progress (it now fills the empty maps).
 - Known: a building is placed as a ship is (ahead of the player, its lowest blocks half sunk), so on a slope its downhill side floats a little, and a second building started where one stands goes on its roof.
 
-## Built in S11 (forge 375)
-
-The story game's eleventh tracer bullet: the day's card gives a light buff or a warning (the design's rule 7: "a daily one-card draw gives a tone for the day").
-
-- **`story/DayCard.ts`**: `dayCard(seed, day)` is the card of a story's day (the card the morning and sleeping show, `drawCard(seed + day)`, so nothing new is saved), with its `CardEffect`: *The Hearth* makes hot food do half again as much, *The Lantern* lights what is hidden nearby (a soft column of light over unpicked herbs and the willow bough), *The Hare* walks a quarter faster, *The Frost* is a warning (a spent Hum chills half again as much), *The Wren* adds one Hum to the sky's pool. `spendWith` and `cookWith` apply it.
-- **In the viewport**: the walking speed, the cadence's Hum, cooking and the Hum pool follow the day's card; the body HUD shows it beside the clock (*Day 4 · 09:01 · The Lantern: what is hidden nearby glows*), and sleeping names it.
-- `drawCard` now mixes its seed fully, so days in a row draw varied cards (before, neighbouring seeds often drew the same one).
-
 ## Built in V14 (forge 360)
 
 The voxel game's fourteenth tracer bullet: the crafting ladder's first rung (the play design's *hand → field bench*) and its first moment, "crafting the first drill and tearing through rock that took minutes by hand".
@@ -295,15 +239,6 @@ The voxel game's fourteenth tracer bullet: the crafting ladder's first rung (the
 - **The field bench**: a new block type `bench` (a table on four legs with a vice), block 74 of the cabin (now 75 blocks). In play, U at a placed bench crafts (*U: craft a hand drill (2 m³ ore, 1 m³ rock)*), refused with the reason when the pack lacks the materials.
 - **`game.craft {item}`** (`cmd-game-craft`, target the cabin) refuses a ship that is not a cabin, a cabin whose bench is not placed, any item but `drill`, a drill the sender already has, or a pack without 2 m³ of ore and 1 m³ of rock; it emits `crafted {world, item, pack}`, which `game.packs` folds (the materials spent) and `game.players` folds into `tools: {drill: true}`. The recipe is in the engine's `RECIPES` and the graph alike. `TestCraftDrill` covers it.
 
-## Built in S12 (forge 375)
-
-The story game's twelfth tracer bullet: the senses layer (the design's rule 6), smells and sounds shown as soft cues at the screen's edge, pointing toward their source without a minimap marker.
-
-- **`story/Senses.ts`**: a `Source` (`sense` smell or sound, `text`, `from`, `range` in metres); `senseCues(x, z, sources, focus)` gives at most three cues within reach but not at hand (3 m), strongest first, each with its direction; `edgePoint` puts a cue on a box inset from the screen's edges along the direction from the screen's centre to its source's projection, and `spread` moves overlapping cues apart. `SensesLayer` draws them (`data-sense`), faded by strength.
-- **Focus**: holding F carries every sense 1.75 times as far, and the clearest cue names where it comes from (*Burnt sugar and old iron, from the barn*). The hint says *hold F to focus your senses* once the howl is heard.
-- **The first hour's sources** (`AreaViewport.senseSources()`): after the howl, *old pennies, and scorched snow* from the raid signature by the well; after the signature, *burnt sugar and old iron* from the barn and, at night, *the owls have gone silent*; on the first morning each unpicked herb (*Wild thyme, green on the air*); after the reading, *water, choked and gurgling* from the culvert.
-- Engine only: senses are not saved, and the server is unchanged.
-
 ## Built in V15 (forge 360)
 
 The voxel game's fifteenth tracer bullet: scavenging (the play design's "wrecks hold salvageable blocks; tearing down a block yields part of its materials, so salvage and mining feed the same chain").
@@ -311,24 +246,6 @@ The voxel game's fifteenth tracer bullet: scavenging (the play design's "wrecks 
 - **Two wrecks** (`wreck/Wreck.ts`): derelict skiffs `k0` and `k1` lie half buried on the moon, 30° to 45° from its top on opposite sides (a walk of about 50 to 80 m from the outpost), placed from the world's seed (`wreckSites`) so every player sees them in the same place; drawn from the skiff's design in rust colours, each block a little askew. They are scenery to the walker (not solid yet).
 - **Salvage**: by a wreck, Z tears off the nearest block still there (`nearestSalvage`, within 2.6 m; *Z: salvage scrap from the wreck*), and its scrap goes into the pack as 0.25 m³ of **ore**, so a wreck feeds the refinery and the drill's recipe as an asteroid does.
 - **`game.salvage {wreck, index, x, y, z}`** (`cmd-game-salvage`, target the world) refuses a point off the moon, an unknown wreck or block (0 to 26), a block already salvaged or a full pack; it emits `salvaged`, which `game.packs` folds (the ore) and the new `game.wrecks` projection folds per world (`{salvaged: {<wreck>.<index>: true}, count}`; it folds every event on the terrain target, so the command's expected sequence is the target's). The `game.wrecks` query keeps the World tab current: a block salvaged is gone for everyone. `TestSalvage` covers it.
-
-## Built in S13 (forge 375)
-
-The story game's thirteenth tracer bullet: the clue journal (the play design's investigation: "a clue journal collects people, places and evidence; some entries can be linked to draw a conclusion, which opens the next step").
-
-- **`story/Journal.ts`**: `journalEntries(done)` gives the notes the story has reached (Wenlan Harrow, Hawk's Rest, the raid by the well, ember eyes in the barn, the moon almanac, the Ash card); `link(a, b, night)` gives what two notes conclude, or null; `nextNoMoon(night)` is the next night with the greater moon dark and the lesser all but dark. `JournalScene` is the notes' page in the herbal's style (`data-note`, `data-conclusion`).
-- **N** opens the notes once Wenlan's ditch is clear (before, *Nothing to write down yet*). Clicking two notes links them: the Ash card with the moon almanac concludes the night the eyeless ones come back (*Day …, the next night with no moon*, both moons new), the story's new last step **`foretold`**; the raid with the ember eyes concludes the Hollowed took the Brannocks (a note only); other pairs *do not fit together*.
-- `game.reachStory` takes the step `foretold`; the Area tab's *Play the story again* now follows it.
-- Known: only the conclusion that is a step is saved, and its night is worked out again from the story's clock when the notes open.
-
-## Built in S14 (forge 375)
-
-The story game's fourteenth tracer bullet: the night the notes foretold, played as S5's hearth defence at Wenlan's farmhouse, so the reading, the investigation and the defence join into one thread.
-
-- New last steps **`watch`** (the foretold night begun) and **`defended`** (the house held until dawn); `game.reachStory` takes both.
-- After `foretold`, R by a hearth waits for the dark night: the clock jumps to 20:00 of the next night with both moons new (`nextNoMoon`, stricter since S14 so the moon HUD agrees), Wenlan bars the byre, and the viewport asks its host to start the night (`AreaViewportOptions.onStoryNight`; the Area tab starts `startHearthNight` at the farmhouse, as its *A night of hearth defence* button does).
-- At dawn the house held reaches `defended` and Wenlan's thanks; a house lost says so, and R by a hearth waits for the next dark night to try again.
-- The Area tab's *Play the story again* now follows `defended`.
 
 ## Built in V16 (forge 360)
 
@@ -350,15 +267,6 @@ The voxel game's seventeenth tracer bullet: the base defence's second step, a tu
 - `TestTurret` covers crafting, the refusals and moving the turret.
 - Known: drones are still each player's own, so a turret fires in each player's view at that player's drones; turrets cannot be damaged and need no power or ammunition.
 
-## Built in S15 (forge 375)
-
-The story game's fifteenth tracer bullet: the village remembers the night you held Wenlan's house.
-
-- New last step **`thanked`**, which `game.reachStory` takes. After `defended`, clicking Wenlan opens a new dialogue, `farmer-thanks` (`dialogues/farmer-thanks.json`, placeholder lines): the night behind the barred door, the Brannocks, and a gift.
-- **The knot of the last sheaf**: when that talk ends, Wenlan has given you a knot of straw cut from the last sheaf over his hearth. `game.stories` gives `items.knot` once when `thanked` is first reached (as `ditch` pays the silver). While you carry it, each Hum spent leaves a quarter less Chill (`KNOT_CHILL` 0.75, applied over the day's card in `dayEffect`).
-- **Word travels**: arriving at Hawk's Rest by the signpost after `defended`, the village greets you (a loaf and a cup of milk on the step, a nod at the well), once a session.
-- The dawn line now sends you to find Wenlan in the kitchen.
-
 ## Built in V18 (forge 360)
 
 The voxel game's eighteenth tracer bullet: a manual found while scavenging teaches a recipe outright (the play design's *perks and manuals*), and the mining ladder's next rung, the powered drill.
@@ -368,15 +276,6 @@ The voxel game's eighteenth tracer bullet: a manual found while scavenging teach
 - Before the manual, the bench says *a wreck may hold a manual for more*.
 - `TestPowerDrill` covers it.
 
-## Built in S16 (forge 375)
-
-The story game's sixteenth tracer bullet: Remembering (the play design's reference rule 8: "sleeping in blessed places unlocks a skill or a memory scene outright. Dreams replay past-life fights; wounds taken there ache until a warm, dreamless night").
-
-- **A blessed place**: the empty cottage at Hawk's Rest (an interior of another area than the story's, with nobody in it; `AreaViewport.blessed()`). After `thanked`, sleeping by its hearth (R after 19:00) brings **the dream of the ford** (`story/Remember.ts` `FORD_DREAM`, shown a line at a time on a dark panel, `showDream`): an older self holding a frozen ford with a long spear, raked in the side. Placeholder text, invented for the slice.
-- **What it gives**: the new last step **`dream`** (`game.reachStory` takes it). The character's polearm skill rises by one for the story's fights (`remembered(skills, done)`, applied when a fight starts).
-- **The dream wound**: `game.stories` gives `items.wound` when `dream` is first reached. While it aches the Chill never fades below 30 (`aching`, `WOUND_CHILL`). A night's sleep after eating something hot (cooking at a hearth since waking) is a warm, dreamless night: it heals the wound (`use: "wound"`).
-- The Area tab's *Play the story again* now follows the last of `STORY_STEPS`, so a new step never cuts the story short.
-
 ## Built in V19 (forge 360)
 
 Working the ground by holding (the user, 2026-11-26: "use a tool to harvest resources over time by holding down the action button", as in Space Engineers and 7 Days to Die). Engine only; the server's commands are unchanged.
@@ -384,15 +283,6 @@ Working the ground by holding (the user, 2026-11-26: "use a tool to harvest reso
 - **Mining** (`craft/Mining.ts`): on foot, holding the dig button on a spot works it. Each material takes work per m³ by its hardness (`HARDNESS`: dust 1, rock 3, ore 5), and the tool in hand brings work each second (`toolPower`: bare hands 1, hand drill 6, powered drill 16). When the bite under the brush has had its work (`workFor` over `VoxelWorld.contentsOf`), it comes away as one `game.editTerrain`, and the next bite starts. A bigger brush is a longer hold; turning to another spot starts over (`Hold`, `spotKey`). A ring around the crosshair fills in the colour of what is mostly there (ore blue, rock tan, dust pale), with *drill · rock · 1.4 s* under it, and chips fly from the tool.
 - **Hold actions**: holding Z cuts a wreck's plate free (3 s by hand, under a second with the powered drill), and holding H cuts a ripe crop (1.5 s), with the same ring.
 - Filling (right button) and digging from the flying camera act at once, as before.
-
-## Built in S17 (forge 375)
-
-The story game's seventeenth tracer bullet: the first companion (the play design's party, one companion at the start).
-
-- **Corran Vey, a veteran of the Drum** (`story/Companion.ts` `VETERAN`, `dialogues/veteran.json`; placeholder name and lines). The morning after the dream, a knock at the cottage door at Hawk's Rest opens his talk; when it ends he joins, the new last step **`companion`** (`game.reachStory` takes it).
-- **Following**: out of a fight he keeps a step behind the character (`companionStep`), and comes along through doors.
-- **Fighting**: in a fight he goes for the character's target, or the nearest foe, from its flank (beside it, square to the character), and strikes with a pike every 2.6 s with polearm 3. `Combat.allyStrike` decides it as the character's own strikes are decided (hit chance, then a vital chance with the pike's aim and the flank), so he can behead or pierce a Hollowed's heart; his strikes show as *pike* over the foe and a line in the fight panel.
-- The fight panel now shows the skills the story has given (`remembered`).
 
 ## Built in V20 (forge 360)
 
@@ -403,22 +293,6 @@ The forge: ore becomes iron over time, the second rung of the crafting ladder af
 - `game.takeIngots` (`cmd-game-takeIngots`): once 45 s a m³ have passed (`SmeltMs`), takes 0.8 m³ of iron a m³ of ore (`IronYield`) into the pack (event `ingots {world, iron, pack}`); refused while smelting or without room. The pack gains `iron`, which counts against its 4 m³ in `game.editTerrain`, `game.salvage` and `game.downDrone`.
 - Engine: `craft/Forge.ts` (`forgeAction`, `smeltLeft`, `ironFrom`), the forge's mesh (a stone furnace with a glowing mouth and a chimney), `ShipLayer.forgeNear`, and U at the forge in `VoxelViewport` (`forgeAt`, `forgeHint`: "The forge is smelting: n s left"). `TestForge` covers it.
 
-## Built in S18 (forge 375)
-
-The Nine Sisters†, the design's ring of nine lichened standing stones where "the ground remembers", a ritual site the moons wake (the play design: the moons set "when the Nine Sisters wake").
-
-- **The ring** (`story/Stones.ts`): nine stones crowned with pines on the free 3 × 3 cells nearest the signpost (`ringSpot`, `stonePoints`), shown in the story's area once the veteran has joined. When he joins he tells of them: they wake when the little moon is full.
-- **Waking**: on a night the lesser moon is more than 90 % lit (`stonesWake`, `nextWaking`), a pale ring glows on the ground, the caption says something hums by the signpost, and the senses layer hears it.
-- **Remembering**: at the ring's heart on such a night, the ground gives up a memory (`STONES_MEMORY`, shown like a dream): the queen of the First Flight, silver charms in her braids, naming the winter stars for a child and telling her the Wanderer is a world, not a star. It is the new last step **`stones`** (`game.reachStory` takes it), and `game.story`'s `items.starlore` is 1. On other nights the ring says how many nights until the lesser moon is full.
-- **Star lore**: on nights the lesser moon is more than half lit, the Hum pool holds one more (`starlorePool`).
-
-## Built in S19 (forge 375)
-
-The hedge-witch's cache, from the design's Hawk's Rest (a hedge-witch's cottage with a hidden floor cache).
-
-- **Finding it** (`story/Cache.ts`): once the Nine Sisters have remembered (`stones`), the senses layer in the empty cottage at Hawk's Rest hears *a draught, and a board that knocks hollow* by the box bed (`cacheSpot`, `cacheReady`). Walking up to the bed lifts the loose board: the hedge-witch's notes (`CACHE_NOTES`, shown like a dream) and the new last step **`cache`**, with `game.story`'s `items.hedgecraft` 1.
-- **The yarrow poultice** (`POULTICE`): with the notes, C at a hearth also offers a poultice from the yarrow gathered on the first morning (until now unused). It takes 40 Chill off and closes the dream's wound at once (`use: "wound"`), without waiting for a warm night. `showCooking` takes the dishes it offers.
-
 ## Built in V21 (forge 360)
 
 The ore scanner: the first thing made from the forge's iron.
@@ -427,15 +301,6 @@ The ore scanner: the first thing made from the forge's iron.
 - Engine only for the pulse: `craft/Scanner.ts` (`scan`, `scanLine`) samples the voxel world on a 2.5 m grid within 36 m, gathers solid ore samples into 8 m pockets and returns the nearest six. In `VoxelViewport`, K with a scanner sends a pulse (6 s to recharge), draws a wireframe octahedron through the rock at each pocket, sized by how rich it looks, for 12 s, and says how many pockets it found and how far the nearest is. `Recipe.needs` and `Carried` take `iron`; `missing` says "an" before a vowel.
 - `TestForge` checks the scanner's refusal; `Scanner.test.ts` and `Crafting.test.ts` the rest.
 
-## Built in S20 (forge 375)
-
-The hedge-witch's bundles and her moon calendar, from the design's Hawk's Rest ("overgrown herb garden, moon-calendar stones on the sill") and its herb list ("lavender, mugwort, yarrow, valerian, feverfew, borage, sage: gardens and dried bundles").
-
-- **The bundles** (`story/Bundles.ts`): once her notes are found (`cache`), four bundles hang drying over the cottage's shelves, two to a shelf (`bundleSpots`, spots `bundle-<herb>`): lavender, mugwort, valerian and sage (`BUNDLE_HERBS`). The senses smell each; walking up to one takes it into the herbal (an `item` save, like the first morning's herbs), and all four reach the new last step **`bundles`**. The herbal lists them once the cache is open (`showHerbal`'s `more`). `game.reachStory` accepts the four herbs, and `StoryItems` lists them.
-- **Two recipes from her notes** (`HEDGE_DISHES`, offered with hedge-craft): *Valerian and lavender tea* (60 Chill off) and *Sage broth* (45 Hunger and 20 Chill off). Lavender and mugwort are kept for the dream tincture still to come.
-- **The moon calendar**: pebbles on the cottage's window sill (`sillSpot`); standing by them says how many nights until the lesser and the greater full moons (`sillLine`, `nextGreaterFull`, the stones' `nextWaking`).
-- `TestStory` gathers a bundle, reaches `bundles` and cooks the tea; `Bundles.test.ts` covers the rest.
-
 ## Built in V22 (forge 360)
 
 The iron air tank: the suit's first upgrade (the play design: gear answers the environment; a cheap suit forces short trips).
@@ -443,14 +308,6 @@ The iron air tank: the suit's first upgrade (the play design: gear answers the e
 - `game.craft` knows a fifth recipe, `airTank` (1.5 m³ of iron and 0.5 m³ of rock). The refusal now names every material the item needs, iron first, joined with *and* (`join(filter(…))` in `cmd-game-craft`), so the older messages read as before.
 - Engine: `survival/Needs.ts` `ratesFor(tools)` gives the suit's rates, with `AIR_TANK_SECONDS` (480, twice the plain suit's 240) when the player has the tank; `VoxelViewport` steps the needs and shows the air warning ("Air low: n s left") with them. The bench's hint once everything is made says so.
 - `TestForge` checks the refusal; `Crafting.test.ts` and `Needs.test.ts` the rest.
-
-## Built in S21 (forge 375)
-
-The dream tincture, from the design's recipes ("Dream tincture. Made only at the full of the lesser moon. Brings true dreams. Ingredients not given").
-
-- **Making it** (`story/Tincture.ts`): on a night of the lesser full moon, with her notes (`items.hedgecraft`) and a mugwort and a lavender from her bundles, C at a hearth offers the *Dream tincture* (`TINCTURE`, `tinctureReady`). It spends both herbs (`use: "mugwort"`, then `use: "lavender"`).
-- **The true dream**: the next sleep (R), wherever it is slept, plays `TRUE_DREAM` and reaches the new last step **`truedream`**; `game.story` then gives `items.wardlore` 1, the lore of the design's threshold ward (sage along the sill and five stones in their order), for a later step to lay. The dream's scene is a placeholder until the past lives are written, as the user asked (2026-11-27).
-- `TestStory` reaches `truedream`; `Tincture.test.ts` checks when it can be made.
 
 ## Built in V23 (forge 360)
 
@@ -461,15 +318,6 @@ The fabricator: the third rung of the crafting ladder ("fabricator (powered; ele
 - `game.takeFabricated` (`cmd-game-takeFabricated`): after 30 s (`FabMs`), event `fabricated {world, item, pack: {circuits: 1}}`. The pack gains `circuits`, a count that takes no room (at most 20).
 - Engine: `craft/Fabricator.ts` (`fabAction`, `fabLeft`), the fabricator's mesh (a grey cabinet with a green screen and a tool arm), `ShipLayer.fabricatorNear` and `hasPlaced`, and U at the fabricator in `VoxelViewport` (`fabAt`, `fabHint`), the forge taking U when nearer. Circuit boards are for what the fabricator builds next (thrusters, bigger ships).
 - `TestFabricator` checks the refusals and `TestCabin` the design; `Fabricator.test.ts` the engine's view.
-
-## Built in S22 (forge 375)
-
-The threshold ward, from the design's hedge-craft ("Wards. Arrangements of herbs and stones on a threshold so nothing unwelcome crosses") and its blessed places ("Sleep there is dreamless and healing").
-
-- **The river stones** (`story/Ward.ts`): after the true dream (`truedream`), five pale stones lie in the cleared culvert by the east field (the ditch's spot), heard as *clean water running over stones*. Walking up to them takes them (`item: "riverstones"`, spot `culvert-stones`; `riverStonesReady`).
-- **Laying it**: at Hawk's Rest's door (`thresholdSpot`, the door's cell) with the stones and a sage, the ward is laid: the new last step **`ward`**, whose fold spends a sage and the stones and gives `items.ward` 1. Without them the door says what is missing (`wardMissing`). The ward shows as a line of sage and five stones on the threshold.
-- **A warded night**: sleeping at a warded blessed place clears the Chill by morning (`wardedNight`) and closes a dream's wound, warm food or not.
-- `TestStory` lays the ward; `Ward.test.ts` covers the rest.
 
 ## Built in V24 (forge 360)
 
@@ -491,24 +339,6 @@ The ore barge: the job board's biggest ship, the first that needs ion thruster k
 - Engine: `liftOf(design, boost)` in `ship/Ship.ts`; a ship's line shows what its thrusters lift when that is less than its holds.
 - `TestBarge` checks the unlock, the lift refusal and the freighter's holds; `Ship.test.ts` the lift and that the empty barge hovers.
 
-## Built in S23 (forge 375)
-
-What the ward keeps out: the night the threshold ward is tried.
-
-- Step `tried` (Go `StorySteps`, engine `STORY_STEPS`, the reachStory blueprint's list); the fold gives `items.hearthlore`.
-- `story/Tried.ts`: `triedReady(done)` (the ward laid, the night not yet kept), `TRIED_NIGHT` (one raider, 70 s to dawn) and the night's lines.
-- Once the ward is laid, R by Hawk's Rest's hearth waits for the next night with no moon (`wardNight`, 23:00 that night): the ward holds the door (*the scratching stops dead at the ward*), and a night of hearth defence (S5's `HearthNight`) starts at Hawk's Rest itself, with nobody keeping the watch but the character: one Hollowed comes up through the hearthstone. Held until dawn, the step is reached (*A hearthstone is a threshold too*); left alone, the cottage is lost and R waits for the next dark night.
-- `story_test` checks `tried` and the hearth lore; `Tried.test.ts` when the night is ready.
-
-## Built in S24 (forge 375)
-
-The hearth ward: the hearth lore (S23) put to use.
-
-- Step `hearthward`; the fold spends a sage and the river stones and gives `items.hearthward`.
-- `story/HearthWard.ts`: `hearthStonesReady` (the culvert gives five more stones once `tried` is reached, spot `culvert-stones-2`), `bankSageReady` and `bankSageSpot` (sage seeded on the ditch bank beside the culvert, spot `ditch-sage`), `hearthWardReady`, `hearthWardMissing` and the lines. Both show in the senses layer (*Clean water running over stones*, *Sage, sharp and green*).
-- Standing on Hawk's Rest's hearthstone (`hearthOf(area).stone`, S5's) with both lays the ward: a frame of sage round the stone and five stones at its corners and heart.
-- `story_test` checks the two pickings and the step; `HearthWard.test.ts` the conditions.
-
 ## Built in V26 (forge 360)
 
 Cargo weighs in flight: the barge's lift (V25) as physics, not only a loading rule.
@@ -517,16 +347,6 @@ Cargo weighs in flight: the barge's lift (V25) as physics, not only a loading ru
 - At 300 kg a m³ the ore barge climbs off the moon with half its hold on its stock thrusters, and with a full hold only with two kits; the freighter climbs full off the moon, the hauler and prospector full off the planet with air. A full barge cannot climb off the planet (2.27 m/s²) even with kits.
 - While piloting, the ship's line says *too heavy to climb here* when the pull is more than its thrusters give.
 - `Ship.test.ts` checks the weights and each ship's climb.
-
-## Built in S25 (forge 375)
-
-Wenlan's hearth ward, and what a warded hearth does on a dark night.
-
-- Step `farmward`; the fold spends a sage and the river stones and gives `items.farmward`.
-- `story/HearthWard.ts`: `nextHearthWard(done)` (Hawk's Rest's, then Wenlan's) and `wardSpots(ward)` (`culvert-stones-3`, `ditch-sage-2` for the second), so the culvert and the bank give a third handful; `hearthWarded(done, house)` (Hawk's Rest, a house with nobody in it, once `hearthward`; a house with Wenlan or a watcher once `farmward`).
-- In Wenlan's kitchen (an interior with the farmer in it), standing on the hearthstone with both lays the ward, drawn as at Hawk's Rest.
-- `HearthNight` takes `warded`: the stone stirs once (event `settled`) and nothing comes through, so the house holds until dawn. `startHearthNight` sets it from `hearthWarded`.
-- Tests: `story_test` (`farmward`), `HearthWard.test.ts`, `HearthNight.test.ts` (a warded night).
 
 ## Built in V27 (forge 360)
 
@@ -538,15 +358,6 @@ The jump drive: the first part made from something the moon's ground does not gi
 - **Jumping**: `ship/Jump.ts` (`jumpTarget`, `canJump`): from the cockpit, M jumps a ship with a drive and at least half its battery (`JUMP_CHARGE`) to `JUMP_HEIGHT` (60 m) above the other body's top, the planet from the moon and the moon from the planet, spending half its charge; the pilot saves the place with `game.flyShip`, which has never limited distance.
 - Keys: M at the fabricator makes a drive, M by a ship fits it, M in the seat jumps. `TestJumpDrive` checks the coil and the refusals; `Jump.test.ts` and the Fabricator test the rest.
 
-## Built in S26 (forge 375)
-
-The well: with both hearths warded, the Hollowed's next way in.
-
-- Step `well`; the fold gives `items.welllore`.
-- `story/Well.ts`: `wellSpot(pieces, cell)` (the yard piece's well, where `Models.ts` draws it), `wellReady(done)` (both `hearthward` and `farmward`, not yet `well`), and the lines.
-- Once Wenlan's hearth is warded, frost rings the well's stones (drawn in `drawMarks`) and the senses layer smells *frost, at noon* from it; walking to the well reaches the step.
-- Tests: `story_test` (`well`), `Well.test.ts`, and the step order in `FirstHourStory.test.ts`.
-
 ## Built in V28 (forge 360)
 
 The jump trial: the outpost's first contract that needs a jump drive.
@@ -554,15 +365,6 @@ The jump trial: the outpost's first contract that needs a jump drive.
 - `contracts.json` gains `jump-trial` (Piloting, 150 xp, once): a ship with a jump drive fitted and 2 m³ of iron in its hold; a contract's `needs.jump` asks for `Ship.jump`.
 - `cmd-game-handIn` refuses it with *this job needs a ship with a jump drive fitted*; `handInProblem` in `outpost/Outpost.ts` says the same on the contract board.
 - Tests: `TestJumpDrive` (the refusal), `Outpost.test.ts` (the board's reasons), the contract count in `TestOutpost`.
-
-## Built in S27 (forge 375)
-
-The well ward: the threshold nobody warded, warded.
-
-- Step `wellward`; the fold spends a sage and the river stones and gives `items.wellward`.
-- `story/HearthWard.ts`: `nextHearthWard` gives `wellward` once `well` is reached (type `Ward`), `wardSpots('wellward')` is `culvert-stones-4` and `ditch-sage-3`, and `hearthWardMissing(items, what)` names the well; so the culvert and the bank give a fourth handful through the same senses and steps as before.
-- At the well's rim with both, the ward is laid (`WELL_WARD_LINE` in `story/Well.ts`); the frost ring gives way to sage round the rim and five stones, four on it and one on the windlass beam.
-- Tests: `story_test` (`wellward`), `HearthWard.test.ts`, the step order in `FirstHourStory.test.ts`.
 
 ## Built in V29 (forge 360)
 
@@ -607,16 +409,6 @@ Lime, coal and the landing pad.
 - The **landing pad** (`designs/pad.json`): a static chip design anyone may lay out, 25 `concrete` blocks (2 bags of cement each) and four lamps. A ship resting on a finished pad charges its battery (`ship/Pad.ts`, `padUnder`, `PAD_RATE`).
 - Tests: `TestLimeAndPad`, `Forge.test.ts`, `Pad.test.ts`.
 
-## Built in S28 and S29 (forge 375)
-
-The Hollowed's road, and Ashby, the village they emptied (its people were taken, not killed; the player sees only what the raid leaves behind).
-
-- Steps `track` ("The road they took") and `ashby` ("What is left of Ashby"); the fold gives `items.ashbylore` at `ashby`.
-- `story/Ashby.ts`: `trackReady` (after `wellward`), `trackPrints(well, sign)` (frost prints from the well to the signpost), `REMNANTS` (door, table, shoe, furrows, with their lines), `remnantSpots(width, depth, cell)` placed by the area's size, `remnantAt`, `isAshby(name)` (an area named *Ashby*).
-- `AreaViewport`: `drawRoad` lays the prints in the story's home area and the remnants in Ashby; `stepRoad` reaches `track` at the signpost (`TRACK_REACH`) and `ashby` once all four remnants are seen (`REMNANT_REACH`). The track is a smell; the door a sound, the rest smells.
-- An area named *Ashby* must exist (made in the Areas editor; the seeder does not make one); travel there from the signpost.
-- Tests: `story_test` (`track`, `ashby`, `items.ashbylore`), `Ashby.test.ts`, the step order in `FirstHourStory.test.ts`.
-
 ## Built in V34 (forge 360)
 
 The bay floor (the user, 2026-11-27: small ships are hand-built only on a bay floor, whose docking clamp holds them, so ships need no wheels; an early building blueprint).
@@ -637,10 +429,6 @@ The refinery, the first industry building (360-VoxelRPGDesign.md › *Industry*)
 - Not built: two lines at once, feeding from storage (the pack still bounds a load).
 - Tests: `TestRefinery` (`refineCement`), `Forge.test.ts`.
 
-## Built in S30 (forge 375)
-
-Word of Ashby. Wenlan's `farmer-ashby` talk (once `ashby` is reached) ends in step `told`: the Brannocks' boy runs to Hawk's Rest, and old Brannock, taken the night the player came, is understood to have been taken, not killed (`TOLD_LINE`). Ashby's furrows now run out along the north road: the captives are walked away, never down into the ground.
-
 ## Built in V36 (forge 360)
 
 Storage, the second industry building.
@@ -651,10 +439,6 @@ Storage, the second industry building.
 - Engine: `storable`, `components`, `stockLoad` and `forgeAction`'s `stock` (`craft/Forge.ts`), `ShipLayer.depotNear`. In the viewport, U at a rack puts the pack in (all but the coal), H takes the components out, and a refinery with storage near is fed from it and puts its output into it.
 - Not built: two kiln lines, the block works.
 - Tests: `TestStorage`, `Forge.test.ts`.
-
-## Built in S31 (forge 375)
-
-The hearth-watch meets: once word of Ashby is sent (`told`), R by Hawk's Rest's hearth (`isHawksRest`) plays the meeting a caption at a time (`story/Council.ts`, `COUNCIL_LINES`: the reeve, Mira from the well, the miller, Corran Vey) and reaches step `council`: double watches, iron grates on the wells, and someone to follow the north road past Ashby. Placeholder people and lines.
 
 ## Built in V37 (forge 360)
 
@@ -667,10 +451,6 @@ The block works, the third industry building.
 - Not built: robot arms placing blocks on a ship themselves (the shipyard, next).
 - Tests: `TestBlockWorks`, `BlockWorks.test.ts`.
 
-## Built in S32 (forge 375)
-
-The north road: once the hearth-watch has met (`council`), Ashby's furrows run on north out of the village (`story/NorthRoad.ts`, `waymarkSpots` from the furrows' end to the area's north edge) past four waymarks: a night camp with no tents, rope cut from a post, a second village's furrows joining, and the ford, where new snow has covered everything. Reaching the ford after the other three reaches step `northroad` (Corran Vey: two villages walked north, *the snow did the rest*); reaching it first sends the player back. The trail goes cold on purpose: the captives were walked away by road, taken not killed, and where they are turned stays off the map. Placeholder lines.
-
 ## Built in V38 (forge 360)
 
 The shipyard, the fourth industry building (the user, 2026-11-27: arms build only a ship laid out on a bay in the yard).
@@ -681,10 +461,6 @@ The shipyard, the fourth industry building (the user, 2026-11-27: arms build onl
 - Not built: arms that move, arms working on their own over time, and the spaceport.
 - Tests: `TestShipyard`, `BlockWorks.test.ts`. The refining helpers of the game tests retry a smelt whose dig the pack does not hold yet (`smeltSettled`), seen once under load.
 
-## Built in S33 (forge 375)
-
-Two villages, not one: once the ford is reached (`northroad`), R by Hawk's Rest's hearth (`reeveReady`, `story/Council.ts`) plays the reeve's answer: his market tallies show Ashby and Thornwick both missed the autumn market, a hearth-watch cannot follow a road through other men's country, and he writes to the capital for the player to carry. Step `reeve`. Placeholder lines; the road to the capital is not built.
-
 ## Built in V39 (forge 360)
 
 The spaceport tower, the first part of the spaceport (the user's industry plan: pads from blueprints, lights, generators and refuelling before it is operational).
@@ -694,10 +470,6 @@ The spaceport tower, the first part of the spaceport (the user's industry plan: 
 - Engine: `portOf`, `portPads`, `padCharge(charge, dt, rate)` (`ship/Pad.ts`), `ShipLayer.towerNear`. U at a tank opens the port over the nearest finished pads; a ship resting on an open port's pad charges three times as fast.
 - Not built: launching the larger ships from the port, docking bays, fuel burned by flights.
 - Tests: `TestSpaceport`, `Pad.test.ts`.
-
-## Built in S34 (forge 375)
-
-The road to Aldermere: the capital is named Aldermere, days on foot from Hawk's Rest with several towns on the way. With the reeve's letter (`reeve`), arriving in an area named *Aldermere* (`story/Journey.ts`, `isAldermere`) plays the journey a day at a time through Fallowford, Harrow Cross and Wexley (placeholder towns and lines), moves the clock on four days to noon (`afterJourney`) and reaches step `aldermere` at the gate. An area named *Aldermere* must exist (made in the Areas editor).
 
 ## Built in V40 (forge 360)
 
@@ -710,10 +482,6 @@ Docking bays and launches (the user's industry plan: a new ship needs an empty d
 - Not built: the shipyard's own bay launching the hauler, fuel burned by launches (parking back on a bay is V41).
 - Tests: `TestDocking`, `Dock.test.ts`.
 
-## Built in S35 (forge 375)
-
-The letter is read: in Aldermere a palace gate stands in the middle of the area's north edge (`story/Palace.ts`, `gateSpot`, drawn as two towers, an arch and the king's banners). Walking up to it after `aldermere` plays the scene a caption at a time (the gate guard, a clerk, the King's Steward, who has two more letters like it: Millbrook and Carrow Fell) and reaches step `steward`: the king's council sits at the new moon. Placeholder people and lines; the king is not named.
-
 ## Built in V41 (forge 360)
 
 Parking back on a bay: a flown cutter, hauler, freighter or barge brought slowly over a free bay floor parks on it, so a ship comes home to the yard.
@@ -724,13 +492,9 @@ Parking back on a bay: a flown cutter, hauler, freighter or barge brought slowly
 - Not built: the shipyard's own bay launching the hauler, fuel burned by launches.
 - Tests: `TestDocking` (parking), `Dock.test.ts`.
 
-## Built in S36 (forge 375)
-
-The new moon and the king's council (`story/NewMoon.ts`). After `steward`, the Lantern inn stands by the middle of Aldermere's south edge (a timber house with a lit lantern). R at its door takes a room and passes the days to dusk on the next night of the greater moon's dark (`waitForNewMoon`; nights where `night % 30 == 0`), reaching `waited`. On that night the palace gate opens again: walking up to it plays the council a caption at a time (nine chairs, the Steward with the four letters, a doubting councillor, the king asking whether any were killed) and reaches `kingscouncil`: riders go north at dawn, and the player and Corran Vey go with them. Placeholder people and lines. Missing the night means waiting at the inn for the next new moon.
-
 ## A story as data (forge 393b-1)
 
-The story game's steps, dialogues, captions and items are files, not code. `features/game/packages/<id>/` holds one folder to a game (`first-hour` is the built-in one):
+The story game's steps, dialogues, captions and items are files, not code. `features/game/packages/<id>/` holds one folder to a game (`sample` is the built-in one, played where an area belongs to no game):
 
 | File | Holds |
 |---|---|
@@ -739,14 +503,14 @@ The story game's steps, dialogues, captions and items are files, not code. `feat
 | `story/steps/<id>.json` | `title`, `how` (what the player is told to do), `ready?` (when it can be reached; else once the step before it in its line was), `gives?` and `spends?` (`{<item>: n}`, the first time it is reached), `says?` (said once it is) |
 | `story/scenes/<id>.json` | `captions` (`lines`, one every `every` seconds, then the `step` they end in) or `texts` (the engine's own words said another way, since 393b-4: below); `when?` |
 | `items/<id>.json` | `title`, `note?`, `color?`, `gathered?` (`{at, order}`: a place where things are gathered) |
-| `dialogues/<id>.json` | a talk, as in S3; `for` and `when` make it take the place of another person's talk for a while, and `reaches` is the step its end reaches |
+| `dialogues/<id>.json` | a talk: a speaker, a `start` node, and `nodes` of a line with answers that lead to another node or end it; `for` and `when` make it take the place of another person's talk for a while, and `reaches` is the step its end reaches |
 
 - **Conditions** (`ready`, `when`) read `done.<step>`, `items.<item>`, `told`, `day`, `hour`, `night` (the calendar night), `dark`, `greater` and `lesser` (how much of each moon is lit), with `&& || !`, comparisons and arithmetic. They can call nothing and change nothing. Go's `story.Compile` and the engine's `story/Condition.ts` agree through `features/game/story/testdata/conditions.json`, which both test.
 - **Checks**: `story.Load` refuses a file that names a step, item or dialogue that does not exist, a condition that does not read, a step in no line or one that waits for itself (through others too), an unknown field or a file of another kind, always naming the file. The server does not start with a package that fails.
 - **Texts** may hold `{names}` which the engine fills, such as `{herb}` or `{card}`.
-- **Server**: the `game.package` query gives the package whole; the *Story package* node (`game.storyPackage`) gives its step and item ids to the `game.reachStory` graph, and the `game.stories` projector gives and spends what a step's file says. A player's place keeps its shape and step names, so saves go on. These replace `StorySteps` and `StoryItems` in the sections above.
+- **Server**: the `game.package` query gives the package whole; the *Story package* node (`game.storyPackage`) gives its step and item ids to the `game.reachStory` graph, and the `game.stories` projector gives and spends what a step's file says. A player's place keeps its shape and step names, so saves go on.
 - **Engine**: `story/Package.ts` `Story` answers what is ready, held, next and said. Call `viewport.setStory(pack)` before `playStory`; without a package there is no story to play. How each mechanic works is code, what it is made of is data since 393b-2, where it happens since 393b-3, and which mechanics it has since 393b-4 (below).
-- **Tests**: `features/game/story` (loading, refusals, conditions), `TestPackageFiles`, `story/Condition.test.ts` and `story/Package.test.ts`, which read the same files.
+- **Tests**: `features/game/story` (loading, refusals, conditions), `TestSamplePackage`, `story/Condition.test.ts` and `story/Package.test.ts`, which read the same files.
 
 ## Scenes and mechanics as data (forge 393b-2)
 
@@ -832,7 +596,7 @@ Worlds do not belong to a game yet.
 
 **Playing.** The Area editor follows `game.package {game}` of its area's game. A change to the game shows to who is playing it (`setStory` may be called while a story is played), and one that leaves it not whole does not until it is.
 
-**A player's place.** `cmd-game-reachStory` reads the starting area's game and gives it to the *Story package* node (`game`), so a step this game does not have is refused. The node reads the parts as they are, whole or not, so a place is saved while somebody is in the middle of a change. The `reached` event carries what the step `gives` and `spends` as the command read them, since a projector may read nothing but its events and a game's steps change; an event from before is folded with the built-in story's.
+**A player's place.** `cmd-game-reachStory` reads the starting area's game and gives it to the *Story package* node (`game`), so a step this game does not have is refused. The node reads the parts as they are, whole or not, so a place is saved while somebody is in the middle of a change. The `reached` event carries what the step `gives` and `spends` as the command read them, since a projector may read nothing but its events and a game's steps change; an event from before gives nothing.
 
 ## A game as files (forge 393c-3)
 
@@ -865,14 +629,14 @@ Tests: `features/game` `TestGameBranchesMerge`, `TestGameBranchConflicts`, `Test
 - A terrain edit is a command graph of the existing `command` kind, not a new `game.command` kind; a game kind comes with the Node runner (346), when rules run per tick.
 - Edits are kept per 16 m cell and V1 reads them all. Streaming (360d) reads only the cells in view.
 - Undo covers world definitions only; digging is play and is not an op.
-- S2 walks on a 1 m grid rather than a Recast navigation mesh, and moves the character in the browser. Recast comes with height levels; the server takes movement over in S4.
+- Play walks on a 1 m grid rather than a Recast navigation mesh, and moves the character in the browser. Recast comes with height levels; the server takes movement over later.
 - The moons are drawn in a corner of the view rather than in the sky, since the camera looks down. Bloom is left out until it is needed.
 - V2's pack trusts the browser's reckoning of what a dig takes or a fill needs, bounded by the brush's volume. The server reckons it itself once the generator runs on the server (346).
 - Asteroids are generated from the world's seed, not placed one by one; bodies as their own definitions come with 361a.
-- S3's people stand still and have one dialogue each; schedules and routines come later (375 open question on NPC routines). Dialogues are files of the story's package; editing them in Forge comes with the dialogue editor.
-- Travel through a door reads the other area in the browser and shows it as it was read; the server holds the player's area when play moves to the server (S4).
-- S4's fight runs in the browser and nothing of it is stored. The Node runner (346) takes it to the server, with the same `Combat` rules. Skills are fixed at the thimble's start until the character sheet (379) arrives.
+- People stand still; schedules and routines come later. Editing dialogues in Forge comes with the dialogue editor.
+- Travel through a door reads the other area in the browser and shows it as it was read; the server holds the player's area when play moves to the server.
+- A fight runs in the browser and nothing of it is stored. The Node runner (346) takes it to the server, with the same `Combat` rules. Skills are fixed at the start, but for what steps teach, until there is a character sheet.
 - V3's pilot's browser decides where the ship is and the server keeps what it sends (one pilot at a time); the Node runner (346) takes the flight model to the server. Blocks are placed from the design for free; costing them from the pack comes with crafting (363).
-- S5's night runs in the browser on a fixed timeline, nothing of it stored. The Hollowed need only come up and fight; the raid signature, drag marks and the watch's own choices come later (382, 383). One house only; a row of houses and watches placed by day come with 383.
+- A night of holding a house runs in the browser on a fixed timeline, nothing of it stored. One house only.
 - V4's power is counted in the pilot's browser and stored as one charge; a power network per grid (367a) replaces it. Refining is one run per command rather than a queue that works over time (368c). The block indices of a design's hold and refinery are written in the two blueprints, as the block counts are in `cmd-game-startShip`.
 - V5 trusts the pilot's window to say what a crash broke, as it trusts where the ship is; the Node runner (346) decides it on the server. A block is whole or broken, with no integrity in between (366a), and a ship never splits in two (366d). Repair costs nothing until crafting (363, 368).
