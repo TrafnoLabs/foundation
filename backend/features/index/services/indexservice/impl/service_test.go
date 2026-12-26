@@ -80,6 +80,8 @@ type memStore struct {
 
 func newMemStore() *memStore { return &memStore{chunks: map[string][]indexservice.Chunk{}} }
 
+func (m *memStore) Model() string { return "" }
+
 func (m *memStore) Dimensions() int { return len(fakeWords) }
 
 func (m *memStore) Replace(_ context.Context, path string, chunks []indexservice.Chunk) error {
@@ -298,7 +300,7 @@ func TestRefusedClassIsKeywordOnly(t *testing.T) {
 	// Once the policy allows it, the next index embeds every chunk
 	f.embedder.refuse = ""
 	svc := f.svc
-	_, embedded, failure := svc.indexFile(features.ServiceArgs{}, file, false)
+	_, embedded, failure := svc.indexFile(features.ServiceArgs{}, file, false, false)
 	if failure != nil || embedded != 3 {
 		t.Fatalf("allowed: %d embedded, %+v", embedded, failure)
 	}
@@ -322,13 +324,13 @@ func TestKeywordsUntilEmbedded(t *testing.T) {
 		}
 	}
 	f.embedder.fail = &features.ServiceResponse{Code: http.StatusServiceUnavailable, ErrorCode: "provider_not_configured"}
-	if chunks, embedded, failure := f.svc.indexFile(features.ServiceArgs{}, file, false); failure != nil || chunks != 3 || embedded != 0 {
+	if chunks, embedded, failure := f.svc.indexFile(features.ServiceArgs{}, file, false, false); failure != nil || chunks != 3 || embedded != 0 {
 		t.Fatalf("without a key: %d, %d, %+v", chunks, embedded, failure)
 	}
 	found(t)
 
 	f.embedder.fail = &features.ServiceResponse{Code: http.StatusTooManyRequests, ErrorCode: "provider_busy"}
-	if _, _, failure := f.svc.indexFile(features.ServiceArgs{}, file, false); failure == nil || !passing(failure.Code) {
+	if _, _, failure := f.svc.indexFile(features.ServiceArgs{}, file, false, false); failure == nil || !passing(failure.Code) {
 		t.Fatalf("busy: %+v", failure)
 	}
 	found(t)

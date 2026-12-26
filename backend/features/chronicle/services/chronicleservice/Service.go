@@ -1,7 +1,9 @@
 package chronicleservice
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
@@ -294,9 +296,25 @@ type CopyStarterArgs struct {
 type ReindexArgs struct {
 	features.ServiceArgs
 	EntryIDs []uint64
+	Force    bool // embed every entry again; only background work may
 }
 
 type ReindexResponse struct {
 	Common  features.ServiceResponse
-	Indexed int // entries written to the table
+	Indexed int    // entries written to the table
+	Problem string // why some of them could not be embedded, when trying again may help
+}
+
+// ReindexAll embeds every tenant's entries that are missing or were embedded
+// by another model, or all with force; the error is why some still have no
+// vector.
+func ReindexAll(ctx context.Context, s Service, force bool) error {
+	resp := s.Reindex(ReindexArgs{ServiceArgs: features.BackgroundArgs(ctx), Force: force})
+	if resp.Common.Code >= 300 {
+		return errors.New(resp.Common.Message)
+	}
+	if resp.Problem != "" {
+		return errors.New(resp.Problem)
+	}
+	return nil
 }

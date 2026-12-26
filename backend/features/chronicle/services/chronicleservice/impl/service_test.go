@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 
@@ -20,6 +21,13 @@ import (
 type memStore struct {
 	mu   sync.Mutex
 	rows map[uint64]chronicle.Row
+
+	settled []string // models Settle was asked for
+}
+
+func (m *memStore) Settle(_ context.Context, model string, _ int) error {
+	m.settled = append(m.settled, model)
+	return nil
 }
 
 func (m *memStore) Dimensions() int { return 2 }
@@ -61,7 +69,7 @@ type fakeEmbedder struct {
 
 func (f *fakeEmbedder) Embed(args embedservice.EmbedArgs) embedservice.EmbedResponse {
 	if f.off {
-		return embedservice.EmbedResponse{Common: features.ServiceResponse{Code: http.StatusServiceUnavailable}}
+		return embedservice.EmbedResponse{Common: features.ServiceResponse{Code: http.StatusServiceUnavailable, Message: "out of reach"}}
 	}
 	vectors := make([][]float32, len(args.Texts))
 	for i := range vectors {
@@ -99,6 +107,34 @@ func TestNewEmbeddingModelReindexes(t *testing.T) {
 	s.db.First(&stored, ada.ID)
 	if stored.IndexedHash != ada.Hash()+"@model-b" || !stored.Indexed() {
 		t.Fatalf("indexed hash %q", stored.IndexedHash)
+	}
+}
+
+// Other models' entries are dropped only once every entry is embedded by the
+// new one, and *Reindex everything* embeds unchanged ones too (forge 099-073).
+func TestReindexSettles(t *testing.T) {
+	s, store, embedder := newTestService(t)
+	embedder.model = "model-a"
+	create(t, s, chronicleservice.EntryInput{Type: "note", Title: "Ada"})
+	s.indexing.Wait()
+
+	ctx := context.Background()
+	embedder.model, embedder.off = "model-b", true
+	if err := chronicleservice.ReindexAll(ctx, s, false); err == nil || len(store.settled) != 0 {
+		t.Fatalf("a model out of reach: %v, settled %v", err, store.settled)
+	}
+	embedder.off = false
+	if err := chronicleservice.ReindexAll(ctx, s, false); err != nil || !slices.Equal(store.settled, []string{"model-b"}) {
+		t.Fatalf("%v, settled %v", err, store.settled)
+	}
+	resp := s.Reindex(chronicleservice.ReindexArgs{ServiceArgs: features.BackgroundArgs(ctx), Force: true})
+	if resp.Common.Code != http.StatusOK || resp.Indexed != 1 {
+		t.Fatalf("everything again: %+v", resp)
+	}
+	for _, r := range store.rows {
+		if r.Model != "model-b" {
+			t.Fatalf("a row of %q", r.Model)
+		}
 	}
 }
 

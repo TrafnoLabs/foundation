@@ -72,7 +72,7 @@ func Contribute(reg *extensions.Registry) {
 	config.Sections.Register(reg, config.Section{
 		Descriptor:  extensions.Descriptor{ID: EmbeddingID, Order: 112, Source: "ai"},
 		Title:       "Embedding model",
-		Description: "The model that embeds the Volumes' chunks, Chronicle entries and searchable records, and every search query, from the catalog's embedding models of any provider with embeddings (Gemini, OpenAI, Azure OpenAI or the firm's server). Changing it embeds everything again. Empty is the server's default.",
+		Description: "The model that embeds the Volumes' chunks, Chronicle entries and searchable records, and every search query, from the catalog's embedding models of any provider with embeddings (Gemini, OpenAI, Azure OpenAI or the firm's server). Changing it embeds everything again in the background, while search answers by keywords. Empty is the server's default.",
 		Category:    []string{"AI"},
 		Scopes:      []string{"app"},
 		Schema:      json.RawMessage(embeddingSchema),
@@ -181,7 +181,7 @@ var modelsSchema = `{
           "model": {"type": "string", "title": "Provider model", "description": "The provider's own model ID"},
           "kind": {"type": "enum", "title": "Kind", "options": [{"value": "chat", "label": "Chat"}, {"value": "embed", "label": "Embedding"}, {"value": "image", "label": "Image"}]},
           "contextWindow": {"type": "integer", "title": "Context window", "min": 0, "unit": "tokens"},
-          "dimensions": {"type": "integer", "title": "Dimensions", "min": 0, "description": "An embedding model's vector size when it makes only one (most models a firm runs); leave 0 for a model that makes the size it is asked"},
+          "dimensions": {"type": "integer", "title": "Dimensions", "min": 0, "description": "An embedding model's vector size when it makes only one, as text-embedding-ada-002 (1536) and most models a firm runs do; leave 0 for a model that makes the size it is asked"},
           "terms": {
             "type": "object",
             "title": "Terms",

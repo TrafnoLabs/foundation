@@ -66,7 +66,7 @@ Entries form a graph the user browses as a **tree** (hierarchy); a **network** (
 - **The entries table** (`chronicle/store/entrystore`): LanceDB's `entries` table beside the index's `chunks`, with vector and BM25 search filtered to the owner.
   - Active entries are written after each change, in the background. Proposed entries are never indexed.
   - An entry that cannot be embedded (no API key) is stored with `embedded = false`: keyword search finds it, vector search skips it.
-  - `Reindex` runs at start and whenever the provider settings change, so those entries are embedded once a key is set.
+  - `Reindex` runs at start and whenever the AI settings change (with the Volumes since forge 099-073, `AIChatEmbed.md`), so those entries are embedded once a key is set.
 - **The `chronicle` retrieval source** (`chronicle/source`), on the Chronicle side of the dial. A segment's ID and feedback key are the entry's ID, so 👍/👎 follow the entry through edits.
 
 **The pipeline as step functions** (seam 3, `chronicle/steps`), each with typed inputs and outputs, shaped like the Cognition node it becomes:
@@ -103,7 +103,7 @@ Entries form a graph the user browses as a **tree** (hierarchy); a **network** (
 - **Backend tests** (`backend/scripts/build.sh --test ./...`, all passing):
   - `chronicleservice/impl`: editing, validation (types, fields, parents, cycles), indexing, reindexing after an embedding failure, links, deleting, owner isolation, accepting a proposal.
   - `chronicle/steps`: candidates (parents, active, linked, retrieved, never proposed), stage 1 (ranking, unknown IDs, the fallback, skipping) and the memory update (only used entries, deduplicated proposals, round records).
-  - `chronicle/store/entrystore`: vector and keyword search, owner filtering, unembedded entries, replacing, deleting, a dimension change.
+  - `chronicle/store/entrystore`: vector and keyword search, owner filtering, unembedded entries, replacing, deleting, another dimension's table.
   - `conversationservice/impl`: pinned items first and once, the window passed to providers, followers and the `followed` event, the feedback hook.
 - **Against a stub Gemini** (as in slice 5): entries were created and indexed; `retrieve` ranked them with the axis multiplier; a round pinned *checked*, *parent* and *stage 1* entries in that order; the memory update updated the used entries and proposed one; 🚫 flagged them; accepting the proposal made it searchable.
 - **Headless Chromium against `yarn dev`**: the Editors and Chronicles side views, a checkbox used in the next round, the Chronicle chips and the memory line, and a chip opening the entry editor with its rounds.
