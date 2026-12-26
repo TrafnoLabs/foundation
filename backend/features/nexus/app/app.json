@@ -510,6 +510,13 @@
       "description": "Adds args.people to the conversation args.channel (forge 26m-3), which the caller is in; its target is an id of its own. With args.history new (the default) they see only what is written from now on; with all, everything the caller can see, so nobody passes on more than they were shown. In a conversation started through a space they must be in it, and it must still let them write directly. Refused when one of them and someone there have blocked each other. A direct conversation of two is added to with nexus.group.start and from. It asks the app, whose onGroupAsk trigger does it."
     },
     {
+      "type": "channel.move",
+      "graph": "cmd-nexus-channel-move",
+      "action": "entity:nexusChannel.update",
+      "title": "Move a channel",
+      "description": "Moves the target channel after or before another channel of its space, for everyone in the space (forge 26m-4). For whoever may manage the space's channels (space.manageChannels), never a guest. The first move in a space keeps the order its channels are shown in: each that has no place yet gets the one it is seen at. An archived channel, a direct conversation and a channel outside a space have no place."
+    },
+    {
       "type": "channel.rename",
       "graph": "cmd-nexus-channel-rename",
       "action": "entity:nexusChannel.read",
@@ -703,7 +710,7 @@
     {
       "name": "channels",
       "graph": "qry-nexus-channels",
-      "description": "The caller's channels and direct conversations, from their memberships ({channels: [{id, name, topic, kind, style, space, announcements, postRole, private, archived, peer, peerName, role, seen}], spaces: [{id, name, description, icon, private, role (viewer, writer, moderator or owner, forge 68a-1)}], others: [spaces not private that the caller may join]}), named channels by name, then direct conversations, and spaces by name (forge 26k-1); with the unread query per channel for its counts.",
+      "description": "The caller's channels and direct conversations, from their memberships ({channels: [{id, name, topic, kind, style, space, announcements, postRole, private, archived, peer, peerName, role, seen}], spaces: [{id, name, description, icon, private, role (viewer, writer, moderator or owner, forge 68a-1)}], others: [spaces not private that the caller may join]}), each space's channels in the order set for it, then direct conversations, and spaces by name (forge 26k-1); with the unread query per channel for its counts.",
       "guests": true
     },
     {

@@ -39,6 +39,12 @@ export function targetOf(link: string): FavoriteTarget | undefined {
   }
 }
 
+// The address that opens a favorite's subject in a browser (forge 26m-4), to
+// send to somebody; nothing for a command or a view, which are the person's own
+export function linkAddress(f: Pick<Favorite, 'link'>, origin: string = location.origin): string | undefined {
+  return f.link.startsWith('workbench:') ? `${origin}/workbench?open=${encodeURIComponent(f.link)}` : undefined
+}
+
 // A workspace's stored favorites, dropping what is malformed or there twice
 export function readFavorites(items: unknown): Favorite[] {
   if (!Array.isArray(items)) return []
