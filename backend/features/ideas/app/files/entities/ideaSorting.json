@@ -1,0 +1,58 @@
+{
+  "id": "ideaSorting",
+  "owner": "app:ideas",
+  "name": "Ideas sorted",
+  "description": "The last time someone's ideas were sorted onto shelves in one step (forge 73c-1), its id their user id: what was made, so that it can be taken back whole. It names nothing but ids. Only they read it.",
+  "fields": [
+    {
+      "id": "owner",
+      "name": "Person",
+      "type": "text",
+      "description": "Their user id",
+      "required": true
+    },
+    {
+      "id": "at",
+      "name": "When",
+      "type": "dateTime",
+      "description": "When it was done",
+      "required": true
+    },
+    {
+      "id": "catalogs",
+      "name": "Shelves made",
+      "type": "list",
+      "description": "The catalogs made",
+      "items": {
+        "id": "item",
+        "name": "A catalog's id",
+        "type": "text",
+        "description": "A catalog's id"
+      }
+    },
+    {
+      "id": "places",
+      "name": "Places made",
+      "type": "list",
+      "description": "What was put on a shelf",
+      "items": {
+        "id": "item",
+        "name": "A place's id",
+        "type": "text",
+        "description": "A place's id"
+      }
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "create": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "update": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "commands": [
+      "ideas.organize.apply",
+      "ideas.organize.undo",
+      "ideas.organize.keep"
+    ]
+  }
+}
