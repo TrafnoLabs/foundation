@@ -4,7 +4,7 @@ import * as Y from 'yjs'
 import { schema } from 'prosemirror-schema-basic'
 import { prosemirrorJSONToYXmlFragment, yXmlFragmentToProsemirrorJSON } from 'y-prosemirror'
 import { Node } from 'prosemirror-model'
-import { decodeAnchor, encodeAnchor } from './anchors.ts'
+import { decodeAnchor, encodeAnchor, findQuote } from './anchors.ts'
 
 const docJSON = (...texts: string[]) => ({ type: 'doc', content: texts.map((t) => ({ type: 'paragraph', content: t ? [{ type: 'text', text: t }] : [] })) })
 
@@ -61,4 +61,16 @@ test('an anchor whose text is deleted is detached', () => {
   sync()
   assert.equal(decodeAnchor(schema, fa, anchor), undefined)
   assert.equal(decodeAnchor(schema, fa, 'nonsense'), undefined)
+})
+
+test('a quote is found again in text new to the room, when it is there once', () => {
+  const doc = Node.fromJSON(schema, docJSON('The quick fox', '', 'jumps over the quay', 'and the quay again'))
+  const all = doc.textBetween(0, doc.content.size, ' ')
+  for (const quote of ['quick', 'jumps over', 'over the quay', 'The quick fox', 'again', 'quay and the', all]) {
+    const r = findQuote(doc, quote)
+    assert.ok(r, quote)
+    assert.equal(doc.textBetween(r.from, r.to, ' '), quote)
+  }
+  // twice, not there, or too short to say anything
+  for (const quote of ['quay', 'slow', 'x', '', '  ']) assert.equal(findQuote(doc, quote), undefined, quote)
 })

@@ -6,7 +6,7 @@
 // and `yarn test` runs them.
 
 import * as Y from 'yjs'
-import type { Schema } from 'prosemirror-model'
+import type { Node, Schema } from 'prosemirror-model'
 
 export interface Range {
   from: number
@@ -105,4 +105,26 @@ export function decodeAnchor(schema: Schema, fragment: Y.XmlFragment, anchor: st
   } catch {
     return undefined
   }
+}
+
+// findQuote is where a comment's quote is in a document whose anchor no
+// longer says (forge 81a-1): the page was split or joined, or an old version
+// put back, so its text is new to the room. Only a quote found exactly once
+// is taken; the text between blocks is a space, as the quote was made.
+export function findQuote(doc: Node, quote: string): Range | undefined {
+  if (quote.trim().length < 3) return undefined
+  let text = ''
+  const at: number[] = [] // each character's position
+  doc.descendants((node, pos) => {
+    if (node.isText && node.text) {
+      for (let i = 0; i < node.text.length; i++) at.push(pos + i)
+      text += node.text
+    } else if (node.isTextblock && text) {
+      at.push(pos)
+      text += ' '
+    }
+  })
+  const i = text.indexOf(quote)
+  if (i < 0 || text.indexOf(quote, i + 1) >= 0) return undefined
+  return { from: at[i], to: at[i + quote.length - 1] + 1 }
 }
