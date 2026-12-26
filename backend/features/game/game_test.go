@@ -8,6 +8,7 @@ import (
 	"math"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/game"
+	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
@@ -31,11 +33,13 @@ import (
 )
 
 type stack struct {
-	t   *testing.T
-	bus *bus.Bus
-	p   *project.Projections
-	reg *extensions.Registry
-	n   int
+	t      *testing.T
+	bus    *bus.Bus
+	p      *project.Projections
+	reg    *extensions.Registry
+	n      int
+	cabins int // refineParts' cabins so far
+	rec    *recording
 }
 
 func newStack(t *testing.T) *stack {
@@ -70,7 +74,9 @@ func newStack(t *testing.T) *stack {
 	gameDeps = game.Deps{Store: p}
 	branchDeps = branches.Deps{Projections: p}
 	b.Resolve = livenodes.CommandFor(func() livenodes.Deps { return liveDeps })
-	return &stack{t: t, bus: b, p: p, reg: reg}
+	st := &stack{t: t, bus: b, p: p, reg: reg}
+	st.record(srv.JS())
+	return st
 }
 
 func userArgs(user uint64) features.ServiceArgs {
@@ -87,7 +93,9 @@ func (st *stack) sendOn(app, branch string, user uint64, typ, target string, arg
 	st.t.Helper()
 	st.n++
 	raw, _ := json.Marshal(args)
-	return st.bus.Execute(bus.Request{ServiceArgs: userArgs(user), ID: fmt.Sprintf("t%d", st.n), Type: typ, Target: target, App: app, Branch: branch, Args: raw})
+	res := st.bus.Execute(bus.Request{ServiceArgs: userArgs(user), ID: fmt.Sprintf("t%d", st.n), Type: typ, Target: target, App: app, Branch: branch, Args: raw})
+	st.sent(user, typ, target, raw, res)
+	return res
 }
 
 func (st *stack) ok(typ, target string, args any) bus.Result {
@@ -96,7 +104,22 @@ func (st *stack) ok(typ, target string, args any) bus.Result {
 	if res.Common.Code >= 300 {
 		st.t.Fatalf("%s %s: %s %+v", typ, target, res.Common.Message, res.Problems)
 	}
+	st.settled(typ)
 	return res
+}
+
+// settled waits until play's projections hold what was committed: a command
+// decides by packs, progress and ships, and a test's next one comes at once.
+func (st *stack) settled(typ string) {
+	st.t.Helper()
+	if slices.ContainsFunc(live.Commands.All(st.reg), func(c live.Command) bool { return c.ID == typ }) {
+		return // a definition's, since play is decided by blueprints
+	}
+	for _, id := range []string{game.ShipsProjector, game.WorldShipsProjector, game.PacksProjector, game.PlayersProjector} {
+		if err := st.p.Settle(context.Background(), 1, id); err != nil {
+			st.t.Fatal(err)
+		}
+	}
 }
 
 func (st *stack) refused(typ, target string, args any) bus.Result {

@@ -3,7 +3,9 @@ package game_test
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -14,6 +16,7 @@ import (
 
 // V3: a ship is started from a design, its blocks placed, then flown by one pilot at a time
 func TestShips(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	d, ok := game.DesignOf("skiff")
 	if !ok || d.Check() != "" || d.Blocks[0].Type != "cockpit" {
 		t.Fatalf("skiff %+v", d)
@@ -68,6 +71,7 @@ func TestShips(t *testing.T) {
 
 // V4: a prospector's hold takes what the pack dug, and its refinery turns rock into iron for charge
 func TestProspector(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	d, ok := game.DesignOf("prospector")
 	if !ok || d.Check() != "" || d.Blocks[28].Type != "cargo" || d.Blocks[29].Type != "refinery" {
 		t.Fatalf("prospector %+v", d)
@@ -131,6 +135,7 @@ func TestProspector(t *testing.T) {
 
 // V5: a crash breaks blocks, reported by the pilot; they go back to the outline and are placed again
 func TestShipDamage(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Crash moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -161,6 +166,7 @@ func TestShipDamage(t *testing.T) {
 
 // V6: contracts handed in with a ship at the outpost pay a skill once
 func TestOutpost(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	if c := game.ContractsOf(); len(c.Contracts) != 15 || c.Giver.Name == "" {
 		t.Fatalf("contracts %+v", c)
 	}
@@ -195,6 +201,7 @@ func TestOutpost(t *testing.T) {
 // V7: a crew member boards a finished ship, refines from the crew seat
 // while it is flown, and leaves it
 func TestShipCrew(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Crew moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -235,6 +242,7 @@ func TestShipCrew(t *testing.T) {
 
 // V8: where a player stands is saved per world; the first save is their landing
 func TestStandAt(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Landing moon"}).Target
 	st.refused("game.standAt", world, map[string]any{"x": 0, "y": 5000, "z": 0})
@@ -249,6 +257,7 @@ func TestStandAt(t *testing.T) {
 // V8: ore dug on an asteroid rides the pack and the hold; cobalt for the
 // shipyard unlocks the hauler, and the haul needs one
 func TestOreAndHauler(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Ore moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -293,6 +302,7 @@ func TestOreAndHauler(t *testing.T) {
 // V11: the job board's jobs are done again and again, alone teach Trade,
 // and Trade 3 unlocks the freighter
 func TestJobBoard(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Job moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -334,6 +344,7 @@ func TestJobBoard(t *testing.T) {
 
 // V13: a cabin is a building on the planet; sleeping in its bed heals and makes it home
 func TestCabin(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	d, ok := game.DesignOf("cabin")
 	if !ok || !d.Static || d.Check() != "" || d.Blocks[73].Type != "bed" || d.Blocks[74].Type != "bench" || d.Blocks[76].Type != "fabricator" || d.Blocks[77].Type != "solar" || len(d.Blocks) != 78 {
 		t.Fatalf("cabin %+v", d)
@@ -361,6 +372,7 @@ func TestCabin(t *testing.T) {
 
 // V14: a hand drill crafted at the cabin's bench from ore and rock
 func TestCraftDrill(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Drill moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -393,6 +405,7 @@ func TestCraftDrill(t *testing.T) {
 
 // V17: a sentry turret crafted at the bench and set down on the moon
 func TestTurret(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Turret moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -430,6 +443,7 @@ func TestTurret(t *testing.T) {
 
 // V18: a wreck's manual teaches the bench the powered drill
 func TestPowerDrill(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Manual moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -462,6 +476,7 @@ func TestPowerDrill(t *testing.T) {
 
 // V20: the cabin's forge smelts ore into iron over time
 func TestForge(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Forge moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -512,6 +527,7 @@ func TestForge(t *testing.T) {
 
 // V23: the fabricator, powered by the cabin's solar panel, makes circuit boards from iron and ore
 func TestFabricator(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Fab moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -559,6 +575,7 @@ func TestFabricator(t *testing.T) {
 // only half full until ion thruster kits are fitted; the freighter loads
 // every hold
 func TestBarge(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	d, ok := game.DesignOf("barge")
 	if !ok || d.Check() != "" || len(d.Blocks) != 112 || d.Lift != 0.5 {
 		t.Fatalf("barge %+v", d)
@@ -625,6 +642,7 @@ func TestBarge(t *testing.T) {
 // V27: a wreck's drive core gives a jump coil; the fabricator makes a jump
 // drive from it, and only a powered ship takes one
 func TestJumpDrive(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Jump moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -666,6 +684,7 @@ func TestJumpDrive(t *testing.T) {
 // V29: minerals dug go into the pack by name, count against its room, and
 // unknown names are dropped
 func TestMinerals(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Mineral moon"}).Target
 	res := st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": 0, "y": 100, "z": 0, "radius": 1, "took": map[string]any{"dust": 0.5, "rock": 0.5, "minerals": map[string]any{"ferrite": 0.8, "silica": 0.2, "gold": 1}}})
@@ -680,6 +699,7 @@ func TestMinerals(t *testing.T) {
 
 // V30: the forge refines minerals into components and rock into cement
 func TestRefine(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Refinery moon"}).Target
 	st.ok("game.startShip", "c1", map[string]any{"world": world, "design": "cabin", "x": 1600, "y": 142, "z": 0, "q": []float64{0, 0, 0, 1}})
@@ -722,6 +742,7 @@ func TestRefine(t *testing.T) {
 // V31: the cutter, a chip design: the cutter-chip contract takes components
 // from the pack and unlocks it, and each of its blocks costs components
 func TestCutter(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	d, ok := game.DesignOf("cutter")
 	if !ok || !d.Chip || d.Check() != "" {
 		t.Fatalf("cutter %+v", d)
@@ -804,6 +825,7 @@ func TestCutter(t *testing.T) {
 // V32: every chip design's block types in cmd-game-startShip match its file,
 // and every block type it uses has a cost
 func TestChipDesigns(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	raw, err := os.ReadFile("graphs/cmd-game-startShip.json")
 	if err != nil {
 		t.Fatal(err)
@@ -853,15 +875,16 @@ func refineParts(t *testing.T, st *stack, world string, parts map[string]int) {
 		amount  float64
 	}{"plate": {"ferrite", 0.125}, "wire": {"malachite", 0.1}, "solarCell": {"silica", 0.25}, "nozzle": {"wolframite", 0.334}, "cell": {"spodumene", 0.25}, "lime": {"limestone", 1.0/6 + 0.0001}}
 	ids := []string{}
-	for part, n := range parts {
+	for _, part := range slices.Sorted(maps.Keys(parts)) {
+		n := parts[part]
 		// V34: a load refines up to 4 components at once, fuelled with coal
 		for n > 0 {
 			m := ore[part]
 			k := min(n, 4)
 			n -= k
-			id := fmt.Sprintf("rf%d", st.n)
-			st.n++
-			st.ok("game.startShip", id, map[string]any{"world": world, "design": "cabin", "x": 1600, "y": 142, "z": float64(st.n%20-10) * 6, "q": []float64{0, 0, 0, 1}})
+			id := fmt.Sprintf("rf%d", st.cabins)
+			st.cabins++
+			st.ok("game.startShip", id, map[string]any{"world": world, "design": "cabin", "x": 1600, "y": 142, "z": float64(st.cabins%20-10) * 6, "q": []float64{0, 0, 0, 1}})
 			st.ok("game.placeBlock", id, map[string]any{"index": 75})
 			st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": float64(len(ids)%20) * 3, "y": 100, "z": 30, "radius": 1, "took": map[string]any{"dust": 0, "rock": 0, "minerals": map[string]any{m.mineral: m.amount * float64(k), "coal": 0.1}}})
 			smeltSettled(t, st, id, m.mineral)
@@ -886,6 +909,7 @@ func refineParts(t *testing.T, st *stack, world string, parts map[string]int) {
 // V33: limestone burns into lime, cement takes lime, coal fuels the forge,
 // and the landing pad's concrete costs cement
 func TestLimeAndPad(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Kiln planet"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -939,6 +963,7 @@ func layBay(t *testing.T, st *stack, world, id string, x, y, z float64) {
 
 // V34: chip ships are hand-built only on a finished bay floor
 func TestBayFloor(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Bay moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -973,9 +998,9 @@ func refineCement(t *testing.T, st *stack, world string, n int) {
 	for n > 0 {
 		k := min(n, 4)
 		n -= k
-		id := fmt.Sprintf("rf%d", st.n)
-		st.n++
-		st.ok("game.startShip", id, map[string]any{"world": world, "design": "cabin", "x": 1600, "y": 142, "z": float64(st.n%20-10) * 6, "q": []float64{0, 0, 0, 1}})
+		id := fmt.Sprintf("rf%d", st.cabins)
+		st.cabins++
+		st.ok("game.startShip", id, map[string]any{"world": world, "design": "cabin", "x": 1600, "y": 142, "z": float64(st.cabins%20-10) * 6, "q": []float64{0, 0, 0, 1}})
 		st.ok("game.placeBlock", id, map[string]any{"index": 75})
 		st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": float64(len(ids)%20) * 3, "y": 100, "z": 40, "radius": 1, "took": map[string]any{"dust": 0, "rock": float64(k)/6 + 0.001, "minerals": map[string]any{"coal": 0.1}}})
 		smeltSettled(t, st, id, "rock")
@@ -998,6 +1023,7 @@ func refineCement(t *testing.T, st *stack, world string, n int) {
 
 // V35: the refinery, the first industry building, from its blueprint chip
 func TestRefinery(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Refinery moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -1031,6 +1057,7 @@ func TestRefinery(t *testing.T) {
 
 // V36: storage holds stock, feeds a refinery's kilns and takes what they make
 func TestStorage(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Storage moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -1097,6 +1124,7 @@ func TestStorage(t *testing.T) {
 // V37: the block works assembles blocks from the components in storage, and a
 // finished block is placed without its components
 func TestBlockWorks(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Block moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -1149,6 +1177,7 @@ func TestBlockWorks(t *testing.T) {
 // V38: the shipyard's robot arms place a ship's blocks on a bay in the yard
 // from finished blocks in storage
 func TestShipyard(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Yard moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -1223,6 +1252,7 @@ func smeltSettled(t *testing.T, st *stack, id, what string) {
 // V39: the spaceport tower opens a port over a finished landing pad once
 // storage holds ice for fuel
 func TestSpaceport(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Port moon"}).Target
 	q := []float64{0, 0, 0, 1}
@@ -1272,6 +1302,7 @@ func TestSpaceport(t *testing.T) {
 // V40: a ship is clamped on its bay floor until launched; a freighter or
 // barge launches only through an open spaceport
 func TestDocking(t *testing.T) {
+	t.Parallel() // most of its time is waiting for a forge
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Dock moon"}).Target
 	q := []float64{0, 0, 0, 1}
