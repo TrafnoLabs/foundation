@@ -2696,3 +2696,6 @@ Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81a-5*). An
 
 ### Forge 393b-4: which mechanics a story has, and its words
 Built 2026-12-26 ([Game.md](Game.md) › *Which mechanics a story has, and its words*). A story package's `play.json` says which of the engine's mechanics it has and the steps they open from and reach, `creatures/` its foes, and `texts` scenes change the engine's own plain words (`story/words.json`, the same as `story/Words.ts`). `packages/sample` is a small invented story for tests, the demo and guides. Later parts: a new mechanic gets its entry in `Play` (Go and `story/Package.ts`), its words in both word files, and a use in the sample; reach a step in the engine only through `reach` or `mark`, which count what it gives and what follows it.
+
+### Forge 393c-1: games as definitions
+Built 2026-12-26 ([Game.md](Game.md) › *Games as definitions*). A game people make is a `game` definition and a `gamePart` for each file a package would have (`game.create`, `putPart`, `changePart`, `removePart`), checked a part at a time when written and whole by `game.check`; `game.package {game}` puts it together. Later parts: a new kind of file is an entry in `story.Kinds` (`story/Files.go`), which gives it its command, checks, tools and file at once; a package's files must be written as `story.Write` writes them.
