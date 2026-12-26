@@ -65,6 +65,8 @@ type ArchiveFile struct {
 	Path string           `json:"path"`
 	File *records.FileRef `json:"file,omitempty"`
 	Why  string           `json:"why,omitempty"`
+	// Modified is when the zip says the file last changed, RFC 3339
+	Modified string `json:"modified,omitempty"`
 }
 
 type ParseArchiveResponse struct {

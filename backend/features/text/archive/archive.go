@@ -14,6 +14,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -48,6 +49,9 @@ type Entry struct {
 	Path string `json:"path"`
 	Size int64  `json:"size"`
 	Why  string `json:"why,omitempty"`
+	// Modified is when the zip says it last changed, RFC 3339; "" when it
+	// does not say
+	Modified string `json:"modified,omitempty"`
 }
 
 // Read gives emit every file of a zip in the order of its list, those
@@ -72,6 +76,10 @@ func Read(raw []byte, extensions []string, emit func(Entry, []byte) error) error
 			continue
 		}
 		e := Entry{Path: p}
+		// a zip without dates says 1980 or earlier
+		if f.Modified.Year() > 1980 {
+			e.Modified = f.Modified.UTC().Format(time.RFC3339)
+		}
 		skip := func(why string) error { e.Why = why; return emit(e, nil) }
 		var body []byte
 		switch {

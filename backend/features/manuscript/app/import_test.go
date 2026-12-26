@@ -75,7 +75,12 @@ type imported struct {
 	Words, Total, Made int
 	Started            bool
 	Books              []struct{ ID, Title string }
-	Drive              *struct {
+	Helper             *struct {
+		State, Error string
+		Turns        []struct{ Who, Text string }
+		Back         bool
+	}
+	Drive *struct {
 		Name, Link string
 		More       bool
 		Files      []struct {

@@ -109,6 +109,7 @@ type stack struct {
 	dispatcher *connectors.Dispatcher
 	connDeps   func() connections.Deps
 	n          atomic.Int64
+	chat       *model // what the model answers (forge 81a-5)
 }
 
 type jobSettings struct{ s jobs.Settings }
@@ -173,6 +174,7 @@ func newStack(t *testing.T) *stack {
 	prefabs.Contribute(reg, func() prefabs.Deps { return prefabDeps })
 	manifests.Contribute(reg, func() manifests.Deps { return appDeps })
 	installs.Contribute(reg, func() installs.Deps { return installDep })
+	installs.ContributeTools(reg, func() installs.Deps { return installDep }) // the import helper's (forge 81a-5)
 	branches.Contribute(reg, func() branches.Deps { return branchDeps })
 	docsnodes.Contribute(reg, func() docs.Deps {
 		d := docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab, Parse: s.parse}
@@ -188,8 +190,10 @@ func newStack(t *testing.T) *stack {
 	connectors.ContributeBuiltins(reg, "docs-test", nil, []connectors.Type{drivetest.Type()})
 	gitnodes.Contribute(reg, func() gitnodes.Deps { return gitnodes.Deps{} })
 	authznodes.Contribute(reg) // the onKeeper trigger (forge 62m-2a)
-	// The Agent node, for the page keeper's agent graph (forge 62m-2b)
-	toolsnodes.Contribute(reg, func() toolsnodes.Deps { return toolsnodes.Deps{Registry: reg} })
+	// The Agent node, for the page keeper's agent graph (forge 62m-2b) and
+	// the import helper's (forge 81a-5)
+	s.chat = &model{}
+	toolsnodes.Contribute(reg, func() toolsnodes.Deps { return toolsnodes.Deps{Calls: noCalls{}, Chat: s.chat, Registry: reg} })
 	calendarnodes.Contribute(reg)
 	manuscriptnodes.Contribute(reg, func() imports.Deps {
 		return imports.Deps{Parse: s.parse, Files: s.files, Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab}}

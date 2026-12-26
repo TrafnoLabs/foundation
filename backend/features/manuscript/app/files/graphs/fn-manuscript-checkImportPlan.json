@@ -1,0 +1,179 @@
+{
+  "id": "fn-manuscript-checkImportPlan",
+  "name": "Check a plan for an import",
+  "description": "Checks a plan of how an import's files make books (forge 81a-5) and shows the books it would make; keeps nothing. Refused with every problem named when a file is left out or used twice, or a place is not in its file.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "import",
+            "type": "string",
+            "description": "The import's id"
+          },
+          {
+            "id": "plan",
+            "type": "json",
+            "description": "The plan, an object: {books: [{title, why, story, files: [{file, as, title, under: [{kind, title}], breaks: [{at, kind, title}]}]}], out: [{file, why, say, holds}], questions: [{ask, options, pick}], say}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    },
+    {
+      "id": "files",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "r?.files ?? []"
+      }
+    },
+    {
+      "id": "arrange",
+      "type": "manuscript.arrangeImport",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "ok",
+            "type": "bool"
+          },
+          {
+            "id": "shown",
+            "type": "string"
+          },
+          {
+            "id": "problems",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "files",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "arrange",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "value"
+      },
+      "to": {
+        "node": "arrange",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "plan"
+      },
+      "to": {
+        "node": "arrange",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "arrange",
+        "pin": "then"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "arrange",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "done",
+        "pin": "ok"
+      }
+    },
+    {
+      "from": {
+        "node": "arrange",
+        "pin": "shown"
+      },
+      "to": {
+        "node": "done",
+        "pin": "shown"
+      }
+    },
+    {
+      "from": {
+        "node": "arrange",
+        "pin": "problems"
+      },
+      "to": {
+        "node": "done",
+        "pin": "problems"
+      }
+    }
+  ]
+}
