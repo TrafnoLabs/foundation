@@ -155,10 +155,30 @@ func (r *running) watch(c *cache, tenant uint64) {
 		} else {
 			delete(next, e.Key[len(TargetType)+1:])
 		}
+		_, had := r.apps[e.Key[len(TargetType)+1:]]
 		r.apps, r.seq = next, max(r.seq, e.Value.Seq)
 		r.mu.Unlock()
+		if had != ok {
+			authz.AppsChanged()
+		}
 	}
 	once.Do(func() { close(r.ready) })
+}
+
+// Gate is where checks of what belongs to an app look up whether the tenant
+// has it (authz.SetApps, forge 394a), from memory. An app the deployment
+// has no package for could never be installed, so it holds nothing back.
+func Gate(packaged func(app string) bool, store func() live.Store) authz.Apps {
+	return func(tenant uint64, app string) bool {
+		if !packaged(app) {
+			return true
+		}
+		if tenant == 0 {
+			return false
+		}
+		_, ok := cacheOf(store()).installed(tenant)[app]
+		return ok
+	}
 }
 
 // Placement is where records.Resource finds an entity type's app: an

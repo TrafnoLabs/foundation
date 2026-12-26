@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
@@ -33,6 +34,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Run: func(call tools.Call) (tools.Result, error) {
 			var list []map[string]any
 			for _, c := range live.Commands.All(reg) {
+				if !authz.HasApp(call.Principal.TenantID, authz.AppOf(reg, c.Action)) {
+					continue
+				}
 				list = append(list, map[string]any{"type": c.ID, "title": c.Title, "description": c.Description, "args": c.Args, "examples": c.Examples, "events": c.Events, "targetType": c.TargetType})
 			}
 			return tools.Result{Content: map[string]any{"commands": list}, Summary: fmt.Sprintf("%d commands", len(list))}, nil
@@ -44,6 +48,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Run: func(call tools.Call) (tools.Result, error) {
 			var list []map[string]any
 			for _, q := range live.Queries.All(reg) {
+				if !authz.HasApp(call.Principal.TenantID, authz.AppOf(reg, q.Action)) {
+					continue
+				}
 				list = append(list, map[string]any{"query": q.ID, "title": q.Title, "description": q.Description, "params": q.Params, "examples": q.Examples})
 			}
 			return tools.Result{Content: map[string]any{"queries": list}, Summary: fmt.Sprintf("%d queries", len(list))}, nil
@@ -70,7 +77,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	for _, c := range live.Commands.All(reg) {
 		if !c.Internal && !c.NoTool {
-			tools.Tools.Register(reg, commandTool(c, deps))
+			t := commandTool(c, deps)
+			t.App = authz.AppOf(reg, c.Action)
+			tools.Tools.Register(reg, t)
 		}
 	}
 	// Commands a tenant defines, such as its command graphs, have no tool
