@@ -1,0 +1,201 @@
+{
+  "id": "qry-manuscript-days",
+  "name": "days",
+  "description": "How many words the caller added each day (forge 81a-1), newest first: only ever their own.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "query": "days",
+    "title": "My days of writing",
+    "description": "The words the caller added each day, newest first: [{date, book, words}]; params {book?, from?, to?} (dates YYYY-MM-DD, both included). For how much did I write this week.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "book": {
+          "type": "string",
+          "description": "Only this book"
+        },
+        "from": {
+          "type": "string",
+          "description": "The first day, YYYY-MM-DD"
+        },
+        "to": {
+          "type": "string",
+          "description": "The last day, YYYY-MM-DD"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "book",
+            "name": "book",
+            "type": "string"
+          },
+          {
+            "id": "from",
+            "name": "from",
+            "type": "string"
+          },
+          {
+            "id": "to",
+            "name": "to",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": concat([{field: \"user\", op: \"eq\", value: me == \"\" ? \"none\" : me}], (book ?? \"\") == \"\" ? [] : [{field: \"book\", op: \"eq\", value: book}],\n  (start ?? \"\") == \"\" ? [] : [{field: \"date\", op: \"gte\", value: start}], (end ?? \"\") == \"\" ? [] : [{field: \"date\", op: \"lte\", value: end}])}, sort: [{field: \"date\", desc: true}]}"
+      }
+    },
+    {
+      "id": "days",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "msDay"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(days ?? [], ({date: #.date, book: #.book, words: #.words}))"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "book"
+      },
+      "to": {
+        "node": "q",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "from"
+      },
+      "to": {
+        "node": "q",
+        "pin": "start"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "to"
+      },
+      "to": {
+        "node": "q",
+        "pin": "end"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "days",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "days",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "days"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

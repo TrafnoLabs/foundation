@@ -53,13 +53,14 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 	contributeVersions(reg, deps)
 	contributeFiles(reg, deps)
 	contributeRead(reg, deps)
+	contributeSplit(reg, deps)
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: CreatePageFileID, Source: source, Order: 1200}, Title: "Create page file", Category: "Docs",
 		Description: "Makes a page's document file, pages/<page>.doc.json in a Volume, as the run's principal (who needs volume.write on it): empty, or a copy of a template page's document. Run it before the page's record is made, so a page never names a file that does not exist (forge 35a-2).",
 		Example:     "Create page file in the args' volume for a New id, copying the template's file, then send docs.page.add",
 		Tags:        []string{"docs", "page", "volume", "file", "document"},
 		Kinds:       effectKinds, Effects: true, External: true,
-		Sample: cognition.Values{"file": map[string]any{"volumeId": "7340032000", "path": "pages/7340032001.doc.json"}, "problems": []any{}},
+		Sample: cognition.Values{"file": map[string]any{"volumeId": "7340032000", "path": "pages/7340032001.doc.json"}, "problems": []any{}, "words": 0},
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
 				cognition.DataPin("volume", "Volume", "string", "The Volume's id"),
@@ -74,7 +75,8 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 				{ID: "suggestedBy", Name: "Suggested by", Type: "string", Optional: true, Description: "The name the suggestions show, such as Report writer; the run's person's when empty"}},
 			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
 				filePin("file", "File", "The new file {volumeId, path}, for the page's file field", false),
-				{ID: "problems", Name: "Problems", Type: "json", Description: "With Write bound values, the bound blocks whose binding failed and why; empty otherwise"}},
+				{ID: "problems", Name: "Problems", Type: "json", Description: "With Write bound values, the bound blocks whose binding failed and why; empty otherwise"},
+				{ID: "words", Name: "Words", Type: "number", Description: "How many words the document starts with, for docs.page.add (forge 81a-1)"}},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			volume, _ := cognition.Get[string](in, "volume")
@@ -150,7 +152,7 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 			if err != nil {
 				return nil, "", err
 			}
-			return cognition.Values{"file": map[string]any{"volumeId": f.VolumeID, "path": f.Path}, "problems": problems}, cognition.Then, nil
+			return cognition.Values{"file": map[string]any{"volumeId": f.VolumeID, "path": f.Path}, "problems": problems, "words": wordsIn(content)}, cognition.Then, nil
 		},
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
@@ -410,6 +412,15 @@ func recordOf(v any) map[string]any {
 		return nil
 	}
 	return m
+}
+
+// wordsIn is how many words a document file holds.
+func wordsIn(content []byte) int {
+	doc, err := prosemirror.Parse(content)
+	if err != nil {
+		return 0
+	}
+	return docs.Words(doc)
 }
 
 // fileOf reads a volumeFile value.

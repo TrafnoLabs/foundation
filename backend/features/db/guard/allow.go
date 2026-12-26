@@ -94,6 +94,7 @@ var Allow = []Row{
 	// and rate limits (forms 45b, approvals 66c-2, guests 68b), keys and
 	// paces, and invite codes (forge 68c-1). Wiring hands guests' sign-in
 	// the application database and the services account (68b-1).
+	{Package: "features/ai/credits", Owner: "ai", Storage: "what each tenant used of its AI credits, and what calls under way hold (root tenant KV ai_credits_3)", Imports: []string{jsImp}},
 	{Package: "features/approvals/public", Owner: "approvals", Storage: "review codes, sessions and rates (tenant KV)", Imports: []string{jsImp}},
 	{Package: "features/assignments", Owner: "assignments", Storage: "standing assignments' wake consumers on the event streams", Imports: []string{jsImp}},
 	{Package: "features/forms/public", Owner: "forms", Storage: "form keys, nonces and rates (tenant KV)", Imports: []string{jsImp}},

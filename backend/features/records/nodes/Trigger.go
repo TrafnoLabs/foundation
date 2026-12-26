@@ -85,7 +85,8 @@ func contributeTrigger(reg *extensions.Registry, deps func() data.Deps) {
 		},
 		// The record as the job's principal reads it when the job runs, once
 		// the projection holds the change:
-		// nothing once deleted or when its read rule hides it
+		// nothing once deleted or when its read rule hides it, which then hides
+		// what the change set and replaced too (forge 73a-1)
 		Inputs: func(args features.ServiceArgs, config json.RawMessage, e live.Event) (cognition.Values, error) {
 			var c onChangedConfig
 			_ = json.Unmarshal(config, &c)
@@ -107,6 +108,9 @@ func contributeTrigger(reg *extensions.Registry, deps func() data.Deps) {
 			}
 			out := cognition.Values{"event": changeOf(e.Type), "old": old, "values": values, "by": by, "record": nil, "id": e.Target.ID, "seq": strconv.FormatUint(e.Seq, 10)}
 			if e.Type == data.EventDeleted {
+				if !mayKnow(args, deps(), e) {
+					out["old"], out["values"] = nil, nil
+				}
 				return out, nil
 			}
 			// The job may start before the projector folds its event: settle
@@ -124,10 +128,46 @@ func contributeTrigger(reg *extensions.Registry, deps func() data.Deps) {
 			if r != nil {
 				raw, _ := json.Marshal(r)
 				out["record"], _ = exactRecord(raw)
+			} else if !mayKnow(args, d, e) {
+				out["old"], out["values"] = nil, nil
 			}
 			return out, nil
 		},
 	})
+}
+
+// mayKnow tells whether a trigger's app may be told what a change to a
+// record it cannot read set and replaced (forge 73a-1): what the type's
+// rules hide is not to be learned from its changes. A record that is gone
+// is judged as it was when it was deleted.
+func mayKnow(args features.ServiceArgs, d data.Deps, e live.Event) bool {
+	if d.Projections == nil {
+		return true
+	}
+	ctx, tenant := args.Context(), args.Principal.TenantID
+	typ, problems := data.Entity(args, d.Projections, e.Target.Type)
+	if problems != nil {
+		return false
+	}
+	rule, _ := typ.RuleFor(ctx, args.Principal, "read")
+	if rule == nil {
+		return true
+	}
+	last := e
+	if e.Type != data.EventDeleted {
+		v, ok, err := d.Projections.Get(ctx, tenant, data.Projector, data.Key(e.Target.Type, e.Target.ID))
+		if err != nil || ok && v.Value != nil {
+			return false // it is there, and hidden
+		}
+		if err := d.Projections.History(ctx, tenant, e.Target, func(ev live.Event) bool { last = ev; return true }); err != nil {
+			return false
+		}
+	}
+	var change data.Change
+	if last.Type != data.EventDeleted || json.Unmarshal(last.Data, &change) != nil {
+		return false
+	}
+	return records.Allows(rule, change.Old, args.Principal)
 }
 
 // exactRecord decodes a record keeping whole numbers past 2^53 (user ids in

@@ -2,19 +2,12 @@
 // player north (S31), so once it has met, the furrows out of Ashby lead on
 // up the north road: four places the taken were walked past, the last a
 // ford where new snow has covered everything. The trail goes cold there,
-// on purpose: the user's lore (2026-11-27) keeps where the Hollowed are
-// made off the map for now. The captives were walked, taken not killed,
-// by road, never underground; nothing here names more than Kasamir and the
-// Enemy, and this step names neither.
+// on purpose: where it leads stays off the map for now. The captives were
+// walked, taken not killed, by road, never underground.
 
 type P = { x: number; z: number }
 
 export const WAYMARK_REACH = 2.6 // metres from a waymark
-
-// The waymarks show once the hearth-watch has met
-export function northRoadReady(done: Readonly<Record<string, boolean>>): boolean {
-  return !!done.council && !done.northroad
-}
 
 export interface Waymark {
   id: string
@@ -42,5 +35,3 @@ export function waymarkAt(spots: readonly (Waymark & P)[], p: P): (Waymark & P) 
 }
 
 export const NORTH_SENSE = 'Woodsmoke long gone cold, and many feet'
-export const NORTH_LINE =
-  'Corran Vey crouches at the water and says nothing for a while. "Two villages walked north in a winter, and nobody heard," he says. "They crossed here, and the snow did the rest." He stands. "Back to the Rest. The reeve will want to know there are two."'

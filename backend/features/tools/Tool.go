@@ -82,6 +82,9 @@ type Tool struct {
 	// tools.find or calls it by name (forge 15k): a Tools node's Always
 	// sent sets it, so a round is not sent every tool's schema.
 	Deferred bool `json:"-"`
+	// App is the application the tool belongs to (forge 394a), when it is
+	// not one of an app's manifest: only tenants that have it get the tool.
+	App string `json:"-"`
 	// Run runs a server tool. An error's text goes to the model and the
 	// user, so it names nothing private (a service's Common.Message is safe).
 	Run func(call Call) (Result, error) `json:"-"`

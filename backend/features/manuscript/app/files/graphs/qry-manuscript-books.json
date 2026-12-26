@@ -1,0 +1,407 @@
+{
+  "id": "qry-manuscript-books",
+  "name": "books",
+  "description": "The series and books the caller may read (forge 81a-1), outside the trash, by title, each book with its word counts and the series it is in.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "query": "books",
+    "title": "Books",
+    "description": "The books the caller may read, by title: {series: [{id, title, genre, synopsis, volume}], books: [{id, title, series, kind, genre, author, number, settled, storyNumber, synopsis, status, target, due, cover, volume, words, outside, counts, savedAt}]}; params {volume?}",
+    "params": {
+      "type": "object",
+      "properties": {
+        "volume": {
+          "type": "string",
+          "description": "Only the books of this Volume"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "volume",
+            "name": "volume",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mine",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: volume == nil || volume == \"\" ? {} : {volume: volume}}"
+      }
+    },
+    {
+      "id": "books",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "msBook"
+      }
+    },
+    {
+      "id": "series",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "msSeries"
+      }
+    },
+    {
+      "id": "ids",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(filter(books ?? [], !(#.trashed ?? false)), string(#._id))"
+      }
+    },
+    {
+      "id": "sids",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(filter(series ?? [], !(#.trashed ?? false)), string(#._id))"
+      }
+    },
+    {
+      "id": "pagesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let own = concat(ids, sids); {filter: {\"or\": concat([{field: \"_id\", op: \"in\", value: concat([\"none\"], own)}], map(ids, ({field: \"ancestors\", op: \"contains\", value: #})))}, fields: [\"title\", \"icon\", \"parent\", \"ancestors\", \"volume\", \"rank\", \"words\", \"lastSavedAt\", \"trashedAt\"]}"
+      }
+    },
+    {
+      "id": "pages",
+      "type": "records.query",
+      "title": "Their pages, and those under the books",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "sectionsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"book\", op: \"in\", value: concat([\"none\"], ids)}, fields: [\"book\", \"kind\", \"export\"]}"
+      }
+    },
+    {
+      "id": "sections",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "msSection"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "filter(pages ?? [], #.trashedAt == nil)"
+      }
+    },
+    {
+      "id": "outline",
+      "type": "manuscript.outline",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ps = pages ?? [];\n{series: sortBy(map(filter(series ?? [], string(#._id) in sids), { let s = #; let p = find(ps, #._id == s._id); ({id: string(s._id), title: string(p?.title ?? \"\"), genre: s.genre, synopsis: s.synopsis, volume: s.volume}) }), lower(#.title)),\n books: sortBy(map(filter(books ?? [], !(#.trashed ?? false)), { let b = #; let p = find(ps, #._id == b._id); let o = find(outlines ?? [], #.book == b._id); let above = filter(map(b.scope ?? [], string(#)), # in sids);\n   ({id: string(b._id), title: string(p?.title ?? \"\"), series: len(above) == 0 ? \"\" : above[len(above) - 1], kind: b.kind, genre: b.genre, author: b.author, number: b.number, settled: b.settled ?? false, storyNumber: b.storyNumber, synopsis: b.synopsis, status: b.status, target: b.target, due: b.due, cover: b.cover, volume: b.volume,\n     words: o?.words ?? 0, outside: o?.outside ?? 0, counts: o?.counts ?? {}, savedAt: len(o?.sections ?? []) == 0 ? p?.lastSavedAt : last(sort(concat([string(p?.lastSavedAt ?? \"\")], map(o.sections, #.savedAt))))}) }), lower(#.title))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "volume"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "value"
+      },
+      "to": {
+        "node": "books",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "value"
+      },
+      "to": {
+        "node": "series",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "books",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "series",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sids",
+        "pin": "series"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pagesQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "sids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pagesQ",
+        "pin": "sids"
+      }
+    },
+    {
+      "from": {
+        "node": "pagesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pages",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sectionsQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "sectionsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sections",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "outline",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "value"
+      },
+      "to": {
+        "node": "outline",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "sections",
+        "pin": "records"
+      },
+      "to": {
+        "node": "outline",
+        "pin": "sections"
+      }
+    },
+    {
+      "from": {
+        "node": "books",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "series",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "series"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "sids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "sids"
+      }
+    },
+    {
+      "from": {
+        "node": "outline",
+        "pin": "outlines"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "outlines"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

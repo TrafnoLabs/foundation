@@ -1,0 +1,88 @@
+{
+  "description": "The Sheaflands farmer in his kitchen as the first snow falls (375 first hour, step 1). Placeholder lines drawn from the play design's first hour; the name is made up for now (the user, 2026-11-26).",
+  "id": "farmer",
+  "nodes": {
+    "farewell": {
+      "choices": [
+        {
+          "end": true,
+          "text": "Goodbye."
+        }
+      ],
+      "text": "Mind the road if you go. The snow hides the ditches. And come back in daylight; there's always work, and always cake."
+    },
+    "greet": {
+      "choices": [
+        {
+          "next": "sheaf",
+          "text": "Thank you. What is that straw figure over the hearth?"
+        },
+        {
+          "next": "milk",
+          "text": "Why is there a cup of milk on the sill?"
+        },
+        {
+          "next": "light",
+          "text": "Did you see the light from the capital?"
+        },
+        {
+          "end": true,
+          "text": "I should be going."
+        }
+      ],
+      "text": "Come in, come in, before the snow follows you. First fall of the winter, and on a night like this. There are hot cakes on the hearth, and nobody turns a traveller from the door here."
+    },
+    "light": {
+      "choices": [
+        {
+          "next": "warm",
+          "text": "I felt something. Warm, in my chest."
+        },
+        {
+          "next": "farewell",
+          "text": "Thank you for the cakes."
+        }
+      ],
+      "text": "Like dawn, but white and gold, and in the wrong place. Rolled over the fields from the east and was gone. The dogs went quiet. You look as though you felt it too. Sit by the fire a while."
+    },
+    "milk": {
+      "choices": [
+        {
+          "next": "light",
+          "text": "Did you see the light from the capital?"
+        },
+        {
+          "next": "farewell",
+          "text": "Thank you for the cakes."
+        }
+      ],
+      "text": "Old custom. A cup for whatever walks on the first snow. My grandmother put one out every year and said the night was kinder for it. I don't know that I believe her. I put it out all the same."
+    },
+    "sheaf": {
+      "choices": [
+        {
+          "next": "milk",
+          "text": "And the milk on the sill?"
+        },
+        {
+          "next": "farewell",
+          "text": "Thank you for the cakes."
+        }
+      ],
+      "text": "The last sheaf. We plait her from the last of the harvest and she rides the last cart home. She hangs there all winter, and in spring she goes into the first furrow, so the field remembers what it's for. Touch her for luck if you like."
+    },
+    "warm": {
+      "choices": [
+        {
+          "next": "farewell",
+          "text": "Thank you."
+        }
+      ],
+      "text": "Then you're luckier than the rest of us; we only got cold feet. Eat. Whatever it was, it'll keep till morning."
+    }
+  },
+  "reaches": "farmer",
+  "speaker": "Wenlan Harrow",
+  "start": "greet",
+  "title": "Wenlan Harrow, the farmer, the night of the first snow"
+}

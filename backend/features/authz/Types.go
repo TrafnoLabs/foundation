@@ -79,6 +79,12 @@ type ResourceType struct {
 	// and only through grants made in it, so neither a role granted in
 	// another tenant nor the Super Administrator's grant on app reaches.
 	Tenant uint64
+	// App is the application the type belongs to (forge 394a: games to the
+	// Game Builder), when it is not one of the app's own entity types: its
+	// actions hold in a tenant only while the app is installed there, for
+	// everyone but background work. A deployment without that application
+	// holds nothing back (SetApps).
+	App string
 	// Under is the path between the tenant and the type's resources, when
 	// they live in an app ("app:nexus"); see ResourceOf.
 	Under   string

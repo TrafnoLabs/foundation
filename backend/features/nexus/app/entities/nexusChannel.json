@@ -243,15 +243,51 @@
       "id": "changelogRule",
       "name": "Changelog rule",
       "type": "enum",
-      "options": [{"id": "tag", "name": "Each tag"}, {"id": "merged", "name": "Each merged pull request"}],
+      "options": [
+        {
+          "id": "tag",
+          "name": "Each tag"
+        },
+        {
+          "id": "merged",
+          "name": "Each merged pull request"
+        }
+      ],
       "description": "Forge 68p-1: tag drafts one post per tag pushed, naming the pull requests merged since the last; merged drafts one post per merged pull request"
     },
     {
       "id": "changelogPublish",
       "name": "Changelog publishing",
       "type": "enum",
-      "options": [{"id": "hold", "name": "Hold for a moderator"}, {"id": "now", "name": "Publish at once"}],
+      "options": [
+        {
+          "id": "hold",
+          "name": "Hold for a moderator"
+        },
+        {
+          "id": "now",
+          "name": "Publish at once"
+        }
+      ],
       "description": "Forge 68p-1: hold (the default) keeps each draft proposed until the channel's owner or a space moderator publishes it (nexus.changelog.publish); now posts it at once"
+    },
+    {
+      "id": "group",
+      "name": "Several people",
+      "type": "bool",
+      "description": "A private conversation of several people (forge 26m-3): kind direct, id dm-g-<id>, no peer"
+    },
+    {
+      "id": "part",
+      "name": "Stretch",
+      "type": "number",
+      "description": "The stretch new messages belong to, from 1; people added to see only new messages begin the next (forge 26m-3)"
+    },
+    {
+      "id": "people",
+      "name": "People",
+      "type": "number",
+      "description": "How many are in a conversation of several people; 0 while it is being made (forge 26m-3)"
     }
   ],
   "indexes": [
@@ -263,7 +299,7 @@
     }
   ],
   "access": {
-    "update": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.owner) == principal.user || (principal.may('space.editDocument', record.space ?? '') || principal.may('space.manageChangelog', record.space ?? '') || principal.may('space.makeChannels', record.space ?? '') || principal.may('space.manageChannels', record.space ?? '')) || (!principal.guest && (principal.owner || principal.hasRole('admin', 'tenant')))))",
+    "update": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && ((string(record.owner) == principal.user && !(record.group ?? false)) || (principal.may('space.editDocument', record.space ?? '') || principal.may('space.manageChangelog', record.space ?? '') || principal.may('space.makeChannels', record.space ?? '') || principal.may('space.manageChannels', record.space ?? '')) || (!principal.guest && (principal.owner || principal.hasRole('admin', 'tenant')))))",
     "delete": "principal.kind == 'app' || principal.kind == 'service'"
   }
 }

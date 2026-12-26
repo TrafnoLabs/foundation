@@ -152,7 +152,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args ?? {};\nlet a0 = state;\nlet st = string(a0?.status ?? \"\");\nlet stamp = date(clock).UTC().Format(\"2006-01-02T15:04:05Z\");\nlet may = string(a0?.askedBy ?? \"\") == string(me) || mgr == true || owner == true || asker == true;\nlet ended = st in [\"done\", \"failed\", \"cancelled\"];\nlet usd = a.costUsd != nil ? float(a.costUsd) : float(a0?.budgetUsd ?? 0);\nlet turns = a.turns != nil ? int(a.turns) : int(a0?.budgetTurns ?? 0);\nlet until = a.until != nil ? date(string(a.until)).UTC().Format(\"2006-01-02T15:04:05Z\") : string(a0?.until ?? \"\");\nlet ceilingAt = date(clock).UTC().Add(duration(string(int(maxDays ?? 90) * 24) + \"h\"));\nlet byBudget = st == \"paused\" \u0026\u0026 string(a0?.pausedWhy ?? \"\") in [\"budget\", \"deadline\"];\nlet fits = usd \u003e float(a0?.spentUsd ?? 0) \u0026\u0026 turns \u003e int(a0?.spentTurns ?? 0) \u0026\u0026 (until == \"\" || date(until) \u003e date(clock));\nlet back = string(a0?.pausedFrom ?? \"\") in [\"planning\", \"working\", \"waiting\"] ? string(a0?.pausedFrom) : \"working\";\n{problem: a0 == nil ? \"there is no assignment \" + target : !may ? \"only its askers and managers change its budget\" : ended ? \"it has already ended (\" + st + \")\"\n   : usd \u003c float(a0?.spentUsd ?? 0) ? \"it has already spent $\" + string(a0?.spentUsd) : usd \u003e float(maxUsd ?? 50) ? \"the budget is at most $\" + string(maxUsd ?? 50)\n   : turns \u003c int(a0?.spentTurns ?? 0) ? \"it has already taken \" + string(a0?.spentTurns) + \" turns\" : turns \u003e int(maxTurns ?? 500) ? \"the turns are at most \" + string(maxTurns ?? 500)\n   : until != \"\" \u0026\u0026 date(until) \u003e ceilingAt ? \"the deadline is at most \" + string(maxDays ?? 90) + \" days away\" : \"\",\n set: byBudget \u0026\u0026 fits ? {budgetUsd: usd, budgetTurns: turns, until: until, status: back, pausedFrom: \"\", pausedWhy: \"\"} : {budgetUsd: usd, budgetTurns: turns, until: until},\n entry: {assignment: target, turn: int(a0?.turn ?? 0) + 1, kind: \"system\", text: \"Budget set to $\" + string(usd) + \", \" + string(turns) + \" turns\" + (until == \"\" ? \"\" : \", until \" + until), byKind: \"person\", byUser: string(me), read: true, at: stamp}}"
+        "expr": "let a = args ?? {};\nlet a0 = state;\nlet st = string(a0?.status ?? \"\");\nlet stamp = date(clock).UTC().Format(\"2006-01-02T15:04:05Z\");\nlet may = string(a0?.askedBy ?? \"\") == string(me) || mgr == true || owner == true || asker == true;\nlet ended = st in [\"done\", \"failed\", \"cancelled\"];\nlet usd = a.costUsd != nil ? float(a.costUsd) : float(a0?.budgetUsd ?? 0);\nlet turns = a.turns != nil ? int(a.turns) : int(a0?.budgetTurns ?? 0);\nlet until = a.until != nil ? date(string(a.until)).UTC().Format(\"2006-01-02T15:04:05Z\") : string(a0?.until ?? \"\");\nlet ceilingAt = date(clock).UTC().Add(duration(string(int(maxDays ?? 90) * 24) + \"h\"));\nlet byBudget = st == \"paused\" \u0026\u0026 string(a0?.pausedWhy ?? \"\") in [\"budget\", \"deadline\"];\nlet fits = usd \u003e float(a0?.spentUsd ?? 0) \u0026\u0026 turns \u003e int(a0?.spentTurns ?? 0) \u0026\u0026 (until == \"\" || date(until) \u003e date(clock));\nlet back = string(a0?.pausedFrom ?? \"\") in [\"planning\", \"working\", \"waiting\"] ? string(a0?.pausedFrom) : \"working\";\n{problem: a0 == nil ? \"there is no assignment \" + target : !may ? \"only its askers and managers change its budget\" : ended ? \"it has already ended (\" + st + \")\"\n   : usd \u003c float(a0?.spentUsd ?? 0) ? \"it has already spent \" + aiAmount(a0?.spentUsd, inCredits) : usd \u003e float(maxUsd ?? 50) ? \"the budget is at most \" + aiAmount(maxUsd ?? 50, inCredits)\n   : turns \u003c int(a0?.spentTurns ?? 0) ? \"it has already taken \" + string(a0?.spentTurns) + \" turns\" : turns \u003e int(maxTurns ?? 500) ? \"the turns are at most \" + string(maxTurns ?? 500)\n   : until != \"\" \u0026\u0026 date(until) \u003e ceilingAt ? \"the deadline is at most \" + string(maxDays ?? 90) + \" days away\" : \"\",\n set: byBudget \u0026\u0026 fits ? {budgetUsd: usd, budgetTurns: turns, until: until, status: back, pausedFrom: \"\", pausedWhy: \"\"} : {budgetUsd: usd, budgetTurns: turns, until: until},\n entry: {assignment: target, turn: int(a0?.turn ?? 0) + 1, kind: \"system\", text: \"Budget set to \" + aiAmount(usd, inCredits) + \", \" + string(turns) + \" turns\" + (until == \"\" ? \"\" : \", until \" + until), byKind: \"person\", byUser: string(me), read: true, at: stamp}}"
       }
     },
     {
@@ -369,6 +369,15 @@
       "config": {
         "graph": "assignments-turn",
         "wallSeconds": 3600
+      }
+    },
+    {
+      "id": "amounts",
+      "type": "ai.amounts",
+      "title": "In credits or dollars",
+      "position": {
+        "x": 340,
+        "y": 1600
       }
     }
   ],
@@ -871,6 +880,16 @@
       "to": {
         "node": "wake",
         "pin": "as"
+      }
+    },
+    {
+      "from": {
+        "node": "amounts",
+        "pin": "credits"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "inCredits"
       }
     }
   ]

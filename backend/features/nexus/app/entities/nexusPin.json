@@ -56,6 +56,12 @@
       "id": "createdAt",
       "name": "Pinned at",
       "type": "createdAt"
+    },
+    {
+      "id": "part",
+      "name": "Stretch",
+      "type": "text",
+      "description": "In a conversation of several people (forge 26m-3), the stretch it belongs to, <channel>-p<n>: a person added to see only new messages holds the latecomer role on each stretch before theirs, which hides it"
     }
   ],
   "indexes": [

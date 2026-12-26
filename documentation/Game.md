@@ -2,6 +2,8 @@
 
 The web game engine (Forge plans 300 to 347) and the games built on it (350 to 390). This document covers what is built: **V1**, the voxel game's first tracer bullet ([forge 360-VoxelRPG.md › V1](../../forge/documentation/plans/archive/360-VoxelRPG.md#the-first-tracer-bullet-v1-in-detail)), in which two people fly over a generated moon and dig and fill it together, with the server deciding every edit.
 
+In a deployment that packages the `gamebuilder` application, everything under `game.*` is there only in tenants that have it installed (forge 394a, [RBAC.md](RBAC.md)).
+
 ## Built in V1 (forge 360)
 
 ### The engine package, `@foundation/engine`
@@ -85,7 +87,7 @@ The story game's third tracer bullet: go into the farmhouse and talk to the farm
 - **Interiors** are separate areas (375 open question 7). A piece set may be `interior`: walls stand round the area's edge and every cell is floor. `kitchen.json` is the first, with cells of 2 m: hearth, table, bench, box bed, shelves, barrels, a door and a window. A piece marked `boundary` (hearth, shelves, door, window) must stand on the area's edge; `Fit` and `fit` refuse it elsewhere with "the Hearth at cell 2, 2 must stand on the area's edge". Such pieces draw their wall side at the model's north, so a piece on the south wall is turned twice.
 - **Doors**: a piece marked `door` (the farmhouse, the barn, the kitchen's door) may lead to another area. `game.linkDoor {id, area}` sets the placement's `link`, or clears it with `area: ""`. It is refused for a piece with no door (`not_a_door`), for the area itself and for an area that does not exist. Its inverse restores the old link, and `removePiece`'s inverse keeps the link.
 - **People** stand in an area in metres: `game.placeNpc {id?, name, kind, x, z, facing, dialogue}`, `game.moveNpc` (fields left out keep their value) and `game.removeNpc`, each with its inverse. They are kept as the area's `npcs`. `apps/ops` knows their items (a person by id, a door's link), and `TestEveryOpUndoes` covers all four ops.
-- **Dialogues** are JSON files embedded from `features/game/dialogues/` (`farmer.json` first), read with the `game.dialogues` query: a speaker, a start node, and nodes of a line with answers that lead to another node or end the talk. `Dialogue.Check` refuses an answer that leads nowhere. The farmer's lines are placeholders drawn from the first hour's beats.
+- **Dialogues** are JSON files embedded from `features/game/packages/first-hour/dialogues/` (`farmer.json` first), read with the `game.dialogues` query: a speaker, a start node, and nodes of a line with answers that lead to another node or end the talk. `Dialogue.Check` refuses an answer that leads nowhere. The farmer's lines are placeholders drawn from the first hour's beats.
 - `game.describeArea` lists the people and where each door leads.
 - **In the viewport**: `interiorShell` draws an interior's plank floor and walls. People are `CharacterModel`s with their names above them. With a person in hand (`setNpcTool(kind)`) a click stands one there; a click on a person selects them, Alt and the arrows move them half a metre, Delete removes them. In Play, clicking a person walks up to them and opens the talk panel (`area/DialoguePanel.ts`: their line and numbered answers, keys 1 to 9 and Escape). Clicking a linked door walks to the point its model names (`userData.door`) and calls `onTravel(area)`. The host reads that area and calls `travel(area, set)`, and the character comes in by the door that leads back. Stop returns to the area being edited. People block the walk grid. Stats add `areaShown`, `npcs` and `talking`.
 
@@ -123,7 +125,7 @@ The voxel game's third tracer bullet: lay out a small ship from a premade design
 The story game's fifth tracer bullet: a night of hearth defence at one house, with one hearth-watch and whistle signals.
 
 - **`defence/HearthNight.ts`** is a pure, seeded night at one house (an interior area with a hearth). The stone moves 20 to 40 s into the night; the first Hollowed comes up through the hearthstone 15 s later, and another every 20 to 30 s (2 by default). A **barrel** stood on the hearthstone (the cell in front of the hearth, `hearthOf`) holds it down 25 s longer.
-- The **hearth-watch** is a person of kind `watcher` standing in the house. They whistle as the book's watchers do: one blast when the stone moves, two when something comes through, three when about to die. Alone with what came through they hold it off with the pike and are clawed (45 health, 6 a claw). When they fall the family is taken and the night is lost. While the character is in the house, the watch stands back and takes no harm. Dawn (3 minutes by default) ends the night: the house held. With no watch in the house, nobody whistles and the family is taken as soon as something comes through.
+- The **hearth-watch** is a person of kind `watcher` standing in the house. They whistle a code: one blast when the stone moves, two when something comes through, three when about to die. Alone with what came through they hold it off with the pike and are clawed (45 health, 6 a claw). When they fall the family is taken and the night is lost. While the character is in the house, the watch stands back and takes no harm. Dawn (3 minutes by default) ends the night: the house held. With no watch in the house, nobody whistles and the family is taken as soon as something comes through.
 - **In the viewport**: `startHearthNight(house)` starts a night while playing. The night runs whatever area is shown. Whistles play as a tin whistle through Web Audio (`defence/Whistle.ts`, no sound file), and each signal's meaning shows in the night panel (`defence/NightHud.ts`: time to dawn, the watch's health, the hearthstone, how many came through). Travelling into the house shows what came through standing by the hearth, and the fight of S4 begins (`Combat.addFoe` adds each newcomer). A slain one is gone from the night too. Stop ends the night. Stats add `hearth`.
 
 ## Built in V4 (forge 360)
@@ -385,7 +387,7 @@ Working the ground by holding (the user, 2026-11-26: "use a tool to harvest reso
 
 ## Built in S17 (forge 375)
 
-The story game's seventeenth tracer bullet: the first companion (the play design's party, one companion at the start by the user's rule; companions are kinds of people the reference describes, never the book's cast).
+The story game's seventeenth tracer bullet: the first companion (the play design's party, one companion at the start).
 
 - **Corran Vey, a veteran of the Drum** (`story/Companion.ts` `VETERAN`, `dialogues/veteran.json`; placeholder name and lines). The morning after the dream, a knock at the cottage door at Hawk's Rest opens his talk; when it ends he joins, the new last step **`companion`** (`game.reachStory` takes it).
 - **Following**: out of a fight he keeps a step behind the character (`companionStep`), and comes along through doors.
@@ -416,8 +418,6 @@ The hedge-witch's cache, from the design's Hawk's Rest (a hedge-witch's cottage 
 
 - **Finding it** (`story/Cache.ts`): once the Nine Sisters have remembered (`stones`), the senses layer in the empty cottage at Hawk's Rest hears *a draught, and a board that knocks hollow* by the box bed (`cacheSpot`, `cacheReady`). Walking up to the bed lifts the loose board: the hedge-witch's notes (`CACHE_NOTES`, shown like a dream) and the new last step **`cache`**, with `game.story`'s `items.hedgecraft` 1.
 - **The yarrow poultice** (`POULTICE`): with the notes, C at a hearth also offers a poultice from the yarrow gathered on the first morning (until now unused). It takes 40 Chill off and closes the dream's wound at once (`use: "wound"`), without waiting for a warm night. `showCooking` takes the dishes it offers.
-
-A note from the user on S18 (2026-11-27): in the books the Nine Sisters wake when an Elder is near (Kasimir, Anna, the Stranger); the lesser full moon is a second way to wake them, which does not conflict.
 
 ## Built in V21 (forge 360)
 
@@ -609,7 +609,7 @@ Lime, coal and the landing pad.
 
 ## Built in S28 and S29 (forge 375)
 
-The Hollowed's road, and Ashby, the village they emptied (the user's lore, 2026-11-27: the Hollowed are villagers captured in Hollowed raids, not killed, and turned by Kasamir and the Enemy; the player sees only what the raids leave behind).
+The Hollowed's road, and Ashby, the village they emptied (its people were taken, not killed; the player sees only what the raid leaves behind).
 
 - Steps `track` ("The road they took") and `ashby` ("What is left of Ashby"); the fold gives `items.ashbylore` at `ashby`.
 - `story/Ashby.ts`: `trackReady` (after `wellward`), `trackPrints(well, sign)` (frost prints from the well to the signpost), `REMNANTS` (door, table, shoe, furrows, with their lines), `remnantSpots(width, depth, cell)` placed by the area's size, `remnantAt`, `isAshby(name)` (an area named *Ashby*).
@@ -639,7 +639,7 @@ The refinery, the first industry building (360-VoxelRPGDesign.md › *Industry*)
 
 ## Built in S30 (forge 375)
 
-Word of Ashby. Wenlan's `farmer-ashby` talk (once `ashby` is reached) ends in step `told`: the Brannocks' boy runs to Hawk's Rest, and old Brannock, taken the night the player came, is understood to have been taken, not killed (`TOLD_LINE`). Ashby's furrows now run out along the north road: the captives are walked away, never down into the ground (the user's lore).
+Word of Ashby. Wenlan's `farmer-ashby` talk (once `ashby` is reached) ends in step `told`: the Brannocks' boy runs to Hawk's Rest, and old Brannock, taken the night the player came, is understood to have been taken, not killed (`TOLD_LINE`). Ashby's furrows now run out along the north road: the captives are walked away, never down into the ground.
 
 ## Built in V36 (forge 360)
 
@@ -669,7 +669,7 @@ The block works, the third industry building.
 
 ## Built in S32 (forge 375)
 
-The north road: once the hearth-watch has met (`council`), Ashby's furrows run on north out of the village (`story/NorthRoad.ts`, `waymarkSpots` from the furrows' end to the area's north edge) past four waymarks: a night camp with no tents, rope cut from a post, a second village's furrows joining, and the ford, where new snow has covered everything. Reaching the ford after the other three reaches step `northroad` (Corran Vey: two villages walked north, *the snow did the rest*); reaching it first sends the player back. The trail goes cold on purpose: per the user's lore the captives were walked away by road, taken not killed, and where they are turned stays off the map. Placeholder lines.
+The north road: once the hearth-watch has met (`council`), Ashby's furrows run on north out of the village (`story/NorthRoad.ts`, `waymarkSpots` from the furrows' end to the area's north edge) past four waymarks: a night camp with no tents, rope cut from a post, a second village's furrows joining, and the ford, where new snow has covered everything. Reaching the ford after the other three reaches step `northroad` (Corran Vey: two villages walked north, *the snow did the rest*); reaching it first sends the player back. The trail goes cold on purpose: the captives were walked away by road, taken not killed, and where they are turned stays off the map. Placeholder lines.
 
 ## Built in V38 (forge 360)
 
@@ -697,7 +697,7 @@ The spaceport tower, the first part of the spaceport (the user's industry plan: 
 
 ## Built in S34 (forge 375)
 
-The road to Aldermere: the capital, never named in the books, is named Aldermere (the user, 2026-11-27: days on foot from Hawk's Rest, several towns on the way). With the reeve's letter (`reeve`), arriving in an area named *Aldermere* (`story/Journey.ts`, `isAldermere`) plays the journey a day at a time through Fallowford, Harrow Cross and Wexley (placeholder towns and lines), moves the clock on four days to noon (`afterJourney`) and reaches step `aldermere` at the gate. An area named *Aldermere* must exist (made in the Areas editor).
+The road to Aldermere: the capital is named Aldermere, days on foot from Hawk's Rest with several towns on the way. With the reeve's letter (`reeve`), arriving in an area named *Aldermere* (`story/Journey.ts`, `isAldermere`) plays the journey a day at a time through Fallowford, Harrow Cross and Wexley (placeholder towns and lines), moves the clock on four days to noon (`afterJourney`) and reaches step `aldermere` at the gate. An area named *Aldermere* must exist (made in the Areas editor).
 
 ## Built in V40 (forge 360)
 
@@ -726,7 +726,27 @@ Parking back on a bay: a flown cutter, hauler, freighter or barge brought slowly
 
 ## Built in S36 (forge 375)
 
-The new moon and the king's council (`story/NewMoon.ts`). After `steward`, the Lantern inn stands by the middle of Aldermere's south edge (a timber house with a lit lantern). R at its door takes a room and passes the days to dusk on the next night of the greater moon's dark (`waitForNewMoon`; nights where `night % 30 == 0`), reaching `waited`. On that night the palace gate opens again: walking up to it plays the council a caption at a time (nine chairs, the Steward with the four letters, a doubting councillor, the king asking whether any were killed) and reaches `kingscouncil`: riders go north at dawn, and the player and Corran Vey go with them. Placeholder people and lines; nobody from the books is named. Missing the night means waiting at the inn for the next new moon.
+The new moon and the king's council (`story/NewMoon.ts`). After `steward`, the Lantern inn stands by the middle of Aldermere's south edge (a timber house with a lit lantern). R at its door takes a room and passes the days to dusk on the next night of the greater moon's dark (`waitForNewMoon`; nights where `night % 30 == 0`), reaching `waited`. On that night the palace gate opens again: walking up to it plays the council a caption at a time (nine chairs, the Steward with the four letters, a doubting councillor, the king asking whether any were killed) and reaches `kingscouncil`: riders go north at dawn, and the player and Corran Vey go with them. Placeholder people and lines. Missing the night means waiting at the inn for the next new moon.
+
+## A story as data (forge 393b-1)
+
+The story game's steps, dialogues, captions and items are files, not code. `features/game/packages/<id>/` holds one folder to a game (`first-hour` is the built-in one):
+
+| File | Holds |
+|---|---|
+| `game.json` | `id`, `title`, `description`, `format` (1) |
+| `story/lines/<id>.json` | a line of the story: its steps in order. One line is `main`; others are side lines |
+| `story/steps/<id>.json` | `title`, `how` (what the player is told to do), `ready?` (when it can be reached; else once the step before it in its line was), `gives?` and `spends?` (`{<item>: n}`, the first time it is reached), `says?` (said once it is) |
+| `story/scenes/<id>.json` | `captions` (`lines`, one every `every` seconds, then the `step` they end in) or `texts` (named lines the engine's mechanics say); `when?` |
+| `items/<id>.json` | `title`, `note?`, `color?`, `gathered?` (`{at, order}`: by the trees, over the shelves, in the culvert) |
+| `dialogues/<id>.json` | a talk, as in S3; `for` and `when` make it take the place of another person's talk for a while, and `reaches` is the step its end reaches |
+
+- **Conditions** (`ready`, `when`) read `done.<step>`, `items.<item>`, `told`, `day`, `hour`, `night` (the calendar night), `dark`, `greater` and `lesser` (how much of each moon is lit), with `&& || !`, comparisons and arithmetic. They can call nothing and change nothing. Go's `story.Compile` and the engine's `story/Condition.ts` agree through `features/game/story/testdata/conditions.json`, which both test.
+- **Checks**: `story.Load` refuses a file that names a step, item or dialogue that does not exist, a condition that does not read, a step in no line or one that waits for itself (through others too), an unknown field or a file of another kind, always naming the file. The server does not start with a package that fails.
+- **Texts** may hold `{names}` which the engine fills, such as `{herb}` or `{card}`.
+- **Server**: the `game.package` query gives the package whole; the *Story package* node (`game.storyPackage`) gives its step and item ids to the `game.reachStory` graph, and the `game.stories` projector gives and spends what a step's file says. A player's place keeps its shape and step names, so saves go on. These replace `StorySteps` and `StoryItems` in the sections above.
+- **Engine**: `story/Package.ts` `Story` answers what is ready, held, next and said. Call `viewport.setStory(pack)` before `playStory`; without a package there is no story to play. How each mechanic works (the cards, the clues, the wards, the dreams, the night at a house) and the areas are still code.
+- **Tests**: `features/game/story` (loading, refusals, conditions), `TestPackageFiles`, `story/Condition.test.ts` and `story/Package.test.ts`, which read the same files.
 
 ## Decisions to review after seeing it
 
@@ -737,7 +757,7 @@ The new moon and the king's council (`story/NewMoon.ts`). After `steward`, the L
 - The moons are drawn in a corner of the view rather than in the sky, since the camera looks down. Bloom is left out until it is needed.
 - V2's pack trusts the browser's reckoning of what a dig takes or a fill needs, bounded by the brush's volume. The server reckons it itself once the generator runs on the server (346).
 - Asteroids are generated from the world's seed, not placed one by one; bodies as their own definitions come with 361a.
-- S3's people stand still and have one dialogue each; schedules and routines come later (375 open question on NPC routines). Dialogues are built-in files; editing them in Forge comes with the dialogue editor.
+- S3's people stand still and have one dialogue each; schedules and routines come later (375 open question on NPC routines). Dialogues are files of the story's package; editing them in Forge comes with the dialogue editor.
 - Travel through a door reads the other area in the browser and shows it as it was read; the server holds the player's area when play moves to the server (S4).
 - S4's fight runs in the browser and nothing of it is stored. The Node runner (346) takes it to the server, with the same `Combat` rules. Skills are fixed at the thimble's start until the character sheet (379) arrives.
 - V3's pilot's browser decides where the ship is and the server keeps what it sends (one pilot at a time); the Node runner (346) takes the flight model to the server. Blocks are placed from the design for free; costing them from the pack comes with crafting (363).

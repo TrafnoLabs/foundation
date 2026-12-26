@@ -117,7 +117,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let u = string(args.user ?? \"\");\n{problem: state == nil || seen == nil ? \"there is no channel \" + target : u == \"\" ? \"name the person to add\" : state.kind == \"direct\" ? \"a direct conversation stays between its two people\" : state.archived ?? false ? \"the channel is archived\" : mine == nil \u0026\u0026 string(state.owner ?? \"\") != me ? \"only a member of the channel adds people\" : \"\",\n members: theirs != nil ? [] : [{id: target + \"-\" + u, values: {channel: target, user: u, role: \"member\", private: state.private ?? false, owner: state.owner, seen: 0}}]}\n",
+        "expr": "let u = string(args.user ?? \"\");\n{problem: state == nil || seen == nil ? \"there is no channel \" + target : u == \"\" ? \"name the person to add\" : state.kind == \"direct\" ? (state?.group ?? false) ? \"use Add people (nexus.group.add) for a conversation of several people\" : \"a direct conversation stays between its two people\" : state.archived ?? false ? \"the channel is archived\" : mine == nil \u0026\u0026 string(state.owner ?? \"\") != me ? \"only a member of the channel adds people\" : \"\",\n members: theirs != nil ? [] : [{id: target + \"-\" + u, values: {channel: target, user: u, role: \"member\", private: state.private ?? false, owner: state.owner, seen: 0}}]}\n",
         "type": "json"
       }
     },

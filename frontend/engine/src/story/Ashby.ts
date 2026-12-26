@@ -1,9 +1,6 @@
 // The Hollowed's road and the village they emptied (forge 375 S28, S29).
-// The user's lore (2026-11-27): the Hollowed do not come from the dungeons
-// under the capital or the hills. They come from villages other Hollowed
-// attacked, where the people were captured, not killed, and turned by
-// Kasamir and the Enemy; the player sees only the remnants of a raid in an
-// abandoned village. The story never names more than those two.
+// The village's people were taken, not killed; the player sees only the
+// remnants of a raid in an abandoned village.
 //
 // S28: the morning after the well is warded, a frost track leads from the
 // well's rim across the farmstead to the signpost where the road leaves:
@@ -16,16 +13,6 @@ type P = { x: number; z: number }
 
 export const TRACK_REACH = 3 // metres from the signpost
 export const REMNANT_REACH = 2.6 // metres from a remnant
-
-// S28: the track calls once the well is warded
-export function trackReady(done: Readonly<Record<string, boolean>>): boolean {
-  return !!done.wellward && !done.track
-}
-
-// S29: the remnants show once the track is followed
-export function ashbyReady(done: Readonly<Record<string, boolean>>): boolean {
-  return !!done.track && !done.ashby
-}
 
 // The frost prints from the well to the signpost, one every `step` metres,
 // each a little off the line as a dragging gait would leave them
@@ -43,8 +30,6 @@ export function trackPrints(from: P, to: P, step = 1.6): P[] {
 }
 
 export const TRACK_SENSE = 'Frost on the noon air, and the smell of old iron'
-export const TRACK_LINE =
-  'The frost prints end at the signpost and go on down the road, east, toward Ashby. Ashby\'s folk have not come to market since the first snow, the farmer said once, and nobody went to ask why. Whatever came up your well went home along this road.'
 
 export interface Remnant {
   id: string
@@ -75,15 +60,9 @@ export function remnantAt(spots: readonly (Remnant & P)[], p: P): (Remnant & P) 
 }
 
 export const ASHBY_SENSE = 'Cold hearths, and no smoke anywhere'
-export const ASHBY_LINE =
-  'No graves. No bodies. No blood in the snow. Ashby was not burned or slaughtered: it was emptied, every soul in it walked out along the north road and away. Taken, not killed. You think of Wenlan\'s hearthstone, and of what climbed out of it, and of whose faces those might once have been.'
 
 // The area the road leads to is Ashby when its name says so (an author
 // makes an area named Ashby and links a signpost to it)
 export function isAshby(name: string): boolean {
   return /ashby/i.test(name)
 }
-
-// S30: what the player is left with once Wenlan has heard
-export const TOLD_LINE =
-  'The Brannocks\' boy is already lacing his boots by the door, and Wenlan is writing to Hawk\'s Rest in a slow, careful hand. Old Brannock was taken, not killed. So were two hundred others. Somewhere north of Ashby they are walking still, and some of them have learned the way back.'

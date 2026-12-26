@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Box, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography, useTheme } from '@mui/material'
-import { formatCost } from '../../../components/chat/levels.ts'
+import { formatCost as format } from '../../../components/chat/levels.ts'
+import type { Unit } from './useUsage.ts'
 import { otherColor, seriesColors } from '../../../components/charts/palette.ts'
 import { other, type DaySeries } from './useUsage.ts'
 
@@ -26,7 +27,8 @@ const shortDay = (day: string) => new Date(`${day}T00:00`).toLocaleDateString(un
 
 // Cost per day, stacked by group, with a legend, a hover tooltip per day,
 // and a table view of the same numbers
-function CostChart({ series, label, table }: { series: DaySeries; label: (group: string) => string; table: boolean }) {
+function CostChart({ unit, series, label, table }: { unit: Unit; series: DaySeries; label: (group: string) => string; table: boolean }) {
+  const formatCost = (micros: number) => format(micros, unit)
   const theme = useTheme()
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(600)
@@ -104,7 +106,7 @@ function CostChart({ series, label, table }: { series: DaySeries; label: (group:
             <g key={t}>
               <line x1={pad.left} x2={pad.left + plotW} y1={pad.top + plotH - y(t)} y2={pad.top + plotH - y(t)} stroke={theme.palette.divider} />
               <text x={pad.left - 6} y={pad.top + plotH - y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill={theme.palette.text.secondary}>
-                {formatCost(t).replace(/0+$/, '').replace(/\.$/, '')}
+                {unit === 'credits' ? (t / 10_000).toLocaleString() : formatCost(t).replace(/0+$/, '').replace(/\.$/, '')}
               </text>
             </g>
           ))}

@@ -177,7 +177,7 @@
         "y": 0
       },
       "config": {
-        "expr": "{volume: volume, parent: parent ?? \"\", title: (title ?? \"\") != \"\" ? title : tpl != nil ? string(tpl.title ?? \"\") : string(find(builtins ?? [], #.id == (template ?? \"\"))?.title ?? \"\"), file: file, database: database ?? \"\", docKind: string(find(builtins ?? [], #.id == (template ?? \"\"))?.kind ?? \"\")}",
+        "expr": "{volume: volume, parent: parent ?? \"\", title: (title ?? \"\") != \"\" ? title : tpl != nil ? string(tpl.title ?? \"\") : string(find(builtins ?? [], #.id == (template ?? \"\"))?.title ?? \"\"), file: file, words: words, database: database ?? \"\", docKind: string(find(builtins ?? [], #.id == (template ?? \"\"))?.kind ?? \"\")}",
         "type": "json"
       }
     },
@@ -589,6 +589,16 @@
       "to": {
         "node": "refused",
         "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "words"
+      },
+      "to": {
+        "node": "args",
+        "pin": "words"
       }
     }
   ]

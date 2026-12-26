@@ -936,7 +936,7 @@ The first ship ([Game.md](Game.md) › *Built in V3*). Later game work must:
 The first night of hearth defence ([Game.md](Game.md) › *Built in S5*). Later game work must:
 
 - keep a night's rules in `defence/HearthNight.ts`, pure and seeded, beside `Combat`, so the Node runner (346) can run both;
-- signal with the book's whistle code (one: the stone moved, two: something came through, three: about to die), never a new code;
+- signal with the whistle code (one: the stone moved, two: something came through, three: about to die), never a new code;
 - treat a person of kind `watcher` as a house's hearth-watch.
 
 ## Game V4 (forge 360)
@@ -2642,3 +2642,24 @@ Built 2026-12-26. MUI 9's `Typography` takes `textSecondary` and silently leaves
 
 ### Forge 68x-3 and 26m: several owners, and every space of a person
 Built 2026-12-26 (`Nexus.md` › *Changed in forge 68x-3* and *26m*). A space has as many owners as it needs, never none: an owner is a membership with the role, `nexusSpace.owner` is only the first of them, and anything that asks who owns a space reads *Space owners* (`spaceaccess.Owners`) or a permission, never that field. A command that makes or ends an owner writes the space with its expected sequence. `space.manageChannels` archives and restyles a space's channels. `nexus.mine` is the one list of a member's spaces and channels across their tenant and the global one: a page or view that shows them reads it, and never merges the tenants itself. Fixed on the way: forge 099-069 (a message from a name card in a global space goes to the tenant both are in; a card's action gets `tenant`) and 099-070 (an editor kind's title reads the page's state).
+
+### Forge 81a-1: books, series and scenes
+Built 2026-12-26 ([Manuscript.md](Manuscript.md), [Docs.md](Docs.md) › *Changed in forge 81a-1*). The `manuscript` library app over Docs pages: `msSeries`, `msBook`, `msSection` and `msDay`, their commands, queries and tools, and the triggers that keep them in step with the pages. Docs gained the split, join, replace and move-comments nodes, and `words` and `savedBy` on a page. Later parts read a book through `manuscript.outline` and add what they keep about a scene as records of their own, never as a second copy of the tree. Fixed on the way: *Move record* left out a `set` that was not a Go `map[string]any`.
+
+### Forge 250b-1 and 250b-2: prepaid AI credits
+`features/ai/credits` meters the deployment's own AI keys per tenant through `usage.Meter`, and tenants see credits instead of dollars; *Account…* is in tabs with an *AI* tab ([Usage.md](Usage.md#changed-in-forge-250b-1-prepaid-ai-credits)).
+
+### Forge 26m-3: private conversations of several people
+Built 2026-12-26 (`Nexus.md` › *Changed in forge 26m-3*). A direct conversation with `group` holds up to 50 people, made and changed only by `nexus.group.start`, `nexus.group.add` and `nexus.channel.rename`, whose requests the app carries out in order (`onGroupAsk`). What someone added later may read is a role that **hides** (`latecomer`, on a stretch of the conversation, `<channel>-p<n>`), so every message, pin and reaction carries its `part` and the row rules decide: a new record that belongs to a message must carry `part` too and take the same clause, or it shows what was meant to stay hidden. A conversation is ready to write in once `nexusChannel.people` is above 0. Never add somebody to one with *Grant role* or a membership of your own. The people a node names in the global tenant may be no members there: read their names through `data.Deps.Users`, as *Conversation people* does.
+
+### Forge 73a-1: ideas and catalogs
+Built 2026-12-26 ([Ideas.md](Ideas.md)). The `ideas` library app: `idea`, `ideaCatalog`, `ideaPlace`, `ideaLink`, `ideaPerson` and `ideaReach`, their commands, queries and tools. Read rules name people (`audience`), never roles, so an administrator opens nothing; no trigger may start on an idea or a catalog, since a job's inputs and trace are an administrator's to read. *Search records* gained a `filter` input. Fixed on the way: *On record changed* told a trigger's app what a change set and replaced (`values`, `old`) of a record its read rule hides ([Records.md](Records.md) › *Changed in forge 73a-1*).
+
+### Forge 250b-3: amounts as text
+`aiAmount`, `user.aiCredits` and the *AI amounts* node write what AI cost in credits for whoever pays with them ([Usage.md](Usage.md#changed-in-forge-250b-3-amounts-as-text)).
+
+### Forge 393b-1: a story as data
+Built 2026-12-26 ([Game.md](Game.md) › *A story as data*). The story game's steps, captions, dialogues, texts and items moved out of Go and the engine into files, `features/game/packages/<id>/`, checked by `features/game/story` when the server starts and given to the browser by the `game.package` query. Later parts add a scene, a step or an item as a file, ask the engine's `Story` when it is ready, and keep the condition language the same in Go and TypeScript through `story/testdata/conditions.json`. Fixed on the way: the browser kept no hearth lore after the night the ward was tried, though the server did.
+
+### Forge 394a: games belong to an application
+Built 2026-12-26 (`RBAC.md` › *Changed in forge 394a*). A resource type and a tool may name the application they belong to, and are there only in tenants that have it; `game.*` belongs to `gamebuilder`. A test that installs a policy and an application catalog with that package installs the app before it uses games.

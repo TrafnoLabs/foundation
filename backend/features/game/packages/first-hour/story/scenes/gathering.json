@@ -1,0 +1,11 @@
+{
+  "id": "gathering",
+  "kind": "texts",
+  "texts": {
+    "bundle": "{herb}, dried and tied with red thread. {note}",
+    "herb": "{herb}. You gather a handful.",
+    "sage": "On the ditch bank, where the clean water runs now, a clump of sage has seeded itself. You take a handful.",
+    "stones": "In the culvert, where the bough was, five river stones washed pale. You weigh them in your hand: these are the ones."
+  },
+  "title": "Things taken by hand"
+}

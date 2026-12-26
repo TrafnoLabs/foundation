@@ -1,6 +1,7 @@
 package assignments_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/ai/amounts"
 	"github.com/SgtFlame/foundation/backend/features/assignments"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/nexus"
@@ -83,6 +85,16 @@ func TestStatusCardAndControlReplies(t *testing.T) {
 	}
 	if may, _ := c["may"].(map[string]any); may["manage"] != true {
 		t.Fatalf("the asker may not manage it: %v", c)
+	}
+	// A tenant that pays for AI with credits reads its spending in them (forge 250b-3)
+	if s := fmt.Sprint(c["status"]); !strings.Contains(s, " of $") {
+		t.Errorf("the spending is not in dollars: %s", s)
+	}
+	amounts.SetInCredits(func(_ context.Context, p features.Principal) bool { return p.TenantID == user(bo).Principal.TenantID })
+	c, _ = f.card(user(bo), id)
+	amounts.SetInCredits(func(context.Context, features.Principal) bool { return false })
+	if s := fmt.Sprint(c["status"]); !strings.Contains(s, "00 credits, ") || strings.Contains(s, "$") {
+		t.Errorf("the spending is not in credits: %s", s)
 	}
 	f.eventually("the status message", func() bool {
 		ack := byID(f.thread("m1"), "ack-"+id)

@@ -1,0 +1,14 @@
+{
+  "id": "wards",
+  "kind": "texts",
+  "texts": {
+    "doorSage": "The ward wants sage to lay along the sill",
+    "doorStones": "The ward wants five river stones: the culvert by the east field has them",
+    "hearth": "The hearthstone",
+    "sage": "{place} wants sage: some has seeded itself on the ditch bank by the culvert",
+    "settled": "The hearthstone stirs once, near midnight, and settles. Nothing comes through a warded hearth.",
+    "stones": "{place} wants five river stones, as the door had: the culvert has more",
+    "well": "The well"
+  },
+  "title": "What a ward wants"
+}
