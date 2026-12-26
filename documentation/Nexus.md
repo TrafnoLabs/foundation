@@ -798,6 +798,7 @@ Tested by `TestConversationsOfSeveralPeople` and `TestConversationsWithGuests`.
 - **`actions`** on each channel and space row of `nexus.channels`: the ids of what its reader may do with it, worked out from the same permissions the commands check (`TestRowActions` sends each command as every kind of person and compares). **`rowmenu`** turns them into the menu's entries, with one table of labels, icons and order; `nexus.mine` and `guest.home` give them as `menu`. Add an action there and in the query, never in a client.
 - **Guests** move, rename and archive nothing: `manageChannels` is a member's permission.
 - ***Send in Messaging*** (`nexus.send`) sends one of the Nexus app's own commands from an app's page as the person running it, in their tenant or, with `tenant: 2`, in the global one, where they are checked as `liveservice.MemberArgs` says they are there. It leaves by *Refused* with the reason.
+- **A global space can be left** from any of these menus, since they send as the person is there; `nexus.mine`'s `leave` now says so (superseding *nor is a global space left from an app's page* above).
 - `guest.home`'s channels carry `count` (read and unread), `move` and `menu`, and leave archived channels out.
 
 Tested by `TestChannelOrder`, `TestRowActions` and `TestSpacePermissionMatrix`.
