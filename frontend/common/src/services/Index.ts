@@ -56,11 +56,26 @@ export interface IndexFileResponse extends ResponseStatus {
 }
 
 export interface ReindexRequest {
-  force?: boolean // reindex every file, not only the changed ones
+  force?: boolean // embed everything again, not only what is missing or changed
 }
 
 export interface ReindexResponse extends ResponseStatus {
   queued: number
+}
+
+// PartStatus is a part of what search covers: the Volumes' files, Chronicle
+// entries or searchable records.
+export interface PartStatus {
+  id: 'volumes' | 'chronicles' | 'records'
+  running: boolean
+  waiting: number // files still to index; the other parts don't count
+  problem?: string // why not everything is embedded
+}
+
+export interface StatusResponse extends ResponseStatus {
+  model: string // the embedding model in use
+  dimensions: number
+  parts: PartStatus[]
 }
 
 export const Index = {
@@ -74,6 +89,14 @@ export const Index = {
     return response.data
   },
 
+  // status is asked while a reindex runs, so it stays out of DevTools' Network tab.
+  async status(): Promise<StatusResponse> {
+    const response = await http.get<StatusResponse>('/index/status', { capture: false })
+    return response.data
+  },
+
+  // reindex embeds the Volumes, Chronicle entries and searchable records in
+  // the background; status says how far it is.
   async reindex(request: ReindexRequest = {}): Promise<ReindexResponse> {
     const response = await http.post<ReindexResponse>('/index/reindex', request)
     return response.data

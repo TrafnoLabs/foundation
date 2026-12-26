@@ -1,0 +1,364 @@
+{
+  "id": "fn-ideas-list",
+  "name": "List ideas",
+  "description": "Lists the caller's own ideas in few words, with their shelves (forge 73c-1): what a pile is sorted from.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:ideas",
+  "private": true,
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "which",
+            "type": "string",
+            "description": "loose for those on no shelf; all when left out",
+            "optional": true
+          },
+          {
+            "id": "state",
+            "type": "string",
+            "description": "Only ideas in this state: loose, growing, resting or became",
+            "optional": true
+          },
+          {
+            "id": "kind",
+            "type": "string",
+            "description": "Only this kind",
+            "optional": true
+          },
+          {
+            "id": "tag",
+            "type": "string",
+            "description": "Only with this tag",
+            "optional": true
+          },
+          {
+            "id": "limit",
+            "type": "number",
+            "description": "How many (100 when left out, at most 200)",
+            "optional": true
+          },
+          {
+            "id": "cursor",
+            "type": "string",
+            "description": "next of the page before",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{loose: which == \"loose\", state: state ?? \"\", kind: kind ?? \"\", tag: tag ?? \"\", limit: int((n ?? 0) == 0 ? 100 : n), cursor: cursor ?? \"\"}"
+      }
+    },
+    {
+      "id": "q",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "ideas.list"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "live.runQuery",
+      "title": "Their shelves",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "query": "ideas.catalogs"
+      }
+    },
+    {
+      "id": "ideas",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(data?.ideas ?? [], ({id: #.id, title: #.title, words: #.excerpt, kind: #.kind, tags: #.tags, state: #.state}))"
+      }
+    },
+    {
+      "id": "next",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(data?.next ?? \"\")"
+      }
+    },
+    {
+      "id": "shelves",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(data?.catalogs ?? [], ({id: #.id, name: #.name, mine: #.mine, shared: #.shared}))"
+      }
+    },
+    {
+      "id": "summary",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let n = len(l ?? []); n == 1 ? \"1 idea\" : string(n) + \" ideas\" + (next == \"\" ? \"\" : \", and there are more\")"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "ideas",
+            "type": "json"
+          },
+          {
+            "id": "next",
+            "type": "string"
+          },
+          {
+            "id": "shelves",
+            "type": "json"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "which"
+      },
+      "to": {
+        "node": "params",
+        "pin": "which"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "state"
+      },
+      "to": {
+        "node": "params",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "params",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "tag"
+      },
+      "to": {
+        "node": "params",
+        "pin": "tag"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "limit"
+      },
+      "to": {
+        "node": "params",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "cursor"
+      },
+      "to": {
+        "node": "params",
+        "pin": "cursor"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "ideas",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "next",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "data"
+      },
+      "to": {
+        "node": "shelves",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "ideas",
+        "pin": "value"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ideas",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "shelves",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "shelves"
+      }
+    },
+    {
+      "from": {
+        "node": "summary",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    }
+  ]
+}

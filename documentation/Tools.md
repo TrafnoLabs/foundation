@@ -209,3 +209,9 @@ A call that offers many tools sends every description and schema with each messa
 - **A new tool needs a description that says in everyday words what it is for**: that, its title and its name are all it is found by.
 - **What was sent never changes or moves within a run** (forge 099-052): found tools come after the ones a run began with, in the order they were found and marked `ToolSpec.Found`, because the newest Claude models refuse their earlier thinking otherwise (`AIChatEmbed.md`). A tool called by its name without being found, with wrong arguments, is answered with its `inputSchema`.
 - Tests: `features/tools/Find_test.go`.
+
+## Changed in forge 73c-1: calls of a private mode, and what is approved
+
+- **A chat round's tool calls are kept with their arguments and results even when its mode's graph is `private`**: they are part of the conversation, which only its owner reads, and the next message needs them. A call no round owns (a job's, a trigger's) still keeps only that it was made.
+- **An app's tool called in a chat round sends its commands as the chat** (actor `chat`), as a command that is a tool itself does, so they are not taken for the person's own gestures in their recent activity (`Activity.md`).
+- **The approval card draws lists and things as a person reads them**: each by its name or title, its other values under it, things that only have a name on one line. The ids are in the call's arguments below. So give a tool that changes several things their names beside their ids, and refuse a name that is not the thing's.

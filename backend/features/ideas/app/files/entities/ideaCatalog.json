@@ -141,7 +141,9 @@
       "ideas.catalog.share",
       "ideas.catalog.delete",
       "ideas.catalog.restore",
-      "ideas.catalog.gather"
+      "ideas.catalog.gather",
+      "ideas.organize.apply",
+      "ideas.organize.undo"
     ]
   },
   "titleField": "name"

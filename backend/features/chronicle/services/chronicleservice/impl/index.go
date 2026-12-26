@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	"net/http"
 	"unicode/utf8"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -21,7 +22,7 @@ func (s *service) index(args features.ServiceArgs, id uint64) {
 	s.indexing.Add(1)
 	go func() {
 		defer s.indexing.Done()
-		if _, err := s.indexNow(args, id); err != nil {
+		if _, _, err := s.indexNow(args, id); err != nil {
 			log.With("entryId", id).Error(args.Context(), err, "cannot index entry %d", id)
 		}
 	}()
@@ -29,59 +30,69 @@ func (s *service) index(args features.ServiceArgs, id uint64) {
 
 // indexNow writes the entry as it now is: an active entry is embedded
 // (when that fails it is still found by keywords, and Reindex tries
-// again), anything else is removed. It reports whether it wrote a row.
-func (s *service) indexNow(args features.ServiceArgs, id uint64) (bool, error) {
+// again), anything else is removed. It reports whether it wrote a row, and
+// why the row has no vector.
+func (s *service) indexNow(args features.ServiceArgs, id uint64) (wrote bool, missed *features.ServiceResponse, err error) {
 	s.indexMu.Lock()
 	defer s.indexMu.Unlock()
 	ctx := args.Context()
 	var e chronicle.Entry
-	err := s.db.WithContext(ctx).First(&e, id).Error
+	err = s.db.WithContext(ctx).First(&e, id).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) || (err == nil && e.Status != chronicle.StatusActive) {
-		return false, s.store.Delete(ctx, id)
+		return false, nil, s.store.Delete(ctx, id)
 	}
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
-	hash := e.HashWith(s.embedModel(args))
+	model := s.embedModel(args)
+	hash := e.HashWith(model)
 	if hash == e.IndexedHash {
-		return false, nil
+		return false, nil, nil
 	}
-	vector := s.embed(args, e)
-	if err := s.store.Put(ctx, chronicle.Row{EntryID: e.ID, TenantID: e.TenantID, OwnerID: e.OwnerID, Shared: e.Shared != "", Scope: e.Scope, Hash: hash, Title: e.Title, Text: e.Text(), Vector: vector}); err != nil {
-		return false, err
+	vector, missed := s.embed(args, e)
+	if err := s.store.Put(ctx, chronicle.Row{EntryID: e.ID, TenantID: e.TenantID, OwnerID: e.OwnerID, Shared: e.Shared != "", Scope: e.Scope, Hash: hash, Title: e.Title, Text: e.Text(), Model: model, Vector: vector}); err != nil {
+		return false, nil, err
 	}
 	if vector == nil {
-		return true, nil // found by keywords until it can be embedded
+		return true, missed, nil // found by keywords until it can be embedded
 	}
-	return true, s.db.WithContext(ctx).Model(&e).UpdateColumn("indexed_hash", hash).Error
+	return true, nil, s.db.WithContext(ctx).Model(&e).UpdateColumn("indexed_hash", hash).Error
 }
 
 // embed returns the entry's vector, or nil when it cannot be embedded (no
 // embedder, no API key); the failure is logged by Fail.
-func (s *service) embed(args features.ServiceArgs, e chronicle.Entry) []float32 {
+func (s *service) embed(args features.ServiceArgs, e chronicle.Entry) (vector []float32, missed *features.ServiceResponse) {
 	if s.embedder == nil {
-		return nil
+		return nil, nil
 	}
 	call := args
 	call.Meta = call.Meta.WithFeature("embed-chronicle")
 	resp := s.embedder.Embed(embedservice.EmbedArgs{ServiceArgs: call, Texts: []string{e.Text()}, Purpose: embedservice.PurposeDocument, Title: e.Title})
-	if resp.Common.Code >= 300 || len(resp.Vectors) == 0 || len(resp.Vectors[0]) != s.store.Dimensions() {
-		return nil
+	if resp.Common.Code >= 300 {
+		return nil, &resp.Common
 	}
-	return resp.Vectors[0]
+	if len(resp.Vectors) == 0 || len(resp.Vectors[0]) != s.store.Dimensions() {
+		return nil, &features.ServiceResponse{Code: http.StatusConflict, Message: "the embedding model has just changed"}
+	}
+	return resp.Vectors[0], nil
 }
 
 // embedModel is the embedding model's name, which the stored hash
 // carries (forge 64f-3); "" when there is none.
 func (s *service) embedModel(args features.ServiceArgs) string {
+	return s.describe(args).Model
+}
+
+// describe is the embedding model in use; its zero value when there is none.
+func (s *service) describe(args features.ServiceArgs) embedservice.DescribeResponse {
 	if s.embedder == nil {
-		return ""
+		return embedservice.DescribeResponse{}
 	}
 	d := s.embedder.Describe(embedservice.DescribeArgs{ServiceArgs: args})
 	if d.Common.Code >= 300 {
-		return ""
+		return embedservice.DescribeResponse{}
 	}
-	return d.Model
+	return d
 }
 
 // clip cuts s to at most n bytes, on a rune boundary.
