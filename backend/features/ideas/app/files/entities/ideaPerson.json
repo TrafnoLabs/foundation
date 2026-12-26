@@ -1,0 +1,37 @@
+{
+  "id": "ideaPerson",
+  "owner": "app:ideas",
+  "name": "Someone's ideas settings",
+  "description": "What one person set for their ideas (forge 73a-1), its id their user id. Only they read it.",
+  "fields": [
+    {
+      "id": "owner",
+      "name": "Person",
+      "type": "text",
+      "description": "Their user id",
+      "required": true
+    },
+    {
+      "id": "kinds",
+      "name": "Kinds",
+      "type": "list",
+      "description": "Their own list of kinds of idea, in the order they want them",
+      "items": {
+        "id": "item",
+        "name": "A kind",
+        "type": "text",
+        "description": "A kind"
+      }
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "create": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "update": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "commands": [
+      "ideas.person.set"
+    ]
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "id": "ideaCatalog",
+  "owner": "app:ideas",
+  "name": "Catalog",
+  "description": "A person's own named shelf of ideas (forge 73a-1). Private until its owner shares it, with named people or every member, to read or also to add.",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What the shelf is called",
+      "required": true
+    },
+    {
+      "id": "emoji",
+      "name": "Emoji",
+      "type": "text",
+      "description": "A picture for it, one emoji"
+    },
+    {
+      "id": "colour",
+      "name": "Colour",
+      "type": "text",
+      "description": "Its colour, a theme colour's name"
+    },
+    {
+      "id": "question",
+      "name": "Question",
+      "type": "text",
+      "description": "What the shelf asks, e.g. What would I open in Lisbon?"
+    },
+    {
+      "id": "owner",
+      "name": "Owner",
+      "type": "text",
+      "description": "The user id of whose shelf it is",
+      "required": true
+    },
+    {
+      "id": "rank",
+      "name": "Place",
+      "type": "rank",
+      "description": "Its place among its owner's shelves",
+      "scope": "owner"
+    },
+    {
+      "id": "readers",
+      "name": "Readers",
+      "type": "list",
+      "description": "The people it is shared with to read",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "adders",
+      "name": "Adders",
+      "type": "list",
+      "description": "The people who may also put their ideas on it and arrange it",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "everyone",
+      "name": "Every member",
+      "type": "enum",
+      "description": "What every member of the tenant may do; nothing when empty",
+      "options": [
+        {
+          "id": "read",
+          "name": "Read"
+        },
+        {
+          "id": "add",
+          "name": "Add"
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "Key",
+      "type": "text",
+      "description": "Its own id, by which several are read at once",
+      "required": true
+    },
+    {
+      "id": "audience",
+      "name": "Who sees it",
+      "type": "list",
+      "description": "Who may read it: user ids, and everyone for every member of the tenant. Kept by the app from the shelves it is on",
+      "items": {
+        "id": "item",
+        "name": "A user id, or everyone",
+        "type": "text",
+        "description": "A user id, or everyone"
+      }
+    },
+    {
+      "id": "trashedAt",
+      "name": "Deleted",
+      "type": "dateTime",
+      "description": "When it was deleted; it is kept 30 days and can be brought back"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byOwner",
+      "fields": [
+        "owner",
+        "rank"
+      ]
+    },
+    {
+      "id": "byAudience",
+      "fields": [
+        "audience"
+      ]
+    },
+    {
+      "id": "byKey",
+      "fields": [
+        "key"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user || record.trashedAt == nil && (principal.user in (record.audience ?? []) || principal.member && 'everyone' in (record.audience ?? [])))",
+    "create": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "update": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "commands": [
+      "ideas.catalog.set",
+      "ideas.catalog.move",
+      "ideas.catalog.share",
+      "ideas.catalog.delete",
+      "ideas.catalog.restore"
+    ]
+  },
+  "titleField": "name"
+}

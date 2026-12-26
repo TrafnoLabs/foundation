@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/ai/amounts"
 	"github.com/SgtFlame/foundation/backend/features/ai/credits"
 	"github.com/SgtFlame/foundation/backend/features/ai/settings"
 	"github.com/SgtFlame/foundation/backend/features/config"
@@ -25,6 +26,8 @@ func init() {
 			return nil
 		},
 		Start: func(ctx context.Context, env *Env) error {
+			told := &credits.Told{}
+			amounts.SetInCredits(func(ctx context.Context, p foundation.Principal) bool { return told.InCredits(ctx, env.AICredits(), p) })
 			if r := env.Recorder(); r != nil {
 				r.SetMeter(credits.Meter{Deps: env.AICredits})
 			}

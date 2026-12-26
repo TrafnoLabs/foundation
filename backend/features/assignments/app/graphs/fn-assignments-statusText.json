@@ -128,7 +128,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let r = a ?? {};\nlet id0 = string(r._id ?? \"\");\nlet st = string(r.status ?? \"\");\nlet wk = string(r.waitKind ?? \"\");\nlet steps0 = steps ?? [];\nlet doing = first(filter(steps0, string(#.status ?? \"\") == \"doing\"));\nlet di = doing == nil ? -1 : findIndex(steps0, string(#._id) == string(doing._id));\nlet ndone = count(steps0, string(#.status ?? \"\") in [\"done\", \"skipped\"]);\nlet kidsL = kids ?? [];\nlet kended = count(kidsL, string(#.status ?? \"\") in [\"done\", \"failed\", \"cancelled\"]);\nlet waiting = count(held ?? [], string(#.held ?? \"\") == \"\");\nlet q = string(r.question ?? \"\");\nlet what = st == \"waiting\" ? (wk == \"children\" ? \"Waiting for its sub-assignments\" : wk == \"message\" ? \"Waiting for a message\" : wk in [\"answer\", \"approval\"] ? \"Waiting for an answer: \" + q : wk == \"person\" ? \"Waiting for user \" + string(r.person ?? \"\") : wk == \"time\" ? \"Waiting until \" + string(r.waitUntil ?? \"\") : wk == \"wakes\" ? \"Standing: asleep until something wakes it\" + (string(r.waitUntil ?? \"\") == \"\" ? \"\" : \", next due \" + string(r.waitUntil)) : wk == \"period\" ? \"Standing: today's budget is spent, back at \" + string(r.waitUntil ?? \"\") : \"Waiting\")\n  : st == \"planning\" ? \"Planning\" : st == \"working\" ? \"Working\" : st == \"paused\" ? \"Paused\" : st == \"done\" ? \"Done\" : st == \"failed\" ? \"Failed\" : st == \"cancelled\" ? \"Cancelled\" : st;\nlet outcome = st == \"done\" ? string(r.result ?? \"\") : st in [\"failed\", \"cancelled\"] ? string(r.error ?? \"\") : \"\";\nlet short = len(outcome) \u003e 400 ? outcome[:400] + \"…\" : outcome;\nlet lines = [\"📋 **\" + string(r.title ?? id0) + \"** · \" + what,\n  short,\n  len(steps0) == 0 ? \"\" : doing != nil ? \"Step \" + string(di + 1) + \" of \" + string(len(steps0)) + \": \" + string(doing.text ?? \"\") : string(ndone) + \" of \" + string(len(steps0)) + \" steps done\",\n  len(kidsL) == 0 ? \"\" : \"Sub-assignments: \" + string(len(kidsL)) + \" (\" + string(kended) + \" ended)\",\n  \"Spent $\" + decMul(string(float(r.spentUsd ?? 0)), \"1\", 2) + \" of $\" + decMul(string(float(r.budgetUsd ?? 0)), \"1\", 2) + \", \" + string(int(r.spentTurns ?? 0)) + \" of \" + string(int(r.budgetTurns ?? 0)) + \" turns\",\n  waiting == 0 ? \"\" : string(waiting) + (waiting == 1 ? \" change waits\" : \" changes wait\") + \" for approval on its card in Axiom\",\n  st in [\"done\", \"failed\", \"cancelled\"] ? \"\" : \"Reply here to steer; reply pause, stop, resume or status.\"];\n{text: join(filter(lines, # != \"\"), \"\\n\"), held: waiting}"
+        "expr": "let r = a ?? {};\nlet id0 = string(r._id ?? \"\");\nlet st = string(r.status ?? \"\");\nlet wk = string(r.waitKind ?? \"\");\nlet steps0 = steps ?? [];\nlet doing = first(filter(steps0, string(#.status ?? \"\") == \"doing\"));\nlet di = doing == nil ? -1 : findIndex(steps0, string(#._id) == string(doing._id));\nlet ndone = count(steps0, string(#.status ?? \"\") in [\"done\", \"skipped\"]);\nlet kidsL = kids ?? [];\nlet kended = count(kidsL, string(#.status ?? \"\") in [\"done\", \"failed\", \"cancelled\"]);\nlet waiting = count(held ?? [], string(#.held ?? \"\") == \"\");\nlet q = string(r.question ?? \"\");\nlet what = st == \"waiting\" ? (wk == \"children\" ? \"Waiting for its sub-assignments\" : wk == \"message\" ? \"Waiting for a message\" : wk in [\"answer\", \"approval\"] ? \"Waiting for an answer: \" + q : wk == \"person\" ? \"Waiting for user \" + string(r.person ?? \"\") : wk == \"time\" ? \"Waiting until \" + string(r.waitUntil ?? \"\") : wk == \"wakes\" ? \"Standing: asleep until something wakes it\" + (string(r.waitUntil ?? \"\") == \"\" ? \"\" : \", next due \" + string(r.waitUntil)) : wk == \"period\" ? \"Standing: today's budget is spent, back at \" + string(r.waitUntil ?? \"\") : \"Waiting\")\n  : st == \"planning\" ? \"Planning\" : st == \"working\" ? \"Working\" : st == \"paused\" ? \"Paused\" : st == \"done\" ? \"Done\" : st == \"failed\" ? \"Failed\" : st == \"cancelled\" ? \"Cancelled\" : st;\nlet outcome = st == \"done\" ? string(r.result ?? \"\") : st in [\"failed\", \"cancelled\"] ? string(r.error ?? \"\") : \"\";\nlet short = len(outcome) \u003e 400 ? outcome[:400] + \"…\" : outcome;\nlet lines = [\"📋 **\" + string(r.title ?? id0) + \"** · \" + what,\n  short,\n  len(steps0) == 0 ? \"\" : doing != nil ? \"Step \" + string(di + 1) + \" of \" + string(len(steps0)) + \": \" + string(doing.text ?? \"\") : string(ndone) + \" of \" + string(len(steps0)) + \" steps done\",\n  len(kidsL) == 0 ? \"\" : \"Sub-assignments: \" + string(len(kidsL)) + \" (\" + string(kended) + \" ended)\",\n  \"Spent \" + aiAmount(r.spentUsd, inCredits, r.budgetUsd) + \", \" + string(int(r.spentTurns ?? 0)) + \" of \" + string(int(r.budgetTurns ?? 0)) + \" turns\",\n  waiting == 0 ? \"\" : string(waiting) + (waiting == 1 ? \" change waits\" : \" changes wait\") + \" for approval on its card in Axiom\",\n  st in [\"done\", \"failed\", \"cancelled\"] ? \"\" : \"Reply here to steer; reply pause, stop, resume or status.\"];\n{text: join(filter(lines, # != \"\"), \"\\n\"), held: waiting}"
       }
     },
     {
@@ -175,6 +175,15 @@
             "type": "number"
           }
         ]
+      }
+    },
+    {
+      "id": "amounts",
+      "type": "ai.amounts",
+      "title": "In credits or dollars",
+      "position": {
+        "x": 1020,
+        "y": 800
       }
     }
   ],
@@ -347,6 +356,16 @@
       "to": {
         "node": "out",
         "pin": "held"
+      }
+    },
+    {
+      "from": {
+        "node": "amounts",
+        "pin": "credits"
+      },
+      "to": {
+        "node": "status",
+        "pin": "inCredits"
       }
     }
   ]
