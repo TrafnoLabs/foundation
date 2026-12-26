@@ -230,6 +230,18 @@
       "name": "PDF drawn",
       "type": "dateTime",
       "description": "When the PDF was drawn"
+    },
+    {
+      "id": "saves",
+      "name": "Saves",
+      "type": "number",
+      "description": "How many times it was saved: billing.invoice.save refuses an expect that is no longer this, so nobody saves over what they did not see. Unlike _seq it stays when the billing app keeps its PDF or its Pay now link"
+    },
+    {
+      "id": "savedBy",
+      "name": "Saved by",
+      "type": "user",
+      "description": "Who saved it last, to name them to somebody whose own save is refused; empty when the billing app made it"
     }
   ],
   "indexes": [
