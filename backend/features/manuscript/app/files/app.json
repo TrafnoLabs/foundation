@@ -151,7 +151,7 @@
       "graph": "cmd-manuscript-section-checked",
       "action": "entity:msSection.update",
       "title": "Keep what a check of a scene found",
-      "description": "Keeps on a scene what a check of it found and noted for later scenes (forge 81b-2); only the check's own jobs send it. What the author said is meant while it was being read stays so. Refused unless the sender may change the page."
+      "description": "Keeps on a scene what a check of it found and noted for later scenes (forge 81b-2); only the check's own jobs send it. What the author said of its findings and facts while it was being read stays so. Refused unless the sender may change the page."
     },
     {
       "type": "section.finding",
@@ -159,13 +159,20 @@
       "action": "entity:msSection.update",
       "title": "Say that a finding is meant",
       "description": "Says that what a check found in a scene is meant, so that no later check brings it up while those words are there, or takes that back (forge 81b-2). Refused unless the sender may change the page."
+    },
+    {
+      "type": "section.fact",
+      "graph": "cmd-manuscript-section-fact",
+      "action": "entity:msSection.update",
+      "title": "Settle what a book says",
+      "description": "Says of something a check noted in a scene (forge 81b-3) that it is not so (struck), that no other book will tell it (untold), or that it stands after all; or puts it in the author's own words. What is struck out holds no other book to it, and stays struck when the scene is read again, while its words are there. It changes nothing in the book. Refused unless the sender may change the page."
     }
   ],
   "queries": [
     {
       "name": "books",
       "graph": "qry-manuscript-books",
-      "description": "The books the caller may read, by title: {series: [{id, title, genre, synopsis, volume}], books: [{id, title, series, kind, genre, author, number, settled, storyNumber, synopsis, status, target, due, cover, volume, words, outside, counts, savedAt}]}; params {volume?}"
+      "description": "The books the caller may read, by title: {series: [{id, title, genre, synopsis, volume}], books: [{id, title, series, kind, genre, author, number, settled, storyNumber, years, synopsis, status, target, due, cover, volume, words, outside, counts, savedAt}]}; params {volume?}"
     },
     {
       "name": "outline",
@@ -333,7 +340,7 @@
       "graph": "fn-manuscript-checkStory",
       "title": "Check a story for contradictions",
       "effect": "write",
-      "description": "Checks a book (or only page, a part, chapter or scene of it) for contradictions, plot holes and continuity mistakes: with its story bible, between its scenes, who knows what, who is dead, customs, the rules of its world. It costs a model call for each scene that is new or changed, so say how many (run in the story.findings query) before starting, unless asked to go ahead. book, page?, again to read unchanged scenes too, stop to stop. Then read the story.findings query."
+      "description": "Checks a book (or only page, a part, chapter or scene of it) for contradictions, plot holes and continuity mistakes: with its story bible, between its scenes, who knows what, who is dead, customs, the rules of its world, and with the books of its series marked settled, which are the truth: a prequel is held to what they say comes after. The settled books are read first, once. It costs a model call for each scene that is new or changed, so say how many (run in the story.findings query: read, and canon of the settled books) before starting, unless asked to go ahead. book, page?, again to read unchanged scenes too, stop to stop. Then read the story.findings query."
     }
   ],
   "triggers": [

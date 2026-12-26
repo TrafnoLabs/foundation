@@ -55,6 +55,12 @@
       "description": "When it happens in its series' story, 1 first, whatever its number on the spine: a prequel comes before the book it leads to"
     },
     {
+      "id": "years",
+      "name": "When it is set",
+      "type": "text",
+      "description": "The years it is set in, in the author's words, e.g. 1798 to 1801"
+    },
+    {
       "id": "synopsis",
       "name": "Synopsis",
       "type": "text",
