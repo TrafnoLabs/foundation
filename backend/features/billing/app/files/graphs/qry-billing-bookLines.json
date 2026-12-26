@@ -1,0 +1,786 @@
+{
+  "id": "qry-billing-bookLines",
+  "name": "bookLines",
+  "description": "The records behind one figure of what the business made (forge 55l-2), live, read as the viewer: the ledger's lines of an account over a range of days and, by cash, the part of each payment that counts there. Something taken back shows both its entries.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "query": "bookLines",
+    "title": "Behind a figure",
+    "description": "The records one figure of billing.books is made of: {from, to, basis, account, name, type, total, rows: [{id, date, memo, amount, kind, source, reversed}], more}, the newest first; what was taken back is there twice, once each way. params {account, from, to, basis?}.",
+    "action": "record.read",
+    "params": {
+      "type": "object",
+      "required": [
+        "account"
+      ],
+      "properties": {
+        "account": {
+          "type": "string",
+          "description": "The account's id"
+        },
+        "from": {
+          "type": "string",
+          "description": "The first day, YYYY-MM-DD, in place of unit and day"
+        },
+        "to": {
+          "type": "string",
+          "description": "The last day, YYYY-MM-DD"
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "cash",
+            "accrual"
+          ],
+          "description": "cash: an invoice counts when it is paid; accrual: when it was sent. The business's own choice when left out"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "account",
+            "type": "string",
+            "description": "The account"
+          },
+          {
+            "id": "from",
+            "type": "string",
+            "description": "The first day, YYYY-MM-DD, in place of unit and day"
+          },
+          {
+            "id": "to",
+            "type": "string",
+            "description": "The last day, YYYY-MM-DD"
+          },
+          {
+            "id": "basis",
+            "type": "string",
+            "description": "cash: an invoice counts when it is paid; accrual: when it was sent. The business's own choice when left out"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "range",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let zs = string(s?.zone ?? \"\"); let z = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\"; let today = date(clock).In(timezone(z)).Format(\"2006-01-02\");\nlet d = string(day ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" ? string(day) : today; let u = string(unit ?? \"\") in [\"quarter\", \"year\"] ? string(unit) : \"month\";\nlet given = string(src ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" \u0026\u0026 string(dst ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" \u0026\u0026 string(src) \u003c= string(dst);\nlet m = int(d[5:7]); let start = u == \"year\" ? 1 : u == \"quarter\" ? int((m - 1) / 3) * 3 + 1 : m; let months = u == \"year\" ? 12 : u == \"quarter\" ? 3 : 1;\nlet a = given ? date(string(src)) : date(d[0:4] + \"-\" + (start \u003c 10 ? \"0\" : \"\") + string(start) + \"-01\");\nlet b = given ? date(string(dst)) : a.AddDate(0, months, -1);\nlet pb = a.AddDate(0, 0, -1); let pa = given ? pb.Add(a.Sub(b)) : a.AddDate(0, -months, 0);\n{unit: given ? \"days\" : u, \"from\": a.Format(\"2006-01-02\"), to: b.Format(\"2006-01-02\"), beforeFrom: pa.Format(\"2006-01-02\"), beforeTo: pb.Format(\"2006-01-02\"), today: today,\n basis: string(basis ?? \"\") in [\"cash\", \"accrual\"] ? string(basis) : string(s?.basis ?? \"\") == \"accrual\" ? \"accrual\" : \"cash\",\n next: date(today, \"2006-01-02\", z).AddDate(0, 0, 1).UTC().Format(\"2006-01-02T15:04:05Z\")}"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "allQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "accts",
+      "type": "records.query",
+      "title": "The chart of accounts",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "nowArQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"account\", op: \"eq\", value: range.basis == \"cash\" ? \"1100\" : \"none\"}]}, groupBy: \"entry\", aggregates: [{op: \"count\", as: \"count\"}]}"
+      }
+    },
+    {
+      "id": "nowAr",
+      "type": "records.aggregate",
+      "title": "Entries of invoices",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "lineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"account\", op: \"eq\", value: string(account ?? \"none\")}]}, sort: [{field: \"date\", desc: true}], limit: 10000}"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "records.query",
+      "title": "The account's lines",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "payQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"amount\", op: \"gt\", value: range.basis == \"cash\" ? \"0\" : \"999999999999\"}]}, limit: 10000}"
+      }
+    },
+    {
+      "id": "pays",
+      "type": "records.query",
+      "title": "What customers paid",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingPayment"
+      }
+    },
+    {
+      "id": "invIds",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = uniq(filter(concat(map(pays ?? [], string(#.invoice ?? \"\")), []), # != \"\")); len(ids) == 0 ? [\"none\"] : ids"
+      }
+    },
+    {
+      "id": "invQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: ids}, limit: 10000}"
+      }
+    },
+    {
+      "id": "invs",
+      "type": "records.query",
+      "title": "The invoices",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingInvoice"
+      }
+    },
+    {
+      "id": "onQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"invoice\", op: \"in\", value: ids}, limit: 10000}"
+      }
+    },
+    {
+      "id": "allPays",
+      "type": "records.query",
+      "title": "Everything paid on them",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingPayment"
+      }
+    },
+    {
+      "id": "allCreds",
+      "type": "records.query",
+      "title": "Their credit notes",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingCreditNote"
+      }
+    },
+    {
+      "id": "parts",
+      "type": "billing.splitPayments",
+      "title": "Which part is income and which is tax",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "keep",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let gone = fromPairs(map(ar ?? [], [string(#.key), true])); let up = string(first(filter(chart ?? [], string(#._id) == string(account ?? \"\")))?.type ?? \"income\") == \"income\" ? 1 : -1;\nmap(filter(lines ?? [], gone[string(#.entry)] != true), ({entry: string(#.entry), date: string(#.date), memo: string(#.memo ?? \"\"), amount: dec(decMul(decSub(#.credit ?? \"0\", #.debit ?? \"0\"), up), 2)}))"
+      }
+    },
+    {
+      "id": "entQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}]}, limit: 10000}"
+      }
+    },
+    {
+      "id": "ents",
+      "type": "records.query",
+      "title": "Their entries",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingEntry"
+      }
+    },
+    {
+      "id": "result",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(ents ?? [], [string(#._id), #])); let inv = fromPairs(map(invs ?? [], [string(#._id), #]));\nlet own = map(kept ?? [], (let e = by[#.entry]; {id: #.entry, date: #.date, memo: string(e?.memo ?? #.memo), amount: #.amount, kind: string(e?.sourceKind ?? \"\"), source: string(e?.sourceId ?? \"\"), reversed: string(e?.status ?? \"\") == \"reversed\"}));\nlet paid = range.basis != \"cash\" ? [] : map(filter(parts ?? [], #.kind == \"payment\" \u0026\u0026 #.type == \"income\" \u0026\u0026 #.account == string(account ?? \"\") \u0026\u0026 #.date \u003e= range[\"from\"] \u0026\u0026 #.date \u003c= range.to),\n  ({id: #.id + \"-\" + #.rate, date: #.date, memo: \"Payment for \" + string(inv[#.invoice]?.number ?? #.invoice), amount: #.amount, kind: \"payment\", source: #.invoice, reversed: false}));\nlet rows = sortBy(concat(own, paid), #.date, \"desc\"); let a = first(filter(chart ?? [], string(#._id) == string(account ?? \"\")));\n{\"from\": range[\"from\"], to: range.to, basis: range.basis, currency: string(s?.currency ?? \"usd\"), account: string(account ?? \"\"), name: string(a?.name ?? account ?? \"\"), type: string(a?.type ?? \"\"), total: dec(decSum(rows, \"amount\"), 2), rows: take(rows, 500), more: len(rows) \u003e 500}"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json",
+            "description": "The records behind it"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "range",
+        "pin": "unit"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "range",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "from"
+      },
+      "to": {
+        "node": "range",
+        "pin": "src"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "to"
+      },
+      "to": {
+        "node": "range",
+        "pin": "dst"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "basis"
+      },
+      "to": {
+        "node": "range",
+        "pin": "basis"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "range",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "range",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nowArQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "nowArQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nowAr",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "account"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "account"
+      }
+    },
+    {
+      "from": {
+        "node": "lineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "payQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pays",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "pays",
+        "pin": "records"
+      },
+      "to": {
+        "node": "invIds",
+        "pin": "pays"
+      }
+    },
+    {
+      "from": {
+        "node": "invIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "invQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "invQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "invs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "invIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "onQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "onQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "allPays",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "onQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "allCreds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "invs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "parts",
+        "pin": "invoices"
+      }
+    },
+    {
+      "from": {
+        "node": "allPays",
+        "pin": "records"
+      },
+      "to": {
+        "node": "parts",
+        "pin": "payments"
+      }
+    },
+    {
+      "from": {
+        "node": "allCreds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "parts",
+        "pin": "credits"
+      }
+    },
+    {
+      "from": {
+        "node": "nowAr",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "ar"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "records"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "accts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "account"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "account"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "entQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ents",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "kept"
+      }
+    },
+    {
+      "from": {
+        "node": "ents",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "ents"
+      }
+    },
+    {
+      "from": {
+        "node": "invs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "invs"
+      }
+    },
+    {
+      "from": {
+        "node": "parts",
+        "pin": "parts"
+      },
+      "to": {
+        "node": "result",
+        "pin": "parts"
+      }
+    },
+    {
+      "from": {
+        "node": "accts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "account"
+      },
+      "to": {
+        "node": "result",
+        "pin": "account"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "result",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "result"
+      }
+    }
+  ]
+}

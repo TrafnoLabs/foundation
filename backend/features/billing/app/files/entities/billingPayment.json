@@ -113,6 +113,12 @@
         "method",
         "date"
       ]
+    },
+    {
+      "id": "by_date",
+      "fields": [
+        "date"
+      ]
     }
   ],
   "access": {

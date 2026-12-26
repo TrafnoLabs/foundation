@@ -1,0 +1,668 @@
+{
+  "id": "qry-billing-closing",
+  "name": "closing",
+  "description": "What waits before a month is closed (forge 55l-2), live, read as the viewer: receipts not checked, expenses, income and invoices still drafts, Stripe changes to look at, whether the month has ended and its books balance; and every month with whether it is closed.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "query": "closing",
+    "title": "Closing a month",
+    "description": "What is left to do before a month is closed: {month, status: open or closed, over (the month has ended), today, canClose, receipts, expenses, income, stripe, invoices (how many wait), left (their sum), balanced, months: [{month, status, entries, closedAt}] (the newest first)}. params {month?: YYYY-MM; the oldest open month that has ended when left out}.",
+    "action": "record.read",
+    "params": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "description": "YYYY-MM; the oldest open month that has ended when left out"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "month",
+            "type": "string",
+            "description": "The month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "allQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "periods",
+      "type": "records.query",
+      "title": "The months",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingPeriod"
+      }
+    },
+    {
+      "id": "range",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let zs = string(s?.zone ?? \"\"); let z = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\"; let today = date(clock).In(timezone(z)).Format(\"2006-01-02\");\nlet ready = sort(map(filter(months ?? [], string(#.status ?? \"\") != \"closed\" \u0026\u0026 string(#._id) \u003c today[0:7]), string(#._id)));\nlet m = string(month ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])$\" ? string(month) : len(ready) \u003e 0 ? ready[0] : today[0:7]; let a = date(m + \"-01\");\n{month: m, \"from\": m + \"-01\", to: a.AddDate(0, 1, -1).Format(\"2006-01-02\"), over: m \u003c today[0:7], today: today, end: date(m + \"-01\", \"2006-01-02\", z).AddDate(0, 1, 0).UTC().Format(\"2006-01-02T15:04:05Z\"),\n next: date(today, \"2006-01-02\", z).AddDate(0, 0, 1).UTC().Format(\"2006-01-02T15:04:05Z\")}"
+      }
+    },
+    {
+      "id": "expQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"status\", op: \"eq\", value: \"draft\"}]}, aggregates: [{op: \"count\", as: \"count\"}]}"
+      }
+    },
+    {
+      "id": "exp",
+      "type": "records.aggregate",
+      "title": "Expenses to finish",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "incQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"status\", op: \"eq\", value: \"draft\"}]}, aggregates: [{op: \"count\", as: \"count\"}]}"
+      }
+    },
+    {
+      "id": "inc",
+      "type": "records.aggregate",
+      "title": "Income to finish",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingIncome"
+      }
+    },
+    {
+      "id": "invQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"status\", op: \"eq\", value: \"draft\"}]}, aggregates: [{op: \"count\", as: \"count\"}]}"
+      }
+    },
+    {
+      "id": "inv",
+      "type": "records.aggregate",
+      "title": "Invoices not sent",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingInvoice"
+      }
+    },
+    {
+      "id": "stxQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"status\", op: \"eq\", value: \"check\"}]}, aggregates: [{op: \"count\", as: \"count\"}]}"
+      }
+    },
+    {
+      "id": "stx",
+      "type": "records.aggregate",
+      "title": "Stripe changes to look at",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingStripeTxn"
+      }
+    },
+    {
+      "id": "recQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"status\", op: \"in\", value: [\"reading\", \"proposed\", \"failed\"]}, limit: 5000}"
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.query",
+      "title": "Receipts not checked",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingReceipt"
+      }
+    },
+    {
+      "id": "balQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {period: range.month}, limit: 1000}"
+      }
+    },
+    {
+      "id": "bal",
+      "type": "records.query",
+      "title": "The month's balances",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "entity": "billingBalance"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 1000
+      }
+    },
+    {
+      "id": "tenantId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "own",
+      "type": "authz.hasRole",
+      "title": "Holds Billing owner",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "role": "owner"
+      }
+    },
+    {
+      "id": "result",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = map([exp, inc, inv, stx], int(first(# ?? [])?.values?.count ?? 0));\nlet rs = len(filter(rec ?? [], string(#.date ?? \"\") != \"\" ? string(#.date) \u003e= range[\"from\"] \u0026\u0026 string(#.date) \u003c= range.to : string(#.receivedAt ?? \"\") \u003e= range[\"from\"] \u0026\u0026 string(#.receivedAt ?? \"\") \u003c range.end));\nlet p = first(filter(months ?? [], string(#._id) == range.month));\n{month: range.month, status: string(p?.status ?? \"open\"), over: range.over, today: range.today, canClose: own == true || tenantOwner == true, receipts: rs, expenses: n[0], income: n[1], invoices: n[2], stripe: n[3], left: rs + sum(n), entries: int(p?.entries ?? 0),\n balanced: decCmp(decSum(bal ?? [], \"debit\"), decSum(bal ?? [], \"credit\")) == 0,\n months: sortBy(map(months ?? [], ({month: string(#._id), status: string(#.status ?? \"open\"), entries: int(#.entries ?? 0), closedAt: string(#.closedAt ?? \"\")})), #.month, \"desc\")}"
+      }
+    },
+    {
+      "id": "next",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "range.next"
+      }
+    },
+    {
+      "id": "again",
+      "type": "live.rerunAt",
+      "title": "When the business's next day begins",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json",
+            "description": "What is left to do"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "periods",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "month"
+      },
+      "to": {
+        "node": "range",
+        "pin": "month"
+      }
+    },
+    {
+      "from": {
+        "node": "periods",
+        "pin": "records"
+      },
+      "to": {
+        "node": "range",
+        "pin": "months"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "range",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "range",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "expQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "expQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "exp",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "incQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inc",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "invQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "invQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inv",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stxQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "stxQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stx",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "recQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "balQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "balQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bal",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "tenantId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "exp",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "result",
+        "pin": "exp"
+      }
+    },
+    {
+      "from": {
+        "node": "inc",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "result",
+        "pin": "inc"
+      }
+    },
+    {
+      "from": {
+        "node": "inv",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "result",
+        "pin": "inv"
+      }
+    },
+    {
+      "from": {
+        "node": "stx",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "result",
+        "pin": "stx"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "rec"
+      }
+    },
+    {
+      "from": {
+        "node": "bal",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "bal"
+      }
+    },
+    {
+      "from": {
+        "node": "periods",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "months"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "has"
+      },
+      "to": {
+        "node": "result",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "result",
+        "pin": "tenantOwner"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "result"
+      }
+    }
+  ]
+}
