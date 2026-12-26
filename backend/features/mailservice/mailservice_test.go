@@ -390,3 +390,31 @@ func TestShares(t *testing.T) {
 		t.Fatal("an hour later:", err)
 	}
 }
+
+// Forge 7r-4: what may wait leaves a third of the hour for ordinary mail.
+func TestALetterLeavesRoom(t *testing.T) {
+	f := newFixture(t)
+	f.At = time.Date(2026, 12, 24, 12, 0, 30, 0, time.UTC)
+	f.d.Settings = func(context.Context) mailservice.Settings {
+		return mailservice.Settings{Hourly: 100, PerMinute: 100, Reserve: 5}
+	}
+	s, ctx := mailservice.Service{ID: "a", Domain: "a.test", HourlyLimit: 30}, context.Background()
+	for i := range 20 {
+		if _, err := mailservice.TakeLater(ctx, f.d, s, 1); err != nil {
+			t.Fatal(i, err)
+		}
+	}
+	var b *mailservice.Busy
+	if _, err := mailservice.TakeLater(ctx, f.d, s, 1); !errors.As(err, &b) || b.After < 59*time.Minute {
+		t.Fatal("the 21st of the letter:", err)
+	}
+	for i := range 10 {
+		if _, err := mailservice.Take(ctx, f.d, s, 1); err != nil {
+			t.Fatal("ordinary mail had to wait:", i, err)
+		}
+	}
+	f.At = f.At.Add(time.Hour)
+	if _, err := mailservice.TakeLater(ctx, f.d, s, 24); err != nil {
+		t.Fatal("a copy larger than the share, in an empty hour:", err)
+	}
+}
