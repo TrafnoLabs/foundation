@@ -246,7 +246,7 @@ func (m *Memory) KeywordSearch(_ context.Context, o chronicle.Owner, query strin
 	}
 	var hits []hit
 	for _, r := range m.rows {
-		mine := r.OwnerID == o.UserID
+		mine := r.OwnerID == o.UserID && r.Scope == ""
 		visible := r.Shared || (r.Scope != "" && slices.Contains(o.Projects, r.Scope))
 		if r.TenantID != o.TenantID || (o.OthersOnly && (mine || !visible)) || (!o.OthersOnly && !mine && !visible) {
 			continue

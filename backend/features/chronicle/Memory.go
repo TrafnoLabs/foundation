@@ -73,7 +73,7 @@ func (m dbMemory) Links(args features.ServiceArgs, hubs []uint64) ([]EntryLink, 
 	if len(hubs) == 0 {
 		return links, nil
 	}
-	err := Owned(m.db.WithContext(args.Context()), args.Principal).Where("from_id IN ? OR to_id IN ?", hubs, hubs).Find(&links).Error
+	err := LinksOf(m.db.WithContext(args.Context()), args.Principal, ReadableProjects(args.Context(), args.Principal)).Where("from_id IN ? OR to_id IN ?", hubs, hubs).Find(&links).Error
 	return links, err
 }
 
@@ -94,7 +94,9 @@ func (m dbMemory) Apply(args features.ServiceArgs, u MemoryUpdate) (updated, pro
 	err = m.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
 		for _, up := range u.Updates {
 			var e Entry
-			if err := Owned(tx, args.Principal).Where("status = ?", StatusActive).Limit(1).Find(&e, up.ID).Error; err != nil {
+			// A story bible is its author's word: a chat proposes to it
+			// (chronicle.proposeEntry), and never rewrites it by itself
+			if err := Editable(tx, args.Principal, nil).Where("status = ?", StatusActive).Limit(1).Find(&e, up.ID).Error; err != nil {
 				return err
 			}
 			if e.ID == 0 {

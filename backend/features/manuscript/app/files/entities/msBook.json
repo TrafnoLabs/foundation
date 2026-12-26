@@ -103,6 +103,12 @@
       "description": "The cover's picture"
     },
     {
+      "id": "look",
+      "name": "Looking for new people and places",
+      "type": "json",
+      "description": "How far an AI has looked through it for what its story bible lacks (forge 81b-1): {state: working, done, stopped or failed, run, page, done, of, found, error}"
+    },
+    {
       "id": "volume",
       "name": "Volume",
       "type": "text",
@@ -135,7 +141,9 @@
     "update": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
     "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
     "commands": [
-      "manuscript.book.set"
+      "manuscript.book.set",
+      "manuscript.book.look",
+      "manuscript.book.looked"
     ]
   }
 }

@@ -50,6 +50,10 @@
           "name": "Technical"
         },
         {
+          "id": "fiction",
+          "name": "Fiction"
+        },
+        {
           "id": "fantasy",
           "name": "Fantasy"
         },

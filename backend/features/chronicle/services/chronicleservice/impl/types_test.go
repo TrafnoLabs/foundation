@@ -20,11 +20,11 @@ import (
 func TestStoryBibleTypes(t *testing.T) {
 	s, store, _ := newTestService(t)
 	const bible = "project:bible"
-	chronicle.SetProjectAccess(func(_ context.Context, p features.Principal) []string {
+	chronicle.SetProjectAccess(func(_ context.Context, p features.Principal) []chronicle.ProjectGrant {
 		if p.UserID == 2 {
 			return nil
 		}
-		return []string{bible}
+		return []chronicle.ProjectGrant{{Scope: bible, Write: p.UserID != 3}}
 	})
 	defer chronicle.SetProjectAccess(nil)
 	as := func(user uint64) features.ServiceArgs {
@@ -39,7 +39,7 @@ func TestStoryBibleTypes(t *testing.T) {
 	if types.Common.Code != http.StatusOK || !slices.ContainsFunc(types.Types, func(t chronicle.EntryType) bool { return t.ID == "character" && t.Scope == bible }) {
 		t.Fatalf("copy starter: %+v", types.Common)
 	}
-	if len(types.Starters) != 2 {
+	if len(types.Starters) != 6 {
 		t.Errorf("starters %d", len(types.Starters))
 	}
 

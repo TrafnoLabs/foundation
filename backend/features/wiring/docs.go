@@ -3,6 +3,8 @@ package wiring
 import (
 	"context"
 
+	foundation "github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/connectors/connections"
 	"github.com/SgtFlame/foundation/backend/features/docs"
@@ -22,6 +24,12 @@ func init() {
 		Name: "docs",
 		Contribute: func(reg *extensions.Registry, env *Env) error {
 			docsEnv = env
+			if env != nil {
+				// Who reads a book reads its story bible (forge 81b-1)
+				chronicle.SetProjectAccess(func(ctx context.Context, p foundation.Principal) []chronicle.ProjectGrant {
+					return docs.ProjectAccess(ctx, env.RecordDeps(), p)
+				})
+			}
 			drive.Contribute(reg)
 			docsnodes.Contribute(reg, func() docs.Deps { return docsDeps(env) })
 			docs.ContributeCollab(reg, func() docs.CollabDeps {

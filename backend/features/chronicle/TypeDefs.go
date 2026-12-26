@@ -183,14 +183,8 @@ func FormSchema(fields []records.Field) json.RawMessage {
 // name and a related entry by its title, then a line per typed link.
 func Facts(t EntryType, fields map[string]json.RawMessage, links []EntryLink, self uint64, titles map[uint64]string) string {
 	var lines []string
-	for _, f := range t.RecordFields {
-		raw, ok := fields[f.ID]
-		if !ok || f.Hidden {
-			continue
-		}
-		if s := factValue(f, raw, titles); s != "" {
-			lines = append(lines, f.Name+": "+s)
-		}
+	for _, s := range Shown(t, fields, titles) {
+		lines = append(lines, s.Name+": "+s.Text)
 	}
 	var linked []string
 	for _, l := range links {
@@ -210,6 +204,29 @@ func Facts(t EntryType, fields map[string]json.RawMessage, links []EntryLink, se
 	}
 	sort.Strings(linked)
 	return strings.Join(append(lines, linked...), "\n")
+}
+
+// ShownField is a field's value as a person reads it.
+type ShownField struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Text string `json:"text"`
+}
+
+// Shown is an entry's fields that have a value, in the type's order: an
+// option by its name and a related entry by its title.
+func Shown(t EntryType, fields map[string]json.RawMessage, titles map[uint64]string) []ShownField {
+	out := []ShownField{}
+	for _, f := range t.RecordFields {
+		raw, ok := fields[f.ID]
+		if !ok || f.Hidden {
+			continue
+		}
+		if s := factValue(f, raw, titles); s != "" {
+			out = append(out, ShownField{ID: f.ID, Name: f.Name, Text: s})
+		}
+	}
+	return out
 }
 
 func factValue(f records.Field, raw json.RawMessage, titles map[uint64]string) string {
@@ -308,8 +325,8 @@ func TypeFor(gdb *gorm.DB, tenant uint64, id, scope string) (EntryType, bool, er
 }
 
 // RefreshFacts writes e's Facts again from its fields and typed links,
-// naming related entries its owner may see (their own, the tenant's
-// shared ones, its project's). It reports whether they changed.
+// naming related entries its readers may see: its project's or the
+// tenant's shared ones for a project's entry, else its owner's own too. It reports whether they changed.
 func RefreshFacts(gdb *gorm.DB, e *Entry) (bool, error) {
 	t, _, err := TypeFor(gdb, e.TenantID, e.Type, e.Scope)
 	if err != nil {
@@ -331,7 +348,7 @@ func RefreshFacts(gdb *gorm.DB, e *Entry) (bool, error) {
 		var related []Entry
 		q := gdb.Scopes(db.InTenant(e.TenantID)).Select("id", "title").Where("id IN ?", ids)
 		if e.Scope != "" {
-			q = q.Where("owner_id = ? OR shared <> '' OR scope = ?", e.OwnerID, e.Scope)
+			q = q.Where("shared <> '' OR scope = ?", e.Scope)
 		} else {
 			q = q.Where("owner_id = ? OR shared <> ''", e.OwnerID)
 		}

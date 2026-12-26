@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// Delete removes one of the principal's entries: its children move up to
+// Delete removes an entry the principal may change: its children move up to
 // its parent, and its links, round records and global shares go with it.
 func (s *service) Delete(args chronicleservice.DeleteArgs) chronicleservice.DeleteResponse {
 	if failed := check(args.ServiceArgs, "chronicle.write", args.ID); failed != nil {
@@ -22,11 +22,11 @@ func (s *service) Delete(args chronicleservice.DeleteArgs) chronicleservice.Dele
 	referrers, _ := chronicle.Referrers(s.db.WithContext(args.Context()), entry)
 	var copies []uint64
 	err := s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
-		owned := func() *gorm.DB { return chronicle.Owned(tx, args.Principal) }
-		if err := owned().Model(&chronicle.Entry{}).Where("parent_id = ?", entry.ID).Update("parent_id", entry.ParentID).Error; err != nil {
+		tenant := func() *gorm.DB { return tx.Where("tenant_id = ?", entry.TenantID) }
+		if err := tenant().Model(&chronicle.Entry{}).Where("parent_id = ?", entry.ID).Update("parent_id", entry.ParentID).Error; err != nil {
 			return err
 		}
-		if err := owned().Where("from_id = ? OR to_id = ?", entry.ID, entry.ID).Delete(&chronicle.EntryLink{}).Error; err != nil {
+		if err := tenant().Where("from_id = ? OR to_id = ?", entry.ID, entry.ID).Delete(&chronicle.EntryLink{}).Error; err != nil {
 			return err
 		}
 		if err := tx.Where("tenant_id = ? AND entry_id = ?", entry.TenantID, entry.ID).Delete(&chronicle.EntryRound{}).Error; err != nil {
@@ -48,5 +48,6 @@ func (s *service) Delete(args chronicleservice.DeleteArgs) chronicleservice.Dele
 	for _, r := range referrers {
 		s.refresh(args.ServiceArgs, r.ID) // their facts no longer name it
 	}
+	s.changed(entry.TenantID, entry.ID, entry.Scope)
 	return chronicleservice.DeleteResponse{Common: features.OK()}
 }

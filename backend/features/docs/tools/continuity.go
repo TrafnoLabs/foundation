@@ -104,14 +104,14 @@ func (c ContinuityCheck) Graph(template cognition.Graph) (cognition.Graph, error
 }
 
 // CheckIDs are the checks a project runs: its own choice, else the
-// built-ins for its kind (a sci-fi project's, forge 35f-4, else a
-// fantasy one's).
+// built-ins for its kind (a sci-fi project's, forge 35f-4, those of
+// other fiction, forge 81b-1, else a fantasy one's).
 func CheckIDs(p docs.Project) []string {
 	if len(p.Checks) > 0 {
 		return p.Checks
 	}
 	kind := p.Kind
-	if kind != "scifi" {
+	if kind != "scifi" && kind != "fiction" {
 		kind = "fantasy"
 	}
 	var ids []string

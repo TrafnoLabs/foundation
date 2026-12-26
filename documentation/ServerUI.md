@@ -787,3 +787,6 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 ## Changed in forge 81a-2: quiet text
 
 `doc.richText` takes `quiet`, for a page that is about the text and not about the document: the comments panel shows only while there is a comment or a suggestion in it, and a `disabled` quiet text is drawn alone, without the status bar. The writing app's scene and its read-through use it.
+
+## Changed in forge 81b-1
+`graph.canvas` has a third `mode`, `map`: a picture of things and the lines between them, to look at and not to edit. Nodes are rounded labels (`strong` marks the one it is about), edges are straight with their `label`, `dashed` when asked, and nothing can be connected or deleted; a double-click sends `open {id}`. The server lays the nodes out; dragging one moves it only in that browser.
