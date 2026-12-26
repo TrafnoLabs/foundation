@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -51,6 +52,8 @@ func TestSpacePermissionMatrix(t *testing.T) {
 		{"space.addMember", map[string]any{"user": "78", "role": "moderator"}, 4},
 		{"space.setPermissions", map[string]any{"role": "writer", "permissions": map[string]any{"pin": true}}, 4},
 		{"space.setAudiences", map[string]any{"audiences": []any{}}, 4},
+		{"channel.move", map[string]any{"after": "%s-second"}, 4},
+		{"channel.rename", map[string]any{"name": "lobby"}, 4},
 		{"channel.archive", map[string]any{}, 4},
 		{"space.setRole", map[string]any{"user": "79", "role": "owner"}, 4},
 	}
@@ -78,6 +81,7 @@ func TestSpacePermissionMatrix(t *testing.T) {
 			until(t, "in general of "+sp, func() bool {
 				return s.get(ana, nexus.EntityMember, fmt.Sprint(sp, "-general-", who)) != nil
 			})
+			s.ok(ana, "channel.create", sp+"-second", map[string]any{"name": "second", "space": sp})
 			s.ok(ana, "message.post", sp+"-first", map[string]any{"channel": sp + "-general", "text": "Read me first"})
 			for _, c := range commands {
 				n++
@@ -92,7 +96,7 @@ func TestSpacePermissionMatrix(t *testing.T) {
 				if c.command == "message.pin" {
 					target = sp + "-first"
 				}
-				if c.command == "channel.archive" {
+				if slices.Contains([]string{"channel.move", "channel.rename", "channel.archive"}, c.command) {
 					target = sp + "-general"
 				}
 				if c.command == "channel.create" {
