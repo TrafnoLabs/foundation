@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-channel-archive",
   "name": "nexus.channel.archive",
-  "description": "Archives the target channel: it stays readable, but no one posts in it or joins it. Only its owner archives it.",
+  "description": "Archives the target channel: it stays readable, but no one posts in it or joins it. Its owner archives it, and in a space whoever has a role there that may manage channels (space.manageChannels, an owner's; forge 68x-3).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "channel.archive",
     "title": "Archive a channel",
-    "description": "Archives the target channel: it stays readable, but no one posts in it or joins it. Only its owner archives it.",
+    "description": "Archives the target channel: it stays readable, but no one posts in it or joins it. Its owner archives it, and in a space whoever has a role there that may manage channels (space.manageChannels, an owner's; forge 68x-3).",
     "args": {
       "type": "object",
       "properties": {}
@@ -51,7 +51,7 @@
         "y": 0
       },
       "config": {
-        "expr": "{problem: state == nil ? \"there is no channel \" + target : string(state.owner ?? \"\") != me ? \"only the channel's owner archives it\" : state.archived ?? false ? \"the channel is already archived\" : \"\",\n channels: [{id: target, set: {archived: true}, expect: state?._seq}]}\n",
+        "expr": "{problem: state == nil ? \"there is no channel \" + target : string(state.owner ?? \"\") != me && !(may ?? false) ? \"only the channel's owner, or someone who manages its space's channels, archives it\" : state.archived ?? false ? \"the channel is already archived\" : \"\",\n channels: [{id: target, set: {archived: true}, expect: state?._seq}]}\n",
         "type": "json"
       }
     },
@@ -161,6 +161,30 @@
       "config": {
         "expr": "item.expect",
         "type": "number"
+      }
+    },
+    {
+      "id": "sid",
+      "type": "data.expression",
+      "title": "The channel's space",
+      "position": {
+        "x": 340,
+        "y": 900
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.space ?? \"\")"
+      }
+    },
+    {
+      "id": "mayCh",
+      "type": "nexus.maySpace",
+      "position": {
+        "x": 680,
+        "y": 900
+      },
+      "config": {
+        "permission": "manageChannels"
       }
     }
   ],
@@ -353,6 +377,36 @@
       "to": {
         "node": "w0w",
         "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mayCh",
+        "pin": "space"
+      }
+    },
+    {
+      "from": {
+        "node": "mayCh",
+        "pin": "may"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "may"
       }
     }
   ]

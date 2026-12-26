@@ -51,16 +51,25 @@ func TestSpacePermissionMatrix(t *testing.T) {
 		{"space.addMember", map[string]any{"user": "78", "role": "moderator"}, 4},
 		{"space.setPermissions", map[string]any{"role": "writer", "permissions": map[string]any{"pin": true}}, 4},
 		{"space.setAudiences", map[string]any{"audiences": []any{}}, 4},
+		{"channel.archive", map[string]any{}, 4},
+		{"space.setRole", map[string]any{"user": "79", "role": "owner"}, 4},
 	}
 	n := 0
-	for rank, role := range []string{"", "viewer", "writer", "moderator"} {
+	for rank, role := range []string{"", "viewer", "writer", "moderator", "owner"} {
 		if role == "" {
 			continue
 		}
 		for via, who := range map[string]uint64{"member": bo, "audience": cy} {
+			if role == "owner" && via == "audience" {
+				continue // an audience never makes an owner
+			}
 			sp := "mx-" + role + "-" + via
 			s.ok(ana, "space.create", sp, map[string]any{"name": sp, "private": true})
-			if via == "member" {
+			s.ok(ana, "space.addMember", sp, map[string]any{"user": "79", "role": "viewer"})
+			if role == "owner" { // a second owner does exactly what the first may (forge 68x-3)
+				s.ok(ana, "space.addMember", sp, map[string]any{"user": fmt.Sprint(who), "role": "viewer"})
+				s.ok(ana, "space.setRole", sp, map[string]any{"user": fmt.Sprint(who), "role": role})
+			} else if via == "member" {
 				s.ok(ana, "space.addMember", sp, map[string]any{"user": fmt.Sprint(who), "role": role})
 			} else {
 				s.ok(ana, "space.setAudiences", sp, map[string]any{"audiences": []any{map[string]any{"who": editor, "role": role}}})
@@ -82,6 +91,9 @@ func TestSpacePermissionMatrix(t *testing.T) {
 				}
 				if c.command == "message.pin" {
 					target = sp + "-first"
+				}
+				if c.command == "channel.archive" {
+					target = sp + "-general"
 				}
 				if c.command == "channel.create" {
 					target = sp + "-more"
