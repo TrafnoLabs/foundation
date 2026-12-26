@@ -221,6 +221,10 @@ func (f *fixture) state(command, target string, seq uint64) string {
 		projector, key = game.WorldsProjector, game.WorldType+"."+target
 		if strings.Contains(command, "Area") || strings.Contains(command, "Piece") || strings.Contains(command, "Npc") || strings.Contains(command, "Door") {
 			projector, key = game.AreasProjector, game.AreaType+"."+target
+		} else if strings.HasSuffix(command, "Part") {
+			projector, key = game.PartsProjector, game.PartType+"."+target
+		} else if !strings.HasSuffix(command, "World") {
+			projector, key = game.GamesProjector, game.GameType+"."+target
 		}
 	default:
 		projector, key = manifests.DraftProjector, manifests.TargetType+"."+target
@@ -292,6 +296,20 @@ func (f *fixture) state(command, target string, seq uint64) string {
 			return "null"
 		}
 		out = []any{a.Name, a.Width, a.Depth, a.Pieces, a.Npcs}
+	case game.GamesProjector:
+		var g game.Game
+		_ = json.Unmarshal(v.Value, &g)
+		if g.Deleted {
+			return "null"
+		}
+		out = []any{g.ID, g.Title, g.Description, g.Format}
+	case game.PartsProjector:
+		var p game.Part
+		_ = json.Unmarshal(v.Value, &p)
+		if p.Deleted {
+			return "null"
+		}
+		out = []any{p.Game, p.Kind, p.ID, p.Value}
 	case themes.Projector:
 		var x themes.Theme
 		_ = json.Unmarshal(v.Value, &x)
@@ -526,6 +544,18 @@ func steps() []step {
 		s("game.removePiece", "farm1", m{"id": "house"}),
 		s("game.deleteArea", "farm1", m{}),
 		s("game.restoreArea", "farm1", m{}),
+		// Games and their parts (forge 393c-1)
+		s("game.create", "", m{"title": "The mill", "from": "sample"}),
+		s("game.set", "the-mill", m{"title": "The old mill", "description": "By a pond"}),
+		s("game.set", "the-mill", m{"description": ""}),
+		s("game.putPart", "the-mill_item_rope", m{"game": "the-mill", "kind": "item", "id": "rope", "value": m{"title": "A rope"}}),
+		s("game.putPart", "the-mill_item_rope", m{"game": "the-mill", "kind": "item", "id": "rope", "value": m{"title": "A long rope", "color": "#aabbcc"}}),
+		s("game.changePart", "the-mill_item_rope", m{"game": "the-mill", "kind": "item", "id": "rope", "set": m{"color": nil, "note": "Tarred", "effect": m{"speed": 0.9}}}),
+		s("game.changePart", "the-mill_dialogue_miller", m{"game": "the-mill", "kind": "dialogue", "id": "miller", "set": m{"nodes": m{"greet": m{"text": "You again."}, "bye": m{"text": "Go on, then.", "choices": []m{{"text": "Bye.", "end": true}}}}}}),
+		s("game.changePart", "the-mill_rules", m{"game": "the-mill", "kind": "rules", "set": m{"clock": m{"startHour": 9}}}),
+		s("game.removePart", "the-mill_item_rope", m{"game": "the-mill", "kind": "item", "id": "rope"}),
+		s("game.delete", "the-mill", m{}),
+		s("game.restore", "the-mill", m{}),
 		// Guides (forge 170k-2)
 		s("guide.create", "lesson", m{"title": "Create a lesson"}),
 		s("guide.setInfo", "lesson", m{"title": "Make a lesson", "description": "In a Lessons channel"}),
