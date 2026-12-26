@@ -50,12 +50,21 @@ func (w *WholeGame) List() []Part {
 
 // Build puts the game's package together, or says what is wrong with it.
 func (w *WholeGame) Build() (*story.Package, error) {
+	return story.Build(w.files())
+}
+
+// assemble puts together what there is of the game, whole or not.
+func (w *WholeGame) assemble() *story.Package {
+	return story.Assemble(w.files())
+}
+
+func (w *WholeGame) files() (story.Game, []story.File) {
 	list := w.List()
 	files := make([]story.File, len(list))
 	for i, p := range list {
 		files[i] = story.File{Kind: p.Kind, ID: p.ID, Value: p.Value}
 	}
-	return story.Build(story.Game{ID: w.Game.ID, Title: w.Game.Title, Description: w.Game.Description, Format: w.Game.Format}, files)
+	return story.Game{ID: w.Game.ID, Title: w.Game.Title, Description: w.Game.Description, Format: w.Game.Format}, files
 }
 
 // Check says whether the game is whole.
