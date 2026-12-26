@@ -24,6 +24,8 @@ const (
 	WhoID = "nexus.whoMay"
 	// RolesID is Space roles.
 	RolesID = "nexus.spaceRoles"
+	// OwnersID is Space owners.
+	OwnersID = "nexus.spaceOwners"
 )
 
 var kinds = []string{livenodes.KindCommand, livenodes.KindQuery, livenodes.KindAction, livenodes.KindTrigger, uinodes.KindHandler, cognition.KindFunction}
@@ -74,11 +76,18 @@ func mine(ctx context.Context, p features.Principal, space, member Record) any {
 	}
 }
 
-// gives tells, for each role that may be given in the space, whether who
-// holds can may give it or take it away: they hold everything it does, and
-// manageRoles when it manages the space; and which of them manage it.
+// gives tells, for each role that may be given in the space, the owner's
+// too (forge 68x-3), whether who holds can may give it or take it away:
+// they hold everything it does, and manageRoles when it manages the space;
+// and which of the others manage it.
 func gives(tenant uint64, space Record, can map[string]bool) (map[string]any, []any) {
-	out, managing := map[string]any{Owner: false}, []any{}
+	out, managing := map[string]any{}, []any{}
+	owner, _ := Builtin(Owner)
+	all := true
+	for p := range Permissions(owner) {
+		all = all && can[p]
+	}
+	out[Owner] = all
 	for _, name := range Assignable(tenant) {
 		r, ok := RoleIn(tenant, space, name)
 		if !ok {
@@ -106,9 +115,10 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 	ContributeAccess(reg)
 	authz.DeriveRoles(Type, Derive(deps))
 	contributeRoles(reg)
+	contributeOwners(reg, deps)
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: PermissionsID, Source: "nexus", Order: 994}, Title: "Space permissions", Category: "Access",
-		Description: "What the run's principal may do in a Nexus space (forge 68x-1), from the space's record and their membership of it as the graph has read them: mine.can.<permission> for every permission of the space type (post, invite, removePosts, …), through their own role, the space's audiences and their grants. mine.gives.<role> tells which roles they may give or take away: ones whose every permission they hold, and one that manages the space only with manageRoles. A command decides by mine.can, never by the role's name. mine is empty for someone who holds nothing there.",
+		Description: "What the run's principal may do in a Nexus space (forge 68x-1), from the space's record and their membership of it as the graph has read them: mine.can.<permission> for every permission of the space type (post, invite, removePosts, …), through their own role, the space's audiences and their grants. mine.gives.<role> tells which roles they may give or take away: ones whose every permission they hold, one that manages the space only with manageRoles, and owner only when they hold everything an owner does (forge 68x-3); commands that may not make an owner refuse it for themselves. A command decides by mine.can, never by the role's name. mine is empty for someone who holds nothing there.",
 		Example:     "Space permissions of the space and the sender's membership, then refuse unless mine.can.invite",
 		Tags:        []string{"rbac", "permission", "space", "nexus", "role"},
 		Kinds:       kinds,
