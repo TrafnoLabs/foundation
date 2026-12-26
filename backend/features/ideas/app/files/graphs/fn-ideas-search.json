@@ -1,0 +1,234 @@
+{
+  "id": "fn-ideas-search",
+  "name": "Search ideas",
+  "description": "Finds the caller's ideas, and those shared with them, by words or meaning, as passages a reply can cite (forge 73a-1).",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:ideas",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "text",
+            "type": "string",
+            "description": "What to look for"
+          },
+          {
+            "id": "state",
+            "type": "string",
+            "description": "Only ideas in this state",
+            "optional": true
+          },
+          {
+            "id": "limit",
+            "type": "number",
+            "description": "How many (20 when left out, at most 50)",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{text: text, state: state ?? \"\", limit: int(n ?? 0)}"
+      }
+    },
+    {
+      "id": "q",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "ideas.search"
+      }
+    },
+    {
+      "id": "ideas",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(data?.ideas ?? [], ({id: #.id, title: #.title, kind: #.kind, tags: #.tags, state: #.state, excerpt: #.excerpt, mine: #.mine}))"
+      }
+    },
+    {
+      "id": "passages",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(data?.ideas ?? [], { let v = #; ({id: \"idea-\" + string(v.id), title: v.title, text: trim(v.title + \"\\n\" + v.excerpt), link: \"workbench:idea/\" + string(v.id), entity: \"idea\", recordId: string(v.id)}) })"
+      }
+    },
+    {
+      "id": "summary",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "let n = len(data?.ideas ?? []); n == 0 ? \"No ideas about that\" : n == 1 ? \"1 idea\" : string(n) + \" ideas\""
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "ideas",
+            "type": "json"
+          },
+          {
+            "id": "passages",
+            "type": "json"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "text"
+      },
+      "to": {
+        "node": "params",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "state"
+      },
+      "to": {
+        "node": "params",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "limit"
+      },
+      "to": {
+        "node": "params",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "ideas",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "passages",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ideas",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "passages",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "passages"
+      }
+    },
+    {
+      "from": {
+        "node": "summary",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    }
+  ]
+}

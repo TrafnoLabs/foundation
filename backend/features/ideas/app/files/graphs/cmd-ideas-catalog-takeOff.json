@@ -1,0 +1,376 @@
+{
+  "id": "cmd-ideas-catalog-takeOff",
+  "name": "ideas.catalog.takeOff",
+  "description": "Takes an idea off a catalog (forge 73a-1): its own owner may, and the catalog's owner. The idea stays its owner's, and those who read it only through this catalog no longer do.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "command": "catalog.takeOff",
+    "title": "Take an idea off a catalog",
+    "description": "Takes an idea off the target catalog: args {idea}. The idea itself stays.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "idea": {
+          "type": "string",
+          "description": "The idea's id"
+        }
+      },
+      "required": [
+        "idea"
+      ]
+    },
+    "area": "rec",
+    "targetType": "ideaCatalog",
+    "projection": "records.record",
+    "action": "entity:ideaPlace.delete",
+    "events": [
+      "deleted",
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "placeId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "target + \"_\" + (string(args?.idea ?? \"\") == \"\" ? \"none\" : string(args.idea))"
+      }
+    },
+    {
+      "id": "place",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaPlace"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: kind != \"user\" ? \"only a person keeps ideas\" : place == nil ? \"the idea is not on this catalog\" : string(place.by) != me \u0026\u0026 string(place.owner) != me ? \"only the idea's or the catalog's owner takes it off\" : \"\"}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "del",
+      "type": "records.delete",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaPlace"
+      }
+    },
+    {
+      "id": "ideaId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.idea)"
+      }
+    },
+    {
+      "id": "reachId",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "reachValues",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{what: \"idea\", of: of}"
+      }
+    },
+    {
+      "id": "reach",
+      "type": "records.create",
+      "title": "Work out who reads it",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaReach"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "placeId",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "placeId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "placeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "place",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "place",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "del",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "placeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "del",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "ideaId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ideaId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reachValues",
+        "pin": "of"
+      }
+    },
+    {
+      "from": {
+        "node": "del",
+        "pin": "then"
+      },
+      "to": {
+        "node": "reach",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "reachId",
+        "pin": "id"
+      },
+      "to": {
+        "node": "reach",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "reachValues",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reach",
+        "pin": "values"
+      }
+    }
+  ]
+}
