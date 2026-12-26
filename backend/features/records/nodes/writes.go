@@ -1,0 +1,94 @@
+package recordsnodes
+
+import (
+	"encoding/json"
+	"fmt"
+
+	"github.com/SgtFlame/foundation/backend/features/cognition"
+	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/live"
+	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
+	"github.com/SgtFlame/foundation/backend/features/records/data"
+)
+
+// maxWrites is the most records one Write records makes, and the most ranks
+// one Rank between gives.
+const maxWrites = 500
+
+// deciding is the command a write node runs in, and the decision its writes
+// are part of; an error elsewhere than in a command graph.
+func deciding(x *cognition.Exec, title, command string) (*livenodes.CommandHost, live.Decision, error) {
+	h, ok := x.Host.(*livenodes.CommandHost)
+	if !ok {
+		return nil, live.Decision{}, fmt.Errorf("%s runs only in a command graph; elsewhere, send %s with Send command", title, command)
+	}
+	if h.Decision != nil {
+		return h, *h.Decision, nil
+	}
+	return h, live.Decision{ServiceArgs: x.ServiceArgs}, nil
+}
+
+// contributeWriteMany registers Write records, for a command that changes
+// more records than a loop of single writes may (a command graph runs at
+// most 200 nodes).
+func contributeWriteMany(reg *extensions.Registry, deps func() data.Deps) {
+	node(reg, 646, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: "records.writeMany"}, Title: "Write records", Kinds: []string{livenodes.KindCommand},
+		Description: "Creates, changes and deletes many records of one entity type in one node, in the order given (forge 73c-1), where a loop of Create record would run too many nodes. Each is checked as record.create, record.update or record.delete is; the first one refused refuses the command. Their events commit with the command's.",
+		Example:     "Write records ideaPlace with a create for each idea sorted onto a shelf",
+		Examples:    cognition.ConfigExample("records.writeMany", `{"entity":"task"}`),
+		Tags:        []string{"bulk", "batch", "many", "create", "update", "delete"},
+		Config:      json.RawMessage(`{"type":"object","properties":{` + entityConfig + `},"required":["entity"]}`),
+		Pins: cognition.Pins{
+			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
+				{ID: "writes", Name: "Writes", Type: cognition.Any, Description: "The writes, a list of at most 500: {id?, values} creates a record, {id, set} changes one, {id, delete: true} deletes one"}},
+			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("ids", "IDs", "json", "The records' ids, in the same order")},
+		},
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			var c struct{ Entity string }
+			if err := x.Config(&c); err != nil {
+				return nil, "", err
+			}
+			h, d, err := deciding(x, "Write records", "record.create")
+			if err != nil {
+				return nil, "", err
+			}
+			var writes []struct {
+				ID     string
+				Values map[string]any
+				Set    map[string]any
+				Delete bool
+			}
+			raw, _ := json.Marshal(in["writes"])
+			if err := json.Unmarshal(raw, &writes); err != nil {
+				return nil, "", fmt.Errorf("the writes are not a list of {id?, values}, {id, set} or {id, delete: true}: %v", err)
+			}
+			if len(writes) > maxWrites {
+				return nil, "", fmt.Errorf("at most %d records are written at a time, not %d", maxWrites, len(writes))
+			}
+			dd, ids := deps().For(x.ServiceArgs), make([]any, 0, len(writes))
+			for i, w := range writes {
+				command, args := "", map[string]any{"entity": c.Entity}
+				switch {
+				case w.Values != nil && w.Set == nil && !w.Delete:
+					command, args["values"] = "record.create", w.Values
+				case w.Set != nil && w.Values == nil && !w.Delete:
+					command, args["set"] = "record.update", w.Set
+				case w.Delete && w.Values == nil && w.Set == nil:
+					command = "record.delete"
+				default:
+					return nil, "", fmt.Errorf("write %d needs one of values, set and delete", i+1)
+				}
+				raw, _ := json.Marshal(args)
+				events, id, problems := data.Write(d, dd, command, w.ID, raw)
+				if problems != nil {
+					h.Problems = append(h.Problems, problems...)
+					return nil, "", nil
+				}
+				h.Events = append(h.Events, events...)
+				ids = append(ids, id)
+			}
+			return cognition.Values{"ids": ids}, cognition.Then, nil
+		},
+	})
+}

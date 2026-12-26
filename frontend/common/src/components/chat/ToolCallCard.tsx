@@ -74,6 +74,75 @@ function statusText(call: ToolCall, asks: boolean): string {
   return ''
 }
 
+/** What a thing in a call's arguments is called: its name or title, when it
+ *  holds nothing else but its id (which the call's arguments below show). */
+function nameOnly(value: unknown): string | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const { id: _, name, title, ...rest } = value as Record<string, unknown>
+  const called = name ?? title
+  return typeof called === 'string' && called && !Object.keys(rest).length && (name === undefined || title === undefined) ? called : undefined
+}
+
+/** One argument as a person reads it: things that only have a name on one
+ *  line, other lists as lists, each thing in them under its name or title. */
+function ArgValue({ value }: { value: unknown }) {
+  if (Array.isArray(value)) {
+    const names = value.map(nameOnly)
+    if (names.length && names.every((n) => n !== undefined)) {
+      return (
+        <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
+          {names.join(' · ')}
+        </Typography>
+      )
+    }
+    return (
+      <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+        {value.map((item, i) => (
+          <Box component="li" key={i} sx={{ fontSize: 14 }}>
+            <ArgValue value={item} />
+          </Box>
+        ))}
+      </Box>
+    )
+  }
+  if (value && typeof value === 'object') {
+    const { id, name, title, emoji, ...rest } = value as Record<string, unknown>
+    const called = [emoji, name ?? title].filter((part) => typeof part === 'string' && part).join(' ')
+    const more = { ...(called || id === undefined ? {} : { id }), ...(name !== undefined && title !== undefined ? { title } : {}), ...rest }
+    return (
+      <>
+        {called && (
+          <Typography variant="body2" sx={{ fontWeight: Object.keys(more).length ? 600 : 400, wordBreak: 'break-word' }}>
+            {called}
+          </Typography>
+        )}
+        {Object.entries(more).sort(([, a], [, b]) => Number(typeof a === 'object') - Number(typeof b === 'object')).map(([key, item]) =>
+          item && typeof item === 'object' ? (
+            <Box key={key}>
+              <Typography variant="caption" color="text.secondary">
+                {key}
+              </Typography>
+              <ArgValue value={item} />
+            </Box>
+          ) : (
+            <Typography key={key} variant="body2" sx={{ wordBreak: 'break-word' }}>
+              <Typography component="span" variant="caption" color="text.secondary">
+                {key}{' '}
+              </Typography>
+              {String(item)}
+            </Typography>
+          ),
+        )}
+      </>
+    )
+  }
+  return (
+    <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
+      {typeof value === 'string' ? value : JSON.stringify(value)}
+    </Typography>
+  )
+}
+
 // A write's arguments as the user approves them: text fields in full, so
 // what will be written is read before it is
 function ArgsPreview({ args }: { args: Record<string, unknown> }) {
@@ -105,9 +174,7 @@ function ArgsPreview({ args }: { args: Record<string, unknown> }) {
             {typeof value === 'string' && (value.length > 60 || value.includes('\n')) ? (
               block(value)
             ) : (
-              <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
-                {typeof value === 'string' ? value : JSON.stringify(value)}
-              </Typography>
+              <ArgValue value={value} />
             )}
           </Stack>
         ))}

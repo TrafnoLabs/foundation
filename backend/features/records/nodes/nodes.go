@@ -50,6 +50,7 @@ func plain(v any) any {
 // dependencies once made.
 func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 	contributeWrites(reg, deps)
+	contributeWriteMany(reg, deps) // Write records (forge 73c-1)
 	contributeReads(reg, deps)
 	contributeFiles(reg, deps)
 	contributePrepare(reg, deps) // Prepare rows (forge 40c)
@@ -65,8 +66,10 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 		Example:     "Rank between nothing and the first card's position, set on Create record for a card added at the top of its column",
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.DataPin("after", "After", "string", "The rank it goes after; empty for the start"),
-				cognition.DataPin("before", "Before", "string", "The rank it goes before; empty for the end")},
-			Out: []cognition.Pin{cognition.DataPin("rank", "Rank", "string", "A rank between the two")},
+				cognition.DataPin("before", "Before", "string", "The rank it goes before; empty for the end"),
+				{ID: "count", Name: "Count", Type: "number", Optional: true, Description: "How many are placed there, one after another, for ranks (forge 73c-1); one when unconnected, at most 500"}},
+			Out: []cognition.Pin{cognition.DataPin("rank", "Rank", "string", "A rank between the two, the first of them"),
+				cognition.DataPin("ranks", "Ranks", "json", "As many ranks as count says, in order")},
 		},
 		Run: func(_ *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			after, _ := cognition.Get[string](in, "after")
@@ -75,7 +78,22 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 			if err != nil {
 				return nil, "", err
 			}
-			return cognition.Values{"rank": rank}, "", nil
+			ranks := []any{rank}
+			if in["count"] != nil {
+				n, err := cognition.Get[float64](in, "count")
+				if err != nil {
+					return nil, "", err
+				}
+				if n > maxWrites {
+					return nil, "", fmt.Errorf("at most %d ranks are made at a time", maxWrites)
+				}
+				for last := rank; len(ranks) < int(n); ranks = append(ranks, last) {
+					if last, err = records.RankAmong(last, before); err != nil {
+						return nil, "", err
+					}
+				}
+			}
+			return cognition.Values{"rank": rank, "ranks": ranks}, "", nil
 		},
 	})
 	node(reg, 700, cognition.NodeType{
@@ -206,13 +224,9 @@ func contributeWrites(reg *extensions.Registry, deps func() data.Deps) {
 				if err := x.Config(&c); err != nil {
 					return nil, "", err
 				}
-				h, ok := x.Host.(*livenodes.CommandHost)
-				if !ok {
-					return nil, "", fmt.Errorf("%s runs only in a command graph; elsewhere, send %s with Send command", w.title, w.command)
-				}
-				d := live.Decision{ServiceArgs: x.ServiceArgs}
-				if h.Decision != nil {
-					d = *h.Decision
+				h, d, err := deciding(x, w.title, w.command)
+				if err != nil {
+					return nil, "", err
 				}
 				a := w.args(c, in)
 				a["entity"] = c["entity"]

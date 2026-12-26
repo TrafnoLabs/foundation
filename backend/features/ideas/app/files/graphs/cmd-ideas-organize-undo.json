@@ -1,0 +1,556 @@
+{
+  "id": "cmd-ideas-organize-undo",
+  "name": "ideas.organize.undo",
+  "description": "Takes back the last time the sender's ideas were sorted in one step (forge 73c-1): ideas leave the shelves they were put on, and the shelves it made go, but one that was shared since, or that holds something else by now, stays. The ideas themselves stay.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "command": "organize.undo",
+    "title": "Take the sorting back",
+    "description": "Takes back the last ideas.organize.apply of the sender whole, the target their own user id: args {}. A shelf shared since stays as it is, and so does one that holds something else.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "ideaSorting",
+    "projection": "records.record",
+    "action": "entity:ideaSorting.update",
+    "events": [
+      "deleted",
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "ids",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat([\"none\"], state?.catalogs ?? [], map(state?.places ?? [], split(string(#), \"_\")[0]))"
+      }
+    },
+    {
+      "id": "ideaIds",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat([\"none\"], map(state?.places ?? [], { let l = split(string(#), \"_\"); l[len(l) - 1] }))"
+      }
+    },
+    {
+      "id": "catsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"key\", op: \"in\", value: uniq(ids)}, fields: [\"audience\"]}"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "records.query",
+      "title": "The shelves",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaCatalog"
+      }
+    },
+    {
+      "id": "onQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"or\": [{field: \"catalog\", op: \"in\", value: uniq(ids)}, {field: \"idea\", op: \"in\", value: uniq(ideas)}]}, fields: [\"catalog\", \"idea\"]}"
+      }
+    },
+    {
+      "id": "on",
+      "type": "records.query",
+      "title": "What is on them, and where else the ideas are",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaPlace"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let shared = map(filter(cats ?? [], len(#.audience ?? []) \u003e 1), string(#._id)); let made = map(state?.places ?? [], string(#));\nlet off = filter(on ?? [], string(#._id) in made \u0026\u0026 !(string(#.catalog) in shared)); let offIds = map(off, string(#._id)); let stays = filter(on ?? [], !(string(#._id) in offIds));\nlet held = map(stays, string(#.catalog)); let elsewhere = map(stays, string(#.idea)); let there = map(cats ?? [], string(#._id));\n{problem: kind != \"user\" ? \"only a person keeps ideas\" : target != me ? \"the target is your own user id, \" + me : state == nil ? \"nothing was sorted that can be taken back\" : \"\",\n off: offIds, gone: filter(state?.catalogs ?? [], # in there \u0026\u0026 !(# in shared) \u0026\u0026 !(# in held)),\n loose: filter(uniq(map(off, string(#.idea))), !(# in elsewhere))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "off",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(plan.off, ({id: #, delete: true}))"
+      }
+    },
+    {
+      "id": "takeOff",
+      "type": "records.writeMany",
+      "title": "Off the shelves",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaPlace"
+      }
+    },
+    {
+      "id": "gone",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(plan.gone, ({id: #, delete: true}))"
+      }
+    },
+    {
+      "id": "del",
+      "type": "records.writeMany",
+      "title": "The shelves it made",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaCatalog"
+      }
+    },
+    {
+      "id": "loose",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(plan.loose, ({id: #, set: {loose: true}}))"
+      }
+    },
+    {
+      "id": "free",
+      "type": "records.writeMany",
+      "title": "On no shelf again",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "forget",
+      "type": "records.delete",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaSorting"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "ideaIds",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "catsQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "catsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "onQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "ideaIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "onQ",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "onQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "on",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "on"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "off",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "takeOff",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "off",
+        "pin": "value"
+      },
+      "to": {
+        "node": "takeOff",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "takeOff",
+        "pin": "then"
+      },
+      "to": {
+        "node": "del",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "del",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "loose",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "del",
+        "pin": "then"
+      },
+      "to": {
+        "node": "free",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "loose",
+        "pin": "value"
+      },
+      "to": {
+        "node": "free",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "free",
+        "pin": "then"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "forget",
+        "pin": "id"
+      }
+    }
+  ]
+}

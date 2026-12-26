@@ -1,0 +1,1165 @@
+{
+  "id": "cmd-ideas-organize-apply",
+  "name": "ideas.organize.apply",
+  "description": "Puts many of the sender's ideas on shelves of theirs in one step (forge 73c-1), making the shelves that are not there. Ideas stay on the shelves they were on, and nothing is shared by it: a shelf somebody else reads is refused. The whole can be taken back with ideas.organize.undo until the next time.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "command": "organize.apply",
+    "title": "Sort ideas onto shelves",
+    "description": "Puts the sender's own ideas on shelves in one step, the target their own user id: args {shelves: [{shelf? (the id of one of theirs), name, emoji?, question?, ideas: [{id, title}]}]}, at most 12 shelves and 100 ideas in all. Ideas stay where they were too; a shared shelf is refused. Taken back whole with ideas.organize.undo.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "shelves": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "description": "The shelves, each a new one by its name or one of theirs by its id",
+          "items": {
+            "type": "object",
+            "properties": {
+              "shelf": {
+                "type": "string",
+                "description": "The id of a shelf of theirs, for one that is there already"
+              },
+              "name": {
+                "type": "string",
+                "description": "What a new shelf is called, or the name of the one that is there"
+              },
+              "emoji": {
+                "type": "string",
+                "description": "One emoji for a new shelf"
+              },
+              "question": {
+                "type": "string",
+                "description": "What a new shelf asks, if anything"
+              },
+              "ideas": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "An idea, by its id and its title, so that whoever approves this can read what is put where",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "The idea's id"
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "The idea's title, as it is"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 100,
+                "description": "The ideas that go on it, in order"
+              }
+            },
+            "required": [
+              "name",
+              "ideas"
+            ]
+          }
+        }
+      },
+      "required": [
+        "shelves"
+      ]
+    },
+    "area": "rec",
+    "targetType": "ideaSorting",
+    "projection": "records.record",
+    "action": "entity:ideaSorting.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "private": true,
+  "variables": [
+    {
+      "id": "new",
+      "name": "New",
+      "type": "string",
+      "default": "",
+      "description": "What the ids of the new shelves begin with"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "holdNew",
+      "type": "data.setVariable",
+      "title": "What new shelves are called by",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "variable": "new",
+        "type": "string"
+      }
+    },
+    {
+      "id": "new",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "variable": "new",
+        "type": "string"
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "id": "ideasQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"key\", op: \"in\", value: uniq(concat([\"none\"], flatten(map(args.shelves, map(#.ideas, string(#.id))))))}, fields: [\"title\", \"owner\", \"trashedAt\", \"loose\"]}"
+      }
+    },
+    {
+      "id": "ideas",
+      "type": "records.query",
+      "title": "The ideas",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "catIds",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "uniq(concat([\"none\"], filter(map(args.shelves, string(#.shelf ?? \"\")), # != \"\")))"
+      }
+    },
+    {
+      "id": "catsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"key\", op: \"in\", value: ids}, fields: [\"name\", \"owner\", \"trashedAt\", \"audience\"]}"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "records.query",
+      "title": "Shelves there already",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaCatalog"
+      }
+    },
+    {
+      "id": "onQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"catalog\", op: \"in\", value: ids}, sort: [{field: \"rank\"}], fields: [\"catalog\", \"idea\", \"rank\"]}"
+      }
+    },
+    {
+      "id": "on",
+      "type": "records.query",
+      "title": "What is on those",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaPlace"
+      }
+    },
+    {
+      "id": "lastQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {owner: me}, sort: [{field: \"rank\", desc: true}], limit: 1, fields: [\"rank\"]}"
+      }
+    },
+    {
+      "id": "last",
+      "type": "records.query",
+      "title": "Their last shelf",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "ideaCatalog"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(ideas ?? [], [string(#._id), #])); let cat = fromPairs(map(cats ?? [], [string(#._id), #]));\nlet named = flatten(map(args.shelves, #.ideas)); let gone = filter(named, by[string(#.id)] == nil || string(by[string(#.id)].owner) != me || by[string(#.id)].trashedAt != nil);\nlet wrong = filter(named, by[string(#.id)] != nil \u0026\u0026 lower(trim(string(by[string(#.id)].title))) != lower(trim(string(#.title))));\nlet there = filter(args.shelves, string(#.shelf ?? \"\") != \"\"); let noShelf = filter(there, cat[string(#.shelf)] == nil || string(cat[string(#.shelf)].owner) != me || cat[string(#.shelf)].trashedAt != nil);\nlet shared = filter(there, cat[string(#.shelf)] != nil \u0026\u0026 len(cat[string(#.shelf)].audience ?? []) \u003e 1);\nlet shelves = map(args.shelves, { let v = #; let isNew = string(v.shelf ?? \"\") == \"\"; let id = isNew ? new + \"-\" + string(#index + 1) : string(v.shelf); let has = filter(on ?? [], string(#.catalog) == id);\n  ({id: id, isNew: isNew, tail: len(has) == 0 ? \"\" : string(has[len(has) - 1].rank ?? \"\"), ideas: filter(uniq(map(v.ideas, string(#.id))), { let i = #; none(has, string(#.idea) == i) }),\n    values: fromPairs(concat([[\"owner\", me], [\"key\", id], [\"audience\", [me]], [\"name\", trim(string(v.name))]], string(v.emoji ?? \"\") == \"\" ? [] : [[\"emoji\", v.emoji]], trim(string(v.question ?? \"\")) == \"\" ? [] : [[\"question\", trim(string(v.question))]]))}) });\nlet puts = flatten(map(shelves, { let v = #; map(v.ideas, v.id + \"_\" + #) }));\n{problem: kind != \"user\" ? \"only a person keeps ideas\" : target != me ? \"the target is your own user id, \" + me : len(named) \u003e 100 ? \"at most 100 ideas are sorted at a time, not \" + string(len(named))\n   : any(args.shelves, trim(string(#.name)) == \"\") ? \"a shelf needs a name\" : len(gone) \u003e 0 ? \"there is no idea \" + string(gone[0].id) + \" of yours\"\n   : len(wrong) \u003e 0 ? \"the idea \" + string(wrong[0].id) + \" is called \\\"\" + string(by[string(wrong[0].id)].title) + \"\\\", not \\\"\" + string(wrong[0].title) + \"\\\"\"\n   : len(noShelf) \u003e 0 ? \"there is no shelf \" + string(noShelf[0].shelf) + \" of yours\" : len(shared) \u003e 0 ? \"others read the shelf \" + string(cat[string(shared[0].shelf)].name) + \": ideas are put there one by one, by hand\"\n   : len(uniq(map(there, string(#.shelf)))) \u003c len(there) ? \"a shelf is named twice\" : len(puts) == 0 ? \"every one of these ideas is on its shelf already\" : \"\",\n shelves: shelves, loose: filter(uniq(flatten(map(shelves, #.ideas))), by[#]?.loose == true), create: state == nil,\n made: {owner: me, at: time, catalogs: map(filter(shelves, #.isNew), #.id), places: puts}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "lastShelf",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(tail ?? []) == 0 ? \"\" : string(tail[0].rank ?? \"\")"
+      }
+    },
+    {
+      "id": "end",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "nNew",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "number",
+        "expr": "max(1, len(filter(plan.shelves, #.isNew)))"
+      }
+    },
+    {
+      "id": "shelfRanks",
+      "type": "records.rankBetween",
+      "title": "Places for the new ones",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "newOnes",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(filter(plan.shelves, #.isNew), ({id: #.id, values: fromPairs(concat(toPairs(#.values), [[\"rank\", ranks[#index]]]))}))"
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.writeMany",
+      "title": "Make the new shelves",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaCatalog"
+      }
+    },
+    {
+      "id": "shelves",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "filter(plan.shelves, len(#.ideas) \u003e 0)"
+      }
+    },
+    {
+      "id": "eachShelf",
+      "type": "flow.forEach",
+      "title": "Each shelf",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "tail",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(it.tail)"
+      }
+    },
+    {
+      "id": "many",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "type": "number",
+        "expr": "len(it.ideas)"
+      }
+    },
+    {
+      "id": "ranks",
+      "type": "records.rankBetween",
+      "title": "Places on it",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "placed",
+      "type": "data.expression",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(it.ideas, ({id: it.id + \"_\" + string(#), values: {catalog: it.id, idea: #, by: me, owner: me, audience: [me], rank: ranks[#index]}}))"
+      }
+    },
+    {
+      "id": "put",
+      "type": "records.writeMany",
+      "title": "Put them on it",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaPlace"
+      }
+    },
+    {
+      "id": "loose",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(plan.loose, ({id: #, set: {loose: false}}))"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "records.writeMany",
+      "title": "On a shelf now",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "first",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.create"
+      }
+    },
+    {
+      "id": "ifFirst",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 200
+      }
+    },
+    {
+      "id": "made",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.made"
+      }
+    },
+    {
+      "id": "note",
+      "type": "records.create",
+      "title": "What was made",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaSorting"
+      }
+    },
+    {
+      "id": "renote",
+      "type": "records.update",
+      "title": "What was made, this time",
+      "position": {
+        "x": 4080,
+        "y": 400
+      },
+      "config": {
+        "entity": "ideaSorting"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "holdNew",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "holdNew",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "ideasQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ideasQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ideas",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "catIds",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "catIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "catsQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "catsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "catIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "onQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "onQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "on",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "lastQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "lastQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "last",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ideas",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "on"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "new"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "holdNew",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "records"
+      },
+      "to": {
+        "node": "lastShelf",
+        "pin": "tail"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nNew",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "lastShelf",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shelfRanks",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "end",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shelfRanks",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "nNew",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shelfRanks",
+        "pin": "count"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newOnes",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "shelfRanks",
+        "pin": "ranks"
+      },
+      "to": {
+        "node": "newOnes",
+        "pin": "ranks"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newOnes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shelves",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "then"
+      },
+      "to": {
+        "node": "eachShelf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "shelves",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eachShelf",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "eachShelf",
+        "pin": "item"
+      },
+      "to": {
+        "node": "tail",
+        "pin": "it"
+      }
+    },
+    {
+      "from": {
+        "node": "eachShelf",
+        "pin": "item"
+      },
+      "to": {
+        "node": "many",
+        "pin": "it"
+      }
+    },
+    {
+      "from": {
+        "node": "tail",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "end",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "many",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ranks",
+        "pin": "count"
+      }
+    },
+    {
+      "from": {
+        "node": "eachShelf",
+        "pin": "item"
+      },
+      "to": {
+        "node": "placed",
+        "pin": "it"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "placed",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "ranks",
+        "pin": "ranks"
+      },
+      "to": {
+        "node": "placed",
+        "pin": "ranks"
+      }
+    },
+    {
+      "from": {
+        "node": "eachShelf",
+        "pin": "body"
+      },
+      "to": {
+        "node": "put",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "placed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "put",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "loose",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "eachShelf",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "loose",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "first",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifFirst",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "first",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifFirst",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifFirst",
+        "pin": "true"
+      },
+      "to": {
+        "node": "note",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "note",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "note",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "ifFirst",
+        "pin": "false"
+      },
+      "to": {
+        "node": "renote",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "renote",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "renote",
+        "pin": "set"
+      }
+    }
+  ]
+}
