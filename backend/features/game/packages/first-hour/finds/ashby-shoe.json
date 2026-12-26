@@ -1,0 +1,16 @@
+{
+  "id": "ashby-shoe",
+  "model": "shoe",
+  "order": 3,
+  "sense": {
+    "from": "in the lane",
+    "range": 26,
+    "sense": "smell",
+    "text": "Cold hearths, and no smoke anywhere"
+  },
+  "step": "ashby",
+  "text": "One small shoe in the lane, laced. You look for the other, and for the child, and for the blood you were afraid of finding. There is none.",
+  "title": "A child's shoe",
+  "x": -6,
+  "z": 7
+}

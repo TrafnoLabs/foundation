@@ -1,5 +1,4 @@
-import type { Skills } from '../combat/Combat.ts'
-import type { Body } from './Hum.ts'
+import type { PagesDef } from './Rules.ts'
 
 // Remembering (forge 375 S16; the play design's reference rule 8):
 // "sleeping in blessed places unlocks a skill or a memory scene outright.
@@ -11,37 +10,9 @@ import type { Body } from './Hum.ts'
 // spear (polearm +1) and an ache in the side that keeps a little of the
 // Chill until they sleep warm (something hot eaten since waking).
 
-export interface DreamScene {
-  title: string
-  lines: readonly string[]
-}
-
-export const FORD_DREAM: DreamScene = {
-  title: 'A dream: the ford',
-  lines: [
-    'Ice on the river, and torches on the far bank. You are older, broader, and you hold a long spear as if you were born with it.',
-    'They come across the ice without a sound. The man beside you breaks and runs; you plant the butt of the spear in the frozen mud and let the first of them come onto the point.',
-    'Something rakes your side. You feel it go in, cold, and you do not let go of the spear.',
-    'You wake by the cold hearth with your hand closed on nothing, and your side aching where it went in.',
-  ],
-}
-
-export const WOUND_CHILL = 30 // the Chill a dream wound will not let fall below
-export const DREAM_SKILL: keyof Skills = 'polearm'
-
-// The character's skills once the ford is remembered
-export function remembered(base: Skills, done: Readonly<Record<string, boolean>>): Skills {
-  return done.dream ? { ...base, [DREAM_SKILL]: Math.min(5, base[DREAM_SKILL] + 1) } : base
-}
-
-// The body while a dream wound aches: the Chill does not fade below the ache
-export function aching(b: Body, wounded: boolean): Body {
-  return wounded && b.chill < WOUND_CHILL ? { ...b, chill: WOUND_CHILL } : b
-}
-
 // The dream on a dark panel, a line at a time; click or a key goes on, and
 // done() runs after the last
-export function showDream(container: HTMLElement, scene: DreamScene, done: () => void): HTMLDivElement {
+export function showDream(container: HTMLElement, scene: PagesDef, done: () => void): HTMLDivElement {
   const el = document.createElement('div')
   el.dataset.dream = ''
   el.style.cssText =

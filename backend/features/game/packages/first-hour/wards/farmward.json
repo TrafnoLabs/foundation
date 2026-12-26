@@ -1,0 +1,8 @@
+{
+  "at": "home",
+  "id": "farmward",
+  "order": 3,
+  "sage": "ditch-sage-2",
+  "stones": "culvert-stones-3",
+  "when": "done.tried"
+}

@@ -1,0 +1,58 @@
+{
+  "body": {
+    "chill": 0,
+    "hum": 0,
+    "hunger": 20
+  },
+  "clock": {
+    "dawn": 6,
+    "dusk": 19,
+    "firstNight": 11,
+    "secondsPerHour": 60,
+    "startHour": 21,
+    "wake": 7
+  },
+  "hum": {
+    "breathIn": 4,
+    "breathOut": 6,
+    "chill": 40,
+    "chillFadeMinutes": 15,
+    "hunger": 15,
+    "hungerMinutes": 25,
+    "pool": {
+      "base": 2,
+      "dark": 1,
+      "greater": 2,
+      "lesser": 1,
+      "most": 5
+    }
+  },
+  "moons": {
+    "greater": {
+      "dark": 0.1,
+      "full": 0.97,
+      "offset": 0,
+      "period": 30
+    },
+    "lesser": {
+      "dark": 0.1,
+      "full": 0.9,
+      "offset": 4,
+      "period": 13
+    },
+    "none": {
+      "greater": 0.04,
+      "lesser": 0.25
+    }
+  },
+  "reading": {
+    "clear": 0.5,
+    "moon": 0.5,
+    "plain": 0.2,
+    "still": 0.5
+  },
+  "senses": {
+    "focus": 1.75,
+    "most": 3
+  }
+}

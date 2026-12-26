@@ -1,0 +1,13 @@
+{
+  "id": "body",
+  "kind": "texts",
+  "texts": {
+    "chill": "Chill",
+    "chilled": "Your hands are white and cold: something hot would help",
+    "hum": "Hum",
+    "hunger": "Hunger",
+    "hungry": "Hungry",
+    "ravenous": "Ravenous"
+  },
+  "title": "What the body says"
+}
