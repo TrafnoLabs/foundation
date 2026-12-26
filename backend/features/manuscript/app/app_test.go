@@ -1,6 +1,7 @@
 package manuscriptapp_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -186,10 +187,10 @@ func TestGraphsAreAsImported(t *testing.T) {
 				t.Errorf("%s %s: %v", id, n.ID, err)
 				continue
 			}
-			var a, b any
-			_, _ = json.Unmarshal(n.Config, &a), json.Unmarshal(got, &b)
-			if !reflect.DeepEqual(a, b) {
-				t.Errorf("%s %s is\n%s\nimported it is\n%s", id, n.ID, n.Config, got)
+			var file bytes.Buffer // the seeder compares them as written, their keys' order too
+			_ = json.Compact(&file, n.Config)
+			if file.String() != string(got) {
+				t.Errorf("%s %s is\n%s\nimported it is\n%s", id, n.ID, file.String(), got)
 			}
 		}
 	}

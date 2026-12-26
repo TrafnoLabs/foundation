@@ -398,7 +398,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "\"workbench:docsPage/\" + string(books[0].id)"
+        "expr": "\"workbench:msBook/\" + string(books[0].id)"
       }
     },
     {

@@ -49,6 +49,7 @@ export interface RichTextFieldProps {
   mode?: RichTextMode
   toolbar?: boolean
   outline?: boolean
+  quiet?: boolean
   placeholder?: string
   minHeight?: number
   maxHeight?: number
@@ -93,7 +94,7 @@ export default function DocRichText(p: RendererProps) {
       page={str(p.props.page) || undefined} room={room} people={people}
       chips={Array.isArray(p.props.chips) ? (p.props.chips as ChipChoice[]) : undefined}
       keeper={keeperOf(p.props.keeper)}
-      toolbar={p.props.toolbar !== false} outline={!!p.props.outline} placeholder={str(p.props.placeholder) || undefined}
+      toolbar={p.props.toolbar !== false} outline={!!p.props.outline} quiet={!!p.props.quiet} placeholder={str(p.props.placeholder) || undefined}
       minHeight={minHeight} maxHeight={maxHeight} disabled={!!p.props.disabled}
       onSaved={(at) => handles.current('saved') && emit.current('saved', { at })}
       onSelection={(s) => handles.current('selection') && emit.current('selection', { ...s })}
@@ -151,10 +152,12 @@ function RoomEditor({ fileId, readOnly, suggestOnly, p, onClosed }: { fileId: st
   useEffect(() => {
     if (state.lastSavedAt) saved.current?.(state.lastSavedAt)
   }, [state.lastSavedAt])
+  // A quiet reader's page is its text alone (forge 81a-2)
+  const alone = !!p.quiet && !!p.disabled
   return (
-    <RichTextView session={session} readOnly={readOnly} mode={p.mode ?? 'compact'} toolbar={p.toolbar} outline={p.outline} placeholder={p.placeholder}
+    <RichTextView session={session} quiet={p.quiet} readOnly={readOnly} mode={p.mode ?? 'compact'} toolbar={p.toolbar} outline={p.outline} placeholder={p.placeholder}
       minHeight={p.minHeight} maxHeight={p.maxHeight} label={p.label} onLink={p.onLink} onSelection={p.onSelection}
-      items={p.items} onCommand={p.onCommand} suggestOnly={suggestOnly} comments={p.page ? { page: p.page, people: p.people } : undefined} onAsk={p.onAsk} chips={p.chips} keeper={p.keeper} />
+      items={p.items} onCommand={p.onCommand} suggestOnly={suggestOnly} comments={p.page && !alone ? { page: p.page, people: p.people } : undefined} onAsk={alone ? undefined : p.onAsk} chips={p.chips} keeper={p.keeper} />
   )
 }
 

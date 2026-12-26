@@ -85,6 +85,10 @@ Making runs as the person, 40 pages a job (`msmake-<import>-<run>-<from>`), one 
 
 A page of Docs that is brought in stays as it is: the book is made beside it.
 
+### Changing a layout one step at a time
+
+A page of the app never sends a layout back whole: *Edit import layout* (`manuscript.editLayout`) makes one change to the layout it is given: `title`, `kind`, `join` (with the section above), `up`, `down`, `out`, `back`, or `book` (a book's title). The pure `layout.Edit` behind it keeps every paragraph in one place, so what it gives always passes `layout.Check`. Its `file` and `from` pins name where the section began as the person saw it; when something else is there now, the change is refused in words and nothing moves. The notification and the import open the book itself, through `workbench:msBook/<id>`.
+
 ### The parse service
 
 `parseservice.ParseText` reads a plain text or Markdown file (UTF-8, UTF-16 or Windows-1252), and `ParseArchive` the files of a zip through `features/text/archive`, whose child process (`archive.ChildRequested`, called first in `cli/main.go`) is ended when it passes its time or memory. The names, sizes and number of files the child gives are checked again by the server.
@@ -97,4 +101,4 @@ A page of Docs that is brought in stays as it is: the book is made beside it.
 
 ### Tests
 
-`TestOneFile` and `TestFolders` in `manuscript/layout` lay out 17 invented manuscripts in different styles, every word accounted for. `TestBringSeriesIn` brings in a zip of two books, notes, a picture and a broken file, and compares every word of 60 scenes with the file; `TestImportGoesOn` runs a job twice; `TestImportRefusals` has the broken file, another person's upload and a page as the source.
+`TestOneFile` and `TestFolders` in `manuscript/layout` lay out 17 invented manuscripts in different styles, every word accounted for. `TestBringSeriesIn` brings in a zip of two books, notes, a picture and a broken file, and compares every word of 60 scenes with the file; `TestImportGoesOn` runs a job twice; `TestGraphsAreAsImported` fails when a graph of the app is not written exactly as an import writes it, since the starter would then publish the app again at every start; `TestImportRefusals` has the broken file, another person's upload and a page as the source.

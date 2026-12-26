@@ -768,3 +768,7 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 ## Changed in forge 26m: a row's space
 
 `mui.stack`'s `spacing` is a gap between its children, no longer a margin on each. A child that carries a guide's name is wrapped in an element that draws no box, so its margin was lost and two buttons in a row touched.
+
+## Changed in forge 81a-2: quiet text
+
+`doc.richText` takes `quiet`, for a page that is about the text and not about the document: the comments panel shows only while there is a comment or a suggestion in it, and a `disabled` quiet text is drawn alone, without the status bar. The writing app's scene and its read-through use it.

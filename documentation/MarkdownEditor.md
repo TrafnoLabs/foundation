@@ -262,3 +262,7 @@ For Docs' version history and smart chips ([Docs.md](Docs.md) › *Built in forg
 
 - **Links in *Live Preview* stay in the workbench** (`editors/markdown/links.ts`): a relative link to another file of the Volume (`../crm.md`, `reference.md#roles`, `.doc.json` too) opens it in its editor, at its top, and a link to a heading of the same file (`#roles`) selects that heading. Where the file is read only a plain click follows any link; where it can be edited, Ctrl or Cmd with it, as before. Any other address opens in a browser tab.
 - Test: `editors/markdown/links.test.ts` (`yarn test`).
+
+## Changed in forge 81a-2: the word count
+
+The rich-text editor's status bar always said *0 words*: `characterCount.words()` without a node counts the document of the editor its extensions were first made for, not of the one on the page. `StatusBar` gives it the document it shows.
