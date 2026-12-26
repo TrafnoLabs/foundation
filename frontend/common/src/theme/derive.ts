@@ -74,7 +74,7 @@ export function muiOptions(tokens: ThemeTokens): ThemeOptions {
 
 // The variables of the app itself, beside MUI's
 export function appVars(tokens: ThemeTokens): Vars {
-  return { '--theme-bar': complete(tokens).bar }
+  return { '--theme-bar': complete(tokens).bar, '--theme-page': tokens.background, '--theme-text': tokens.text }
 }
 
 export function layoutVars(tokens: ThemeTokens): Vars {

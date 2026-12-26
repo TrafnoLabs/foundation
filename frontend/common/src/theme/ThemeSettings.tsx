@@ -37,10 +37,10 @@ export default function ThemeSettings({ value, scope }: SectionEditorProps) {
       {error && <Alert severity="error">The theme was not saved: {error}</Alert>}
       <Row title="App" about="Pages, editors and dialogs">
         <Card title="System" about="Light or dark, as this computer is" chosen={choice.app === systemTheme} onChoose={() => choose({ app: systemTheme })}>
-          <Box sx={{ display: 'flex' }}>
+          <Box sx={{ position: 'relative' }}>
             {(['light', 'dark'] as const).map((id) => {
               const t = app.find((a) => a.id === id)
-              return t && <Box key={id} sx={{ width: '50%', overflow: 'hidden' }}><AppSample theme={t} /></Box>
+              return t && <Box key={id} sx={id === 'dark' ? { position: 'absolute', inset: 0, clipPath: 'polygon(62% 0, 100% 0, 100% 100%, 38% 100%)' } : undefined}><AppSample theme={t} /></Box>
             })}
           </Box>
         </Card>
@@ -137,7 +137,7 @@ function AppSample({ theme }: { theme: AppTheme }) {
 
 type Sample = { vars: Record<string, string>; own?: SurfaceTheme }
 
-const style = ({ vars, own }: Sample) => ({ ...vars, ...own?.vars }) as React.CSSProperties
+const style = ({ vars, own }: Sample) => (own?.vars ?? vars) as React.CSSProperties
 
 function LayoutSample(p: Sample) {
   const tab = (label: string, selected?: boolean) => (

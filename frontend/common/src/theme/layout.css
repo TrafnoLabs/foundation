@@ -11,3 +11,9 @@
 .flexlayout__tab_button--selected {
   box-shadow: inset 0 -2px 0 var(--flexlayout-underline, transparent);
 }
+/* What is inside a tab is the app's, whatever the tabs around it wear */
+.flexlayout__tab,
+.flexlayout__border_tab_contents {
+  background-color: var(--theme-page, var(--fl-color-tab-content));
+  color: var(--theme-text, var(--fl-color-text));
+}

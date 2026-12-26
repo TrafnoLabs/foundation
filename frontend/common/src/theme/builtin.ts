@@ -24,11 +24,15 @@ export const builtin: Record<Mode, Builtin> = {
     options: { palette: { mode: 'light' } },
     layout: {
       '--flexlayout-color-text': '#000000',
+      '--flexlayout-color-background': '#ffffff',
+      '--flexlayout-color-4': '#e0e0e0',
       '--flexlayout-color-tabset-background': '#ffffff',
       '--flexlayout-color-tab-selected': '#000000',
       '--flexlayout-color-tab-selected-background': '#e0e0e0',
       '--flexlayout-color-tab-unselected': '#666666',
       '--flexlayout-color-border-tab-unselected': '#666666',
+      '--flexlayout-underline': 'transparent',
+      '--flexlayout-tab-radius': '3px',
     },
     flow: {
       '--xy-background-color': '#ffffff',
@@ -39,7 +43,7 @@ export const builtin: Record<Mode, Builtin> = {
   },
   dark: {
     tokens: {
-      mode: 'dark', background: '#121212', surface: '#121212', bar: '#121212', text: '#ffffff', quiet: '#b8b8b8', accent: '#90caf9', accentText: '#1b1b1b', second: '#ce93d8',
+      mode: 'dark', background: '#000000', surface: '#121212', bar: '#121212', text: '#ffffff', quiet: '#b8b8b8', accent: '#90caf9', accentText: '#1b1b1b', second: '#ce93d8',
       line: '#2f2f2f', success: '#66bb6a', warning: '#ffa726', danger: '#f44336', ...shared,
     },
     options: { palette: { mode: 'dark' } },
@@ -73,6 +77,7 @@ export const builtin: Record<Mode, Builtin> = {
       '--flexlayout-color-edge-marker': '#808080',
       '--flexlayout-color-edge-icon': '#eeeeee',
       '--flexlayout-color-toolbar-button-hover': '#333333',
+      '--flexlayout-underline': 'transparent',
       '--flexlayout-tab-radius': '3px',
     },
     flow: {
