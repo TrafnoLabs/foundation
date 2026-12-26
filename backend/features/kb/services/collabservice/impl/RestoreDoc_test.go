@@ -2,6 +2,8 @@ package impl
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"net/http"
@@ -76,6 +78,30 @@ func TestRestoreDoc(t *testing.T) {
 		t.Fatalf("a paragraph gave %+v", resp.Common)
 	}
 
+	// Made from another version of the file, or checked against one, it is
+	// refused and nothing changes (forge 81a-1)
+	hash := func() string {
+		raw, _ := os.ReadFile(file)
+		sum := sha256.Sum256(raw)
+		return hex.EncodeToString(sum[:])
+	}
+	expecting := func(expect string, doc json.RawMessage) collabservice.RestoreDocResponse {
+		return s.RestoreDoc(collabservice.RestoreDocArgs{ServiceArgs: as(8), Kind: "page", Ref: json.RawMessage(`{}`), Doc: doc, Expect: expect})
+	}
+	was := hash()
+	if resp := expecting("another", version); resp.Common.Code != http.StatusConflict || resp.Common.ErrorCode != "doc_changed" || hash() != was {
+		t.Fatalf("a version made from another file gave %+v", resp.Common)
+	}
+	if resp := expecting(was, nil); resp.Common.Code != 200 || hash() != was {
+		t.Fatalf("only checking gave %+v", resp.Common)
+	}
+	if resp := expecting(was, version); resp.Common.Code != 200 {
+		t.Fatalf("the expected file gave %+v", resp.Common)
+	}
+	if e := <-saves; !slices.Equal(e.By, []uint64{8}) {
+		t.Errorf("the save names %v", e.By)
+	}
+
 	// Open: 7 is the writer, 8 edits, then restores
 	id := s.OpenDoc(collabservice.OpenDocArgs{ServiceArgs: as(7), Kind: "page", Ref: json.RawMessage(`{}`)}).FileID
 	writer := newFakeConn()
@@ -86,7 +112,17 @@ func TestRestoreDoc(t *testing.T) {
 	other := newFakeConn()
 	go s.Collaborate(collabservice.CollaborateArgs{ServiceArgs: as(8), FileID: id, Conn: other})
 	other.expectControl(t, "reader role", func(c control) bool { return c.Op == "role" && !c.Writer })
+	if resp := expecting(hash(), nil); resp.Common.Code != 200 || !resp.Live {
+		t.Fatalf("an open page nobody typed in gave %+v", resp.Common)
+	}
 	other.in <- syncMessage(syncUpdate, []byte{1, 2, 3})
+	deadline := time.Now().Add(5 * time.Second)
+	for expecting(hash(), nil).Common.Code != http.StatusConflict {
+		if time.Now().After(deadline) {
+			t.Fatal("typing not saved yet did not stop it")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 
 	answered := make(chan collabservice.RestoreDocResponse, 1)
 	go func() { answered <- restore(8, version) }()

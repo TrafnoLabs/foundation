@@ -135,6 +135,23 @@
       "description": "The ids of the users whose edits were saved since the page's last version, as text (forge 35b-4); the next version names them as its authors"
     },
     {
+      "id": "savedBy",
+      "name": "Saved by",
+      "type": "list",
+      "items": {
+        "id": "item",
+        "name": "Id",
+        "type": "text"
+      },
+      "description": "The ids of the users whose edits its last save held, as text (forge 81a-1); empty when it was not saved by people editing it"
+    },
+    {
+      "id": "words",
+      "name": "Words",
+      "type": "number",
+      "description": "How many words its document held when last saved (forge 81a-1): suggestions not accepted are not counted"
+    },
+    {
       "id": "docKind",
       "name": "Page kind",
       "type": "enum",
