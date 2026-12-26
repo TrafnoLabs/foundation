@@ -3,12 +3,12 @@ import { test } from 'node:test'
 import { companionStep } from './Companion.ts'
 import { story } from './Package.fixture.ts'
 
-const VETERAN = story.companion!
+const WRIGHT = story.companion!
 
 test('out of a fight the companion follows a step behind', () => {
   let st = { at: { x: 10, z: 10 }, cooldown: 0 }
   for (let i = 0; i < 100; i++) {
-    const r = companionStep(VETERAN, st, { x: 0, z: 0, facing: 0 }, [], null, 0.1)
+    const r = companionStep(WRIGHT, st, { x: 0, z: 0, facing: 0 }, [], null, 0.1)
     assert.equal(r.strike, null)
     st = { at: r.at, cooldown: r.cooldown }
   }
@@ -20,7 +20,7 @@ test("in a fight it takes the foe's flank and strikes on its own time", () => {
   const foes = [{ id: 'h1', x: 0, z: 3, alive: true }, { id: 'h2', x: 8, z: 8, alive: true }]
   const strikes: string[] = []
   for (let i = 0; i < 60; i++) {
-    const r = companionStep(VETERAN, st, { x: 0, z: 1.5, facing: 0 }, foes, 'h1', 0.1)
+    const r = companionStep(WRIGHT, st, { x: 0, z: 1.5, facing: 0 }, foes, 'h1', 0.1)
     if (r.strike) strikes.push(r.strike)
     st = { at: r.at, cooldown: r.cooldown }
   }

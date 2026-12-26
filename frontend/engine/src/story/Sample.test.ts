@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { at, pack as whole, packed } from './Package.fixture.ts'
+import { at, sample as pack } from './Package.fixture.ts'
 import { Story } from './Package.ts'
 
-const pack = packed('sample')
 const sample = new Story(pack)
 const until = (step: string) => sample.steps.slice(0, sample.steps.findIndex((s) => s.id === step)).map((s) => s.id).join(' ')
 
@@ -45,9 +44,4 @@ test('a night can be waited for until it is held, one held here only in a blesse
   assert.equal(now(until('fortune')), undefined)
   assert.equal(now(until('fortune'), true), 'here')
   assert.equal(now(until('wheel'), true), undefined)
-})
-
-test('the sample shares no words with the built-in story', () => {
-  const said = (p: typeof pack) => Object.values(p.steps).map((s) => s.says).filter(Boolean)
-  assert.ok(said(pack).every((s) => !said(whole).includes(s)))
 })

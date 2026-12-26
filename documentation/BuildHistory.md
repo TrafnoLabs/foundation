@@ -891,13 +891,13 @@ The voxel game's first tracer bullet ([Game.md](Game.md) › *Built in V1*), bui
 - write game rules as blueprints (`game.editTerrain` is the model), never as Go handlers;
 - keep the browser's generator and edit rules deterministic, because the Node runner (346) will have to produce the same chunks.
 
-## Game S1 and S2 (forge 375)
+## Story game areas and play
 
-Story game areas ([Game.md](Game.md) › *Built in S1 and S2*): piece sets, the `gameArea` ops, `game.describeArea`, the area viewport, night lighting with the moons' phases, Play on a walk grid. Later game work must:
+Story game areas ([Game.md](Game.md) › *Areas and how a story is played*): piece sets, the `gameArea` ops, `game.describeArea`, the area viewport, night lighting with the moons' phases, Play on a walk grid. Later game work must:
 
 - give every area op its inverse and its items in `apps/ops` (`Items.go`), as the piece ops do;
 - read a piece's footprint and edges only through `Turned`/`turned`, never by hand;
-- treat the walk grid as a stand-in: movement moves to the server in S4, and Recast replaces the grid when areas get height levels.
+- treat the walk grid as a stand-in: movement moves to the server later, and Recast replaces the grid when areas get height levels.
 
 ## Game V2 (forge 360)
 
@@ -907,20 +907,16 @@ Walking the moon and its asteroids ([Game.md](Game.md) › *Built in V2*). Later
 - keep pack rules in the `cmd-game-editTerrain` blueprint and mirror them in `LocalEdits.ts` for the demo;
 - give any new play state that follows a player a projector keyed `<worldId>.<userId>`, as `game.packs` is.
 
-## Game S3 (forge 375)
-
-The farmhouse kitchen and the farmer ([Game.md](Game.md) › *Built in S3*). Later game work must:
+Interiors and people ([Game.md](Game.md) › *Areas and how a story is played*). Later game work must:
 
 - make interiors separate areas of an `interior` piece set, joined by doors linked with `game.linkDoor`;
 - keep a door's stand point in its model (`userData.door`), so travel arrives by the door that leads back;
 - give dialogues answers that lead to a node or end the talk, checked by `Dialogue.Check`, and keep their text out of Go.
 
-## Game S4 (forge 375)
-
-The first fight ([Game.md](Game.md) › *Built in S4*). Later game work must:
+The first fight ([Game.md](Game.md) › *Areas and how a story is played*). Later game work must:
 
 - keep combat rules in `combat/Combat.ts`, pure and seeded, so the Node runner (346) can run the same fight on the server;
-- add a creature as a `CREATURES` entry and give people of that kind no dialogue; the viewport treats any creature kind as a foe;
+- add a creature as a file of its story's `creatures` and give people of that kind no dialogue; the viewport treats any creature kind as a foe;
 - decide outcomes from the character's skills, never from the player's aim or reflexes (the user, 2026-11-26).
 
 ## Game V3 (forge 360)
@@ -931,13 +927,11 @@ The first ship ([Game.md](Game.md) › *Built in V3*). Later game work must:
 - add a design as a JSON file in `features/game/designs/` and its id and block count to `cmd-game-startShip`'s checks (the list of designs and the `{skiff: 27}` table);
 - read the terrain's density as a signed distance, negative inside the ground, as the walker does.
 
-## Game S5 (forge 375)
-
-The first night of hearth defence ([Game.md](Game.md) › *Built in S5*). Later game work must:
+The first night of hearth defence ([Game.md](Game.md) › *Areas and how a story is played*). Later game work must:
 
 - keep a night's rules in `defence/HearthNight.ts`, pure and seeded, beside `Combat`, so the Node runner (346) can run both;
 - signal with the whistle code (one: the stone moved, two: something came through, three: about to die), never a new code;
-- treat a person of kind `watcher` as a house's hearth-watch.
+- treat a person of kind `watcher` as the one who keeps watch in a house.
 
 ## Game V4 (forge 360)
 
@@ -2718,5 +2712,11 @@ Built 2026-12-26 (`Ideas.md`, `Cognition.md`, `ServerUI.md` › *Changed in forg
 ### Forge 73b-3: bringing a list of ideas in
 Built 2026-12-26 (`Ideas.md` › *Changed in forge 73b-3*). In the `ideas` app: `ideaImport`, the `ideas.import.*` commands and query, two jobs, and the node *Read idea list* over `features/ideas/imports`, which reads a pasted list, a CSV, Markdown files or a zip. For every app: `mui.textField` takes `maxRows`. **Later parts**: make an id that stands for private words from a hash with the owner's `salt`, never of the words alone.
 
+### Forge 393d: the engine keeps only its sample story
+Built 2026-12-26 ([Game.md](Game.md) › *Areas and how a story is played*). `packages/first-hour` is gone: a game lives in its own repository and is brought in as a game's files, and `packages/sample` is what an area plays that belongs to no game. Later parts: never add a game's story, names or words here; try a change to the engine on the sample, or on what `story/Package.fixture.ts` adds to it for the tests; and what a step gives is only what its event says, so an event from before 0.5 gives nothing when it is folded again.
+
 ### Forge 73b-2: near, threads, and coming back
 Built 2026-12-26 (`Ideas.md` › *Changed in forge 73b-2*). In the `ideas` app: `ideas.near`, `ideas.threads.*` with the editable `fn-ideas-threads`, `ideas.back.*` with its weekly trigger, `ideas.catalog.gather`. For every app: *Search records* finds the records `like` one (`Records.md`), and a private graph's model calls are never captured (`Usage.md`). **Later parts**: *Now* and *New id* give a new value each time they are read, so take a job's id and inputs from one computed value; put `plainMarkdown(…)` words before a model with refs, not ids.
+
+### Forge 7r-1: pieces for templates
+Built 2026-12-26 (`Cognition.md`, `ServerUI.md`, `Records.md` › *Changed in forge 7r-1*), for Forge's email templates: the pure node *Fill fields* (`text.fillFields`) over `text.Fill`; *Focus field*'s `insert`, which puts text at the person's cursor in an open Markdown editor; *Copy files* (`records.copyFiles`), which copies a record's files for another record of the person's. **Later parts**: fill a person's values into a text only with *Fill fields*, and put text into a Markdown field that may be open only through its editor or room.

@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.reachStory",
     "title": "Save my place in the story",
-    "description": "Saves the sender's place in a story: the target is the story's starting area, step the step just reached (empty to save only where they are), area the area they are in and x, z where they stand in it. game.story gives it back, so playing the story resumes there. What a step gives and spends is in the story's package (game.package), and counts the first time it is reached. item and spot record something gathered (S7); use spends one, cooking (S8); body saves the Hum, Chill and Hunger (S8); clock the story's day and hour (S9); told what the player told somebody (S10). Refused for a step or an item the package does not have, a use of something not held, or an area that does not exist.",
+    "description": "Saves the sender's place in a story: the target is the story's starting area, step the step just reached (empty to save only where they are), area the area they are in and x, z where they stand in it. game.story gives it back, so playing the story resumes there. What a step gives and spends is in the story's package (game.package), and counts the first time it is reached. item and spot record something gathered; use spends one, cooking; body saves the Hum, Chill and Hunger; clock the story's day and hour; told what the player told somebody. Refused for a step or an item the package does not have, a use of something not held, or an area that does not exist.",
     "args": {
       "type": "object",
       "properties": {
@@ -17,19 +17,19 @@
         },
         "item": {
           "type": "string",
-          "description": "S7: something just gathered, one of the package's items that name where they are gathered, with spot; empty for none"
+          "description": "Something just gathered, one of the package's items that name where they are gathered, with spot; empty for none"
         },
         "spot": {
           "type": "string",
-          "description": "S7: where the item was gathered, so each spot gives it once"
+          "description": "Where the item was gathered, so each spot gives it once"
         },
         "use": {
           "type": "string",
-          "description": "S8: an item spent, such as a herb cooked at a hearth; empty for none. Refused unless the player holds one"
+          "description": "An item spent, such as a herb cooked at a hearth; empty for none. Refused unless the player holds one"
         },
         "body": {
           "type": "object",
-          "description": "S8: the character's Hum, Chill and Hunger as they are now: {hum (0 to the sky's pool), chill (0 to 100), hunger (0 to 100)}; left out, the saved body stays",
+          "description": "The character's Hum, Chill and Hunger as they are now: {hum (0 to the sky's pool), chill (0 to 100), hunger (0 to 100)}; left out, the saved body stays",
           "properties": {
             "hum": {
               "type": "number",
@@ -47,7 +47,7 @@
         },
         "clock": {
           "type": "object",
-          "description": "S9: the story's clock as it is now: {day (days since the story's start), hour (0 to 24)}; left out, the saved clock stays",
+          "description": "The story's clock as it is now: {day (days since the story's start), hour (0 to 24)}; left out, the saved clock stays",
           "properties": {
             "day": {
               "type": "number",
@@ -61,7 +61,7 @@
         },
         "told": {
           "type": "string",
-          "description": "S10: what the player told somebody, by an id of a reading's tells; empty for nothing new"
+          "description": "What the player told somebody, by an id of a reading's tells; empty for nothing new"
         },
         "area": {
           "type": "string",

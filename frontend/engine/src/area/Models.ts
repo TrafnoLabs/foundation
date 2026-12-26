@@ -1,9 +1,9 @@
 import * as THREE from 'three/webgpu'
 import { mulberry32 } from '../voxel/Noise.ts'
 
-// Placeholder piece models made in code (forge 375 S1, models-as-code: plan
+// Placeholder piece models made in code (models as code: forge plan
 // 300 › 11): low poly, flat shaded, one colour per part, in the art style's
-// palette (375 › Proposed art style). Each model fills its unturned
+// palette. Each model fills its unturned
 // footprint, w × d cells of `cell` metres, centred on the origin with x east,
 // z south and y up; the viewport turns and places it.
 
@@ -135,7 +135,7 @@ function lights(g: THREE.Group, points: [number, number, number][]): void {
   g.userData.lights = points
 }
 
-// Where a character stands to go through a model's door (S3), in the
+// Where a character stands to go through a model's door, in the
 // model's own metres (userData.door): the viewport walks there, then
 // travels to the area the door leads to; arriving from that area, the
 // character starts there
@@ -143,7 +143,7 @@ function door(g: THREE.Group, x: number, z: number): void {
   g.userData.door = [x, z]
 }
 
-// An interior's floor and the walls round its edge (S3), W × D metres with
+// An interior's floor and the walls round its edge, W × D metres with
 // the area's corner at the origin: walls stand just outside the cells, so
 // every cell is floor
 export function interiorShell(W: number, D: number): THREE.Group {
@@ -212,7 +212,7 @@ export function buildModel(model: string, w: number, d: number, cell: number, se
       tree(g, (rand() - 0.5) * 2, (rand() - 0.5) * 2, 1.2, rand)
       break
     case 'signpost': {
-      // S6: where the road leaves the area, a post with a board pointing on
+      // Where the road leaves the area, a post with a board pointing on
       // and a lantern; its door is the way on to the area it leads to
       g.add(ground(W, D))
       tufts(g, W, D, 4, rand)
@@ -292,7 +292,7 @@ export function buildModel(model: string, w: number, d: number, cell: number, se
       lights(g, [[-7, 3.2, -6]])
       break
     }
-    // The farmhouse's rooms (S3): cells of 2 m, the wall at the model's
+    // The farmhouse's rooms: cells of 2 m, the wall at the model's
     // north (-z) for the pieces that stand against one
     case 'hearth': {
       const back = -D / 2
@@ -377,14 +377,14 @@ export function buildModel(model: string, w: number, d: number, cell: number, se
   return g
 }
 
-// A placeholder character (forge 375 S2): a cloaked figure in one colour,
+// A placeholder character: a cloaked figure in one colour,
 // its legs swung by walk(phase). About 1.8 m tall, facing -z.
 export class CharacterModel {
   readonly group = new THREE.Group()
   private readonly legs: THREE.Mesh[] = []
   private readonly body: THREE.Group
 
-  // eyes: a foe's dull red embers in dark hollows (S4)
+  // eyes: a foe's dull red embers in dark hollows
   constructor(color: number, eyes = false) {
     this.body = new THREE.Group()
     const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.25, 7), material(color))

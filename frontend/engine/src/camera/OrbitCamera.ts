@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu'
 import type { Input } from '../input/Input.ts'
 
-// A top-down orbit camera for the story game's areas (forge 375 S1): it
+// A top-down orbit camera for the story game's areas: it
 // looks down at a target on the ground from a distance, turned by yaw and
 // tilted by pitch. The right button drags to turn, the middle button or
 // W A S D (and the arrows) pan, Q and E turn, the wheel zooms.

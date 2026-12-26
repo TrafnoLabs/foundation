@@ -53,6 +53,7 @@ func Contribute(reg *extensions.Registry, deps func() data.Deps) {
 	contributeWriteMany(reg, deps) // Write records (forge 73c-1)
 	contributeReads(reg, deps)
 	contributeFiles(reg, deps)
+	contributeCopyFiles(reg, deps)
 	contributePrepare(reg, deps) // Prepare rows (forge 40c)
 	contributeParseCSV(reg)      // Parse CSV (forge 40c), its deps from SetParse
 	contributeFormatCSV(reg)     // Format CSV (forge 45e)

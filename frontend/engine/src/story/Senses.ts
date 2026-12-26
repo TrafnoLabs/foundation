@@ -1,11 +1,9 @@
 import type { Rules, Sensed } from './Rules.ts'
 
-// The senses layer (forge 375 S12; the design's rule 6): smells and sounds
+// The senses layer: smells and sounds
 // shown as soft cues at the screen's edge, pointing toward their source
 // without a minimap marker. Focus (hold F) sharpens them: they reach
-// further, and the clearest names where it comes from. Placeholder cues
-// from the reference's list (burnt sugar and old iron, old pennies, owls
-// going silent) and the first day's own (the herbs, the choked culvert).
+// further, and the clearest names where it comes from.
 
 export interface Source extends Sensed {
   id: string

@@ -5,13 +5,13 @@ import { almanac, canSleep, clockStart, clockText, isDay, nightOf, skyNote, slee
 import { rules } from './Package.fixture.ts'
 import { moons } from '../sky/Moons.ts'
 
-test('the clock starts on the night of the first snow and a game hour is a real minute (S9)', () => {
-  assert.equal(nightOf(clockStart(rules), rules), 11)
-  assert.ok(!isDay(clockStart(rules), rules))
-  const later = stepClock(clockStart(rules), 4 * 60, rules) // four real minutes: one in the morning
+test('the clock starts on the first night of its rules and a game hour is a real minute', () => {
+  assert.equal(nightOf(clockStart(rules), rules), 3)
+  assert.ok(isDay(clockStart(rules), rules))
+  const later = stepClock(clockStart(rules), 8 * 60, rules) // eight real minutes: one in the morning
   assert.equal(later.day, 1)
   assert.ok(Math.abs(later.hour - 1) < 1e-9)
-  assert.equal(nightOf(later, rules), 11) // the small hours are still the first night
+  assert.equal(nightOf(later, rules), 3) // the small hours are still the first night
   assert.equal(clockText({ day: 1, hour: 14.5 }, rules, wordsOf('light')), 'Day 2 · 14:30')
 })
 

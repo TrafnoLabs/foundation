@@ -1,4 +1,4 @@
-// Piece sets and the fit rules (forge 375 S1), the browser's copy of the
+// Piece sets and the fit rules, the browser's copy of the
 // server's (backend/features/game/PieceSet.go): the editor checks a
 // placement before sending it, and the server's check decides. Keep the two
 // in step; Fit.test.ts runs the same cases as the Go tests.
@@ -23,8 +23,8 @@ export interface Piece {
   size: [number, number] // [width (x), depth (z)] in cells, unturned
   model: string
   edges: Edges
-  boundary?: boolean // stands on the area's edge (an interior's hearth, door, window; S3)
-  door?: boolean // a door the player walks through: game.linkDoor sets where it leads (S3)
+  boundary?: boolean // stands on the area's edge (an interior's hearth, door, window)
+  door?: boolean // a door the player walks through: game.linkDoor sets where it leads
 }
 
 export interface PieceSet {
@@ -32,7 +32,7 @@ export interface PieceSet {
   title: string
   description: string
   cell: number
-  interior?: boolean // walls round the area's edge and a floor (the kitchen's rooms, S3)
+  interior?: boolean // walls round the area's edge and a floor (the kitchen's rooms)
   edgeTypes: Record<string, string>
   meets: [string, string][]
   pieces: Piece[]
@@ -44,10 +44,10 @@ export interface Placement {
   x: number
   z: number
   rot: number // 0 to 3
-  link?: string // the area a door piece leads to (S3)
+  link?: string // the area a door piece leads to
 }
 
-// A person standing in an area (game.placeNpc, S3), in metres
+// A person standing in an area (game.placeNpc), in metres
 export interface Npc {
   id: string
   name: string
@@ -78,7 +78,7 @@ export interface AreaDef {
   width: number
   depth: number
   pieces: Record<string, Placement>
-  npcs?: Record<string, Npc> // the people standing in it (S3)
+  npcs?: Record<string, Npc> // the people standing in it
   game?: string // the game it belongs to; none plays the built-in story
   part?: string // which of that game's areas it is
   deleted?: boolean

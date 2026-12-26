@@ -65,7 +65,7 @@ var ContinuityChecks = []ContinuityCheck{
 	{ID: "docsCheckAbsent", Name: "Dead and absent characters",
 		Instructions: "Look only at who is present: a character whose Status is Dead or Missing speaking or acting (other than in a memory, a dream or a flashback the text marks), and a character the chapter placed elsewhere appearing in a scene without getting there."},
 	{ID: "docsCheckNames", Name: "Names and spellings",
-		Instructions: "Look only at names: a character, place, faction or object spelled differently from its bible entry or from elsewhere in the chapter (Wenlan and Wenlen), an alias used before the character earned it, and a title or rank that changes without cause."},
+		Instructions: "Look only at names: a character, place, faction or object spelled differently from its bible entry or from elsewhere in the chapter (Corwin and Corwen), an alias used before the character earned it, and a title or rank that changes without cause."},
 	{ID: "docsCheckTech", Name: "Technology", Kinds: []string{"scifi"},
 		Instructions: "Look only at technology and the setting's rules of physics: a technology used beyond what its bible entry says it can do, without its cost or limits, by someone the bible says does not have it, or before it exists on the timeline; and a physical rule entry broken (no faster-than-light messages, jump drives that need a gravity well) without cause. A ship jumping from deep space when jumps need a gravity well is a finding. Leave travel times and light delay to the Physics and distances check."},
 	{ID: "docsCheckPhysics", Name: "Physics and distances", Kinds: []string{"scifi"}, Own: checkPhysicsJSON},
@@ -284,8 +284,8 @@ func contributeContinuity(reg *extensions.Registry, deps func() Deps) {
 
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: SimilarNamesID, Source: source, Order: 486}, Title: "Similar names", Category: "Text",
-		Description: "Finds names too alike to tell apart on the page, without a model (forge 35f-3): pairs whose spellings differ by a letter or two for their length, or that share their opening and ending (Wenlan and Wenlen, Kael and Kaelen), ignoring case and accents. For checking a book's characters and places, or a generated name against them.",
-		Example:     `Similar names of the story bible's character titles ["Wenlan", "Wenlen", "Sela"], giving [{a: "Wenlan", b: "Wenlen", why: "one letter apart"}]`,
+		Description: "Finds names too alike to tell apart on the page, without a model (forge 35f-3): pairs whose spellings differ by a letter or two for their length, or that share their opening and ending (Corwin and Corwen, Kael and Kaelen), ignoring case and accents. For checking a book's characters and places, or a generated name against them.",
+		Example:     `Similar names of the story bible's character titles ["Corwin", "Corwen", "Sela"], giving [{a: "Corwin", b: "Corwen", why: "one letter apart"}]`,
 		Tags:        []string{"writing", "fiction", "names", "check", "similarity"},
 		Sample:      cognition.Values{"pairs": []any{}},
 		Pins: cognition.Pins{
