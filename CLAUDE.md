@@ -461,3 +461,5 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **Conversations of several people** (forge 26m-3, `documentation/Nexus.md` › *Changed in forge 26m-3*): start and add to one only with `nexus.group.start` and `nexus.group.add`; what somebody added later may not read is hidden by the role `latecomer` on a message's `part`, so a new record about a Nexus message carries its `part` and the same clause in its read rule.
+
+**What belongs to an app** (forge 394a, `documentation/RBAC.md` › *Changed in forge 394a*): a workbench feature that only some tenants have is an application: name it in the resource type (`authz.ResourceType.App`) and in its tools (`tools.Tool.App`), and show its menu entries with `canIn`; the access check then holds it back everywhere the app is not installed, never a check of your own in each command.
