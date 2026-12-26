@@ -423,7 +423,7 @@ func TestUndoLaidOutAreas(t *testing.T) {
 	f := setup(t)
 	f.send(ada, "make", "", "game.create", "", m{"title": "Mill", "from": "sample"})
 	f.send(ada, "lay", "", "game.layOutAreas", "mill", m{})
-	if r := f.undo(ada, ops.UndoArgs{Request: "lay", DryRun: true}, false); r.Status != "done" {
+	if r := f.undo(ada, ops.UndoArgs{Request: "lay", DryRun: true}, false); r.Status != "preview" {
 		t.Fatalf("it can be taken back: %s", mustJSON(r))
 	}
 	f.send(bob, "bob", "", "game.placePiece", "mill_mill", m{"piece": "tree", "x": 8, "z": 6})
