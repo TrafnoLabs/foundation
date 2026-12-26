@@ -8,6 +8,7 @@ import { session, useSession } from './session.ts'
 import { AccountObject } from '../editors/account/AccountObject.ts'
 import type { EditorRegistry } from '../pages/workbench/EditorRegistry.ts'
 import { MenuButton } from '../workbench/MenuButton.tsx'
+import { useThemeMenu } from '../theme/ThemeMenu.tsx'
 import { useStatusMenu } from '../people/StatusMenu.tsx'
 import { WithStatus } from '../people/StatusDot.tsx'
 import { EntityProfile, useAvailability, useMyProfile, usePeopleSync } from '../people/usePeople.ts'
@@ -19,7 +20,7 @@ function initials(name: string): string {
 }
 
 // The account button at the bottom of the main menu: who is signed in, the
-// account page and signing out. The tenant is chosen with the workspace, in
+// account page, the theme and signing out. The tenant is chosen with the workspace, in
 // the menu above it (forge 89j). In single-user mode it offers setting up
 // accounts. With the People app (forge 26l-3a) it shows
 // the person's status dot and picture and sets their status.
@@ -34,6 +35,7 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
   const { profile } = useMyProfile()
   const mine = useAvailability(me ? [me] : [])[me]
   const status = useStatusMenu(close)
+  const theme = useThemeMenu(registry, close)
   const title = account ? `${account.user.displayName}${mine ? ` · ${mine.label}` : ''}` : 'Single-user mode'
   const picture = profile?.avatar?.id ? fileUrl(EntityProfile, me, 'avatar', profile.avatar.id) : undefined
 
@@ -59,6 +61,7 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
               <ListItemIcon><ManageAccountsIcon fontSize="small" /></ListItemIcon>
               <ListItemText>Account…</ListItemText>
             </MenuItem>,
+            theme.item,
             <MenuItem key="out" onClick={() => { close(); void session.logout() }}>
               <ListItemIcon><LogoutIcon fontSize="small" /></ListItemIcon>
               <ListItemText>Sign out</ListItemText>
@@ -69,6 +72,7 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
             <ListSubheader key="who" sx={{ lineHeight: 2.5 }}>
               Single-user mode: no sign-in
             </ListSubheader>,
+            theme.item,
             <MenuItem key="setup" onClick={() => { close(); navigate('/setup?next=/workbench') }}>
               <ListItemIcon><ManageAccountsIcon fontSize="small" /></ListItemIcon>
               <ListItemText>Set up accounts…</ListItemText>
@@ -76,6 +80,7 @@ function AccountMenu({ registry, collapsed }: { registry: EditorRegistry; collap
           ]
         )}
       </Menu>
+      {theme.menu}
       {status.dialogs}
     </>
   )

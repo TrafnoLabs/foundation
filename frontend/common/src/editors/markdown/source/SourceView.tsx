@@ -1,17 +1,17 @@
 import './monacoSetup.ts'
 import { useEffect, useState } from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
-import { useTheme } from '@mui/material'
 import { MonacoBinding } from 'y-monaco'
 import type { CollabSession } from '../collab/CollabSession.ts'
 import { useCollabState } from '../collab/useCollabSession.ts'
 import { useRemoteCursorStyles } from './remoteCursors.ts'
+import { useMonacoTheme } from '../../../theme/useMonacoTheme.ts'
 
 type MonacoEditor = Parameters<OnMount>[0]
 
 // The raw markdown in Monaco, bound to the session's shared text
 function SourceView({ session }: { session: CollabSession }) {
-  const theme = useTheme()
+  const theme = useMonacoTheme()
   const state = useCollabState(session)
   const [editor, setEditor] = useState<MonacoEditor>()
   useRemoteCursorStyles(session.awareness)
@@ -33,7 +33,7 @@ function SourceView({ session }: { session: CollabSession }) {
     <Editor
       language="markdown"
       path={`inmemory://markdown/${session.fileId}.md`}
-      theme={theme.palette.mode === 'dark' ? 'vs-dark' : 'vs'}
+      theme={theme}
       onMount={setEditor}
       options={{
         wordWrap: 'on',

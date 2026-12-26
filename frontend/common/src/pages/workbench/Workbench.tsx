@@ -1,7 +1,6 @@
 import { setCurrentRegistry } from '../../workbench/currentRegistry.ts'
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material'
 import { Actions, Layout, Model, TabNode, TabSetNode, type IJsonModel, type IJsonRowNode } from 'flexlayout-react'
-import 'flexlayout-react/style/dark.css'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { logsOn } from '../../editors/logs/LogsObject.ts'
 import { onOpenLogs } from '../../editors/logs/openLogs.ts'
