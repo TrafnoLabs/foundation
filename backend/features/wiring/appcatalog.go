@@ -5,6 +5,7 @@ import (
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
+	"github.com/SgtFlame/foundation/backend/features/apps/installs"
 	"github.com/SgtFlame/foundation/backend/features/apps/rest/appcataloghandlers"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
 	appcatalogimpl "github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice/impl"
@@ -12,6 +13,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/nats-io/nats.go"
 )
@@ -31,6 +33,12 @@ func init() {
 		Contribute: func(reg *extensions.Registry, env *Env) error {
 			appCatalogEnv.env, appCatalogEnv.reg = env, reg
 			catalog.ContributeAccess(reg)
+			if env != nil {
+				authz.SetApps(installs.Gate(func(app string) bool {
+					_, ok := catalog.Find(reg, app)
+					return ok
+				}, func() live.Store { return env.RecordDeps().Projections }))
+			}
 			catalog.Packages.All(reg) // declared even when no package is
 			appcataloghandlers.ContributeLive(reg, AppCatalog, func(ctx context.Context) (<-chan struct{}, error) {
 				out := make(chan struct{}, 1)
