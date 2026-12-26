@@ -8,6 +8,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/calendar/ical"
 	"github.com/SgtFlame/foundation/backend/features/dashboards/chart"
 	"github.com/SgtFlame/foundation/backend/features/text"
+	"github.com/SgtFlame/foundation/backend/features/text/archive"
 	"github.com/SgtFlame/foundation/backend/features/text/docx"
 	"github.com/SgtFlame/foundation/backend/features/text/pdfdoc"
 	"github.com/SgtFlame/foundation/backend/features/web/read"
@@ -43,6 +44,11 @@ func main() {
 	// A child started to read one web page, feed or sitemap (forge 63l-1)
 	if read.ChildRequested() {
 		read.ServeChild()
+		return
+	}
+	// A child started to take the files out of one zip (forge 81a-3)
+	if archive.ChildRequested() {
+		archive.ServeChild()
 		return
 	}
 	cmd.Execute()

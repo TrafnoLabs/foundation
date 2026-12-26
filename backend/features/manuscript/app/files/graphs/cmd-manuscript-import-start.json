@@ -1,0 +1,599 @@
+{
+  "id": "cmd-manuscript-import-start",
+  "name": "manuscript.import.start",
+  "description": "Starts an import (forge 81a-3) of files the sender uploaded, or of pages of Docs, and reads them in the background: afterwards it is ready with the books proposed from them. Nothing is made in Docs before manuscript.import.make. Refused unless the sender may add pages where the books go.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "import.start",
+    "title": "Start bringing files in",
+    "description": "Starts an import, the target a new id: args {files: [{id, name, size, contentType, folder?}], pages?, title?, volume or series, seriesTitle?}. Use the startImport tool.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "array",
+          "description": "The uploaded files, each as a file field holds it with the folder it was in",
+          "items": {
+            "type": "object"
+          }
+        },
+        "pages": {
+          "type": "array",
+          "description": "Pages of Docs to make books of, by id; they stay as they are",
+          "items": {
+            "type": "string"
+          }
+        },
+        "title": {
+          "type": "string",
+          "description": "What to call the import"
+        },
+        "volume": {
+          "type": "string",
+          "description": "The Volume the books go in; the series' own when series is given"
+        },
+        "series": {
+          "type": "string",
+          "description": "A series there is, by page id, for the books to go in"
+        },
+        "seriesTitle": {
+          "type": "string",
+          "description": "A new series' title, for the books to go in; left out with series, the books are in no series"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "msImport",
+    "projection": "records.record",
+    "action": "entity:msImport.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "seriesId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let s = \"series\" in (args ?? {}) ? string(args.series ?? \"\") : string(state?.series ?? \"\"); s == \"\" ? \"none\" : s"
+      }
+    },
+    {
+      "id": "series",
+      "type": "records.get",
+      "title": "The series they go in",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "msSeries"
+      }
+    },
+    {
+      "id": "seriesPage",
+      "type": "records.get",
+      "title": "Its page",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "volumeId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(page?.volume ?? args?.volume ?? state?.volume ?? \"\")"
+      }
+    },
+    {
+      "id": "write",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"write\""
+      }
+    },
+    {
+      "id": "may",
+      "type": "docs.mayUseVolume",
+      "title": "May add pages there",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let files = map(args.files ?? [], ({id: string(#.id ?? \"\"), name: string(#.name ?? \"\"), folder: string(#.folder ?? \"\")})); let pages = map(args.pages ?? [], ({page: string(#)}));\nlet name = string(args.title ?? \"\") != \"\" ? string(args.title) : string(args.seriesTitle ?? \"\") != \"\" ? string(args.seriesTitle) : len(files) \u003e 0 ? files[0].name : \"Pages of Docs\";\n{problem: state != nil ? \"there is already an import \" + target : me == \"\" ? \"only a person brings books in\" : len(files) + len(pages) == 0 ? \"give a file to bring in\" : len(files) + len(pages) \u003e 300 ? \"bring in at most 300 files at once, or one zip of them\"\n   : series != \"none\" \u0026\u0026 (rec == nil || page == nil || page.trashedAt != nil) ? \"there is no series \" + series : volume == \"\" ? \"say which Volume the books go in\" : !may ? \"you may not add pages there\" : \"\",\n values: {user: me, title: name, state: \"reading\", volume: volume, series: series == \"none\" ? \"\" : series, seriesTitle: string(args.seriesTitle ?? \"\"), given: concat(files, pages),\n   uploads: map(args.files ?? [], fromPairs(filter(toPairs(#), #[0] != \"folder\")))}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "create",
+      "type": "records.create",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"msread-\" + target"
+      }
+    },
+    {
+      "id": "jobIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{import: target}"
+      }
+    },
+    {
+      "id": "enqueue",
+      "type": "jobs.enqueue",
+      "title": "Read them",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "graph": "manuscript-importRead",
+        "wallSeconds": 1800
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "seriesId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "seriesId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "seriesId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "series",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "seriesId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "seriesPage",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "seriesPage",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "access"
+      }
+    },
+    {
+      "from": {
+        "node": "seriesPage",
+        "pin": "record"
+      },
+      "to": {
+        "node": "may",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "seriesId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "series"
+      }
+    },
+    {
+      "from": {
+        "node": "series",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "rec"
+      }
+    },
+    {
+      "from": {
+        "node": "seriesPage",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "create",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "create",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "create",
+        "pin": "then"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jobIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

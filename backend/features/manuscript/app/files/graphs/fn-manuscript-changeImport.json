@@ -1,0 +1,588 @@
+{
+  "id": "fn-manuscript-changeImport",
+  "name": "Change an import",
+  "description": "Changes the books an import will make before they are made (forge 81a-3), as the caller: titles, kinds, where chapters and scenes begin, which file is which, what is left out, and where they go. A layout that would lose or repeat a paragraph is refused, with every problem named.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "import",
+            "type": "string",
+            "description": "The import's id"
+          },
+          {
+            "id": "layout",
+            "type": "json",
+            "description": "The whole layout, changed",
+            "optional": true
+          },
+          {
+            "id": "volume",
+            "type": "string",
+            "description": "The Volume the books go in",
+            "optional": true
+          },
+          {
+            "id": "series",
+            "type": "string",
+            "description": "A series there is, by page id; empty for none",
+            "optional": true
+          },
+          {
+            "id": "seriesTitle",
+            "type": "string",
+            "description": "A new series' title; empty for none",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    },
+    {
+      "id": "hasLayout",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "layout != nil \u0026\u0026 r != nil"
+      }
+    },
+    {
+      "id": "ifLayout",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "files",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "r?.files ?? []"
+      }
+    },
+    {
+      "id": "check",
+      "type": "manuscript.checkLayout",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "ifOK",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "bad",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "problems",
+            "type": "json"
+          }
+        ]
+      }
+    },
+    {
+      "id": "args1",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter([[\"layout\", layout], [\"volume\", volume], [\"series\", series], [\"seriesTitle\", seriesTitle]], #[1] != nil))"
+      }
+    },
+    {
+      "id": "args2",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter([[\"volume\", volume], [\"series\", series], [\"seriesTitle\", seriesTitle]], #[1] != nil))"
+      }
+    },
+    {
+      "id": "set",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.import.change"
+      }
+    },
+    {
+      "id": "set2",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.import.change"
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "no2",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "same",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id)"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "layout"
+      },
+      "to": {
+        "node": "hasLayout",
+        "pin": "layout"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "hasLayout",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifLayout",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "hasLayout",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifLayout",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "files",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "ifLayout",
+        "pin": "true"
+      },
+      "to": {
+        "node": "check",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "layout"
+      },
+      "to": {
+        "node": "check",
+        "pin": "layout"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifOK",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifOK",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOK",
+        "pin": "false"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "error"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "problems"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "problems"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "layout"
+      },
+      "to": {
+        "node": "args1",
+        "pin": "layout"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "volume"
+      },
+      "to": {
+        "node": "args1",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "series"
+      },
+      "to": {
+        "node": "args1",
+        "pin": "series"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "seriesTitle"
+      },
+      "to": {
+        "node": "args1",
+        "pin": "seriesTitle"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "volume"
+      },
+      "to": {
+        "node": "args2",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "series"
+      },
+      "to": {
+        "node": "args2",
+        "pin": "series"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "seriesTitle"
+      },
+      "to": {
+        "node": "args2",
+        "pin": "seriesTitle"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOK",
+        "pin": "true"
+      },
+      "to": {
+        "node": "set",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "set",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args1",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ifLayout",
+        "pin": "false"
+      },
+      "to": {
+        "node": "set2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "set2",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args2",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set2",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "message"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "set2",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "no2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "set2",
+        "pin": "message"
+      },
+      "to": {
+        "node": "no2",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "same",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "set2",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "id"
+      }
+    }
+  ]
+}
