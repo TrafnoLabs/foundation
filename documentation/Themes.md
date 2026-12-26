@@ -1,0 +1,68 @@
+# Themes
+
+How an app looks is a person's choice (forge iteration 82). Three things are chosen separately, since each draws another kind of surface:
+
+| Choice | Draws | Setting (`ui.theme`) |
+|---|---|---|
+| App | MUI's pages, editors and dialogs, and what follows them: Monaco, CodeMirror, Milkdown, TipTap, mermaid, charts, sandboxed HTML | `app`, default `system` (Light or Dark, as the computer is) |
+| Tabs and borders | flexlayout, in the workbench and in every layout nested in an editor or app | `layout`, default `match` |
+| Blueprints and diagrams | React Flow's canvases | `flow`, default `match` |
+
+The section has the scopes `tenant` and `user`: a tenant's choice is what its people see until they choose for themselves. The server keeps theme ids without knowing which exist, and the browser draws one it does not know as the default. An older release ignores the section.
+
+## A theme is tokens
+`ThemeTokens` (`frontend/common/src/theme/tokens.ts`; `features/ui/themes/tokens.go` in Go) is a mode, colours by what they are for, a corner size, a density and two fonts by id. It holds no CSS and nothing that runs, so a theme somebody sends can be used without looking inside it first.
+
+| Token | For | When left out |
+|---|---|---|
+| `background`, `surface` | the page; cards, dialogs, nodes and the open tab | – |
+| `bar` | the menu and the strips of tabs | near the surface |
+| `text`, `quiet` | words, and words that matter less | – |
+| `accent`, `accentText` | links, what is selected, focus; words on a filled accent | – |
+| `second` | a second accent | the accent, quieter |
+| `button`, `buttonText` | a filled button | the accent and its text |
+| `line` | borders | – |
+| `success`, `warning`, `danger` | their meaning | – |
+| `chart` | up to six chart colours | the checked palette of the mode |
+| `radius`, `density`, `bodyFont`, `headingFont` | 0 to 24 px; `comfortable` or `compact`; `theme/fonts.ts` | – |
+
+`theme/derive.ts` works out MUI's options, flexlayout's `--flexlayout-*` variables and React Flow's `--xy-*` variables from them.
+
+## Adding a theme to an app
+```ts
+contributeTheme({ id: 'morgan', source: 'forge', order: 40, title: 'Morgan', description: '…', tokens, tweak }, { layout, flow })
+```
+It is put on the three points `theme.app`, `theme.layout` and `theme.flow`. `tweak` is `ThemeOptions` merged over the derived ones, and `layout` and `flow` are variables over the derived ones. A font a theme names is loaded with `loadFont(id, () => import(…))`, only when a theme that uses it is drawn, and never from outside. Hold every theme to `checkTheme` in a test (`contrast.test.ts` is the model): 4.5:1 for text, 3:1 for icons, large text and lines to follow. A theme that fails does not ship.
+
+## Drawing
+`ThemeHost` goes once around an app (`frontend/example/src/App.tsx`). It resolves the three choices (`resolve.ts`), waits for the fonts, gives MUI its theme and sets `data-mode`, `data-theme`, `data-layout-theme`, `data-flow-theme` and the variables on `<html>`. The last theme drawn is remembered in the browser: `boot.ts`, put into `index.html` by the `foundation()` Vite plugin, colours the page before the bundle has loaded, and sign-in uses it, having no session.
+
+Rules for anything that draws:
+
+- **Never write a colour into a component**: use the palette, or `theme.look` (the tokens) for what draws outside MUI. `hardcoded.test.ts` fails otherwise, but for the files it lists with a reason.
+- A canvas goes in `FlowSurface` and spreads `useFlowTheme()`. A Monaco editor uses `useMonacoTheme`. What is outside React reads `paintedLook()`.
+- `ThemePreview` draws its children in one theme while the page around keeps its own.
+
+## Choosing
+Settings › Appearance › Theme (`ThemeSettings.tsx`) shows a card per theme, drawn in that theme; a click saves at once. The account menu's *Theme ▸* has the app themes, and *More…* for the rest.
+
+*Try it on* (`themeStore.tryOn`) draws a theme without saving it, behind a bar in fixed colours with *Keep* and *Go back*. It goes back by itself after 30 seconds, so a theme nobody can read traps no one.
+
+## Themes people make
+`features/ui/themes`, forge 82g-1. A made theme is a definition on the `def` stream (target type `theme`, projection `ui.themes`), so it has undo, redo and Activity (scope `theme:<id>`).
+
+| Command | Does |
+|---|---|
+| `theme.create {title, tokens}` | makes one, its maker's alone |
+| `theme.set {tokens}` | changes the tokens given; `null` clears an optional one |
+| `theme.rename {title}`, `theme.duplicate {of, title?}` | a copy of any made theme one sees is one's own |
+| `theme.share {shared}` | offers it to the tenant: needs `config.write`, and a theme that can be read |
+| `theme.delete`, `theme.restore` | hides it and brings it back; whoever had chosen it sees the default meanwhile |
+
+Only its maker changes a theme. `themes.list` is live and gives a person's own and their tenant's shared ones. The browser puts them among the others as `custom:<id>` (`MadeThemes.tsx`). `themes.Check` is the same contrast check as the browser's, both held to `testdata/contrast.json`: on a theme of one's own a failing pair is reported, on a shared one refused.
+
+A theme also travels as a file (`made.ts`, format `foundation.theme/1`), read in the browser and made with `theme.create`, which checks it.
+
+`theme.propose {words?, colors?, tokens?}` is a live call running the editable built-in function graph `themePropose`: a model proposes tokens from a person's words, the main colours of their picture, or both. It writes nothing.
+
+The point `theme.editor` is for the app's editor of these; Forge has one (`Themes.md` there). `theme/make.ts` is its arithmetic: `themeFromColor` makes a whole theme from one colour, and `makeReadable` moves whatever cannot be read to the nearest shade that can.
