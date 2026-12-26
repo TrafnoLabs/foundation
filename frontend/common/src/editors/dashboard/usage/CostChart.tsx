@@ -41,7 +41,7 @@ function CostChart({ series, label, table }: { series: DaySeries; label: (group:
   }, [table])
 
   const mode = theme.palette.mode
-  const colors = seriesColors(mode)
+  const colors = seriesColors(mode, theme.look?.tokens.chart)
   const colorOf = (g: string) => (g === other ? otherColor(mode) : colors[series.groups.indexOf(g) % colors.length])
   const dayTotal = (d: string) => Object.values(series.cost[d]).reduce((a, b) => a + b, 0)
   const max = niceMax(Math.max(...series.days.map(dayTotal)))

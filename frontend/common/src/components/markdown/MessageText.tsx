@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { alpha, Box, Checkbox, Link } from '@mui/material'
 import type { Theme } from '@mui/material'
+import { syntaxColors } from '../../theme/syntax.ts'
 import { openOutside } from './links.ts'
 import { messageTree, type Block, type Inline } from './messageTree.ts'
 
@@ -14,8 +15,8 @@ const mono = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 // messageTextSx is how a message's text looks, in the list and while it is
 // written (RichMessageEditor)
 export const messageTextSx = (theme: Theme) => {
-  const dark = theme.palette.mode === 'dark'
-  const code = alpha(theme.palette.text.primary, 0.08)
+  const code = syntaxColors[theme.palette.mode]
+  const codeBg = alpha(theme.palette.text.primary, 0.08)
   return {
     typography: 'body1',
     lineHeight: 1.6,
@@ -31,16 +32,16 @@ export const messageTextSx = (theme: Theme) => {
     '& blockquote': { borderLeft: `3px solid ${theme.palette.divider}`, pl: '12px', color: 'text.secondary' },
     '& hr': { border: 0, borderTop: `1px solid ${theme.palette.divider}`, width: '100%' },
     '& a': { color: 'primary.main', textDecoration: 'underline', cursor: 'pointer' },
-    '& code': { display: 'inline', color: 'inherit', fontFamily: mono, fontSize: '0.875em', bgcolor: code, borderRadius: '4px', px: '4px', py: '1px' },
-    '& pre': { fontFamily: mono, fontSize: '0.875em', lineHeight: 1.5, bgcolor: code, borderRadius: '6px', p: '8px 12px', overflowX: 'auto', whiteSpace: 'pre', overflowWrap: 'normal' },
+    '& code': { display: 'inline', color: 'inherit', fontFamily: mono, fontSize: '0.875em', bgcolor: codeBg, borderRadius: '4px', px: '4px', py: '1px' },
+    '& pre': { fontFamily: mono, fontSize: '0.875em', lineHeight: 1.5, bgcolor: codeBg, borderRadius: '6px', p: '8px 12px', overflowX: 'auto', whiteSpace: 'pre', overflowWrap: 'normal' },
     '& pre code': { fontSize: 'inherit', bgcolor: 'transparent', p: 0 },
     '& table': { borderCollapse: 'collapse', display: 'block', overflowX: 'auto' },
     '& th, & td': { border: `1px solid ${theme.palette.divider}`, px: '8px', py: '4px', textAlign: 'left' },
-    '& .tok-keyword': { color: dark ? '#c792ea' : '#7c4dff' },
-    '& .tok-string, & .tok-string2': { color: dark ? '#c3e88d' : '#2e7d32' },
+    '& .tok-keyword': { color: code.keyword },
+    '& .tok-string, & .tok-string2': { color: code.string },
     '& .tok-comment': { color: 'text.secondary', fontStyle: 'italic' },
-    '& .tok-number, & .tok-bool': { color: dark ? '#f78c6c' : '#d84315' },
-    '& .tok-typeName, & .tok-className': { color: dark ? '#ffcb6b' : '#ef6c00' },
+    '& .tok-number, & .tok-bool': { color: code.number },
+    '& .tok-typeName, & .tok-className': { color: code.type },
   }
 }
 

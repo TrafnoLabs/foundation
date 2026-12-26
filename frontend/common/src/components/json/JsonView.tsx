@@ -6,21 +6,33 @@ import {
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
+  type Theme,
 } from '@mui/material'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import ArrowRightIcon from '@mui/icons-material/ArrowRight'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import WrapTextIcon from '@mui/icons-material/WrapText'
+import { syntaxColors } from '../../theme/syntax.ts'
 
 const mono = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 
-// Value colours borrowed from Chrome DevTools' object viewer
+// Values are coloured as code is (theme/syntax.ts), set on the root
 const colors = {
-  key: '#881391',
-  string: '#c41a16',
-  number: '#1c00cf',
-  boolean: '#0d22aa',
-  null: '#808080',
+  key: 'var(--json-key)',
+  string: 'var(--json-string)',
+  number: 'var(--json-number)',
+  boolean: 'var(--json-boolean)',
+  null: 'var(--json-null)',
+}
+const colorVars = (theme: Theme) => {
+  const code = syntaxColors[theme.palette.mode]
+  return {
+    '--json-key': code.keyword,
+    '--json-string': code.string,
+    '--json-number': code.number,
+    '--json-boolean': code.name,
+    '--json-null': theme.palette.text.secondary,
+  }
 }
 
 const openDepth = 2
@@ -147,7 +159,7 @@ function JsonView({ value, defaultMode = 'pretty' }: { value: unknown; defaultMo
   }
 
   return (
-    <Box sx={{ fontFamily: mono, fontSize: 12 }}>
+    <Box sx={(theme) => ({ fontFamily: mono, fontSize: 12, ...colorVars(theme) })}>
       <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', pb: 0.5 }}>
         <ToggleButtonGroup
           size="small"

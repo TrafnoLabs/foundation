@@ -1,0 +1,13 @@
+/* What flexlayout's variables cannot say; its light.css is the base every
+   layout loads, and a theme's --flexlayout-* variables are its colours
+   (forge 82b). ThemeHost sets them on the page. */
+.flexlayout__tab_button,
+.flexlayout__border_button {
+  border-radius: var(--flexlayout-tab-radius, 0);
+}
+.flexlayout__tab_button_top {
+  border-radius: var(--flexlayout-tab-radius, 0) var(--flexlayout-tab-radius, 0) 0 0;
+}
+.flexlayout__tab_button--selected {
+  box-shadow: inset 0 -2px 0 var(--flexlayout-underline, transparent);
+}
