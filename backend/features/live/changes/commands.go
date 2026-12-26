@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
@@ -55,7 +56,7 @@ func Commands(args features.ServiceArgs, deps Deps, a CommandsArgs) ([]CommandIn
 		out = append(out, x)
 	}
 	for _, c := range live.Commands.All(deps.Reg) {
-		if previewable(c) {
+		if previewable(c) && authz.HasApp(args.Principal.TenantID, authz.AppOf(deps.Reg, c.Action)) {
 			add(c.ID, c)
 		}
 	}

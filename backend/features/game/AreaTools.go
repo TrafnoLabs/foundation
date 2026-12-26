@@ -97,7 +97,7 @@ func DescribeArea(ctx context.Context, store live.Store, tenant uint64, id strin
 
 func contributeAreaTools(reg *extensions.Registry, deps func() Deps) {
 	tools.Tools.Register(reg, tools.Tool{
-		Descriptor: extensions.Descriptor{ID: "game.describeArea", Source: source}, Title: "Describe a game area", Effect: tools.EffectRead,
+		Descriptor: extensions.Descriptor{ID: "game.describeArea", Source: source}, Title: "Describe a game area", Effect: tools.EffectRead, App: App,
 		Description: "Describes a game area: its definition, a map with a character per cell of the set's size (10 m for farmland, 2 m for the kitchen's rooms) (north row first, west first; . is empty) and a legend naming each character's placement, and its piece set's pieces with their footprints [width, depth] and edge types per side unturned (n and s west to east, e and w north to south; a turn of 90° clockwise takes n to e). Two pieces may touch only where their edge types are the same, so a road's end must meet a road. Lay an area out with game.placePiece, game.movePiece and game.removePiece. In an interior set (walls round the edge) pieces marked boundary stand on the edge. The area's npcs are the people standing in it (metres, not cells; game.placeNpc), and a door piece's link is the area it leads to (game.linkDoor).",
 		Input:       json.RawMessage(`{"type":"object","properties":{"area":{"type":"string","description":"The area's id"}},"required":["area"]}`),
 		Run: func(call tools.Call) (tools.Result, error) {

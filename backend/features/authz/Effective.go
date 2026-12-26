@@ -61,6 +61,8 @@ func (pol *Policy) EffectiveFor(p features.Principal) (Effective, error) {
 	case features.PrincipalAnonymous:
 		return Effective{}, nil
 	}
+	missing := pol.missingTypes(p.TenantID)
+	e.Permissions, e.Self = without(e.Permissions, missing), without(e.Self, missing)
 	roles, err := pol.Roles()
 	if err != nil {
 		return e, err
@@ -74,7 +76,7 @@ func (pol *Policy) EffectiveFor(p features.Principal) (Effective, error) {
 		if !ok {
 			continue
 		}
-		perms := role.Permissions
+		perms := without(role.Permissions, missing)
 		if role.Holds("*") {
 			perms = e.Permissions
 		}
@@ -170,7 +172,9 @@ func (pol *Policy) holdsAll(ctx context.Context, p features.Principal, role Role
 				continue
 			}
 		}
-		if d := pol.Explain(ctx, p, perm, on); !d.Allowed {
+		// An app the tenant does not have stops nobody from granting a role
+		// that has its permissions, nor lets them give what they lack
+		if d := pol.decide(ctx, p, perm, on, false, true); !d.Allowed {
 			return Decision{Reason: fmt.Sprintf("you do not hold %s on %s yourself", perm, resource)}
 		}
 	}
