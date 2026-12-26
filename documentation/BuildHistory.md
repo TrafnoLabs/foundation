@@ -2658,5 +2658,8 @@ Built 2026-12-26 ([Ideas.md](Ideas.md)). The `ideas` library app: `idea`, `ideaC
 ### Forge 250b-3: amounts as text
 `aiAmount`, `user.aiCredits` and the *AI amounts* node write what AI cost in credits for whoever pays with them ([Usage.md](Usage.md#changed-in-forge-250b-3-amounts-as-text)).
 
+### Forge 393b-1: a story as data
+Built 2026-12-26 ([Game.md](Game.md) › *A story as data*). The story game's steps, captions, dialogues, texts and items moved out of Go and the engine into files, `features/game/packages/<id>/`, checked by `features/game/story` when the server starts and given to the browser by the `game.package` query. Later parts add a scene, a step or an item as a file, ask the engine's `Story` when it is ready, and keep the condition language the same in Go and TypeScript through `story/testdata/conditions.json`. Fixed on the way: the browser kept no hearth lore after the night the ward was tried, though the server did.
+
 ### Forge 394a: games belong to an application
 Built 2026-12-26 (`RBAC.md` › *Changed in forge 394a*). A resource type and a tool may name the application they belong to, and are there only in tenants that have it; `game.*` belongs to `gamebuilder`. A test that installs a policy and an application catalog with that package installs the app before it uses games.
