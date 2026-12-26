@@ -109,6 +109,24 @@
       "description": "How far an AI has looked through it for what its story bible lacks (forge 81b-1): {state: working, done, stopped or failed, run, page, done, of, found, error}"
     },
     {
+      "id": "check",
+      "name": "Checking for contradictions",
+      "type": "json",
+      "description": "How far a check of it is (forge 81b-2): {state: working, done, stopped or failed, run, page, again, done, of, read, found, error}"
+    },
+    {
+      "id": "notices",
+      "name": "Notices that are meant",
+      "type": "list",
+      "description": "What is seen without a model and the author said is meant, by key (forge 81b-2)",
+      "items": {
+        "id": "item",
+        "name": "Notice",
+        "type": "text",
+        "description": "A notice's key"
+      }
+    },
+    {
       "id": "volume",
       "name": "Volume",
       "type": "text",
@@ -143,7 +161,10 @@
     "commands": [
       "manuscript.book.set",
       "manuscript.book.look",
-      "manuscript.book.looked"
+      "manuscript.book.looked",
+      "manuscript.book.check",
+      "manuscript.book.checked",
+      "manuscript.book.notice"
     ]
   }
 }

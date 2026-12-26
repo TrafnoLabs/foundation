@@ -144,6 +144,12 @@
       "description": "Words a merge is about to bring here from another page, which nobody wrote today; cleared once counted"
     },
     {
+      "id": "check",
+      "name": "Last check",
+      "type": "json",
+      "description": "What the last check of it left (forge 81b-2): hashes of what was read, notes for later scenes (happens, facts, dies) and findings, each open or meant; written by the check and by who settles a finding"
+    },
+    {
       "id": "volume",
       "name": "Volume",
       "type": "text",
@@ -186,7 +192,9 @@
     "commands": [
       "manuscript.section.set",
       "manuscript.section.place",
-      "manuscript.section.cast"
+      "manuscript.section.cast",
+      "manuscript.section.checked",
+      "manuscript.section.finding"
     ]
   }
 }

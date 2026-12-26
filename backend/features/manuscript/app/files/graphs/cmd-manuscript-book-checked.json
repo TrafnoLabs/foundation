@@ -1,0 +1,272 @@
+{
+  "id": "cmd-manuscript-book-checked",
+  "name": "manuscript.book.checked",
+  "description": "Keeps how far a check of a book is, and how much it found (forge 81b-2); only its own jobs send it. Refused once it was stopped, or started again.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "book.checked",
+    "title": "Say how far it is checked",
+    "description": "Keeps how far the check of the target book is: args {run, done, of, read, found, error?}. Only its own jobs.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "description": "Which run this is"
+        },
+        "done": {
+          "type": "number",
+          "description": "Scenes done, those passed over too"
+        },
+        "of": {
+          "type": "number",
+          "description": "Scenes there are"
+        },
+        "read": {
+          "type": "number",
+          "description": "How many scenes were read since the last word"
+        },
+        "found": {
+          "type": "number",
+          "description": "How much they have open"
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it could not go on"
+        }
+      },
+      "required": [
+        "run"
+      ]
+    },
+    "area": "rec",
+    "targetType": "msBook",
+    "projection": "records.record",
+    "action": "entity:msBook.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let c = state?.check ?? {}; let error = string(args.error ?? \"\"); let done = int(args.done ?? c.done ?? 0); let of = int(args.of ?? c.of ?? 0); let new = done \u003e int(c.done ?? 0);\n{problem: state == nil ? target + \" is not a book\" : (c.state ?? \"\") != \"working\" || string(c.run ?? \"\") != args.run ? \"it was stopped\" : \"\",\n values: {check: {state: error != \"\" ? \"failed\" : done \u003e= of ? \"done\" : \"working\", run: args.run, page: string(c.page ?? \"\"), again: c.again ?? false, done: done, of: of,\n   read: int(c.read ?? 0) + (new ? int(args.read ?? 0) : 0), found: int(c.found ?? 0) + (new ? int(args.found ?? 0) : 0), error: error}}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "msBook"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}
