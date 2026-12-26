@@ -1,0 +1,9 @@
+{
+  "id": "opening",
+  "kind": "texts",
+  "texts": {
+    "over": "The mill is working again.",
+    "start": "Late afternoon at the mill. The wheel is not turning."
+  },
+  "title": "Where play begins"
+}

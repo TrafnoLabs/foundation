@@ -152,7 +152,7 @@ func TestDocument(t *testing.T) {
 		need = append(need, c.Graph)
 	}
 	// the import's jobs, and what they run (forge 81a-3)
-	need = append(need, "manuscript-importRead", "manuscript-importMake", "fn-manuscript-importPages",
+	need = append(need, "manuscript-importRead", "manuscript-importHelp", "manuscript-importHelper", "manuscript-importMake", "fn-manuscript-importPages",
 		"manuscript-importList", "manuscript-importFetch", "fn-manuscript-importCopy") // a drive's folder (forge 81a-4)
 	slices.Sort(graphs)
 	slices.Sort(need)

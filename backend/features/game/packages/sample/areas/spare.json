@@ -1,0 +1,32 @@
+{
+  "blessed": true,
+  "empty": true,
+  "id": "spare",
+  "inside": true,
+  "layout": {
+    "depth": 4,
+    "pieceSet": "kitchen",
+    "pieces": [
+      {
+        "piece": "hearth",
+        "x": 1,
+        "z": 0
+      },
+      {
+        "piece": "bed",
+        "x": 3,
+        "z": 1
+      },
+      {
+        "id": "door",
+        "leads": "mill",
+        "piece": "door",
+        "rot": 2,
+        "x": 1,
+        "z": 3
+      }
+    ],
+    "width": 4
+  },
+  "title": "The spare room"
+}

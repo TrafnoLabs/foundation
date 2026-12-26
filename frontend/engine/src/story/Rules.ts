@@ -156,6 +156,14 @@ export interface NightDef {
   hour: number
   length?: number
   raiders?: number
+  step?: string // reached by waiting for it
+  holds: string // reached at its dawn
+  here?: boolean // held in the blessed place it is waited for in
+  far: string
+  come: string
+  begins?: string
+  says?: string
+  lost: string
 }
 
 export interface PagesDef {

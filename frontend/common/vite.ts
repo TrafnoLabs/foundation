@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
+import { themeBoot } from './src/theme/boot.ts'
 
 // Backend routes, passed through to the server by the dev server
 const routes = [
@@ -40,7 +41,11 @@ export function foundation(backend = 'http://localhost:8080', more: string[] = [
     // still open from the one before (src/maintenance/staleBuild.ts)
     transformIndexHtml: () => {
       const version = process.env.VITE_VERSION
-      return version ? [{ tag: 'meta', attrs: { name: 'axiom-version', content: version }, injectTo: 'head' }] : []
+      return [
+        // The last theme's colours before the bundle loads (forge 82a)
+        { tag: 'script', children: themeBoot, injectTo: 'head-prepend' as const },
+        ...(version ? [{ tag: 'meta', attrs: { name: 'axiom-version', content: version }, injectTo: 'head' as const }] : []),
+      ]
     },
     config: (config) => ({
       // y-monaco and the editor must share one Monaco and one Yjs; TipTap,

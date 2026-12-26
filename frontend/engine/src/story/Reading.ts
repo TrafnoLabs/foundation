@@ -1,16 +1,11 @@
 import { moons } from '../sky/Moons.ts'
 import type { ReadingDef, Rules } from './Rules.ts'
+import type { Say } from './Words.ts'
 
-// A three-card reading for Wenlan Harrow (forge 375 S10; the design's
-// rule 7 and the play design's card readings): stillness first, then three
-// cards laid face down and turned in order, past, present and future. How
-// clearly a card speaks follows the lesser moon (readings are clearest at
-// its full); a good reading gives a concrete clue that opens a quest (his
-// winter wheat drowning, a willow bough blocking the ditch, from the
-// design's small and human quests). The last card shows a truth he does
-// not want, and the player decides whether to tell it: "You can't give
-// them back once you've given them." Placeholder cards from the lesser
-// deck the player carries.
+// A reading of cards for somebody (forge 375 S10): the cards are laid face
+// down and turned in order. How clearly they speak follows the lesser moon
+// and whether the reader has learned stillness; then the player chooses
+// what to tell. The cards and all that is said are the game's.
 
 // How clearly the cards speak tonight, 0 to 1: the lesser moon's light, and
 // more for a reader who has learned stillness
@@ -30,7 +25,7 @@ export class ReadingScene {
   private readonly def: ReadingDef
   private readonly clear: boolean // whether the cards speak clearly tonight
 
-  constructor(container: HTMLElement, who: string, def: ReadingDef, clear: boolean, onTold: (told: string, answer: string) => void) {
+  constructor(container: HTMLElement, who: string, def: ReadingDef, clear: boolean, words: Say<'reading'>, onTold: (told: string, answer: string) => void) {
     this.onTold = onTold
     this.def = def
     this.clear = clear
@@ -41,7 +36,7 @@ export class ReadingScene {
       'background:rgba(20,16,11,0.94);border:1px solid #8a6d43;box-shadow:0 6px 30px rgba(0,0,0,0.7);font:14px Georgia,serif;color:#efe2c4'
     const h = document.createElement('div')
     h.style.cssText = 'font:600 17px Georgia,serif;color:#e7bf6a;margin-bottom:4px'
-    h.textContent = `A reading for ${who}`
+    h.textContent = words('title', { who })
     const sub = document.createElement('div')
     sub.style.cssText = 'font-style:italic;opacity:0.85;margin-bottom:12px;line-height:1.4'
     sub.textContent = `${def.opening} ${clear ? def.kindly : def.thin}`
@@ -81,7 +76,7 @@ export class ReadingScene {
     }
     const foot = document.createElement('div')
     foot.style.cssText = 'margin-top:10px;font:11px system-ui,sans-serif;opacity:0.6'
-    foot.textContent = 'Click each card to turn it, left to right.'
+    foot.textContent = words('foot')
     this.el.append(h, sub, row, this.choices, foot)
     container.appendChild(this.el)
   }

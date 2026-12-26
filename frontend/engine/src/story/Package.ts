@@ -6,7 +6,8 @@ import type { CardDef, CompanionDef, Dish, EffectDef, FindDef, LinkDef, NightDef
 import type { PlaceDef, StoryArea } from './Places.ts'
 import type { ModelDef, PropDef } from './Props.ts'
 import { moons } from '../sky/Moons.ts'
-import type { Skills } from '../combat/Combat.ts'
+import type { CreatureKind, Skills } from '../combat/Combat.ts'
+import { wordsOf, type Say, type WordScene } from './Words.ts'
 
 // A game's package (backend/features/game/story): the steps, scenes, items
 // and dialogues of a story, as the game.package query gives them. The
@@ -19,6 +20,8 @@ export interface StoryPackage {
   scenes: Readonly<Record<string, SceneDef>>
   items: Readonly<Record<string, ItemDef>>
   dialogues: Readonly<Record<string, Dialogue>>
+  play: PlayDef
+  creatures: Readonly<Record<string, CreatureKind>>
   rules: Rules
   cards: Readonly<Record<string, CardDef>>
   dishes: Readonly<Record<string, Dish>>
@@ -44,6 +47,35 @@ export interface StoryStepDef {
   spends?: Readonly<Record<string, number>>
   teaches?: Teaches
   says?: string
+  then?: { step: string; after?: number; sound?: string }
+}
+
+// Which steps the engine's mechanics open and reach (Play.go). One that is
+// not there is not in the game.
+export interface PlayDef {
+  begins?: Reaches & { until?: string }
+  road?: Reaches
+  fight?: Reaches
+  rest?: Reaches
+  sleep?: Reaches
+  card?: Reaches
+  body?: Opens
+  stillness?: Reaches
+  cook?: Opens & { step?: string }
+  herbal?: Opens & { step?: string; lists: readonly { at: string; when?: string }[] }
+  almanac?: Opens & { step?: string }
+  notes?: Opens
+  focus?: Opens
+  greets?: { when?: string; says: string }
+  raider?: string
+}
+
+interface Opens {
+  from?: string // the step it can be used from; none, always
+}
+
+interface Reaches extends Opens {
+  step: string
 }
 
 export interface SceneDef extends Partial<Omit<ReadingDef, 'step'>> {
@@ -56,6 +88,7 @@ export interface SceneDef extends Partial<Omit<ReadingDef, 'step'>> {
   step?: string
   texts?: Readonly<Record<string, string>>
   passes?: { days: number; hour: number }
+  asleep?: boolean // pages: a dream a night in a blessed place brings
 }
 
 export interface ItemDef {
@@ -65,6 +98,7 @@ export interface ItemDef {
   color?: string
   gathered?: { at: string; order: number }
   effect?: EffectDef
+  mends?: boolean // a warm night ends it
 }
 
 // Something that grows or lies about to be gathered
@@ -143,10 +177,45 @@ export class Story {
     return this.progress(done).find((s) => !s.done)?.id ?? null
   }
 
-  text(scene: string, name: string, vars?: Readonly<Record<string, string | number>>): string {
-    const t = this.scene(scene).texts?.[name]
-    if (t === undefined) throw new Error(`the scene ${scene} of ${this.pack.id} has no text ${name}`)
-    return fill(t, vars)
+  words<S extends WordScene>(scene: S): Say<S> {
+    return wordsOf(scene, () => this.pack.scenes[scene]?.texts)
+  }
+
+  get play(): PlayDef {
+    return this.pack.play
+  }
+
+  // Whether one of the engine's mechanics can be used, as its From says
+  open(what: 'body' | 'stillness' | 'cook' | 'herbal' | 'almanac' | 'notes' | 'focus', done: Readonly<Record<string, boolean>>): boolean {
+    const m = this.play[what]
+    return !!m && (!m.from || !!done[m.from])
+  }
+
+  // Whether the first rest is over, or there is none to wait for
+  rested(done: Readonly<Record<string, boolean>>): boolean {
+    return !this.play.rest || !!done[this.play.rest.step]
+  }
+
+  // What the herbal's page lists now
+  herbal(s: StoryState): Herb[] {
+    return (this.play.herbal?.lists ?? []).filter((l) => holds(l.when, s)).flatMap((l) => this.gathered(l.at))
+  }
+
+  // The night that can be waited for or is waited out now, held in the
+  // blessed place the player is in (blessed) or at a house
+  nightNow(s: StoryState, blessed: boolean): NightDef | null {
+    return Object.values(this.pack.nights).find((n) => !s.done[n.holds] && (!n.here || blessed) && (this.ready(n.step ?? n.holds, s) || (!!n.step && !!s.done[n.step]))) ?? null
+  }
+
+  // The dream a night in a blessed place brings
+  asleep(s: StoryState): (PagesDef & { step: string }) | null {
+    const scene = Object.values(this.pack.scenes).find((x) => x.asleep && this.ready(x.step!, s))
+    return scene ? this.pages(scene.id) : null
+  }
+
+  // What is held that a warm night ends
+  mending(items: Readonly<Record<string, number>>): string[] {
+    return Object.values(this.pack.items).filter((i) => i.mends && items[i.id]).map((i) => i.id)
   }
 
   // The step a scene ends in
@@ -261,12 +330,6 @@ export class Story {
   get companion(): CompanionDef | null {
     const c = this.pack.companions
     return c[Object.keys(c).sort()[0]] ?? null
-  }
-
-  night(id: string): NightDef {
-    const n = this.pack.nights[id]
-    if (!n) throw new Error(`the story ${this.pack.id} has no night ${id}`)
-    return n
   }
 
   // The character's skills with what the steps reached have taught

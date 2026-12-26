@@ -1,0 +1,32 @@
+{
+  "description": "The miller at her door.",
+  "id": "miller",
+  "nodes": {
+    "greet": {
+      "choices": [
+        {
+          "next": "shed",
+          "text": "Hear what?"
+        },
+        {
+          "end": true,
+          "text": "I'll have a look."
+        }
+      ],
+      "text": "You're not the wheelwright. Never mind. Did you hear that, in the shed?"
+    },
+    "shed": {
+      "choices": [
+        {
+          "end": true,
+          "text": "I'll have a look."
+        }
+      ],
+      "text": "Scraping. All week. I don't go in after dark."
+    }
+  },
+  "reaches": "miller",
+  "speaker": "Tamsin Reed",
+  "start": "greet",
+  "title": "Tamsin"
+}

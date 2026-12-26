@@ -159,10 +159,18 @@ export function foldQuotes(doc: Document): number {
   return roots.length
 }
 
+// The page mail is drawn on: a light theme's paper. In a dark theme it stays
+// white, since mail names dark text for a white page and could not be read.
+export interface FramePage {
+  paper: string
+  text: string
+  link: string
+}
+
 // The frame's own styles: a page of mail, its quote toggles
-export const frameStyle = `
+export const frameStyle = (page?: FramePage) => `
 html { color-scheme: light; }
-body { margin: 8px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.45; color: #202124; background: #fff; overflow-wrap: anywhere; }
+body { margin: 8px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.45; color: ${page?.text ?? '#202124'}; background: ${page?.paper ?? '#fff'}; overflow-wrap: anywhere; }${page ? `\na { color: ${page.link}; }` : ''}
 img { max-width: 100%; height: auto; }
 img[data-src] { display: inline-block; min-width: 1px; min-height: 1px; background: #eee; }
 pre { white-space: pre-wrap; }
