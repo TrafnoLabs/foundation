@@ -2676,6 +2676,9 @@ Built 2026-12-26 ([Game.md](Game.md) › *Scenes and mechanics as data*). A stor
 ### Forge 55f-1: money in and money out
 Expenses, vendors, income without an invoice and transfers over Billing's ledger, posted by `billing.entry.post`'s `document` effect ([Billing.md](Billing.md#built-in-forge-55f-1-money-in-and-money-out)); `payments.stripe@1` gained `balance.list` and `payment.invoice` ([Payments.md](Payments.md#built-in-forge-55f-1)), which a daily keyed job reads so account 1050 holds what Stripe holds.
 
+### Forge 73a-2: the Ideas app's pages
+Built 2026-12-26 (`Ideas.md` and `ServerUI.md` › *Changed in forge 73a-2*). `ideas.board` and small additions to `mui.card`, `mui.image`, `mui.grid` and `mui.button` for pages of picture cards; the pages are forge's.
+
 ### Forge 81a-4: a folder from Google Drive
 Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81a-4*, [Docs.md](Docs.md) › *Built in forge 35d-2*). `docs.drive@1` gained `listFolder` (a folder by its link, with all its subfolders) and `download` (one file into the caller's uploads); the manuscript app looks into a folder, lets its person choose, copies ten files a job and reads them as any import. Another drive (Dropbox, OneDrive) is a type implementing `docs.drive@1`; the import needs no change for it. A graph that pages through outside files keeps what it did on its record and works out where it is from that, never from a counter in the job's inputs. `mui.table` measures its rows and turns the browser's scroll anchoring off: without both, a table with rows of several lines never came to rest near its end.
 
