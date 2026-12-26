@@ -59,4 +59,4 @@ Data is kept in `~/.foundation` (the databases, the LanceDB index and the knowle
 
 I have only tested this within a GitHub Codespace.
 
-Contact me [here](https://discord.gg/6QgrMU53) for feedback, bug reports, etc.  Pull requests and feature requests are welcome!
+Join the [Trafno Community](https://chat.trafnoai.com/join/i2_VvmpMhIZ_WPkh6hAe5SMqrTYWZmDD7DLhKz5CUWTiXY) for feedback, bug reports, etc.  Pull requests and feature requests are welcome!

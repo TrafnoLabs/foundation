@@ -14,7 +14,7 @@ Several threads build at once, and every one of them used to append to the same 
 
 ## Rules
 
-- **Never edit a generated file** in a feature pull request, and never commit one you regenerated. The *docs-index* GitHub Action regenerates them on `main` after every merge, and fails a pull request that changes one (unless it changes `scripts/docs-index.*` too). In a merge between release branches, keep the target branch's generated files (forge's `documentation/ReleaseBranches.md`).
+- **Never edit a generated file** in a feature pull request, and never commit one you regenerated. The *docs-index* GitHub Action regenerates them on `main` and on each release branch after every merge, and fails a pull request that changes one (unless it changes `scripts/docs-index.*` too). In a merge between release branches, keep the target branch's generated files (forge's `documentation/ReleaseBranches.md`).
 - **Add your own fragment** for what you built: a build-history entry, a plan's row, a backlog item, a paragraph for `CLAUDE.md`, a row of the documentation index.
 - **Name it `NNNN-<slug>.md`**. Existing fragments are numbered in steps of 10. To add at the end, take a number above the last one in the directory (after `2030-…`, use `2040-<your-slice>.md`); to add between two fragments, take a number between theirs (`0475-…`). Two branches that pick the same number with different slugs do not conflict; they sort by slug. Keep a trailing fragment such as `9990-…` last.
 - **Change your own fragment in place**: a plan's status is its own row's fragment, so update that row rather than adding a row that supersedes it. Change another thread's fragment only to correct it.
