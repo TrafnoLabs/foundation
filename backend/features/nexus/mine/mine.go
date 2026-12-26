@@ -50,6 +50,12 @@ type Deps struct {
 	// (liveservice.MemberArgs): in the global tenant its guest or a Global
 	// spaces administrator, refused when they are neither.
 	Member func(args features.ServiceArgs, tenant string) (features.ServiceArgs, *features.ServiceResponse)
+	// Name is a tenant's name (identity), the heading of its spaces; nil
+	// leaves it out.
+	Name func(ctx context.Context, tenant uint64) string
+	// Join joins args' member to a global space (nexus/global), for the
+	// *Join global space* node.
+	Join func(args features.ServiceArgs, space string) (role string, fail *features.ServiceResponse)
 	// Refresh is how often roles and the global tenant's reach are looked
 	// at again when nothing else changes (30 s by default).
 	Refresh time.Duration
@@ -62,6 +68,7 @@ type Result struct {
 	// Global tells that the caller's own tenant is the global one, whose
 	// spaces are then not marked as global
 	Global bool    `json:"global"`
+	Tenant string  `json:"tenant"` // the caller's tenant's name
 	Spaces []Space `json:"spaces"`
 	// Channels are nexus.channels' rows with {tenant, spaceName, spaceIcon,
 	// unread, lastAt}, archived ones left out
@@ -93,18 +100,21 @@ type Space struct {
 	Join         bool `json:"join"`
 	Leave        bool `json:"leave"`
 	MakeChannels bool `json:"makeChannels"`
-	Library      bool `json:"library"`
+	// Can is what their role lets them do there, by space permission
+	Can     map[string]bool `json:"can"`
+	Library bool            `json:"library"`
 	// Channel is the first of the caller's channels in it, which opening
 	// the space opens
 	Channel string `json:"channel"`
 	Unread  int    `json:"unread"`
 }
 
-// Contribute registers nexus.mine.
+// Contribute registers nexus.mine and the *Join global space* node.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
+	contributeJoin(reg, deps)
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: Query, Source: "nexus"}, Title: "My spaces and conversations",
-		Description: "Every Nexus space the caller has to do with, in their own tenant and the global one (forge 26m), each once: {global, spaces: [{id, name, description, icon, private, community, tenant (2 for a global space, else empty), section (own: they own it; manage: they may manage it or its people, joined or not; member; waiting: they asked to join; join: they may join it), role, roleName, joined, manage, join, leave, makeChannels, library, channel (the first of their channels there), unread}], channels: [nexus.channels' rows with tenant, spaceName, spaceIcon, unread and lastAt], communities, unread}. A private space is named only to those in it, waiting for it or able to manage it. For members; guests have guest.home.",
+		Description: "Every Nexus space the caller has to do with, in their own tenant and the global one (forge 26m), each once: {global, tenant (its name), spaces: [{id, name, description, icon, private, community, tenant (2 for a global space, else empty), section (own: they own it; manage: they may manage it or its people, joined or not; member; waiting: they asked to join; join: they may join it), role, roleName, joined, manage, join, leave, makeChannels, can (each space permission their role gives), library, channel (the first of their channels there), unread}], channels: [nexus.channels' rows with tenant, spaceName, spaceIcon, unread and lastAt], communities, unread}. A private space is named only to those in it, waiting for it or able to manage it. For members; guests have guest.home.",
 		Run:         func(f live.Feed) error { return run(f, deps()) },
 	})
 }
@@ -131,6 +141,7 @@ type view struct {
 	me    string
 	poke  chan struct{}
 	mu    sync.Mutex
+	name  string
 	own   *side
 	other *side // the global tenant; its args are empty when only joining is possible
 }
@@ -149,6 +160,9 @@ func run(f live.Feed, d Deps) error {
 		return nil
 	}
 	v := &view{f: f, d: d, me: strconv.FormatUint(p.UserID, 10), poke: make(chan struct{}, 1)}
+	if d.Name != nil {
+		v.name = d.Name(f.Context(), p.TenantID)
+	}
 	v.mu.Lock()
 	v.own = v.open(f.Args(), p.TenantID, false)
 	v.mu.Unlock()
@@ -317,7 +331,7 @@ func (v *view) ready() bool {
 func (v *view) result() Result {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	r := Result{Global: v.f.Args().Principal.TenantID == features.GlobalTenantID, Spaces: []Space{}, Channels: []map[string]any{}, Communities: []any{}}
+	r := Result{Global: v.f.Args().Principal.TenantID == features.GlobalTenantID, Tenant: v.name, Spaces: []Space{}, Channels: []map[string]any{}, Communities: []any{}}
 	for _, s := range []*side{v.own, v.other} {
 		if s != nil {
 			v.add(&r, s)
@@ -423,6 +437,7 @@ func (v *view) stand(s *side, rec, member map[string]any, owners []string) (Spac
 		manages := spaceaccess.Manages(can)
 		sp.Role, sp.RoleName = held.Name, spaceaccess.Title(p.TenantID, held.Name)
 		sp.Joined = member != nil && !asked
+		sp.Can = can
 		sp.MakeChannels = can["makeChannels"]
 		sp.Manage = manages || spaceaccess.Rescues(ctx, v.d.Records, p, rec, owners)
 		sp.Leave = sp.Joined && !s.global && !(slices.Contains(owners, v.me) && len(owners) < 2)
