@@ -1,0 +1,433 @@
+{
+  "id": "cmd-manuscript-day-credit",
+  "name": "manuscript.day.credit",
+  "description": "Adds words to a person's day on a book (forge 81a-1), its target \u003cuser\u003e_\u003cbook\u003e_\u003cdate\u003e. Only the app sends it, when a page's save added words; the change it comes from (seq) is counted once however often it is sent.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "day.credit",
+    "title": "Count words written",
+    "description": "Adds the words one change of a page added to its person's day: args {user, book, date, words, seq}. Only the app itself.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "user": {
+          "type": "string",
+          "description": "The person's user id"
+        },
+        "book": {
+          "type": "string",
+          "description": "The book's page id"
+        },
+        "date": {
+          "type": "string",
+          "description": "The day in their time zone, YYYY-MM-DD"
+        },
+        "words": {
+          "type": "number",
+          "description": "How many words were added"
+        },
+        "seq": {
+          "type": "string",
+          "description": "The change's position"
+        }
+      },
+      "required": [
+        "user",
+        "book",
+        "date",
+        "words",
+        "seq"
+      ]
+    },
+    "area": "rec",
+    "targetType": "msDay",
+    "projection": "records.record",
+    "action": "entity:msDay.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let seen = map(state?.seen ?? [], string(#));\n{problem: kind != \"app\" ? \"only the app counts words\" : target != args.user + \"_\" + args.book + \"_\" + args.date ? \"the target is \u003cuser\u003e_\u003cbook\u003e_\u003cdate\u003e\" : \"\",\n again: args.seq in seen, create: state == nil,\n values: {user: args.user, book: args.book, date: args.date, words: int(state?.words ?? 0) + int(args.words), seen: concat(len(seen) \u003e= 50 ? seen[len(seen) - 49:] : seen, [args.seq])}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "again",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.again"
+      }
+    },
+    {
+      "id": "ifAgain",
+      "type": "flow.branch",
+      "title": "Counted before",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "isNew",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.create"
+      }
+    },
+    {
+      "id": "which",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "create",
+      "type": "records.create",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "msDay"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "msDay"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAgain",
+        "pin": "false"
+      },
+      "to": {
+        "node": "which",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "value"
+      },
+      "to": {
+        "node": "which",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "true"
+      },
+      "to": {
+        "node": "create",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "create",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

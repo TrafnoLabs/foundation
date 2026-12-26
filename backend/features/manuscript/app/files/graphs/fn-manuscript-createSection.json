@@ -1,0 +1,931 @@
+{
+  "id": "fn-manuscript-createSection",
+  "name": "Add to a book",
+  "description": "Adds a part, chapter, scene or matter to a book (forge 81a-1), as the caller: a new Docs page under the book or one of its pages, at the end or directly after another, with what is said about it. Gives its id.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "parent",
+            "type": "string",
+            "description": "What it goes under: the book, a part or a chapter, by page id"
+          },
+          {
+            "id": "title",
+            "type": "string",
+            "description": "Its title",
+            "optional": true
+          },
+          {
+            "id": "after",
+            "type": "string",
+            "description": "The section under the same parent it goes directly after; the end when left out",
+            "optional": true
+          },
+          {
+            "id": "kind",
+            "type": "string",
+            "description": "part, chapter, scene or matter",
+            "optional": true
+          },
+          {
+            "id": "synopsis",
+            "type": "string",
+            "description": "What happens in it",
+            "optional": true
+          },
+          {
+            "id": "status",
+            "type": "string",
+            "description": "idea, drafted, revised or done",
+            "optional": true
+          },
+          {
+            "id": "storyTime",
+            "type": "string",
+            "description": "When it happens in the story",
+            "optional": true
+          },
+          {
+            "id": "target",
+            "type": "number",
+            "description": "How many words it should have",
+            "optional": true
+          },
+          {
+            "id": "markdown",
+            "type": "string",
+            "description": "Its first text, as Markdown",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "newId",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "pageId",
+      "type": "data.expression",
+      "title": "The new page's id, read once",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(fresh)"
+      }
+    },
+    {
+      "id": "parentId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "(p ?? \"\") == \"\" ? \"none\" : string(p)"
+      }
+    },
+    {
+      "id": "parentPage",
+      "type": "records.get",
+      "title": "The page it goes under",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "volumeId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(parent?.volume ?? \"\")"
+      }
+    },
+    {
+      "id": "file",
+      "type": "docs.createPageFile",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "addArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{volume: volume, parent: parent ?? \"\", title: title ?? \"\", file: file, words: words}"
+      }
+    },
+    {
+      "id": "add",
+      "type": "live.sendCommand",
+      "title": "Add the page",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "command": "docs.page.add"
+      }
+    },
+    {
+      "id": "unfile",
+      "type": "docs.removePageFile",
+      "title": "Remove the file again",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "notAdded",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sibQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {parent: string(parent)}, sort: [{field: \"rank\"}], fields: [\"trashedAt\"]}"
+      }
+    },
+    {
+      "id": "sibs",
+      "type": "records.query",
+      "title": "What is under the same page",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "placeIt",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(after ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "ifPlace",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "moveArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = filter(map(filter(sibs ?? [], #.trashedAt == nil), string(#._id)), # != id); let i = findIndex(ids, # == after); fromPairs(filter([[\"parent\", string(parent)], [\"after\", string(after)], [\"before\", i != nil \u0026\u0026 i \u003e= 0 \u0026\u0026 i + 1 \u003c len(ids) ? ids[i + 1] : nil]], #[1] != nil))"
+      }
+    },
+    {
+      "id": "move",
+      "type": "live.sendCommand",
+      "title": "Directly after the other",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "docs.page.move"
+      }
+    },
+    {
+      "id": "trashMoved",
+      "type": "live.sendCommand",
+      "title": "Trash the new page",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "command": "docs.page.trash"
+      }
+    },
+    {
+      "id": "trashMovedRet",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "setArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter([[\"kind\", kind], [\"synopsis\", synopsis], [\"status\", status], [\"storyTime\", storyTime], [\"target\", target]], #[1] != nil \u0026\u0026 #[1] != \"\"))"
+      }
+    },
+    {
+      "id": "set",
+      "type": "live.sendCommand",
+      "title": "What it is",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.section.set"
+      }
+    },
+    {
+      "id": "trash",
+      "type": "live.sendCommand",
+      "title": "Trash the new page",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "command": "docs.page.trash"
+      }
+    },
+    {
+      "id": "trashRet",
+      "type": "flow.return",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "produced",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"docsPage\", id: id}"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "produced",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "newId",
+        "pin": "id"
+      },
+      "to": {
+        "node": "pageId",
+        "pin": "fresh"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "parent"
+      },
+      "to": {
+        "node": "parentId",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "parentId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "parentPage",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "parentPage",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "parent"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "file",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "file",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "file",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "parentPage",
+        "pin": "record"
+      },
+      "to": {
+        "node": "file",
+        "pin": "parent"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "markdown"
+      },
+      "to": {
+        "node": "file",
+        "pin": "markdown"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addArgs",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "parent"
+      },
+      "to": {
+        "node": "addArgs",
+        "pin": "parent"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "title"
+      },
+      "to": {
+        "node": "addArgs",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "file"
+      },
+      "to": {
+        "node": "addArgs",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "words"
+      },
+      "to": {
+        "node": "addArgs",
+        "pin": "words"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "then"
+      },
+      "to": {
+        "node": "add",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "addArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "unfile",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "file"
+      },
+      "to": {
+        "node": "unfile",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "unfile",
+        "pin": "then"
+      },
+      "to": {
+        "node": "notAdded",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "message"
+      },
+      "to": {
+        "node": "notAdded",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "parent"
+      },
+      "to": {
+        "node": "sibQ",
+        "pin": "parent"
+      }
+    },
+    {
+      "from": {
+        "node": "sibQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sibs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "after"
+      },
+      "to": {
+        "node": "placeIt",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifPlace",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "placeIt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifPlace",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "sibs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "moveArgs",
+        "pin": "sibs"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "moveArgs",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "after"
+      },
+      "to": {
+        "node": "moveArgs",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "parent"
+      },
+      "to": {
+        "node": "moveArgs",
+        "pin": "parent"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPlace",
+        "pin": "true"
+      },
+      "to": {
+        "node": "move",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "moveArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "move",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "move",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "trashMoved",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "trashMoved",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "trashMoved",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "trashMovedRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "trashMoved",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "trashMovedRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "move",
+        "pin": "message"
+      },
+      "to": {
+        "node": "trashMovedRet",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "setArgs",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "synopsis"
+      },
+      "to": {
+        "node": "setArgs",
+        "pin": "synopsis"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "status"
+      },
+      "to": {
+        "node": "setArgs",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "storyTime"
+      },
+      "to": {
+        "node": "setArgs",
+        "pin": "storyTime"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "target"
+      },
+      "to": {
+        "node": "setArgs",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPlace",
+        "pin": "false"
+      },
+      "to": {
+        "node": "set",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "move",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "set",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "setArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "trash",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "trash",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "trash",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "trashRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "trash",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "trashRet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "message"
+      },
+      "to": {
+        "node": "trashRet",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "produced",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "produced",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "produced"
+      }
+    }
+  ]
+}

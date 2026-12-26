@@ -357,3 +357,11 @@ A **page keeper** is an agent that keeps a page current: it owns some of the pag
 ## Changed in forge 66e-3: reading a page's document
 
 - *Read page document* (`docs.readPage`, function, agent, action, trigger and handler graphs) reads a page's document as it is now as the run's principal, who must be able to read the page (`docs.MayPage`; a page role reads the file as the docs service): its ProseMirror `doc`, its `markdown` with suggestions rejected, and `suggestions`, whether it holds any nobody accepted or rejected. A graph that freezes or sends a page (Clients' `clients.sendReport`) reads it here, never the file.
+
+## Changed in forge 81a-1: splitting, joining and counting pages
+
+- **Four nodes**, each one step, so a graph decides their order: *Split document* (`docs.splitDocument`, both halves, the comment threads whose quote is in the second, and a `seam`), *Join documents* (`docs.joinDocuments`), *Replace document* (`docs.replaceDocument`, only while the page's file is the one expected) and *Move comments* (`docs.moveComments`). They run as the caller, who must be able to change the page. They live in `docs/Split.go` and `docs/nodes/split.go`.
+- **`docsPage.words` and `savedBy`**: each save writes how many words the document holds, suggestions left out, and whose edits it held, with `lastSavedAt` and `hash` in one change. *Create page file* gives the words a new page starts with. Words are counted by `text.CountWords`; a page from before this has no count until its next save.
+- **`collabservice.RestoreDoc` takes `Expect`**, the SHA-256 of the file the document was made from: 409 `doc_changed` when the file is another by now or its room holds unsaved changes. With `Expect` and no document it only checks.
+- **A comment whose anchor is gone is found by its quote** when the quote is in the page exactly once (`anchors.ts` `findQuote`), so a comment stays on its text after a split, a merge or a restored version.
+- *Move record* (`records.move`) takes any JSON object as its `set`, as *Update record* does; one made with `fromPairs` was left out in silence.

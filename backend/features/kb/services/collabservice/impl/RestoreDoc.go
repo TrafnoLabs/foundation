@@ -1,6 +1,8 @@
 package impl
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -25,8 +27,9 @@ func (s *service) RestoreDoc(args collabservice.RestoreDocArgs) collabservice.Re
 	fail := func(f *features.ServiceResponse) collabservice.RestoreDocResponse {
 		return collabservice.RestoreDocResponse{Common: *f}
 	}
+	check := args.Expect != "" && len(args.Doc) == 0 // only whether it changed
 	doc, err := prosemirror.Parse(args.Doc)
-	if err != nil {
+	if err != nil && !check {
 		return fail(sa.Fail(http.StatusBadRequest, log.Code("bad_document").Errorf("the version is not a document: %s", err)))
 	}
 	var kind collabservice.DocumentKind
@@ -63,6 +66,9 @@ func (s *service) RestoreDoc(args collabservice.RestoreDocArgs) collabservice.Re
 		}
 		raw, _ = json.Marshal(map[string]json.RawMessage{"format": json.RawMessage(`1`), "doc": docRaw})
 	}
+	if !isFile && args.Expect != "" {
+		return fail(sa.Fail(http.StatusBadRequest, log.Code("not_a_document").Errorf("%s is not a file, so it has no version to expect", d.Name())))
+	}
 	if !isFile {
 		return s.restoreOther(sa, d, raw)
 	}
@@ -70,11 +76,26 @@ func (s *service) RestoreDoc(args collabservice.RestoreDocArgs) collabservice.Re
 
 	s.mu.Lock()
 	r := s.byPath[file]
+	conflict := func() collabservice.RestoreDocResponse {
+		s.mu.Unlock()
+		return fail(sa.Fail(http.StatusConflict, log.Code("doc_changed").Errorf("%s changed meanwhile; try again", d.Name())))
+	}
+	// also when whoever typed has just gone: they may be back with it
+	if args.Expect != "" && r != nil && r.unsaved() {
+		return conflict()
+	}
 	if r != nil && r.empty() {
 		delete(s.rooms, r.id)
 		delete(s.byPath, file)
 		r.drop()
 		r = nil
+	}
+	if args.Expect != "" && !hasHash(file, args.Expect) {
+		return conflict()
+	}
+	if check {
+		s.mu.Unlock()
+		return collabservice.RestoreDocResponse{Common: features.OK(), Live: r != nil}
 	}
 	if r == nil {
 		// Holding the lock keeps a room from opening on it meanwhile
@@ -96,6 +117,16 @@ func (s *service) RestoreDoc(args collabservice.RestoreDocArgs) collabservice.Re
 	}
 	s.mu.Unlock()
 	return s.restoreLive(sa, d, r, raw)
+}
+
+// hasHash tells whether a file's SHA-256 is hash, in hex.
+func hasHash(file, hash string) bool {
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		return false
+	}
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:]) == hash
 }
 
 // restoreOther restores a document of a kind that is not a file: through
