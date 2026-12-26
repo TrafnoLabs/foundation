@@ -166,7 +166,7 @@ func isBook(f File, secs []Section) bool {
 }
 
 // bookFolder parts a folder's path into the book it is and what is under
-// it: "Series/Two Moons/Part One" is part One of "Series/Two Moons".
+// it: "Series/Salt Road/Part One" is part One of "Series/Salt Road".
 func bookFolder(folder string) (home, under string) {
 	parts := splitFolder(folder)
 	for i, p := range parts {

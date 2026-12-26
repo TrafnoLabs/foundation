@@ -1,7 +1,7 @@
 import type { Herb } from './Package.ts'
 import type { Say } from './Words.ts'
 
-// The herbal (S7): the herbs gathered, with what each is for. Pure DOM.
+// The herbal: the herbs gathered, with what each is for. Pure DOM.
 export function showHerbal(container: HTMLElement, items: Readonly<Record<string, number>>, herbs: readonly Herb[], words: Say<'herbal'>): HTMLDivElement {
   const el = document.createElement('div')
   el.dataset.herbal = ''

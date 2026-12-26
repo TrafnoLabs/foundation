@@ -19,8 +19,8 @@ function laid(id: string): { area: AreaDef; set: PieceSet } {
   const npcs = Object.fromEntries(people.map((n, i): [string, Npc] => [`n${i}`, { ...n, id: `n${i}` }]))
   return { area: { id, name: title, pieceSet, width, depth, version: 1, pieces: Object.fromEntries(named.map((p) => [p.id, p])), npcs }, set: sets[pieceSet] }
 }
-const world = (id: string): World => ({ ...laid(id), start: 'farmstead', foes: pack.creatures, doors: () => [] })
-const empty = (name: string, width: number, depth: number): World => ({ area: { id: name, name, pieceSet: 'farmland', width, depth, version: 1, pieces: {} }, set: sets.farmland, start: 'farmstead', foes: pack.creatures, doors: () => [] })
+const world = (id: string): World => ({ ...laid(id), start: 'mill', foes: pack.creatures, doors: () => [] })
+const empty = (name: string, width: number, depth: number): World => ({ area: { id: name, name, pieceSet: 'farmland', width, depth, version: 1, pieces: {} }, set: sets.farmland, start: 'mill', foes: pack.creatures, doors: () => [] })
 const play = (steps: string, more: Parameters<typeof at>[1] = {}, picked: string[] = [], seen: string[] = []) => ({ s: at(steps, more), picked: Object.fromEntries(picked.map((p) => [p, true])), seen: new Set(seen) })
 
 test("every area's layout fits, piece by piece", () => {
@@ -46,19 +46,22 @@ test("every area's layout fits, piece by piece", () => {
 
 test('an area is known by what is true of it, whatever it is called', () => {
   const is = (w: World) => Object.values(pack.areas).filter((a) => isArea(a, w)).map((a) => a.id)
-  assert.deepEqual(is(world('farmstead')), ['farmstead'])
-  assert.deepEqual(is(world('kitchen')), ['kitchen'])
-  assert.deepEqual(is(world('cottage')), ['cottage'])
-  assert.deepEqual(is(empty('Old Ashby green', 8, 12)), ['village'])
-  assert.deepEqual(is(empty('Aldermere', 8, 12)), ['capital'])
+  assert.deepEqual(is(world('mill')), ['mill'])
+  assert.deepEqual(is(world('spare')), ['spare'])
+  assert.deepEqual(is(empty('The Old Ford', 8, 12)), ['ford'])
+  assert.deepEqual(is(empty('Market day', 8, 12)), ['market'])
   assert.deepEqual(is(empty('Elsewhere', 8, 12)), [])
   // one of a game's is the area it says, whatever stands in it
-  const said = empty('Old Ashby green', 8, 12)
-  assert.deepEqual(is({ ...said, area: { ...said.area, game: 'g', part: 'cottage' } }), ['cottage'])
-  assert.deepEqual(is({ ...said, area: { ...said.area, game: 'g', part: 'mill' } }), [])
-  // one the Hollowed came into is still empty
-  const night = world('cottage')
-  assert.deepEqual(is({ ...night, area: { ...night.area, npcs: { r: { id: 'r', name: 'Hollowed', kind: 'hollowed', x: 1, z: 1 } } } }), ['cottage'])
+  const said = empty('The Old Ford', 8, 12)
+  assert.deepEqual(is({ ...said, area: { ...said.area, game: 'g', part: 'spare' } }), ['spare'])
+  assert.deepEqual(is({ ...said, area: { ...said.area, game: 'g', part: 'barn' } }), [])
+  // somebody living there makes it another place, a foe that came in does not
+  const withA = (kind: string) => {
+    const w = world('spare')
+    return { ...w, area: { ...w.area, npcs: { r: { id: 'r', name: kind, kind, x: 1, z: 1 } } } }
+  }
+  assert.deepEqual(is(withA('strawman')), ['spare'])
+  assert.deepEqual(is(withA('wife')), [])
 })
 
 test('a place is where its pieces are', () => {
@@ -76,71 +79,75 @@ test('a place is where its pieces are', () => {
 })
 
 test('an open place stands on free ground near its piece', () => {
-  const w = world('farmstead')
-  const h = spotOf({ open: 3, near: 'signpost' }, w)!
-  const cx = h.x / w.set.cell - 1.5
-  const cz = h.z / w.set.cell - 1.5
+  const w = world('mill')
+  const h = spotOf({ open: 2, near: 'signpost' }, w)!
+  const cx = h.x / w.set.cell - 1
+  const cz = h.z / w.set.cell - 1
   for (const p of Object.values(w.area.pieces)) {
     const { w: pw, d } = turned(pieceOf(w.set, p.piece)!, p.rot)
-    assert.ok(p.x + pw <= cx || p.x >= cx + 3 || p.z + d <= cz || p.z >= cz + 3, `${p.piece} at ${p.x},${p.z} overlaps ${cx},${cz}`)
+    assert.ok(p.x + pw <= cx || p.x >= cx + 2 || p.z + d <= cz || p.z >= cz + 2, `${p.piece} at ${p.x},${p.z} overlaps ${cx},${cz}`)
   }
   assert.equal(spotOf({ open: 50, near: 'signpost' }, w), null)
 })
 
 test('what is gathered has a spot each, the same each time', () => {
-  const farm = new Ground(story, world('farmstead'))
-  const spots = farm.spots(pack.places.trees)
-  assert.deepEqual(spots.map((s) => s.herb.id), story.gathered('trees').map((h) => h.id))
-  assert.deepEqual(new Ground(story, world('farmstead')).spots(pack.places.trees), spots)
-  assert.equal(new Set(spots.map((s) => s.spot)).size, 3)
-  const shelves = new Ground(story, world('cottage')).spots(pack.places.shelves)
-  assert.deepEqual(shelves.map((s) => s.spot), ['bundle-lavender', 'bundle-mugwort', 'bundle-valerian', 'bundle-sage'])
+  const mill = new Ground(story, world('mill'))
+  const spots = mill.spots(pack.places.trees)
+  assert.deepEqual(spots.map((s) => s.herb.id), ['mint', 'sorrel'])
+  assert.deepEqual(new Ground(story, world('mill')).spots(pack.places.trees), spots)
+  assert.equal(new Set(spots.map((s) => s.spot)).size, 2)
+  // spread over the shelves, known by what each is
+  const shelves = new Ground(story, world('spare')).spots(pack.places.shelves)
+  assert.deepEqual(shelves.map((s) => s.spot), ['sack-barley', 'sack-oats', 'sack-rye'])
   assert.ok(shelves.every((s, i) => !i || s.x > shelves[i - 1].x))
 })
 
 test('what is set in an area follows the story', () => {
-  const farm = new Ground(story, world('farmstead'))
+  const mill = new Ground(story, world('mill'))
   const keys = (g: Ground, p: ReturnType<typeof play>) => g.things(p).map((t) => t.key)
-  assert.deepEqual(keys(farm, play('')), [])
-  const [first] = farm.spots(pack.places.trees)
-  assert.equal(keys(farm, play('morning')).length, 3)
-  assert.ok(!keys(farm, play('morning', {}, [first.spot])).includes(`spot-${first.spot}`))
-  assert.deepEqual(keys(farm, play('howl')).sort(), ['drag-marks', 'scorch'])
-  assert.ok(keys(farm, play('reading')).includes('flood') && !keys(farm, play('reading ditch')).includes('flood'))
-  // the next ward's things wait at the culvert until they are held
-  const wards = play('truedream')
-  assert.ok(keys(farm, wards).includes('spot-culvert-stones'))
-  assert.ok(!keys(farm, play('truedream', { items: { riverstones: 1 } })).includes('spot-culvert-stones'))
-  const cottage = new Ground(story, world('cottage'))
-  assert.ok(cottage.blessed && !farm.blessed)
-  assert.deepEqual(keys(cottage, play('ward')).sort(), ['sill-pebbles', 'threshold-ward'])
+  assert.deepEqual(keys(mill, play('')), [])
+  const [first] = mill.spots(pack.places.trees)
+  assert.equal(keys(mill, play('morning')).length, 2)
+  assert.ok(!keys(mill, play('morning', {}, [first.spot])).includes(`spot-${first.spot}`))
+  assert.deepEqual(keys(mill, play('shed')), ['tracks'])
+  assert.deepEqual(keys(mill, play('fortune', { items: { pin: 1 } })), ['pin'])
+  assert.deepEqual(keys(mill, play('fortune wheel', { items: { pin: 1 } })), [])
+  // the next ward's things wait where they are gathered until they are held
+  assert.deepEqual(keys(mill, play('brew')), ['spot-race-1'])
+  assert.deepEqual(keys(mill, play('brew', { items: { salt: 1 } })), [])
+  assert.deepEqual(keys(mill, play('brew sill dream', {}, ['race-1'])), ['spot-race-2'])
+  const spare = new Ground(story, world('spare'))
+  assert.ok(spare.blessed && !mill.blessed)
+  assert.deepEqual(keys(spare, play('sill')).sort(), ['lamp', 'sill'])
 })
 
 test('what lies about is round the middle of its area, or along its road', () => {
-  const g = new Ground(story, empty('Ashby', 8, 12))
+  const g = new Ground(story, empty('Ford', 8, 12))
   assert.deepEqual(g.finds(at('')), [])
-  const lane = g.finds(at('track'))
-  assert.deepEqual(lane.map((f) => f.model), ['ajar-door', 'cold-table', 'small-shoe', 'furrows'])
-  assert.deepEqual([lane[0].x, lane[0].z], [32, 54])
-  const north = g.finds(at('track council')).filter((f) => f.step === 'northroad')
-  assert.equal(north.length, 4)
-  for (let i = 1; i < 4; i++) assert.ok(north[i].z < north[i - 1].z)
-  assert.ok(north[3].last && north[3].z > 2)
-  assert.deepEqual(alongOf(pack.places.northroad.at, g.world, 1), { x: 48, z: 2 })
+  const banks = g.finds(at('print'))
+  assert.deepEqual(banks.map((f) => f.id), ['boat', 'net'])
+  assert.deepEqual([banks[0].x, banks[0].z], [32, 54])
+  const road = g.finds(at('print told')).filter((f) => f.step === 'upriver')
+  assert.equal(road.length, 3)
+  for (let i = 1; i < 3; i++) assert.ok(road[i].z < road[i - 1].z)
+  assert.ok(road[2].last && road[2].z > 2)
+  assert.deepEqual(alongOf(pack.places.towpath.at, g.world, 1), { x: 48, z: 2 })
+  const rut = g.things(play('told')).find((t) => t.key === 'rut')!
+  assert.ok(rut.length! > 40 && rut.at[0].x === 48)
 })
 
 test('there is something to sense where something is', () => {
-  const farm = new Ground(story, world('farmstead'))
-  const ids = (p: ReturnType<typeof play>) => farm.senses(p).map((s) => s.id)
-  assert.deepEqual(ids(play('reading')), ['ditch'])
-  assert.deepEqual(ids(play('truedream')), ['riverstones'])
-  const herbs = farm.senses(play('morning', { items: {} }))
-  assert.equal(herbs.length, 3)
-  assert.match(herbs[0].text, /thyme, /i)
-  const village = new Ground(story, empty('Ashby', 8, 12))
-  assert.equal(village.senses(play('track')).length, 4)
-  assert.equal(village.senses(play('track', {}, [], ['ashby-door'])).length, 3)
-  assert.equal(village.senses(play('track ashby')).length, 0)
+  const mill = new Ground(story, world('mill'))
+  const ids = (p: ReturnType<typeof play>) => mill.senses(p).map((s) => s.id)
+  assert.deepEqual(ids(play('noise')), ['shed'])
+  assert.deepEqual(ids(play('brew')), ['salt'])
+  const herbs = mill.senses(play('morning'))
+  assert.equal(herbs.length, 2)
+  assert.match(herbs[0].text, /^Mint, /)
+  const ford = new Ground(story, empty('Ford', 8, 12))
+  assert.equal(ford.senses(play('print')).length, 2)
+  assert.equal(ford.senses(play('print', {}, [], ['boat'])).length, 1)
+  assert.equal(ford.senses(play('print ford')).length, 0)
 })
 
 test('a trail runs from one place toward another', () => {

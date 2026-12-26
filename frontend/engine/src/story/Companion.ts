@@ -1,6 +1,6 @@
 import type { CompanionDef } from './Rules.ts'
 
-// A companion (forge 375 S17), one of up to three the play design allows,
+// A companion, one of up to three the play design allows,
 // controlled by the engine. Out of a fight they follow a step behind; in one
 // they go for the character's target, or the nearest foe, from its flank,
 // and strike with a pike on their own time; their skill decides how well.

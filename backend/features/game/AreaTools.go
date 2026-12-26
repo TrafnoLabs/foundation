@@ -29,7 +29,7 @@ type LegendEntry struct {
 	X     int    `json:"x"`
 	Z     int    `json:"z"`
 	Rot   int    `json:"rot"`
-	Link  string `json:"link,omitempty"` // the area a door leads to (S3)
+	Link  string `json:"link,omitempty"` // the area a door leads to
 }
 
 // PieceDigest is a piece of the set in brief: its footprint and edges unturned.

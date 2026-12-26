@@ -4,22 +4,22 @@ import { aching, cookWith, drawCard, spendWith } from './DayCard.ts'
 import { pack, rules, story } from './Package.fixture.ts'
 
 test('the deck keeps its order, and the day decides the card', () => {
-  assert.deepEqual(story.deck.map((c) => c.id), ['hearth', 'lantern', 'hare', 'frost', 'wren'])
+  assert.deepEqual(story.deck.map((c) => c.id), ['kettle', 'kite', 'moth', 'draught'])
   for (const c of story.deck) assert.ok(c.effect?.line)
   assert.equal(story.dayCard(5, 0), null)
   assert.equal(story.dayCard(5, 2)?.id, drawCard(story.deck, 7).id)
   assert.equal(new Set(Array.from({ length: 40 }, (_, i) => drawCard(story.deck, i).id)).size, story.deck.length)
 })
 
-test('the Frost chills more for a Hum; the Hearth makes food do more', () => {
+test('a card may chill more for a Hum, or make food do more', () => {
   const b = { hum: 3, chill: 10, hunger: 50 }
   assert.equal(spendWith(b, { chill: 1 }, rules).chill, 50)
-  assert.equal(spendWith(b, { chill: pack.cards.frost.effect!.chill! }, rules).chill, 70)
+  assert.equal(spendWith(b, { chill: pack.cards.draught.effect!.chill! }, rules).chill, 70)
   assert.deepEqual(spendWith({ ...b, hum: 0 }, { chill: 1.5 }, rules), { ...b, hum: 0 })
-  const d = pack.dishes.nettleSoup
+  const d = pack.dishes.pot
   const cold = { hum: 0, chill: 80, hunger: 80 }
   const plain = cookWith(cold, d, { cook: 1 })
-  const warm = cookWith(cold, d, { cook: pack.cards.hearth.effect!.cook! })
+  const warm = cookWith(cold, d, { cook: pack.cards.kettle.effect!.cook! })
   assert.ok(warm.chill < plain.chill && warm.hunger <= plain.hunger)
 })
 

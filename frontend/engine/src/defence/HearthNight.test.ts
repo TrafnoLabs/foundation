@@ -55,7 +55,7 @@ test('slaying what came through leaves the house quiet once none are left to com
   assert.ok(n.quietForGood)
 })
 
-test('a warded hearthstone stirs once and nothing comes through (S25)', () => {
+test('a warded hearthstone stirs once and nothing comes through', () => {
   const n = new HearthNight(kitchen(false), { kind: 'husk', warded: true, length: 120, seed: 3 })
   const seen: string[] = []
   for (let t = 0; t < 130; t += 0.5) for (const e of n.step(0.5, false)) seen.push(e.kind)

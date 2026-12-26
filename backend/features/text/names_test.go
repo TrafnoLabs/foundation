@@ -3,8 +3,8 @@ package text
 import "testing"
 
 func TestSimilarNames(t *testing.T) {
-	got := SimilarNames([]string{"Wenlan", "Wenlen", "Sela", "Kael", "Kaelen", "Brannoch", "Brannach", "Iriel", "Morwen", "Éowyn", "Eowyn", "Sela"})
-	want := map[string]string{"Wenlan|Wenlen": "one letter apart", "Kael|Kaelen": "one begins the other", "Brannoch|Brannach": "one letter apart"}
+	got := SimilarNames([]string{"Corwin", "Corwen", "Sela", "Kael", "Kaelen", "Brannoch", "Brannach", "Iriel", "Morwen", "Éowyn", "Eowyn", "Sela"})
+	want := map[string]string{"Corwin|Corwen": "one letter apart", "Kael|Kaelen": "one begins the other", "Brannoch|Brannach": "one letter apart"}
 	if len(got) != len(want) {
 		t.Fatalf("got %v", got)
 	}

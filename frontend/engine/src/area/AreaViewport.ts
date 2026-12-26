@@ -39,7 +39,7 @@ export type AreaIntent =
   | { kind: 'place'; piece: string; x: number; z: number; rot: number }
   | { kind: 'move'; id: string; x?: number; z?: number; rot?: number }
   | { kind: 'remove'; id: string }
-  // people (S3), in metres
+  // people, in metres
   | { kind: 'placeNpc'; npcKind: string; x: number; z: number }
   | { kind: 'moveNpc'; id: string; x: number; z: number }
   | { kind: 'removeNpc'; id: string }
@@ -78,34 +78,34 @@ export interface AreaViewportOptions {
   lighting?: Lighting
   // The calendar night, which sets the moons' phases (default 11)
   night?: number
-  // Play (S3): the character walked through a linked door; the host
+  // Play: the character walked through a linked door; the host
   // fetches the area it leads to and gives it back with travel()
   onTravel?: (area: string) => void
-  // S14: the story's foretold night has come: the host starts the night of hearth defence at a house
+  // The story's foretold night has come: the host starts the night of hearth defence at a house
   onStoryNight?: () => void
   // A person was selected in the editor (null: none)
   onNpcSelect?: (id: string | null) => void
-  // S4: the weapon in hand in play (WEAPONS: sword, pitchfork) and the character's skills
+  // The weapon in hand in play (WEAPONS: sword, pitchfork) and the character's skills
   weapon?: string
   skills?: Skills
-  // S6: a step of the story reached (step empty: only the place, saved
+  // A step of the story reached (step empty: only the place, saved
   // now and then); the host sends it as game.reachStory to the story's area.
-  // S7: item and spot, a herb gathered
+  // Item and spot, a herb gathered
   onStory?: (s: { step: string; area: string; x: number; z: number; item?: string; spot?: string; use?: string; told?: string; body?: Body; clock?: Clock }) => void
 }
 
-// S6: a player's place in a story as the server keeps it (game.story)
+// A player's place in a story as the server keeps it (game.story)
 export interface StoryPlace {
   done: Record<string, boolean>
   last?: string
   area?: string
   at?: [number, number]
-  // S7: herbs gathered, and the spots they came from
+  // Herbs gathered, and the spots they came from
   items?: Record<string, number>
   picked?: Record<string, boolean>
-  // S8: the Hum, Chill and Hunger when last saved
+  // The Hum, Chill and Hunger when last saved
   body?: Body
-  // S9: the story's day and hour when last saved
+  // The story's day and hour when last saved
   clock?: Clock
   // what the player told somebody after a reading
   told?: string
@@ -124,19 +124,19 @@ export interface AreaStats {
   pieces: number
   lights: number
   heapMB: number | null
-  // Playing: the character on the area (S2)
+  // Playing: the character on the area
   playing: boolean
   // How long the walk grid took to build from the pieces, last time
   navMs: number
-  // S3: the area shown (another while play has gone through a door), the people in it and the talk
+  // The area shown (another while play has gone through a door), the people in it and the talk
   areaShown: string
   npcs: number
   talking: { dialogue: string; node: string } | null
-  // S4: the fight in play, if the area holds foes
+  // The fight in play, if the area holds foes
   combat: { hp: number; stance: Stance; weapon: string; foes: number; alive: number; over: 'won' | 'fallen' | null; target: string | null } | null
-  // A night of hearth defence (S5)
+  // A night of hearth defence
   hearth: { house: string; time: number; left: number; watcherHp: number; barrel: boolean; inside: number; outcome: 'held' | 'taken' | null; signals: number[] } | null
-  // The story (S6): its area, the steps done and the next, and the card drawn
+  // The story: its area, the steps done and the next, and the card drawn
   story: { area: string; done: string[]; next: string | null; card: string | null; items: Record<string, number> } | null
 }
 
@@ -145,13 +145,13 @@ const BAD = 0xe53935
 const SELECT = 0xffd54f
 const EDGE_COLORS: Record<string, number> = { road: 0xff9800, grass: 0x8bc34a }
 
-// A viewport onto a story game area (forge 375 S1): the renderer, the
+// A viewport onto a story game area: the renderer, the
 // loop, a top-down orbit camera, the grid and the placed pieces, a piece
 // in hand with its footprint preview (green when it fits, red when it does
 // not, with its edges marked), selection, others' cursors, and day or
 // night lighting. It knows nothing of React or the live connection: the
 // host sends its intents as commands and gives it the area back.
-// S15: the village remembers the foretold night
+// What is said on coming to a blessed area
 
 export class AreaViewport {
   readonly orbit = new OrbitCamera()
@@ -202,7 +202,7 @@ export class AreaViewport {
   private moving = 0
   private readonly marker: THREE.Mesh
   private editCamera: { target: THREE.Vector3; yaw: number; pitch: number; distance: number } | null = null
-  // S3: an interior's floor and walls, the people, the talk, and the area
+  // An interior's floor and walls, the people, the talk, and the area
   // being edited while play has gone through a door into another
   private readonly shell = new THREE.Group()
   private readonly npcs = new Map<string, { key: string; model: CharacterModel; label: HTMLDivElement }>()
@@ -212,7 +212,7 @@ export class AreaViewport {
   private readonly talk: DialoguePanel
   private arrival: { kind: 'talk'; id: string } | { kind: 'travel'; area: string } | null = null
   private home: { area: AreaDef; set: PieceSet } | null = null
-  // S4: the fight, its panel, the foes' ash and where the character was last sent toward its target
+  // The fight, its panel, the foes' ash and where the character was last sent toward its target
   private combat: Combat | null = null
   private hearth: HearthNight | null = null
   private hearthSignals: number[] = []
@@ -223,7 +223,7 @@ export class AreaViewport {
   private skills: Skills
   private approachTick = 0
   private loopTime = 0
-  // S6: the story being played: its area, the steps done, the marks the
+  // The story being played: its area, the steps done, the marks the
   // raid left, where to stand after resuming in another area, the door last
   // taken, the last place saved and the card drawn
   private story: { area: string; done: Record<string, boolean>; card: string | null; items: Record<string, number>; picked: Record<string, boolean>; body: Body; clock: Clock; told: string } | null = null
@@ -232,7 +232,7 @@ export class AreaViewport {
   private almanacEl: HTMLDivElement | null = null
   private storyDay: boolean | null = null // the light the clock last set
   private slept = false
-  // S8: the Hum, Chill and Hunger, stillness and the hearth's cooking
+  // The Hum, Chill and Hunger, stillness and the hearth's cooking
   private bodyHud!: BodyHud
   private breath!: BreathPrompt
   private cooking: HTMLDivElement | null = null
@@ -241,9 +241,9 @@ export class AreaViewport {
   private wasNearHearth = false
   private bodySaved: Body | null = null
   private herbal: HTMLDivElement | null = null
-  private journal: JournalScene | null = null // S13: the notes
-  private senses: SensesLayer | null = null // S12: the smells and sounds at the screen's edge
-  private focus = false // S12: F held
+  private journal: JournalScene | null = null // The notes
+  private senses: SensesLayer | null = null // The smells and sounds at the screen's edge
+  private focus = false // F held
   private readonly storyPanel: FirstHourPanel
   // What the story has set in the area, by key, and the places there (forge 393b-3)
   private readonly things = new THREE.Group()
@@ -254,14 +254,14 @@ export class AreaViewport {
   private readonly seen = new Set<string>() // finds looked at
   private telling = false // a place's captions or pages are being shown
   private offer = '' // what resting here does, for the hint
-  private dreamt: string | null = null // S21: the pages a dish drunk will bring the next sleep
+  private dreamt: string | null = null // The pages a dish drunk will bring the next sleep
   private resumeAt: { area: string; at: Point } | null = null
   private via = ''
   private talkingWith = ''
   private welcomed = false // the story's welcome said this session
-  // S17: the first companion, walking with the character once joined
+  // The first companion, walking with the character once joined
   private companion: { model: CharacterModel; at: { x: number; z: number }; cooldown: number } | null = null
-  private ateHot = false // S16: something hot eaten since the last sleep (a warm night heals a dream wound)
+  private ateHot = false // Something hot eaten since the last sleep (a warm night heals a dream wound)
   private saved = { x: 0, z: 0, t: 0 }
   private readonly caption: HTMLDivElement
 
@@ -390,7 +390,7 @@ export class AreaViewport {
     this.toolChanged()
   }
 
-  // A person in hand (their kind, e.g. farmer): clicking stands one there (S3)
+  // A person in hand (their kind, e.g. farmer): clicking stands one there
   setNpcTool(kind: string | null): void {
     if (this.playing && kind) return
     this.npcTool = kind
@@ -490,7 +490,7 @@ export class AreaViewport {
   // Talks to a person now, as walking up to them does in play
   talkTo(id: string): boolean {
     const n = this.area.npcs?.[id]
-    // what they say can change as the story goes (S15, S30): the dialogues' own conditions
+    // what they say can change as the story goes: the dialogues' own conditions
     const d = n?.dialogue ? dialogueNow(this.dialogues, n.dialogue, this.storyState()) : undefined
     if (!n || !d) return false
     const s = this.storyState()
@@ -562,7 +562,7 @@ export class AreaViewport {
     return this.playing
   }
 
-  // Play in editor (S2.4): a character stands on the area and walks where
+  // Play in editor: a character stands on the area and walks where
   // it is clicked, the camera following; off returns to editing where the
   // camera was
   play(on: boolean): void {
@@ -838,7 +838,7 @@ export class AreaViewport {
     this.sun.intensity = night ? 0 : 2.4
     this.sun.castShadow = !night
     this.sun.position.set(cx + far * 0.5, far, cz + far * 0.3)
-    // The greater moon: wide, soft, slightly warm; the lesser: small, cool, hard (375 › art style)
+    // The greater moon: wide, soft, slightly warm; the lesser: small, cool, hard
     const m = moons(this.night, this.story ? this.rules.moons : undefined)
     this.greaterMoon.intensity = night ? 0.55 * moonLight(m.greater) : 0
     this.greaterMoon.castShadow = night
@@ -953,7 +953,7 @@ export class AreaViewport {
     }
   }
 
-  // Adds, moves and removes the people to match the area (S3)
+  // Adds, moves and removes the people to match the area
   private syncNpcs(force = false): void {
     const hide = this.foesHidden()
     const want = Object.fromEntries(Object.entries(this.area.npcs ?? {}).filter(([, n]) => !(hide && this.creature(n))))
@@ -1296,7 +1296,7 @@ export class AreaViewport {
     this.select(this.placementAt(cell.x, cell.z))
   }
 
-  // S12: F held is focus, which sharpens the senses
+  // F held is focus, which sharpens the senses
   private onKeyUp = (e: Event) => {
     if (!this.focus || (e instanceof KeyboardEvent && e.key !== 'f' && e.key !== 'F')) return
     this.focus = false
@@ -1402,7 +1402,7 @@ export class AreaViewport {
   }
 
   // The walk grid from the placed pieces' blockers, each turned and moved
-  // with its piece (S2.2)
+  // with its piece
   private buildWalk(): void {
     const t0 = performance.now()
     const c = this.set.cell
@@ -1516,14 +1516,14 @@ export class AreaViewport {
     this.orbit.target.z += (pos.z - this.orbit.target.z) * k
   }
 
-  // --- Hearth defence (S5) ---
+  // --- Hearth defence ---
 
   // Starts a night of hearth defence at a house (an interior area holding a
-  // hearth and, by day, a hearth-watch), while playing; length in seconds
+  // hearth and, by day, a watcher), while playing; length in seconds
   startHearthNight(house: AreaDef, opts: { length?: number; seed?: number; raiders?: number; cell?: number } = {}): boolean {
     const raider = this.book?.play.raider
     if (!this.playing || !raider) return false // who comes is a story's (setStory)
-    // S25: a warded hearth lets nothing through
+    // A warded hearth lets nothing through
     const warded = this.hearthWarded(house)
     this.hearth = new HearthNight(house, { seed: opts.seed ?? hash(house.id + house.version), length: opts.length, raiders: opts.raiders, cell: opts.cell ?? 2, warded, kind: raider })
     this.hearthSignals = []
@@ -1601,7 +1601,7 @@ export class AreaViewport {
     }
   }
 
-  // --- The story (S6) ---
+  // --- The story ---
 
   // Plays the story from this area, its start, resuming
   // from the place the server keeps: the steps done, and the area and point
@@ -1610,7 +1610,7 @@ export class AreaViewport {
     if (!this.book) return // there is no story to play (setStory)
     if (this.playing) this.play(false)
     this.story = { area: this.area.id, done: { ...(place?.done ?? {}) }, card: null, items: { ...(place?.items ?? {}) }, picked: { ...(place?.picked ?? {}) }, body: { ...(place?.body ?? this.rules.body) }, clock: { ...(place?.clock ?? (place && this.tale.play.rest && this.tale.rested(place.done) ? sleep(clockStart(this.rules), this.rules) : clockStart(this.rules))) }, told: place?.told ?? '' }
-    // S9: the light and the moons follow the story's clock
+    // The light and the moons follow the story's clock
     this.storyDay = isDay(this.story.clock, this.rules)
     this.setLighting(this.storyDay ? 'day' : 'night')
     this.setNight(nightOf(this.story.clock, this.rules))
@@ -1708,7 +1708,7 @@ export class AreaViewport {
     this.opts.onStory?.({ step: '', area: this.area.id, x: round1(p.x), z: round1(p.z), ...this.stateToSave() })
   }
 
-  // --- The Hum, Chill and Hunger (S8) ---
+  // --- The Hum, Chill and Hunger ---
 
   // The body and the clock, sent with every save
   private stateToSave(): { body?: Body; clock?: Clock } {
@@ -1727,7 +1727,7 @@ export class AreaViewport {
     return humPool(this.night, this.rules) + this.dayEffect().hum
   }
 
-  // S11: the day's card (none before the first morning)
+  // The day's card (none before the first morning)
   private today(): CardDef | null {
     const st = this.story
     return st ? this.tale.dayCard(hash(st.area), st.clock.day) : null
@@ -1743,8 +1743,8 @@ export class AreaViewport {
   private stepBodyFrame(dt: number): void {
     const st = this.story
     if (!st) return
-    st.body = aching(stepBody(st.body, dt, this.rules), this.dayEffect().ache) // S16: a dream wound keeps a little Chill
-    // S9: the clock runs; dawn and dusk change the light, a new night the moons
+    st.body = aching(stepBody(st.body, dt, this.rules), this.dayEffect().ache) // A dream wound keeps a little Chill
+    // The clock runs; dawn and dusk change the light, a new night the moons
     st.clock = stepClock(st.clock, dt, this.rules)
     const day = isDay(st.clock, this.rules)
     if (day !== this.storyDay) {
@@ -1821,10 +1821,10 @@ export class AreaViewport {
         if (takes.some((item) => (st.items[item] ?? 0) < 1)) return
         for (const item of takes) st.items[item]--
         st.body = cookWith(st.body, d, this.dayEffect())
-        // S19: some dishes end what is held at once, as a poultice does a wound
+        // Some dishes end what is held at once, as a poultice does a wound
         const ends = (d.clears ?? []).filter((item) => st.items[item])
         for (const item of ends) st.items[item] = 0
-        // S21: and some wait for the night's sleep
+        // And some wait for the night's sleep
         if (d.dream) this.dreamt = d.dream
         const p = this.player()
         const used = (step: string, use: string) => this.opts.onStory?.({ step, area: this.area.id, x: round1(p?.x ?? 0), z: round1(p?.z ?? 0), use, ...this.stateToSave() })
@@ -1877,7 +1877,7 @@ export class AreaViewport {
     const was = this.talkingWith
     this.talkingWith = ''
     this.updateHint()
-    // S17, S15, S30: some talks end in a step
+    // Some talks end in a step
     const step = this.dialogues[was]?.reaches
     if (!this.story || !step || this.story.done[step]) return
     this.tell(step)
@@ -1931,7 +1931,7 @@ export class AreaViewport {
     }
   }
 
-  // S10: a reading in place of a talk: three cards, then what to tell them
+  // A reading in place of a talk: three cards, then what to tell them
   private openReading(scene: string, who: string): boolean {
     const st = this.story
     if (!st || this.reading?.el.isConnected) return true
@@ -2044,7 +2044,7 @@ export class AreaViewport {
     this.opts.onStory?.({ step: '', area: this.area.id, x: round1(p.x), z: round1(p.z), item, spot })
   }
 
-  // S7, S20: walking up to something that grows or hangs here takes it
+  // Walking up to something that grows or hangs here takes it
   private gather(place: PlaceDef, p: P): void {
     const st = this.story!
     const { gather, reach = 0 } = place
@@ -2058,7 +2058,7 @@ export class AreaViewport {
     }
   }
 
-  // S22 to S27: walking up to where the next ward goes lays it, or says what it still wants
+  // Walking up to where the next ward goes lays it, or says what it still wants
   private layWard(come: ReadonlySet<string>): void {
     const s = this.storyState()!
     const w = this.tale.nextWard(s)
@@ -2067,7 +2067,7 @@ export class AreaViewport {
     else this.say(w.lacks.find((l) => !(s.items[l.item] > 0))?.says ?? '')
   }
 
-  // S29, S32: looking at something left here; the last of a step's finds reaches it
+  // Looking at something left here; the last of a step's finds reaches it
   private lookAt(p: P): void {
     const s = this.storyState()!
     const f = this.storyGround.finds(s).find((x) => this.tale.ready(x.step, s) && Math.hypot(x.x - p.x, x.z - p.z) <= FIND_REACH)
@@ -2134,7 +2134,7 @@ export class AreaViewport {
     this.playCaptions(scene, () => (this.story && this.area.id === area ? this.story : null), () => (this.telling = false))
   }
 
-  // S25: whether nothing can come up through a house's hearth
+  // Whether nothing can come up through a house's hearth
   private hearthWarded(house: AreaDef): boolean {
     if (!this.story) return false
     const w = { area: house, set: { interior: true }, start: this.story.area, foes: this.tale.pack.creatures }
@@ -2142,7 +2142,7 @@ export class AreaViewport {
     return this.tale.laid(this.story.done).some(({ at }) => places[at]?.at.hearthstone && isArea(areas[places[at].area], w))
   }
 
-  // S36: a room is taken, and the days pass to the greater moon's dark
+  // A room is taken, and the days pass to the greater moon's dark
   private waitForDarkMoon(step: string): void {
     const st = this.story!
     st.clock = waitForNewMoon(st.clock, this.rules)
@@ -2155,13 +2155,13 @@ export class AreaViewport {
     }, 1500)
   }
 
-  // S12: what there is to smell and hear where the player is now
+  // What there is to smell and hear where the player is now
   senseSources(): Source[] {
     const play = this.playState()
     return play ? this.storyGround.senses(play) : []
   }
 
-  // S12: the senses' cues, each at the screen's edge toward its source
+  // The senses' cues, each at the screen's edge toward its source
   private stepSenses(p: { x: number; z: number }): void {
     if (!this.senses) this.senses = new SensesLayer(this.container)
     const cues = senseCues(p.x, p.z, this.senseSources(), this.focus, this.rules)
@@ -2307,7 +2307,7 @@ export class AreaViewport {
     showDream(this.container, pages, this.words('dream'), done)
   }
 
-  // S16: whether the area is a blessed place, where sleep brings a dream
+  // Whether the area is a blessed place, where sleep brings a dream
   private blessed(): boolean {
     return !!this.story && this.storyGround.blessed
   }
@@ -2326,7 +2326,7 @@ export class AreaViewport {
     }, 3500)
   }
 
-  // S17: the companion follows a step behind, and in a fight takes the
+  // The companion follows a step behind, and in a fight takes the
   // foe's flank and strikes with the pike on their own time
   private stepCompanion(dt: number): void {
     const ch = this.character
@@ -2395,7 +2395,7 @@ export class AreaViewport {
     })
   }
 
-  // S9: M, the moon almanac
+  // M, the moon almanac
   private openAlmanac(): void {
     const st = this.story
     const page = st && this.tale.play.almanac

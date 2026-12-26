@@ -2,7 +2,7 @@ import { cook, spendHum, type Body } from './Hum.ts'
 import type { Card, CardDef, Dish, EffectDef, Rules } from './Rules.ts'
 import type { Say } from './Words.ts'
 
-// The day's card (forge 375 S11): a daily one-card draw gives a tone for
+// The day's card: a daily one-card draw gives a tone for
 // the day, a light buff or warning. Each morning's card is the same for a
 // story and a day, so it needs no saving. The deck and what each card does
 // are the game's.
@@ -33,7 +33,7 @@ export function together(effects: readonly (EffectDef | undefined)[]): Effect {
 
 // The card drawn from a deck, the same for the same seed
 export function drawCard(deck: readonly CardDef[], seed: number): CardDef {
-  // a full integer mix, so seeds a day apart draw unrelated cards (S11)
+  // a full integer mix, so seeds a day apart draw unrelated cards
   let h = (seed | 0) ^ 0x9e3779b9
   h = Math.imul(h ^ (h >>> 16), 0x85ebca6b)
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)

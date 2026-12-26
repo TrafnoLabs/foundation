@@ -540,7 +540,7 @@ func steps() []step {
 		s("game.createArea", "kitchen1", m{"name": "Kitchen", "width": 6, "depth": 5, "pieceSet": "kitchen"}),
 		s("game.linkDoor", "farm1", m{"id": "house", "area": "kitchen1"}),
 		s("game.linkDoor", "farm1", m{"id": "house", "area": ""}),
-		s("game.placeNpc", "farm1", m{"id": "farmer", "name": "The farmer", "kind": "farmer", "x": 4, "z": 6, "dialogue": "farmer"}),
+		s("game.placeNpc", "farm1", m{"id": "farmer", "name": "The farmer", "kind": "farmer", "x": 4, "z": 6, "dialogue": "miller"}),
 		s("game.moveNpc", "farm1", m{"id": "farmer", "x": 5}),
 		s("game.removeNpc", "farm1", m{"id": "farmer"}),
 		s("game.removePiece", "farm1", m{"id": "house"}),

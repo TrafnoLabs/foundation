@@ -8,7 +8,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// Dialogues (forge 375 S3, a thin 381): what a person says when the
+// Dialogues: what a person says when the
 // player talks to them, files of the story's package (StoryPackage.go); definitions edited by
 // ops come with the dialogue editor. A dialogue is nodes of the speaker's
 // text, each with the player's choices, which lead to another node or end

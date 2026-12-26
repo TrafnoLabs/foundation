@@ -54,7 +54,7 @@ func TestFit(t *testing.T) {
 
 func TestAreaOps(t *testing.T) {
 	st := newStack(t)
-	res := st.ok("game.createArea", "", map[string]any{"name": "Sheaflands farmstead", "width": 10, "depth": 8})
+	res := st.ok("game.createArea", "", map[string]any{"name": "The farmstead", "width": 10, "depth": 8})
 	id := res.Target
 	read := func(seq uint64) game.GameArea {
 		var a game.GameArea
