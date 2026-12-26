@@ -2643,6 +2643,9 @@ Built 2026-12-26. MUI 9's `Typography` takes `textSecondary` and silently leaves
 ### Forge 68x-3 and 26m: several owners, and every space of a person
 Built 2026-12-26 (`Nexus.md` › *Changed in forge 68x-3* and *26m*). A space has as many owners as it needs, never none: an owner is a membership with the role, `nexusSpace.owner` is only the first of them, and anything that asks who owns a space reads *Space owners* (`spaceaccess.Owners`) or a permission, never that field. A command that makes or ends an owner writes the space with its expected sequence. `space.manageChannels` archives and restyles a space's channels. `nexus.mine` is the one list of a member's spaces and channels across their tenant and the global one: a page or view that shows them reads it, and never merges the tenants itself. Fixed on the way: forge 099-069 (a message from a name card in a global space goes to the tenant both are in; a card's action gets `tenant`) and 099-070 (an editor kind's title reads the page's state).
 
+### Forge 81a-1: books, series and scenes
+Built 2026-12-26 ([Manuscript.md](Manuscript.md), [Docs.md](Docs.md) › *Changed in forge 81a-1*). The `manuscript` library app over Docs pages: `msSeries`, `msBook`, `msSection` and `msDay`, their commands, queries and tools, and the triggers that keep them in step with the pages. Docs gained the split, join, replace and move-comments nodes, and `words` and `savedBy` on a page. Later parts read a book through `manuscript.outline` and add what they keep about a scene as records of their own, never as a second copy of the tree. Fixed on the way: *Move record* left out a `set` that was not a Go `map[string]any`.
+
 ### Forge 250b-1 and 250b-2: prepaid AI credits
 `features/ai/credits` meters the deployment's own AI keys per tenant through `usage.Meter`, and tenants see credits instead of dollars; *Account…* is in tabs with an *AI* tab ([Usage.md](Usage.md#changed-in-forge-250b-1-prepaid-ai-credits)).
 
