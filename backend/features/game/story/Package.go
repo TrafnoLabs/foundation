@@ -225,6 +225,9 @@ func Load(files fs.FS) (*Package, error) {
 			continue // a game may have none of these yet
 		}
 		for _, e := range entries {
+			if strings.HasPrefix(e.Name(), ".") {
+				continue // .gitkeep and the like are nobody's file
+			}
 			name := path.Join(k.Folder, e.Name())
 			id, ok := strings.CutSuffix(e.Name(), ".json")
 			if e.IsDir() || !ok {

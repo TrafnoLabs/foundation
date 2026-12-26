@@ -1,0 +1,143 @@
+{
+  "id": "qry-ideas-import",
+  "name": "import",
+  "description": "The list the caller is bringing ideas in from (forge 73b-3), the last they gave, live: what it would make, or how far it is.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "query": "import",
+    "title": "The list being brought in",
+    "description": "The caller's own list of ideas being brought in, the last they gave: {id, state: reading|ready|making|done|failed, name, error, rows: [{id, title, excerpt, tags}], out: [ids left out], there: [titles they have], known, more, left: [{name, why}], shelf, total, made}, or null when there is none.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {owner: me == \"\" ? \"none\" : me}, sort: [{field: \"started\", desc: true}], limit: 1}"
+      }
+    },
+    {
+      "id": "all",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaImport"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let i = len(l ?? []) == 0 ? nil : l[0]; i == nil ? nil : {id: string(i._id), state: i.state, name: string(i.file?.name ?? \"\"), error: string(i.error ?? \"\"), rows: i.rows ?? [], out: i.out ?? [], there: i.there ?? [], known: i.known ?? 0, more: i.more ?? 0, left: i.left ?? [], shelf: string(i.shelf ?? \"\"), total: len(i.rows ?? []) - len(i.out ?? []), made: i.made ?? 0}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

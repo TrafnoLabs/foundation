@@ -190,6 +190,7 @@ func TestDocument(t *testing.T) {
 	}
 	slices.Sort(graphs)
 	slices.Sort(need)
+	need = slices.Compact(need)
 	if !slices.Equal(graphs, need) {
 		t.Errorf("the graphs are %v, the manifest names %v", graphs, need)
 	}
@@ -434,7 +435,7 @@ func TestPrivate(t *testing.T) {
 		if s.read(who, secret) != nil || s.open(who, private) != nil {
 			t.Errorf("%d reads what is private", who)
 		}
-		for _, e := range []string{"idea", "ideaCatalog", "ideaPlace", "ideaLink", "ideaReach", "ideaPerson"} {
+		for _, e := range []string{"idea", "ideaCatalog", "ideaPlace", "ideaLink", "ideaReach", "ideaPerson", "ideaImport"} {
 			found, err := data.Find(person(who), s.data, data.Query{Entity: e})
 			raw, _ := json.Marshal(found)
 			if err == nil && (strings.Contains(string(raw), secret) || strings.Contains(string(raw), private) || strings.Contains(string(raw), "hotel")) {

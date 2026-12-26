@@ -432,3 +432,23 @@ func TestUndoLaidOutAreas(t *testing.T) {
 		t.Fatalf("the areas were taken away under Bob: %s", mustJSON(r))
 	}
 }
+
+// Changing several of a game's files is taken back whole, but not under
+// somebody who changed one of them since (forge 393c-3)
+func TestUndoFiles(t *testing.T) {
+	f := setup(t)
+	f.send(ada, "make", "", "game.create", "", m{"title": "Mill", "from": "sample"})
+	f.send(ada, "lay", "", "game.layOutAreas", "mill", m{})
+	area := m{"id": "mill", "title": "The mill", "start": true, "layout": m{"pieceSet": "farmland", "width": 6, "depth": 6, "pieces": []m{{"id": "oak", "piece": "tree", "x": 2, "z": 3}}}}
+	f.send(ada, "files", "", "game.putFiles", "mill", m{"files": m{"items/pin.json": nil, "areas/mill.json": area}})
+	// something else is nobody's conflict
+	f.send(bob, "other", "", "game.changePart", "", m{"game": "mill", "kind": "item", "id": "mint", "set": m{"title": "Mint"}})
+	if r := f.undo(ada, ops.UndoArgs{Request: "files", DryRun: true}, false); r.Status != "preview" || len(r.Conflicts) != 0 {
+		t.Fatalf("it can be taken back: %s", mustJSON(r))
+	}
+	f.send(bob, "tree", "", "game.placePiece", "mill_mill", m{"piece": "tree", "x": 4, "z": 4})
+	f.send(bob, "pin", "", "game.putPart", "", m{"game": "mill", "kind": "item", "id": "pin", "value": m{"title": "A pin"}})
+	if r := f.undo(ada, ops.UndoArgs{Request: "files", DryRun: true}, false); r.Status != "conflicts" || len(r.Conflicts) != 2 {
+		t.Fatalf("Bob's work was taken away: %s", mustJSON(r))
+	}
+}

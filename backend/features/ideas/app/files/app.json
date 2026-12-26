@@ -9,7 +9,8 @@
     "ideaPlace",
     "ideaLink",
     "ideaPerson",
-    "ideaReach"
+    "ideaReach",
+    "ideaImport"
   ],
   "commands": [
     {
@@ -109,6 +110,55 @@
       "action": "entity:ideaPerson.update",
       "title": "Set one's kinds of idea",
       "description": "Sets the sender's own list of kinds of idea (forge 73a-1), offered when they say what an idea is. Ideas keep the kind they have."
+    },
+    {
+      "type": "import.start",
+      "graph": "cmd-ideas-import-start",
+      "action": "entity:ideaImport.update",
+      "title": "Bring in a list of ideas",
+      "description": "Reads a list the sender already keeps (forge 73b-3), a pasted text or a file they uploaded, so that they can look over the ideas it would make. Nothing is made until they say so. A list they gave before and did not bring in is forgotten."
+    },
+    {
+      "type": "import.found",
+      "graph": "cmd-ideas-import-found",
+      "action": "entity:ideaImport.update",
+      "title": "Say what a list would make",
+      "description": "Keeps what was read from a list for its person to look over (forge 73b-3). The app does this itself."
+    },
+    {
+      "type": "import.leave",
+      "graph": "cmd-ideas-import-leave",
+      "action": "entity:ideaImport.update",
+      "title": "Leave ideas out of an import",
+      "description": "Says which ideas of a list are not to be brought in (forge 73b-3); the others are."
+    },
+    {
+      "type": "import.make",
+      "graph": "cmd-ideas-import-make",
+      "action": "entity:ideaImport.update",
+      "title": "Bring the ideas in",
+      "description": "Makes the ideas of a list its person looked over (forge 73b-3), but those they left out, on a shelf if they like. An idea of the same title is never made twice, so it can be done again."
+    },
+    {
+      "type": "import.add",
+      "graph": "cmd-ideas-import-add",
+      "action": "entity:ideaImport.update",
+      "title": "Make a few ideas of an import",
+      "description": "Makes a few ideas of a list being brought in, all or none (forge 73b-3): those already made are passed over. The app does this itself."
+    },
+    {
+      "type": "import.done",
+      "graph": "cmd-ideas-import-done",
+      "action": "entity:ideaImport.update",
+      "title": "End an import",
+      "description": "Says that every idea of a list is there (forge 73b-3), and forgets the list. The app does this itself."
+    },
+    {
+      "type": "import.discard",
+      "graph": "cmd-ideas-import-discard",
+      "action": "entity:ideaImport.update",
+      "title": "Forget an import",
+      "description": "Forgets a list the sender gave (forge 73b-3). Ideas it made already stay."
     }
   ],
   "queries": [
@@ -146,6 +196,11 @@
       "name": "search",
       "graph": "qry-ideas-search",
       "description": "The ideas the caller may read that match a text by its words or its meaning, best first: {ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, voice, owner, mine}]}; params {text, state?, limit? (20, at most 50)}. For do I have anything about lighthouses."
+    },
+    {
+      "name": "import",
+      "graph": "qry-ideas-import",
+      "description": "The caller's own list of ideas being brought in, the last they gave: {id, state: reading|ready|making|done|failed, name, error, rows: [{id, title, excerpt, tags}], out: [ids left out], there: [titles they have], known, more, left: [{name, why}], shelf, total, made}, or null when there is none."
     }
   ],
   "roles": [
@@ -160,6 +215,7 @@
         "entity:ideaPlace.*",
         "entity:ideaLink.*",
         "entity:ideaPerson.*",
+        "entity:ideaImport.*",
         "entity:ideaReach.create"
       ]
     },
@@ -174,6 +230,7 @@
         "entity:ideaPlace.*",
         "entity:ideaLink.*",
         "entity:ideaPerson.*",
+        "entity:ideaImport.*",
         "entity:ideaReach.create"
       ]
     },
@@ -188,7 +245,8 @@
         "entity:ideaPlace.*",
         "entity:ideaLink.*",
         "entity:ideaPerson.*",
-        "entity:ideaReach.*"
+        "entity:ideaReach.*",
+        "entity:ideaImport.*"
       ]
     }
   ],
@@ -225,7 +283,7 @@
     {
       "id": "onNight",
       "title": "What was deleted 30 days ago",
-      "description": "Removes for good the ideas and catalogs deleted more than 30 days ago, with their places and links, every night.",
+      "description": "Removes for good the ideas and catalogs deleted more than 30 days ago, with their places and links, every night, and lists brought in or given up two days ago.",
       "graph": "ideas-onNight"
     }
   ],

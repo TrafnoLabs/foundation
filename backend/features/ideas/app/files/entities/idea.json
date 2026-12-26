@@ -166,7 +166,8 @@
       "ideas.idea.addPages",
       "ideas.idea.delete",
       "ideas.idea.restore",
-      "ideas.catalog.put"
+      "ideas.catalog.put",
+      "ideas.import.add"
     ]
   },
   "titleField": "title"
