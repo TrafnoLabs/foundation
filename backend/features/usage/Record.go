@@ -40,9 +40,15 @@ type Record struct {
 	Estimated  bool   // the provider reported no token count, so it was estimated from the text
 	CostMicros int64  // millionths of Currency
 	Currency   string // empty when the model is not in the catalog, and CostMicros is 0
-	LatencyMs  int64
-	Status     uint16 // the call's HTTP status, so failed calls that still billed are visible
-	Captured   bool   // a Capture holds the call's text, until it expires
+	// KeySource is whose key the call was made with (forge 250b-1: own,
+	// credits or free; empty before it, and where nothing is metered), and
+	// PriceMicros what its tenant was charged in credits, a credit being
+	// 10 000 of them
+	KeySource   string `gorm:"not null;default:''"`
+	PriceMicros int64  `gorm:"not null;default:0"`
+	LatencyMs   int64
+	Status      uint16 // the call's HTTP status, so failed calls that still billed are visible
+	Captured    bool   // a Capture holds the call's text, until it expires
 	// Classes are the data classes the call held (forge 64f-2), by name
 	// with commas, and Fallback the model the policy moved it from
 	Classes  string

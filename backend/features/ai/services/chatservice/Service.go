@@ -102,6 +102,11 @@ type Usage struct {
 	CachedTokens   int
 	OutputTokens   int
 	ThinkingTokens int
+	// ChargedMicros and Currency are what the call's tenant paid, set only
+	// where that is prepaid credits (usage.Credits, forge 250b-2): what the
+	// call cost the deployment is then not the tenant's to know.
+	ChargedMicros int64
+	Currency      string
 }
 
 type CompleteResponse struct {

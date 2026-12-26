@@ -1,0 +1,21 @@
+{
+  "id": "infraAICredit",
+  "owner": "app:infrastructure",
+  "name": "AI credits",
+  "description": "What one tenant may use the deployment's own AI keys for (forge 250b-1): the credits it was given, a credit being a cent of what it paid, and what share of that is margin. Its id is t and the tenant's id. Written only by Axiom, through the aiCredits.* tools of a super administrator; what is used is counted beside it, not in it",
+  "titleField": "tenantName",
+  "fields": [
+    {"id": "tenant", "name": "Tenant", "type": "text", "description": "The tenant's id", "required": true},
+    {"id": "tenantName", "name": "Tenant's name", "type": "text", "description": "The tenant's name when it was last changed", "searchable": true},
+    {"id": "free", "name": "Without limit", "type": "bool", "description": "The tenant uses the deployment's keys without credits, such as the deployment's owner's own tenants", "default": false},
+    {"id": "margin", "name": "Margin (%)", "type": "number", "description": "How much of what the tenant pays is not spent on AI: at 50, a credit buys half a cent of AI use. The tenant never sees it"},
+    {"id": "credits", "name": "Credits given", "type": "number", "description": "All that was given, less what was taken back"},
+    {"id": "grants", "name": "Given", "type": "json", "description": "Each time credits were given or taken back: [{id, credits, note, by, at}]"}
+  ],
+  "indexes": [{"id": "by_tenant", "fields": ["tenant"]}],
+  "access": {
+    "create": "false",
+    "update": "false",
+    "delete": "false"
+  }
+}

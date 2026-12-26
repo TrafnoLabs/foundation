@@ -19,6 +19,7 @@ type Totals struct {
 	ThinkingTokens int64 `json:"thinkingTokens"`
 	EmbedTokens    int64 `json:"embedTokens"`
 	CostMicros     int64 `json:"costMicros"`
+	PriceMicros    int64 `json:"priceMicros"` // what credits paid, 10 000 to a credit
 }
 
 type SummaryRow struct {
