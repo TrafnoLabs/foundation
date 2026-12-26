@@ -773,5 +773,5 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 
 - **`mui.list` items take `drag`**, the name of a group. Rows of one group are dragged among themselves, with a line where the row will land; Alt+↑ and Alt+↓ move the focused one. The list sends `move {id, after, before}` (the neighbours' ids) and keeps the row where it was dropped until the server's order changes or 5 s pass. Escape cancels. On a touch screen a long press opens the menu, so give such rows the menu actions `up` and `down`: they send the same `move`. The logic is `components/order` (`rowOrder.ts`, tested; `useRowOrder`), for React lists too.
 - **Items take `favorite {link, title, icon}`**: the browser adds *Add to favorites* (or *Remove*) and *Copy link* after the first group of the item's menu, since the server knows neither. `menu` entries take `divider`, a line above.
-- An item with a menu shows ⋮ under the pointer, in focus, and always on a phone. `useItemMenu` (`itemMenu.tsx`) gives a React list the same menu.
+- An item with a menu shows ⋮ under the pointer and in focus; a touch screen has the long press instead. `useItemMenu` (`itemMenu.tsx`) gives a React list the same menu.
 - **`workbench.overlay`** (`Contributors.md`) mounts a component once over the workbench, on a phone too, for dialogs a link opens.

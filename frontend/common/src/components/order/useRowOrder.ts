@@ -44,7 +44,8 @@ export function useRowOrder<T extends OrderedRow>(rows: readonly T[], move: (m: 
     if (!row.group) return {}
     const target = over?.id === row.id && dragged !== undefined && dropMove(shown, dragged, row.id, over.below) ? over : undefined
     return {
-      draggable: true,
+      // a finger's long press is the menu's: a drag of the browser's own would take it
+      draggable: !matchMedia('(hover: none)').matches,
       'aria-keyshortcuts': 'Alt+ArrowUp Alt+ArrowDown',
       'data-drop': target && (target.below ? 'below' : 'above'),
       style: {
