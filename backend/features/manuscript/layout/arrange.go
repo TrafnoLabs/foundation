@@ -109,6 +109,7 @@ func Guess(files []File) Layout {
 		}
 		l.Books = append(l.Books, b)
 	}
+	l.Unsure = unsure(files, l)
 	return l
 }
 
