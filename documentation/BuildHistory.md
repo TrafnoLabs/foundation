@@ -2718,6 +2718,9 @@ Built 2026-12-26 (`Ideas.md` › *Changed in forge 73b-3*). In the `ideas` app: 
 ### Forge 393d: the engine keeps only its sample story
 Built 2026-12-26 ([Game.md](Game.md) › *Areas and how a story is played*). `packages/first-hour` is gone: a game lives in its own repository and is brought in as a game's files, and `packages/sample` is what an area plays that belongs to no game. Later parts: never add a game's story, names or words here; try a change to the engine on the sample, or on what `story/Package.fixture.ts` adds to it for the tests; and what a step gives is only what its event says, so an event from before 0.5 gives nothing when it is folded again.
 
+### Forge 55f-2: receipts, and pictures for a model
+Built 2026-12-26: pictures on a model call, through every provider ([AIChatEmbed.md](AIChatEmbed.md#built-in-forge-55f-2-pictures-for-a-model)); `features/text/receipt`, which opens a photo or PDF in a limited child process; the `billing` app's receipts inbox, its reader and `billing.proposeExpense` ([Billing.md](Billing.md#built-in-forge-55f-2-receipts-to-draft-expenses)).
+
 ### Forge 73b-2: near, threads, and coming back
 Built 2026-12-26 (`Ideas.md` › *Changed in forge 73b-2*). In the `ideas` app: `ideas.near`, `ideas.threads.*` with the editable `fn-ideas-threads`, `ideas.back.*` with its weekly trigger, `ideas.catalog.gather`. For every app: *Search records* finds the records `like` one (`Records.md`), and a private graph's model calls are never captured (`Usage.md`). **Later parts**: *Now* and *New id* give a new value each time they are read, so take a job's id and inputs from one computed value; put `plainMarkdown(…)` words before a model with refs, not ids.
 
