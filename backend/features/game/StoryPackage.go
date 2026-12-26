@@ -14,7 +14,7 @@ import (
 
 // The story's package (features/game/story): its steps, dialogues,
 // scenes, items, places and what its mechanics are made of as files, one
-// folder to a game. One is built in; the server reads what may be reached
+// folder to a game. The sample is built in, for areas of no game; the server reads what may be reached
 // and gathered from it, and gives it to the browser, whose engine holds no
 // text of its own for it.
 
@@ -24,7 +24,7 @@ var packageFiles embed.FS
 // StoryPackageID is the Story package node.
 const StoryPackageID = "game.storyPackage"
 
-var storyPackage = loadPackage("first-hour")
+var storyPackage = loadPackage("sample")
 
 func loadPackage(id string) *story.Package {
 	files, err := fs.Sub(packageFiles, "packages/"+id)

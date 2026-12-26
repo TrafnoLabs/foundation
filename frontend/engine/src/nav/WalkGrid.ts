@@ -1,9 +1,9 @@
-// Where a character may walk in an area (forge 375 S2, thin): a grid of
+// Where a character may walk in an area: a grid of
 // 1 m cells over the area, blocked where a piece's model says (buildings,
 // trees, a well, fences), with A* paths that are then straightened by line
-// of sight. A stand-in for the Recast navigation mesh of 350j and 375e,
+// of sight. A stand-in for the Recast navigation mesh of forge 350j,
 // which comes when areas get height levels; this grid is deterministic, so
-// the server can run the same one when it takes movement over (S4).
+// the server can run the same one when it takes movement over.
 
 export interface Point {
   x: number

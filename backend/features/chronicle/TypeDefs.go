@@ -178,7 +178,7 @@ func FormSchema(fields []records.Field) json.RawMessage {
 }
 
 // Facts is an entry's typed fields and links as text (forge 35f-6), kept
-// on the entry (Entry.Facts) so the entries table finds "Wenlan's sister":
+// on the entry (Entry.Facts) so the entries table finds "Corwin's sister":
 // a line per field with a value, by the field's name, an option by its
 // name and a related entry by its title, then a line per typed link.
 func Facts(t EntryType, fields map[string]json.RawMessage, links []EntryLink, self uint64, titles map[uint64]string) string {

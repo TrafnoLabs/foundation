@@ -143,7 +143,7 @@ func TestParseTextAndArchive(t *testing.T) {
 	var zipped bytes.Buffer
 	z := zip.NewWriter(&zipped)
 	long := strings.Repeat("A line of the book. ", 40000) // more than one part, and more than one NATS message
-	for _, f := range [][2]string{{"Two Moons/1.txt", long}, {"Two Moons/map.png", "png"}} {
+	for _, f := range [][2]string{{"Salt Road/1.txt", long}, {"Salt Road/map.png", "png"}} {
 		w, err := z.Create(f[0])
 		if err != nil {
 			t.Fatal(err)
@@ -153,7 +153,7 @@ func TestParseTextAndArchive(t *testing.T) {
 	if err := z.Close(); err != nil {
 		t.Fatal(err)
 	}
-	plain, md, bin, archived := put("a.txt", []byte("Chapter One\n\nShe said \x93no\x94.")), put("b.md", []byte("# One\n\nHe *ran*.")), put("c.txt", []byte("a\x00b")), put("Two Moons.zip", zipped.Bytes())
+	plain, md, bin, archived := put("a.txt", []byte("Chapter One\n\nShe said \x93no\x94.")), put("b.md", []byte("# One\n\nHe *ran*.")), put("c.txt", []byte("a\x00b")), put("Salt Road.zip", zipped.Bytes())
 	real := New(WithFiles(func() filesservice.Service { return fs }), WithZip(archive.InProcess))
 	srv, err := server.Serve(ns.Conn(), real, services.TrustHeaders())
 	if err != nil {
@@ -177,7 +177,7 @@ func TestParseTextAndArchive(t *testing.T) {
 				t.Fatalf("another user's file: %+v", res.Common)
 			}
 			a := svc.ParseArchive(parseservice.ParseArchiveArgs{ServiceArgs: as(1), File: archived, Extensions: []string{".txt"}})
-			if a.Common.Code != 200 || a.Name != "Two Moons.zip" || len(a.Files) != 2 || a.Files[1].Why != "kind" || a.Files[0].File == nil || a.Files[0].File.Size != int64(len(long)) {
+			if a.Common.Code != 200 || a.Name != "Salt Road.zip" || len(a.Files) != 2 || a.Files[1].Why != "kind" || a.Files[0].File == nil || a.Files[0].File.Size != int64(len(long)) {
 				t.Fatalf("zip: %+v", a)
 			}
 			one := svc.ParseText(parseservice.ParseTextArgs{ServiceArgs: as(1), File: a.Files[0].File.ID})

@@ -1,6 +1,0 @@
-{
-  "id": "ring-light",
-  "model": "ring-light",
-  "place": "ring",
-  "when": "dark && lesser > 0.9 && !done.stones"
-}

@@ -127,7 +127,7 @@ func TestJoinEmpty(t *testing.T) {
 func TestWords(t *testing.T) {
 	raw := `{"type":"doc","content":[
 	 {"type":"paragraph","content":[{"type":"text","text":"One two"},{"type":"text","text":" added words","marks":[{"type":"insertion","attrs":{"id":"s1"}}]},{"type":"text","text":" three","marks":[{"type":"deletion","attrs":{"id":"s2"}}]}]},
-	 {"type":"image","attrs":{"alt":"a map of the two moons"}},
+	 {"type":"image","attrs":{"alt":"a map of the two rivers"}},
 	 {"type":"paragraph","content":[{"type":"text","text":"four"},{"type":"hardBreak"},{"type":"text","text":"five fi"},{"type":"text","text":"ve","marks":[{"type":"bold"}]}]}]}`
 	doc, err := prosemirror.Parse([]byte(raw))
 	if err != nil {

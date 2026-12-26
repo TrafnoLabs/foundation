@@ -1,1 +1,1 @@
-The first fight ([Game.md](Game.md) › *Built in S4*). Later game work must:
+The first fight ([Game.md](Game.md) › *Areas and how a story is played*). Later game work must:

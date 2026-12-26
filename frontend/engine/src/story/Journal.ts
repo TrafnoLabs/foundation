@@ -1,7 +1,7 @@
 import type { LinkDef, Note } from './Rules.ts'
 import type { Say } from './Words.ts'
 
-// The clue journal (forge 375 S13): people, places and evidence, shown as
+// The clue journal: people, places and evidence, shown as
 // the player's own notes. Two that belong together can be linked to draw a
 // conclusion, which may open the next step.
 

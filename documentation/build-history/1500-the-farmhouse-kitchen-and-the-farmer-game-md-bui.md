@@ -1,1 +1,1 @@
-The farmhouse kitchen and the farmer ([Game.md](Game.md) › *Built in S3*). Later game work must:
+Interiors and people ([Game.md](Game.md) › *Areas and how a story is played*). Later game work must:
