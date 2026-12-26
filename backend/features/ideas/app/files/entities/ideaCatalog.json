@@ -140,7 +140,8 @@
       "ideas.catalog.move",
       "ideas.catalog.share",
       "ideas.catalog.delete",
-      "ideas.catalog.restore"
+      "ideas.catalog.restore",
+      "ideas.catalog.gather"
     ]
   },
   "titleField": "name"

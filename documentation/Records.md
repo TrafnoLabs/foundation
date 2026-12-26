@@ -689,3 +689,7 @@ A filter names a computed field (an autoNumber, a createdAt, a formula or a roll
 
 - ***On record changed* no longer tells what is hidden.** Its `record` was already read as the trigger's app; `values` and `old` came from the event itself, so an app allowed to read a type learned what changed on records the type's read rule hides from it. They are now empty when the record is hidden. A record that is gone is judged as it was when it was deleted. A type without a rule is as before. `TestATriggerIsNotToldWhatIsHidden`.
 - ***Search records* takes a `filter`**, as *Query* does and as `records.search` already did, with an entity type set.
+
+## Changed in forge 73b-2: the records like one
+
+*Search records* takes `like`, a record's id, with an entity type set (`data.SearchQuery.Like`): the records of its type nearest to it in meaning, itself left out, those hidden from the caller too. It compares the vector the search index already keeps, so nothing is embedded and no model is asked; a record kept without one is matched by the words of its title. Someone who may not read the record is told it does not exist. When the index is missing or cannot answer, nothing is near, rather than an error, since this is a suggestion beside something else.

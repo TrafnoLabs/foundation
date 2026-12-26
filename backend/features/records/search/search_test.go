@@ -28,8 +28,14 @@ import (
 
 const dims = 16
 
+// queries counts the texts embedded to search with.
+var queries atomic.Int64
+
 // embed is a stand-in embedder: a unit vector of the text's hashed words.
-func embed(_ features.ServiceArgs, text, _ string, _ bool) ([]float32, error) {
+func embed(_ features.ServiceArgs, text, _ string, query bool) ([]float32, error) {
+	if query {
+		queries.Add(1)
+	}
 	v := make([]float32, dims)
 	for _, w := range strings.Fields(strings.ToLower(text)) {
 		h := fnv.New32a()
@@ -139,7 +145,9 @@ func TestSearchFollowsTheRecords(t *testing.T) {
 
 	// A word in a searchable field finds the record, rich text included;
 	// a field not marked searchable is not searched
-	f.eventually("finding zebra", func() bool { return slices.Equal(f.found(1, data.SearchQuery{Entity: "page", Text: "zebra"}), []string{zebra}) })
+	f.eventually("finding zebra", func() bool {
+		return slices.Equal(f.found(1, data.SearchQuery{Entity: "page", Text: "zebra"}), []string{zebra})
+	})
 	if got := f.found(1, data.SearchQuery{Text: "stripes"}); !slices.Equal(got, []string{zebra}) {
 		t.Errorf("stripes found %v", got)
 	}
@@ -166,6 +174,28 @@ func TestSearchFollowsTheRecords(t *testing.T) {
 	if got := f.found(1, data.SearchQuery{Text: "zebra", LexicalSemantic: 5}); !slices.Contains(got, zebra) {
 		t.Errorf("a semantic search found %v", got)
 	}
+
+	// Like a record: those nearest to it, itself left out, with no text
+	// embedded, and nothing for who may not read it (forge 73b-2)
+	stripes := f.ok("record.create", "", map[string]any{"entity": "page", "values": map[string]any{"title": "Zebra crossing at night", "body": doc("black and white stripes"), "owner": "1"}}).Target
+	f.eventually("indexing it", func() bool {
+		return slices.Contains(f.found(1, data.SearchQuery{Entity: "page", Text: "night"}), stripes)
+	})
+	asked := queries.Load()
+	if got := f.found(1, data.SearchQuery{Entity: "page", Like: zebra}); len(got) != 2 || got[0] != stripes {
+		t.Errorf("like zebra found %v", got)
+	}
+	if queries.Load() != asked {
+		t.Error("finding records like another embedded a text")
+	}
+	if got := f.found(2, data.SearchQuery{Entity: "page", Like: zebra}); len(got) != 0 {
+		t.Errorf("user 2 found %v like a page hidden from them", got)
+	}
+	if _, err := data.SearchRecords(as(1), f.deps, data.SearchQuery{Like: zebra}); err == nil {
+		t.Error("records like another were sought without its entity type")
+	}
+	f.ok("record.delete", stripes, map[string]any{"entity": "page"})
+	f.eventually("forgetting it", func() bool { return len(f.found(1, data.SearchQuery{Entity: "page", Text: "night"})) == 0 })
 
 	// A live search sees the record leave when the word does
 	ctx, cancel := context.WithCancel(context.Background())
