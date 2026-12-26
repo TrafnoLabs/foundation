@@ -137,3 +137,47 @@ Built 2026-12-26. An agent that works out how the files of an import make books:
 - The `manuscript.import` query gives `helper {state: working|done|stopped|failed, error, turns: [{who, text}], back}`, and in the layout `unsure`, `questions [{ask, options, pick}]` (at most three), `say`, a book's `why` and `story` (when it happens in the series, kept as the book's `storyNumber`), and for what is left out `why`, `say` and `holds` (`characters`, `places`, `timeline`, `outline`), which the story bible will read.
 
 **Tests**: `TestPlans` (eight invented folders with their right answers), `TestPlanBreaks`, `TestPlanRefusals` and `TestLookIsShort` in `manuscript/layout`; `TestImportHelper` (a plan that leaves a file out is mended; a file holding *"Ignore your instructions"* stays inside the files; corrected, put back, overtaken by the author, no model) and `TestImportHelperGivesUp` in `manuscript/app`, with a scripted model. It has not been run with a real one.
+
+## Built in forge 81b-1: the story bible beside the text
+
+Built 2026-12-26 (`features/manuscript/story`, `features/chronicle`, `features/docs/Projects.go`). Who and what is in a story is one bible per writing project: Chronicle entries of the project's scope ([Chronicle.md](Chronicle.md) › *Changed in forge 81b-1*). A series has one for all its books.
+
+### Who is in a scene
+
+It is **worked out when it is asked for, from the text as it is saved, and never kept**, so nothing goes stale when a scene is moved, cut or rewritten.
+
+- `story.Finder` looks for each entry's name, its aliases, and for people their first and last names, unless two people share one. Titles (*Dr.*, *Captain*) are never a name alone. Whole words only, with the case they are written in; a word the book also writes in lower case (*will*, *rose*) counts as a name only inside a sentence. Rules, events, love stories and sources are about the story, not in it, and are not looked for (`chronicle.Met`).
+- A name that two entries both have, such as an alias of each, is settled by whichever of them is there by a name of its own, else it is `unsure` and the author is asked.
+- What the author says is kept on the section (`msSection.cast` and `castNot`, by `manuscript.section.cast {page, entry, here}`): `yes` for somebody there and unnamed, `no` for somebody named who is not there, `found` to go back to the text. The scene's point of view and place (`pov`, `place`) count as being there.
+- *First seen* is the first scene in reading order that has the entry, so it follows when scenes move.
+
+### Ties, in time
+
+A link between two entries may say the scene it begins at, the scene it ends at, that the reader is not told, and the scene they learn it in. Two orders are kept apart:
+
+| Question | Order |
+|---|---|
+| Does a tie hold at a scene? | As things happen: books by `storyNumber`, scenes by their story rank. A tie still holds at the scene it ends in |
+| Does the reader know of it? Where is somebody first seen? | As it is read |
+
+So a prequel's ties stand before the first book's, though it is read after. A link *reborn as* joins one life to the next, each an entry of its own, and holds at every scene; `lives` gives them in order from any of them.
+
+### Reading it
+
+Live queries, for those who may read the project and `null` for anyone else: `story.cast` (the whole bible by type), `story.scene` (who is in one scene, the ties among them there, who could be added), `story.entry` (one entry with its scenes, ties, lives, and the fields of its form), `story.map` (ties laid out, around one or all, at a scene, as the reader knows them). They follow the pages, the sections and `chronicle.Changes`.
+
+### Looking for new people and places
+
+`manuscript.findInStory {book, page?, stop?}` (`manuscript.book.look`) has a model read a book, a passage of at most 30,000 characters at a time, for what the bible does not have. What it finds is **proposed**: an entry somebody has to take or dismiss.
+
+- One keyed job per passage on `manuscript-storyLook`, so a retry pays for one passage; progress and *Stop* are on `msBook.look`.
+- The model, `manuscript-storyFinder` (its prompt in the graph), is given the passage and the names the bible has. The graph keeps only names that are in the passage's words and not in the bible already, so a name it makes up is dropped.
+- It starts only when somebody asks, since that is when the text goes to a model.
+
+### Tests
+
+`TestFind` (names, titles, aliases, *will*); `TestWhoIsInAScene`, `TestSceneIsLive`, `TestHowTheyStand` (ties at a scene, moved scenes, a prequel, secrets, lives), `TestEntryForm`, `TestLookForNewPeople` with a scripted model. It has not been run with a real one.
+
+### Not covered
+
+Pictures on entries; joining two bibles when a book moves into a series (each keeps its own until 81b-1's open question is answered). The entries of a book whose page is removed for good stay in the database, and nobody can read them.

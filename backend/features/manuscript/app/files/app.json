@@ -42,6 +42,13 @@
       "description": "Moves a section in the order things happen in the story (forge 81a-1), which its order in the book does not follow: directly after another section of the book, directly before one, or, given neither, to the end. Refused unless the sender may change its page."
     },
     {
+      "type": "section.cast",
+      "graph": "cmd-manuscript-section-cast",
+      "action": "entity:msSection.update",
+      "title": "Say who is in a scene",
+      "description": "Says that an entry of the story bible is in a scene though nothing names it, or that it is not though its name was found (forge 81b-1). Who the text names is found by itself and never kept here. Refused unless the sender may change the page."
+    },
+    {
       "type": "day.credit",
       "graph": "cmd-manuscript-day-credit",
       "action": "entity:msDay.update",
@@ -103,6 +110,20 @@
       "action": "entity:msImport.update",
       "title": "Keep what the helper found",
       "description": "Keeps what the import helper worked out (forge 81a-5): the layout, beside the one there was, and what it says; only its own job sends it. Refused when the author stopped it or changed something themselves meanwhile, since what they did wins."
+    },
+    {
+      "type": "book.look",
+      "graph": "cmd-manuscript-book-look",
+      "action": "entity:msBook.update",
+      "title": "Look for new people and places",
+      "description": "Has an AI read a book, or one part, chapter or scene of it, for people, places, societies and things its story bible does not have yet (forge 81b-1), in the background and as the sender. What it finds is proposed in the story bible, where a writer takes or dismisses each; it changes nothing else. With stop, it stops after the passage it is reading. Refused unless the sender may change the book."
+    },
+    {
+      "type": "book.looked",
+      "graph": "cmd-manuscript-book-looked",
+      "action": "entity:msBook.update",
+      "title": "Say how far it has looked",
+      "description": "Keeps how far an AI has looked through a book for new people and places, and how many it proposed (forge 81b-1); only its own jobs send it. Refused once it was stopped, or started again."
     }
   ],
   "queries": [
@@ -264,6 +285,13 @@
       "title": "Check a plan for an import",
       "effect": "read",
       "description": "Checks how an import's files would make books, before anyone sees it: import, and plan {books: [{title, why, story, files: [{file, as, title, under: [{kind, title}], breaks: [{at, kind, title}]}]}], out: [{file, why, say, holds}], questions: [{ask, options, pick}], say}. as is read (the chapters and scenes already found in the file), part, chapter, scene or matter (the whole file is one). Every file must be in one book or in out, once. Gives ok, shown (the books it makes, a line a section) and problems to mend."
+    },
+    {
+      "name": "findInStory",
+      "graph": "fn-manuscript-findInStory",
+      "title": "Look for new people and places",
+      "effect": "write",
+      "description": "Reads a book (or only page, a part, chapter or scene of it) for the people, places, societies, groups and objects its story bible does not have, and proposes them there; nothing is added until a writer takes it. book, page?, stop to stop. Then look at the story.cast query: the entries with proposed true are what was found."
     }
   ],
   "triggers": [

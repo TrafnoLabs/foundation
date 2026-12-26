@@ -9,6 +9,8 @@ package chronicle
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -52,6 +54,27 @@ type Entry struct {
 	// Facts is its typed fields and links as text (forge 35f-6, Facts),
 	// kept up to date by RefreshFacts, so the entries table finds them.
 	Facts string
+}
+
+// FieldAliases is the field of a story bible's types that holds what else
+// an entry is called (forge 81b-1).
+const FieldAliases = "also_called"
+
+// Names are what the entry goes by in a story: its title, then its other
+// names, each once.
+func (e Entry) Names() []string {
+	var fields map[string]json.RawMessage
+	_ = json.Unmarshal([]byte(e.Fields), &fields)
+	var also string
+	_ = json.Unmarshal(fields[FieldAliases], &also)
+	var out []string
+	for _, n := range append([]string{e.Title}, strings.FieldsFunc(also, func(r rune) bool { return r == ',' || r == ';' || r == '\n' })...) {
+		n = strings.Join(strings.Fields(n), " ")
+		if n != "" && !slices.ContainsFunc(out, func(o string) bool { return strings.EqualFold(o, n) }) {
+			out = append(out, n)
+		}
+	}
+	return out
 }
 
 // Sharing (MultiTenant.md › Sharing Chronicles).
@@ -106,6 +129,10 @@ func (e Entry) Indexed() bool {
 // Link kinds. A parent is Entry.ParentID, not a link.
 const LinkRelated = "related"
 
+// LinkReborn joins one life to the next (forge 81b-1), each an entry of its
+// own: FromID the earlier, ToID the later.
+const LinkReborn = "reborn as"
+
 // EntryLink is an edge of the memory graph besides the parent tree:
 // stage 1 sees an active entry's linked entries as candidates.
 type EntryLink struct {
@@ -115,6 +142,20 @@ type EntryLink struct {
 	FromID uint64 `gorm:"index"`
 	ToID   uint64 `gorm:"index"`
 	Kind   string
+	// Scope is the project both entries are in ("project:<page>", forge
+	// 81b-1), whose readers see the link; "" for the owner's own.
+	Scope string `gorm:"index"`
+	// Begins and Ends are the scenes (page ids) from which and until which
+	// the link holds, "" for all along: allies in chapter 4, enemies by
+	// chapter 20. Of a LinkReborn, Ends is where the earlier life ends and
+	// Begins where the next begins.
+	Begins string
+	Ends   string
+	// Secret marks what the reader does not know at first; Revealed is the
+	// scene where they learn it, "" while the author has not said.
+	Secret   bool
+	Revealed string
+	Note     string
 }
 
 // Round actions.
@@ -174,7 +215,8 @@ func Models() []any {
 	return []any{&Entry{}, &EntryLink{}, &EntryRound{}, &ChronicleShare{}, &TypeDef{}}
 }
 
-// Owned is the principal's own entries, links or rounds of entries.
+// Owned is the principal's own entries, links or rounds of entries, those
+// they made in a project included; entries to change are Editable's.
 func Owned(gdb *gorm.DB, p features.Principal) *gorm.DB {
 	return gdb.Scopes(db.InTenant(p.TenantID)).Where("owner_id = ?", p.UserID)
 }
@@ -186,15 +228,24 @@ func Visible(gdb *gorm.DB, p features.Principal) *gorm.DB {
 	return VisibleTo(gdb, p, nil)
 }
 
+// Editable is the entries or links the principal may change: their own
+// memory, and those of projects, the scopes WritableProjects gave (forge
+// 81b-1). A project's belong to it, whoever made them.
+func Editable(gdb *gorm.DB, p features.Principal, projects []string) *gorm.DB {
+	return gdb.Where("tenant_id = ? AND ((owner_id = ? AND (scope = '' OR scope IS NULL)) OR scope IN ?)", p.TenantID, p.UserID, append([]string{"-"}, projects...))
+}
+
+// LinksOf is the links the principal sees: between their own entries, and
+// between those of projects, the scopes ReadableProjects gave.
+func LinksOf(gdb *gorm.DB, p features.Principal, projects []string) *gorm.DB {
+	return Editable(gdb, p, projects)
+}
+
 // VisibleTo is Visible with the entries of projects, the scopes
 // ReadableProjects gave for the principal.
 func VisibleTo(gdb *gorm.DB, p features.Principal, projects []string) *gorm.DB {
-	if len(projects) > 0 {
-		return gdb.Where("(tenant_id = ? AND (owner_id = ? OR shared = ? OR scope IN ?)) OR (tenant_id = ? AND shared = ? AND owner_id <> ?)",
-			p.TenantID, p.UserID, SharedTenant, projects, features.GlobalTenantID, SharedGlobal, p.UserID)
-	}
-	return gdb.Where("(tenant_id = ? AND (owner_id = ? OR shared = ?)) OR (tenant_id = ? AND shared = ? AND owner_id <> ?)",
-		p.TenantID, p.UserID, SharedTenant, features.GlobalTenantID, SharedGlobal, p.UserID)
+	return gdb.Where("(tenant_id = ? AND ((owner_id = ? AND (scope = '' OR scope IS NULL)) OR shared = ? OR scope IN ?)) OR (tenant_id = ? AND shared = ? AND owner_id <> ?)",
+		p.TenantID, p.UserID, SharedTenant, append([]string{"-"}, projects...), features.GlobalTenantID, SharedGlobal, p.UserID)
 }
 
 // WithAncestors is ids followed by every ancestor of theirs not already

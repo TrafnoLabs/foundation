@@ -55,6 +55,7 @@ var log = logging.In("chronicle")
 // and its mode. deps returns the step functions and the entries service
 // once they exist.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
+	ContributeBible(reg, func() chronicleservice.Service { return deps().Entries })
 	steps := func() chroniclesteps.Steps { return deps().Steps }
 	for i, t := range []cognition.DataType{
 		{Descriptor: extensions.Descriptor{ID: TypeEntryRefs}, Color: "#8d6e63", Description: "Chronicle entries, by ID"},

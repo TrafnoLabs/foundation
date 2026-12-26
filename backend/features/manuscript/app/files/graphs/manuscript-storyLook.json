@@ -1,0 +1,1141 @@
+{
+  "id": "manuscript-storyLook",
+  "name": "Look through a passage",
+  "description": "Reads one passage of a book for who and what its story bible does not have, as a job of the person who asked (forge 81b-1): asks the Story reader, drops every name that is not in the passage or that the bible has, proposes the rest, and hands on to a job for the next passage. Tried again, it reads what the bible has again, so nobody is proposed twice.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "book",
+            "type": "string",
+            "description": "The book's page id"
+          },
+          {
+            "id": "page",
+            "type": "string",
+            "description": "What of it to read"
+          },
+          {
+            "id": "run",
+            "type": "string",
+            "description": "Which run this is"
+          },
+          {
+            "id": "passage",
+            "type": "number",
+            "description": "Which passage, from 0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "msBook"
+      }
+    },
+    {
+      "id": "on",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(r?.look?.state ?? \"\") == \"working\" \u0026\u0026 string(r?.look?.run ?? \"\") == run"
+      }
+    },
+    {
+      "id": "ifOn",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "read",
+      "type": "manuscript.storyPassage",
+      "title": "Read it",
+      "position": {
+        "x": 340,
+        "y": 200
+      }
+    },
+    {
+      "id": "some",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(text ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "ifSome",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "find",
+      "type": "flow.callGraph",
+      "title": "Who is new",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "graph": "manuscript-storyFinder",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "text",
+            "name": "text",
+            "type": "string",
+            "description": "The passage"
+          },
+          {
+            "id": "known",
+            "name": "known",
+            "type": "json",
+            "description": "What the story bible has: [{title, names, type}]"
+          },
+          {
+            "id": "types",
+            "name": "types",
+            "type": "json",
+            "description": "The kinds of entry: [{id, title, description}]"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "entries",
+            "name": "entries",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "new",
+      "type": "data.expression",
+      "title": "Those in the passage the bible lacks",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let have = map(flatten(map(known ?? [], #.names ?? [])), lower(string(#))); let kinds = map(types ?? [], #.id); let said = lower(text ?? \"\");\nlet real = filter(entries ?? [], {let n = lower(trim(string(#.name ?? \"\"))); n != \"\" \u0026\u0026 len(n) \u003c= 120 \u0026\u0026 said contains n \u0026\u0026 !(n in have) \u0026\u0026 !any(#.also ?? [], lower(trim(string(#))) in have) \u0026\u0026 #.type in kinds});\nlet firsts = sortBy(map(values(groupBy(real, lower(trim(string(#.name))))), #[0]), string(#.name));\nmap(firsts[:min(len(firsts), 60)], ({name: trim(string(#.name)), type: #.type, summary: string(#.summary ?? \"\"), fields: {also_called: join(filter(map(#.also ?? [], trim(string(#))), said contains lower(#) \u0026\u0026 # != \"\"), \", \")}}))"
+      }
+    },
+    {
+      "id": "asked",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(e ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "ifAsked",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "name",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "item.name"
+      }
+    },
+    {
+      "id": "kind",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "item.type"
+      }
+    },
+    {
+      "id": "summary",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "item.summary"
+      }
+    },
+    {
+      "id": "fields",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.fields.also_called == \"\" ? {} : item.fields"
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "propose",
+      "type": "chronicle.saveEntry",
+      "title": "Propose it",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "okArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{run: run, done: int(at) + 1, of: max(1, int(of ?? 0)), found: len(new ?? [])}"
+      }
+    },
+    {
+      "id": "looked",
+      "type": "live.sendCommand",
+      "title": "Keep how far it is",
+      "position": {
+        "x": 3060,
+        "y": 800
+      },
+      "config": {
+        "command": "manuscript.book.looked"
+      }
+    },
+    {
+      "id": "more",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "int(at) + 1 \u003c int(of ?? 0)"
+      }
+    },
+    {
+      "id": "ifMore",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 200
+      }
+    },
+    {
+      "id": "nextId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"mslook-\" + book + \"-\" + run + \"-\" + string(int(at) + 1)"
+      }
+    },
+    {
+      "id": "nextIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{book: book, page: page, run: run, passage: int(at) + 1}"
+      }
+    },
+    {
+      "id": "enqueue",
+      "type": "jobs.enqueue",
+      "title": "The next passage",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "graph": "manuscript-storyLook",
+        "wallSeconds": 600
+      }
+    },
+    {
+      "id": "noneArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{run: run, done: 1, of: 1, found: 0, error: found == true ? \"\" : \"There is nothing here to read.\"}"
+      }
+    },
+    {
+      "id": "nothing",
+      "type": "live.sendCommand",
+      "title": "Say there is nothing",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.book.looked"
+      }
+    },
+    {
+      "id": "failArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{run: run, error: \"The AI could not be asked: \" + string(e ?? \"it stopped\") + \". What it found so far is proposed.\"}"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "live.sendCommand",
+      "title": "Say why not",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.book.looked"
+      }
+    },
+    {
+      "id": "end",
+      "type": "flow.return",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "on",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "on",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "read",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "passage"
+      },
+      "to": {
+        "node": "read",
+        "pin": "passage"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "text"
+      },
+      "to": {
+        "node": "some",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOn",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ifSome",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "some",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifSome",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSome",
+        "pin": "true"
+      },
+      "to": {
+        "node": "find",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "text"
+      },
+      "to": {
+        "node": "find",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "known"
+      },
+      "to": {
+        "node": "find",
+        "pin": "known"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "types"
+      },
+      "to": {
+        "node": "find",
+        "pin": "types"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "known"
+      },
+      "to": {
+        "node": "new",
+        "pin": "known"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "types"
+      },
+      "to": {
+        "node": "new",
+        "pin": "types"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "text"
+      },
+      "to": {
+        "node": "new",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "find",
+        "pin": "entries"
+      },
+      "to": {
+        "node": "new",
+        "pin": "entries"
+      }
+    },
+    {
+      "from": {
+        "node": "find",
+        "pin": "error"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "find",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifAsked",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "asked",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifAsked",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAsked",
+        "pin": "true"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "name",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "kind",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "fields",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "propose",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "project"
+      },
+      "to": {
+        "node": "propose",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "kind",
+        "pin": "value"
+      },
+      "to": {
+        "node": "propose",
+        "pin": "type"
+      }
+    },
+    {
+      "from": {
+        "node": "name",
+        "pin": "value"
+      },
+      "to": {
+        "node": "propose",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "summary",
+        "pin": "value"
+      },
+      "to": {
+        "node": "propose",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "fields",
+        "pin": "value"
+      },
+      "to": {
+        "node": "propose",
+        "pin": "fields"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "propose",
+        "pin": "proposed"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "passage"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "passages"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "of"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "new"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "looked",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "looked",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "okArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "looked",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "passage"
+      },
+      "to": {
+        "node": "more",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "passages"
+      },
+      "to": {
+        "node": "more",
+        "pin": "of"
+      }
+    },
+    {
+      "from": {
+        "node": "looked",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifMore",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifMore",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "passage"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "page"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "passage"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMore",
+        "pin": "true"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "nextIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "noneArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "found"
+      },
+      "to": {
+        "node": "noneArgs",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSome",
+        "pin": "false"
+      },
+      "to": {
+        "node": "nothing",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "nothing",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "noneArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nothing",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "find",
+        "pin": "error"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "find",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAsked",
+        "pin": "false"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "failArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOn",
+        "pin": "false"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMore",
+        "pin": "false"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "enqueue",
+        "pin": "then"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "looked",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nothing",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nothing",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    }
+  ]
+}

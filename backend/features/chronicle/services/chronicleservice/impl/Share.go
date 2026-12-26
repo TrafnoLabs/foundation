@@ -22,6 +22,10 @@ func (s *service) Share(args chronicleservice.ShareArgs) chronicleservice.ShareR
 	if failed != nil {
 		return chronicleservice.ShareResponse{Common: *failed}
 	}
+	if entry.Scope != "" && args.Target != "" {
+		return chronicleservice.ShareResponse{Common: *args.Fail(http.StatusConflict,
+			log.Code("project_entry").New("this entry belongs to a project: whoever the project is shared with reads it"))}
+	}
 	if entry.Status != chronicle.StatusActive {
 		return chronicleservice.ShareResponse{Common: *args.Fail(http.StatusBadRequest,
 			log.Code("entry_not_active").Public("Accept the proposed entry before sharing it").New("a proposed entry cannot be shared"))}

@@ -1,0 +1,396 @@
+package story
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
+	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
+	"github.com/SgtFlame/foundation/backend/features/docs"
+	"github.com/SgtFlame/foundation/backend/features/manuscript"
+	"github.com/SgtFlame/foundation/backend/features/records/data"
+	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
+)
+
+// Deps are what a story is read with.
+type Deps struct {
+	Docs      docs.Deps // its pages, whose files are read, and records
+	Chronicle func() chronicleservice.Service
+	Changes   *chronicle.Changes // tells when a story bible changed
+}
+
+// ErrNone says that there is no such story for the reader.
+var ErrNone = errors.New("there is no such story")
+
+// Story is a writing project's story bible beside its books, as one person
+// may read them. A project may have no book yet.
+type Story struct {
+	Project string
+	Title   string // its page's
+	Bible   chronicleservice.BibleResponse
+	View    chronicleservice.BibleView
+	Books   []Book // in the order they are read
+	Scenes  []Scene
+
+	scene  map[string]int // by page id
+	entry  map[string]int // by entry id, in View.Entries
+	finder *Finder
+}
+
+// Book is one of the project's books.
+type Book struct {
+	ID      string  `json:"id"`
+	Title   string  `json:"title"`
+	Settled bool    `json:"settled"`
+	Look    any     `json:"look"` // how far an AI has looked for new people in it
+	Number  float64 `json:"-"`    // its place in the series' story
+}
+
+// Scene is a page of a book, with who and what is in it. Scenes are in the
+// order they are read; When is their place in the order things happen.
+type Scene struct {
+	manuscript.Section
+	Book int
+	When int
+	// What an author said: here though not named, and not here though the
+	// name was found
+	Added, Not []string
+	Who        []Present
+	Unsure     []Unsure
+
+	file string // its document, empty when there is no reading it
+	text Text
+}
+
+// Present is an entry in a scene, and how it is known to be there.
+type Present struct {
+	Entry string `json:"entry"`
+	Count int    `json:"count"` // how often it is named
+	How   string `json:"how"`   // found, added, pov (whose eyes) or place (where it is)
+}
+
+// find reads every record a query gives.
+func find(args features.ServiceArgs, d data.Deps, q data.Query) ([]map[string]any, error) {
+	var out []map[string]any
+	q.Limit = 500
+	for {
+		res, err := data.Find(args, d, q)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range res.Records {
+			m := make(map[string]any, len(r))
+			for k, raw := range r {
+				var v any
+				_ = json.Unmarshal(raw, &v)
+				m[k] = v
+			}
+			out = append(out, m)
+		}
+		if res.Next == "" || len(res.Records) == 0 {
+			return out, nil
+		}
+		q.Cursor = res.Next
+	}
+}
+
+func oneOf(field string, ids []string) *data.Filter {
+	value, _ := json.Marshal(append([]string{"none"}, ids...))
+	return &data.Filter{Field: field, Op: "in", Value: value}
+}
+
+func ids(list []map[string]any) []string {
+	out := make([]string, 0, len(list))
+	for _, r := range list {
+		out = append(out, str(r["_id"]))
+	}
+	return out
+}
+
+func str(v any) string {
+	if v == nil {
+		return ""
+	}
+	if s, ok := v.(string); ok {
+		return s
+	}
+	return fmt.Sprint(v)
+}
+
+func strs(v any) []string {
+	list, _ := v.([]any)
+	out := make([]string, 0, len(list))
+	for _, x := range list {
+		out = append(out, str(x))
+	}
+	return out
+}
+
+var pageFields = []string{"title", "parent", "ancestors", "volume", "rank", "words", "lastSavedAt", "trashedAt"}
+
+// ProjectOf is the writing project a page is in, the nearest above it or
+// its own; empty when there is none or the caller may not read the page.
+func ProjectOf(args features.ServiceArgs, d Deps, page string) (string, error) {
+	got, err := find(args, d.Docs.Records, data.Query{Entity: docs.EntityPage, Filter: oneOf("_id", []string{page}), Fields: []string{"ancestors"}})
+	if err != nil || len(got) == 0 || page == "none" {
+		return "", err
+	}
+	return nearest(append(strs(got[0]["ancestors"]), page), args, d)
+}
+
+func nearest(chain []string, args features.ServiceArgs, d Deps) (string, error) {
+	projects, err := projectsAt(args, d, chain)
+	if err != nil {
+		return "", err
+	}
+	for i := len(chain) - 1; i >= 0; i-- {
+		if projects[chain[i]] {
+			return chain[i], nil
+		}
+	}
+	return "", nil
+}
+
+// projectsAt are those of the pages that are writing projects. Which page
+// is one is read as the server: it says nothing the page's reader is not
+// told by Docs.
+func projectsAt(args features.ServiceArgs, d Deps, pages []string) (map[string]bool, error) {
+	svc := features.ServiceArgs{Ctx: args.Context(), Principal: features.ServicePrincipalFor(args.Principal.TenantID, manuscript.AppID)}
+	got, err := find(svc, d.Docs.Records, data.Query{Entity: docs.EntityProject, Filter: oneOf("page", pages), Fields: []string{"page"}})
+	out := map[string]bool{}
+	for _, p := range got {
+		out[str(p["page"])] = true
+	}
+	return out, err
+}
+
+// Load reads a project's story as the caller: ErrNone when they may not
+// read its bible.
+func Load(args features.ServiceArgs, d Deps, project string) (*Story, error) {
+	s := &Story{Project: project, scene: map[string]int{}, entry: map[string]int{}}
+	s.Bible = d.Chronicle().Bible(chronicleservice.BibleArgs{ServiceArgs: args, Scope: chronicle.ScopeProject + project})
+	switch code := s.Bible.Common.Code; {
+	case code >= http.StatusInternalServerError:
+		return nil, fmt.Errorf("the story bible: %s", s.Bible.Common.Message)
+	case code != http.StatusOK:
+		return nil, ErrNone
+	}
+	s.View = s.Bible.View()
+	slices.SortStableFunc(s.View.Types, func(a, b chronicleservice.TypeView) int { return typeRank(a.ID) - typeRank(b.ID) })
+	for i, e := range s.View.Entries {
+		s.entry[e.ID] = i
+	}
+
+	under, _ := json.Marshal(project)
+	pages, err := find(args, d.Docs.Records, data.Query{Entity: docs.EntityPage, Fields: pageFields, Filter: &data.Filter{Or: []data.Filter{
+		*oneOf("_id", []string{project}), {Field: "ancestors", Op: "contains", Value: under}}}})
+	if err != nil {
+		return nil, err
+	}
+	pages = slices.DeleteFunc(pages, func(p map[string]any) bool { return p["trashedAt"] != nil })
+	books, err := find(args, d.Docs.Records, data.Query{Entity: manuscript.EntityBook, Filter: oneOf("_id", ids(pages)), Fields: []string{"settled", "storyNumber", "look"}})
+	if err != nil {
+		return nil, err
+	}
+	// A book with a project of its own has a bible of its own
+	projects, err := projectsAt(args, d, ids(pages))
+	if err != nil {
+		return nil, err
+	}
+	byID := map[string]map[string]any{}
+	for _, p := range pages {
+		byID[str(p["_id"])] = p
+	}
+	if p := byID[project]; p != nil {
+		s.Title = titled(str(p["title"]))
+	}
+	books = slices.DeleteFunc(books, func(b map[string]any) bool {
+		p := byID[str(b["_id"])]
+		for _, id := range append(strs(p["ancestors"]), str(p["_id"])) {
+			if id != project && projects[id] && !slices.Contains(strs(byID[project]["ancestors"]), id) {
+				return true
+			}
+		}
+		return false
+	})
+	place := func(b map[string]any) string { // where its page is among its series' pages
+		p, at := byID[str(b["_id"])], ""
+		for _, id := range append(strs(p["ancestors"]), str(p["_id"])) {
+			if q := byID[id]; q != nil && id != project {
+				at += str(q["rank"]) + "/"
+			}
+		}
+		return at
+	}
+	slices.SortStableFunc(books, func(a, b map[string]any) int { return strings.Compare(place(a), place(b)) })
+	sections, err := find(args, d.Docs.Records, data.Query{Entity: manuscript.EntitySection, Filter: oneOf("book", ids(books))})
+	if err != nil {
+		return nil, err
+	}
+	kept := map[string]map[string]any{}
+	for _, r := range sections {
+		kept[str(r["_id"])] = r
+	}
+	dirs := map[string]string{}
+	for i, o := range manuscript.Outlines(ids(books), pages, sections) {
+		number, _ := books[i]["storyNumber"].(float64)
+		if number == 0 {
+			number = float64(i + 1)
+		}
+		s.Books = append(s.Books, Book{ID: o.Book, Title: titled(str(byID[o.Book]["title"])), Settled: books[i]["settled"] == true, Look: books[i]["look"], Number: number})
+		for _, sec := range o.Sections {
+			sec.Title = titled(sec.Title)
+			r := kept[sec.ID]
+			sc := Scene{Section: sec, Book: i, Added: strs(r["cast"]), Not: strs(r["castNot"])}
+			volume := str(byID[sec.ID]["volume"])
+			if _, has := dirs[volume]; !has {
+				dirs[volume], _ = docs.VolumeDir(d.Docs.Root, args.Principal, volume)
+			}
+			if dirs[volume] != "" {
+				sc.file = filepath.Join(dirs[volume], docs.PagesFolder, sec.ID+".doc.json")
+				sc.text = read(sc.file)
+			}
+			s.scene[sec.ID] = len(s.Scenes)
+			s.Scenes = append(s.Scenes, sc)
+		}
+	}
+	s.order()
+	s.cast()
+	return s, nil
+}
+
+func titled(t string) string {
+	if t = strings.TrimSpace(t); t == "" {
+		return "Untitled"
+	}
+	return t
+}
+
+// order numbers the scenes as things happen: books by their place in the
+// story, each one's scenes by theirs.
+func (s *Story) order() {
+	by := make([]int, len(s.Scenes))
+	for i := range by {
+		by[i] = i
+	}
+	slices.SortStableFunc(by, func(i, j int) int {
+		a, b := s.Scenes[i], s.Scenes[j]
+		if a.Book != b.Book {
+			switch x, y := s.Books[a.Book].Number, s.Books[b.Book].Number; {
+			case x < y:
+				return -1
+			case x > y:
+				return 1
+			}
+			return a.Book - b.Book
+		}
+		return strings.Compare(a.StoryRank, b.StoryRank)
+	})
+	for n, i := range by {
+		s.Scenes[i].When = n
+	}
+}
+
+// cast finds who and what is in every scene.
+func (s *Story) cast() {
+	var named []Named
+	for _, e := range s.View.Entries {
+		if !e.Proposed && chronicle.Met(e.Type) {
+			named = append(named, Named{ID: e.ID, Names: e.Names, Person: e.Type == "character"})
+		}
+	}
+	texts := make([]Text, len(s.Scenes))
+	for i := range s.Scenes {
+		texts[i] = s.Scenes[i].text
+	}
+	s.finder = NewFinder(named, texts)
+	for i := range s.Scenes {
+		sc := &s.Scenes[i]
+		said := map[string]string{}
+		known := []string{}
+		say := func(id, how string) {
+			if _, is := s.entry[id]; is && said[id] == "" {
+				said[id] = how
+				known = append(known, id)
+			}
+		}
+		say(sc.POV, "pov")
+		say(sc.Place, "place")
+		for _, id := range sc.Added {
+			say(id, "added")
+		}
+		found, unsure := s.finder.Find(sc.text, known, sc.Not)
+		sc.Unsure = unsure
+		counts := map[string]int{}
+		for _, m := range found {
+			counts[m.Entry] = m.Count
+		}
+		for _, id := range known {
+			sc.Who = append(sc.Who, Present{Entry: id, Count: counts[id], How: said[id]})
+		}
+		for _, m := range found {
+			if said[m.Entry] == "" && !slices.Contains(sc.Not, m.Entry) {
+				sc.Who = append(sc.Who, Present{Entry: m.Entry, Count: m.Count, How: "found"})
+			}
+		}
+	}
+}
+
+// texts keeps the words of pages read before, by file, until the file
+// changes: a story is read again at each save of one of its pages.
+var texts = struct {
+	sync.Mutex
+	files map[string]readFile
+	words int
+}{files: map[string]readFile{}}
+
+type readFile struct {
+	at   time.Time
+	size int64
+	file string // its document, empty when there is no reading it
+	text Text
+}
+
+// maxWords is how many words are kept, about ten long series; past it
+// everything is read again.
+const maxWords = 10_000_000
+
+func read(path string) Text {
+	info, err := os.Stat(path)
+	if err != nil {
+		return Text{} // not written yet
+	}
+	texts.Lock()
+	kept, ok := texts.files[path]
+	texts.Unlock()
+	if ok && kept.at.Equal(info.ModTime()) && kept.size == info.Size() {
+		return kept.text
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return Text{}
+	}
+	doc, err := prosemirror.Parse(raw)
+	if err != nil {
+		return Text{}
+	}
+	t := Read(prosemirror.PlainText(doc))
+	texts.Lock()
+	defer texts.Unlock()
+	texts.words += len(t.words) - len(texts.files[path].text.words)
+	if texts.words > maxWords {
+		clear(texts.files)
+		texts.words = len(t.words)
+	}
+	texts.files[path] = readFile{at: info.ModTime(), size: info.Size(), text: t}
+	return t
+}
