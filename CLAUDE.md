@@ -462,4 +462,6 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 **Conversations of several people** (forge 26m-3, `documentation/Nexus.md` › *Changed in forge 26m-3*): start and add to one only with `nexus.group.start` and `nexus.group.add`; what somebody added later may not read is hidden by the role `latecomer` on a message's `part`, so a new record about a Nexus message carries its `part` and the same clause in its read rule.
 
+**Ideas** (`features/ideas/app`, forge 73a-1, `documentation/Ideas.md`): the `ideas` library app; an idea is read only by its owner and the readers of the shelves it is on, whatever role anyone holds, so give access only through `ideas.catalog.share`/`put`, start no trigger on `idea` or `ideaCatalog`, and let its jobs read ids and audiences only. Nothing in it is ever due, scored or counted as unfinished.
+
 **What belongs to an app** (forge 394a, `documentation/RBAC.md` › *Changed in forge 394a*): a workbench feature that only some tenants have is an application: name it in the resource type (`authz.ResourceType.App`) and in its tools (`tools.Tool.App`), and show its menu entries with `canIn`; the access check then holds it back everywhere the app is not installed, never a check of your own in each command.
