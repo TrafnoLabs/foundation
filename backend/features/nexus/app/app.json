@@ -34,6 +34,7 @@
     "nexusBadgeHolder",
     "nexusUserBlock",
     "nexusDmAsk",
+    "nexusGroupAsk",
     "nexusChange",
     "nexusLessonSection",
     "nexusLessonDone",
@@ -495,6 +496,27 @@
       "description": "Starts the direct conversation between the caller and args.user, who share the space args.space (forge 68k-1): its target is dm-<lower id>-<higher id>, as nexus.dm.open's. The space must allow it: its dms setting (everyone, the default; members; off) and its community's (members or off narrow it); a guest starts one only where guests may. Refused when either has blocked the other. It asks the app, whose onDmAsk trigger makes the conversation and both memberships in the space's tenant; asking again, or for a conversation that exists, changes nothing."
     },
     {
+      "type": "group.start",
+      "graph": "cmd-nexus-group-start",
+      "action": "entity:nexusGroupAsk.create",
+      "title": "Start a conversation of several people",
+      "description": "Starts a private conversation of several people (forge 26m-3): the caller, args.people and, with args.from, the two people of that direct conversation, which stays as it was. Its target is dm-g- and an id the caller makes. With args.history all, everything written in args.from is carried into it, which the caller may ask only of a conversation they are in; otherwise it starts empty. With a guest among them, for a guest, and in the global tenant they must all be in a space whose setting for direct messages, and its community's, lets them; it is found when args.space names none. Refused when one of them has blocked another. It asks the app, whose onGroupAsk trigger makes it."
+    },
+    {
+      "type": "group.add",
+      "graph": "cmd-nexus-group-add",
+      "action": "entity:nexusGroupAsk.create",
+      "title": "Add people to a conversation",
+      "description": "Adds args.people to the conversation args.channel (forge 26m-3), which the caller is in; its target is an id of its own. With args.history new (the default) they see only what is written from now on; with all, everything the caller can see, so nobody passes on more than they were shown. In a conversation started through a space they must be in it, and it must still let them write directly. Refused when one of them and someone there have blocked each other. A direct conversation of two is added to with nexus.group.start and from. It asks the app, whose onGroupAsk trigger does it."
+    },
+    {
+      "type": "channel.rename",
+      "graph": "cmd-nexus-channel-rename",
+      "action": "entity:nexusChannel.read",
+      "title": "Rename a channel or conversation",
+      "description": "Names the target channel or conversation args.name (forge 26m-3). A conversation of several people is renamed by anyone in it, and an empty name gives it its people's names again; a channel by its owner or, in a space, whoever may manage its channels (space.manageChannels). A direct conversation of two is called by the other person's name."
+    },
+    {
       "type": "user.block",
       "graph": "cmd-nexus-user-block",
       "action": "entity:nexusUserBlock.create",
@@ -778,6 +800,7 @@
         "entity:nexusBadgeHolder.*",
         "entity:nexusUserBlock.*",
         "entity:nexusDmAsk.*",
+        "entity:nexusGroupAsk.*",
         "entity:nexusChange.*",
         "entity:nexusLessonSection.*",
         "entity:nexusLessonDone.*",
@@ -876,6 +899,8 @@
         "entity:nexusUserBlock.delete",
         "entity:nexusDmAsk.read",
         "entity:nexusDmAsk.create",
+        "entity:nexusGroupAsk.read",
+        "entity:nexusGroupAsk.create",
         "entity:nexusLessonSection.read",
         "entity:nexusLessonSection.create",
         "entity:nexusLessonSection.update",
@@ -893,14 +918,14 @@
       "rowRules": {
         "nexusChannel": "!(record.private ?? false) || principal.hasRole('member', record._id) || string(record.owner ?? '') == principal.user",
         "nexusMember": "!(record.private ?? false) || principal.hasRole('member', record.channel) || string(record.user ?? '') == principal.user || string(record.owner ?? '') == principal.user",
-        "nexusMessage": "(!(record.private ?? false) || principal.hasRole('member', record.channel)) && (!(record.draft ?? false) || string(record.author ?? '') == principal.user || (string(record.lessonSpace ?? '') != '' && principal.may('space.manageLessons', record.lessonSpace ?? '')))",
-        "nexusReaction": "!(record.private ?? false) || principal.hasRole('member', record.channel)",
+        "nexusMessage": "((!(record.private ?? false) || principal.hasRole('member', record.channel)) && (!(record.draft ?? false) || string(record.author ?? '') == principal.user || (string(record.lessonSpace ?? '') != '' && principal.may('space.manageLessons', record.lessonSpace ?? '')))) && !principal.hasRole('latecomer', string(record.part ?? ''))",
+        "nexusReaction": "(!(record.private ?? false) || principal.hasRole('member', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusVote": "!(record.private ?? false) || principal.hasRole('member', record.channel)",
         "nexusApproval": "!(record.private ?? false) || principal.hasRole('member', record.channel)",
         "nexusIdentity": "string(record.user ?? '') == principal.user",
         "nexusLinkClaim": "string(record.user ?? '') == principal.user",
         "nexusBotRun": "string(record.user ?? '') == principal.user",
-        "nexusPin": "!(record.private ?? false) || principal.hasRole('member', record.channel)",
+        "nexusPin": "(!(record.private ?? false) || principal.hasRole('member', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusSpace": "!(record.private ?? false) || principal.hasRole('spaceMember', record._id) || string(record.owner ?? '') == principal.user || any(record.audiences ?? [], string(#.who ?? '') == 'members' ? principal.member : principal.holdsRole(string(#.who ?? '')))",
         "nexusSpaceMember": "!(record.private ?? false) || principal.hasRole('spaceMember', record.space) || string(record.user ?? '') == principal.user || principal.may('space.manageMembers', record.space)",
         "nexusPostVersion": "!(record.private ?? false) || principal.hasRole('member', record.channel)",
@@ -920,7 +945,8 @@
         "nexusFeedback": "principal.may('space.manageFeedback', record.space)",
         "nexusFeedbackBoard": "principal.may('space.manageFeedback', record.space)",
         "nexusFeedbackItem": "principal.may('space.manageFeedback', record.space)",
-        "nexusTriage": "principal.may('space.manageFeedback', record.space)"
+        "nexusTriage": "principal.may('space.manageFeedback', record.space)",
+        "nexusGroupAsk": "string(record.by ?? '') == principal.user"
       }
     },
     {
@@ -949,11 +975,11 @@
       "rowRules": {
         "nexusChannel": "principal.hasRole('member', record._id)",
         "nexusMember": "principal.hasRole('member', record.channel)",
-        "nexusMessage": "(principal.hasRole('member', record.channel)) && (!(record.draft ?? false) || string(record.author ?? '') == principal.user || (string(record.lessonSpace ?? '') != '' && principal.may('space.manageLessons', record.lessonSpace ?? '')))",
-        "nexusReaction": "principal.hasRole('member', record.channel)",
+        "nexusMessage": "((principal.hasRole('member', record.channel)) && (!(record.draft ?? false) || string(record.author ?? '') == principal.user || (string(record.lessonSpace ?? '') != '' && principal.may('space.manageLessons', record.lessonSpace ?? '')))) && !principal.hasRole('latecomer', string(record.part ?? ''))",
+        "nexusReaction": "(principal.hasRole('member', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusVote": "principal.hasRole('member', record.channel)",
         "nexusApproval": "principal.hasRole('member', record.channel)",
-        "nexusPin": "principal.hasRole('member', record.channel)",
+        "nexusPin": "(principal.hasRole('member', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusPostVersion": "principal.hasRole('member', record.channel)",
         "nexusBoard": "principal.hasRole('member', record.channel)",
         "nexusTopicMark": "principal.hasRole('member', record.channel)",
@@ -961,6 +987,19 @@
         "nexusDocSeen": "string(record.user) == principal.user",
         "nexusLessonSection": "principal.hasRole('member', record.channel)",
         "nexusLessonDraft": "principal.hasRole('member', record.channel)"
+      },
+      "guests": true
+    },
+    {
+      "id": "latecomer",
+      "title": "Later messages only",
+      "byApp": true,
+      "description": "Granted by the app on the stretches of a conversation of several people from before a person was added to see only new messages (forge 26m-3): it gives nothing, and hides those messages, their pins and reactions, from whoever holds it",
+      "actions": [
+        "entity:nexusGroupAsk.read"
+      ],
+      "rowRules": {
+        "nexusGroupAsk": "false"
       },
       "guests": true
     },
@@ -1015,7 +1054,9 @@
         "entity:nexusUserBlock.create",
         "entity:nexusUserBlock.delete",
         "entity:nexusDmAsk.read",
-        "entity:nexusDmAsk.create"
+        "entity:nexusDmAsk.create",
+        "entity:nexusGroupAsk.read",
+        "entity:nexusGroupAsk.create"
       ],
       "rowRules": {
         "nexusSpace": "principal.hasRole('spaceMember', record._id)",
@@ -1023,7 +1064,8 @@
         "nexusDocSeen": "string(record.user) == principal.user",
         "nexusCommunity": "any(record.spaces ?? [], principal.hasRole('spaceMember', #))",
         "nexusUserBlock": "string(record.by ?? '') == principal.user || string(record.user ?? '') == principal.user",
-        "nexusDmAsk": "string(record.by ?? '') == principal.user || string(record.user ?? '') == principal.user"
+        "nexusDmAsk": "string(record.by ?? '') == principal.user || string(record.user ?? '') == principal.user",
+        "nexusGroupAsk": "string(record.by ?? '') == principal.user"
       },
       "guests": true
     },
@@ -1121,10 +1163,10 @@
       "rowRules": {
         "nexusChannel": "principal.hasRole('channelGuest', record._id)",
         "nexusMember": "principal.hasRole('channelGuest', record.channel)",
-        "nexusMessage": "(principal.hasRole('channelGuest', record.channel)) && (!(record.draft ?? false) || string(record.author ?? '') == principal.user || (string(record.lessonSpace ?? '') != '' && principal.may('space.manageLessons', record.lessonSpace ?? '')))",
-        "nexusReaction": "principal.hasRole('channelGuest', record.channel)",
+        "nexusMessage": "((principal.hasRole('channelGuest', record.channel)) && (!(record.draft ?? false) || string(record.author ?? '') == principal.user || (string(record.lessonSpace ?? '') != '' && principal.may('space.manageLessons', record.lessonSpace ?? '')))) && !principal.hasRole('latecomer', string(record.part ?? ''))",
+        "nexusReaction": "(principal.hasRole('channelGuest', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusVote": "principal.hasRole('channelGuest', record.channel)",
-        "nexusPin": "principal.hasRole('channelGuest', record.channel)",
+        "nexusPin": "(principal.hasRole('channelGuest', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusPostVersion": "principal.hasRole('channelGuest', record.channel)",
         "nexusBoard": "principal.hasRole('channelGuest', record.channel)",
         "nexusTopicMark": "principal.hasRole('channelGuest', record.channel)",
@@ -1363,6 +1405,12 @@
       "graph": "nexus-onDmAsk",
       "title": "Make a direct conversation asked for in a space",
       "description": "Makes the direct conversation nexus.dm.start asked for, with both memberships, and gives both people the member role on it (forge 68k-1)."
+    },
+    {
+      "id": "onGroupAsk",
+      "graph": "nexus-onGroupAsk",
+      "title": "Make a conversation of several people",
+      "description": "Makes the conversations nexus.group.start asks for, adds the people nexus.group.add names, showing them only what was chosen, and renames them (forge 26m-3)."
     },
     {
       "id": "onChangelogPush",

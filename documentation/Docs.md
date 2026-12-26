@@ -246,7 +246,7 @@ The 🐉 Fantasy writer ([forge plan 035f-3](../../forge/documentation/plans/arc
 
 ### Not built
 - The checks run one after another, not in parallel, and only when asked: nothing runs them when a chapter is marked *draft done*.
-- The name generator is the mode's instructions over the bible, not a per-culture phonology; the sample *Two Moons* project, the manuscript view and the Shunn manuscript DOCX template are not built.
+- The name generator is the mode's instructions over the bible, not a per-culture phonology; a sample novel project, the manuscript view and the Shunn manuscript DOCX template are not built.
 
 ### Tests
 `go test ./features/docs/app -run TestContinuity`, `go test ./features/text -run TestSimilarNames`, `go test ./features/chronicle/services/chronicleservice/impl -run TestCreateProposed`, and common's `yarn test`: a chapter giving a character grey eyes against a bible's green, and working a blood binding without blood, gets two comments while a quote not in the page gets none; a project's checks narrow it to one model call; a 🐉 round's prompt has the mode's instructions.
@@ -262,7 +262,7 @@ The 🚀 Sci-fi writer ([forge plan 035f-4](../../forge/documentation/plans/arch
 
 ### Not built
 - Web lookups of real astronomy for the hard setting (built-in constants and the catalogue only); the catalogue has no positions, so distances between two stars other than the Sun are ranges.
-- Bible panels for technology and the star map; the sample *Shatter* project in the user's own tenant.
+- Bible panels for technology and the star map; a sample science fiction project.
 
 ### Tests
 `go test ./features/docs/app -run TestSciFiWriter`, `go test ./features/text -run TestScience`, and common's `yarn test`: a sci-fi chapter runs seven checks, the physics check comments that a week to Proxima is 4.2 years at light's speed in a setting without faster-than-light travel, a hard project also flags Mars answering at once, and a 🚀 round's prompt has the mode's instructions.
@@ -357,3 +357,11 @@ A **page keeper** is an agent that keeps a page current: it owns some of the pag
 ## Changed in forge 66e-3: reading a page's document
 
 - *Read page document* (`docs.readPage`, function, agent, action, trigger and handler graphs) reads a page's document as it is now as the run's principal, who must be able to read the page (`docs.MayPage`; a page role reads the file as the docs service): its ProseMirror `doc`, its `markdown` with suggestions rejected, and `suggestions`, whether it holds any nobody accepted or rejected. A graph that freezes or sends a page (Clients' `clients.sendReport`) reads it here, never the file.
+
+## Changed in forge 81a-1: splitting, joining and counting pages
+
+- **Four nodes**, each one step, so a graph decides their order: *Split document* (`docs.splitDocument`, both halves, the comment threads whose quote is in the second, and a `seam`), *Join documents* (`docs.joinDocuments`), *Replace document* (`docs.replaceDocument`, only while the page's file is the one expected) and *Move comments* (`docs.moveComments`). They run as the caller, who must be able to change the page. They live in `docs/Split.go` and `docs/nodes/split.go`.
+- **`docsPage.words` and `savedBy`**: each save writes how many words the document holds, suggestions left out, and whose edits it held, with `lastSavedAt` and `hash` in one change. *Create page file* gives the words a new page starts with. Words are counted by `text.CountWords`; a page from before this has no count until its next save.
+- **`collabservice.RestoreDoc` takes `Expect`**, the SHA-256 of the file the document was made from: 409 `doc_changed` when the file is another by now or its room holds unsaved changes. With `Expect` and no document it only checks.
+- **A comment whose anchor is gone is found by its quote** when the quote is in the page exactly once (`anchors.ts` `findQuote`), so a comment stays on its text after a split, a merge or a restored version.
+- *Move record* (`records.move`) takes any JSON object as its `set`, as *Update record* does; one made with `fromPairs` was left out in silence.

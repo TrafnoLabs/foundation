@@ -1,0 +1,618 @@
+{
+  "id": "cmd-manuscript-book-set",
+  "name": "manuscript.book.set",
+  "description": "Makes a Docs page a book (forge 81a-1), or changes what is said about it; its title is the page's, and the pages under it become its parts, chapters and scenes. Refused unless the sender may change the page, when the page is in the trash, when it is a series, or when it is already in a book.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "book.set",
+    "title": "Set a book",
+    "description": "Makes the target page a book, or changes only the fields given: args {kind?, genre?, author?, number?, settled? (the other books of its series follow this one), storyNumber? (when it happens in the series' story), synopsis?, status?, target? (words), due?, cover?}. Its title is changed as any page's is.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "What it is: novel (when it is left out), novella or stories",
+          "enum": [
+            "novel",
+            "novella",
+            "stories"
+          ]
+        },
+        "genre": {
+          "type": "string",
+          "description": "Its genre, in the author's words"
+        },
+        "author": {
+          "type": "string",
+          "description": "The author's name as it is printed"
+        },
+        "number": {
+          "type": "string",
+          "description": "Its number in its series as it is printed, e.g. 2"
+        },
+        "synopsis": {
+          "type": "string",
+          "description": "What it is about"
+        },
+        "settled": {
+          "type": "boolean",
+          "description": "Whether the other books of its series follow this one, when two disagree"
+        },
+        "storyNumber": {
+          "description": "When it happens in its series' story, 1 first; a prequel comes before the book it leads to, a number; null for none"
+        },
+        "status": {
+          "type": "string",
+          "description": "How far it is; planning when it is made",
+          "enum": [
+            "planning",
+            "drafting",
+            "revising",
+            "done"
+          ]
+        },
+        "target": {
+          "description": "How many words it should have, a number; null for none"
+        },
+        "due": {
+          "description": "When it should be done, YYYY-MM-DD; null for none"
+        },
+        "cover": {
+          "description": "The cover's picture, a file the sender uploaded; null for none"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "msBook",
+    "projection": "records.record",
+    "action": "entity:msBook.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "The page",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "volumeId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(page?.volume ?? \"\")"
+      }
+    },
+    {
+      "id": "write",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"write\""
+      }
+    },
+    {
+      "id": "may",
+      "type": "docs.mayUseVolume",
+      "title": "May change the page",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "aboveQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([target], map(page?.ancestors ?? [], string(#)))}, fields: [\"volume\"]}"
+      }
+    },
+    {
+      "id": "books",
+      "type": "records.query",
+      "title": "The books it is or is in",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "msBook"
+      }
+    },
+    {
+      "id": "series",
+      "type": "records.query",
+      "title": "The series it is or is in",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "msSeries"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let anc = map(page?.ancestors ?? [], string(#));\nlet bookIds = map(books ?? [], string(#._id)); let seriesIds = map(series ?? [], string(#._id));\nlet given = fromPairs(filter(toPairs(args ?? {}), #[0] in [\"kind\", \"genre\", \"author\", \"number\", \"synopsis\", \"settled\", \"storyNumber\", \"status\", \"target\", \"due\", \"cover\"]));\n{problem: kind == \"app\" ? \"\" : page == nil ? \"there is no page \" + target\n  : !may ? \"you may not change page \" + target\n  : page.trashedAt != nil ? \"the page is in the trash: restore it first\"\n  : target in seriesIds ? \"a series is not a book; add the book under it\" : len(filter(bookIds, # != target)) \u003e 0 ? \"a book cannot be inside another book\" : \"\",\n create: state == nil,\n values: fromPairs(concat(toPairs({volume: string(page?.volume ?? \"\"), scope: concat([target], anc), trashed: page?.trashedAt != nil}), state == nil ? toPairs({kind: \"novel\", status: \"planning\"}) : [], toPairs(given)))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "isNew",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.create"
+      }
+    },
+    {
+      "id": "which",
+      "type": "flow.branch",
+      "title": "Made or changed",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "create",
+      "type": "records.create",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "msBook"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "msBook"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "access"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "may",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "aboveQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "aboveQ",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "aboveQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "books",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "aboveQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "series",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "books",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "series",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "series"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "which",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "value"
+      },
+      "to": {
+        "node": "which",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "true"
+      },
+      "to": {
+        "node": "create",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "create",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

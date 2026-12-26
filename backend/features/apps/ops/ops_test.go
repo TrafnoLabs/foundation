@@ -491,7 +491,7 @@ func steps() []step {
 		s("game.placePiece", "farm1", m{"id": "house", "piece": "farmhouse", "x": 2, "z": 2}),
 		s("game.placePiece", "farm1", m{"id": "lane", "piece": "road", "x": 3, "z": 4}),
 		s("game.movePiece", "farm1", m{"id": "lane", "z": 5}),
-		s("game.setArea", "farm1", m{"name": "Sheaflands", "width": 12}),
+		s("game.setArea", "farm1", m{"name": "Lower farm", "width": 12}),
 		s("game.createArea", "kitchen1", m{"name": "Kitchen", "width": 6, "depth": 5, "pieceSet": "kitchen"}),
 		s("game.linkDoor", "farm1", m{"id": "house", "area": "kitchen1"}),
 		s("game.linkDoor", "farm1", m{"id": "house", "area": ""}),

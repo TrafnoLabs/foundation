@@ -169,8 +169,10 @@ func contributeWrites(reg *extensions.Registry, deps func() data.Deps) {
 						a[k] = s
 					}
 				}
-				if s, ok := in["set"].(map[string]any); ok && len(s) > 0 {
-					a["set"] = s
+				// As Update record takes it: whatever JSON object it is, never
+				// left out in silence because of its Go type
+				if set := in["set"]; set != nil {
+					a["set"] = set
 				}
 				return withExpect(a, in)
 			}},

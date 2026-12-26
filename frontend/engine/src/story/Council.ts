@@ -3,8 +3,8 @@
 // the reeve, the miller, the woman from the well and Corran Vey. They hear
 // what the player saw, and decide: double watches on dark-moon nights, the
 // wells capped with iron, and someone to follow the north road past Ashby
-// to see where the taken are walked. Placeholder people and lines, kept to
-// the user's lore: the captives were walked away by road, taken not killed.
+// to see where the taken are walked: by road, taken not killed. Placeholder
+// people and lines.
 
 export function councilReady(done: Readonly<Record<string, boolean>>): boolean {
   return !!done.told && !done.council

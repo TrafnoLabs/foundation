@@ -140,3 +140,23 @@ A record may carry a `Quantity` (`quantity` in `usagedto.UsageRecord` and `Usage
 - **Another person's capture needs `usage.viewAll`.** `usage.readCapture`, which every member holds, let anyone in the tenant who knew a record's id read its prompt and reply. Test: `usageservice/impl/Capture_test.go`.
 - **`Records` and `Summary`** cover the whole tenant for a caller with `usage.viewAll` (an administrator), else the caller's own usage. Test: `usageservice/impl/Records_test.go`.
 - A chat reply's records now carry `RunID` and `NodeID`; the record DTO gives both.
+
+## Changed in forge 250b-1: prepaid AI credits
+
+A deployment with the Infrastructure tenant (`serve --control-plane`) lets a tenant use its AI keys only as far as the credits a super administrator gave it. `features/ai/credits`, wired in `features/wiring/aicredits.go`.
+
+- **A credit is a cent of what the tenant pays**, 10 000 micros. The tenant's **margin** (50% until said otherwise) is the share of that not spent on AI, so at 50% a call that costs $0.01 uses 2 credits, and 2 000 credits ($20) cost the deployment at most $10.
+- **Whose key**: `Deps.Whose` compares the provider's key and address as the caller sees them with the deployment's own. A key or a server of the person's or the tenant's own costs no credits and has no limit. `Record.KeySource` keeps the answer: `own`, `credits`, `free`, or empty.
+- **The limit is hard.** `usage.Providers` asks a `usage.Meter` before each call (chat, embeddings, images). `Reserve` prices the most the call can cost (its input counted high, its longest answer), shortens the answer to what is left, and holds that much; `Settle` replaces the hold with what was used. Holds and use are one key per tenant in KV `ai_credits_3`, changed by compare-and-set, so processes sharing a tenant cannot overspend together. A hold whose process ended counts as used after an hour. A call cut off is counted from what was sent and received.
+- **Refusals** are 402 with a `Reason`: `ai_credits_needed`, `ai_credits_used_up`, `model_not_priced` (a model with no price in the catalog cannot be paid with credits). When only calls under way are in the way, it is a busy 429, which is tried again.
+- **Who is free**: the default tenant until it is given credits, the root and global tenants always, and a tenant set to *No limit*. Every other tenant starts with none.
+- **What was given** is an `infraAICredit` record of the root tenant, written only by the `aiCredits.give` and `aiCredits.change` tools and calls (action `aiCredits.give` on `app`). The live query `ai.creditAccounts` gives them every account with what it can still cost; `aiCredits.show` is the same for a model.
+- Giving credits also embeds what waited for AI, as setting a key does.
+- **A new service that spends the deployment's money on AI** calls it through `usage.Providers`, never a provider itself, or it is outside the limit.
+
+## Changed in forge 250b-2: credits, not dollars
+- **A tenant never sees dollars where credits paid**, nor the margin. `Record.Shown`, and the SQL `ShownCost`, `ShownMicros` and `ShownCurrency`, give such records in the currency `credits`; only who may give credits sees the cost (`SeesCost`). Records, summaries, chat replies, *Debug round*, run traces and the dashboard follow it. A chat response carries `ChargedMicros` and `Currency`, which `usage.Cost` turns into what the tenant paid.
+- **The live query `ai.credits`** gives anyone in a tenant what was given, what is left, what this month used and which providers they use with a key of their own.
+- **Account…** has tabs: *Profile*, *Working time*, *Security*, *Tenants* and *AI*. All stay mounted, so what is typed in one is kept.
+- The model catalog in Settings still shows providers' list prices to those who may edit it.
+- **Tests**: `features/ai/credits/credits_test.go` (two processes over one JetStream never overspend, cut-off calls, own keys, the margin, a tenant told nothing in dollars), `usageservice/impl/Credits_test.go`.

@@ -102,7 +102,7 @@ var graphs = []cognition.Graph{
 		Nodes: []cognition.Node{
 			node("event", livenodes.OnCommand, map[string]any{"outputs": []any{
 				map[string]any{"id": "after", "type": "string"}, map[string]any{"id": "before", "type": "string"}, map[string]any{"id": "status", "type": "string"}}}),
-			node("set", "data.expression", map[string]any{"expr": "{status: status}", "type": "json"}),
+			node("set", "data.expression", map[string]any{"expr": "fromPairs([[\"status\", status]])", "type": "json"}),
 			node("log", "data.expression", map[string]any{"expr": "{title: \"dropped in \" + status}", "type": "json"}),
 			node("mv", "records.move", map[string]any{"entity": "card", "field": "pos"}),
 			node("c", "records.create", map[string]any{"entity": "task"}),

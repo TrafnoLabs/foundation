@@ -3,7 +3,7 @@ import type { AreaDef, Npc } from '../area/PieceSet.ts'
 
 // A night of hearth defence at one house (forge 375 S5, a thin 382 and
 // 383): the Hollowed come up through the hearthstone, and the hearth-watch
-// inside whistles for help, as the book's watchers do: one blast, the
+// inside whistles for help, with a code: one blast, the
 // stone moved; two, something came through; three, about to die. The
 // watcher's pike keeps what came through at bay for a while, but only the
 // character can end them; while the character is in the house the watcher

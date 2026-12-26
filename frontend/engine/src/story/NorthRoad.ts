@@ -2,10 +2,8 @@
 // player north (S31), so once it has met, the furrows out of Ashby lead on
 // up the north road: four places the taken were walked past, the last a
 // ford where new snow has covered everything. The trail goes cold there,
-// on purpose: the user's lore (2026-11-27) keeps where the Hollowed are
-// made off the map for now. The captives were walked, taken not killed,
-// by road, never underground; nothing here names more than Kasamir and the
-// Enemy, and this step names neither.
+// on purpose: where it leads stays off the map for now. The captives were
+// walked, taken not killed, by road, never underground.
 
 type P = { x: number; z: number }
 

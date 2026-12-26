@@ -123,7 +123,7 @@ The voxel game's third tracer bullet: lay out a small ship from a premade design
 The story game's fifth tracer bullet: a night of hearth defence at one house, with one hearth-watch and whistle signals.
 
 - **`defence/HearthNight.ts`** is a pure, seeded night at one house (an interior area with a hearth). The stone moves 20 to 40 s into the night; the first Hollowed comes up through the hearthstone 15 s later, and another every 20 to 30 s (2 by default). A **barrel** stood on the hearthstone (the cell in front of the hearth, `hearthOf`) holds it down 25 s longer.
-- The **hearth-watch** is a person of kind `watcher` standing in the house. They whistle as the book's watchers do: one blast when the stone moves, two when something comes through, three when about to die. Alone with what came through they hold it off with the pike and are clawed (45 health, 6 a claw). When they fall the family is taken and the night is lost. While the character is in the house, the watch stands back and takes no harm. Dawn (3 minutes by default) ends the night: the house held. With no watch in the house, nobody whistles and the family is taken as soon as something comes through.
+- The **hearth-watch** is a person of kind `watcher` standing in the house. They whistle a code: one blast when the stone moves, two when something comes through, three when about to die. Alone with what came through they hold it off with the pike and are clawed (45 health, 6 a claw). When they fall the family is taken and the night is lost. While the character is in the house, the watch stands back and takes no harm. Dawn (3 minutes by default) ends the night: the house held. With no watch in the house, nobody whistles and the family is taken as soon as something comes through.
 - **In the viewport**: `startHearthNight(house)` starts a night while playing. The night runs whatever area is shown. Whistles play as a tin whistle through Web Audio (`defence/Whistle.ts`, no sound file), and each signal's meaning shows in the night panel (`defence/NightHud.ts`: time to dawn, the watch's health, the hearthstone, how many came through). Travelling into the house shows what came through standing by the hearth, and the fight of S4 begins (`Combat.addFoe` adds each newcomer). A slain one is gone from the night too. Stop ends the night. Stats add `hearth`.
 
 ## Built in V4 (forge 360)
@@ -385,7 +385,7 @@ Working the ground by holding (the user, 2026-11-26: "use a tool to harvest reso
 
 ## Built in S17 (forge 375)
 
-The story game's seventeenth tracer bullet: the first companion (the play design's party, one companion at the start by the user's rule; companions are kinds of people the reference describes, never the book's cast).
+The story game's seventeenth tracer bullet: the first companion (the play design's party, one companion at the start).
 
 - **Corran Vey, a veteran of the Drum** (`story/Companion.ts` `VETERAN`, `dialogues/veteran.json`; placeholder name and lines). The morning after the dream, a knock at the cottage door at Hawk's Rest opens his talk; when it ends he joins, the new last step **`companion`** (`game.reachStory` takes it).
 - **Following**: out of a fight he keeps a step behind the character (`companionStep`), and comes along through doors.
@@ -416,8 +416,6 @@ The hedge-witch's cache, from the design's Hawk's Rest (a hedge-witch's cottage 
 
 - **Finding it** (`story/Cache.ts`): once the Nine Sisters have remembered (`stones`), the senses layer in the empty cottage at Hawk's Rest hears *a draught, and a board that knocks hollow* by the box bed (`cacheSpot`, `cacheReady`). Walking up to the bed lifts the loose board: the hedge-witch's notes (`CACHE_NOTES`, shown like a dream) and the new last step **`cache`**, with `game.story`'s `items.hedgecraft` 1.
 - **The yarrow poultice** (`POULTICE`): with the notes, C at a hearth also offers a poultice from the yarrow gathered on the first morning (until now unused). It takes 40 Chill off and closes the dream's wound at once (`use: "wound"`), without waiting for a warm night. `showCooking` takes the dishes it offers.
-
-A note from the user on S18 (2026-11-27): in the books the Nine Sisters wake when an Elder is near (Kasimir, Anna, the Stranger); the lesser full moon is a second way to wake them, which does not conflict.
 
 ## Built in V21 (forge 360)
 
@@ -609,7 +607,7 @@ Lime, coal and the landing pad.
 
 ## Built in S28 and S29 (forge 375)
 
-The Hollowed's road, and Ashby, the village they emptied (the user's lore, 2026-11-27: the Hollowed are villagers captured in Hollowed raids, not killed, and turned by Kasamir and the Enemy; the player sees only what the raids leave behind).
+The Hollowed's road, and Ashby, the village they emptied (its people were taken, not killed; the player sees only what the raid leaves behind).
 
 - Steps `track` ("The road they took") and `ashby` ("What is left of Ashby"); the fold gives `items.ashbylore` at `ashby`.
 - `story/Ashby.ts`: `trackReady` (after `wellward`), `trackPrints(well, sign)` (frost prints from the well to the signpost), `REMNANTS` (door, table, shoe, furrows, with their lines), `remnantSpots(width, depth, cell)` placed by the area's size, `remnantAt`, `isAshby(name)` (an area named *Ashby*).
@@ -639,7 +637,7 @@ The refinery, the first industry building (360-VoxelRPGDesign.md › *Industry*)
 
 ## Built in S30 (forge 375)
 
-Word of Ashby. Wenlan's `farmer-ashby` talk (once `ashby` is reached) ends in step `told`: the Brannocks' boy runs to Hawk's Rest, and old Brannock, taken the night the player came, is understood to have been taken, not killed (`TOLD_LINE`). Ashby's furrows now run out along the north road: the captives are walked away, never down into the ground (the user's lore).
+Word of Ashby. Wenlan's `farmer-ashby` talk (once `ashby` is reached) ends in step `told`: the Brannocks' boy runs to Hawk's Rest, and old Brannock, taken the night the player came, is understood to have been taken, not killed (`TOLD_LINE`). Ashby's furrows now run out along the north road: the captives are walked away, never down into the ground.
 
 ## Built in V36 (forge 360)
 
@@ -669,7 +667,7 @@ The block works, the third industry building.
 
 ## Built in S32 (forge 375)
 
-The north road: once the hearth-watch has met (`council`), Ashby's furrows run on north out of the village (`story/NorthRoad.ts`, `waymarkSpots` from the furrows' end to the area's north edge) past four waymarks: a night camp with no tents, rope cut from a post, a second village's furrows joining, and the ford, where new snow has covered everything. Reaching the ford after the other three reaches step `northroad` (Corran Vey: two villages walked north, *the snow did the rest*); reaching it first sends the player back. The trail goes cold on purpose: per the user's lore the captives were walked away by road, taken not killed, and where they are turned stays off the map. Placeholder lines.
+The north road: once the hearth-watch has met (`council`), Ashby's furrows run on north out of the village (`story/NorthRoad.ts`, `waymarkSpots` from the furrows' end to the area's north edge) past four waymarks: a night camp with no tents, rope cut from a post, a second village's furrows joining, and the ford, where new snow has covered everything. Reaching the ford after the other three reaches step `northroad` (Corran Vey: two villages walked north, *the snow did the rest*); reaching it first sends the player back. The trail goes cold on purpose: the captives were walked away by road, taken not killed, and where they are turned stays off the map. Placeholder lines.
 
 ## Built in V38 (forge 360)
 
@@ -697,7 +695,7 @@ The spaceport tower, the first part of the spaceport (the user's industry plan: 
 
 ## Built in S34 (forge 375)
 
-The road to Aldermere: the capital, never named in the books, is named Aldermere (the user, 2026-11-27: days on foot from Hawk's Rest, several towns on the way). With the reeve's letter (`reeve`), arriving in an area named *Aldermere* (`story/Journey.ts`, `isAldermere`) plays the journey a day at a time through Fallowford, Harrow Cross and Wexley (placeholder towns and lines), moves the clock on four days to noon (`afterJourney`) and reaches step `aldermere` at the gate. An area named *Aldermere* must exist (made in the Areas editor).
+The road to Aldermere: the capital is named Aldermere, days on foot from Hawk's Rest with several towns on the way. With the reeve's letter (`reeve`), arriving in an area named *Aldermere* (`story/Journey.ts`, `isAldermere`) plays the journey a day at a time through Fallowford, Harrow Cross and Wexley (placeholder towns and lines), moves the clock on four days to noon (`afterJourney`) and reaches step `aldermere` at the gate. An area named *Aldermere* must exist (made in the Areas editor).
 
 ## Built in V40 (forge 360)
 
@@ -726,7 +724,7 @@ Parking back on a bay: a flown cutter, hauler, freighter or barge brought slowly
 
 ## Built in S36 (forge 375)
 
-The new moon and the king's council (`story/NewMoon.ts`). After `steward`, the Lantern inn stands by the middle of Aldermere's south edge (a timber house with a lit lantern). R at its door takes a room and passes the days to dusk on the next night of the greater moon's dark (`waitForNewMoon`; nights where `night % 30 == 0`), reaching `waited`. On that night the palace gate opens again: walking up to it plays the council a caption at a time (nine chairs, the Steward with the four letters, a doubting councillor, the king asking whether any were killed) and reaches `kingscouncil`: riders go north at dawn, and the player and Corran Vey go with them. Placeholder people and lines; nobody from the books is named. Missing the night means waiting at the inn for the next new moon.
+The new moon and the king's council (`story/NewMoon.ts`). After `steward`, the Lantern inn stands by the middle of Aldermere's south edge (a timber house with a lit lantern). R at its door takes a room and passes the days to dusk on the next night of the greater moon's dark (`waitForNewMoon`; nights where `night % 30 == 0`), reaching `waited`. On that night the palace gate opens again: walking up to it plays the council a caption at a time (nine chairs, the Steward with the four letters, a doubting councillor, the king asking whether any were killed) and reaches `kingscouncil`: riders go north at dawn, and the player and Corran Vey go with them. Placeholder people and lines. Missing the night means waiting at the inn for the next new moon.
 
 ## Decisions to review after seeing it
 

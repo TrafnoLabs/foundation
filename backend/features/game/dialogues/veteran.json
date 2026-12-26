@@ -1,7 +1,7 @@
 {
   "id": "veteran",
   "title": "Corran Vey, a veteran of the Drum, at the cottage door",
-  "description": "The first companion offers to walk with the player (375 S17). A veteran from the Drum, a kind of person the reference describes; never one of the book's cast. Placeholder name and lines.",
+  "description": "The first companion offers to walk with the player (375 S17). A veteran from the Drum. Placeholder name and lines.",
   "speaker": "Corran Vey",
   "start": "door",
   "nodes": {

@@ -1,0 +1,843 @@
+{
+  "id": "cmd-nexus-group-start",
+  "name": "Start a conversation of several people",
+  "description": "Starts a private conversation of several people (forge 26m-3): the caller, args.people and, with args.from, the two people of that direct conversation, which stays as it was. Its target is dm-g- and an id the caller makes. With args.history all, everything written in args.from is carried into it, which the caller may ask only of a conversation they are in; otherwise it starts empty. With a guest among them, for a guest, and in the global tenant they must all be in a space whose setting for direct messages, and its community's, lets them; it is found when args.space names none. Refused when one of them has blocked another. It asks the app, whose onGroupAsk trigger makes it.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:nexus",
+  "spec": {
+    "command": "group.start",
+    "title": "Start a conversation of several people",
+    "description": "Starts a private conversation of several people (forge 26m-3): the caller, args.people and, with args.from, the two people of that direct conversation, which stays as it was. Its target is dm-g- and an id the caller makes. With args.history all, everything written in args.from is carried into it, which the caller may ask only of a conversation they are in; otherwise it starts empty. With a guest among them, for a guest, and in the global tenant they must all be in a space whose setting for direct messages, and its community's, lets them; it is found when args.space names none. Refused when one of them has blocked another. It asks the app, whose onGroupAsk trigger makes it.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The user ids of the people to start it with, the caller left out; with from, those added to the two already there"
+        },
+        "from": {
+          "type": "string",
+          "description": "The direct conversation it grows from (dm-<id>-<id>), which stays as it was"
+        },
+        "history": {
+          "type": "string",
+          "enum": [
+            "new",
+            "all"
+          ],
+          "description": "With from, what is carried over: new, nothing (the default), or all, every message of it, which everyone in the new conversation then sees"
+        },
+        "space": {
+          "type": "string",
+          "description": "The space they share; found when left out"
+        },
+        "name": {
+          "type": "string",
+          "description": "Its name; its people's names when left out"
+        }
+      },
+      "required": [
+        "people"
+      ]
+    },
+    "area": "rec",
+    "targetType": "nexusGroupAsk",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created",
+      "updated",
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "chan",
+      "type": "records.get",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "entity": "nexusChannel"
+      }
+    },
+    {
+      "id": "fromId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.from ?? \"\") == \"\" ? \"none\" : string(args.from)"
+      }
+    },
+    {
+      "id": "src",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "nexusChannel"
+      }
+    },
+    {
+      "id": "sq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {channel: fromId}, limit: 10}"
+      }
+    },
+    {
+      "id": "srcMem",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "nexusMember"
+      }
+    },
+    {
+      "id": "ids",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "uniq(filter(concat([me], map(there ?? [], string(#.user ?? \"\")), map(args.people ?? [], string(#))), # != \"\" && # != \"0\"))"
+      }
+    },
+    {
+      "id": "people",
+      "type": "nexus.conversationPeople",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "mq",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"user\", op: \"in\", value: ids}, limit: 5000}"
+      }
+    },
+    {
+      "id": "mems",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "nexusSpaceMember"
+      }
+    },
+    {
+      "id": "allq",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "spcs",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "nexusSpace"
+      }
+    },
+    {
+      "id": "comms",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "entity": "nexusCommunity"
+      }
+    },
+    {
+      "id": "perms",
+      "type": "nexus.spacePermissions",
+      "position": {
+        "x": 680,
+        "y": 1200
+      }
+    },
+    {
+      "id": "sid",
+      "type": "data.expression",
+      "title": "The space it is made in",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let act = filter(mems ?? [], string(#.status ?? \"active\") != \"requested\");\nlet coms = fromPairs(map(comms ?? [], [string(#._id), string(#.dms ?? \"\")]));\nlet fit = filter(spaces ?? [], let sp = #; let sid = string(#._id); let sd = string(#.dms ?? \"\"); let cd = string(coms[string(#.community ?? \"\")] ?? \"\");\n  !(#.archived ?? false) && perms?.[sid]?.can?.directMessage == true && sd != \"off\" && cd != \"off\" && (len(guests ?? []) == 0 || (sd != \"members\" && cd != \"members\")) &&\n  all(ids, {let u = string(#); any(act, {string(#.space ?? \"\") == sid && string(#.user ?? \"\") == u})}));\nlet fits = map(fit, string(#._id));\nlet named = string(args.space ?? \"\");\nlet before = string(src?.dmSpace ?? \"\");\nlet must = len(guests ?? []) > 0 || string(tenant ?? \"\") == \"2\";\nnamed != \"\" ? (named in fits ? named : \"none\") : before != \"\" && before in fits ? before : must ? (len(fits) > 0 ? fits[0] : \"none\") : \"\"\n"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "title": "Decide",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let from = string(args.from ?? \"\");\nlet all2 = string(args.history ?? \"new\") == \"all\";\nlet before = map(there ?? [], string(#.user ?? \"\"));\nlet fresh = filter(ids, # != me && !(# in before));\nlet name = trim(string(args.name ?? \"\"));\nlet blk = first(filter(blocks ?? [], string(#.by) in fresh || string(#.user) in fresh)); \n{problem: kind != \"user\" || me == \"\" ? \"only a person starts a conversation\" : state != nil ? \"\" : !(target matches \"^dm-g-[A-Za-z0-9]{4,60}$\") ? \"a conversation's id is dm-g- and an id of its own\" : chan != nil ? \"there is a conversation \" + target : from != \"\" && (src == nil || !(from startsWith \"dm-\") || string(src.kind ?? \"\") != \"direct\" || (src.group ?? false) || !(me in before)) ? \"you are not in that conversation\" : len(fresh) == 0 ? (from == \"\" ? \"name the people to talk to\" : \"name someone to add\") : len(ids) < 3 ? \"with one person, write to them directly\" : len(ids) > 50 ? \"a conversation has at most 50 people; make a channel for more\" : len(name) > 80 ? \"a name is at most 80 characters\" : sid == \"\" && any(strangers ?? [], # in fresh) ? \"one of them is not in this tenant\" : sid == \"none\" ? \"you must all be in one space that lets you write to each other directly\" : blk != nil ? (string(blk.by) == me ? \"you blocked one of them: unblock them first\" : string(blk.user) == me ? \"one of them does not take messages from you\" : \"two of these people do not take messages from each other\") : \"\",\n asks: state != nil ? [] : [{id: target, values: {kind: \"start\", channel: target, by: me, people: ids, added: fresh, from: from, history: from != \"\" && all2 ? \"all\" : \"new\", space: sid, name: name}}]}\n"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 600
+      }
+    },
+    {
+      "id": "w0List",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.asks ?? []"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "w0Id",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "item.id"
+      }
+    },
+    {
+      "id": "w0V",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.values"
+      }
+    },
+    {
+      "id": "w0W",
+      "type": "records.create",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "entity": "nexusGroupAsk"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "fromId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "fromId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "src",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "fromId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sq",
+        "pin": "fromId"
+      }
+    },
+    {
+      "from": {
+        "node": "sq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "srcMem",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "srcMem",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "there"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mq",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "mq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mems",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "allq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "spcs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "allq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "comms",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "spcs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "perms",
+        "pin": "spaces"
+      }
+    },
+    {
+      "from": {
+        "node": "mems",
+        "pin": "records"
+      },
+      "to": {
+        "node": "perms",
+        "pin": "members"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "mems",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "mems"
+      }
+    },
+    {
+      "from": {
+        "node": "spcs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "spaces"
+      }
+    },
+    {
+      "from": {
+        "node": "comms",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "comms"
+      }
+    },
+    {
+      "from": {
+        "node": "perms",
+        "pin": "all"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "perms"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "guests"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "guests"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "src",
+        "pin": "record"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "src"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "srcMem",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "there"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "blocks"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "blocks"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "strangers"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "strangers"
+      }
+    },
+    {
+      "from": {
+        "node": "src",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "src"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sid"
+      }
+    },
+    {
+      "from": {
+        "node": "chan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "chan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "chan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0List",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0List",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0Id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0V",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w0W",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0Id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0W",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w0V",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0W",
+        "pin": "values"
+      }
+    }
+  ]
+}

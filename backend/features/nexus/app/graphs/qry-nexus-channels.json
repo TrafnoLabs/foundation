@@ -1,14 +1,14 @@
 {
   "id": "qry-nexus-channels",
   "name": "channels",
-  "description": "The caller's channels and direct conversations, from their memberships ({channels: [{id, name, topic, kind, style, space, announcements, postRole, private, archived, peer, peerName, role, seen}], spaces: [{id, name, description, icon, private, role (viewer, writer, moderator or owner, forge 68a-1; the higher of their own and the space's audiences', forge 68a-2), asked (a viewer asked to write, forge 68f-1), library (it attaches Volumes, forge 68s-3)}], others: [spaces not private, or reached by an audience, that the caller may join, with the role joining gives]}), named channels by name, then direct conversations, and spaces by name (forge 26k-1); with the unread query per channel for its counts. Since forge 68j-1 each space names its community, and communities lists those holding the caller's spaces: [{id, name, icon, description, spaces}] in their order, only the caller's spaces. Since forge 68k-1 each space says dms (everyone, members or off, its community's narrowing applied) and each direct conversation its dmSpace.",
+  "description": "The caller's channels and direct conversations, from their memberships ({channels: [{id, name, topic, kind, style, space, announcements, postRole, private, archived, peer, peerName, role, seen}], spaces: [{id, name, description, icon, private, role (viewer, writer, moderator or owner, forge 68a-1; the higher of their own and the space's audiences', forge 68a-2), asked (a viewer asked to write, forge 68f-1), library (it attaches Volumes, forge 68s-3)}], others: [spaces not private, or reached by an audience, that the caller may join, with the role joining gives]}), named channels by name, then direct conversations, and spaces by name (forge 26k-1); with the unread query per channel for its counts. Since forge 68j-1 each space names its community, and communities lists those holding the caller's spaces: [{id, name, icon, description, spaces}] in their order, only the caller's spaces. Since forge 68k-1 each space says dms (everyone, members or off, its community's narrowing applied) and each direct conversation its dmSpace. Since forge 26m-3 a conversation of several people is a direct one with group true and people, how many are in it; its peerName is its name, else its people's.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "query": "channels",
     "title": "My channels",
-    "description": "The caller's channels and direct conversations, from their memberships ({channels: [{id, name, topic, kind, style, space, announcements, postRole, private, archived, peer, peerName, role, seen}], spaces: [{id, name, description, icon, private, role (viewer, writer, moderator or owner, forge 68a-1; the higher of their own and the space's audiences', forge 68a-2), asked (a viewer asked to write, forge 68f-1)}], others: [spaces not private, or reached by an audience, that the caller may join, with the role joining gives]}), named channels by name, then direct conversations, and spaces by name (forge 26k-1); with the unread query per channel for its counts. Since forge 68j-1 each space names its community, and communities lists those holding the caller's spaces. Since forge 68k-1 each space says dms (everyone, members or off, its community's narrowing applied) and each direct conversation its dmSpace.",
+    "description": "The caller's channels and direct conversations, from their memberships ({channels: [{id, name, topic, kind, style, space, announcements, postRole, private, archived, peer, peerName, role, seen}], spaces: [{id, name, description, icon, private, role (viewer, writer, moderator or owner, forge 68a-1; the higher of their own and the space's audiences', forge 68a-2), asked (a viewer asked to write, forge 68f-1), library (it attaches Volumes, forge 68s-3)}], others: [spaces not private, or reached by an audience, that the caller may join, with the role joining gives]}), named channels by name, then direct conversations, and spaces by name (forge 26k-1); with the unread query per channel for its counts. Since forge 68j-1 each space names its community, and communities lists those holding the caller's spaces: [{id, name, icon, description, spaces}] in their order, only the caller's spaces. Since forge 68k-1 each space says dms (everyone, members or off, its community's narrowing applied) and each direct conversation its dmSpace. Since forge 26m-3 a conversation of several people is a direct one with group true and people, how many are in it; its peerName is its name, else its people's.",
     "params": {
       "type": "object",
       "properties": {}
@@ -169,7 +169,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let names = fromPairs(map(dms ?? [], [#._id, string(#.owner ?? \"\") == me ? string(#._expanded?.peer?._title ?? \"\") : string(#._expanded?.owner?._title ?? \"\")]));\nlet rows = map(filter(mine ?? [], #._expanded?.channel != nil), { let c = #._expanded.channel;\n  ({id: c._id, name: c.name ?? \"\", topic: c.topic ?? \"\", kind: c.kind ?? \"channel\", style: c.kind == \"direct\" || string(c.style ?? \"\") == \"\" ? \"chat\" : c.style, space: c.space ?? \"\", dmSpace: c.dmSpace ?? \"\", announcements: c.announcements ?? false, postRole: c.postRole ?? \"\", private: c.private ?? false, archived: c.archived ?? false,\n    peer: string(c.owner ?? \"\") == me ? string(c.peer ?? \"\") : string(c.owner ?? \"\"), peerName: names[c._id] ?? \"\", role: #.role ?? \"member\", seen: #.seen ?? 0}) });\nlet joined = map(smine ?? [], string(#.space ?? \"\"));\nlet role = fromPairs(map(spaces ?? [], [string(#._id), string(all?.[string(#._id)]?.role ?? \"\")]));\nlet roles = fromPairs(map(filter(spaces ?? [], string(#._id) in joined \u0026\u0026 role[string(#._id)] != \"\"), [string(#._id), role[string(#._id)]]));\nlet asked = fromPairs(map(filter(smine ?? [], string(#.askedAt ?? \"\") != \"\"), [string(#.space ?? \"\"), string(#.askedAt)]));\nlet live = filter(spaces ?? [], !(#.archived ?? false));\n{channels: concat(sortBy(filter(rows, #.kind != \"direct\"), #.name), filter(rows, #.kind == \"direct\")),\n spaces: sortBy(map(filter(live, roles[#._id] != nil), ({id: #._id, name: #.name ?? \"\", description: #.description ?? \"\", icon: #.icon ?? \"\", private: #.private ?? false, role: roles[#._id] ?? \"\", roleName: string(all?.[string(#._id)]?.roleName ?? \"\"), manage: all?.[string(#._id)]?.manages ?? false, can: all?.[string(#._id)]?.can ?? {}, asked: string(asked[string(#._id)] ?? \"\") != \"\", library: len(#.volumes ?? []) \u003e 0, community: string(#.community ?? \"\"), dms: (let sp = #; let cd = string((first(filter(comms ?? [], string(#._id) == string(sp.community ?? \"\"))) ?? {}).dms ?? \"\"); let sd = string(sp.dms ?? \"\"); sd == \"off\" || cd == \"off\" ? \"off\" : sd == \"members\" || cd == \"members\" ? \"members\" : \"everyone\")})), #.name),\n others: sortBy(map(filter(live, roles[#._id] == nil \u0026\u0026 (!(#.private ?? false) || role[string(#._id)] != \"\")), ({id: #._id, name: #.name ?? \"\", description: #.description ?? \"\", icon: #.icon ?? \"\", private: #.private ?? false, role: role[string(#._id)] != \"\" ? role[string(#._id)] : \"writer\"})), #.name),\n communities: let mineS = map(filter(live, roles[#._id] != nil), string(#._id)); map(filter(comms ?? [], any(#.spaces ?? [], string(#) in mineS)), ({id: #._id, name: #.name ?? \"\", icon: #.icon ?? \"\", description: #.description ?? \"\", spaces: filter(map(#.spaces ?? [], string(#)), # in mineS)}))}"
+        "expr": "let several = groupBy(gmem ?? [], string(#.channel ?? \"\"));\nlet label = fromPairs(map(filter(dms ?? [], #.group ?? false), {let c = #; let ns = sort(map(filter(several[string(c._id)] ?? [], string(#.user ?? \"\") != me), string(#._expanded?.user?._title ?? \"\") != \"\" ? string(#._expanded.user._title) : \"Someone\")); let n = len(ns);\n  [string(c._id), string(c.name ?? \"\") != \"\" ? string(c.name) : n == 0 ? \"Only you\" : n == 1 ? ns[0] : n == 2 ? ns[0] + \" and \" + ns[1] : n == 3 ? ns[0] + \", \" + ns[1] + \" and \" + ns[2] : ns[0] + \", \" + ns[1] + \" and \" + string(n - 2) + \" others\"]}));\nlet names = fromPairs(map(dms ?? [], [#._id, (#.group ?? false) ? string(label[string(#._id)] ?? \"\") : string(#.owner ?? \"\") == me ? string(#._expanded?.peer?._title ?? \"\") : string(#._expanded?.owner?._title ?? \"\")]));\nlet rows = map(filter(mine ?? [], #._expanded?.channel != nil), { let c = #._expanded.channel;\n  ({id: c._id, name: c.name ?? \"\", topic: c.topic ?? \"\", kind: c.kind ?? \"channel\", style: c.kind == \"direct\" || string(c.style ?? \"\") == \"\" ? \"chat\" : c.style, space: c.space ?? \"\", dmSpace: c.dmSpace ?? \"\", announcements: c.announcements ?? false, postRole: c.postRole ?? \"\", private: c.private ?? false, archived: c.archived ?? false,\n    group: c.group ?? false, people: int(c.people ?? 0), peer: (c.group ?? false) ? \"\" : string(c.owner ?? \"\") == me ? string(c.peer ?? \"\") : string(c.owner ?? \"\"), peerName: names[c._id] ?? \"\", role: #.role ?? \"member\", seen: #.seen ?? 0}) });\nlet joined = map(smine ?? [], string(#.space ?? \"\"));\nlet role = fromPairs(map(spaces ?? [], [string(#._id), string(all?.[string(#._id)]?.role ?? \"\")]));\nlet roles = fromPairs(map(filter(spaces ?? [], string(#._id) in joined \u0026\u0026 role[string(#._id)] != \"\"), [string(#._id), role[string(#._id)]]));\nlet asked = fromPairs(map(filter(smine ?? [], string(#.askedAt ?? \"\") != \"\"), [string(#.space ?? \"\"), string(#.askedAt)]));\nlet live = filter(spaces ?? [], !(#.archived ?? false));\n{channels: concat(sortBy(filter(rows, #.kind != \"direct\"), #.name), filter(rows, #.kind == \"direct\")),\n spaces: sortBy(map(filter(live, roles[#._id] != nil), ({id: #._id, name: #.name ?? \"\", description: #.description ?? \"\", icon: #.icon ?? \"\", private: #.private ?? false, role: roles[#._id] ?? \"\", roleName: string(all?.[string(#._id)]?.roleName ?? \"\"), manage: all?.[string(#._id)]?.manages ?? false, can: all?.[string(#._id)]?.can ?? {}, asked: string(asked[string(#._id)] ?? \"\") != \"\", library: len(#.volumes ?? []) \u003e 0, community: string(#.community ?? \"\"), dms: (let sp = #; let cd = string((first(filter(comms ?? [], string(#._id) == string(sp.community ?? \"\"))) ?? {}).dms ?? \"\"); let sd = string(sp.dms ?? \"\"); sd == \"off\" || cd == \"off\" ? \"off\" : sd == \"members\" || cd == \"members\" ? \"members\" : \"everyone\")})), #.name),\n others: sortBy(map(filter(live, roles[#._id] == nil \u0026\u0026 (!(#.private ?? false) || role[string(#._id)] != \"\")), ({id: #._id, name: #.name ?? \"\", description: #.description ?? \"\", icon: #.icon ?? \"\", private: #.private ?? false, role: role[string(#._id)] != \"\" ? role[string(#._id)] : \"writer\"})), #.name),\n communities: let mineS = map(filter(live, roles[#._id] != nil), string(#._id)); map(filter(comms ?? [], any(#.spaces ?? [], string(#) in mineS)), ({id: #._id, name: #.name ?? \"\", icon: #.icon ?? \"\", description: #.description ?? \"\", spaces: filter(map(#.spaces ?? [], string(#)), # in mineS)}))}"
       }
     },
     {
@@ -187,6 +187,30 @@
             "type": "json"
           }
         ]
+      }
+    },
+    {
+      "id": "gq",
+      "type": "data.expression",
+      "title": "Who is in those of several people",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let gs = map(filter(dms ?? [], #.group ?? false), string(#._id)); {filter: {field: \"channel\", op: \"in\", value: len(gs) == 0 ? [\"none\"] : gs}, limit: 5000, expand: [\"user\"]}"
+      }
+    },
+    {
+      "id": "gmem",
+      "type": "records.query",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusMember"
       }
     }
   ],
@@ -369,6 +393,36 @@
       "to": {
         "node": "out",
         "pin": "all"
+      }
+    },
+    {
+      "from": {
+        "node": "dms",
+        "pin": "records"
+      },
+      "to": {
+        "node": "gq",
+        "pin": "dms"
+      }
+    },
+    {
+      "from": {
+        "node": "gq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gmem",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "gmem",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "gmem"
       }
     }
   ]

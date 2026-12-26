@@ -3,6 +3,7 @@ package usage
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -30,6 +31,7 @@ type Recorder struct {
 	queue     chan entry
 	done      chan struct{}
 	closeOnce sync.Once
+	meter     atomic.Pointer[meterOf]
 }
 
 // entry is a queued record and, when it was captured, its text.

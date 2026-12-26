@@ -453,4 +453,11 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 **Text people write to each other** (forge 68z-1, `documentation/ServerUI.md` › *Changed in forge 68z-1*): draw it with `chat.text` (`MessageText` in React) and take it with `chat.composer` or `chat.textField` (`MessageBox`), never through HTML of your own; open any link from content only with `openOutside`, and show only its words with `plainMarkdown(text, max)` in an expression.
 
+**Books** (`features/manuscript`, forge 81a-1, `documentation/Manuscript.md`): the `manuscript` library app; a book is a Docs page and its chapters and scenes the pages under it, so their order, nesting, titles and text are read from `docsPage`, never kept again; what is said about them is `msSeries`, `msBook` and `msSection` records with the pages' ids, changed only by `manuscript.*.set` and `section.place`; read a book through `manuscript.outline`. Cut or join a page only with *Split document*, *Join documents* and *Replace document* with the hash it expects, making the new page before cutting the old, so nothing fails into lost text.
+
 **Several owners** (forge 68x-3, `documentation/Nexus.md` › *Changed in forge 68x-3*): a Nexus space may have several owners, each a membership with the role `owner`; never decide by `nexusSpace.owner`, which only names the first, but by a permission or *Space owners* (`nexus.spaceOwners`). A member's spaces and channels, global ones too, come from the live query `nexus.mine` (forge 26m).
+
+**AI credits** (forge 250b-1, `documentation/Usage.md` › *Changed in forge 250b-1*): a tenant's calls on the deployment's own AI keys are held against its prepaid credits before they go out, so call a model, an embedder or an image provider only through the services `usage.Providers` wraps, never a provider itself; and show what a call cost only as `usage.Record.Shown` or `usage.Cost` gives it, since a tenant paying with credits must never see dollars or the margin (forge 250b-2).
+
+
+**Conversations of several people** (forge 26m-3, `documentation/Nexus.md` › *Changed in forge 26m-3*): start and add to one only with `nexus.group.start` and `nexus.group.add`; what somebody added later may not read is hidden by the role `latecomer` on a message's `part`, so a new record about a Nexus message carries its `part` and the same clause in its read rule.

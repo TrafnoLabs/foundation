@@ -27,7 +27,9 @@ export interface UsageRecord {
   quantity?: number // what was used where it is not tokens: messages, megabytes (forge 23k-3)
   estimated?: boolean // the provider reported no count, so it was estimated from the text
   costMicros: number // millionths of currency
-  currency?: string // absent when the model is not in the catalog
+  currency?: string // absent when the model is not in the catalog; 'credits' for what prepaid credits paid, 10 000 micros to one
+  keySource?: 'own' | 'credits' | 'free' // whose AI key it was made with (forge 250b-1)
+  priceMicros?: number // what credits paid
   latencyMs: number
   status: number
   captured?: boolean // Usage.capture has its text, until it expires
@@ -76,7 +78,8 @@ export interface UsageTotals {
   outputTokens: number
   thinkingTokens: number
   embedTokens: number
-  costMicros: number // millionths of USD (Usage.md question 1)
+  costMicros: number // millionths of USD (Usage.md question 1), without what credits paid unless you may see that
+  priceMicros: number // what prepaid credits paid, 10 000 to a credit
 }
 
 export interface SummaryRow extends UsageTotals {
