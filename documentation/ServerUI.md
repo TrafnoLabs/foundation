@@ -791,3 +791,7 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 ## Changed in forge 73b-1: a recording's player
 
 `mui.audio {src, label}` plays a sound with the browser's own controls, from a path on this server (a record file's) or an https address, as `mui.image` shows a picture.
+
+## Changed in forge 73b-3
+
+`mui.textField` with `multiline` takes `maxRows`, the lines it grows to before it scrolls. Without it a field grows with its text, so a pasted list of hundreds of lines pushes the buttons under it off the page.

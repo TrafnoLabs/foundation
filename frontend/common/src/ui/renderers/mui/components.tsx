@@ -367,7 +367,7 @@ export function MuiTextField(p: P) {
   return (
     <>
       <TextField ref={anchor} size="small" fullWidth={!!p.props.fullWidth} label={p.props.label as string} placeholder={p.props.placeholder as string} value={value ?? ''}
-        multiline={multiline} minRows={multiline ? ((p.props.rows as number) ?? 3) : undefined}
+        multiline={multiline} minRows={multiline ? ((p.props.rows as number) ?? 3) : undefined} maxRows={multiline ? (p.props.maxRows as number | undefined) : undefined}
         helperText={p.props.helperText as string} error={!!p.props.error} disabled={!!p.props.disabled}
         onChange={(e) => {
           setDismissed(false)
