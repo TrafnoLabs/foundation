@@ -11,6 +11,10 @@ export interface CardContext extends Record<string, unknown> {
   name: string
   me: string
   apps: string[]
+  // The tenant of the page the card is on when it is not the viewer's own
+  // (forge 099-069): the person may be in that one alone, so an action
+  // that reaches them must work there or not be offered
+  tenant?: string
 }
 
 // An action on a person's card, such as Messaging's Message or Calendar's

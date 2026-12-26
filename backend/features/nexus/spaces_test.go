@@ -99,7 +99,7 @@ func TestSpaces(t *testing.T) {
 	until(t, "Bo in lab", func() bool { return s.get(bo, nexus.EntityMember, "bio-lab-8") != nil })
 
 	// Leaving takes him out; leaving again is refused and changes nothing
-	s.refused(ana, "space.leave", "bio", nil, "owner cannot leave")
+	s.refused(ana, "space.leave", "bio", nil, "a space keeps at least one owner")
 	s.ok(bo, "space.leave", "bio", nil)
 	until(t, "Bo out of the channels", func() bool {
 		return len(s.find(bo, nexus.EntityMember, map[string]any{"user": fmt.Sprint(bo)})) == 0
@@ -127,7 +127,7 @@ func TestPrivateSpaces(t *testing.T) {
 	// Ana makes Cy a moderator; Cy removes Bo, who loses the channels
 	s.ok(ana, "space.addMember", "team", map[string]any{"user": fmt.Sprint(cy), "role": "moderator"})
 	until(t, "Cy sees the team", func() bool { return s.get(cy, nexus.EntitySpace, "team") != nil })
-	s.refused(cy, "space.removeMember", "team", map[string]any{"user": fmt.Sprint(ana)}, "nobody removes the space's owner")
+	s.refused(cy, "space.removeMember", "team", map[string]any{"user": fmt.Sprint(ana)}, "only an owner removes an owner")
 	until(t, "Cy moderates", func() bool {
 		return s.do(cy, "space.removeMember", "team", map[string]any{"user": fmt.Sprint(bo)}).Common.Code < 300
 	})

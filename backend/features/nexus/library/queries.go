@@ -107,7 +107,7 @@ type Listing struct {
 	Files   []Entry     `json:"files"`
 	Refused string      `json:"refused,omitempty"`
 	// Attach tells whether the caller may attach and detach the space's
-	// Volumes (forge 68s-3): its owner or a tenant administrator.
+	// Volumes (forge 68s-3): its owners or a tenant administrator.
 	Attach bool `json:"attach,omitempty"`
 }
 
@@ -357,13 +357,14 @@ func Outline(text string) []Heading {
 }
 
 // MayAttach tells whether p may attach Volumes to the space r, as
-// nexus.space.setVolumes decides (forge 68s-2): the space's owner, the
-// tenant's Owner or an Administrator, never a guest.
+// nexus.space.setVolumes decides (forge 68s-2): whoever the space lets
+// (space.manageLibrary, every owner's; forge 68x-3), the tenant's Owner or
+// an Administrator, never a guest.
 func MayAttach(ctx context.Context, p features.Principal, r data.Record) bool {
 	if p.Guest || p.UserID == 0 {
 		return false
 	}
-	if str(r["owner"]) == strconv.FormatUint(p.UserID, 10) || authz.IsOwner(ctx, p) {
+	if authz.May(ctx, p, "space.manageLibrary", str(r["_id"])) || authz.IsOwner(ctx, p) {
 		return true
 	}
 	return authz.HoldsRole(ctx, p, "5") || authz.HoldsRole(ctx, p, "6")

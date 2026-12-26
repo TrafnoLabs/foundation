@@ -764,3 +764,7 @@ A `mui.list` item takes `menu` (`[{id, label, icon}]`), opened by a right-click,
 
 ## Changed in forge 099-067
 A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the tabs are. What each tab is, its `name` and `closable`, is always read from the server's layout (`renderers/flexlayout/arranged.ts`), since flexlayout's JSON leaves out properties it does not know: a kept tab had lost its x.
+
+## Changed in forge 26m: a row's space
+
+`mui.stack`'s `spacing` is a gap between its children, no longer a margin on each. A child that carries a guide's name is wrapped in an element that draws no box, so its margin was lost and two buttons in a row touched.
