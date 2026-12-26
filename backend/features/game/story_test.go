@@ -217,3 +217,25 @@ func TestStorySaves(t *testing.T) {
 		}
 	}
 }
+
+// What a step gives comes before anything is gathered as well as after, and
+// a herb is picked once though none is left
+func TestStoryGivenThenPicked(t *testing.T) {
+	st := newStack(t)
+	farm := st.ok("game.createArea", "", map[string]any{"name": "Sheaflands farmstead"}).Target
+	at := func(args map[string]any) map[string]any {
+		args["area"], args["x"], args["z"] = farm, 3, 3
+		return args
+	}
+	st.ok("game.reachStory", farm, at(map[string]any{"step": "ditch"}))
+	st.ok("game.reachStory", farm, at(map[string]any{"item": "thyme", "spot": "s1"}))
+	res := st.ok("game.reachStory", farm, at(map[string]any{"use": "thyme"}))
+	var p game.StoryPlace
+	if !st.read(game.StoriesProjector, game.PackKey(farm, 1), res.Seq, &p) || p.Items["silver"] != 1 || p.Items["thyme"] != 0 {
+		t.Fatalf("the place is %+v", p)
+	}
+	res = st.ok("game.reachStory", farm, at(map[string]any{"item": "thyme", "spot": "s1"}))
+	if p = (game.StoryPlace{}); !st.read(game.StoriesProjector, game.PackKey(farm, 1), res.Seq, &p) || p.Items["thyme"] != 0 {
+		t.Fatalf("picked twice: %+v", p)
+	}
+}

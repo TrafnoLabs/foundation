@@ -254,8 +254,12 @@ func foldStory(f live.Fold) (json.RawMessage, error) {
 		p.Last = d.Step
 	}
 	if d.Item != "" {
+		// Each on its own: a step may give something before anything is
+		// picked, and what was picked may all be used up
 		if p.Items == nil {
 			p.Items = map[string]int{}
+		}
+		if p.Picked == nil {
 			p.Picked = map[string]bool{}
 		}
 		if !p.Picked[d.Spot] {
