@@ -102,3 +102,19 @@ A page of the app never sends a layout back whole: *Edit import layout* (`manusc
 ### Tests
 
 `TestOneFile` and `TestFolders` in `manuscript/layout` lay out 17 invented manuscripts in different styles, every word accounted for. `TestBringSeriesIn` brings in a zip of two books, notes, a picture and a broken file, and compares every word of 60 scenes with the file; `TestImportGoesOn` runs a job twice; `TestGraphsAreAsImported` fails when a graph of the app is not written exactly as an import writes it, since the starter would then publish the app again at every start; `TestImportRefusals` has the broken file, another person's upload and a page as the source.
+
+## Built in forge 81a-4: a folder of an online drive
+
+Built 2026-12-26. An import may start from the link of a folder in a person's Google Drive. It is looked into first; what they choose is copied and then read exactly as uploaded files are ([81a-3](#built-in-forge-81a-3-bringing-books-in)).
+
+| Tool or command | What it does |
+|---|---|
+| `manuscript.startImport {drive: {connection, link}, …}` | Keeps the import as `listing` and enqueues `manuscript-importList`. The connection is one of `docs.drive@1` the caller may use |
+| `manuscript.takeImportFiles {import, files}` (`manuscript.import.take`) | The ids to take, at most 300. The import is then `fetching`, and `reading` once they are here |
+
+- **States**: `listing`, `choosing`, `fetching`, then `reading` and the rest as before. `manuscript.import` gives `drive: {name, link, more, files: [{id, name, folder, kind, size, modified, why}], taken, copied}`, where `why` says why a file cannot be a book (a picture, a sheet, over 32 MB).
+- **Looking in** (`manuscript-importList`) copies nothing. The import takes the folder's name unless it was given one. What the drive refuses (a folder the account may not open, a sign-in that lapsed) ends it as `failed`, in words; a busy drive is tried again.
+- **Copying** (`manuscript-importFetch`) runs as the person, ten files a job, one job after the other (`msfetch-<import>-<run>-<position>`). The position comes from what the record says was copied, so a job that runs again copies only the ten that were not finished. A file the drive will not give goes in `left` with why. When the drive stays busy the import fails and the files can be taken again.
+- Nothing in the drive is ever changed, and nothing is kept in step with it: it is an import, not a sync.
+
+**Tests**: `TestBringDriveFolderIn` (27 things over several pages, a shortcut that points back at the top, Google documents beside Markdown files, one file refused and one rate limited, every word compared) and `TestDriveFolderRefusals`, against `drivetest`.

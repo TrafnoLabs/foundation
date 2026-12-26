@@ -75,6 +75,15 @@ type imported struct {
 	Words, Total, Made int
 	Started            bool
 	Books              []struct{ ID, Title string }
+	Drive              *struct {
+		Name, Link string
+		More       bool
+		Files      []struct {
+			ID, Name, Folder, Kind, Why string
+			Size                        int64
+		}
+		Taken, Copied int
+	}
 }
 
 func (s *stack) imported(as features.ServiceArgs, id string) *imported {
