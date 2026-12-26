@@ -1,0 +1,16 @@
+{
+  "along": 0.45,
+  "id": "north-post",
+  "model": "post",
+  "order": 2,
+  "sense": {
+    "from": "up the north road",
+    "range": 30,
+    "sense": "smell",
+    "text": "Woodsmoke long gone cold, and many feet"
+  },
+  "side": 2.5,
+  "step": "northroad",
+  "text": "A waymark post, rope wound round it many times and cut, not untied. The ends are frayed where hands worked at them all night. Whoever was tied here was meant to be walked on in the morning.",
+  "title": "Rope on a post"
+}

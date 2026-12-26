@@ -2658,8 +2658,20 @@ Built 2026-12-26 ([Ideas.md](Ideas.md)). The `ideas` library app: `idea`, `ideaC
 ### Forge 250b-3: amounts as text
 `aiAmount`, `user.aiCredits` and the *AI amounts* node write what AI cost in credits for whoever pays with them ([Usage.md](Usage.md#changed-in-forge-250b-3-amounts-as-text)).
 
+### Forge 26m-4: channels in an order, and row menus
+Built 2026-12-26 (`Nexus.md` and `ServerUI.md` › *Changed in forge 26m-4*). A space's channels are ordered only by `nexus.channel.move`, for everyone in it; whatever lists channels keeps the order `nexus.channels` gives and never sorts by name again. What a person may do with a channel, conversation or space is `actions` from that query, drawn as a menu by `nexus/rowmenu`: a new thing to do with one is added in both, so every list offers it, and never by asking for a role in a client. A page of an app that sends a Nexus command for a channel that may be in the global tenant uses *Send in Messaging* (`nexus.send`).
+
 ### Forge 393b-1: a story as data
 Built 2026-12-26 ([Game.md](Game.md) › *A story as data*). The story game's steps, captions, dialogues, texts and items moved out of Go and the engine into files, `features/game/packages/<id>/`, checked by `features/game/story` when the server starts and given to the browser by the `game.package` query. Later parts add a scene, a step or an item as a file, ask the engine's `Story` when it is ready, and keep the condition language the same in Go and TypeScript through `story/testdata/conditions.json`. Fixed on the way: the browser kept no hearth lore after the night the ward was tried, though the server did.
 
 ### Forge 394a: games belong to an application
 Built 2026-12-26 (`RBAC.md` › *Changed in forge 394a*). A resource type and a tool may name the application they belong to, and are there only in tenants that have it; `game.*` belongs to `gamebuilder`. A test that installs a policy and an application catalog with that package installs the app before it uses games.
+
+### Forge 81a-3: books brought in from files
+Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81a-3*). `manuscript/layout` works out books, chapters and scenes by rules as positions, never text; `manuscript/imports` reads files and plans the pages; `msImport` keeps an import while its author looks it over, and keyed jobs make it. The parse service gained `ParseText` and `ParseArchive` (`features/text/archive`, a child process: a program that serves calls `archive.ChildRequested` first in its `main`). A later source of files gives them to `manuscript.startImport`; whatever helps with a layout only changes the layout, through `manuscript.changeImport`. The app's pages (Forge's `manuscriptapp`, with 81a-2) change a proposed layout only through *Edit import layout*. **Every library app's graphs must be committed as an import writes them**, a *Call graph* node's pins with their names, descriptions, order and key order: see `TestGraphsAreAsImported`.
+
+### Forge 393b-2: scenes and mechanics as data
+Built 2026-12-26 ([Game.md](Game.md) › *Scenes and mechanics as data*). A story package also holds its rules (clock, moons, pool, body), cards, dishes, journal, wards, senses, finds, companions and nights, and scenes of pages and readings. Later parts pass a story's `rules` to what needs a number, and add a new thing of a kind as a file.
+
+### Forge 55f-1: money in and money out
+Expenses, vendors, income without an invoice and transfers over Billing's ledger, posted by `billing.entry.post`'s `document` effect ([Billing.md](Billing.md#built-in-forge-55f-1-money-in-and-money-out)); `payments.stripe@1` gained `balance.list` and `payment.invoice` ([Payments.md](Payments.md#built-in-forge-55f-1)), which a daily keyed job reads so account 1050 holds what Stripe holds.

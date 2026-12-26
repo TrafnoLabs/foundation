@@ -4,9 +4,9 @@ import { moons } from '../sky/Moons.ts'
 import { condition } from './Condition.ts'
 import { nightOf } from './Clock.ts'
 import { waitForNewMoon } from './NewMoon.ts'
-import { at, pack, story } from './Package.fixture.ts'
+import { at, pack, rules, story } from './Package.fixture.ts'
 import { dialogueNow, fill } from './Package.ts'
-import { nextWaking } from './Stones.ts'
+import { nextLesserFull, nextNoMoon } from './Rules.ts'
 
 test('a later step done counts the earlier ones, and the next is the first left', () => {
   const ids = story.steps.map((s) => s.id)
@@ -71,7 +71,7 @@ test('each step waits for what its file says', () => {
 
 test('the tincture is made only at the lesser full moon, with both herbs and the notes', () => {
   const lit = (night: number) => ({ night, lesser: moons(night).lesser.lit, greater: moons(night).greater.lit })
-  const full = nextWaking(3)
+  const full = nextLesserFull(3, rules)
   assert.ok(moons(full + 6).lesser.lit < 0.5)
   const items = { hedgecraft: 1, mugwort: 1, lavender: 1 }
   assert.equal(story.ready('truedream', at('', { items, ...lit(full) })), true)
@@ -84,8 +84,8 @@ test('the tincture is made only at the lesser full moon, with both herbs and the
 test('the council sits on the new-moon night once the player waited (S36)', () => {
   assert.ok(story.open('inn', at('steward')))
   assert.ok(!story.open('inn', at('steward kingscouncil')))
-  const on = (clock: { day: number; hour: number }) => ({ ...clock, night: nightOf(clock), dark: clock.hour >= 18 })
-  const night = on(waitForNewMoon({ day: 5, hour: 12 }))
+  const on = (clock: { day: number; hour: number }) => ({ ...clock, night: nightOf(clock, rules), dark: clock.hour >= 18 })
+  const night = on(waitForNewMoon({ day: 5, hour: 12 }, rules))
   assert.ok(story.ready('kingscouncil', at('waited', night)))
   assert.ok(!story.ready('kingscouncil', at('waited', on({ day: 5, hour: 12 }))))
   assert.ok(!story.ready('kingscouncil', at('', night)))
@@ -125,4 +125,57 @@ test('a text is filled with what it is given', () => {
   assert.equal(fill('Day {day}: {card}, {card}. {other}', { day: 3, card: 'x' }), 'Day 3: x, x. {other}')
   assert.throws(() => story.text('light', 'noon'))
   assert.throws(() => story.step('nothing'))
+})
+
+test('what is held changes the day beside its card (S15, S16, S18)', () => {
+  const plain = story.effects(at(''), null)
+  assert.deepEqual(plain, { speed: 1, chill: 1, cook: 1, hum: 0, reveal: false, ache: 0 })
+  assert.equal(story.effects(at('', { items: { knot: 1 } }), pack.cards.frost).chill, 1.5 * 0.75)
+  assert.equal(story.effects(at('', { items: { wound: 1 } }), null).ache, 30)
+  assert.equal(story.effects(at('', { items: { wound: 0 } }), null).ache, 0)
+  assert.equal(story.effects(at('', { items: { starlore: 1 }, lesser: 0.6 }), null).hum, 1)
+  assert.equal(story.effects(at('', { items: { starlore: 1 }, lesser: 0.5 }), null).hum, 0)
+})
+
+test('a step may teach a skill, no further than 5 (S16)', () => {
+  const base = { blade: 2, polearm: 1, reading: 1 }
+  assert.deepEqual(story.skills(base, {}), base)
+  assert.deepEqual(story.skills(base, { dream: true }), { ...base, polearm: 2 })
+  assert.equal(story.skills({ ...base, polearm: 5 }, { dream: true }).polearm, 5)
+})
+
+test('a smell or sound is there while its step or its condition says', () => {
+  const there = (id: string, done: string, more = {}) => !!story.sense(id, at(done, more))
+  assert.ok(there('ditch', 'reading') && !there('ditch', 'reading ditch'))
+  assert.ok(there('hollowed', 'signature') && !there('hollowed', 'signature fight'))
+  assert.ok(there('owls', 'signature', { dark: true }) && !there('owls', 'signature'))
+  assert.equal(story.sense('nothing', at('')), null)
+})
+
+test('the notes tell the day of the next night with no moon (S13)', () => {
+  assert.deepEqual(story.notes({ farmer: true }).map((n) => n.id), ['wenlan'])
+  assert.deepEqual(story.notes({ farmer: true, road: true, signature: true, fight: true, almanac: true, reading: true }).map((n) => n.id), ['wenlan', 'hawks-rest', 'signature', 'eyes', 'almanac', 'ash'])
+  assert.equal(story.link('almanac', 'ash', { day: 9 })?.step, 'foretold')
+  assert.match(story.link('ash', 'almanac', { day: 9 })!.text, /on Day 9,/)
+  assert.equal(story.link('signature', 'eyes', {})?.id, 'raiders')
+  assert.equal(story.link('wenlan', 'ash', {}), null)
+  assert.equal(story.link('ash', 'ash', {}), null)
+  const n = nextNoMoon(12, rules)
+  const dark = (k: number) => moons(k).greater.lit < 0.04 && moons(k).lesser.lit < 0.25
+  assert.ok(n > 12 && dark(n))
+  for (let k = 13; k < n; k++) assert.ok(!dark(k))
+})
+
+test('a game may have a sky of its own', () => {
+  const own = { ...rules, moons: { ...rules.moons, greater: { ...rules.moons.greater, period: 10 }, lesser: { ...rules.moons.lesser, period: 7, offset: 0 } } }
+  assert.equal(nextLesserFull(0, own), 3)
+  assert.equal(nightOf(waitForNewMoon({ day: 1, hour: 12 }, own), own), 20)
+})
+
+test('pages, a reading and the nights are what they are asked as', () => {
+  for (const id of ['ford', 'truedream', 'cache', 'stones']) assert.ok(story.pages(id).lines.length && story.step(story.pages(id).step))
+  assert.throws(() => story.pages('council'))
+  assert.throws(() => story.reading('council'))
+  assert.throws(() => story.night('nothing'))
+  assert.equal(story.companion?.dialogue, 'veteran')
 })

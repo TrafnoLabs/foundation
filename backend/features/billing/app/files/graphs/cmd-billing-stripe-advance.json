@@ -1,0 +1,358 @@
+{
+  "id": "cmd-billing-stripe-advance",
+  "name": "billing.stripe.advance",
+  "description": "Moves the reading of a Stripe balance on (forge 55f-1), sent only by the billing app's run billing-stripeSync: cursor is the last change taken in, start the day it began, ranAt now, and pending names the run that goes on when Stripe has more. Refused when the cursor is no longer the one the run started from, so a run overtaken by another keeps nothing. With error it only says why the last run stopped.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "command": "stripe.advance",
+    "title": "Move the Stripe reading on",
+    "description": "Moves the reading of a connection's Stripe balance on; target the connection; args {from (the cursor it had, \"\" at first), cursor, start, more?, error?}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "The cursor when the run started, empty at first"
+        },
+        "cursor": {
+          "type": "string",
+          "description": "The last balance change taken in"
+        },
+        "start": {
+          "type": "string",
+          "description": "The day the reading began, YYYY-MM-DD"
+        },
+        "more": {
+          "type": "boolean",
+          "description": "Whether Stripe has more after it"
+        },
+        "error": {
+          "type": "string",
+          "description": "Why the run could not go on; nothing else changes"
+        }
+      },
+      "required": [
+        "from"
+      ]
+    },
+    "area": "rec",
+    "targetType": "billingStripeSync",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.cursor ?? \"\") != string(args?.from ?? \"\") ? \"another run already moved it on\" : \"\""
+      }
+    },
+    {
+      "id": "ifE",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = int(state?.runs ?? 0) + 1;\nstring(args?.error ?? \"\") != \"\" ? {name: \"Stripe balance\", error: string(args.error), ranAt: string(clock), runs: n, pending: \"\"}\n  : {name: \"Stripe balance\", cursor: string(args?.cursor ?? \"\"), start: string(args?.start ?? state?.start ?? string(clock)[0:10]), ranAt: string(clock), runs: n, error: \"\", pending: args?.more == true ? \"next-\" + string(n) : \"\"}"
+      }
+    },
+    {
+      "id": "newE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "state == nil"
+      }
+    },
+    {
+      "id": "new",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "title": "Start keeping it",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingStripeSync"
+      }
+    },
+    {
+      "id": "change",
+      "type": "records.update",
+      "title": "Move it on",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingStripeSync"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifE",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "set",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "set",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "newE",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "new",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "new",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "true"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "false"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "change",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "set"
+      }
+    }
+  ]
+}

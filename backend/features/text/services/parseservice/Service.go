@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/records"
 )
 
 type Service interface {
@@ -23,6 +24,53 @@ type Service interface {
 	// process (forge 35d-1). Go only.
 	//svc:idempotent
 	ParseDocx(args ParseDocxArgs) ParseDocxResponse
+	// ParseText reads a plain text or Markdown file the principal uploaded
+	// into a document file (forge 81a-3). Go only.
+	//svc:idempotent
+	ParseText(args ParseTextArgs) ParseTextResponse
+	// ParseArchive takes the files out of a zip the principal uploaded, in
+	// a limited child process, and keeps each as a file the principal
+	// uploaded (forge 81a-3). Go only.
+	ParseArchive(args ParseArchiveArgs) ParseArchiveResponse
+}
+
+type ParseTextArgs struct {
+	features.ServiceArgs
+	// File is an uploaded file's id; the principal must have uploaded it
+	File string
+	// Text is the content when no file is named
+	Text string
+	// Markdown reads headings, lists and emphasis; a file ending in .md or
+	// .markdown is read so in any case
+	Markdown bool
+}
+
+type ParseTextResponse struct {
+	Common features.ServiceResponse
+	File   json.RawMessage // the document file, {format: 1, doc}
+	Name   string          // the uploaded file's name
+}
+
+type ParseArchiveArgs struct {
+	features.ServiceArgs
+	// File is an uploaded zip's id; the principal must have uploaded it
+	File string
+	// Extensions are the kinds of file taken (".docx"); every kind when empty
+	Extensions []string
+}
+
+// ArchiveFile is a file of a zip: its path in it, and the file it was kept
+// as, or why it was left (kind, large, broken, locked, tooMany).
+type ArchiveFile struct {
+	Path string           `json:"path"`
+	File *records.FileRef `json:"file,omitempty"`
+	Why  string           `json:"why,omitempty"`
+}
+
+type ParseArchiveResponse struct {
+	Common features.ServiceResponse
+	Files  []ArchiveFile
+	Name   string // the zip's name
 }
 
 type ParseDocxArgs struct {

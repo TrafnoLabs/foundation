@@ -4,6 +4,7 @@ import (
 	"embed"
 	"encoding/json"
 	"io/fs"
+	"maps"
 
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -12,7 +13,7 @@ import (
 )
 
 // The story's package (features/game/story): its steps, dialogues,
-// captions and items as files, one folder to a game. One is built in; the
+// scenes, items and what its mechanics are made of as files, one folder to a game. One is built in; the
 // server reads what may be reached and gathered from it, and gives it to
 // the browser, whose engine holds no text of its own for it.
 
@@ -39,7 +40,7 @@ func loadPackage(id string) *story.Package {
 func contributePackage(reg *extensions.Registry) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.package", Source: source}, Title: "The story's package",
-		Description: "What the story game is made of, each by id: {id, title, description, format, lines: {<id>: {title, main?, steps (in order)}}, steps: {<id>: {title, how, ready? (when it can be reached; else once the one before it was), gives?, spends? ({<item>: n}, the first time), says?}}, scenes: {<id>: {kind: captions {lines, every (seconds), step (reached after the last)} or texts {texts: {<name>: text}}, when?}}, items: {<id>: {title, note?, color?, gathered?: {at, order}}}, dialogues}. ready and when read done.<step>, items.<item>, told, day, hour, night, dark, greater and lesser (how much of each moon is lit). It does not change while the server runs.",
+		Description: "What the story game is made of, each by id: {id, title, description, format, lines: {<id>: {title, main?, steps (in order)}}, steps: {<id>: {title, how, ready? (when it can be reached; else once the one before it was), gives?, spends? ({<item>: n}, the first time), says?}}, scenes: {<id>: {kind: captions {lines, every (seconds), step (reached after the last)} or texts {texts: {<name>: text}} or pages {lines, step} or reading {cards, tells: [{id, label, answer}], step}, when?}}, items: {<id>: {title, note?, color?, gathered?: {at, order}, effect?}}, dialogues, rules: {clock, moons, hum, body, reading, senses} (the numbers of its mechanics), and what they are made of: cards, dishes, notes, links, wards, senses, finds, companions, nights}. An effect is {speed?, chill?, cook? (each times), hum? (more), reveal?, ache?, when?}. ready and when read done.<step>, items.<item>, told, day, hour, night, dark, greater and lesser (how much of each moon is lit). It does not change while the server runs.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "game.read",
@@ -49,19 +50,20 @@ func contributePackage(reg *extensions.Registry) {
 			return nil
 		},
 	})
-	steps, items := plainList(storyPackage.StepIDs()), plainList(storyPackage.GatheredItems())
+	out := cognition.Values{"steps": plainList(storyPackage.StepIDs()), "items": plainList(storyPackage.GatheredItems()), "tells": plainList(storyPackage.ToldIDs())}
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: StoryPackageID, Source: source, Order: 980}, Title: "Story package", Category: "Game",
-		Description: "The steps a player may reach in the story and the items they may gather, from the story's package: for a command that takes only those, such as saving a player's place.",
+		Description: "The steps a player may reach in the story, the items they may gather and what they may tell somebody of a reading, from the story's package: for a command that takes only those, such as saving a player's place.",
 		Example:     "Story package, its steps into the expression that refuses a step the story does not have",
 		Tags:        []string{"game", "story", "steps", "items"},
-		Sample:      cognition.Values{"steps": steps, "items": items},
+		Sample:      out,
 		Pins: cognition.Pins{Out: []cognition.Pin{
 			cognition.DataPin("steps", "Steps", "json", "The steps' ids, the main line's in order and then the other lines'"),
 			cognition.DataPin("items", "Items", "json", "The ids of the items that can be gathered"),
+			cognition.DataPin("tells", "Tells", "json", "The ids of what may be told of a reading"),
 		}},
 		Run: func(*cognition.Exec, cognition.Values) (cognition.Values, string, error) {
-			return cognition.Values{"steps": steps, "items": items}, "", nil
+			return maps.Clone(out), "", nil
 		},
 	})
 }

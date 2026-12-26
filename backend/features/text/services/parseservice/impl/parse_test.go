@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/records/services/filesservice"
 	filesimpl "github.com/SgtFlame/foundation/backend/features/records/services/filesservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/services"
+	"github.com/SgtFlame/foundation/backend/features/text/archive"
 	"github.com/SgtFlame/foundation/backend/features/text/docx"
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice"
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice/proxy"
@@ -118,6 +120,75 @@ func TestParseDocx(t *testing.T) {
 			}
 			if res := svc.ParseDocx(parseservice.ParseDocxArgs{ServiceArgs: as(1), File: bad.ID}); res.Common.Code != 400 || res.Common.ErrorCode != "docx_unreadable" {
 				t.Fatalf("not a Word document: %+v", res.Common)
+			}
+		})
+	}
+}
+
+// Text and Markdown files become documents, and a zip's files the
+// caller's own uploads, in process and over NATS alike (forge 81a-3).
+func TestParseTextAndArchive(t *testing.T) {
+	ns := natsd.StartTest(t)
+	store := files.New(ns.JS())
+	fs := filesimpl.New(filesimpl.WithStore(store))
+	tenant := features.LocalPrincipal().TenantID
+	put := func(name string, b []byte) string {
+		t.Helper()
+		ref, err := store.Put(context.Background(), tenant, 1, name, "application/octet-stream", bytes.NewReader(b), 1<<26)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ref.ID
+	}
+	var zipped bytes.Buffer
+	z := zip.NewWriter(&zipped)
+	long := strings.Repeat("A line of the book. ", 40000) // more than one part, and more than one NATS message
+	for _, f := range [][2]string{{"Two Moons/1.txt", long}, {"Two Moons/map.png", "png"}} {
+		w, err := z.Create(f[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = w.Write([]byte(f[1]))
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	plain, md, bin, archived := put("a.txt", []byte("Chapter One\n\nShe said \x93no\x94.")), put("b.md", []byte("# One\n\nHe *ran*.")), put("c.txt", []byte("a\x00b")), put("Two Moons.zip", zipped.Bytes())
+	real := New(WithFiles(func() filesservice.Service { return fs }), WithZip(archive.InProcess))
+	srv, err := server.Serve(ns.Conn(), real, services.TrustHeaders())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(srv.Stop)
+	remote := proxy.New(&services.Client{NC: ns.Conn(), Caller: "test"})
+	for name, svc := range map[string]parseservice.Service{"in process": real, "over NATS": remote} {
+		t.Run(name, func(t *testing.T) {
+			res := svc.ParseText(parseservice.ParseTextArgs{ServiceArgs: as(1), File: plain})
+			if res.Common.Code != 200 || res.Name != "a.txt" || !strings.Contains(string(res.File), "She said “no”.") {
+				t.Fatalf("text: %+v %s", res.Common, res.File)
+			}
+			if res := svc.ParseText(parseservice.ParseTextArgs{ServiceArgs: as(1), File: md}); !strings.Contains(string(res.File), `"heading"`) || !strings.Contains(string(res.File), `"italic"`) {
+				t.Fatalf("markdown: %+v %s", res.Common, res.File)
+			}
+			if res := svc.ParseText(parseservice.ParseTextArgs{ServiceArgs: as(1), File: bin}); res.Common.Code != 400 {
+				t.Fatalf("not text: %+v", res.Common)
+			}
+			if res := svc.ParseText(parseservice.ParseTextArgs{ServiceArgs: as(2), File: plain}); res.Common.Code != 404 {
+				t.Fatalf("another user's file: %+v", res.Common)
+			}
+			a := svc.ParseArchive(parseservice.ParseArchiveArgs{ServiceArgs: as(1), File: archived, Extensions: []string{".txt"}})
+			if a.Common.Code != 200 || a.Name != "Two Moons.zip" || len(a.Files) != 2 || a.Files[1].Why != "kind" || a.Files[0].File == nil || a.Files[0].File.Size != int64(len(long)) {
+				t.Fatalf("zip: %+v", a)
+			}
+			one := svc.ParseText(parseservice.ParseTextArgs{ServiceArgs: as(1), File: a.Files[0].File.ID})
+			if one.Common.Code != 200 || one.Name != "1.txt" || strings.Count(string(one.File), "A line of the book.") != 40000 {
+				t.Fatalf("a file of the zip: %+v, %d bytes", one.Common, len(one.File))
+			}
+			if a := svc.ParseArchive(parseservice.ParseArchiveArgs{ServiceArgs: as(2), File: archived}); a.Common.Code != 404 {
+				t.Fatalf("another user's zip: %+v", a.Common)
+			}
+			if a := svc.ParseArchive(parseservice.ParseArchiveArgs{ServiceArgs: as(1), File: plain}); a.Common.Code != 400 || a.Common.ErrorCode != "zip_unreadable" {
+				t.Fatalf("not a zip: %+v", a.Common)
 			}
 		})
 	}

@@ -7,12 +7,11 @@
 // what came up the well went back along the road. At the signpost the
 // player learns where it leads: Ashby, whose folk stopped coming to market.
 // S29: through the signpost, in the area it leads to, the remnants of a
-// raid: four things to look at. Seeing all four reaches the step.
+// raid (Finds.ts).
 
 type P = { x: number; z: number }
 
 export const TRACK_REACH = 3 // metres from the signpost
-export const REMNANT_REACH = 2.6 // metres from a remnant
 
 // The frost prints from the well to the signpost, one every `step` metres,
 // each a little off the line as a dragging gait would leave them
@@ -28,38 +27,6 @@ export function trackPrints(from: P, to: P, step = 1.6): P[] {
   }
   return out
 }
-
-export const TRACK_SENSE = 'Frost on the noon air, and the smell of old iron'
-
-export interface Remnant {
-  id: string
-  dx: number // metres from the area's middle
-  dz: number
-  title: string
-  text: string
-}
-
-// What is left of the raid, placed round the middle of the area the road leads to
-export const REMNANTS: readonly Remnant[] = [
-  { id: 'door', dx: -8, dz: -6, title: 'A door left open', text: 'A cottage door hangs open on one hinge. Frost-black handprints climb the frame from the outside, and the bar that should have held it lies in the snow, not broken: lifted.' },
-  { id: 'table', dx: 7, dz: -5, title: 'A meal left cold', text: 'A table dragged outside, a pot of stew frozen solid on the ashes beside it, four bowls set out and never filled. Nobody finished this meal, and nobody came back to clear it.' },
-  { id: 'shoe', dx: -6, dz: 7, title: 'A child\'s shoe', text: 'One small shoe in the lane, laced. You look for the other, and for the child, and for the blood you were afraid of finding. There is none.' },
-  { id: 'furrows', dx: 8, dz: 6, title: 'Furrows down the north road', text: 'Many furrows in the frozen mud, side by side, all running the same way: out of Ashby along the north road, past the last fence and into the trees. People were walked out of here. Not carried. Walked.' },
-]
-
-// Where each remnant lies in an area of the given size (cells of `cell` m)
-export function remnantSpots(width: number, depth: number, cell: number): (Remnant & P)[] {
-  const cx = (width * cell) / 2
-  const cz = (depth * cell) / 2
-  return REMNANTS.map((r) => ({ ...r, x: cx + r.dx, z: cz + r.dz }))
-}
-
-// The remnant a character stands by, if any
-export function remnantAt(spots: readonly (Remnant & P)[], p: P): (Remnant & P) | null {
-  return spots.find((s) => Math.hypot(s.x - p.x, s.z - p.z) <= REMNANT_REACH) ?? null
-}
-
-export const ASHBY_SENSE = 'Cold hearths, and no smoke anywhere'
 
 // The area the road leads to is Ashby when its name says so (an author
 // makes an area named Ashby and links a signpost to it)

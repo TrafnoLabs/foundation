@@ -213,6 +213,13 @@ func validDelimiter(d string) bool {
 	return d == "," || d == ";" || d == "\t" || d == "|"
 }
 
+// Decode is a text file's text, whatever it was saved in, for readers of
+// other text files: UTF-8, UTF-16 with a byte order mark, or Windows-1252.
+func Decode(b []byte) (string, error) {
+	text, _, err := decode(b)
+	return text, err
+}
+
 // decode turns the file into text: UTF-8 (a byte order mark dropped),
 // UTF-16 with a byte order mark, else Windows-1252.
 func decode(b []byte) (string, string, error) {

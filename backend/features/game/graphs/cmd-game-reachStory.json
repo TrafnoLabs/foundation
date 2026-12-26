@@ -61,7 +61,7 @@
         },
         "told": {
           "type": "string",
-          "description": "S10: what the player told somebody, as the story keeps it: all or ditch; empty for nothing new"
+          "description": "S10: what the player told somebody, by an id of a reading's tells; empty for nothing new"
         },
         "area": {
           "type": "string",
@@ -254,7 +254,7 @@
         "y": 150
       },
       "config": {
-        "expr": "!started || start?.deleted == true ? \"there is no area \" + target + \" to start a story in\" : (step ?? \"\") != \"\" && step not in steps ? \"there is no step \" + step + \" in the story\" : (item ?? \"\") != \"\" && item not in items ? \"there is no herb \" + item + \" to gather\" : (told ?? \"\") not in [\"\", \"all\", \"ditch\"] ? \"told must be all or ditch\" : (use ?? \"\") != \"\" && ((place?.items ?? {})[use] ?? 0) < 1 ? \"you have no \" + use + \" to use\" : !found || here?.deleted == true ? \"there is no area \" + area : x < 0 || z < 0 || x > here.width * 10 + 1 || z > here.depth * 10 + 1 ? \"the point is outside \" + here.name : \"\"",
+        "expr": "!started || start?.deleted == true ? \"there is no area \" + target + \" to start a story in\" : (step ?? \"\") != \"\" && step not in steps ? \"there is no step \" + step + \" in the story\" : (item ?? \"\") != \"\" && item not in items ? \"there is no herb \" + item + \" to gather\" : (told ?? \"\") != \"\" && told not in tells ? \"there is nothing \" + told + \" to have told\" : (use ?? \"\") != \"\" && ((place?.items ?? {})[use] ?? 0) < 1 ? \"you have no \" + use + \" to use\" : !found || here?.deleted == true ? \"there is no area \" + area : x < 0 || z < 0 || x > here.width * 10 + 1 || z > here.depth * 10 + 1 ? \"the point is outside \" + here.name : \"\"",
         "type": "string"
       }
     },
@@ -435,6 +435,16 @@
       "to": {
         "node": "check",
         "pin": "items"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "tells"
+      },
+      "to": {
+        "node": "check",
+        "pin": "tells"
       }
     },
     {

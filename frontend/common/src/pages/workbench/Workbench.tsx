@@ -1,7 +1,7 @@
 import { setCurrentRegistry } from '../../workbench/currentRegistry.ts'
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material'
 import { Actions, Layout, Model, TabNode, TabSetNode, type IJsonModel, type IJsonRowNode } from 'flexlayout-react'
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { logsOn } from '../../editors/logs/LogsObject.ts'
 import { onOpenLogs } from '../../editors/logs/openLogs.ts'
 import { onOpenTrace } from '../../editors/trace/openTrace.ts'
@@ -12,8 +12,8 @@ import { usable } from '../../logging/vitals.ts'
 import WorkbenchContextProvider from '../../workbench/context/WorkbenchContextProvider.tsx'
 import { workbenchContext } from '../../workbench/context/WorkbenchContextStore.ts'
 import { startActivityFocus } from '../../workbench/context/activityFocus.ts'
-import { extensions } from '../../workbench/extensions/index.ts'
-import { editors } from '../../workbench/points.ts'
+import { extensions, useContributions } from '../../workbench/extensions/index.ts'
+import { editors, overlays } from '../../workbench/points.ts'
 import { session } from '../../session/session.ts'
 import type { AppEditorObject } from '../../ui/AppEditorObject.ts'
 import { onKindsRemoved, openDeepLink } from '../../ui/editorKinds.ts'
@@ -344,6 +344,7 @@ function Workbench() {
       <WorkHeldNotice />
       <GuidePlayer />
       <FeedbackPanel registry={registry} />
+      <Overlays registry={registry} />
       {asking && (
         <Dialog open onClose={() => setAsking(undefined)} maxWidth="xs">
           <DialogTitle>Switch to {target ?? 'the other workspace'}?</DialogTitle>
@@ -366,3 +367,12 @@ function Workbench() {
 }
 
 export default Workbench
+
+function Overlays({ registry }: { registry: EditorRegistry }) {
+  const all = useContributions(overlays)
+  return all.map((o) => (
+    <Suspense key={o.id} fallback={null}>
+      <o.component registry={registry} />
+    </Suspense>
+  ))
+}

@@ -2,6 +2,7 @@ package wiring
 
 import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/manuscript/imports"
 	manuscriptnodes "github.com/SgtFlame/foundation/backend/features/manuscript/nodes"
 )
 
@@ -10,8 +11,10 @@ import (
 func init() {
 	Register(Feature{
 		Name: "manuscript",
-		Contribute: func(reg *extensions.Registry, _ *Env) error {
-			manuscriptnodes.Contribute(reg)
+		Contribute: func(reg *extensions.Registry, env *Env) error {
+			manuscriptnodes.Contribute(reg, func() imports.Deps {
+				return imports.Deps{Parse: parseService(env), Files: env.RecordFiles(), Docs: docsDeps(env)}
+			})
 			return nil
 		},
 	})

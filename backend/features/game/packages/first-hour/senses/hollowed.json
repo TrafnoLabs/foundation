@@ -1,0 +1,8 @@
+{
+  "from": "from the barn",
+  "id": "hollowed",
+  "range": 30,
+  "sense": "smell",
+  "text": "Burnt sugar and old iron",
+  "when": "done.signature && !done.fight"
+}

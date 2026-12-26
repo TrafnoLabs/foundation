@@ -66,6 +66,15 @@ func ControlContract() connectors.Contract {
 				Effect: connectors.EffectWrite, Args: sub, Result: ok, Examples: exSub, Errors: []string{connectors.CodeInvalid}},
 			{ID: "failRenewal", Title: "Fail a renewal", Description: "The subscription's next period starts with its invoice unpaid: it is past due.",
 				Effect: connectors.EffectWrite, Args: sub, Result: ok, Examples: exSub, Errors: []string{connectors.CodeInvalid}},
+			{ID: "payout", Title: "Pay out the balance", Description: "Stripe pays the balance, or an amount of it, to the bank.",
+				Effect: connectors.EffectWrite, Args: json.RawMessage(`{"type":"object","properties":{"amount":{"type":"integer","minimum":1,"description":"How much, in the currency's smallest unit; all of it when left out"}}}`),
+				Result: ok, Examples: []connectors.Example{{Args: json.RawMessage(`{"amount":10000}`), Result: json.RawMessage(`{"ok":true}`)}}, Errors: []string{connectors.CodeInvalid}},
+			{ID: "adjust", Title: "Change the balance", Description: "Stripe changes the balance on its own: a fee of its own, a dispute, a payout or refund that came back.",
+				Effect: connectors.EffectWrite, Args: json.RawMessage(`{"type":"object","properties":{
+  "category":{"type":"string","enum":["fee","dispute","disputeReversal","payoutReversal","refundFailure","otherAdjustment"],"description":"What it is"},
+  "amount":{"type":"integer","description":"What the balance changes by, in the currency's smallest unit; below 0 when money leaves"},
+  "description":{"type":"string","description":"Stripe's words for it"}},"required":["category","amount"]}`),
+				Result: ok, Examples: []connectors.Example{{Args: json.RawMessage(`{"category":"fee","amount":-200,"description":"Billing usage fee"}`), Result: json.RawMessage(`{"ok":true}`)}}, Errors: []string{connectors.CodeInvalid}},
 			{ID: "fail", Title: "Fail the next calls", Description: "Makes the next times calls of a payments.stripe operation fail with the error kind given (rateLimited and unavailable are retried by jobs).",
 				Effect: connectors.EffectWrite,
 				Args: json.RawMessage(`{"type":"object","properties":{
@@ -74,11 +83,12 @@ func ControlContract() connectors.Contract {
   "kind":{"type":"string","enum":["auth","notFound","conflict","invalid","rateLimited","unavailable"],"description":"The error code; unavailable when left out"}},"required":["operation"]}`),
 				Result: ok, Examples: []connectors.Example{{Args: json.RawMessage(`{"operation":"checkout.create","times":2,"kind":"rateLimited"}`), Result: json.RawMessage(`{"ok":true}`)}},
 				Errors: []string{connectors.CodeInvalid}},
-			{ID: "state", Title: "Show the state", Description: "The account's last 100 events (Stripe types, oldest first), how many objects of each kind it holds, and the faults still to happen.",
+			{ID: "state", Title: "Show the state", Description: "The account's last 100 events (Stripe types, oldest first), its balance, how many objects of each kind it holds, and the faults still to happen.",
 				Effect: connectors.EffectRead, Args: json.RawMessage(`{"type":"object","properties":{}}`),
 				Result: json.RawMessage(`{"type":"object","properties":{
   "events":{"type":"array","items":{"type":"string"},"description":"Stripe event types, oldest first"},
   "objects":{"type":"object","additionalProperties":{"type":"integer"},"description":"How many objects of each Stripe kind (customer, checkout.session, subscription…)"},
+  "balance":{"type":"integer","description":"The Stripe balance, in the currency's smallest unit"},
   "faults":{"type":"array","description":"Faults still to happen","items":{"type":"object","properties":{"method":{"type":"string","description":"The HTTP method"},"path":{"type":"string","description":"The path it matches"},"status":{"type":"integer","description":"The status it answers"},"left":{"type":"integer","description":"Calls left to fail"}},"required":["method","path","status","left"]}}},"required":["events","objects","faults"]}`),
 				Examples: []connectors.Example{{Args: json.RawMessage(`{}`), Result: json.RawMessage(`{"events":[],"objects":{},"faults":[]}`)}}},
 		},
@@ -148,6 +158,7 @@ var paths = map[string][2]string{
 	"check": {"GET", "/v1/balance"}, "customer.create": {"POST", "/v1/customers"}, "customer.get": {"GET", "/v1/customers/"},
 	"product.create": {"POST", "/v1/products"}, "price.create": {"POST", "/v1/prices"},
 	"checkout.create": {"POST", "/v1/checkout/sessions"}, "checkout.get": {"GET", "/v1/checkout/sessions/"},
+	"payment.invoice": {"GET", "/v1/invoice_payments"}, "balance.list": {"GET", "/v1/balance_transactions"},
 	"payment.get": {"GET", "/v1/payment_intents/"}, "refund.create": {"POST", "/v1/refunds"}, "invoice.get": {"GET", "/v1/invoices/"},
 	"subscription.get": {"GET", "/v1/subscriptions/"}, "subscription.update": {"POST", "/v1/subscriptions/"},
 	"subscription.cancel": {"DELETE", "/v1/subscriptions/"}, "portal.create": {"POST", "/v1/billing_portal/sessions"},
@@ -165,6 +176,9 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		Operation    string `json:"operation"`
 		Times        int    `json:"times"`
 		Kind         string `json:"kind"`
+		Category     string `json:"category"`
+		Amount       int64  `json:"amount"`
+		Description  string `json:"description"`
 	}
 	if len(args) > 0 {
 		if err := json.Unmarshal(args, &in); err != nil {
@@ -183,6 +197,10 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		err = x.s.Sim.Renew(x.key, in.Subscription)
 	case "failRenewal":
 		err = x.s.Sim.FailRenewal(x.key, in.Subscription)
+	case "payout":
+		err = x.s.Sim.Payout(x.key, in.Amount)
+	case "adjust":
+		err = x.s.Sim.Adjust(x.key, stripe.Snake(in.Category), in.Amount, in.Description)
 	case "fail":
 		p, ok := paths[in.Operation]
 		if !ok {
@@ -205,7 +223,7 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		x.s.Sim.FaultFor(x.key, p[0], p[1], status, in.Times, typ, "the Stripe test server was told to fail this call")
 	case "state":
 		events, objects := x.s.Sim.State(x.key)
-		return json.Marshal(map[string]any{"events": events, "objects": objects, "faults": x.s.Sim.Faults(x.key)})
+		return json.Marshal(map[string]any{"events": events, "objects": objects, "balance": x.s.Sim.Balance(x.key), "faults": x.s.Sim.Faults(x.key)})
 	default:
 		return nil, connectors.Errorf(connectors.CodeNotSupported, "stripetest.control has no operation %s", op)
 	}
