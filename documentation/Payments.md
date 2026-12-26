@@ -15,6 +15,8 @@ Taking money through the tenant's own Stripe account: one contract, `payments.st
 | `product.create`, `price.create` | write | Products and their prices, once or recurring each day, week, month or year; prices never change, make a new one |
 | `checkout.create`, `checkout.get` | write, read | A Checkout session, Stripe's payment page: `payment` mode for a one-off payment (an invoice's *Pay now*), `subscription` mode to start a subscription (with `trialDays`); `clientReference` is our id for what is paid for, given back on `checkoutCompleted` |
 | `payment.get` | read | A payment intent |
+| `payment.invoice` | read | The Stripe invoice a payment paid, such as a subscription's; empty when it paid none (forge 55f-1) |
+| `balance.list` | read | What changed the Stripe balance, oldest first: each payment with the fee Stripe took, refunds, payouts, Stripe's own fees, disputes (forge 55f-1) |
 | `refund.create` | send | Money back on a payment, all of it or `amount`; it asks before it runs |
 | `invoice.get` | read | A Stripe invoice, such as a subscription's for a period |
 | `subscription.get`, `subscription.update`, `subscription.cancel` | read, write | A subscription; its one item's `quantity` (seats) or `price` (a plan change), prorated unless `prorate: false`; `cancelAtPeriodEnd` (false takes a cancel back); `cancel` ends it now |
@@ -45,9 +47,15 @@ Events arrive two ways, and a trigger may listen to either:
 
 `stripe/stripesim` is Stripe's API in memory, written from Stripe's reference for the requests `stripe.api` makes: one account per secret key, `Idempotency-Key` replayed (and refused with other parameters), events listed newest first with `ending_before`/`starting_after`, pushes signed with the scheme `Receive` checks (`Pushes`, or `Deliver` to send them). `Pay`, `FailPayment` and `Expire` do what a customer does on a Checkout page (subscription mode makes the subscription and its first invoice, paid, or trialing), `Renew` and `FailRenewal` move a subscription to its next period (past due when unpaid; one cancelling at period end ends), `Fault`/`FaultFor` fail the next requests. `Transport()` answers in process.
 
-`payments/stripetest` is the **Stripe test server**, type `stripe.test`: `stripe.api`'s own code over the simulator's `Transport`, an account per tenant and `account` setting (`stripetest.Key`). Its contract `stripetest.control@1` has `pay`, `failPayment`, `expire`, `renew`, `failRenewal`, `fail {operation, times, kind}` and `state`; the live call `stripetest.call` and query `stripetest.state` drive it (Forge's `forge stripetest`). Its state lives in the process serving the type.
+`payments/stripetest` is the **Stripe test server**, type `stripe.test`: `stripe.api`'s own code over the simulator's `Transport`, an account per tenant and `account` setting (`stripetest.Key`). Its contract `stripetest.control@1` has `pay`, `failPayment`, `expire`, `renew`, `failRenewal`, `payout {amount?}`, `adjust {category, amount, description?}`, `fail {operation, times, kind}` and `state`; the live call `stripetest.call` and query `stripetest.state` drive it (Forge's `forge stripetest`). Its state lives in the process serving the type.
 
 `payments/contracttest.Run` is the suite every type passes: `stripe.api` against the simulator through pushed and through watched events, and `stripe.test`.
+
+## Built in forge 55f-1
+
+`balance.list {after?, from?, limit?}` answers `{transactions, cursor, more}`: at most 100 [balance transactions](https://docs.stripe.com/api/balance_transactions/object), oldest first, each `{id, category, type, amount, fee, net, currency, createdAt, availableAt, description, source, paymentIntent}`. `category` is Stripe's reporting category in camelCase (`charge`, `refund`, `payout`, `payoutReversal`, `fee`, `dispute`, `disputeReversal`, `refundFailure`, `otherAdjustment` and the rest); `net` is what the balance changed by, and all of them add up to the balance. Keep `cursor` and ask `after` it; without one, `from` is where to start. Stripe lists newest first, so a start at a time pages back to it, at most 10 000 transactions, and is refused (`invalid`) past that. `payment.invoice {id}` answers the Stripe invoice a payment intent paid (Stripe's invoice payments), which is how a subscription's charge is matched to the invoice it paid. A restricted key needs read access to *Balance* and *Invoices* for them.
+
+The simulator charges 2.9% and 30 cents on each payment, keeps the transactions of payments and refunds, and `Payout`, `Adjust` and `Balance` pay it out, change it and give what it holds. Billing's ledger reads it daily ([Billing.md](Billing.md) › *Built in forge 55f-1*).
 
 ### Test
 

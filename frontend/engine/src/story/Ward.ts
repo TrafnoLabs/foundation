@@ -11,11 +11,6 @@
 export const STONES_REACH = 2.2 // metres from the culvert
 export const WARD_REACH = 1.8 // metres from the door's cell
 
-// Whether the river stones wait at the culvert: the pattern known, not yet taken
-export function riverStonesReady(done: Readonly<Record<string, boolean>>, items: Readonly<Record<string, number>>): boolean {
-  return !!done.truedream && !items.riverstones && !done.ward
-}
-
 // The threshold: the middle of the door's cell, inside the cottage
 export function thresholdSpot(pieces: readonly { piece: string; x: number; z: number }[], cell: number): { x: number; z: number } | null {
   const d = pieces.find((p) => p.piece === 'door')

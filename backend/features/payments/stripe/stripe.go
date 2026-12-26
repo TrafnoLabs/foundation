@@ -49,7 +49,7 @@ const BaseURL = "https://api.stripe.com"
 
 // SettingsSchema is stripe.api's settings.
 const SettingsSchema = `{"type":"object","properties":{
-  "secretKey":{"type":"secret","title":"Secret key","description":"A Stripe secret or restricted key (sk_ or rk_, test or live) allowed to read and write customers, products, prices, Checkout sessions, payment intents, refunds, invoices, subscriptions, portal sessions, webhook endpoints and events"},
+  "secretKey":{"type":"secret","title":"Secret key","description":"A Stripe secret or restricted key (sk_ or rk_, test or live) allowed to read and write customers, products, prices, Checkout sessions, payment intents, refunds, invoices, subscriptions, portal sessions, webhook endpoints, balance transactions and events"},
   "webhookSecret":{"type":"secret","title":"Webhook signing secret","description":"Only for an endpoint made by hand in Stripe's dashboard (whsec_); left empty, Axiom registers its own endpoint and keeps its secret"}},
   "required":["secretKey"]}`
 
@@ -604,6 +604,10 @@ func (x *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		var p sPaymentIntent
 		err = x.get(ctx, args, "/v1/payment_intents/", &p)
 		out = p.ours()
+	case "payment.invoice":
+		out, err = x.paymentInvoice(ctx, args)
+	case "balance.list":
+		out, err = x.balanceList(ctx, args)
 	case "refund.create":
 		out, err = x.refundCreate(ctx, args)
 	case "invoice.get":

@@ -1,0 +1,9 @@
+{
+  "chill": 25,
+  "herb": "nettle",
+  "hunger": 60,
+  "id": "nettleSoup",
+  "line": "Hot and green and filling: eases Hunger and a little Chill.",
+  "order": 2,
+  "title": "Nettle soup"
+}

@@ -68,7 +68,7 @@ const StateQuery = "stripetest.state"
 func ContributeLive(reg *extensions.Registry, deps func() connections.Deps) {
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: CallID, Source: TypeID}, Title: "Drive the Stripe test server",
-		Description: "Runs one operation on a Stripe test server connection: {connection, control, operation, args}, control choosing stripetest.control@1 (pay, failPayment, expire, renew, failRenewal, fail, state) over payments.stripe@1. Ends with one result event, the operation's result.",
+		Description: "Runs one operation on a Stripe test server connection: {connection, control, operation, args}, control choosing stripetest.control@1 (pay, failPayment, expire, renew, failRenewal, payout, adjust, fail, state) over payments.stripe@1. Ends with one result event, the operation's result.",
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a CallArgs
 			if err := json.Unmarshal(c.Args, &a); err != nil || a.Connection == "" || a.Operation == "" {
@@ -87,7 +87,7 @@ func ContributeLive(reg *extensions.Registry, deps func() connections.Deps) {
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: StateQuery, Source: TypeID}, Title: "Stripe test server account",
-		Description: "A Stripe test server connection's account as stripetest.control's state gives it, kept current: {events, objects, faults}.",
+		Description: "A Stripe test server connection's account as stripetest.control's state gives it, kept current: {events, objects, balance, faults}.",
 		Params: json.RawMessage(`{"type":"object","properties":{
   "connection":{"type":"string","description":"The stripe.test connection's id"}},"required":["connection"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"connection":"120500000000000001"}`)},

@@ -1,0 +1,55 @@
+{
+  "id": "billingVendor",
+  "name": "Vendor",
+  "owner": "app:billing",
+  "description": "Someone the business pays (forge 55f-1): a shop, a service, a contractor. Made by typing a new name on an expense (billing.expense.save), or by hand; key keeps one vendor per name.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What it is called",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "key",
+      "name": "Name to match",
+      "type": "text",
+      "description": "The name in small letters, by which a typed name finds it"
+    },
+    {
+      "id": "website",
+      "name": "Website",
+      "type": "text",
+      "description": "Its website"
+    },
+    {
+      "id": "category",
+      "name": "Usual category",
+      "type": "relation",
+      "description": "The expense account its expenses usually count under",
+      "relation": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "notes",
+      "name": "Notes",
+      "type": "longText",
+      "description": "Anything worth keeping, such as an account number with them"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_key",
+      "fields": [
+        "key"
+      ]
+    }
+  ],
+  "access": {
+    "delete": "false"
+  }
+}

@@ -24,9 +24,19 @@ type Options struct {
 	// Events gives the contract events seen so far, by name, oldest
 	// first; nil skips the event checks.
 	Events func() ([]string, error)
+	// Since is when the run began, RFC 3339: balance.list looks from there
+	// ("" for the account's start).
+	Since string
 	// Key prefixes the suite's keys ("ct" when empty); a real run passes
 	// a new one each time.
 	Key string
+}
+
+func (o Options) since() string {
+	if o.Since == "" {
+		return "2020-01-01T00:00:00Z"
+	}
+	return o.Since
 }
 
 // Code is the connector error code of err, "" for another error.
@@ -146,6 +156,58 @@ func Run(t *testing.T, c Caller, o Options) {
 		}
 	})
 
+	t.Run("what changed the balance", func(t *testing.T) {
+		if o.Pay == nil {
+			return
+		}
+		all := call[payments.BalancePage](t, c, "balance.list", map[string]any{"from": o.since()})
+		var paid, back *payments.BalanceTransaction
+		for i, b := range all.Transactions {
+			if b.Net != b.Amount-b.Fee || b.CreatedAt == "" || b.Currency == "" {
+				t.Fatalf("transaction: %+v", b)
+			}
+			switch {
+			case b.Category == "charge" && b.Amount == 12000:
+				paid = &all.Transactions[i]
+			case b.Category == "refund" && b.Amount == -2000:
+				back = &all.Transactions[i]
+			}
+		}
+		if paid == nil || back == nil || paid.Fee <= 0 || paid.PaymentIntent == "" || back.PaymentIntent != paid.PaymentIntent {
+			t.Fatalf("no payment with its fee and refund among %+v", all.Transactions)
+		}
+		if in := call[map[string]string](t, c, "payment.invoice", map[string]any{"id": paid.PaymentIntent}); in["invoice"] != "" {
+			t.Fatalf("a one-off payment paid the invoice %v", in)
+		}
+		// One at a time, from the start and then after the last, gives the same
+		var ids []string
+		p := call[payments.BalancePage](t, c, "balance.list", map[string]any{"from": o.since(), "limit": 1})
+		for {
+			for _, b := range p.Transactions {
+				ids = append(ids, b.ID)
+			}
+			if !p.More {
+				break
+			}
+			p = call[payments.BalancePage](t, c, "balance.list", map[string]any{"after": p.Cursor, "limit": 1})
+		}
+		if len(ids) != len(all.Transactions) {
+			t.Fatalf("one at a time gave %v, not %+v", ids, all.Transactions)
+		}
+		for i, b := range all.Transactions {
+			if ids[i] != b.ID {
+				t.Fatalf("one at a time gave %v, not %+v", ids, all.Transactions)
+			}
+		}
+		end := call[payments.BalancePage](t, c, "balance.list", map[string]any{"after": all.Cursor})
+		if len(end.Transactions) != 0 || end.Cursor != all.Cursor || end.More {
+			t.Fatalf("after the last: %+v", end)
+		}
+		if _, err := c("balance.list", map[string]any{"from": "yesterday"}); Code(err) != connectors.CodeInvalid {
+			t.Fatalf("a time that is not one: %v", err)
+		}
+	})
+
 	t.Run("declined card", func(t *testing.T) {
 		if o.FailPayment == nil {
 			return
@@ -187,6 +249,15 @@ func Run(t *testing.T, c Caller, o Options) {
 			t.Fatalf("first invoice: %+v", inv)
 		}
 		seen("subscriptionCreated", "invoicePaid")
+		var first string
+		for _, b := range call[payments.BalancePage](t, c, "balance.list", map[string]any{"from": o.since()}).Transactions {
+			if b.Category == "charge" && b.Amount == 8700 {
+				first = b.PaymentIntent
+			}
+		}
+		if in := call[map[string]string](t, c, "payment.invoice", map[string]any{"id": first}); in["invoice"] != inv.ID {
+			t.Fatalf("the payment %s paid %v, not %s", first, in, inv.ID)
+		}
 		up := call[payments.Subscription](t, c, "subscription.update", map[string]any{"key": k + "-seats-4", "id": sub.ID, "quantity": 4})
 		if up.Items[0].Quantity != 4 {
 			t.Fatalf("seats: %+v", up)

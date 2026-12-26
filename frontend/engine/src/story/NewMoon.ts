@@ -1,5 +1,6 @@
-import { DUSK, FIRST_NIGHT, isDay, nightOf, type Clock } from './Clock.ts'
-import { GREATER_PERIOD } from '../sky/Moons.ts'
+import { moons } from '../sky/Moons.ts'
+import { dayOf, isDay, nightOf, type Clock } from './Clock.ts'
+import type { Rules } from './Rules.ts'
 
 // The new moon and the king's council (forge 375 S36). After the Steward
 // (S35) the player waits in Aldermere: R at the door of the Lantern, an inn
@@ -22,17 +23,17 @@ export function atInn(inn: P, p: P): boolean {
 }
 
 // Whether a calendar night is the greater moon's dark
-export function newMoonNight(night: number): boolean {
-  return ((night % GREATER_PERIOD) + GREATER_PERIOD) % GREATER_PERIOD === 0
+export function newMoonNight(night: number, r: Rules): boolean {
+  return moons(night, r.moons).greater.phase === 0
 }
 
 // The clock after waiting at the inn: dusk on the next new-moon night, or
 // unchanged when it is that night already (evening or the small hours)
-export function waitForNewMoon(c: Clock): Clock {
-  const tonight = nightOf(c)
-  if (newMoonNight(tonight) && !isDay(c)) return c
+export function waitForNewMoon(c: Clock, r: Rules): Clock {
+  const tonight = nightOf(c, r)
+  if (newMoonNight(tonight, r) && !isDay(c, r)) return c
   let n = tonight + 1
-  if (newMoonNight(tonight) && c.hour < DUSK) n = tonight
-  while (!newMoonNight(n)) n++
-  return { day: n - FIRST_NIGHT, hour: DUSK }
+  if (newMoonNight(tonight, r) && c.hour < r.clock.dusk) n = tonight
+  while (!newMoonNight(n, r)) n++
+  return { day: dayOf(n, r), hour: r.clock.dusk }
 }

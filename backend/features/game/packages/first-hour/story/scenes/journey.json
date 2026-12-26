@@ -7,6 +7,10 @@
     "Day two. Carters and a priest on a mule. At Harrow Cross the waymark has a new iron grate bolted over the well beside it, and nobody in the square will say who ordered it.",
     "Day three. Rain, then fog off the river. In Wexley a woman at the ford asks Corran if they have come about her brother's village, up in the hills. Corran gives her the reeve's name, and nothing else."
   ],
+  "passes": {
+    "days": 4,
+    "hour": 12
+  },
   "step": "aldermere",
   "title": "The road to the capital"
 }

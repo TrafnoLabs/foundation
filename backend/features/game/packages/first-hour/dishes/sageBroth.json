@@ -1,0 +1,10 @@
+{
+  "chill": 20,
+  "herb": "sage",
+  "hunger": 45,
+  "id": "sageBroth",
+  "line": "Barley, sage and a crust: it warms and fills.",
+  "order": 5,
+  "title": "Sage broth",
+  "when": "items.hedgecraft >= 1"
+}

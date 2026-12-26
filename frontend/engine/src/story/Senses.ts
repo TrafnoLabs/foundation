@@ -1,3 +1,5 @@
+import type { Rules, Sensed } from './Rules.ts'
+
 // The senses layer (forge 375 S12; the design's rule 6): smells and sounds
 // shown as soft cues at the screen's edge, pointing toward their source
 // without a minimap marker. Focus (hold F) sharpens them: they reach
@@ -5,14 +7,10 @@
 // from the reference's list (burnt sugar and old iron, old pennies, owls
 // going silent) and the first day's own (the herbs, the choked culvert).
 
-export interface Source {
+export interface Source extends Sensed {
   id: string
   x: number
   z: number
-  sense: 'smell' | 'sound'
-  text: string // what the character senses
-  from: string // where it comes from, named when focused
-  range: number // metres it carries, unfocused
 }
 
 export interface Cue {
@@ -24,22 +22,19 @@ export interface Cue {
   dist: number
 }
 
-export const FOCUS_REACH = 1.75 // how much further focus carries a sense
-export const MAX_CUES = 3
-
 // The cues a player at (x, z) senses: those within reach but not at hand
 // (within 3 m the thing is seen, not sensed), strongest first
-export function senseCues(x: number, z: number, sources: readonly Source[], focus: boolean): Cue[] {
+export function senseCues(x: number, z: number, sources: readonly Source[], focus: boolean, r: Rules): Cue[] {
   const cues: Cue[] = []
   for (const s of sources) {
     const d = Math.hypot(s.x - x, s.z - z)
-    const reach = s.range * (focus ? FOCUS_REACH : 1)
+    const reach = s.range * (focus ? r.senses.focus : 1)
     if (d < 3 || d > reach) continue
     const strength = Math.min(1, 1.15 - d / reach)
     cues.push({ id: s.id, sense: s.sense, text: s.text, strength, angle: Math.atan2(s.z - z, s.x - x), dist: d })
   }
   cues.sort((a, b) => b.strength - a.strength)
-  const out = cues.slice(0, MAX_CUES)
+  const out = cues.slice(0, r.senses.most)
   // focus names where the clearest one comes from
   if (focus && out.length) {
     const src = sources.find((s) => s.id === out[0].id)!

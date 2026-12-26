@@ -1,4 +1,5 @@
 import { moons } from '../sky/Moons.ts'
+import type { Dish, Rules } from './Rules.ts'
 
 // The Hum, Chill and Hunger (forge 375 S8; the design's rules 2 and 3):
 // one pool, the Hum, whose size the sky sets; it fills through stillness,
@@ -12,23 +13,13 @@ export interface Body {
   hunger: number // 0 to 100
 }
 
-export const BODY_START: Body = { hum: 0, chill: 0, hunger: 20 }
-
-export const HUM = {
-  breathSeconds: 10, // in for four, out for six
-  inSeconds: 4,
-  chillPerHum: 40,
-  hungerPerHum: 15,
-  hungerMinutes: 25, // calm to famished: about one story day
-  chillFadeMinutes: 15,
-}
-
-// A thimble line's small pool (the design: bloodline tiers): 1 in the
-// greater moon's dark, up to 4 when it is full; the lesser's full adds one
-export function humPool(night: number): number {
-  const m = moons(night)
-  if (m.greater.lit < 0.1) return 1
-  return Math.min(5, 2 + Math.round(2 * m.greater.lit) + (m.lesser.lit > 0.9 ? 1 : 0))
+// What the sky lets the pool hold: little in the greater moon's dark, more
+// as it fills, and more again when the lesser is full
+export function humPool(night: number, r: Rules): number {
+  const m = moons(night, r.moons)
+  const { pool } = r.hum
+  if (m.greater.lit < r.moons.greater.dark) return pool.dark
+  return Math.min(pool.most, pool.base + Math.round(pool.greater * m.greater.lit) + (m.lesser.lit > r.moons.lesser.full ? pool.lesser : 0))
 }
 
 const clamp = (v: number) => Math.max(0, Math.min(100, v))
@@ -39,42 +30,31 @@ export function breathe(b: Body, pool: number): Body {
 }
 
 // The Hum cadence spends one
-export function spendHum(b: Body): Body {
+export function spendHum(b: Body, r: Rules): Body {
   if (b.hum < 1) return b
-  return { hum: b.hum - 1, chill: clamp(b.chill + HUM.chillPerHum), hunger: clamp(b.hunger + HUM.hungerPerHum) }
+  return { hum: b.hum - 1, chill: clamp(b.chill + r.hum.chill), hunger: clamp(b.hunger + r.hum.hunger) }
 }
 
 // Time passing: hunger grows, faster while chilled; the chill fades slowly
-export function stepBody(b: Body, dt: number): Body {
-  const hunger = clamp(b.hunger + (100 / (HUM.hungerMinutes * 60)) * dt * (1 + b.chill / 50))
-  const chill = clamp(b.chill - (100 / (HUM.chillFadeMinutes * 60)) * dt)
+export function stepBody(b: Body, dt: number, r: Rules): Body {
+  const hunger = clamp(b.hunger + (100 / (r.hum.hungerMinutes * 60)) * dt * (1 + b.chill / 50))
+  const chill = clamp(b.chill - (100 / (r.hum.chillFadeMinutes * 60)) * dt)
   return { hum: b.hum, chill, hunger }
 }
 
-// What can be cooked at a hearth from the herbal's herbs
-export interface Dish {
-  id: string
-  herb: string
-  title: string
-  line: string
-  chill: number // taken off
-  hunger: number // taken off
-}
-
-export const DISHES: readonly Dish[] = [
-  { id: 'thymeMilk', herb: 'thyme', title: 'Thyme in hot milk', line: 'Warms the hands back to pink: clears the Chill.', chill: 100, hunger: 10 },
-  { id: 'nettleSoup', herb: 'nettle', title: 'Nettle soup', line: 'Hot and green and filling: eases Hunger and a little Chill.', chill: 25, hunger: 60 },
-]
-
-export function cook(b: Body, d: Dish): Body {
+export function cook(b: Body, d: { chill: number; hunger: number }): Body {
   return { hum: b.hum, chill: clamp(b.chill - d.chill), hunger: clamp(b.hunger - d.hunger) }
 }
 
+// The game's words for the body: the names of its three measures and what
+// it says when one is bad
+export type BodyWords = (name: 'hum' | 'chill' | 'hunger' | 'chilled' | 'ravenous' | 'hungry') => string
+
 // What the body says, worst first
-export function bodyLine(b: Body): string | null {
-  if (b.chill >= 50) return 'Your hands are white and cold: something hot would help'
-  if (b.hunger >= 80) return 'Ravenous'
-  if (b.hunger >= 55) return 'Hungry'
+export function bodyLine(b: Body): 'chilled' | 'ravenous' | 'hungry' | null {
+  if (b.chill >= 50) return 'chilled'
+  if (b.hunger >= 80) return 'ravenous'
+  if (b.hunger >= 55) return 'hungry'
   return null
 }
 
@@ -91,6 +71,7 @@ export class BodyHud {
   private line: HTMLDivElement
   private clock: HTMLDivElement
   private rows: HTMLDivElement[] = []
+  private names: HTMLSpanElement[] = []
 
   constructor(container: HTMLElement, bottom = 56) {
     const el = document.createElement('div')
@@ -103,11 +84,11 @@ export class BodyHud {
     this.pips = document.createElement('div')
     this.pips.dataset.hum = ''
     this.pips.style.cssText = 'font-size:13px;letter-spacing:2px;color:#f4d27a'
-    const bar = (label: string, color: string) => {
+    const bar = (color: string) => {
       const row = document.createElement('div')
       row.style.cssText = 'display:flex;align-items:center;gap:6px;margin-top:4px'
       const name = document.createElement('span')
-      name.textContent = label
+      this.names.push(name)
       name.style.width = '44px'
       const track = document.createElement('div')
       track.style.cssText = 'flex:1;height:6px;background:rgba(0,0,0,.6);border-radius:3px;overflow:hidden'
@@ -120,8 +101,8 @@ export class BodyHud {
       return fill
     }
     el.appendChild(this.pips)
-    this.chill = bar('Chill', '#a8d8ff')
-    this.hunger = bar('Hunger', '#e8a860')
+    this.chill = bar('#a8d8ff')
+    this.hunger = bar('#e8a860')
     this.line = document.createElement('div')
     this.line.style.cssText = 'margin-top:4px;color:#ffd0b0;font-style:italic'
     el.appendChild(this.line)
@@ -130,25 +111,30 @@ export class BodyHud {
   }
 
   // the body once the Hum is known; the clock (S9) whenever it is given
-  show(b: Body | null, pool: number, clock?: string): void {
+  show(b: Body | null, pool: number, words: BodyWords, clock?: string): void {
     this.el.style.display = b || clock ? 'block' : 'none'
     this.clock.textContent = clock ?? ''
     this.clock.style.display = clock ? 'block' : 'none'
     for (const r of [this.pips, this.line, ...this.rows]) r.style.display = b ? '' : 'none'
     if (!b) return
-    this.pips.textContent = 'Hum ' + '◆'.repeat(Math.min(b.hum, pool)) + '◇'.repeat(Math.max(0, pool - b.hum))
+    this.names[0].textContent = words('chill')
+    this.names[1].textContent = words('hunger')
+    this.pips.textContent = `${words('hum')} ` + '◆'.repeat(Math.min(b.hum, pool)) + '◇'.repeat(Math.max(0, pool - b.hum))
     this.chill.style.width = `${b.chill}%`
     this.hunger.style.width = `${b.hunger}%`
-    this.line.textContent = bodyLine(b) ?? ''
+    const line = bodyLine(b)
+    this.line.textContent = line ? words(line) : ''
   }
 }
 
-// The breathing prompt: a ring that swells for four seconds and falls for six
+// The breathing prompt: a ring that swells for the breath in and falls for the one out
 export class BreathPrompt {
   private el: HTMLDivElement | null = null
   private ring: HTMLDivElement | null = null
   private label: HTMLDivElement | null = null
   private t = 0
+  private inhale = 0
+  private whole = 0
   private readonly container: HTMLElement
   constructor(container: HTMLElement) {
     this.container = container
@@ -158,8 +144,10 @@ export class BreathPrompt {
     return !!this.el
   }
 
-  start(): void {
+  start(r: Rules): void {
     if (this.el) return
+    this.inhale = r.hum.breathIn
+    this.whole = r.hum.breathIn + r.hum.breathOut
     this.t = 0
     const el = document.createElement('div')
     el.dataset.breath = ''
@@ -180,15 +168,15 @@ export class BreathPrompt {
     if (!this.el || !this.ring || !this.label) return false
     this.t += dt
     let done = false
-    if (this.t >= HUM.breathSeconds) {
-      this.t -= HUM.breathSeconds
+    if (this.t >= this.whole) {
+      this.t -= this.whole
       done = true
     }
-    const inhale = this.t < HUM.inSeconds
-    const k = inhale ? this.t / HUM.inSeconds : 1 - (this.t - HUM.inSeconds) / (HUM.breathSeconds - HUM.inSeconds)
+    const inhale = this.t < this.inhale
+    const k = inhale ? this.t / this.inhale : 1 - (this.t - this.inhale) / (this.whole - this.inhale)
     const size = 50 + 120 * k
     this.ring.style.width = this.ring.style.height = `${size}px`
-    this.label.textContent = inhale ? `In… ${Math.ceil(HUM.inSeconds - this.t)}` : `Out… ${Math.ceil(HUM.breathSeconds - this.t)}`
+    this.label.textContent = inhale ? `In… ${Math.ceil(this.inhale - this.t)}` : `Out… ${Math.ceil(this.whole - this.t)}`
     return done
   }
 
@@ -199,7 +187,7 @@ export class BreathPrompt {
 }
 
 // The cooking panel by a hearth: each dish with the herb it needs
-export function showCooking(container: HTMLElement, items: Readonly<Record<string, number>>, onCook: (d: Dish) => void, dishes: readonly Dish[] = DISHES): HTMLDivElement {
+export function showCooking(container: HTMLElement, items: Readonly<Record<string, number>>, onCook: (d: Dish) => void, dishes: readonly Dish[]): HTMLDivElement {
   const el = document.createElement('div')
   el.dataset.cooking = ''
   el.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:360px;padding:16px 18px;border-radius:6px;background:#efe3c8;color:#3a2a18;font:13px Georgia,serif;box-shadow:0 8px 30px rgba(0,0,0,.6);z-index:4'
