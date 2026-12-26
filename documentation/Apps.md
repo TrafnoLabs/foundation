@@ -864,3 +864,7 @@ Offers and installs of the catalog are audited (`offer`, `withdraw`, `install`, 
 - `app.navigate` to the link tells the browser `openLink` and leaves the app where it was. The workbench's `volumeFile` subject opener opens the file in the Markdown editor, at `?line=` when given.
 - None without a document the caller may read, for a guest, on a phone, in a draft run or in an editor kind's tab, which has no frame.
 - Test: `apps/installs` `TestDocumentationLink`.
+
+## Changed in forge 099-070: a tab's title reads the page's state
+
+An editor kind's `title` and its subject's `label` read `{state.<name>}` of the page prefab, as its `details` have since forge 7p-6. It is for a name the record alone does not hold, such as the other person of a direct conversation, which the page works out for its viewer.

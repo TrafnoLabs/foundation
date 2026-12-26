@@ -307,6 +307,14 @@ func newStack(t *testing.T) *stack {
 			}
 		}
 		return out
+	}, Members: func(uint64) []data.Member {
+		out := []data.Member{}
+		for _, id := range []uint64{ana, bo, cy} {
+			if _, left := gone.Load(id); !left {
+				out = append(out, data.Member{ID: id, User: data.User{Username: fmt.Sprint("u", id)}})
+			}
+		}
+		return out
 	}}
 	// Records search, for nexus.search and nexus.similarTopics (forge 26k-4b),
 	// with a hashed bag of words for embeddings
