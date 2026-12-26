@@ -29,6 +29,7 @@
       }
     ]
   },
+  "raider": "strawman",
   "rest": {
     "step": "rest"
   },

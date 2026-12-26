@@ -154,6 +154,12 @@ type busSender struct {
 func (b busSender) Command(typ, target string, args any) ([]live.Problem, *features.ServiceResponse) {
 	raw, _ := json.Marshal(args)
 	r := bus.Request{ServiceArgs: b.args, ID: "bp-" + strconv.FormatUint(features.NewTSID(), 10), Type: typ, Target: target, Args: raw}
+	if b.args.Principal.Kind == features.PrincipalUser && b.args.Meta.RoundID != 0 {
+		// An app's tool, called in a chat round: the chat sent it, as it sends
+		// a command that is a tool itself, so it is no gesture of the person's
+		// (their recent activity leaves it out; forge 73c-1)
+		r.Actor = "chat"
+	}
 	var res bus.Result
 	if dry := bus.DryOf(b.args.Context()); dry != nil {
 		res = dry.Execute(r) // a sandboxed run (forge 06f)

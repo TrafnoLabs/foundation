@@ -24,7 +24,7 @@ import (
 const termsCatalog = `{"models": [
 	{"id": "sonnet", "provider": "anthropic", "model": "claude-sonnet-5-5", "kind": "chat", "terms": {"runsIn": "vendorCloud", "retains": true}},
 	{"id": "llama", "provider": "local", "model": "llama3.3", "kind": "chat", "terms": {"runsIn": "firmNetwork"}},
-	{"id": "tiny", "provider": "local", "model": "tiny", "kind": "chat", "terms": {"runsIn": "firmNetwork"}, "noTools": true, "noJSONSchema": true}]}`
+	{"id": "tiny", "provider": "local", "model": "tiny", "kind": "chat", "terms": {"runsIn": "firmNetwork"}, "noTools": true, "noJSONSchema": true, "noImages": true}]}`
 
 // A round whose segments include an mnpi Volume's is refused a model in a
 // vendor's cloud and served by one in the firm's network (forge 64f-2),
@@ -109,5 +109,11 @@ func TestPolicyKeepsClassesFromModels(t *testing.T) {
 	}
 	if resp := s.Complete(chatservice.CompleteArgs{ServiceArgs: plain, ModelRef: "tiny", Messages: msgs, JSONSchema: json.RawMessage(`{"type":"object"}`)}); resp.Common.ErrorCode != "model_lacks_json" {
 		t.Fatalf("json: %+v", resp.Common)
+	}
+	// And one that cannot see is sent no picture (forge 55f-2)
+	sent := l.Requests()
+	seen := []chatservice.Message{{Role: chatservice.RoleUser, Content: "What is this?", Images: []chatservice.Image{{MIME: "image/jpeg", Data: []byte{0xff, 0xd8, 0xff, 0}}}}}
+	if resp := s.Complete(chatservice.CompleteArgs{ServiceArgs: plain, ModelRef: "tiny", Messages: seen}); resp.Common.ErrorCode != "model_lacks_images" || l.Requests() != sent {
+		t.Fatalf("pictures: %+v", resp.Common)
 	}
 }
