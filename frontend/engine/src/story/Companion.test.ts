@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { companionStep, VETERAN } from './Companion.ts'
+import { companionStep } from './Companion.ts'
+import { story } from './Package.fixture.ts'
+
+const VETERAN = story.companion!
 
 test('out of a fight the companion follows a step behind', () => {
   let st = { at: { x: 10, z: 10 }, cooldown: 0 }

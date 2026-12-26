@@ -1,4 +1,7 @@
 {
+  "effect": {
+    "chill": 0.75
+  },
   "id": "knot",
   "note": "While you carry it, spending the Hum chills you a quarter less.",
   "title": "The knot of the last sheaf"

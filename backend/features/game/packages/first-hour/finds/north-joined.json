@@ -1,0 +1,16 @@
+{
+  "along": 0.7,
+  "id": "north-joined",
+  "model": "joined",
+  "order": 3,
+  "sense": {
+    "from": "up the north road",
+    "range": 30,
+    "sense": "smell",
+    "text": "Woodsmoke long gone cold, and many feet"
+  },
+  "side": -2.5,
+  "step": "northroad",
+  "text": "Here a second set of furrows comes in from the east, as many again, and runs on beside the first. Ashby was not the only village emptied this winter. Someone is gathering them.",
+  "title": "Other furrows join"
+}

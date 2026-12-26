@@ -1,6 +1,10 @@
 import type { Dialogue } from '../area/PieceSet.ts'
 import type { Step } from '../objectives/FirstHour.ts'
 import { condition, type StoryState } from './Condition.ts'
+import { drawCard, together, type Effect } from './DayCard.ts'
+import type { CardDef, CompanionDef, Dish, EffectDef, FindDef, LinkDef, NightDef, Note, PagesDef, ReadingDef, Rules, SenseDef, Teaches, WardDef } from './Rules.ts'
+import { moons } from '../sky/Moons.ts'
+import type { Skills } from '../combat/Combat.ts'
 
 // A game's package (backend/features/game/story): the steps, scenes, items
 // and dialogues of a story, as the game.package query gives them. The
@@ -13,6 +17,16 @@ export interface StoryPackage {
   scenes: Readonly<Record<string, SceneDef>>
   items: Readonly<Record<string, ItemDef>>
   dialogues: Readonly<Record<string, Dialogue>>
+  rules: Rules
+  cards: Readonly<Record<string, CardDef>>
+  dishes: Readonly<Record<string, Dish>>
+  notes: Readonly<Record<string, Note>>
+  links: Readonly<Record<string, LinkDef>>
+  wards: Readonly<Record<string, WardDef>>
+  senses: Readonly<Record<string, SenseDef>>
+  finds: Readonly<Record<string, FindDef>>
+  companions: Readonly<Record<string, CompanionDef>>
+  nights: Readonly<Record<string, NightDef>>
 }
 
 export interface StoryStepDef {
@@ -22,18 +36,20 @@ export interface StoryStepDef {
   ready?: string
   gives?: Readonly<Record<string, number>>
   spends?: Readonly<Record<string, number>>
+  teaches?: Teaches
   says?: string
 }
 
-export interface SceneDef {
+export interface SceneDef extends Partial<Omit<ReadingDef, 'step'>> {
   id: string
-  kind: string // captions or texts
+  kind: string // captions, texts, pages or reading
   title: string
   when?: string
   lines?: readonly string[]
   every?: number
   step?: string
   texts?: Readonly<Record<string, string>>
+  passes?: { days: number; hour: number }
 }
 
 export interface ItemDef {
@@ -42,6 +58,7 @@ export interface ItemDef {
   note?: string
   color?: string
   gathered?: { at: string; order: number }
+  effect?: EffectDef
 }
 
 // Something that grows or lies about to be gathered
@@ -56,6 +73,7 @@ export interface Captions {
   lines: readonly string[]
   every: number // seconds
   step: string
+  passes?: { days: number; hour: number }
 }
 
 // Fills a text's {names}; one it is not given stays as it is written
@@ -67,6 +85,7 @@ export class Story {
   readonly pack: StoryPackage
   // the main line's steps in order
   readonly steps: readonly StoryStepDef[]
+  readonly deck: readonly CardDef[]
   private readonly before = new Map<string, string>()
 
   constructor(pack: StoryPackage) {
@@ -75,6 +94,7 @@ export class Story {
     const main = lines.find((l) => l.main)
     if (!main) throw new Error(`the story ${pack.id} has no main line`)
     this.steps = main.steps.map((id) => pack.steps[id])
+    this.deck = inOrder(pack.cards)
     for (const l of lines) l.steps.forEach((id, i) => i && this.before.set(id, l.steps[i - 1]))
   }
 
@@ -130,9 +150,9 @@ export class Story {
   }
 
   captions(scene: string): Captions {
-    const { lines, every, step } = this.scene(scene)
+    const { lines, every, step, passes } = this.scene(scene)
     if (!lines || !every || !step) throw new Error(`the scene ${scene} of ${this.pack.id} is not captions`)
-    return { lines, every, step }
+    return { lines, every, step, passes }
   }
 
   // What is gathered in a kind of place, in order
@@ -143,11 +163,110 @@ export class Story {
       .map((i) => ({ id: i.id, title: i.title, note: i.note ?? '', color: parseInt((i.color ?? '#888888').slice(1), 16) }))
   }
 
+  // --- The mechanics ---
+
+  get rules(): Rules {
+    return this.pack.rules
+  }
+
+  moons(night: number): ReturnType<typeof moons> {
+    return moons(night, this.rules.moons)
+  }
+
+  // The card of a story's day, or null before the first morning (day 0)
+  dayCard(seed: number, day: number): CardDef | null {
+    return day < 1 || !this.deck.length ? null : drawCard(this.deck, seed + day)
+  }
+
+  // What the day's card and all that is held change together now
+  effects(s: StoryState, card: CardDef | null): Effect {
+    const held = Object.values(this.pack.items).filter((i) => i.effect && (s.items[i.id] ?? 0) >= 1)
+    return together([card?.effect, ...held.map((i) => i.effect)].filter((e) => e && holds(e.when, s)))
+  }
+
+  // What can be cooked now
+  dishes(s: StoryState): Dish[] {
+    return inOrder(this.pack.dishes).filter((d) => holds(d.when, s))
+  }
+
+  pages(scene: string): PagesDef & { step: string } {
+    const { kind, title, lines, step } = this.scene(scene)
+    if (kind !== 'pages' || !lines || !step) throw new Error(`the scene ${scene} of ${this.pack.id} is not pages`)
+    return { title, lines, step }
+  }
+
+  reading(scene: string): ReadingDef {
+    const s = this.scene(scene)
+    if (s.kind !== 'reading') throw new Error(`the scene ${scene} of ${this.pack.id} is not a reading`)
+    return s as ReadingDef
+  }
+
+  // What the notes hold, from the steps reached
+  notes(done: Readonly<Record<string, boolean>>): Note[] {
+    return inOrder(this.pack.notes).filter((n) => done[n.step])
+  }
+
+  // What two notes put together tell, or null when they do not belong together
+  link(a: string, b: string, vars: Readonly<Record<string, string | number>>): LinkDef | null {
+    const l = Object.values(this.pack.links).find((x) => x.of.includes(a) && x.of.includes(b) && a !== b)
+    return l ? { ...l, text: fill(l.text, vars) } : null
+  }
+
+  // The ward to lay next, if it is time for one
+  nextWard(s: StoryState): WardDef | null {
+    return inOrder(this.pack.wards).find((w) => !s.done[w.id] && holds(w.when, s)) ?? null
+  }
+
+  // Whether the ward of a kind of place is laid
+  warded(at: WardDef['at'], done: Readonly<Record<string, boolean>>): boolean {
+    return Object.values(this.pack.wards).some((w) => w.at === at && done[w.id])
+  }
+
+  // A smell or sound, if it is there now
+  sense(id: string, s: StoryState): SenseDef | null {
+    const d = this.pack.senses[id]
+    return d && (!d.step || this.ready(d.step, s)) && holds(d.when, s) ? d : null
+  }
+
+  finds(step: string): FindDef[] {
+    return inOrder(this.pack.finds).filter((f) => f.step === step)
+  }
+
+  // Who goes with the player: the first by id
+  get companion(): CompanionDef | null {
+    const c = this.pack.companions
+    return c[Object.keys(c).sort()[0]] ?? null
+  }
+
+  night(id: string): NightDef {
+    const n = this.pack.nights[id]
+    if (!n) throw new Error(`the story ${this.pack.id} has no night ${id}`)
+    return n
+  }
+
+  // The character's skills with what the steps reached have taught
+  skills(base: Skills, done: Readonly<Record<string, boolean>>): Skills {
+    const out = { ...base }
+    for (const s of Object.values(this.pack.steps)) {
+      if (!s.teaches || !done[s.id]) continue
+      for (const [k, n] of Object.entries(s.teaches) as [keyof Skills, number][]) out[k] = Math.min(5, out[k] + n)
+    }
+    return out
+  }
+
   private scene(id: string): SceneDef {
     const s = this.pack.scenes[id]
     if (!s) throw new Error(`the story ${this.pack.id} has no scene ${id}`)
     return s
   }
+}
+
+function inOrder<T extends { order: number }>(all: Readonly<Record<string, T>>): T[] {
+  return Object.values(all).sort((a, b) => a.order - b.order)
+}
+
+function holds(when: string | undefined, s: StoryState): boolean {
+  return !when || condition(when)(s)
 }
 
 // What a person says now: of the dialogues that take the place of theirs,

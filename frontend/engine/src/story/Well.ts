@@ -13,5 +13,3 @@ export function wellSpot(pieces: readonly { piece: string; x: number; z: number 
   const yard = pieces.find((p) => p.piece === 'yard')
   return yard ? { x: (yard.x + 1.5) * cell - 7, z: (yard.z + 1.5) * cell - 6 } : null
 }
-
-export const WELL_SENSE = 'Frost, at noon, and a breath of cold air'

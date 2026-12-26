@@ -44,7 +44,7 @@ type StoryPlace struct {
 	Body *StoryBody `json:"body,omitempty"`
 	// S9: the story's clock when last saved
 	Clock *StoryClock `json:"clock,omitempty"`
-	// S10: what the player told Wenlan after his reading: all or ditch
+	// S10: what the player told of a reading, one of its tells
 	Told string `json:"told,omitempty"`
 }
 

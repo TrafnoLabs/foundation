@@ -1,0 +1,10 @@
+{
+  "effect": {
+    "chill": 1.5,
+    "line": "a warning: spending the Hum chills you more"
+  },
+  "id": "frost",
+  "meaning": "A warning: the cold comes in by the door you leave open.",
+  "order": 4,
+  "title": "The Frost"
+}
