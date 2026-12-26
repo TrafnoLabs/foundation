@@ -46,11 +46,7 @@ func Owners(space Record, members []any) []string {
 // once none of its owners is a member of the tenant any more, since
 // otherwise an administrator could let themselves into any private space.
 func Rescues(ctx context.Context, d data.Deps, p features.Principal, space Record, owners []string) bool {
-	if p.Kind != features.PrincipalUser || p.UserID == 0 || p.Guest || authz.Helping(p) || space == nil {
-		return false
-	}
-	if !authz.IsOwner(ctx, p) && !authz.HoldsRole(ctx, p, strconv.FormatUint(authz.RoleOwner, 10)) &&
-		!authz.HoldsRole(ctx, p, strconv.FormatUint(authz.RoleAdmin, 10)) && !authz.HasRole(ctx, p, "admin", "tenant") {
+	if space == nil || !Administers(ctx, p) {
 		return false
 	}
 	if private, _ := space["private"].(bool); !private {
@@ -65,6 +61,16 @@ func Rescues(ctx context.Context, d data.Deps, p features.Principal, space Recor
 		}
 	}
 	return true
+}
+
+// Administers tells whether p is an administrator of their tenant, or of
+// its Nexus app, for its spaces: never a guest or someone let in to help.
+func Administers(ctx context.Context, p features.Principal) bool {
+	if p.Kind != features.PrincipalUser || p.UserID == 0 || p.Guest || authz.Helping(p) {
+		return false
+	}
+	return authz.IsOwner(ctx, p) || authz.HoldsRole(ctx, p, strconv.FormatUint(authz.RoleOwner, 10)) ||
+		authz.HoldsRole(ctx, p, strconv.FormatUint(authz.RoleAdmin, 10)) || authz.HasRole(ctx, p, "admin", "tenant")
 }
 
 func contributeOwners(reg *extensions.Registry, deps func() data.Deps) {
