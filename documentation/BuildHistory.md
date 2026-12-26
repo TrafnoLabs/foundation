@@ -2717,3 +2717,6 @@ Built 2026-12-26 (`Ideas.md`, `Cognition.md`, `ServerUI.md` › *Changed in forg
 
 ### Forge 73b-3: bringing a list of ideas in
 Built 2026-12-26 (`Ideas.md` › *Changed in forge 73b-3*). In the `ideas` app: `ideaImport`, the `ideas.import.*` commands and query, two jobs, and the node *Read idea list* over `features/ideas/imports`, which reads a pasted list, a CSV, Markdown files or a zip. For every app: `mui.textField` takes `maxRows`. **Later parts**: make an id that stands for private words from a hash with the owner's `salt`, never of the words alone.
+
+### Forge 73b-2: near, threads, and coming back
+Built 2026-12-26 (`Ideas.md` › *Changed in forge 73b-2*). In the `ideas` app: `ideas.near`, `ideas.threads.*` with the editable `fn-ideas-threads`, `ideas.back.*` with its weekly trigger, `ideas.catalog.gather`. For every app: *Search records* finds the records `like` one (`Records.md`), and a private graph's model calls are never captured (`Usage.md`). **Later parts**: *Now* and *New id* give a new value each time they are read, so take a job's id and inputs from one computed value; put `plainMarkdown(…)` words before a model with refs, not ids.
