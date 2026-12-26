@@ -11,8 +11,8 @@ const dee = 10
 
 // Forge 68a-1: space roles. A viewer reads, reacts and replies in threads
 // but never starts a message (Tony, 2026-12-12); a
-// writer posts; a moderator adds and changes viewers and writers; only the
-// owner makes and unmakes moderators, and nobody becomes owner. A channel
+// writer posts; a moderator adds and changes viewers and writers; only
+// an owner makes and unmakes moderators and owners (forge 68x-3). A channel
 // whose postRole is moderator takes posts only from its leads.
 func TestSpaceRoles(t *testing.T) {
 	s := newStack(t)
@@ -41,8 +41,8 @@ func TestSpaceRoles(t *testing.T) {
 	s.refused(cy, "space.addMember", "sp", map[string]any{"user": fmt.Sprint(dee)}, "your role in this space")
 	s.refused(cy, "space.setRole", "sp", map[string]any{"user": fmt.Sprint(bo), "role": "writer"}, "your role in this space")
 	s.refused(ana, "space.setRole", "sp", map[string]any{"user": fmt.Sprint(dee), "role": "writer"}, "add them first")
-	s.refused(ana, "space.setRole", "sp", map[string]any{"user": fmt.Sprint(bo), "role": "owner"}, "viewer, writer or moderator")
-	s.refused(ana, "space.setRole", "sp", map[string]any{"user": fmt.Sprint(ana), "role": "writer"}, "owner keeps their role")
+	s.refused(ana, "space.setRole", "sp", map[string]any{"user": fmt.Sprint(bo), "role": "boss"}, "viewer, writer, moderator or owner")
+	s.refused(ana, "space.setRole", "sp", map[string]any{"user": fmt.Sprint(ana), "role": "writer"}, "keeps at least one owner")
 	s.ok(ana, "space.setRole", "sp", map[string]any{"user": fmt.Sprint(bo), "role": "writer"})
 	s.ok(bo, "message.post", "m-bo-2", map[string]any{"channel": "sp-general", "text": "now I can"})
 
