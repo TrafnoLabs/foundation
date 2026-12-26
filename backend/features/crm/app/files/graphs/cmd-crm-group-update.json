@@ -1,0 +1,667 @@
+{
+  "id": "cmd-crm-group-update",
+  "name": "crm.group.update",
+  "description": "Changes the target group's name, description, whether everyone in the CRM sees it, or the saved view it follows: args {name?, description?, shared?, view?}",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "command": "group.update",
+    "title": "Change a group of contacts",
+    "description": "Changes the target group's name, description, whether everyone in the CRM sees it, or the saved view it follows: args {name?, description?, shared?, view?}",
+    "args": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "What the group is called"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Who belongs in it"
+        },
+        "view": {
+          "type": "string",
+          "description": "The id of the saved view over contacts (crmSavedView) a group by a rule follows"
+        },
+        "shared": {
+          "type": "boolean",
+          "description": "Shown to everyone using the CRM, not only its owner"
+        },
+        "keptBy": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Only for an app: its own id when it puts the people in and takes them out itself; empty to hand the group to people"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "crmGroup",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "viewQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: [string(args.view ?? \"-\")]}, limit: 1}"
+      }
+    },
+    {
+      "id": "views",
+      "type": "records.query",
+      "title": "The saved view it follows",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmSavedView"
+      }
+    },
+    {
+      "id": "memberQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"group\", op: \"eq\", value: target}, limit: 5000}"
+      }
+    },
+    {
+      "id": "members",
+      "type": "records.query",
+      "title": "Who is in it",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmGroupMember"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "expr": "let v = first(views ?? []); let share = args.shared != nil \u0026\u0026 args.shared != (state?.shared ?? false); let rule = (state?.kind ?? \"\") == \"rule\";\nlet set = fromPairs(filter([[\"name\", args.name == nil ? nil : trim(args.name)], [\"description\", args.description], [\"shared\", args.shared], [\"view\", args.view], [\"keptBy\", args.keptBy]], #[1] != nil));\n{problem: state == nil ? \"there is no group \" + target : (state.keptBy ?? \"\") != \"\" \u0026\u0026 kind != \"app\" ? \"this group is kept by another app, which puts its people in and takes them out\"\n   : args.name != nil \u0026\u0026 trim(args.name) == \"\" ? \"give the group a name\"\n   : args.keptBy != nil \u0026\u0026 kind != \"app\" ? \"only an app keeps a group\"\n   : args.view != nil \u0026\u0026 !rule ? \"people are put into this group one by one; make another for a rule\"\n   : args.view != nil \u0026\u0026 (v == nil || v.entity != \"crmContact\") ? \"there is no saved view over contacts \" + args.view\n   : share \u0026\u0026 args.shared \u0026\u0026 rule \u0026\u0026 args.view != nil \u0026\u0026 !(v?.shared ?? false) ? \"share the saved view first\"\n   : share \u0026\u0026 len(members ?? []) \u003e 900 ? \"a group of more than 900 people cannot be shared or taken back\" : \"\",\n groups: len(set) == 0 ? [] : [{id: target, set: set}],\n people: share ? map(members ?? [], ({id: #._id, set: {shared: args.shared}})) : []}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "expr": "plan.problem != \"\"",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "expr": "plan.problem",
+        "type": "string"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "w0list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "expr": "plan.groups ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "flow.forEach",
+      "title": "update crmGroup (groups)",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "w0id",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w0w",
+      "type": "records.update",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmGroup"
+      }
+    },
+    {
+      "id": "w0s",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.set",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w0x",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "expr": "item.expect",
+        "type": "number"
+      }
+    },
+    {
+      "id": "w1list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "expr": "plan.people ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w1",
+      "type": "flow.forEach",
+      "title": "update crmGroupMember (people)",
+      "position": {
+        "x": 2380,
+        "y": 600
+      }
+    },
+    {
+      "id": "w1id",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w1w",
+      "type": "records.update",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmGroupMember"
+      }
+    },
+    {
+      "id": "w1s",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "expr": "item.set",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w1x",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "expr": "item.expect",
+        "type": "number"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "viewQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "viewQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "views",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "views",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "views"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "memberQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "memberQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "members",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "members",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "members"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w0w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0s",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0s",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0w",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0x",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0x",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0w",
+        "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w1id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w1w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w1s",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w1s",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1w",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w1x",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w1x",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1w",
+        "pin": "expect"
+      }
+    }
+  ]
+}

@@ -46,6 +46,24 @@ func WithStores(stores func(ctx context.Context, tenant uint64) (indexservice.St
 	}
 }
 
+// WithSettle sets what drops a tenant's chunks of other embedding models once
+// every file is indexed with the one named (lancestore.Tenants.Settle,
+// forge 099-073).
+func WithSettle(settle func(ctx context.Context, tenant uint64, model string, dimensions int) error) Option {
+	return func(s *service) {
+		s.settle = settle
+	}
+}
+
+// WithPart adds another part of what search covers, reindexed with the
+// Volumes. reindex embeds what is missing or was embedded by another model,
+// or everything with force; its error is tried again.
+func WithPart(id string, reindex func(ctx context.Context, force bool) error) Option {
+	return func(s *service) {
+		s.parts = append(s.parts, newPart(id, reindex))
+	}
+}
+
 // WithFileEvents sets the bus that announces written volume files.
 func WithFileEvents(events volumeservice.FileEvents) Option {
 	return func(s *service) {

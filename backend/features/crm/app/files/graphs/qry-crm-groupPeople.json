@@ -1,0 +1,327 @@
+{
+  "id": "qry-crm-groupPeople",
+  "name": "groupPeople",
+  "description": "Who is in a group now, live, and which of them an email to the group would reach. params {group}.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "query": "groupPeople",
+    "title": "Who is in a group",
+    "description": "A group of contacts and its people, by name: each with their address, company and skip (empty, or why an email to the group leaves them out: no address, asked not to be written to, the address does not work, or the same address as someone before them), with how many there are and how many can be reached. params {group}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "description": "The group's id"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "group",
+            "name": "group",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "groupQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: [(group ?? \"\") == \"\" ? \"-\" : group]}, limit: 1, expand: [\"owner\"]}"
+      }
+    },
+    {
+      "id": "groups",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmGroup"
+      }
+    },
+    {
+      "id": "viewQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: [string(first(groups ?? [])?.view ?? \"-\")]}, limit: 1}"
+      }
+    },
+    {
+      "id": "views",
+      "type": "records.query",
+      "title": "The rule it follows",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmSavedView"
+      }
+    },
+    {
+      "id": "memberQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"group\", op: \"eq\", value: first(groups ?? [])?._id ?? \"-\"}, limit: 5000}"
+      }
+    },
+    {
+      "id": "members",
+      "type": "records.query",
+      "title": "Who was put in",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmGroupMember"
+      }
+    },
+    {
+      "id": "contactQ",
+      "type": "data.expression",
+      "title": "The people, or whoever the rule matches",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let g = first(groups ?? []); let v = first(views ?? []); let rule = (g?.kind ?? \"\") == \"rule\"; let ids = map(members ?? [], string(#.contact));\nfromPairs(filter([[\"where\", rule \u0026\u0026 v != nil \u0026\u0026 v.entity == \"crmContact\" ? v.where ?? {} : nil],\n  [\"filter\", rule \u0026\u0026 v != nil \u0026\u0026 v.entity == \"crmContact\" ? v.filter : {field: \"_id\", op: \"in\", value: len(ids) == 0 || rule ? [\"-\"] : ids}],\n  [\"sort\", [{field: \"name\"}]], [\"limit\", 5000], [\"expand\", [\"company\"]]], #[1] != nil))"
+      }
+    },
+    {
+      "id": "contacts",
+      "type": "records.query",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let g = first(groups ?? []); let v = first(views ?? []); let rule = (g?.kind ?? \"\") == \"rule\";\nlet put = fromPairs(map(members ?? [], [string(#.contact), #]));\nlet cs = map(contacts ?? [], ({c: #, i: #index, email: lower(trim(string(#.email ?? \"\")))}));\nlet firsts = fromPairs(reverse(map(cs, [#.email, #.i])));\nlet ppl = map(cs, ({id: #.c._id, name: string(#.c.name ?? \"\"), email: #.email, company: string(#.c._expanded?.company?.name ?? \"\"), title: string(#.c.title ?? \"\"), at: put[#.c._id]?.at,\n  skip: #.email == \"\" ? \"no address\" : #.c.noGroupMail != nil ? \"asked not to be written to\" : string(#.c.emailStatus ?? \"\") in [\"invalid\", \"disposable\"] ? \"the address does not work\" : firsts[#.email] != #.i ? \"same address as another\" : \"\"}));\nlet skipped = filter(ppl, #.skip != \"\");\n{group: g == nil ? nil : {id: g._id, name: g.name, description: g.description ?? \"\", kind: g.kind ?? \"picked\", shared: g.shared ?? false, keptBy: g.keptBy ?? \"\", owner: string(g.owner ?? \"\"), ownerName: string(g._expanded?.owner?._title ?? \"\"),\n    view: string(g.view ?? \"\"), rule: string(v?.name ?? \"\")},\n problem: g == nil ? \"This group is not there, or it is not shared with you.\" : rule \u0026\u0026 v == nil ? \"The saved view this group follows is gone, or it is not shared with you.\" : \"\",\n people: ppl, count: len(ppl), reach: len(ppl) - len(skipped),\n skipped: map(uniq(map(skipped, #.skip)), { let why = #; {why: why, count: count(skipped, #.skip == why)} })}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "group"
+      },
+      "to": {
+        "node": "groupQ",
+        "pin": "group"
+      }
+    },
+    {
+      "from": {
+        "node": "groupQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "groups",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "groups",
+        "pin": "records"
+      },
+      "to": {
+        "node": "viewQ",
+        "pin": "groups"
+      }
+    },
+    {
+      "from": {
+        "node": "viewQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "views",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "groups",
+        "pin": "records"
+      },
+      "to": {
+        "node": "memberQ",
+        "pin": "groups"
+      }
+    },
+    {
+      "from": {
+        "node": "memberQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "members",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "groups",
+        "pin": "records"
+      },
+      "to": {
+        "node": "contactQ",
+        "pin": "groups"
+      }
+    },
+    {
+      "from": {
+        "node": "views",
+        "pin": "records"
+      },
+      "to": {
+        "node": "contactQ",
+        "pin": "views"
+      }
+    },
+    {
+      "from": {
+        "node": "members",
+        "pin": "records"
+      },
+      "to": {
+        "node": "contactQ",
+        "pin": "members"
+      }
+    },
+    {
+      "from": {
+        "node": "contactQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "contacts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "groups",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "groups"
+      }
+    },
+    {
+      "from": {
+        "node": "views",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "views"
+      }
+    },
+    {
+      "from": {
+        "node": "members",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "members"
+      }
+    },
+    {
+      "from": {
+        "node": "contacts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "contacts"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

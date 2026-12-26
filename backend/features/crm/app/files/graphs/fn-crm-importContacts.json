@@ -31,6 +31,12 @@
             "type": "bool",
             "optional": true,
             "description": "Look each imported contact up at the data provider (one lookup each, within the month's budget)"
+          },
+          {
+            "id": "group",
+            "type": "string",
+            "optional": true,
+            "description": "A group's id (crm.groups), to put everyone imported in it too"
           }
         ]
       }
@@ -219,7 +225,7 @@
       "id": "ok",
       "type": "flow.return",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -242,7 +248,7 @@
       "type": "flow.return",
       "position": {
         "x": 2720,
-        "y": 200
+        "y": 0
       },
       "config": {
         "outputs": [
@@ -253,6 +259,76 @@
           {
             "id": "problems",
             "type": "json"
+          }
+        ]
+      }
+    },
+    {
+      "id": "groupB",
+      "type": "data.expression",
+      "title": "Into a group too?",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(group ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "ifGroup",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 200
+      }
+    },
+    {
+      "id": "groupArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{people: map(plan.args.rows, ({email: #.email}))}"
+      }
+    },
+    {
+      "id": "putIn",
+      "type": "live.sendCommand",
+      "title": "Put them in the group",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "command": "crm.group.add"
+      }
+    },
+    {
+      "id": "notIn",
+      "type": "flow.return",
+      "title": "Imported, but not put in the group",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "count",
+            "type": "number"
+          },
+          {
+            "id": "skipped",
+            "type": "json"
+          },
+          {
+            "id": "error",
+            "type": "string"
           }
         ]
       }
@@ -511,12 +587,132 @@
     },
     {
       "from": {
+        "node": "call",
+        "pin": "group"
+      },
+      "to": {
+        "node": "groupB",
+        "pin": "group"
+      }
+    },
+    {
+      "from": {
         "node": "send",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifGroup",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "groupB",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifGroup",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGroup",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "groupArgs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGroup",
+        "pin": "true"
+      },
+      "to": {
+        "node": "putIn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "group"
+      },
+      "to": {
+        "node": "putIn",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "groupArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "putIn",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "putIn",
         "pin": "ok"
       },
       "to": {
         "node": "ok",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "putIn",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "notIn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notIn",
+        "pin": "count"
+      }
+    },
+    {
+      "from": {
+        "node": "skipped",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notIn",
+        "pin": "skipped"
+      }
+    },
+    {
+      "from": {
+        "node": "putIn",
+        "pin": "message"
+      },
+      "to": {
+        "node": "notIn",
+        "pin": "error"
       }
     },
     {

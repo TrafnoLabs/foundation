@@ -74,7 +74,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let k = string(kind ?? \"\");\nlet e = string(d?.entry ?? \"\");\n{error: !(k in [\"expense\", \"income\", \"transfer\"]) ? \"kind is expense, income or transfer\"\n   : d == nil ? \"there is no \" + k + \" \" + string(id ?? \"\")\n   : string(d.status ?? \"draft\") != \"posted\" || e == \"\" ? \"the \" + k + \" is \" + string(d.status ?? \"draft\") + \", not posted\" : \"\",\n target: \"rev-\" + e,\n args: {date: string(day ?? \"\") != \"\" ? string(day) : string(clock)[0:10], reverses: e, memo: \"Reverses \" + string(d?.name ?? k)},\n answer: {kind: k, id: string(id ?? \"\"), entry: \"rev-\" + e, reverses: e}}"
+        "expr": "let k = string(kind ?? \"\");\nlet e = string(d?.entry ?? \"\");\n{error: !(k in [\"expense\", \"income\", \"transfer\"]) ? \"kind is expense, income or transfer\"\n   : d == nil ? \"there is no \" + k + \" \" + string(id ?? \"\")\n   : string(d.status ?? \"draft\") != \"posted\" || e == \"\" ? \"the \" + k + \" is \" + string(d.status ?? \"draft\") + \", not posted\" : \"\",\n target: \"rev-\" + e,\n args: {date: string(day ?? \"\") != \"\" ? string(day) : (let zs = string(books?.zone ?? \"\"); date(clock).In(timezone(zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\")).Format(\"2006-01-02\")), reverses: e, memo: \"Reverses \" + string(d?.name ?? k)},\n answer: {kind: k, id: string(id ?? \"\"), entry: \"rev-\" + e, reverses: e}}"
       }
     },
     {
@@ -221,6 +221,30 @@
             "description": "Why it was not reversed"
           }
         ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings, for its time zone",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "entity": "billingSettings"
       }
     }
   ],
@@ -463,6 +487,26 @@
       "to": {
         "node": "noOut",
         "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
       }
     }
   ]

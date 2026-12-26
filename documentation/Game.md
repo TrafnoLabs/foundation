@@ -578,7 +578,7 @@ A game people make is theirs: a definition on the `def` stream, and each thing i
 
 **What is refused, and what is only said.** A part is refused when its own file would be: an unknown field, a wrong type, an id that is not its own. What it names of the rest of the game may not be there yet, so a step can be written before the line it goes in: `game.check {game}` gives `{ok, file, message}`, the first thing wrong by the path its file would have. `game.package {game}` is the game put together, sent again when it changed and is whole; while it is not, those following it keep the last whole one. Without `game` it is the built-in story as before.
 
-**Queries**: `game.games {deleted?}`, `game.parts {game, kind?}` by `<kind>/<id>`, `game.check`, `game.package`. A game is put together again once it is still for 100 ms, since making one commits hundreds of parts at once. **Tools**: `game.describe {game?}`, `game.readPart`, `game.partKinds {kind?}` (a kind's fields and an example from the sample).
+**Queries**: `game.games {deleted?}`, `game.parts {game, kind?}` by `<kind>/<id>`, `game.check`, `game.package`. `game.partKinds {}` gives an editor what it needs to draw a form for any kind (forge 393c-5): its title, description, folder, whether there is only one, an example and a `schema`, read from the same Go type as `Fields()`: `type`, `properties` in `order`, `required`, `items`, and for a text what it may be, either the ids of a kind of part (`of`, or `condition`) or a fixed list (`in`). Those two come from struct tags, so **a new field that names another part takes an `of` tag**, and one that takes a few words an `in` tag. A game is put together again once it is still for 100 ms, since making one commits hundreds of parts at once. **Tools**: `game.describe {game?}`, `game.readPart`, `game.partKinds {kind?}` (a kind's fields and an example from the sample).
 
 **Files and parts are the same thing.** `story.Files` takes a package apart into its parts, `story.Build` puts parts together and checks them as `story.Load` checks a folder, and `story.Write` gives a part's file its one form: keys in order, two spaces, a line end. The built-in packages are held to it byte for byte by `TestFiles`.
 
@@ -623,6 +623,15 @@ A game has branches, commits and merges as an app does ([Apps.md](Apps.md) › *
 - **At most 1000 parts land at once**, one commit's limit.
 
 Tests: `features/game` `TestGameBranchesMerge`, `TestGameBranchConflicts`, `TestGameBranchBounds`; `features/apps/ops` `TestUndoOnGameBranch`.
+
+## Recording play (forge 393l-1)
+With `GAME_RECORDING=<folder>` the package's tests write what they played, one file a test: every command with its answer, every event of the `game` stream, and the ships, packs, players, crops, wildlife, wrecks and surges at the end. Ids made on the way and times are written by their order, so two runs of the same game give the same files, and `diff -r` shows what a change did to it:
+
+```bash
+GAME_RECORDING=/tmp/before go test -count=1 -timeout 25m ./features/game
+```
+
+A test sends one command after another as a player does, so `stack.ok` waits until what the command changed can be read. The tests of ships and crops run beside each other: most of their time is waiting for a forge.
 
 ## Decisions to review after seeing it
 

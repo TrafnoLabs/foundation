@@ -186,3 +186,10 @@ A photo, a PDF or an email becomes a **draft** expense, only from words printed 
 - **When it fails**: a broken or locked file says so on the receipt. A model that does not answer is asked again up to four times.
 
 Not tried with a real model yet. Tests: `features/billing/receipts` (twelve receipts), `features/text/receipt`, forge's `starter/crm` `TestBillingReceipts` and `starter/mail` `TestReceiptsByEmail`.
+
+## Built in forge 55h-1: what was spent
+
+- **`billing.spent {month?}`** is live: a month's posted expenses by category, and its year's by vendor with the category each usually has, the totals added in exact decimals. It counts what a person entered or took from a receipt; a draft and one taken back count nowhere, and Stripe's fees are in `billing.moneySummary` instead.
+- **A date left out is today where the business is** (`billingSettings.zone`) in every command and tool that takes one: expenses, income, transfers, take-backs, *Bill now* and the month summary. In UTC an evening's expense fell on tomorrow, and on the 31st in the next month.
+
+Test: forge's `starter/crm` `TestBillingExpensePages`.

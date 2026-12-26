@@ -104,7 +104,12 @@ func NewFinder(entries []Named, texts []Text) *Finder {
 			continue
 		}
 		words := split(e.Names[0])
-		if len(words) < 2 {
+		// Sir Edmund Vane is Edmund, and Captain Rudd is Rudd
+		titled := false
+		for len(words) > 1 && titles[words[0].lower] {
+			words, titled = words[1:], true
+		}
+		if len(words) < 2 && !titled {
 			continue
 		}
 		for _, w := range []word{words[0], words[len(words)-1]} {

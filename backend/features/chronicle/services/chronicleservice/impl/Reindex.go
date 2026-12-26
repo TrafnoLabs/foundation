@@ -11,7 +11,8 @@ import (
 // Reindex brings the entries table up to date, synchronously: the named
 // entries, or every entry whose text the table does not hold embedded,
 // removing rows whose entry is gone or no longer active. A service
-// principal reindexes every tenant; a user only their own entries.
+// principal reindexes every tenant, and then drops what other embedding
+// models made (forge 099-073); a user only their own entries.
 func (s *service) Reindex(args chronicleservice.ReindexArgs) chronicleservice.ReindexResponse {
 	if failed := check(args.ServiceArgs, "chronicle.write", 0); failed != nil {
 		return chronicleservice.ReindexResponse{Common: *failed}
@@ -40,11 +41,22 @@ func (s *service) Reindex(args chronicleservice.ReindexArgs) chronicleservice.Re
 		byID[e.ID] = e
 	}
 	var stale []uint64
+	all := args.Principal.Kind == features.PrincipalService
+	settle := func() error { return nil }
 	if len(args.EntryIDs) > 0 {
 		for _, e := range entries {
 			stale = append(stale, e.ID)
 		}
 	} else {
+		// Settled at the end only if this is still the model in use
+		if d := s.describe(args.ServiceArgs); all && d.Model != "" {
+			settle = func() error {
+				if store, ok := s.store.(chronicle.Settler); ok {
+					return store.Settle(args.Context(), d.Model, d.Dimensions)
+				}
+				return nil
+			}
+		}
 		stored, err := s.store.Hashes(args.Context())
 		if err != nil {
 			return fail(err)
@@ -52,13 +64,13 @@ func (s *service) Reindex(args chronicleservice.ReindexArgs) chronicleservice.Re
 		// An entry embedded by another model is stale too (forge 64f-3)
 		model := s.embedModel(args.ServiceArgs)
 		for _, e := range entries {
-			if e.Status == chronicle.StatusActive && stored[e.ID] != e.HashWith(model) {
+			if e.Status == chronicle.StatusActive && ((args.Force && all) || stored[e.ID] != e.HashWith(model)) {
 				stale = append(stale, e.ID)
 			}
 		}
 		// Only a service principal sees every row, so only it removes the
 		// rows of deleted entries
-		if args.Principal.Kind == features.PrincipalService {
+		if all {
 			for id := range stored {
 				if _, ok := byID[id]; !ok {
 					if err := s.store.Delete(args.Context(), id); err != nil {
@@ -74,6 +86,7 @@ func (s *service) Reindex(args chronicleservice.ReindexArgs) chronicleservice.Re
 			}
 		}
 	}
+	whole := true
 	for _, id := range stale {
 		call := args.ServiceArgs
 		if call.Principal.Kind == features.PrincipalService {
@@ -81,12 +94,24 @@ func (s *service) Reindex(args chronicleservice.ReindexArgs) chronicleservice.Re
 			e := byID[id]
 			call.Principal = features.Principal{Kind: features.PrincipalUser, UserID: e.OwnerID, TenantID: e.TenantID}
 		}
-		wrote, err := s.indexNow(call, id)
+		wrote, missed, err := s.indexNow(call, id)
 		if err != nil {
 			return fail(err)
 		}
 		if wrote {
 			resp.Indexed++
+		}
+		switch {
+		case missed == nil || missed.ErrorCode == "model_not_allowed":
+		case missed.ErrorCode == "provider_not_configured":
+			whole = false // a key set later reindexes
+		default:
+			whole, resp.Problem = false, missed.Message
+		}
+	}
+	if whole {
+		if err := settle(); err != nil {
+			return fail(err)
 		}
 	}
 	return resp

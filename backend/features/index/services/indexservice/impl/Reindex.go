@@ -11,16 +11,35 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/services/embedservice"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/index/services/indexservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 )
 
+// manage checks that a person may change the application's settings:
+// reindexing embeds everything at the application's cost. Background work
+// always may.
+func manage(args features.ServiceArgs) *features.ServiceResponse {
+	const action, resource = "config.write", "app"
+	if err := authz.Check(args.Context(), args.Principal, action, resource).Err(action, resource); err != nil {
+		return args.Fail(authz.Status, err)
+	}
+	return nil
+}
+
 // Reindex walks the root and queues every volume markdown file whose sidecar
 // is missing or out of date (every one with args.Force). It also forgets the
-// files that no longer exist, in the stores and their sidecars.
+// files that no longer exist, in the stores and their sidecars, and starts
+// reindexing the other parts search covers.
 func (s *service) Reindex(args indexservice.ReindexArgs) indexservice.ReindexResponse {
 	if s.embedder == nil || s.stores == nil {
 		return indexservice.ReindexResponse{Common: *args.Fail(http.StatusServiceUnavailable, errNotConfigured())}
+	}
+	if f := manage(args.ServiceArgs); f != nil {
+		return indexservice.ReindexResponse{Common: *f}
+	}
+	for _, p := range s.parts {
+		p.ask(args.Force)
 	}
 	desc := s.embedder.Describe(embedservice.DescribeArgs{ServiceArgs: args.ServiceArgs})
 	if f := failed(desc.Common); f != nil {
@@ -65,6 +84,10 @@ func (s *service) Reindex(args indexservice.ReindexArgs) indexservice.ReindexRes
 			log.Tags("reindex").Log(ctx, slog.LevelWarn, err, "cannot forget removed files")
 		}
 	}
+	// With every file queued, the worker drops what other models made once
+	// it has gone through them
+	s.settling.after(tenants, desc.Model, desc.Dimensions)
+	s.queue.nudge()
 	return indexservice.ReindexResponse{Common: features.OK(), Queued: queued}
 }
 
@@ -73,7 +96,7 @@ func (s *service) Reindex(args indexservice.ReindexArgs) indexservice.ReindexRes
 // policy or its Volume's class may since allow the model.
 func stale(file string, desc embedservice.DescribeResponse) bool {
 	meta, err := indexservice.ReadMeta(file)
-	if err != nil || meta.Version != indexservice.MetaVersion || meta.Model != desc.Model || meta.Dimensions != desc.Dimensions || meta.KeywordOnly {
+	if err != nil || !meta.Current() || meta.Model != desc.Model || meta.Dimensions != desc.Dimensions || meta.KeywordOnly {
 		return true
 	}
 	content, err := os.ReadFile(file)

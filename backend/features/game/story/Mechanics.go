@@ -111,14 +111,14 @@ type SenseRules struct {
 // Effect is what a day's card or a held item changes. What is left out
 // changes nothing.
 type Effect struct {
-	Speed  float64 `json:"speed,omitempty"`  // walking speed, times
-	Chill  float64 `json:"chill,omitempty"`  // the chill a spent Hum leaves, times
-	Cook   float64 `json:"cook,omitempty"`   // what hot food clears, times
-	Hum    int     `json:"hum,omitempty"`    // more in the pool
-	Reveal bool    `json:"reveal,omitempty"` // what is hidden nearby glows
-	Ache   float64 `json:"ache,omitempty"`   // the chill does not fall below this
-	When   string  `json:"when,omitempty"`   // while this holds
-	Line   string  `json:"line,omitempty"`   // the words for it
+	Speed  float64 `json:"speed,omitempty"`               // walking speed, times
+	Chill  float64 `json:"chill,omitempty"`               // the chill a spent Hum leaves, times
+	Cook   float64 `json:"cook,omitempty"`                // what hot food clears, times
+	Hum    int     `json:"hum,omitempty"`                 // more in the pool
+	Reveal bool    `json:"reveal,omitempty"`              // what is hidden nearby glows
+	Ache   float64 `json:"ache,omitempty"`                // the chill does not fall below this
+	When   string  `json:"when,omitempty" of:"condition"` // while this holds
+	Line   string  `json:"line,omitempty"`                // the words for it
 }
 
 // Card is one of the deck a day's card is drawn from.
@@ -135,14 +135,14 @@ type Dish struct {
 	ID      string   `json:"id"`
 	Title   string   `json:"title"`
 	Line    string   `json:"line"`
-	Herb    string   `json:"herb"`           // the item it is made of
-	Also    []string `json:"also,omitempty"` // the others it takes
+	Herb    string   `json:"herb" of:"item"`           // the item it is made of
+	Also    []string `json:"also,omitempty" of:"item"` // the others it takes
 	Chill   float64  `json:"chill,omitempty"`
 	Hunger  float64  `json:"hunger,omitempty"`
-	Clears  []string `json:"clears,omitempty"`  // held items it ends
-	Cleared string   `json:"cleared,omitempty"` // said when it ended one
-	Dream   string   `json:"dream,omitempty"`   // the pages the next sleep brings
-	When    string   `json:"when,omitempty"`    // when it is offered
+	Clears  []string `json:"clears,omitempty" of:"item"`    // held items it ends
+	Cleared string   `json:"cleared,omitempty"`             // said when it ended one
+	Dream   string   `json:"dream,omitempty" of:"scene"`    // the pages the next sleep brings
+	When    string   `json:"when,omitempty" of:"condition"` // when it is offered
 	Order   int      `json:"order"`
 }
 
@@ -155,24 +155,24 @@ type Note struct {
 	Kind  string `json:"kind"`
 	Title string `json:"title"`
 	Text  string `json:"text"`
-	Step  string `json:"step"`
+	Step  string `json:"step" of:"step"`
 	Order int    `json:"order"`
 }
 
 // Link is what two notes put together tell.
 type Link struct {
 	ID   string   `json:"id"`
-	Of   []string `json:"of"`
-	Text string   `json:"text"`           // {day} is the day of the next night with no moon
-	Step string   `json:"step,omitempty"` // the step it reaches
+	Of   []string `json:"of" of:"note"`
+	Text string   `json:"text"`                     // {day} is the day of the next night with no moon
+	Step string   `json:"step,omitempty" of:"step"` // the step it reaches
 }
 
 // Ward is one to lay. Its id is the step laying it reaches, which says
 // what it takes.
 type Ward struct {
 	ID      string       `json:"id"`
-	At      string       `json:"at"`   // the place it is laid at
-	When    string       `json:"when"` // when it can be next
+	At      string       `json:"at" of:"place"`       // the place it is laid at
+	When    string       `json:"when" of:"condition"` // when it can be next
 	Gathers []WardGather `json:"gathers,omitempty"`
 	Lacks   []WardLack   `json:"lacks"`           // what is said without an item it takes, the first missing one's
 	Heals   bool         `json:"heals,omitempty"` // a night slept in its area is dreamless and heals
@@ -182,41 +182,41 @@ type Ward struct {
 // WardGather waits to be taken while its ward is the next to lay and none
 // of the item is held.
 type WardGather struct {
-	Item  string `json:"item"`
-	Place string `json:"place"`
+	Item  string `json:"item" of:"item"`
+	Place string `json:"place" of:"place"`
 	Spot  string `json:"spot"` // what a saved game knows it by; each gives once
 	Says  string `json:"says"`
-	Model string `json:"model"`
-	Sense string `json:"sense,omitempty"`
+	Model string `json:"model" of:"model"`
+	Sense string `json:"sense,omitempty" of:"sense"`
 }
 
 // WardLack is what is said when an item is missing.
 type WardLack struct {
-	Item string `json:"item"`
+	Item string `json:"item" of:"item"`
 	Says string `json:"says"`
 }
 
 // Sense is a smell or a sound.
 type Sense struct {
 	ID    string  `json:"id"`
-	Sense string  `json:"sense"` // smell or sound
+	Sense string  `json:"sense" in:"smell sound"` // smell or sound
 	Text  string  `json:"text"`
-	From  string  `json:"from"`            // where it comes from, told while focusing
-	Range float64 `json:"range"`           // metres it carries
-	Place string  `json:"place,omitempty"` // else where a ward's gathering names it
-	Step  string  `json:"step,omitempty"`  // there while this step can be reached
-	When  string  `json:"when,omitempty"`  // there while this holds
+	From  string  `json:"from"`                          // where it comes from, told while focusing
+	Range float64 `json:"range"`                         // metres it carries
+	Place string  `json:"place,omitempty" of:"place"`    // else where a ward's gathering names it
+	Step  string  `json:"step,omitempty" of:"step"`      // there while this step can be reached
+	When  string  `json:"when,omitempty" of:"condition"` // there while this holds
 	Order int     `json:"order"`
 }
 
 // Find is something to look at. Looking at all of a step's reaches it.
 type Find struct {
 	ID    string `json:"id"`
-	Step  string `json:"step"`
-	Place string `json:"place"`
+	Step  string `json:"step" of:"step"`
+	Place string `json:"place" of:"place"`
 	Title string `json:"title"`
 	Text  string `json:"text"`
-	Model string `json:"model"` // how it looks
+	Model string `json:"model" of:"model"` // how it looks
 	Order int    `json:"order"`
 	Last  bool   `json:"last,omitempty"`  // it counts only once the others were seen,
 	Early string `json:"early,omitempty"` // and this is said before that
@@ -227,7 +227,7 @@ type Find struct {
 	Along float64 `json:"along,omitempty"`
 	Side  float64 `json:"side,omitempty"`
 	Sense struct {
-		Sense string  `json:"sense"`
+		Sense string  `json:"sense" in:"smell sound"`
 		Text  string  `json:"text"`
 		From  string  `json:"from"`
 		Range float64 `json:"range"`
@@ -239,8 +239,8 @@ type Companion struct {
 	ID       string  `json:"id"`
 	Name     string  `json:"name"`
 	Title    string  `json:"title"`
-	Dialogue string  `json:"dialogue"` // how they come to join
-	Step     string  `json:"step"`     // with the player once it is reached
+	Dialogue string  `json:"dialogue" of:"dialogue"` // how they come to join
+	Step     string  `json:"step" of:"step"`         // with the player once it is reached
 	Color    string  `json:"color"`
 	Polearm  float64 `json:"polearm"` // skill, 0 to 5
 	Aim      float64 `json:"aim"`     // the reach to the heart
@@ -261,8 +261,8 @@ type Night struct {
 	// Step is reached by waiting for the night, and Holds by holding the
 	// house until its dawn. The night can be waited for from when its first
 	// step can be reached until it was held.
-	Step  string `json:"step,omitempty"`
-	Holds string `json:"holds"`
+	Step  string `json:"step,omitempty" of:"step"`
+	Holds string `json:"holds" of:"step"`
 	// Here holds the night in the blessed place the player waits in, and on
 	// its next night with no moon; else it is at the house the host opens,
 	// on the first there is.

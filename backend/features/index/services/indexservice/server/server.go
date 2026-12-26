@@ -15,6 +15,7 @@ func Ops(svc indexservice.Service) map[string]services.Handler {
 	return map[string]services.Handler{
 		"IndexFile": services.Unary(svc.IndexFile),
 		"Reindex":   services.Unary(svc.Reindex),
+		"Status":    services.Unary(svc.Status),
 		"Find":      services.Unary(svc.Find),
 	}
 }
