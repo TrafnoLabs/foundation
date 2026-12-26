@@ -167,6 +167,8 @@
       "ideas.idea.delete",
       "ideas.idea.restore",
       "ideas.catalog.put",
+      "ideas.catalog.gather",
+      "ideas.back.answer",
       "ideas.import.add"
     ]
   },

@@ -12,6 +12,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -212,6 +213,39 @@ func (s *Store) Hash(ctx context.Context, key string, embedded bool) (string, er
 		return "", nil
 	}
 	return str(rows[0]["hash"]), nil
+}
+
+// Get is a row as it was put, its Vector nil when it was not embedded.
+func (s *Store) Get(ctx context.Context, key string) (Row, bool, error) {
+	one := 1
+	rows, err := s.table.Select(ctx, contracts.QueryConfig{Columns: append(slices.Clone(columns), "title", "text", "embedded", "vector"), Where: "key = " + quote(key), Limit: &one})
+	if err != nil {
+		return Row{}, false, fmt.Errorf("search: get: %w", err)
+	}
+	if len(rows) == 0 {
+		return Row{}, false, nil
+	}
+	r := rows[0]
+	row := Row{Entity: str(r["entity"]), RecordID: str(r["record_id"]), Hash: str(r["hash"]), Title: str(r["title"]), Text: str(r["text"])}
+	if embedded, _ := r["embedded"].(bool); embedded {
+		switch v := r["vector"].(type) {
+		case []float32:
+			row.Vector = v
+		case []any:
+			for _, x := range v {
+				switch n := x.(type) {
+				case float32:
+					row.Vector = append(row.Vector, n)
+				case float64:
+					row.Vector = append(row.Vector, float32(n))
+				}
+			}
+		}
+		if len(row.Vector) != s.dimensions {
+			return Row{}, false, fmt.Errorf("search: %s has a vector that cannot be read (%T)", key, r["vector"])
+		}
+	}
+	return row, true, nil
 }
 
 // Put replaces a record's row.

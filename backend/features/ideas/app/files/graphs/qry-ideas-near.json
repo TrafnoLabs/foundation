@@ -1,0 +1,296 @@
+{
+  "id": "qry-ideas-near",
+  "name": "near",
+  "description": "Up to five ideas close in meaning to one (forge 73b-2), of those the caller may read, nearest first, found by the search index without asking an AI. Those they joined to it already, or said do not go with it, are left out.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "query": "near",
+    "title": "Ideas near this one",
+    "description": "The ideas nearest in meaning to one, of those the caller may read, nearest first, at most five: {ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, voice, owner, mine}]}; params {id}. Those already joined to it, or set apart from it, are left out. They are the nearest there are, which may not be near.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The idea's id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "action": "record.read"
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "(id ?? \"\") == \"\" ? \"none\" : string(id)"
+      }
+    },
+    {
+      "id": "filter",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{\"and\": [{field: \"trashedAt\", op: \"eq\", value: nil}, {\"or\": [{field: \"audience\", op: \"contains\", value: me}, {field: \"audience\", op: \"contains\", value: \"everyone\"}]}]}"
+      }
+    },
+    {
+      "id": "found",
+      "type": "records.search",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea",
+        "limit": 50
+      }
+    },
+    {
+      "id": "pairsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"or\": [{field: \"a\", value: id}, {field: \"b\", value: id}]}, fields: [\"a\", \"b\"]}"
+      }
+    },
+    {
+      "id": "links",
+      "type": "records.query",
+      "title": "Joined already",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaLink"
+      }
+    },
+    {
+      "id": "aparts",
+      "type": "records.query",
+      "title": "Set apart",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaApart"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let out = concat([id], map(concat(links ?? [], aparts ?? []), string(#.a) == id ? string(#.b) : string(#.a))); let l = filter(found ?? [], !(string(#._id) in out)); {ideas: map(l[:min(5, len(l))], { let v = #; ({id: string(v._id), title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", voice: len(v.recordings ?? []) \u003e 0, owner: string(v.owner), mine: string(v.owner) == me}) })}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "id",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "filter",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "found",
+        "pin": "like"
+      }
+    },
+    {
+      "from": {
+        "node": "filter",
+        "pin": "value"
+      },
+      "to": {
+        "node": "found",
+        "pin": "filter"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pairsQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pairsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "links",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "pairsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "aparts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "links",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "links"
+      }
+    },
+    {
+      "from": {
+        "node": "aparts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "aparts"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

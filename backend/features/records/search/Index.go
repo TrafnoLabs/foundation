@@ -236,6 +236,9 @@ func (x *Index) Search(args features.ServiceArgs, q data.SearchQuery) ([]data.Se
 	if err != nil {
 		return nil, err
 	}
+	if q.Like != "" {
+		return like(ctx, s, q)
+	}
 	keyword, err := s.KeywordSearch(ctx, q.Entity, q.Text, q.Limit)
 	if err != nil {
 		return nil, err
@@ -256,6 +259,33 @@ func (x *Index) Search(args features.ServiceArgs, q data.SearchQuery) ([]data.Se
 			continue
 		}
 		out = append(out, data.SearchHit{Entity: f.Item.Entity, ID: f.Item.RecordID, Score: f.Score})
+	}
+	return out, nil
+}
+
+// like ranks the records nearest to the one q.Like names, by its own row's
+// vector, or by its title's words when it was not embedded.
+func like(ctx context.Context, s *Store, q data.SearchQuery) ([]data.SearchHit, error) {
+	row, ok, err := s.Get(ctx, data.Key(q.Entity, q.Like))
+	if err != nil || !ok {
+		return nil, err
+	}
+	var found []Match
+	if row.Vector != nil {
+		found, err = s.VectorSearch(ctx, q.Entity, row.Vector, q.Limit+1)
+	} else {
+		found, err = s.KeywordSearch(ctx, q.Entity, row.Title, q.Limit+1)
+	}
+	if err != nil {
+		return nil, err
+	}
+	var out []data.SearchHit
+	had := map[string]bool{q.Like: true} // two writers at once may leave a record two rows
+	for _, m := range found {
+		if !had[m.RecordID] {
+			had[m.RecordID] = true
+			out = append(out, data.SearchHit{Entity: m.Entity, ID: m.RecordID, Score: 1 / float64(fuse.DefaultK+len(out)+1)})
+		}
 	}
 	return out, nil
 }
