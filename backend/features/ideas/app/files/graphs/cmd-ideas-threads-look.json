@@ -1,0 +1,533 @@
+{
+  "id": "cmd-ideas-threads-look",
+  "name": "ideas.threads.look",
+  "description": "Looks for what recurs across the sender's ideas (forge 73b-2), when they ask: an AI reads the titles and first words of the 200 last alive, and names a few threads, each with the ideas it rests on. It judges none of them.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "command": "threads.look",
+    "title": "Look for threads through one's ideas",
+    "description": "Looks for the threads that run through the sender's own ideas, the target the sender's own user id: no args. What it finds is in the threads query soon after. Only when the person asks.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "ideaThreads",
+    "projection": "records.record",
+    "action": "entity:ideaThreads.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "someQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"owner\", value: me == \"\" ? \"none\" : me}, {field: \"trashedAt\", op: \"eq\", value: nil}]}, limit: 3, fields: [\"owner\"]}"
+      }
+    },
+    {
+      "id": "some",
+      "type": "records.query",
+      "title": "Are there a few",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: kind != \"user\" ? \"only a person keeps ideas\" : target != me ? \"the target is your own user id, \" + me : len(some ?? []) \u003c 3 ? \"there are too few ideas to look through yet\" : state != nil \u0026\u0026 state.state == \"reading\" \u0026\u0026 date(string(state.asked)).After(date(time).Add(duration(\"-10m\"))) ? \"they are being looked through already\" : \"\", create: state == nil, values: {owner: me, state: \"reading\", asked: time, error: \"\"}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "isNew",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.create"
+      }
+    },
+    {
+      "id": "which",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "create",
+      "type": "records.create",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaThreads"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaThreads"
+      }
+    },
+    {
+      "id": "jobIn",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{asked: plan.values.asked}"
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"ideas-threads-\" + me + \"-\" + replace(replace(string(plan.values.asked), \":\", \"\"), \".\", \"-\")"
+      }
+    },
+    {
+      "id": "job",
+      "type": "jobs.enqueue",
+      "title": "Look through them",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "graph": "ideas-findThreads"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "someQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "someQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "some",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "some",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "some"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "which",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "value"
+      },
+      "to": {
+        "node": "which",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "true"
+      },
+      "to": {
+        "node": "create",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "create",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "create",
+        "pin": "then"
+      },
+      "to": {
+        "node": "job",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "job",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "id"
+      }
+    }
+  ]
+}

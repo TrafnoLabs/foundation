@@ -142,11 +142,12 @@ func contributeFiles(reg *extensions.Registry, deps func() data.Deps) {
 	})
 	node(reg, 675, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "records.search"}, Title: "Search records", Volatile: true,
-		Description: "Finds records whose searchable fields match a text, best first, as records.search does: in one entity type, or every type the user may read when it is left out. lexicalSemantic leans to exact words (-5) or to meaning (5); at 0 or below only records containing the words are found. A query graph runs again, debounced, when the type's records change.",
+		Description: "Finds records whose searchable fields match a text, best first, as records.search does: in one entity type, or every type the user may read when it is left out. lexicalSemantic leans to exact words (-5) or to meaning (5); at 0 or below only records containing the words are found. With like in place of text, the records nearest in meaning to that one, with no call to a model. A query graph runs again, debounced, when the type's records change.",
 		Example:     "Search records page for the search box's text, for a search results list",
 		Config:      json.RawMessage(`{"type":"object","properties":{"entity":{"type":"string","title":"Entity type","description":"The entity type's id; every type when left out"},"limit":{"type":"integer","title":"Limit","description":"How many; 20 when left out"},"lexicalSemantic":{"type":"integer","title":"Lexical ↔ Semantic","minimum":-5,"maximum":5}}}`),
 		Pins: cognition.Pins{
-			In: []cognition.Pin{cognition.DataPin("text", "Text", "string", "What to search for"),
+			In: []cognition.Pin{{ID: "text", Name: "Text", Type: "string", Optional: true, Description: "What to search for"},
+				{ID: "like", Name: "Like", Type: "string", Optional: true, Description: "In place of a text, a record of the entity type: finds those nearest to it in meaning, itself left out (forge 73b-2)"},
 				{ID: "filter", Name: "Filter", Type: cognition.Any, Optional: true, Description: "Keeps only the records matching it, as Query's filter does; it needs the entity type. More are looked through, so what is left out does not crowd out what matches (forge 73a-1)"}},
 			Out: []cognition.Pin{cognition.DataPin("records", "Records", "json", "The records found, best first, each with its _score")},
 		},
@@ -155,7 +156,8 @@ func contributeFiles(reg *extensions.Registry, deps func() data.Deps) {
 			if err := x.Config(&q); err != nil {
 				return nil, "", err
 			}
-			q.Text, _ = cognition.Get[string](in, "text")
+			q.Text, _ = in["text"].(string)
+			q.Like, _ = in["like"].(string)
 			if v := in["filter"]; v != nil {
 				raw, _ := json.Marshal(v)
 				if err := json.Unmarshal(raw, &q.Filter); err != nil {
