@@ -30,6 +30,9 @@ type Volume struct {
 	// Global marks a global managed Volume (forge 170j-6), read from the
 	// global tenant by every member.
 	Global bool `json:"global,omitempty"`
+	// Writes says the person may add files to it (forge 73d-1): never to a
+	// repository's mirror or a managed Volume, whatever they hold.
+	Writes bool `json:"writes,omitempty"`
 }
 
 // Global are the global managed Volumes p reads by being a member of
@@ -59,7 +62,7 @@ var Every = 15 * time.Second
 func Contribute(reg *extensions.Registry, root func() string) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "kb.volumes", Source: "kb"}, Title: "Volumes",
-		Description: "The Volumes (knowledge base folders of markdown files) the person may read by their own grants (not those a Nexus space lends them, forge 68s-3), by name, then the global managed Volumes every member reads, such as the Axiom Documentation (forge 170j-6, `global: true`): {volumes: [{id, name, path, global?}]}. Replaced whole when a Volume appears, goes or becomes readable.",
+		Description: "The Volumes (knowledge base folders of markdown files) the person may read by their own grants (not those a Nexus space lends them, forge 68s-3), by name, then the global managed Volumes every member reads, such as the Axiom Documentation (forge 170j-6, `global: true`): {volumes: [{id, name, path, global?, writes? (they may add files to it)}]}. Replaced whole when a Volume appears, goes or becomes readable.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Run: func(f live.Feed) error {
@@ -108,7 +111,7 @@ func Readable(ctx context.Context, p features.Principal, root string) []Volume {
 		res := authz.Tenant(p) + "/" + authz.Resource("volume", marker.ID)
 		global := marker.Managed != nil && marker.Managed.Global && volumeservice.MayReadGlobal(p)
 		if global || authz.Check(ctx, p, "volume.read", res).Allowed {
-			out = append(out, Volume{ID: strconv.FormatUint(marker.ID, 10), Name: d.Name(), Path: volumeservice.Rel(root, dir)})
+			out = append(out, Volume{ID: strconv.FormatUint(marker.ID, 10), Name: d.Name(), Path: volumeservice.Rel(root, dir), Writes: volumeservice.May(features.ServiceArgs{Ctx: ctx, Principal: p}, root, dir, "write")})
 		}
 		return filepath.SkipDir // Volumes do not nest
 	})

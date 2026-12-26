@@ -146,6 +146,52 @@
       }
     },
     {
+      "id": "becameQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"idea\", op: \"in\", value: ideas}, limit: 300, fields: [\"idea\"]}"
+      }
+    },
+    {
+      "id": "became",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "entity": "ideaBecame"
+      }
+    },
+    {
+      "id": "answersQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"idea\", op: \"in\", value: ideas}, limit: 300, fields: [\"idea\"]}"
+      }
+    },
+    {
+      "id": "answers",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "entity": "ideaAnswer"
+      }
+    },
+    {
       "id": "all",
       "type": "data.expression",
       "title": "What to remove, what holds the rest first",
@@ -155,7 +201,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let ps = map(places ?? [], ({entity: \"ideaPlace\", id: string(#._id)})); let ls = map(links ?? [], ({entity: \"ideaLink\", id: string(#._id)})); let whole = len(ps) \u003c 300 \u0026\u0026 len(ls) \u003c 300;\n  concat(ps, ls, map(lists ?? [], ({entity: \"ideaImport\", id: string(#._id)})), whole ? map(ideas ?? [], ({entity: \"idea\", id: string(#._id)})) : [], whole ? map(cats ?? [], ({entity: \"ideaCatalog\", id: string(#._id)})) : [])"
+        "expr": "let ps = map(places ?? [], ({entity: \"ideaPlace\", id: string(#._id)})); let ls = map(links ?? [], ({entity: \"ideaLink\", id: string(#._id)})); let bs = concat(map(became ?? [], ({entity: \"ideaBecame\", id: string(#._id)})), map(answers ?? [], ({entity: \"ideaAnswer\", id: string(#._id)}))); let whole = len(ps) \u003c 300 \u0026\u0026 len(ls) \u003c 300 \u0026\u0026 len(became ?? []) \u003c 300 \u0026\u0026 len(answers ?? []) \u003c 300;\n  concat(ps, ls, bs, map(lists ?? [], ({entity: \"ideaImport\", id: string(#._id)})), whole ? map(ideas ?? [], ({entity: \"idea\", id: string(#._id)})) : [], whole ? map(cats ?? [], ({entity: \"ideaCatalog\", id: string(#._id)})) : [])"
       }
     },
     {
@@ -325,6 +371,46 @@
     },
     {
       "from": {
+        "node": "ideaIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "becameQ",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "becameQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "became",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ideaIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answersQ",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "answersQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answers",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
         "node": "lists",
         "pin": "records"
       },
@@ -351,6 +437,26 @@
       "to": {
         "node": "all",
         "pin": "links"
+      }
+    },
+    {
+      "from": {
+        "node": "became",
+        "pin": "records"
+      },
+      "to": {
+        "node": "all",
+        "pin": "became"
+      }
+    },
+    {
+      "from": {
+        "node": "answers",
+        "pin": "records"
+      },
+      "to": {
+        "node": "all",
+        "pin": "answers"
       }
     },
     {
