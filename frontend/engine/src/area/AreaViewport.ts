@@ -8,36 +8,27 @@ import { WalkGrid, type Point } from '../nav/WalkGrid.ts'
 import { moonLight, moons, type MoonPhase } from '../sky/Moons.ts'
 import { Combat, HERO_HP, isHostile, WEAPONS, type CombatEvent, type Skills, type Stance } from '../combat/Combat.ts'
 import { CombatHud } from '../combat/CombatHud.ts'
-import { HearthNight, hearthOf, WATCHER_HP } from '../defence/HearthNight.ts'
+import { HearthNight, WATCHER_HP } from '../defence/HearthNight.ts'
 import { NightHud } from '../defence/NightHud.ts'
 import { whistle } from '../defence/Whistle.ts'
 import { DialoguePanel } from './DialoguePanel.ts'
 import { FirstHourPanel } from '../objectives/FirstHour.ts'
-import { JournalScene, journalEntries, link, nextNoMoon } from '../story/Journal.ts'
+import { JournalScene } from '../story/Journal.ts'
+import { nextGreaterFull, nextLesserFull, nextNoMoon, type CardDef, type Rules } from '../story/Rules.ts'
 import { edgePoint, SensesLayer, senseCues, spread, type Source } from '../story/Senses.ts'
-import { dragMarks, drawCard, herbSpots, howl, showCard, showHerbal } from '../story/FirstHourStory.ts'
-import { dialogueNow, fill, Story, type StoryPackage } from '../story/Package.ts'
+import { howl, showHerbal } from '../story/FirstHourStory.ts'
+import { dialogueNow, fill, holds, Story, type StoryPackage } from '../story/Package.ts'
 import type { StoryState } from '../story/Condition.ts'
-import { dayCard, NO_EFFECT, spendWith, cookWith, type CardEffect } from '../story/DayCard.ts'
-import { aching, FORD_DREAM, remembered, showDream } from '../story/Remember.ts'
-import { companionStep, VETERAN } from '../story/Companion.ts'
-import { CACHE_NOTES, CACHE_REACH, cacheSpot, POULTICE } from '../story/Cache.ts'
-import { isHawksRest } from '../story/Council.ts'
-import { afterJourney, isAldermere } from '../story/Journey.ts'
-import { atGate, gateSpot } from '../story/Palace.ts'
-import { atInn, innSpot, waitForNewMoon } from '../story/NewMoon.ts'
-import { NORTH_SENSE, waymarkAt, waymarkSpots } from '../story/NorthRoad.ts'
-import { ASHBY_SENSE, isAshby, remnantAt, remnantSpots, TRACK_REACH, TRACK_SENSE, trackPrints } from '../story/Ashby.ts'
-import { WELL_REACH, WELL_SENSE, wellSpot } from '../story/Well.ts'
-import { bankSageReady, bankSageSpot, HEARTH_REACH, hearthStonesReady, hearthWarded, nextHearthWard, SAGE_REACH, wardLacks, wardSpots } from '../story/HearthWard.ts'
-import { TRIED_NIGHT } from '../story/Tried.ts'
-import { riverStonesReady, STONES_REACH, thresholdSpot, WARD_REACH, wardedNight } from '../story/Ward.ts'
-import { TINCTURE, TINCTURE_ALSO, TRUE_DREAM } from '../story/Tincture.ts'
-import { BUNDLE_REACH, bundleSpots, HEDGE_DISHES, SILL_REACH, sillLine, sillSpot } from '../story/Bundles.ts'
-import { HEART, nextWaking, ringSpot, starlorePool, stonePoints, STONES_MEMORY, stonesWake } from '../story/Stones.ts'
-import { clarity, ditchSpot, ReadingScene, wenlanAnswer, type Told } from '../story/Reading.ts'
-import { canSleep, CLOCK_START, clockText, FIRST_NIGHT, isDay, nightOf, showAlmanac, sleep, stepClock, type Clock } from '../story/Clock.ts'
-import { BODY_START, BodyHud, breathe, BreathPrompt, DISHES, humPool, rounded as roundBody, showCooking, stepBody, type Body } from '../story/Hum.ts'
+import { aching, cookWith, drawCard, showCard, spendWith, together, type Effect } from '../story/DayCard.ts'
+import { showDream } from '../story/Remember.ts'
+import { companionStep } from '../story/Companion.ts'
+import { FIND_REACH, Ground, type Play, type Thing } from '../story/Ground.ts'
+import { isArea, type Deed, type P, type PlaceDef, type Saying } from '../story/Places.ts'
+import { buildParts, dispose, glowAt } from '../story/Props.ts'
+import { waitForNewMoon } from '../story/NewMoon.ts'
+import { clarity, ReadingScene } from '../story/Reading.ts'
+import { after, canSleep, clockStart, clockText, dayOf, isDay, nightOf, showAlmanac, sleep, stepClock, type Clock } from '../story/Clock.ts'
+import { BodyHud, breathe, BreathPrompt, humPool, rounded as roundBody, showCooking, stepBody, type Body } from '../story/Hum.ts'
 import { ashPile, buildModel, CharacterModel, interiorShell, material } from './Models.ts'
 import { fit, pieceOf, turned, type AreaDef, type Dialogue, type Npc, type PieceSet, type Placement } from './PieceSet.ts'
 
@@ -98,7 +89,7 @@ export interface AreaViewportOptions {
   // S6: a step of the first hour reached (step empty: only the place, saved
   // now and then); the host sends it as game.reachStory to the story's area.
   // S7: item and spot, a herb gathered
-  onStory?: (s: { step: string; area: string; x: number; z: number; item?: string; spot?: string; use?: string; told?: Told; body?: Body; clock?: Clock }) => void
+  onStory?: (s: { step: string; area: string; x: number; z: number; item?: string; spot?: string; use?: string; told?: string; body?: Body; clock?: Clock }) => void
 }
 
 // S6: a player's place in a story as the server keeps it (game.story)
@@ -160,7 +151,6 @@ const EDGE_COLORS: Record<string, number> = { road: 0xff9800, grass: 0x8bc34a }
 // night lighting. It knows nothing of React or the live connection: the
 // host sends its intents as commands and gives it the area back.
 // S15: the village remembers the foretold night
-const KNOT_CHILL = 0.75 // the Chill a Hum leaves, carrying the knot of the last sheaf
 
 export class AreaViewport {
   readonly orbit = new OrbitCamera()
@@ -249,24 +239,21 @@ export class AreaViewport {
   reading: ReadingScene | null = null
   private wasNearHearth = false
   private bodySaved: Body | null = null
-  private readonly herbs = new THREE.Group()
   private herbal: HTMLDivElement | null = null
   private journal: JournalScene | null = null // S13: the notes
   private senses: SensesLayer | null = null // S12: the smells and sounds at the screen's edge
   private focus = false // S12: F held
   private readonly storyPanel: FirstHourPanel
-  private readonly marks = new THREE.Group()
-  private readonly stones = new THREE.Group() // S18: the Nine Sisters
-  private stonesAwake: boolean | null = null
-  private ringHeart: { x: number; z: number } | null = null
-  private ringVisited = false
-  private cacheOpen = false // S19: the cache's notes are being read
-  private atSill = false // S20: standing by the moon calendar
-  private tincture = false // S21: the dream tincture drunk, for the next sleep
-  private atThreshold = false // S22: standing at Hawk's Rest's door
-  private atHearthStone = false // S24: standing on Hawk's Rest's hearthstone
-  private signature: Point | null = null
-  private barnDoor: Point | null = null
+  // What the story has set in the area, by key, and the places there (forge 393b-3)
+  private readonly things = new THREE.Group()
+  private readonly drawn = new Map<string, THREE.Object3D[]>()
+  private known: Ground | null = null
+  private readonly near = new Set<string>() // the places the character is at
+  private readonly begun = new Set<string>() // what has been said to have begun
+  private readonly seen = new Set<string>() // finds looked at
+  private telling = false // a place's captions or pages are being shown
+  private offer = '' // what resting here does, for the hint
+  private dreamt: string | null = null // S21: the pages a dish drunk will bring the next sleep
   private resumeAt: { area: string; at: Point } | null = null
   private via = ''
   private talkingWith = ''
@@ -323,7 +310,7 @@ export class AreaViewport {
     this.nightHud = new NightHud(container)
     this.weapon = opts.weapon ?? 'sword'
     this.skills = opts.skills ?? STARTING_SKILLS
-    this.scene.add(this.ash, this.marks, this.herbs, this.stones)
+    this.scene.add(this.ash, this.things)
     this.storyPanel = new FirstHourPanel(container, 96)
     this.storyPanel.title = 'Your story'
     this.bodyHud = new BodyHud(container, 116)
@@ -431,13 +418,18 @@ export class AreaViewport {
     return this.book
   }
 
+  // The numbers of the story's mechanics
+  private get rules(): Rules {
+    return this.tale.rules
+  }
+
   // What the story's conditions read
   private storyState(): StoryState | null {
     const st = this.story
     if (!st) return null
-    const night = nightOf(st.clock)
-    const m = moons(night)
-    return { done: st.done, items: st.items, told: st.told, ...st.clock, night, dark: !isDay(st.clock), greater: m.greater.lit, lesser: m.lesser.lit }
+    const night = nightOf(st.clock, this.rules)
+    const m = this.tale.moons(night)
+    return { done: st.done, items: st.items, told: st.told, ...st.clock, night, dark: !isDay(st.clock, this.rules), greater: m.greater.lit, lesser: m.lesser.lit }
   }
 
   // Whether a step can be reached now, as its file says
@@ -486,7 +478,9 @@ export class AreaViewport {
     // what they say can change as the story goes (S15, S30): the dialogues' own conditions
     const d = n?.dialogue ? dialogueNow(this.dialogues, n.dialogue, this.storyState()) : undefined
     if (!n || !d) return false
-    if (d.id === 'farmer' && this.ready('reading')) return this.openReading('Wenlan Harrow')
+    const s = this.storyState()
+    const reading = s && this.tale.readingWith(d.id, s)
+    if (reading) return this.openReading(reading, n.name)
     this.talkingWith = d.id
     this.caption.style.display = 'none'
     this.talk.start(d, n.name)
@@ -526,7 +520,7 @@ export class AreaViewport {
     this.orbit.distance = this.set.interior ? 16 : 32
     this.grid.visible = false
     this.startCombat()
-    this.drawMarks()
+    this.forgetPlaces()
     const bySign = this.via === 'signpost'
     if (bySign) this.reach('road')
     this.via = ''
@@ -579,7 +573,6 @@ export class AreaViewport {
       if (this.story) {
         this.saved = { x: at.x, z: at.z, t: this.loopTime }
         this.reach('arrive')
-        this.drawMarks()
       }
     } else {
       if (this.story) this.savePlace(true)
@@ -595,10 +588,11 @@ export class AreaViewport {
       this.nightHud.show(false)
       this.story = null
       this.resumeAt = null
-      this.marks.clear()
-      this.herbs.clear()
-      this.stones.clear()
-      this.stonesAwake = null
+      this.drawThings([])
+      this.forgetPlaces()
+      this.seen.clear()
+      this.telling = false
+      this.offer = ''
       this.herbal?.remove()
       this.herbal = null
       this.senses?.dispose()
@@ -829,7 +823,7 @@ export class AreaViewport {
     this.sun.castShadow = !night
     this.sun.position.set(cx + far * 0.5, far, cz + far * 0.3)
     // The greater moon: wide, soft, slightly warm; the lesser: small, cool, hard (375 › art style)
-    const m = moons(this.night)
+    const m = moons(this.night, this.story ? this.rules.moons : undefined)
     this.greaterMoon.intensity = night ? 0.55 * moonLight(m.greater) : 0
     this.greaterMoon.castShadow = night
     this.greaterMoon.position.set(cx - far * 0.6, far * 0.8, cz - far * 0.2)
@@ -996,7 +990,7 @@ export class AreaViewport {
     this.combat = new Combat(
       foes.map((n) => ({ id: n.id, kind: n.kind!, x: n.x, z: n.z })),
       {
-        skills: remembered(this.skills, this.story?.done ?? {}),
+        skills: this.story ? this.tale.skills(this.skills, this.story.done) : this.skills,
         weapon: WEAPONS[this.weapon] ?? WEAPONS.sword,
         seed: hash(this.area.id + this.area.version),
         walkable: walk ? (x, z) => walk.walkable(...walk.cellOf({ x, z })) : undefined,
@@ -1034,7 +1028,7 @@ export class AreaViewport {
   private updateHud(): void {
     const c = this.combat
     if (!c) return
-    const k = remembered(this.skills, this.story?.done ?? {})
+    const k = this.story ? this.tale.skills(this.skills, this.story.done) : this.skills
     const skill = c.weapon.kind === 'polearm' ? `polearm ${k.polearm}` : `blade ${k.blade}`
     this.hud.update(c.hp, HERO_HP, c.stance, c.weapon.title, `${skill}, reading ${k.reading}`)
   }
@@ -1126,7 +1120,7 @@ export class AreaViewport {
         break
       case 'cadence':
         if (this.story?.done.stillness) {
-          this.story.body = spendWith(this.story.body, this.dayEffect())
+          this.story.body = spendWith(this.story.body, this.dayEffect(), this.rules)
           this.hud.say('Strike, Pivot, Guard: the Hum answers the old cadence. Your next strike is aimed; your hands go cold.')
           break
         }
@@ -1510,17 +1504,14 @@ export class AreaViewport {
   // Starts a night of hearth defence at a house (an interior area holding a
   // hearth and, by day, a hearth-watch), while playing; length in seconds
   startHearthNight(house: AreaDef, opts: { length?: number; seed?: number; raiders?: number; cell?: number } = {}): boolean {
-    if (!this.playing) return false
+    if (!this.playing || !this.book) return false // the night's words are a story's (setStory)
     // S25: a warded hearth lets nothing through
-    const warded = !!this.story && hearthWarded(this.story.done, house)
+    const warded = this.hearthWarded(house)
     this.hearth = new HearthNight(house, { seed: opts.seed ?? hash(house.id + house.version), length: opts.length, raiders: opts.raiders, cell: opts.cell ?? 2, warded })
     this.hearthSignals = []
     this.nightHud.show(true)
-    this.nightHud.say(
-      this.hearth.watcher
-        ? `${this.hearth.watcher.name} keeps the watch in ${house.name}. Listen for the whistle.`
-        : `Nobody keeps the watch in ${house.name} tonight.`,
-    )
+    const watcher = this.hearth.watcher?.name
+    this.nightHud.say(this.tale.text('defence', watcher ? 'watched' : 'unwatched', { watcher: watcher ?? '', house: house.name }))
     this.updateNightHud()
     return true
   }
@@ -1545,14 +1536,14 @@ export class AreaViewport {
   private stepHearth(dt: number): void {
     const h = this.hearth!
     const present = this.area.id === h.house
-    const where = present ? 'by the hearth' : 'from the house'
+    const words = (name: string, vars?: Record<string, string>) => this.tale.text('defence', name, vars)
     for (const e of h.step(dt, present)) {
       switch (e.kind) {
         case 'whistle': {
           this.hearthSignals.push(e.blasts)
           whistle(e.blasts)
-          const meaning = { 1: 'One blast: the stone has moved.', 2: 'Two blasts: something has come through.', 3: 'Three blasts: the watch is about to die.' }[e.blasts]
-          this.nightHud.say(`♪ ${meaning} (${where})`)
+          const meaning = words(({ 1: 'one', 2: 'two', 3: 'three' } as const)[e.blasts])
+          this.nightHud.say(words('heard', { meaning, where: words(present ? 'here' : 'away') }))
           this.hud.say(meaning)
           break
         }
@@ -1562,7 +1553,7 @@ export class AreaViewport {
             this.syncNpcs()
             if (this.combat) this.combat.addFoe(e.foe)
             else this.startCombat()
-            this.hud.say('The hearthstone heaves. Something comes up out of the dark.')
+            this.hud.say(words('through'))
           }
           break
         case 'settled':
@@ -1570,14 +1561,14 @@ export class AreaViewport {
           this.hud.say(this.tale.text('wards', 'settled'))
           break
         case 'taken':
-          this.nightHud.say(`The whistle stops. ${h.watcher ? `${h.watcher.name} is gone, and` : 'Nobody kept the watch, and'} the family with them, dragged under the stone.`)
+          this.nightHud.say(words(h.watcher ? 'taken' : 'takenUnwatched', { watcher: h.watcher?.name ?? '' }))
           if (this.story && this.ready('tried') && h.house !== this.story.area && this.story.done.defended) this.say(this.tale.text('nights', 'triedLost'))
           else if (this.story?.done.watch && !this.story.done.defended) this.say(this.tale.text('nights', 'lost'))
-          else this.flash('The house was lost. Press Stop to try the night again.')
+          else this.flash(words('lost'))
           break
         case 'dawn':
-          this.nightHud.say('Dawn greys the shutters. The house held.')
-          this.flash('The house held until dawn')
+          this.nightHud.say(words('dawn'))
+          this.flash(words('held'))
           // S23: the night the ward was tried, held
           if (this.story && this.ready('tried') && h.house !== this.story.area && this.story.done.defended) {
             this.tell('tried')
@@ -1604,11 +1595,11 @@ export class AreaViewport {
   playStory(place: StoryPlace | null): void {
     if (!this.book) return // there is no story to play (setStory)
     if (this.playing) this.play(false)
-    this.story = { area: this.area.id, done: { ...(place?.done ?? {}) }, card: null, items: { ...(place?.items ?? {}) }, picked: { ...(place?.picked ?? {}) }, body: { ...(place?.body ?? BODY_START) }, clock: { ...(place?.clock ?? (place?.done.rest ? { day: 1, hour: 7 } : CLOCK_START)) }, told: place?.told ?? '' }
+    this.story = { area: this.area.id, done: { ...(place?.done ?? {}) }, card: null, items: { ...(place?.items ?? {}) }, picked: { ...(place?.picked ?? {}) }, body: { ...(place?.body ?? this.rules.body) }, clock: { ...(place?.clock ?? (place?.done.rest ? sleep(clockStart(this.rules), this.rules) : clockStart(this.rules))) }, told: place?.told ?? '' }
     // S9: the light and the moons follow the story's clock
-    this.storyDay = isDay(this.story.clock)
+    this.storyDay = isDay(this.story.clock, this.rules)
     this.setLighting(this.storyDay ? 'day' : 'night')
-    this.setNight(nightOf(this.story.clock))
+    this.setNight(nightOf(this.story.clock, this.rules))
     const at = place?.at ? { x: place.at[0], z: place.at[1] } : null
     this.play(true)
     this.syncNpcs(true) // the Hollowed hide until the trail is followed
@@ -1651,8 +1642,8 @@ export class AreaViewport {
 
   // Shows a scene's captions one after another and then reaches its step,
   // while here() still finds the story where they are told
-  private playCaptions(scene: string, here: () => AreaViewport['story'], ended?: () => void, first?: (st: NonNullable<AreaViewport['story']>) => void): void {
-    const { lines, every, step } = this.tale.captions(scene)
+  private playCaptions(scene: string, here: () => AreaViewport['story'], ended?: () => void): void {
+    const { lines, every, step, passes } = this.tale.captions(scene)
     lines.forEach((line, i) =>
       setTimeout(() => {
         if (here()) this.say(line)
@@ -1662,7 +1653,7 @@ export class AreaViewport {
       const st = here()
       ended?.()
       if (!st || st.done[step]) return
-      first?.(st)
+      if (passes) st.clock = after(st.clock, passes)
       this.tell(step)
     }, lines.length * every * 1000)
   }
@@ -1697,32 +1688,36 @@ export class AreaViewport {
   }
 
   private humPool(): number {
-    return humPool(this.night) + (this.story ? this.dayEffect().hum + starlorePool(this.night, !!this.story.items.starlore) : 0)
+    return humPool(this.night, this.rules) + this.dayEffect().hum
   }
 
-  // S11: the day's card and its light buff or warning (none before the first morning)
-  private dayEffect(): CardEffect {
+  // S11: the day's card (none before the first morning)
+  private today(): CardDef | null {
     const st = this.story
-    const e = (st && dayCard(hash(st.area), st.clock.day)?.effect) || NO_EFFECT
-    // S15: the knot of the last sheaf keeps the cold out of the hands
-    return st?.items.knot ? { ...e, chill: e.chill * KNOT_CHILL } : e
+    return st ? this.tale.dayCard(hash(st.area), st.clock.day) : null
+  }
+
+  // What the day's card and what is carried change together
+  private dayEffect(): Effect {
+    const s = this.storyState()
+    return s ? this.tale.effects(s, this.today()) : together([])
   }
 
   // Each frame of play: the body changes, a breath is drawn, the HUD follows
   private stepBodyFrame(dt: number): void {
     const st = this.story
     if (!st) return
-    st.body = aching(stepBody(st.body, dt), !!st.items.wound) // S16: a dream wound keeps a little Chill
+    st.body = aching(stepBody(st.body, dt, this.rules), this.dayEffect().ache) // S16: a dream wound keeps a little Chill
     // S9: the clock runs; dawn and dusk change the light, a new night the moons
-    st.clock = stepClock(st.clock, dt)
-    const day = isDay(st.clock)
+    st.clock = stepClock(st.clock, dt, this.rules)
+    const day = isDay(st.clock, this.rules)
     if (day !== this.storyDay) {
       this.setLighting(day ? 'day' : 'night')
       if (this.storyDay !== null && !this.slept) this.say(this.tale.text('light', day ? 'dawn' : 'dusk'))
       this.storyDay = day
       this.slept = false
     }
-    if (nightOf(st.clock) !== this.night) this.setNight(nightOf(st.clock))
+    if (nightOf(st.clock, this.rules) !== this.night) this.setNight(nightOf(st.clock, this.rules))
     if (this.breath.active) {
       const moving = this.path.length > 0 || !!this.combat || !this.nearHearth()
       if (moving) {
@@ -1742,8 +1737,8 @@ export class AreaViewport {
       this.wasNearHearth = near
       this.updateHint()
     }
-    const today = dayCard(hash(st.area), st.clock.day)
-    this.bodyHud.show(st.done.herbal ? st.body : null, this.humPool(), clockText(st.clock) + (today && st.done.morning ? ` · ${today.card.title}: ${today.effect.line}` : ''))
+    const today = this.today()
+    this.bodyHud.show(st.done.herbal ? st.body : null, this.humPool(), (name) => this.tale.text('body', name), clockText(st.clock, this.rules) + (today && st.done.morning ? ` · ${today.title}: ${today.effect?.line ?? ''}` : ''))
   }
 
   // B by a hearth: stillness, breath by breath
@@ -1759,7 +1754,7 @@ export class AreaViewport {
     if (st.body.hum >= this.humPool()) return this.flash('The Hum is already full')
     this.path = []
     if (!st.done.stillness) this.say(this.tale.text('stillness', 'begins'))
-    this.breath.start()
+    this.breath.start(this.rules)
   }
 
   // C by a hearth: cook a hot dish from the herbal's herbs
@@ -1772,29 +1767,31 @@ export class AreaViewport {
       return
     }
     if (!this.nearHearth()) return this.flash('Stand by a hearth to cook')
-    this.cooking = showCooking(this.container, st.items, (d) => {
-      this.cooking = null
-      if ((st.items[d.herb] ?? 0) < 1) return
-      st.items[d.herb]--
-      st.body = cookWith(st.body, d, this.dayEffect())
-      // S19: the yarrow poultice closes the dream's wound at once
-      const closes = d.id === POULTICE.id && !!st.items.wound
-      if (closes) st.items.wound = 0
-      // S21: the tincture takes lavender too, and waits for the night's sleep
-      const tincture = d.id === TINCTURE.id && (st.items[TINCTURE_ALSO] ?? 0) >= 1
-      if (tincture) {
-        st.items[TINCTURE_ALSO]--
-        this.tincture = true
-      }
-      const p = this.player()
-      st.done.cook = true
-      this.ateHot = true
-      this.opts.onStory?.({ step: 'cook', area: this.area.id, x: round1(p?.x ?? 0), z: round1(p?.z ?? 0), use: d.herb, ...this.stateToSave() })
-      if (closes) this.opts.onStory?.({ step: '', area: this.area.id, x: round1(p?.x ?? 0), z: round1(p?.z ?? 0), use: 'wound', ...this.stateToSave() })
-      if (tincture) this.opts.onStory?.({ step: '', area: this.area.id, x: round1(p?.x ?? 0), z: round1(p?.z ?? 0), use: TINCTURE_ALSO, ...this.stateToSave() })
-      this.showStory()
-      this.say(`${d.title}. ${d.line}${closes ? ' The ache in your side is gone.' : ''}`)
-    }, st.items.hedgecraft ? [...DISHES, POULTICE, ...HEDGE_DISHES, ...(this.ready('truedream') ? [TINCTURE] : [])] : DISHES)
+    this.cooking = showCooking(
+      this.container,
+      st.items,
+      (d) => {
+        this.cooking = null
+        const takes = [d.herb, ...(d.also ?? [])]
+        if (takes.some((item) => (st.items[item] ?? 0) < 1)) return
+        for (const item of takes) st.items[item]--
+        st.body = cookWith(st.body, d, this.dayEffect())
+        // S19: some dishes end what is held at once, as a poultice does a wound
+        const ends = (d.clears ?? []).filter((item) => st.items[item])
+        for (const item of ends) st.items[item] = 0
+        // S21: and some wait for the night's sleep
+        if (d.dream) this.dreamt = d.dream
+        const p = this.player()
+        const used = (step: string, use: string) => this.opts.onStory?.({ step, area: this.area.id, x: round1(p?.x ?? 0), z: round1(p?.z ?? 0), use, ...this.stateToSave() })
+        st.done.cook = true
+        this.ateHot = true
+        used('cook', d.herb)
+        for (const item of [...ends, ...(d.also ?? [])]) used('', item)
+        this.showStory()
+        this.say(`${d.title}. ${d.line}${ends.length && d.cleared ? ` ${d.cleared}` : ''}`)
+      },
+      this.tale.dishes(this.storyState()!),
+    )
   }
 
   // A fight's cadence spends a Hum, once stillness has been learned
@@ -1841,160 +1838,75 @@ export class AreaViewport {
       if (!this.story || this.story.done.howl) return
       howl()
       this.tell('howl')
-      this.drawMarks()
     }, 2500)
   }
 
-  // The raid signature by the well and the drag marks to the barn's door,
-  // in the story's area once the howl is heard
-  private drawMarks(): void {
-    this.marks.clear()
-    this.drawHerbs()
-    this.drawStones()
-    const st = this.story
-    // S26: frost on the well's stones once the hearths are shut
-    const well = st && this.area.id === st.area && st.done.farmward && !this.set.interior ? wellSpot(Object.values(this.area.pieces), this.set.cell) : null
-    if (well && !st?.done.wellward) {
-      const frost = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.9, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ color: 0xdfeaf2, transparent: true, opacity: 0.7 }))
-      frost.position.set(well.x, 0.06, well.z)
-      this.marks.add(frost)
-    } else if (well) {
-      // S27: the well ward: sage round the rim, a stone at each quarter and one on the beam
-      const sage = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.06, 6, 24).rotateX(Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: 0x8fa38a, roughness: 1 }))
-      sage.position.set(well.x, 1.02, well.z)
-      this.marks.add(sage)
-      const pale = new THREE.MeshStandardNodeMaterial({ color: 0xe6e1d3, roughness: 0.6 })
-      for (const [dx, dy, dz] of [[1.25, 1.06, 0], [-1.25, 1.06, 0], [0, 1.06, 1.25], [0, 1.06, -1.25], [0, 2.7, 0]]) {
-        const m = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), pale)
-        m.position.set(well.x + dx, dy, well.z + dz)
-        this.marks.add(m)
-      }
+  // The story's places in this area
+  private get storyGround(): Ground {
+    const w = this.known?.world
+    const start = this.story!.area
+    if (!w || w.area !== this.area || w.set !== this.set || w.start !== start) {
+      this.known = new Ground(this.tale, { area: this.area, set: this.set, start, doors: () => this.doors() }, hash(start))
     }
-    this.drawRoad()
-    if (!st || this.area.id !== st.area || !st.done.howl) return
-    const c = this.set.cell
-    const yard = Object.values(this.area.pieces).find((p) => p.piece === 'yard')
-    const barn = Object.values(this.area.pieces).find((p) => p.piece === 'barn')
-    this.signature = yard ? { x: (yard.x + 1.5) * c - 5, z: (yard.z + 1.5) * c } : null
-    this.barnDoor = barn ? (this.doors().find((d) => d.id === barn.id)?.at ?? null) : null
-    if (!this.signature) return
-    const scorch = new THREE.Mesh(new THREE.RingGeometry(0.9, 2.2, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ color: 0x1b1612, transparent: true, opacity: 0.85 }))
-    scorch.position.set(this.signature.x, 0.05, this.signature.z)
-    this.marks.add(scorch)
-    const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.4, 0.3), new THREE.MeshStandardNodeMaterial({ color: 0xffb347, emissive: 0x6a3a10 }))
-    lantern.position.set(this.signature.x + 1.2, 0.2, this.signature.z + 0.6)
-    lantern.rotation.z = 1.2
-    this.marks.add(lantern)
-    if (!this.barnDoor) return
-    const furrow = new THREE.MeshBasicNodeMaterial({ color: 0x241c15, transparent: true, opacity: 0.8 })
-    for (const m of dragMarks(this.signature, this.barnDoor, hash(st.area))) {
-      for (const off of [-0.45, 0, 0.45]) {
-        const g = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 1.1).rotateX(-Math.PI / 2), furrow)
-        g.position.set(m.x + Math.cos(m.heading) * off, 0.04, m.z - Math.sin(m.heading) * off)
-        g.rotation.y = m.heading
-        this.marks.add(g)
-      }
+    return this.known!
+  }
+
+  private playState(): Play | null {
+    const s = this.storyState()
+    return s && { s, picked: this.story!.picked, seen: this.seen }
+  }
+
+  // In another area, everything there is come upon anew
+  private forgetPlaces(): void {
+    this.known = null
+    this.near.clear()
+    this.begun.clear()
+  }
+
+  // Draws what is new among the story's things and takes away what is gone
+  private drawThings(things: readonly Thing[]): void {
+    const reveal = things.some((t) => t.hidden) && this.dayEffect().reveal
+    const now = new Map(things.map((t) => [`${t.key}${t.hidden && reveal ? '*' : ''} ${t.at.map((a) => `${a.x},${a.z}`).join()}`, t]))
+    for (const [key, objects] of this.drawn) {
+      if (now.has(key)) continue
+      this.things.remove(...objects)
+      objects.forEach(dispose)
+      this.drawn.delete(key)
+    }
+    for (const [key, t] of now) {
+      if (this.drawn.has(key)) continue
+      const { parts } = this.tale.model(t.model)
+      const objects = t.at.map((a): THREE.Object3D => {
+        const g = buildParts(parts, t.item)
+        g.position.set(a.x, 0, a.z)
+        g.rotation.y = a.heading
+        g.scale.z = t.length ?? 1
+        return g
+      })
+      if (t.hidden && reveal) objects.push(...t.at.map(glowAt))
+      if (objects.length) this.things.add(...objects)
+      this.drawn.set(key, objects)
     }
   }
 
-  // S7: the herbs by the trees, in the story's area, from the first morning until gathered
-  private drawHerbs(): void {
-    this.herbs.clear()
-    this.drawBundles()
-    const st = this.story
-    if (!st || this.area.id !== st.area || !st.done.morning) return
-    for (const h of herbSpots(this.area.pieces, this.set.cell, this.tale.gathered('trees'))) {
-      if (st.picked[h.spot]) continue
-      const g = new THREE.Group()
-      const mat = new THREE.MeshStandardNodeMaterial({ color: h.herb.color, roughness: 0.9 })
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2
-        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 4), mat)
-        leaf.position.set(Math.cos(a) * 0.25, 0.15 + (i % 2) * 0.12, Math.sin(a) * 0.25)
-        g.add(leaf)
-      }
-      g.position.set(h.x, 0, h.z)
-      g.userData.spot = h.spot
-      this.herbs.add(g)
-      if (this.dayEffect().reveal) this.herbs.add(this.glowAt(h.x, h.z))
-    }
-    // S22: the river stones in the cleared culvert, once the true dream has taught the ward
-    // S24: and again for the hearth ward, once the tried night taught it
-    const rs = riverStonesReady(st.done, st.items) || hearthStonesReady(st.done, st.items) ? ditchSpot(this.area.pieces, this.set.cell, this.fieldSize()) : null
-    if (rs) {
-      const pale = new THREE.MeshStandardNodeMaterial({ color: 0xe6e1d3, roughness: 0.6 })
-      for (let i = 0; i < 5; i++) {
-        const m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), pale)
-        m.scale.y = 0.55
-        m.position.set(rs.x - 0.5 + i * 0.25, 0.06, rs.z + ((i * 7) % 3) * 0.12 - 0.12)
-        this.herbs.add(m)
-      }
-      if (this.dayEffect().reveal) this.herbs.add(this.glowAt(rs.x, rs.z))
-    }
-    // S24: the sage seeded on the ditch bank
-    const bank = bankSageReady(st.done, st.items, st.picked) ? ditchSpot(this.area.pieces, this.set.cell, this.fieldSize()) : null
-    if (bank) {
-      const at = bankSageSpot(bank)
-      const clump = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 7), new THREE.MeshStandardNodeMaterial({ color: 0x8fa38a, roughness: 1 }))
-      clump.position.set(at.x, 0.22, at.z)
-      this.herbs.add(clump)
-      if (this.dayEffect().reveal) this.herbs.add(this.glowAt(at.x, at.z))
-    }
-    // S10: the willow bough in the culvert and the water backed up into the wheat, until cleared
-    const ditch = st.done.reading && !st.done.ditch ? ditchSpot(this.area.pieces, this.set.cell, this.fieldSize()) : null
-    if (ditch) {
-      const flood = new THREE.Mesh(new THREE.PlaneGeometry(ditch.field.w - 1, ditch.field.d - 1.6).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: 0x4f86ad, transparent: true, opacity: 0.75, roughness: 0.1 }))
-      flood.position.set(ditch.field.x, 0.62, ditch.field.z)
-      this.herbs.add(flood)
-      const bough = new THREE.Group()
-      const bark = new THREE.MeshStandardNodeMaterial({ color: 0x5a4632, roughness: 1 })
-      const leaves = new THREE.MeshStandardNodeMaterial({ color: 0x8aa35a, roughness: 0.9 })
-      const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 3, 6).rotateZ(Math.PI / 2), bark)
-      limb.position.y = 0.2
-      bough.add(limb)
-      for (let i = 0; i < 7; i++) {
-        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 4), leaves)
-        leaf.position.set(-1.2 + i * 0.4, 0.35 + (i % 2) * 0.15, (i % 3) * 0.15 - 0.15)
-        bough.add(leaf)
-      }
-      bough.position.set(ditch.x, 0, ditch.z)
-      bough.rotation.y = 0.5
-      bough.userData.ditch = true
-      this.herbs.add(bough)
-      if (this.dayEffect().reveal) this.herbs.add(this.glowAt(ditch.x, ditch.z))
-    }
-  }
-
-  // S10: Wenlan's reading, once the first day is over: three cards, then what to tell him
-  private openReading(who: string): boolean {
+  // S10: a reading in place of a talk: three cards, then what to tell them
+  private openReading(scene: string, who: string): boolean {
     const st = this.story
     if (!st || this.reading?.el.isConnected) return true
     this.caption.style.display = 'none'
-    this.reading = new ReadingScene(this.container, who, clarity(nightOf(st.clock), !!st.done.stillness), (told) => {
+    const def = this.tale.reading(scene)
+    const clear = clarity(nightOf(st.clock, this.rules), !!st.done.stillness, this.rules) >= this.rules.reading.clear
+    this.reading = new ReadingScene(this.container, who, def, clear, (told, answer) => {
       this.reading = null
-      st.done.reading = true
+      st.done[def.step] = true
       st.told = told
       const p = this.player()
-      this.opts.onStory?.({ step: 'reading', area: this.area.id, x: round1(p?.x ?? 0), z: round1(p?.z ?? 0), told, ...this.stateToSave() })
+      this.opts.onStory?.({ step: def.step, area: this.area.id, x: round1(p?.x ?? 0), z: round1(p?.z ?? 0), told, ...this.stateToSave() })
       this.showStory()
       this.updateHint()
-      this.say(wenlanAnswer(told))
+      this.say(answer)
     })
     return true
-  }
-
-  // S11: the Lantern's glow over something hidden: a soft column of light
-  private glowAt(x: number, z: number): THREE.Mesh {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 6, 12, 1, true), new THREE.MeshBasicNodeMaterial({ color: 0xffd98a, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }))
-    m.position.set(x, 3, z)
-    m.userData.glow = true
-    return m
-  }
-
-  // The field piece's size in cells, east and south (the bough's corner)
-  private fieldSize(): [number, number] {
-    const s = this.set.pieces.find((p) => p.id === 'field')?.size
-    return s ? [s[0], s[1]] : [1, 2]
   }
 
   // K: the herbal, once something is gathered; reading it after foraging is a step
@@ -2006,8 +1918,13 @@ export class AreaViewport {
       this.herbal = null
       return
     }
-    this.herbal = showHerbal(this.container, st.items, [...this.tale.gathered('trees'), ...(st.done.cache ? this.tale.gathered('shelves') : [])])
+    this.herbal = showHerbal(this.container, st.items, [...this.tale.gathered('trees'), ...(st.done.cache ? this.tale.gathered('shelves') : [])], this.tale.text('herbal', 'title'))
     if (st.done.forage) this.reach('herbal')
+  }
+
+  // What the story has drawn in the area, for tests
+  storyLayers(): THREE.Object3D[] {
+    return [this.things]
   }
 
   // Each frame of the first hour: the signature found, the trail followed,
@@ -2018,665 +1935,197 @@ export class AreaViewport {
     if (!p) return
     // S7: the first morning, once play has reached where the player rested
     if (st.done.rest && !st.done.morning && !this.resumeAt) {
-      const card = drawCard(hash(st.area) + 1)
+      const card = drawCard(this.tale.deck, hash(st.area) + 1)
       st.card = card.id
       this.reach('morning')
       showCard(this.container, card)
       this.say(this.said('morning', { card: card.title }))
-      this.drawMarks()
     }
-    if (this.area.id === st.area && st.done.morning && !st.done.forage) {
-      const spots = herbSpots(this.area.pieces, this.set.cell, this.tale.gathered('trees'))
-      for (const h of spots) {
-        if (st.picked[h.spot] || Math.hypot(p.x - h.x, p.z - h.z) > 2) continue
-        st.picked[h.spot] = true
-        st.items[h.herb.id] = (st.items[h.herb.id] ?? 0) + 1
-        this.opts.onStory?.({ step: '', area: this.area.id, x: round1(p.x), z: round1(p.z), item: h.herb.id, spot: h.spot })
-        this.say(this.tale.text('gathering', 'herb', { herb: h.herb.title }))
-        this.drawHerbs()
-        if (spots.every((x) => st.picked[x.spot])) this.tell('forage')
-      }
-    }
-    // S22: the river stones, taken by walking up to the culvert
-    const again = hearthStonesReady(st.done, st.items)
-    if (this.area.id === st.area && (riverStonesReady(st.done, st.items) || again)) {
-      const d = ditchSpot(this.area.pieces, this.set.cell, this.fieldSize())
-      if (d && Math.hypot(p.x - d.x, p.z - d.z) < STONES_REACH) {
-        st.items.riverstones = 1
-        this.opts.onStory?.({ step: '', area: this.area.id, x: round1(p.x), z: round1(p.z), item: 'riverstones', spot: again ? wardSpots(nextHearthWard(st.done)!).stones : 'culvert-stones' })
-        this.drawHerbs()
-        this.say(this.tale.text('gathering', 'stones'))
-      }
-    }
-    // S24: the sage on the ditch bank, taken by walking up to it
-    if (this.area.id === st.area && bankSageReady(st.done, st.items, st.picked)) {
-      const d = ditchSpot(this.area.pieces, this.set.cell, this.fieldSize())
-      const at = d ? bankSageSpot(d) : null
-      if (at && Math.hypot(p.x - at.x, p.z - at.z) < SAGE_REACH) {
-        const spot = wardSpots(nextHearthWard(st.done)!).sage
-        st.items.sage = (st.items.sage ?? 0) + 1
-        st.picked[spot] = true
-        this.opts.onStory?.({ step: '', area: this.area.id, x: round1(p.x), z: round1(p.z), item: 'sage', spot })
-        this.drawHerbs()
-        this.say(this.tale.text('gathering', 'sage'))
-      }
-    }
-    // S10: the willow bough the cards showed, hauled out by walking up to it
-    if (this.area.id === st.area && st.done.reading && !st.done.ditch) {
-      const d = ditchSpot(this.area.pieces, this.set.cell, this.fieldSize())
-      if (d && Math.hypot(p.x - d.x, p.z - d.z) < 2.2) {
-        this.tell('ditch')
-        this.drawHerbs()
-      }
-    }
-    if (this.area.id === st.area && st.done.howl) {
-      if (!st.done.signature && this.signature && Math.hypot(p.x - this.signature.x, p.z - this.signature.z) < 4) {
-        this.tell('signature')
-      } else if (st.done.signature && !st.done.trail && this.barnDoor && Math.hypot(p.x - this.barnDoor.x, p.z - this.barnDoor.z) < 10) {
-        this.reach('trail')
-        this.syncNpcs(true)
-        this.startCombat()
-        this.say(this.said('trail'))
-      }
-    }
-    this.stepStones(p)
-    this.stepCache(p)
-    this.stepBundles(p)
-    this.stepFarmWard(p)
-    this.stepWell(p)
-    this.stepRoad(p)
-    this.stepJourney()
-    this.stepPalace(p)
+    this.stepPlaces(p)
     this.stepSenses(p)
     this.savePlace()
   }
 
-  // S19: the hedge-witch's cache by the box bed at Hawk's Rest, once the stones have remembered
-  private stepCache(p: { x: number; z: number }): void {
-    if (!this.blessed() || !this.ready('cache') || this.cacheOpen) return
-    const c = cacheSpot(Object.values(this.area.pieces), this.set.cell)
-    if (!c || Math.hypot(p.x - c.x, p.z - c.z) > CACHE_REACH) return
-    this.cacheOpen = true
-    this.path = []
-    showDream(this.container, CACHE_NOTES, () => {
-      this.cacheOpen = false
-      this.tell('cache')
-      this.drawHerbs()
-    })
-  }
-
-  // S20: the hedge-witch's bundles over the shelves, once her notes are
-  // found, and her moon calendar on the sill
-  private drawBundles(): void {
-    const st = this.story
-    // S25: Wenlan's hearth ward, drawn in his kitchen
-    if (st?.done.farmward && this.inKitchen()) this.drawHearthWard()
-    if (!st || !this.blessed()) return
-    const pieces = Object.values(this.area.pieces)
-    const sill = sillSpot(pieces, this.set.cell)
-    if (sill) {
-      const pebble = (c: number) => new THREE.MeshStandardNodeMaterial({ color: c, roughness: 0.8 })
-      for (let i = 0; i < 7; i++) {
-        const m = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), pebble(i % 3 ? 0x9a9a92 : 0xeeeae0))
-        m.scale.y = 0.6
-        m.position.set(sill.x - 0.36 + i * 0.12, 1.05, sill.z - 0.3)
-        this.herbs.add(m)
+  // Each frame: what is at the character's feet is said, taken, laid and done
+  private stepPlaces(p: P): void {
+    const g = this.storyGround
+    let play = this.playState()!
+    const come = new Set<string>() // the places just walked up to
+    for (const place of g.places(play.s)) {
+      const at = g.near(place, p, play.s)
+      const entered = at && !this.near.has(place.id)
+      if (entered) come.add(place.id)
+      if (at) this.near.add(place.id)
+      else this.near.delete(place.id)
+      for (const [i, say] of (place.says ?? []).entries()) this.hear(say, `${place.id} ${i}`, entered, play.s)
+      if (place.gather) {
+        this.gather(place, p)
+        play = this.playState()!
       }
     }
-    // S22: the ward laid on the threshold: a line of sage and five stones
-    const th = st.done.ward ? thresholdSpot(pieces, this.set.cell) : null
-    if (th) {
-      const sage = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.04, 0.08), new THREE.MeshStandardNodeMaterial({ color: 0x8fa38a, roughness: 1 }))
-      sage.position.set(th.x, 0.03, th.z + 0.6)
-      this.herbs.add(sage)
-      const pale = new THREE.MeshStandardNodeMaterial({ color: 0xe6e1d3, roughness: 0.6 })
-      for (const dx of [-0.7, -0.3, 0, 0.3, 0.7]) {
-        const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), pale)
-        m.scale.y = 0.6
-        m.position.set(th.x + dx, 0.05, th.z + 0.75)
-        this.herbs.add(m)
-      }
+    for (const w of g.forWard(play)) {
+      if (Math.hypot(p.x - w.x, p.z - w.z) > (this.tale.pack.places[w.place].reach ?? 0)) continue
+      this.take(w.item, w.spot, p)
+      this.say(w.says)
     }
-    // S24: the hearth ward: sage round the hearthstone and a stone at each corner and the heart
-    if (st.done.hearthward) this.drawHearthWard()
-    if (!st.done.cache) return
-    const string = new THREE.MeshBasicNodeMaterial({ color: 0x6b5236 })
-    for (const b of bundleSpots(pieces, this.set.cell, this.tale.gathered('shelves'))) {
-      if (st.picked[b.spot]) continue
-      const g = new THREE.Group()
-      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.4, 4), string)
-      cord.position.y = 2.2
-      const bunch = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 7), new THREE.MeshStandardNodeMaterial({ color: b.herb.color, roughness: 1 }))
-      bunch.position.y = 1.75
-      g.add(cord, bunch)
-      g.position.set(b.x, 0, b.z)
-      g.userData.spot = b.spot
-      this.herbs.add(g)
-    }
-  }
-
-  // S24: the hearth ward on this house's hearthstone: sage round it, a stone at each corner and the heart
-  private drawHearthWard(): void {
-    const hs = hearthOf(this.area, this.set.cell)?.stone
-    if (hs) {
-      const sageMat = new THREE.MeshStandardNodeMaterial({ color: 0x8fa38a, roughness: 1 })
-      const pale = new THREE.MeshStandardNodeMaterial({ color: 0xe6e1d3, roughness: 0.6 })
-      for (const [dx, dz, w, d] of [[0, -0.85, 1.8, 0.07], [0, 0.85, 1.8, 0.07], [-0.9, 0, 0.07, 1.7], [0.9, 0, 0.07, 1.7]]) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d), sageMat)
-        m.position.set(hs.x + dx, 0.03, hs.z + dz)
-        this.herbs.add(m)
-      }
-      for (const [dx, dz] of [[-0.75, -0.7], [0.75, -0.7], [-0.75, 0.7], [0.75, 0.7], [0, 0]]) {
-        const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), pale)
-        m.scale.y = 0.6
-        m.position.set(hs.x + dx, 0.05, hs.z + dz)
-        this.herbs.add(m)
-      }
-    }
-  }
-
-  // S25: Wenlan's kitchen, the house with the farmer in it
-  private inKitchen(): boolean {
-    return !!this.set.interior && Object.values(this.area.npcs ?? {}).some((n) => n.dialogue === 'farmer')
-  }
-
-  // S25: standing on the farmhouse hearthstone with stones and a sage lays Wenlan's hearth ward
-  private atFarmStone = false
-  private stepFarmWard(p: { x: number; z: number }): void {
-    const st = this.story!
-    if (nextHearthWard(st.done) !== 'farmward' || !this.inKitchen()) return
-    const hs = hearthOf(this.area, this.set.cell)?.stone
-    const at = !!hs && Math.hypot(p.x - hs.x, p.z - hs.z) < HEARTH_REACH
-    if (at && !this.atFarmStone) {
-      if (this.ready('farmward')) {
-        this.tell('farmward')
-        this.drawHerbs()
-      } else this.sayLacks('hearth')
-    }
-    this.atFarmStone = at
-  }
-
-  // What a hearth's or the well's ward still wants, worst first
-  private sayLacks(place: 'hearth' | 'well'): void {
-    const lacks = wardLacks(this.story!.items)
-    if (lacks) this.say(this.tale.text('wards', lacks, { place: this.tale.text('wards', place) }))
-  }
-
-  // S26: the frost-cold well in the yard, once both hearths are warded;
-  // S27: standing at its rim with stones and sage wards it
-  private atWell = false
-  private stepWell(p: { x: number; z: number }): void {
-    const st = this.story!
-    if (this.set.interior || this.area.id !== st.area) return
-    const ward = nextHearthWard(st.done) === 'wellward'
-    if (!this.ready('well') && !ward) return
-    const w = wellSpot(Object.values(this.area.pieces), this.set.cell)
-    const at = !!w && Math.hypot(p.x - w.x, p.z - w.z) <= WELL_REACH
-    if (at && !this.atWell) {
-      if (this.ready('well')) {
-        this.tell('well')
-        this.drawMarks()
-      } else if (this.ready('wellward')) {
-        this.tell('wellward')
-        this.drawMarks()
-        this.drawHerbs()
-      } else this.sayLacks('well')
-    }
-    this.atWell = at
-  }
-
-  // S28: the signpost's door, where the road leaves the farmstead
-  private signDoor(): { x: number; z: number } | null {
-    const sign = Object.values(this.area.pieces).find((p) => p.piece === 'signpost')
-    if (!sign) return null
-    return this.doors().find((d) => d.id === sign.id)?.at ?? { x: (sign.x + 0.5) * this.set.cell, z: (sign.z + 0.5) * this.set.cell }
-  }
-
-  // S28: frost prints from the warded well to the signpost; S29: what the
-  // raid left in Ashby
-  private ashbySeen = new Set<string>()
-  private drawRoad(): void {
-    const st = this.story
-    if (!st || this.set.interior) return
-    if (this.area.id === st.area && this.ready('track')) {
-      const well = wellSpot(Object.values(this.area.pieces), this.set.cell)
-      const sign = this.signDoor()
-      if (!well || !sign) return
-      const frost = new THREE.MeshBasicNodeMaterial({ color: 0xe4eef5, transparent: true, opacity: 0.75 })
-      for (const [i, p] of trackPrints(well, sign).entries()) {
-        const m = new THREE.Mesh(new THREE.CircleGeometry(0.22, 10).rotateX(-Math.PI / 2), frost)
-        m.scale.set(0.7, 1, 1.4)
-        m.rotation.y = i % 2 ? 0.2 : -0.2
-        m.position.set(p.x, 0.05, p.z)
-        this.marks.add(m)
-      }
-    }
-    if (this.area.id !== st.area && isAshby(this.area.name) && st.done.track) {
-      const wood = new THREE.MeshStandardNodeMaterial({ color: 0x5b4330, roughness: 1 })
-      const dark = new THREE.MeshBasicNodeMaterial({ color: 0x15171c })
-      const iron = new THREE.MeshStandardNodeMaterial({ color: 0x3a3a3e, roughness: 0.7 })
-      for (const r of remnantSpots(this.area.width, this.area.depth, this.set.cell)) {
-        const g = new THREE.Group()
-        if (r.id === 'door') {
-          const door = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 0.08), wood)
-          door.position.set(0.4, 1, 0.3)
-          door.rotation.y = 1.1
-          g.add(door)
-          for (let k = 0; k < 3; k++) {
-            const hand = new THREE.Mesh(new THREE.CircleGeometry(0.09, 6), dark)
-            hand.position.set(0.05, 0.6 + k * 0.45, 0.35 + (k % 2) * 0.1)
-            hand.rotation.y = 1.1 - Math.PI / 2
-            g.add(hand)
-          }
-        } else if (r.id === 'table') {
-          const top = new THREE.Mesh(new THREE.BoxGeometry(2, 0.08, 0.9), wood)
-          top.position.y = 0.75
-          g.add(top)
-          const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.2, 0.3, 10), iron)
-          pot.position.set(1.6, 0.15, 0.4)
-          g.add(pot, ashPile().translateX(1.6).translateZ(0.4))
-        } else if (r.id === 'shoe') {
-          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.22), wood)
-          shoe.position.y = 0.04
-          g.add(shoe)
-        } else {
-          for (let k = -3; k <= 3; k++) {
-            const f = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 6).rotateX(-Math.PI / 2), dark)
-            f.position.set(k * 0.35, 0.04, -3)
-            g.add(f)
-          }
-        }
-        g.position.set(r.x, 0, r.z)
-        this.marks.add(g)
-      }
-      if (st.done.council) this.drawNorthRoad()
-    }
-    // S35: the palace gate stands in Aldermere
-    if (st && !this.set.interior && isAldermere(this.area.name)) this.drawPalaceGate()
-    // S36: and the Lantern inn by its south edge
-    if (st && !this.set.interior && isAldermere(this.area.name)) this.drawInn()
-  }
-
-  // S32: the north road's waymarks, from the end of Ashby's furrows to the
-  // area's north edge
-  private northSeen = new Set<string>()
-  private waymarks() {
-    const f = remnantSpots(this.area.width, this.area.depth, this.set.cell).find((r) => r.id === 'furrows')!
-    return waymarkSpots(f.x, f.z - 6, 2)
-  }
-  private drawNorthRoad(): void {
-    const dark = new THREE.MeshBasicNodeMaterial({ color: 0x15171c })
-    const wood = new THREE.MeshStandardNodeMaterial({ color: 0x5b4330, roughness: 1 })
-    const rope = new THREE.MeshStandardNodeMaterial({ color: 0xb59a6a, roughness: 1 })
-    const ice = new THREE.MeshStandardNodeMaterial({ color: 0x9fb8c8, roughness: 0.2 })
-    const ws = this.waymarks()
-    // the furrows run on up the road between the waymarks
-    const top = ws.at(-1)!.z
-    const from = ws[0].z + (ws[0].z - top) * 0.25
-    for (let k = -3; k <= 3; k++) {
-      const f = new THREE.Mesh(new THREE.PlaneGeometry(0.12, from - top).rotateX(-Math.PI / 2), dark)
-      f.position.set(ws[0].x - ws[0].side + k * 0.35, 0.04, (from + top) / 2)
-      this.marks.add(f)
-    }
-    for (const w of ws) {
-      const g = new THREE.Group()
-      if (w.id === 'camp') {
-        for (let k = 0; k < 3; k++) g.add(ashPile().translateX(-1.5 + k * 1.5).translateZ(-1.2))
-        for (let k = 0; k < 8; k++) {
-          const h = new THREE.Mesh(new THREE.CircleGeometry(0.35, 10).rotateX(-Math.PI / 2), dark)
-          h.scale.set(1, 1, 2)
-          h.position.set(-2 + (k % 4) * 1.3, 0.03, 0.8 + Math.floor(k / 4) * 1.2)
-          g.add(h)
-        }
-      } else if (w.id === 'post') {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.3, 0.18), wood)
-        post.position.y = 0.65
-        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 6, 14).rotateX(Math.PI / 2), rope)
-        coil.position.y = 0.8
-        g.add(post, coil)
-      } else if (w.id === 'joined') {
-        for (let k = 0; k < 5; k++) {
-          const f = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 6).rotateX(-Math.PI / 2), dark)
-          f.rotation.y = -0.9
-          f.position.set(2 + k * 0.3, 0.04, -k * 0.2)
-          g.add(f)
-        }
-      } else {
-        const river = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.2).rotateX(-Math.PI / 2), ice)
-        river.position.y = 0.03
-        g.add(river)
-      }
-      g.position.set(w.x, 0, w.z)
-      this.marks.add(g)
-    }
-  }
-
-  // S34: arriving in Aldermere with the reeve's letter plays the journey
-  private journeyOn = false
-  private stepJourney(): void {
-    const st = this.story
-    if (!st || this.journeyOn || !this.ready('aldermere') || !isAldermere(this.area.name)) return
-    this.journeyOn = true
-    // the story object may be replaced by the server's while the days pass:
-    // read it afresh each time
-    const here = () => (this.story && isAldermere(this.area.name) ? this.story : null)
-    this.playCaptions('journey', here, () => (this.journeyOn = false), (s) => (s.clock = afterJourney(s.clock)))
-  }
-
-  // S35: the palace gate in Aldermere; walking up to it with the letter
-  // plays the Steward's reading, a caption at a time
-  private palaceOn = false
-  private stepPalace(p: { x: number; z: number }): void {
-    const st = this.story
-    // S36: near the Lantern's door the hint offers a room
-    const inn = this.mayWait() && this.byInn(p)
-    if (inn !== this.atLantern) {
-      this.atLantern = inn
+    this.layWard(come)
+    this.lookAt(p)
+    this.doHere()
+    const offer = this.deeds('rest').find(({ deed }) => deed.hint)?.deed.hint ?? ''
+    if (offer !== this.offer) {
+      this.offer = offer
       this.updateHint()
     }
-    if (st && !this.palaceOn && this.ready('kingscouncil') && isAldermere(this.area.name) && !this.set.interior && atGate(gateSpot(this.area.width, this.set.cell), p)) return this.kingsCouncil()
-    if (!st || this.palaceOn || this.set.interior || !this.ready('steward') || !isAldermere(this.area.name)) return
-    if (!atGate(gateSpot(this.area.width, this.set.cell), p)) return
-    this.palaceOn = true
-    const here = () => (this.story && isAldermere(this.area.name) ? this.story : null)
-    this.playCaptions('palace', here, () => (this.palaceOn = false))
-  }
-  // S36: whether the inn has a room to wait in, once the Steward has spoken
-  private mayWait(): boolean {
-    const s = this.storyState()
-    return !!s && this.tale.open('inn', s)
+    this.drawThings(g.things(this.playState()!))
   }
 
-  // S36: whether a point is at the Lantern's door, in Aldermere
-  private atLantern = false
-  private byInn(p: { x: number; z: number }): boolean {
-    return !this.set.interior && isAldermere(this.area.name) && atInn(innSpot(this.area.width, this.area.depth, this.set.cell), p)
+  private hear(say: Saying, key: string, entered: boolean, s: StoryState): void {
+    const so = holds(say.when, s)
+    const begins = so && !this.begun.has(key)
+    if (so) this.begun.add(key)
+    else this.begun.delete(key)
+    if (!so || !(say.on === 'enter' ? entered : begins)) return
+    const { nights } = say
+    const until = (full: number) => {
+      const n = full - s.night
+      return nights ? fill(n === 0 ? nights.tonight : n === 1 ? nights.tomorrow : nights.later, { nights: n }) : `${n}`
+    }
+    this.say(fill(say.text, { lesser: until(nextLesserFull(s.night, this.rules)), greater: until(nextGreaterFull(s.night, this.rules)) }))
   }
 
-  // S36: R at the Lantern's door: a room, and the days pass to the new moon
-  private waitAtInn(): void {
+  // Takes a thing from its spot, and tells the server
+  private take(item: string, spot: string, p: P): void {
     const st = this.story!
-    st.clock = waitForNewMoon(st.clock)
+    st.picked[spot] = true
+    st.items[item] = (st.items[item] ?? 0) + 1
+    this.opts.onStory?.({ step: '', area: this.area.id, x: round1(p.x), z: round1(p.z), item, spot })
+  }
+
+  // S7, S20: walking up to something that grows or hangs here takes it
+  private gather(place: PlaceDef, p: P): void {
+    const st = this.story!
+    const { gather, reach = 0 } = place
+    if (!gather || !this.ready(gather.step)) return
+    const spots = this.storyGround.spots(place)
+    for (const h of spots) {
+      if (st.picked[h.spot] || Math.hypot(p.x - h.x, p.z - h.z) > reach) continue
+      this.take(h.herb.id, h.spot, p)
+      this.say(fill(gather.says, { herb: h.herb.title, note: h.herb.note }))
+      if (spots.every((x) => st.picked[x.spot])) this.tell(gather.step)
+    }
+  }
+
+  // S22 to S27: walking up to where the next ward goes lays it, or says what it still wants
+  private layWard(come: ReadonlySet<string>): void {
+    const s = this.storyState()!
+    const w = this.tale.nextWard(s)
+    if (!w || !come.has(w.at)) return
+    if (this.tale.ready(w.id, s)) this.tell(w.id)
+    else this.say(w.lacks.find((l) => !(s.items[l.item] > 0))?.says ?? '')
+  }
+
+  // S29, S32: looking at something left here; the last of a step's finds reaches it
+  private lookAt(p: P): void {
+    const s = this.storyState()!
+    const f = this.storyGround.finds(s).find((x) => this.tale.ready(x.step, s) && Math.hypot(x.x - p.x, x.z - p.z) <= FIND_REACH)
+    if (!f || this.seen.has(f.id)) return
+    this.seen.add(f.id)
+    if (this.tale.finds(f.step).every((x) => this.seen.has(x.id))) {
+      this.reach(f.step)
+      this.say(`${f.text} ${this.said(f.step)}`)
+    } else if (f.last) {
+      this.seen.delete(f.id)
+      this.say(`${f.text} ${f.early ?? ''}`)
+    } else this.say(f.text)
+  }
+
+  // What can be done where the character stands: by coming here, or by resting
+  private deeds(by?: 'rest'): { deed: Deed; step: string }[] {
+    const p = this.player()
+    const s = this.storyState()
+    if (!p || !s) return []
+    return this.storyGround.places(s).flatMap((place) =>
+      (place.does ?? [])
+        .map((deed) => ({ deed, step: deed.step ?? this.tale.endOf(deed.scene ?? '') }))
+        .filter(({ deed, step }) => deed.by === by && holds(deed.when, s) && (this.tale.ready(step, s) || (deed.again && s.done[step])) && this.storyGround.near(place, p, s)),
+    )
+  }
+
+  // Does the first of them; false when there is nothing to do here
+  private doHere(by?: 'rest'): boolean {
+    const first = this.deeds(by)[0]
+    if (!first) return false
+    const { deed, step } = first
+    if (deed.scene) {
+      if (!this.telling && !this.combat) this.showScene(deed.scene)
+      return true
+    }
+    if (deed.waits) this.waitForDarkMoon(step)
+    else {
+      const hid = this.foesHidden()
+      this.reach(step)
+      if (this.foesHidden() !== hid) {
+        this.syncNpcs(true)
+        this.startCombat()
+      }
+      this.say(this.said(step))
+    }
+    return true
+  }
+
+  // A scene's captions or pages, and then its step
+  private showScene(scene: string): void {
+    this.telling = true
+    if (this.tale.isPages(scene)) {
+      this.path = []
+      const pages = this.tale.pages(scene)
+      showDream(this.container, pages, () => {
+        this.telling = false
+        this.tell(pages.step)
+      })
+      return
+    }
+    // the story object may be replaced by the server's while the days pass:
+    // it is read afresh each time
+    const area = this.area.id
+    this.playCaptions(scene, () => (this.story && this.area.id === area ? this.story : null), () => (this.telling = false))
+  }
+
+  // S25: whether nothing can come up through a house's hearth
+  private hearthWarded(house: AreaDef): boolean {
+    if (!this.story) return false
+    const w = { area: house, set: { interior: true }, start: this.story.area }
+    const { places, areas } = this.tale.pack
+    return this.tale.laid(this.story.done).some(({ at }) => places[at]?.at.hearthstone && isArea(areas[places[at].area], w))
+  }
+
+  // S36: a room is taken, and the days pass to the greater moon's dark
+  private waitForDarkMoon(step: string): void {
+    const st = this.story!
+    st.clock = waitForNewMoon(st.clock, this.rules)
     const fade = document.createElement('div')
     fade.style.cssText = 'position:absolute;inset:0;background:#000;opacity:1;transition:opacity 2s;z-index:3;pointer-events:none'
     this.container.appendChild(fade)
     setTimeout(() => (fade.style.opacity = '0'), 600)
     setTimeout(() => fade.remove(), 2800)
-    if (st.done.waited) this.savePlace(true)
-    else this.reach('waited')
+    if (st.done[step]) this.savePlace(true)
+    else this.reach(step)
     // after the clock's own dusk caption, which the jump to evening brings
     setTimeout(() => {
-      if (this.story === st) this.say(this.said('waited'))
+      if (this.story === st) this.say(this.said(step))
     }, 1500)
   }
 
-  // S36: on the new-moon night the gate opens again, for the king's council
-  private kingsCouncil(): void {
-    this.palaceOn = true
-    const here = () => (this.story && isAldermere(this.area.name) ? this.story : null)
-    this.playCaptions('kingscouncil', here, () => (this.palaceOn = false))
-  }
-
-  // S36: the Lantern, a timber inn with a lit lantern over its door
-  private drawInn(): void {
-    const wall = new THREE.MeshStandardNodeMaterial({ color: 0x8a6a48, roughness: 0.95 })
-    const roof = new THREE.MeshStandardNodeMaterial({ color: 0x4a3a34, roughness: 1 })
-    const glow = new THREE.MeshStandardNodeMaterial({ color: 0xffc66b, emissive: new THREE.Color(0xffa830), emissiveIntensity: 2 })
-    const at = innSpot(this.area.width, this.area.depth, this.set.cell)
-    const inn = new THREE.Group()
-    const body = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 3), wall)
-    body.position.set(0, 1.5, 1.5)
-    const top = new THREE.Mesh(new THREE.ConeGeometry(4.4, 1.8, 4), roof)
-    top.rotation.y = Math.PI / 4
-    top.scale.set(1, 1, 0.55)
-    top.position.set(0, 3.9, 1.5)
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.5, 0.35), glow)
-    lamp.position.set(0, 2.4, -0.1)
-    const light = new THREE.PointLight(0xffb050, 6, 9)
-    light.position.set(0, 2.3, -0.4)
-    inn.add(body, top, lamp, light)
-    inn.position.set(at.x, 0, at.z)
-    this.marks.add(inn)
-  }
-
-  private drawPalaceGate(): void {
-    const stone = new THREE.MeshStandardNodeMaterial({ color: 0xb8b0a0, roughness: 0.9 })
-    const banner = new THREE.MeshStandardNodeMaterial({ color: 0x7a1f2b, roughness: 1 })
-    const g = gateSpot(this.area.width, this.set.cell)
-    const gate = new THREE.Group()
-    for (const side of [-1, 1]) {
-      const tower = new THREE.Mesh(new THREE.BoxGeometry(1.6, 5, 1.6), stone)
-      tower.position.set(side * 2.4, 2.5, -1)
-      const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.6), banner)
-      flag.position.set(side * 2.4, 3.4, -0.18)
-      gate.add(tower, flag)
-    }
-    const arch = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1, 1.6), stone)
-    arch.position.set(0, 4.2, -1)
-    gate.add(arch)
-    gate.position.set(g.x, 0, g.z)
-    this.marks.add(gate)
-  }
-
-  private atSign = false
-  private stepRoad(p: { x: number; z: number }): void {
-    const st = this.story!
-    if (this.set.interior) return
-    if (this.area.id === st.area && this.ready('track')) {
-      const sign = this.signDoor()
-      const at = !!sign && Math.hypot(p.x - sign.x, p.z - sign.z) <= TRACK_REACH
-      if (at && !this.atSign) {
-        this.tell('track')
-        this.drawMarks()
-      }
-      this.atSign = at
-      return
-    }
-    if (this.area.id !== st.area && isAshby(this.area.name) && this.ready('ashby')) {
-      const r = remnantAt(remnantSpots(this.area.width, this.area.depth, this.set.cell), p)
-      if (!r || this.ashbySeen.has(r.id)) return
-      this.ashbySeen.add(r.id)
-      if (this.ashbySeen.size >= 4) {
-        this.reach('ashby')
-        this.say(`${r.text} ${this.said('ashby')}`)
-      } else this.say(r.text)
-      return
-    }
-    if (this.area.id !== st.area && isAshby(this.area.name) && this.ready('northroad')) {
-      const w = waymarkAt(this.waymarks(), p)
-      if (!w || this.northSeen.has(w.id)) return
-      this.northSeen.add(w.id)
-      if (w.id === 'ford' && this.northSeen.size >= 4) {
-        this.reach('northroad')
-        this.say(`${w.text} ${this.said('northroad')}`)
-      } else if (w.id === 'ford') {
-        this.northSeen.delete('ford')
-        this.say(`${w.text} ${this.tale.text('northroad', 'tooFast')}`)
-      } else this.say(w.text)
-    }
-  }
-
-  // S20: walking up to a bundle takes it into the herbal; the sill tells the moons
-  private stepBundles(p: { x: number; z: number }): void {
-    const st = this.story!
-    if (!this.blessed()) return
-    const pieces = Object.values(this.area.pieces)
-    const sill = sillSpot(pieces, this.set.cell)
-    const near = !!sill && Math.hypot(p.x - sill.x, p.z - sill.z) < SILL_REACH
-    if (near && !this.atSill) this.say(sillLine(nightOf(st.clock)))
-    this.atSill = near
-    // S22: the threshold: lay the ward when the stones and a sage are in hand
-    const th = st.done.truedream && !st.done.ward ? thresholdSpot(pieces, this.set.cell) : null
-    const atTh = !!th && Math.hypot(p.x - th.x, p.z - th.z) < WARD_REACH
-    if (atTh && !this.atThreshold) {
-      const lacks = wardLacks(st.items)
-      if (this.ready('ward')) {
-        this.tell('ward')
-        this.drawHerbs()
-      } else if (lacks) this.say(this.tale.text('wards', lacks === 'stones' ? 'doorStones' : 'doorSage'))
-    }
-    this.atThreshold = atTh
-    // S24: the hearthstone: lay the hearth ward when the stones and a sage are in hand
-    const hs = nextHearthWard(st.done) === 'hearthward' ? hearthOf(this.area, this.set.cell)?.stone : null
-    const atHs = !!hs && Math.hypot(p.x - hs.x, p.z - hs.z) < HEARTH_REACH
-    if (atHs && !this.atHearthStone) {
-      if (this.ready('hearthward')) {
-        this.tell('hearthward')
-        this.drawHerbs()
-      } else this.sayLacks('hearth')
-    }
-    this.atHearthStone = atHs
-    if (!this.ready('bundles')) return
-    const spots = bundleSpots(pieces, this.set.cell, this.tale.gathered('shelves'))
-    for (const b of spots) {
-      if (st.picked[b.spot] || Math.hypot(p.x - b.x, p.z - b.z) > BUNDLE_REACH) continue
-      st.picked[b.spot] = true
-      st.items[b.herb.id] = (st.items[b.herb.id] ?? 0) + 1
-      this.opts.onStory?.({ step: '', area: this.area.id, x: round1(p.x), z: round1(p.z), item: b.herb.id, spot: b.spot })
-      this.say(this.tale.text('gathering', 'bundle', { herb: b.herb.title, note: b.herb.note }))
-      this.drawHerbs()
-      if (spots.every((x) => st.picked[x.spot])) this.tell('bundles')
-    }
-  }
-
-  // S18: the Nine Sisters, on the open ground nearest the signpost, once
-  // the veteran has told of them
-  private drawStones(): void {
-    this.stones.clear()
-    this.stonesAwake = null
-    this.ringHeart = null
-    const st = this.story
-    if (!st || this.area.id !== st.area || !st.done.companion) return
-    const sign = Object.values(this.area.pieces).find((p) => p.piece === 'signpost')
-    const pieces = Object.values(this.area.pieces)
-    const sizeOf = (p: { piece: string; rot: number }) => {
-      const piece = pieceOf(this.set, p.piece)
-      return piece ? turned(piece, p.rot) : { w: 1, d: 1 }
-    }
-    const heart = ringSpot(pieces, sizeOf, this.area.width, this.area.depth, this.set.cell, sign ?? { x: 0, z: 0 })
-    if (!heart) return
-    this.ringHeart = heart
-    const stone = new THREE.MeshStandardNodeMaterial({ color: 0x7d8278, roughness: 1 })
-    const lichen = new THREE.MeshStandardNodeMaterial({ color: 0x8f9a5c, roughness: 1 })
-    const pine = new THREE.MeshStandardNodeMaterial({ color: 0x2f4a32, roughness: 0.9 })
-    for (const [i, s] of stonePoints(heart).entries()) {
-      const g = new THREE.Group()
-      const h = 2.2 + ((i * 5) % 3) * 0.35
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, h, 0.55), stone)
-      body.position.y = h / 2
-      const patch = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.5, 0.57), lichen)
-      patch.position.y = h * 0.35
-      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 6), pine)
-      crown.position.y = h + 0.5
-      g.add(body, patch, crown)
-      g.position.set(s.x, 0, s.z)
-      g.rotation.set(s.tilt, Math.atan2(s.x - heart.x, s.z - heart.z), 0)
-      g.userData.stone = true
-      this.stones.add(g)
-    }
-    const glow = new THREE.Mesh(new THREE.RingGeometry(3.6, 4.8, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ color: 0x9fc4ff, transparent: true, opacity: 0.35, depthWrite: false }))
-    glow.position.set(heart.x, 0.06, heart.z)
-    glow.visible = false
-    glow.userData.wake = true
-    this.stones.add(glow)
-  }
-
-  // S18: the stones wake at the lesser full moon; at the ring's heart then, the ground remembers
-  private stepStones(p: { x: number; z: number }): void {
-    const st = this.story!
-    const heart = this.ringHeart
-    if (!heart) return
-    const awake = stonesWake(this.night, isDay(st.clock))
-    if (awake !== this.stonesAwake) {
-      this.stonesAwake = awake
-      for (const c of this.stones.children) if (c.userData.wake) c.visible = awake && !st.done.stones
-      if (awake && !st.done.stones) this.say(this.tale.text('ring', 'awake'))
-    }
-    const inside = Math.hypot(p.x - heart.x, p.z - heart.z) < HEART
-    if (!inside) {
-      this.ringVisited = false
-      return
-    }
-    if (st.done.stones || this.ringVisited || this.combat) return
-    this.ringVisited = true
-    if (!awake) {
-      const nights = nextWaking(this.night) - this.night
-      const when = this.tale.text('ring', nights === 0 ? 'tonight' : nights === 1 ? 'tomorrow' : 'later', { nights })
-      this.say(this.tale.text('ring', 'asleep', { when }))
-      return
-    }
-    this.path = []
-    showDream(this.container, STONES_MEMORY, () => {
-      this.tell('stones')
-      for (const c of this.stones.children) if (c.userData.wake) c.visible = false
-    })
-  }
-
-  // S12: what there is to smell and hear in the story's area now
+  // S12: what there is to smell and hear where the player is now
   senseSources(): Source[] {
-    const st = this.story
-    if (st && this.blessed()) {
-      const pieces = Object.values(this.area.pieces)
-      const c = this.ready('cache') ? cacheSpot(pieces, this.set.cell) : null
-      const out: Source[] = c ? [{ id: 'cache', ...c, sense: 'sound', text: 'A draught, and a board that knocks hollow', from: 'by the box bed', range: 14 }] : []
-      // S20: the bundles drying over the shelves
-      if (this.ready('bundles')) for (const b of bundleSpots(pieces, this.set.cell, this.tale.gathered('shelves'))) if (!st.picked[b.spot]) out.push({ id: b.spot, x: b.x, z: b.z, sense: 'smell', text: `${b.herb.title}, dry and sweet`, from: 'over the shelves', range: 12 })
-      return out
-    }
-    if (st && this.area.id !== st.area && isAshby(this.area.name) && this.ready('ashby') && !this.set.interior) {
-      // S29: what the raid left, sensed from across the village
-      return remnantSpots(this.area.width, this.area.depth, this.set.cell)
-        .filter((r) => !this.ashbySeen.has(r.id))
-        .map((r): Source => (r.id === 'door' ? { id: `ashby-${r.id}`, x: r.x, z: r.z, sense: 'sound', text: 'A door knocking on one hinge', from: 'in the lane', range: 26 } : { id: `ashby-${r.id}`, x: r.x, z: r.z, sense: 'smell', text: r.id === 'table' ? 'Cold ash and old stew' : ASHBY_SENSE, from: 'in the lane', range: 26 }))
-    }
-    if (st && this.area.id !== st.area && isAshby(this.area.name) && this.ready('northroad') && !this.set.interior) {
-      // S32: the north road, sensed from the village
-      return this.waymarks()
-        .filter((w) => !this.northSeen.has(w.id))
-        .map((w): Source => ({ id: `north-${w.id}`, x: w.x, z: w.z, sense: w.id === 'ford' ? 'sound' : 'smell', text: w.id === 'ford' ? 'Water running under ice' : NORTH_SENSE, from: 'up the north road', range: 30 }))
-    }
-    if (!st || this.area.id !== st.area) return []
-    const out: Source[] = []
-    // S26: the well, frost-cold once both hearths are shut
-    const well = this.ready('well') ? wellSpot(Object.values(this.area.pieces), this.set.cell) : null
-    if (well) out.push({ id: 'well', ...well, sense: 'smell', text: WELL_SENSE, from: 'from the well', range: 30 })
-    // S28: the frost prints, seen from the yard
-    const sign = this.ready('track') ? this.signDoor() : null
-    if (sign) out.push({ id: 'track', ...sign, sense: 'smell', text: TRACK_SENSE, from: 'toward the signpost', range: 40 })
-    if (st.done.howl && !st.done.signature && this.signature) {
-      out.push({ id: 'signature', ...this.signature, sense: 'smell', text: 'Old pennies, and scorched snow', from: 'out by the well', range: 30 })
-    }
-    if (st.done.signature && !st.done.fight && this.barnDoor) {
-      out.push({ id: 'hollowed', x: this.barnDoor.x, z: this.barnDoor.z, sense: 'smell', text: 'Burnt sugar and old iron', from: 'from the barn', range: 30 })
-      if (this.storyDay === false) out.push({ id: 'owls', x: this.barnDoor.x, z: this.barnDoor.z + 6, sense: 'sound', text: 'The owls have gone silent', from: 'toward the barn', range: 20 })
-    }
-    if (st.done.morning && !st.done.forage) {
-      for (const h of herbSpots(this.area.pieces, this.set.cell, this.tale.gathered('trees'))) {
-        if (!st.picked[h.spot]) out.push({ id: `herb-${h.spot}`, x: h.x, z: h.z, sense: 'smell', text: `${h.herb.title}, green on the air`, from: 'by the trees', range: 18 })
-      }
-    }
-    if (this.ringHeart && this.stonesAwake && !st.done.stones) {
-      out.push({ id: 'stones', ...this.ringHeart, sense: 'sound', text: 'A low hum, like a held note', from: 'from the stones by the signpost', range: 45 })
-    }
-    if (riverStonesReady(st.done, st.items) || hearthStonesReady(st.done, st.items)) {
-      const d = ditchSpot(this.area.pieces, this.set.cell, this.fieldSize())
-      if (d) out.push({ id: 'riverstones', x: d.x, z: d.z, sense: 'sound', text: 'Clean water running over stones', from: 'at the culvert by the east field', range: 35 })
-    }
-    if (bankSageReady(st.done, st.items, st.picked)) {
-      const d = ditchSpot(this.area.pieces, this.set.cell, this.fieldSize())
-      if (d) out.push({ id: 'banksage', ...bankSageSpot(d), sense: 'smell', text: 'Sage, sharp and green', from: 'on the ditch bank by the culvert', range: 25 })
-    }
-    if (st.done.reading && !st.done.ditch) {
-      const d = ditchSpot(this.area.pieces, this.set.cell, this.fieldSize())
-      if (d) out.push({ id: 'ditch', x: d.x, z: d.z, sense: 'sound', text: 'Water, choked and gurgling', from: 'at the low corner of the east field', range: 35 })
-    }
-    return out
+    const play = this.playState()
+    return play ? this.storyGround.senses(play) : []
   }
 
   // S12: the senses' cues, each at the screen's edge toward its source
   private stepSenses(p: { x: number; z: number }): void {
     if (!this.senses) this.senses = new SensesLayer(this.container)
-    const cues = senseCues(p.x, p.z, this.senseSources(), this.focus)
+    const cues = senseCues(p.x, p.z, this.senseSources(), this.focus, this.rules)
     const w = this.container.clientWidth
     const h = this.container.clientHeight
     const cam = this.orbit.camera
@@ -2702,14 +2151,7 @@ export class AreaViewport {
   // R by Hawk's Rest's hearth: rest, and draw the first card
   private rest(): void {
     const st = this.story
-    // S36: in Aldermere, R at the Lantern's door waits for the new moon
-    if (this.mayWait()) {
-      const p = this.player()
-      if (p && this.byInn(p)) return this.waitAtInn()
-    }
-    // S31: after word of Ashby, the hearth-watch meets at Hawk's Rest's hearth
-    if (this.ready('council') && isHawksRest(this.area.name) && this.nearHearth()) return this.council()
-    if (this.ready('reeve') && isHawksRest(this.area.name) && this.nearHearth()) return this.tellReeve()
+    if (this.doHere('rest')) return
     if (st?.done.foretold && !st.done.defended) return this.waitForDark()
     // S23: once the ward is laid, R at Hawk's Rest waits for the night it is tried
     if (this.ready('tried') && this.blessed()) return this.wardNight()
@@ -2719,26 +2161,14 @@ export class AreaViewport {
       this.flash('Stand by the hearth to rest')
       return
     }
-    const card = drawCard(hash(st.area))
+    const card = drawCard(this.tale.deck, hash(st.area))
     st.card = card.id
     this.reach('rest')
     showCard(this.container, card)
     this.say(this.said('rest'))
     setTimeout(() => {
-      if (this.story === st) st.clock = sleep(st.clock)
+      if (this.story === st) st.clock = sleep(st.clock, this.rules)
     }, 4000)
-  }
-
-  // S31: the hearth-watch's meeting, a caption at a time, then the step
-  private council(): void {
-    const st = this.story!
-    this.playCaptions('council', () => (this.story === st ? st : null))
-  }
-
-  // S33: the reeve hears there are two villages, and writes to the capital
-  private tellReeve(): void {
-    const st = this.story!
-    this.playCaptions('reeve', () => (this.story === st ? st : null))
   }
 
   // S14: R by a hearth once the notes foretold the night: the days pass
@@ -2747,15 +2177,14 @@ export class AreaViewport {
     const st = this.story!
     if (!this.nearHearth()) return this.flash('Stand by a hearth to wait for the dark night')
     if (this.hearth && !this.hearth.outcome) return this.flash('The night has come: keep the watch at the farmhouse')
-    const n = nextNoMoon(nightOf(st.clock) - 1)
-    st.clock = { day: n - FIRST_NIGHT, hour: 20 }
+    const n = nextNoMoon(nightOf(st.clock, this.rules) - 1, this.rules)
+    st.clock = { day: dayOf(n, this.rules), hour: this.tale.night('watch').hour }
     this.slept = true
     const fade = document.createElement('div')
     fade.style.cssText = 'position:absolute;inset:0;background:#000;opacity:1;transition:opacity 2s;z-index:3;pointer-events:none'
     this.container.appendChild(fade)
     setTimeout(() => (fade.style.opacity = '0'), 600)
     setTimeout(() => fade.remove(), 2800)
-    this.drawMarks()
     if (st.done.watch) this.savePlace(true)
     else this.reach('watch')
     this.say(this.said('watch', { day: st.clock.day + 1 }))
@@ -2769,17 +2198,17 @@ export class AreaViewport {
     const st = this.story!
     if (!this.nearHearth()) return this.flash('Stand by the hearth to wait for the dark night')
     if (this.hearth && !this.hearth.outcome) return this.flash('The night has come: hold the cottage until dawn')
-    const n = nextNoMoon(nightOf(st.clock))
-    st.clock = { day: n - FIRST_NIGHT, hour: 23 }
+    const n = nextNoMoon(nightOf(st.clock, this.rules), this.rules)
+    const { hour, length, raiders } = this.tale.night('tried')
+    st.clock = { day: dayOf(n, this.rules), hour }
     this.slept = true
     const fade = document.createElement('div')
     fade.style.cssText = 'position:absolute;inset:0;background:#000;opacity:1;transition:opacity 2s;z-index:3;pointer-events:none'
     this.container.appendChild(fade)
     setTimeout(() => (fade.style.opacity = '0'), 600)
     setTimeout(() => fade.remove(), 2800)
-    this.drawMarks()
     this.savePlace(true)
-    this.startHearthNight(this.area, { ...TRIED_NIGHT, seed: hash(this.area.id) + n, cell: this.set.cell })
+    this.startHearthNight(this.area, { length, raiders, seed: hash(this.area.id) + n, cell: this.set.cell })
     this.nightHud.say(this.tale.text('nights', 'alone', { day: st.clock.day + 1 }))
     this.say(this.tale.text('nights', 'door'))
   }
@@ -2788,10 +2217,10 @@ export class AreaViewport {
   private sleepHere(): void {
     const st = this.story!
     if (!this.nearHearth()) return this.flash('Stand by a hearth to sleep')
-    if (!canSleep(st.clock)) return this.flash('Too early to sleep: night falls at 19:00')
-    st.clock = sleep(st.clock)
+    if (!canSleep(st.clock, this.rules)) return this.flash(`Too early to sleep: night falls at ${this.rules.clock.dusk}:00`)
+    st.clock = sleep(st.clock, this.rules)
     this.slept = true
-    const card = drawCard(hash(st.area) + st.clock.day)
+    const card = drawCard(this.tale.deck, hash(st.area) + st.clock.day)
     st.card = card.id
     if (st.done.almanac) this.reach('sleep')
     else this.savePlace(true)
@@ -2800,28 +2229,27 @@ export class AreaViewport {
     this.container.appendChild(fade)
     setTimeout(() => (fade.style.opacity = '0'), 600)
     setTimeout(() => fade.remove(), 2800)
-    const e = dayCard(hash(st.area), st.clock.day)?.effect
-    const morning = this.tale.text('sleep', 'morning', { day: st.clock.day + 1, card: `${card.title}${e?.line ? `: ${e.line}` : ''}` })
+    const line = card.effect?.line
+    const morning = this.tale.text('sleep', 'morning', { day: st.clock.day + 1, card: `${card.title}${line ? `: ${line}` : ''}` })
     const warm = this.ateHot
     this.ateHot = false
     // S21: the dream tincture brings a true dream, wherever the night is slept
-    if (this.tincture && !st.done.truedream) {
-      this.tincture = false
-      showDream(this.container, TRUE_DREAM, () => {
-        this.reach('truedream')
+    const dream = this.dreamt && this.tale.pages(this.dreamt)
+    if (dream && !st.done[dream.step]) {
+      this.dreamt = null
+      showDream(this.container, dream, () => {
+        this.reach(dream.step)
         showCard(this.container, card)
-        this.drawMarks()
-        this.say(this.said('truedream', { morning }))
+        this.say(this.said(dream.step, { morning }))
       })
       return
     }
     // S16: a blessed place's dream, or a warm night that heals its wound
     if (this.blessed() && this.ready('dream')) {
-      showDream(this.container, FORD_DREAM, () => {
+      showDream(this.container, this.tale.pages('ford'), () => {
         this.reach('dream')
         this.restartCombat()
         showCard(this.container, card)
-        this.drawMarks()
         this.say(this.said('dream', { morning }))
         this.knock()
       })
@@ -2829,10 +2257,9 @@ export class AreaViewport {
     }
     if (st.done.dream && !st.done.companion && this.blessed()) this.knock()
     showCard(this.container, card)
-    this.drawMarks() // S11: the new day's card may light what is hidden
     // S22: a warded place's night is dreamless and healing
-    if (st.done.ward && this.blessed()) {
-      st.body = wardedNight(st.body)
+    if (this.blessed() && this.tale.laid(st.done).some((w) => w.heals && this.storyGround.has(w.at))) {
+      st.body = { ...st.body, chill: 0 }
       const healed = !!st.items.wound
       st.items.wound = 0
       const p = this.player()
@@ -2851,22 +2278,21 @@ export class AreaViewport {
     this.say(this.tale.text('sleep', st.items.wound ? 'wounded' : 'plain', { morning }))
   }
 
-  // S16: a blessed place: the empty cottage up the road (an interior of
-  // another area than the story's, with nobody in it), which approved of its guest
+  // S16: whether the area is a blessed place, where sleep brings a dream
   private blessed(): boolean {
-    const st = this.story
-    return !!st && !!this.set.interior && this.area.id !== st.area && !Object.keys(this.area.npcs ?? {}).length
+    return !!this.story && this.storyGround.blessed
   }
 
   // S17: a knock at the cottage door in the morning: the first companion
   private knock(): void {
-    const d = this.dialogues[VETERAN.id]
+    const who = this.tale.companion
+    const d = who && this.dialogues[who.dialogue]
     if (!d) return
     setTimeout(() => {
-      if (!this.playing || !this.story || this.story.done.companion) return
+      if (!this.playing || !this.story || this.story.done[who.step]) return
       this.talkingWith = d.id
       this.caption.style.display = 'none'
-      this.talk.start(d, VETERAN.name)
+      this.talk.start(d, who.name)
       this.updateHint()
     }, 3500)
   }
@@ -2875,14 +2301,14 @@ export class AreaViewport {
   // foe's flank and strikes with the pike on their own time
   private stepCompanion(dt: number): void {
     const ch = this.character
-    const want = this.playing && !!ch && !!this.story?.done.companion
-    if (!want) {
+    const def = this.playing && ch && this.story ? this.tale.companion : null
+    if (!def || !this.story?.done[def.step]) {
       if (this.companion) this.scene.remove(this.companion.model.group)
       this.companion = null
       return
     }
     if (!this.companion) {
-      const model = new CharacterModel(VETERAN.color)
+      const model = new CharacterModel(parseInt(def.color.slice(1), 16))
       const p = ch!.group.position
       this.companion = { model, at: { x: p.x - 1, z: p.z - 1 }, cooldown: 1 }
       this.scene.add(model.group)
@@ -2891,7 +2317,7 @@ export class AreaViewport {
     const pos = ch!.group.position
     const c = this.combat
     const foes = c ? [...c.foes.values()].map((f) => ({ id: f.id, x: f.x, z: f.z, alive: f.alive })) : []
-    const r = companionStep(VETERAN, cp, { x: pos.x, z: pos.z, facing: ch!.group.rotation.y }, foes, c?.target ?? null, dt)
+    const r = companionStep(def, cp, { x: pos.x, z: pos.z, facing: ch!.group.rotation.y }, foes, c?.target ?? null, dt)
     const moved = Math.hypot(r.at.x - cp.at.x, r.at.z - cp.at.z)
     cp.at = r.at
     cp.cooldown = r.cooldown
@@ -2899,15 +2325,15 @@ export class AreaViewport {
     cp.model.group.rotation.y = r.facing
     cp.model.walk(this.loopTime * 12, moved > 0.002 ? 1 : 0)
     if (r.strike && c && c.over !== 'fallen') {
-      const e = c.allyStrike(r.strike, VETERAN.polearm, VETERAN.aim)
+      const e = c.allyStrike(r.strike, def.polearm, def.aim)
       if (!e) return
-      const name = this.area.npcs?.[r.strike]?.name ?? 'it'
+      const foe = this.area.npcs?.[r.strike]?.name ?? 'it'
       if (e.kind === 'kill') {
         this.showEvent(e)
-        this.hud.say(`${VETERAN.name}'s pike takes ${name} through the ${e.vital ?? 'heart'} from the flank.`)
+        this.hud.say(fill(def.kill, { foe, vital: e.vital ?? 'heart' }))
       } else if (e.kind === 'futile') {
         this.floatText(r.strike, 'pike', '#b9ad94')
-        this.hud.say(`${VETERAN.name} drives the pike into ${name}'s side. It shrugs it off.`)
+        this.hud.say(fill(def.futile, { foe }))
       } else if (e.kind === 'miss') this.floatText(r.strike, 'parried', '#8a8a8a')
     }
   }
@@ -2930,9 +2356,11 @@ export class AreaViewport {
       this.say(this.tale.text('notes', 'empty'))
       return
     }
-    const night = nightOf(st.clock)
-    const concluded = st.done.foretold ? [link('ash', 'almanac', night)!] : []
-    this.journal = new JournalScene(this.container, journalEntries(st.done), concluded, night, (c) => {
+    // the day the next night with no moon falls on, for what the notes tell of it
+    const day = dayOf(nextNoMoon(nightOf(st.clock, this.rules), this.rules), this.rules) + 1
+    const link = (a: string, b: string) => this.tale.link(a, b, { day })
+    const concluded = Object.values(this.tale.pack.links).filter((l) => l.step && st.done[l.step]).map((l) => link(l.of[0], l.of[1])!)
+    this.journal = new JournalScene(this.container, this.tale.notes(st.done), concluded, link, (c) => {
       this.say(c.text)
       if (c.step) this.reach(c.step)
     })
@@ -2947,7 +2375,7 @@ export class AreaViewport {
       this.almanacEl = null
       return
     }
-    this.almanacEl = showAlmanac(this.container, st.clock)
+    this.almanacEl = showAlmanac(this.container, st.clock, this.rules, (name, vars) => this.tale.text('almanac', name, vars))
     if (st.done.cook) this.reach('almanac')
   }
 
@@ -3103,7 +2531,7 @@ export class AreaViewport {
     this.hint.textContent = this.talk.open
       ? 'Pick an answer · 1 to 9 · Esc to end the talk'
       : this.playing && this.story && !this.combat
-      ? `The story · click to walk, talk or go through a door · J hides the steps${this.nearHearth() && this.story.done.road && !this.story.done.rest ? ' · R to rest by the hearth' : ''}${this.story.done.morning ? ' · K: the herbal' : ''}${this.story.done.herbal && this.nearHearth() ? ' · B: stillness · C: cook' : ''}${this.story.done.rest ? ' · M: the almanac' : ''}${this.story.done.rest && this.nearHearth() && canSleep(this.story.clock) ? ' · R: sleep' : ''}${this.story.done.ditch ? ' · N: notes' : ''}${this.atLantern ? ` · ${this.tale.text('inn', 'hint')}` : ''}${this.focus ? ' · focusing: your senses sharpen' : this.story.done.howl ? ' · hold F to focus your senses' : ''}`
+      ? `The story · click to walk, talk or go through a door · J hides the steps${this.nearHearth() && this.story.done.road && !this.story.done.rest ? ' · R to rest by the hearth' : ''}${this.story.done.morning ? ' · K: the herbal' : ''}${this.story.done.herbal && this.nearHearth() ? ' · B: stillness · C: cook' : ''}${this.story.done.rest ? ' · M: the almanac' : ''}${this.story.done.rest && this.nearHearth() && canSleep(this.story.clock, this.rules) ? ' · R: sleep' : ''}${this.story.done.ditch ? ' · N: notes' : ''}${this.offer ? ` · ${this.offer}` : ''}${this.focus ? ' · focusing: your senses sharpen' : this.story.done.howl ? ' · hold F to focus your senses' : ''}`
       : this.playing && this.combat
       ? 'Fighting · click a Hollowed to attack it · 1 Strike · 2 Pivot · 3 Guard · click the ground to back away'
       : this.playing

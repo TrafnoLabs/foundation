@@ -73,12 +73,14 @@ function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
-export function CommentsPanel({ editor, session, page, people = [], pending, onPendingDone, onAccess, active, onActive }: {
+export function CommentsPanel({ editor, session, page, people = [], pending, quiet, onPendingDone, onAccess, active, onActive }: {
   editor: Editor
   session: CollabSession
   page: string
   people?: Person[]
   pending?: PendingComment
+  // Takes no room beside the text while there is nothing in it (forge 81a-2)
+  quiet?: boolean
   onPendingDone(): void
   onAccess?(access: string): void
   active?: string
@@ -141,6 +143,7 @@ export function CommentsPanel({ editor, session, page, people = [], pending, onP
   }
 
   const shown = threads.filter((t) => showResolved || !t.resolved)
+  if (quiet && !pending && !error && threads.length === 0) return null
   const nameOf = (id?: string) => (id ? (id === me ? 'You' : people.find((p) => p.id === id)?.name ?? `User ${id}`) : '')
   return (
     <Box data-comments sx={{ width: 300, flexShrink: 0, borderLeft: 1, borderColor: 'divider', overflow: 'auto', p: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>

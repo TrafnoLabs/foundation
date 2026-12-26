@@ -10,6 +10,7 @@
 package docs
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -158,6 +159,13 @@ func (d Deps) CreatePageFile(args features.ServiceArgs, volumeID, pageID string,
 	}
 	path := kbservice.NewVolumePath().Folder(append(base, PagesFolder, pageID)...)
 	resp := d.Volumes.CreateFile(volumeservice.CreateFileArgs{ServiceArgs: args, Path: *path, Type: "document", Content: string(content)})
+	if resp.Common.ErrorCode == "file_exists" && len(content) > 0 {
+		// A job run again after it made the file and before it added the page
+		// (forge 81a-3) finds its own file: the same bytes are not a refusal
+		if old, err := os.ReadFile(filepath.Join(dir, PagesFolder, pageID+".doc.json")); err == nil && bytes.Equal(old, content) {
+			return PageFile(volumeID, pageID), nil
+		}
+	}
 	if resp.Common.Code >= 300 {
 		return File{}, errors.New(resp.Common.Message)
 	}

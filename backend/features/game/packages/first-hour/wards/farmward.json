@@ -1,0 +1,34 @@
+{
+  "at": "farmHearthstone",
+  "gathers": [
+    {
+      "item": "riverstones",
+      "model": "riverstones",
+      "place": "culvert",
+      "says": "In the culvert, where the bough was, five river stones washed pale. You weigh them in your hand: these are the ones.",
+      "sense": "riverstones",
+      "spot": "culvert-stones-3"
+    },
+    {
+      "item": "sage",
+      "model": "sage",
+      "place": "bank",
+      "says": "On the ditch bank, where the clean water runs now, a clump of sage has seeded itself. You take a handful.",
+      "sense": "banksage",
+      "spot": "ditch-sage-2"
+    }
+  ],
+  "id": "farmward",
+  "lacks": [
+    {
+      "item": "riverstones",
+      "says": "The hearthstone wants five river stones, as the door had: the culvert has more"
+    },
+    {
+      "item": "sage",
+      "says": "The hearthstone wants sage: some has seeded itself on the ditch bank by the culvert"
+    }
+  ],
+  "order": 3,
+  "when": "done.tried"
+}

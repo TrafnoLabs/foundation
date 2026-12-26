@@ -1,1 +1,1 @@
-| [Manuscript.md](Manuscript.md) | The Manuscript library app: series, books, parts, chapters and scenes as Docs pages, story order, splitting and merging scenes, words written each day (forge 81a-1) |
+| [Manuscript.md](Manuscript.md) | The Manuscript library app: series, books, parts, chapters and scenes as Docs pages, story order, splitting and merging scenes, words written each day (forge 81a-1); books brought in from files, their layout looked over first (81a-3), or from a folder of Google Drive by its link (81a-4) |

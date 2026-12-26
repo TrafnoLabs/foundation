@@ -1,9 +1,0 @@
-{
-  "id": "inn",
-  "kind": "texts",
-  "texts": {
-    "hint": "R: take a room at the Lantern and wait for the new moon"
-  },
-  "title": "A room until the new moon",
-  "when": "done.steward && !done.kingscouncil"
-}

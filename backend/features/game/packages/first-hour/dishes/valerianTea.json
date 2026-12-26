@@ -1,0 +1,10 @@
+{
+  "chill": 60,
+  "herb": "valerian",
+  "hunger": 5,
+  "id": "valerianTea",
+  "line": "Steeped hot and drunk slowly: the shaking stops and the cold goes out of the hands.",
+  "order": 4,
+  "title": "Valerian and lavender tea",
+  "when": "items.hedgecraft >= 1"
+}

@@ -1015,7 +1015,10 @@ function TableGrid({ shown, searching, ...p }: TableProps) {
   const pad = items.length ? items[0].start : 0
   const after = items.length ? virtual.getTotalSize() - items[items.length - 1].end : 0
   return (
-    <Box ref={scroller} sx={{ height, overflow: 'auto' }}>
+    // The rows are measured, and the browser's own scroll anchoring is off:
+    // with both holding the place, a table with rows of several lines never
+    // came to rest near its end (forge 81a-4)
+    <Box ref={scroller} sx={{ height, overflow: 'auto', overflowAnchor: 'none' }}>
       <Table size="small" stickyHeader>
         <TableHead>
           <TableRow>
@@ -1039,7 +1042,7 @@ function TableGrid({ shown, searching, ...p }: TableProps) {
           {items.map((v) => {
             const { row, key } = shown[v.index]
             return (
-              <TableRow key={key} hover selected={selected.has(key)} onClick={() => select(key)} onDoubleClick={() => p.emit('open', { key })} sx={{ cursor: selection !== 'none' ? 'pointer' : undefined }}>
+              <TableRow key={key} ref={virtual.measureElement} data-index={v.index} hover selected={selected.has(key)} onClick={() => select(key)} onDoubleClick={() => p.emit('open', { key })} sx={{ cursor: selection !== 'none' ? 'pointer' : undefined }}>
                 {columns.map((c) => (
                   <TableCell key={c.field} align={c.align} sx={c.align === 'right' ? { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } : undefined}><TableCellValue column={c} row={row} rowKey={key} emit={p.emit} /></TableCell>
                 ))}

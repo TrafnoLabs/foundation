@@ -1,0 +1,18 @@
+{
+  "along": 0.95,
+  "early": "You have come up the road too fast: go back and look at what you passed.",
+  "id": "north-ford",
+  "last": true,
+  "model": "ice-ford",
+  "order": 4,
+  "place": "northroad",
+  "sense": {
+    "from": "up the north road",
+    "range": 30,
+    "sense": "sound",
+    "text": "Water running under ice"
+  },
+  "step": "northroad",
+  "text": "The road goes down into a ford, the river iced at its edges. On the far bank the snow lies smooth and new. Whatever was walked across here, last night's fall has covered every print.",
+  "title": "The ford, and new snow"
+}

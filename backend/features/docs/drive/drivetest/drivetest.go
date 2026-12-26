@@ -1,8 +1,8 @@
 // Package drivetest is an in-memory Google Drive API (v3) for the
 // docs.google type's tests (forge 35d-2), written from Drive's API
-// reference: files.list with q (mimeType, trashed, name contains),
-// orderBy modifiedTime desc and page tokens, files.get, files.export and
-// about.get, behind a bearer token, with Drive's error bodies.
+// reference: files.list with q (mimeType, trashed, name contains,
+// parents), orderBy and page tokens, files.get with its media, shortcuts,
+// resource keys, files.export and about.get, behind a bearer token, with Drive's error bodies.
 package drivetest
 
 import (
@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -25,6 +26,15 @@ type File struct {
 	Trashed  bool
 	// Docx is what an export as Word gives
 	Docx []byte
+	// Parent is the folder it is in, Body what downloading it gives
+	Parent string
+	Body   []byte
+	// Target is what a shortcut points at
+	Target string
+	// Key is the resource key a link to it must carry
+	Key string
+	// Hidden is a file the account may not open
+	Hidden bool
 }
 
 // Server is the drive. Token is the access token it accepts, Account the
@@ -39,6 +49,8 @@ type Server struct {
 	files   []File
 	fail    map[string]int // path prefix → status, once
 	Exports int
+	// Downloads counts the files' media asked for
+	Downloads int
 }
 
 // New makes an empty drive.
@@ -112,11 +124,21 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	case strings.HasPrefix(path, "/files/"):
 		f, ok := s.find(strings.TrimPrefix(path, "/files/"))
-		if !ok {
+		if !ok || f.Key != "" && r.Header.Get("X-Goog-Drive-Resource-Keys") != f.ID+"/"+f.Key {
 			driveError(w, 404, "notFound", "File not found.")
 			return
 		}
-		writeJSON(w, map[string]any{"id": f.ID, "name": f.Name, "mimeType": f.MimeType, "modifiedTime": f.Modified})
+		if r.URL.Query().Get("alt") == "media" {
+			if strings.HasPrefix(f.MimeType, "application/vnd.google-apps.") {
+				driveError(w, 403, "fileNotDownloadable", "Only files with binary content can be directly downloaded. Use Export with Docs Editors files.")
+				return
+			}
+			s.Downloads++
+			w.Header().Set("Content-Type", f.MimeType)
+			_, _ = w.Write(f.Body)
+			return
+		}
+		writeJSON(w, s.describe(f))
 	default:
 		driveError(w, 404, "notFound", "Not found")
 	}
@@ -124,19 +146,40 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) find(id string) (File, bool) {
 	for _, f := range s.files {
-		if f.ID == id && !f.Trashed {
+		if f.ID == id && !f.Trashed && !f.Hidden {
 			return f, true
 		}
 	}
 	return File{}, false
 }
 
+// describe is a file as the API gives it; the server is locked.
+func (s *Server) describe(f File) map[string]any {
+	d := map[string]any{"id": f.ID, "name": f.Name, "mimeType": f.MimeType, "modifiedTime": f.Modified}
+	if f.Parent != "" {
+		d["parents"] = []any{f.Parent}
+	}
+	if !strings.HasPrefix(f.MimeType, "application/vnd.google-apps.") {
+		d["size"] = strconv.Itoa(len(f.Body))
+	}
+	if f.Target != "" {
+		t, _ := s.find(f.Target)
+		d["shortcutDetails"] = map[string]any{"targetId": f.Target, "targetMimeType": t.MimeType}
+	}
+	return d
+}
+
+var inParents = regexp.MustCompile(`'([^']+)' in parents`)
+
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	query := q.Get("q")
 	var out []File
 	for _, f := range s.files {
-		if strings.Contains(query, "trashed = false") && f.Trashed {
+		if strings.Contains(query, "trashed = false") && f.Trashed || f.Hidden {
+			continue
+		}
+		if ps := inParents.FindAllStringSubmatch(query, -1); ps != nil && !slices.ContainsFunc(ps, func(m []string) bool { return m[1] == f.Parent }) {
 			continue
 		}
 		if strings.Contains(query, "mimeType = 'application/vnd.google-apps.document'") && f.MimeType != "application/vnd.google-apps.document" {
@@ -152,6 +195,9 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	}
 	if q.Get("orderBy") == "modifiedTime desc" {
 		sort.SliceStable(out, func(i, j int) bool { return out[i].Modified > out[j].Modified })
+	}
+	if q.Get("orderBy") == "name_natural" {
+		sort.SliceStable(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	}
 	size, _ := strconv.Atoi(q.Get("pageSize"))
 	if size <= 0 {
@@ -173,7 +219,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	page := map[string]any{"files": []any{}}
 	files := []any{}
 	for _, f := range out[min(start, len(out)):end] {
-		files = append(files, map[string]any{"id": f.ID, "name": f.Name, "modifiedTime": f.Modified})
+		files = append(files, s.describe(f))
 	}
 	page["files"] = files
 	if end < len(out) {

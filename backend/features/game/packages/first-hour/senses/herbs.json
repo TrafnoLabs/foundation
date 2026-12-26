@@ -1,0 +1,10 @@
+{
+  "from": "by the trees",
+  "id": "herbs",
+  "order": 6,
+  "place": "trees",
+  "range": 18,
+  "sense": "smell",
+  "step": "forage",
+  "text": "{herb}, green on the air"
+}

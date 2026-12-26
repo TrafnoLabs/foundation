@@ -1,0 +1,9 @@
+{
+  "chill": 100,
+  "herb": "thyme",
+  "hunger": 10,
+  "id": "thymeMilk",
+  "line": "Warms the hands back to pink: clears the Chill.",
+  "order": 1,
+  "title": "Thyme in hot milk"
+}

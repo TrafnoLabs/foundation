@@ -1,0 +1,27 @@
+{
+  "at": "threshold",
+  "gathers": [
+    {
+      "item": "riverstones",
+      "model": "riverstones",
+      "place": "culvert",
+      "says": "In the culvert, where the bough was, five river stones washed pale. You weigh them in your hand: these are the ones.",
+      "sense": "riverstones",
+      "spot": "culvert-stones"
+    }
+  ],
+  "heals": true,
+  "id": "ward",
+  "lacks": [
+    {
+      "item": "riverstones",
+      "says": "The ward wants five river stones: the culvert by the east field has them"
+    },
+    {
+      "item": "sage",
+      "says": "The ward wants sage to lay along the sill"
+    }
+  ],
+  "order": 1,
+  "when": "done.truedream"
+}

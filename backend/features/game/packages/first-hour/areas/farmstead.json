@@ -1,0 +1,192 @@
+{
+  "id": "farmstead",
+  "layout": {
+    "depth": 10,
+    "people": [
+      {
+        "kind": "hollowed",
+        "name": "Hollowed",
+        "x": 13,
+        "z": 37.6
+      },
+      {
+        "kind": "hollowed",
+        "name": "Hollowed",
+        "x": 17.5,
+        "z": 39.6
+      }
+    ],
+    "pieceSet": "farmland",
+    "pieces": [
+      {
+        "piece": "yard",
+        "x": 4,
+        "z": 3
+      },
+      {
+        "piece": "road",
+        "x": 5,
+        "z": 0
+      },
+      {
+        "piece": "road",
+        "x": 5,
+        "z": 1
+      },
+      {
+        "piece": "road",
+        "x": 5,
+        "z": 2
+      },
+      {
+        "piece": "road",
+        "rot": 1,
+        "x": 7,
+        "z": 4
+      },
+      {
+        "piece": "road",
+        "rot": 1,
+        "x": 8,
+        "z": 4
+      },
+      {
+        "piece": "road",
+        "rot": 1,
+        "x": 9,
+        "z": 4
+      },
+      {
+        "piece": "roadCorner",
+        "rot": 3,
+        "x": 10,
+        "z": 4
+      },
+      {
+        "leads": "kitchen",
+        "piece": "farmhouse",
+        "x": 9,
+        "z": 2
+      },
+      {
+        "piece": "barn",
+        "x": 1,
+        "z": 1
+      },
+      {
+        "piece": "road",
+        "x": 1,
+        "z": 4
+      },
+      {
+        "piece": "road",
+        "x": 1,
+        "z": 5
+      },
+      {
+        "piece": "roadCorner",
+        "x": 1,
+        "z": 6
+      },
+      {
+        "piece": "road",
+        "rot": 1,
+        "x": 2,
+        "z": 6
+      },
+      {
+        "piece": "road",
+        "rot": 1,
+        "x": 3,
+        "z": 6
+      },
+      {
+        "piece": "road",
+        "rot": 1,
+        "x": 4,
+        "z": 6
+      },
+      {
+        "piece": "roadT",
+        "x": 5,
+        "z": 6
+      },
+      {
+        "piece": "road",
+        "rot": 1,
+        "x": 6,
+        "z": 6
+      },
+      {
+        "piece": "roadEnd",
+        "rot": 3,
+        "x": 7,
+        "z": 6
+      },
+      {
+        "piece": "field",
+        "x": 8,
+        "z": 7
+      },
+      {
+        "piece": "field",
+        "x": 9,
+        "z": 7
+      },
+      {
+        "piece": "field",
+        "x": 10,
+        "z": 7
+      },
+      {
+        "piece": "copse",
+        "x": 7,
+        "z": 0
+      },
+      {
+        "piece": "tree",
+        "x": 0,
+        "z": 0
+      },
+      {
+        "piece": "tree",
+        "x": 3,
+        "z": 0
+      },
+      {
+        "piece": "tree",
+        "x": 0,
+        "z": 8
+      },
+      {
+        "piece": "tree",
+        "x": 11,
+        "z": 1
+      },
+      {
+        "piece": "fence",
+        "x": 2,
+        "z": 8
+      },
+      {
+        "piece": "fence",
+        "x": 3,
+        "z": 8
+      },
+      {
+        "piece": "fence",
+        "x": 4,
+        "z": 8
+      },
+      {
+        "leads": "cottage",
+        "piece": "signpost",
+        "x": 4,
+        "z": 0
+      }
+    ],
+    "width": 12
+  },
+  "start": true,
+  "title": "Sheaflands farmstead"
+}

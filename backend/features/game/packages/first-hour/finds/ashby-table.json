@@ -1,0 +1,17 @@
+{
+  "id": "ashby-table",
+  "model": "cold-table",
+  "order": 2,
+  "place": "lanes",
+  "sense": {
+    "from": "in the lane",
+    "range": 26,
+    "sense": "smell",
+    "text": "Cold ash and old stew"
+  },
+  "step": "ashby",
+  "text": "A table dragged outside, a pot of stew frozen solid on the ashes beside it, four bowls set out and never filled. Nobody finished this meal, and nobody came back to clear it.",
+  "title": "A meal left cold",
+  "x": 7,
+  "z": -5
+}

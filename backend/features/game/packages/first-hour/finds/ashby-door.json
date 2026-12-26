@@ -1,0 +1,17 @@
+{
+  "id": "ashby-door",
+  "model": "ajar-door",
+  "order": 1,
+  "place": "lanes",
+  "sense": {
+    "from": "in the lane",
+    "range": 26,
+    "sense": "sound",
+    "text": "A door knocking on one hinge"
+  },
+  "step": "ashby",
+  "text": "A cottage door hangs open on one hinge. Frost-black handprints climb the frame from the outside, and the bar that should have held it lies in the snow, not broken: lifted.",
+  "title": "A door left open",
+  "x": -8,
+  "z": -6
+}

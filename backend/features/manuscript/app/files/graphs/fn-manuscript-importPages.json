@@ -1,0 +1,1461 @@
+{
+  "id": "fn-manuscript-importPages",
+  "name": "Make some of an import's pages",
+  "description": "Makes the next 40 pages and comments of an import (forge 81a-3), as its person: a page or comment that is there already is left as it is, so it may run twice.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "import",
+            "type": "string",
+            "description": "The import's id"
+          },
+          {
+            "id": "from",
+            "type": "number",
+            "description": "The first step, from 0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    },
+    {
+      "id": "files",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "r?.files ?? []"
+      }
+    },
+    {
+      "id": "layout",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "r?.layout ?? {}"
+      }
+    },
+    {
+      "id": "series",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "r?.series ?? \"\""
+      }
+    },
+    {
+      "id": "seriesTitle",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "r?.seriesTitle ?? \"\""
+      }
+    },
+    {
+      "id": "volume",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "r?.volume ?? \"\""
+      }
+    },
+    {
+      "id": "steps",
+      "type": "manuscript.importSteps",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "ifSteps",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "bad",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.id)"
+      }
+    },
+    {
+      "id": "isComment",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "item.what == \"comment\""
+      }
+    },
+    {
+      "id": "ifComment",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "cArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{page: item.parent, body: item.body, quote: string(item.quote ?? \"\")}"
+      }
+    },
+    {
+      "id": "comment",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "command": "docs.comment.add"
+      }
+    },
+    {
+      "id": "cBad",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "!(why startsWith \"there is already a comment\")"
+      }
+    },
+    {
+      "id": "ifCBad",
+      "type": "flow.branch",
+      "title": "Made before",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "cNo",
+      "type": "flow.return",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "The page, when it is made",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "there",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p != nil"
+      }
+    },
+    {
+      "id": "ifThere",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    },
+    {
+      "id": "parentId",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.parent ?? \"\") == \"\" ? \"none\" : string(item.parent)"
+      }
+    },
+    {
+      "id": "parent",
+      "type": "records.get",
+      "title": "What holds it",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "document",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.document"
+      }
+    },
+    {
+      "id": "file",
+      "type": "docs.createPageFile",
+      "position": {
+        "x": 3400,
+        "y": 200
+      }
+    },
+    {
+      "id": "pArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{volume: volume, parent: string(item.parent ?? \"\"), title: string(item.title ?? \"\"), file: file, words: words}"
+      }
+    },
+    {
+      "id": "add",
+      "type": "live.sendCommand",
+      "title": "Add the page",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "command": "docs.page.add"
+      }
+    },
+    {
+      "id": "addNo",
+      "type": "flow.return",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "isSeries",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "item.what == \"series\""
+      }
+    },
+    {
+      "id": "ifSeries",
+      "type": "flow.branch",
+      "position": {
+        "x": 4420,
+        "y": 200
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "setSeries",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.series.set"
+      }
+    },
+    {
+      "id": "seriesNo",
+      "type": "flow.return",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "isBook",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "item.what == \"book\""
+      }
+    },
+    {
+      "id": "ifBook",
+      "type": "flow.branch",
+      "position": {
+        "x": 4760,
+        "y": 200
+      }
+    },
+    {
+      "id": "setBook",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 5100,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.book.set"
+      }
+    },
+    {
+      "id": "bookNo",
+      "type": "flow.return",
+      "position": {
+        "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "alone",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "item.alone ?? false"
+      }
+    },
+    {
+      "id": "ifAlone",
+      "type": "flow.branch",
+      "title": "In no series",
+      "position": {
+        "x": 5440,
+        "y": 200
+      }
+    },
+    {
+      "id": "projectArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{page: string(item.id), name: string(item.title ?? \"\"), kind: \"general\"}"
+      }
+    },
+    {
+      "id": "project",
+      "type": "live.sendCommand",
+      "title": "Its writing project",
+      "position": {
+        "x": 5780,
+        "y": 0
+      },
+      "config": {
+        "command": "docs.project.set"
+      }
+    },
+    {
+      "id": "secArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{kind: string(item.what)}"
+      }
+    },
+    {
+      "id": "setSec",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 5100,
+        "y": 400
+      },
+      "config": {
+        "command": "manuscript.section.set"
+      }
+    },
+    {
+      "id": "secNo",
+      "type": "flow.return",
+      "position": {
+        "x": 5440,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 2000
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "next",
+            "type": "number"
+          },
+          {
+            "id": "more",
+            "type": "bool"
+          },
+          {
+            "id": "total",
+            "type": "number"
+          },
+          {
+            "id": "books",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "files",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "layout",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "series",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "seriesTitle",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volume",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "import"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "layout",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "layout"
+      }
+    },
+    {
+      "from": {
+        "node": "series",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "series"
+      }
+    },
+    {
+      "from": {
+        "node": "seriesTitle",
+        "pin": "value"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "seriesTitle"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "steps",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifSteps",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifSteps",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSteps",
+        "pin": "false"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "error"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSteps",
+        "pin": "true"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "steps"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "isComment",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "ifComment",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isComment",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifComment",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "cArgs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "ifComment",
+        "pin": "true"
+      },
+      "to": {
+        "node": "comment",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "comment",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "cArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "comment",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "comment",
+        "pin": "message"
+      },
+      "to": {
+        "node": "cBad",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "comment",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "ifCBad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cBad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifCBad",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifCBad",
+        "pin": "true"
+      },
+      "to": {
+        "node": "cNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "comment",
+        "pin": "message"
+      },
+      "to": {
+        "node": "cNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "there",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "ifComment",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifThere",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifThere",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "parentId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "parentId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "parent",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "document",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "ifThere",
+        "pin": "false"
+      },
+      "to": {
+        "node": "file",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "volume",
+        "pin": "value"
+      },
+      "to": {
+        "node": "file",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "file",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "parent",
+        "pin": "record"
+      },
+      "to": {
+        "node": "file",
+        "pin": "parent"
+      }
+    },
+    {
+      "from": {
+        "node": "document",
+        "pin": "value"
+      },
+      "to": {
+        "node": "file",
+        "pin": "document"
+      }
+    },
+    {
+      "from": {
+        "node": "volume",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pArgs",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "pArgs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "file"
+      },
+      "to": {
+        "node": "pArgs",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "words"
+      },
+      "to": {
+        "node": "pArgs",
+        "pin": "words"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "then"
+      },
+      "to": {
+        "node": "add",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "pArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "addNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "message"
+      },
+      "to": {
+        "node": "addNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "isSeries",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "ifThere",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ifSeries",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifSeries",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isSeries",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifSeries",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSeries",
+        "pin": "true"
+      },
+      "to": {
+        "node": "setSeries",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setSeries",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setSeries",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "setSeries",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "seriesNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "setSeries",
+        "pin": "message"
+      },
+      "to": {
+        "node": "seriesNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "isBook",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSeries",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifBook",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isBook",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifBook",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifBook",
+        "pin": "true"
+      },
+      "to": {
+        "node": "setBook",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setBook",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setBook",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "setBook",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "bookNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "setBook",
+        "pin": "message"
+      },
+      "to": {
+        "node": "bookNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "alone",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "setBook",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifAlone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "alone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifAlone",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "projectArgs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "setSeries",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "project",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAlone",
+        "pin": "true"
+      },
+      "to": {
+        "node": "project",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "project",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "projectArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "project",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "secArgs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "ifBook",
+        "pin": "false"
+      },
+      "to": {
+        "node": "setSec",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setSec",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "secArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setSec",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "setSec",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "secNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "setSec",
+        "pin": "message"
+      },
+      "to": {
+        "node": "secNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "next"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "more"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "more"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "total"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "total"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "books"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "books"
+      }
+    }
+  ]
+}

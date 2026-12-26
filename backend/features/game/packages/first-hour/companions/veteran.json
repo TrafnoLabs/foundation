@@ -1,0 +1,15 @@
+{
+  "aim": 0.15,
+  "color": "#6e5a3c",
+  "dialogue": "veteran",
+  "every": 2.6,
+  "futile": "Corran Vey drives the pike into {foe}'s side. It shrugs it off.",
+  "id": "veteran",
+  "kill": "Corran Vey's pike takes {foe} through the {vital} from the flank.",
+  "name": "Corran Vey",
+  "polearm": 3,
+  "reach": 2.3,
+  "speed": 3.6,
+  "step": "companion",
+  "title": "a veteran of the Drum"
+}

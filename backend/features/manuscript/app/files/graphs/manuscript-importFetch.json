@@ -1,0 +1,903 @@
+{
+  "id": "manuscript-importFetch",
+  "name": "Copy a folder's files",
+  "description": "Copies the files an import takes from an online drive as jobs of its person's (forge 81a-4), ten at a time, one job after the other, then has them read. A file is copied again only when its ten were not finished.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "import",
+            "type": "string",
+            "description": "The import's id"
+          },
+          {
+            "id": "run",
+            "type": "string",
+            "description": "Which press of the button this is"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    },
+    {
+      "id": "on",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r != nil \u0026\u0026 r.state == \"fetching\""
+      }
+    },
+    {
+      "id": "ifOn",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "copied",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r != nil \u0026\u0026 r.state == \"reading\""
+      }
+    },
+    {
+      "id": "ifCopied",
+      "type": "flow.branch",
+      "title": "Copied before",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "copy",
+      "type": "flow.callGraph",
+      "title": "Copy the next ones",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "graph": "fn-manuscript-importCopy",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "import",
+            "name": "import",
+            "type": "string",
+            "description": "The import's id"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "got",
+            "name": "got",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "left",
+            "name": "left",
+            "type": "json",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "good",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(e ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "ifGood",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "info",
+      "type": "jobs.info",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "again",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "int(n ?? 1) \u003c 4"
+      }
+    },
+    {
+      "id": "ifAgain",
+      "type": "flow.branch",
+      "title": "Worth another try",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(e ?? \"it stopped\")"
+      }
+    },
+    {
+      "id": "fail",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "failArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{state: \"failed\", error: why}"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.import.report"
+      }
+    },
+    {
+      "id": "next",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let d = r.drive; let got = concat(d.got ?? [], newGot ?? []); let left = concat(d.left ?? [], newLeft ?? []); let at = len(got) + len(left); let more = at \u003c len(d.take ?? []); let drive = fromPairs(concat(toPairs(d), [[\"got\", got], [\"left\", left]]));\n{more: more, at: at, args: more ? {drive: drive} : len(got) == 0 ? {drive: drive, state: \"failed\", error: \"none of the files could be copied: \" + string(left[0]?.why ?? \"\")} : {drive: drive, state: \"reading\", given: map(got, ({id: string(#.file.id), name: string(#.name), folder: string(#.folder)})), uploads: map(got, #.file)}}"
+      }
+    },
+    {
+      "id": "nextArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "next.args"
+      }
+    },
+    {
+      "id": "report",
+      "type": "live.sendCommand",
+      "title": "Say how far it is",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.import.report"
+      }
+    },
+    {
+      "id": "more",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "next.more"
+      }
+    },
+    {
+      "id": "ifMore",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 400
+      }
+    },
+    {
+      "id": "nextId",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"msfetch-\" + id + \"-\" + run + \"-\" + string(int(next.at))"
+      }
+    },
+    {
+      "id": "nextIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{import: id, run: run}"
+      }
+    },
+    {
+      "id": "enqueue",
+      "type": "jobs.enqueue",
+      "title": "The next ones",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "graph": "manuscript-importFetch",
+        "wallSeconds": 1800
+      }
+    },
+    {
+      "id": "readId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"msread-\" + id + \"-\" + run"
+      }
+    },
+    {
+      "id": "readIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{import: id}"
+      }
+    },
+    {
+      "id": "read",
+      "type": "jobs.enqueue",
+      "title": "Read them",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "graph": "manuscript-importRead",
+        "wallSeconds": 1800
+      }
+    },
+    {
+      "id": "end",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "on",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "copied",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOn",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifCopied",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "copied",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifCopied",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOn",
+        "pin": "true"
+      },
+      "to": {
+        "node": "copy",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "copy",
+        "pin": "import"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "error"
+      },
+      "to": {
+        "node": "good",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifGood",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "good",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifGood",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "info",
+        "pin": "attempt"
+      },
+      "to": {
+        "node": "again",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGood",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "error"
+      },
+      "to": {
+        "node": "why",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAgain",
+        "pin": "true"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAgain",
+        "pin": "false"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "failArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "next",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "got"
+      },
+      "to": {
+        "node": "next",
+        "pin": "newGot"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "left"
+      },
+      "to": {
+        "node": "next",
+        "pin": "newLeft"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nextArgs",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGood",
+        "pin": "true"
+      },
+      "to": {
+        "node": "report",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "report",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "nextArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "report",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "more",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "report",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifMore",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifMore",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMore",
+        "pin": "true"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "nextIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "readId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "readId",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "readIn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMore",
+        "pin": "false"
+      },
+      "to": {
+        "node": "read",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifCopied",
+        "pin": "true"
+      },
+      "to": {
+        "node": "read",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "readId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "readIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "ifCopied",
+        "pin": "false"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "enqueue",
+        "pin": "then"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "then"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "report",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    }
+  ]
+}

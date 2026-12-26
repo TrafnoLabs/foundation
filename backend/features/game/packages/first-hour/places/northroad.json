@@ -1,0 +1,16 @@
+{
+  "area": "village",
+  "at": {
+    "by": [
+      8,
+      0
+    ],
+    "middle": true,
+    "to": {
+      "edge": "north",
+      "in": 2
+    }
+  },
+  "id": "northroad",
+  "when": "done.council"
+}

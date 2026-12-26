@@ -1,0 +1,292 @@
+{
+  "id": "fn-manuscript-startImport",
+  "name": "Bring books in",
+  "description": "Starts bringing written books in (forge 81a-3), as the caller: Word, Markdown and text files they uploaded, a zip of them with its folders, or pages of Docs. They are read in the background and the books, chapters and scenes proposed from them wait for a yes (makeImport). Gives the import's id.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "files",
+            "type": "json",
+            "description": "The uploaded files, each {id, name, size, contentType, folder?}",
+            "optional": true
+          },
+          {
+            "id": "drive",
+            "type": "json",
+            "description": "A folder of the person's Google Drive: {connection, link}, connection from connections.list with contract docs.drive@1",
+            "optional": true
+          },
+          {
+            "id": "pages",
+            "type": "json",
+            "description": "Pages of Docs, by id",
+            "optional": true
+          },
+          {
+            "id": "volume",
+            "type": "string",
+            "description": "The Volume the books go in",
+            "optional": true
+          },
+          {
+            "id": "series",
+            "type": "string",
+            "description": "A series there is, by page id",
+            "optional": true
+          },
+          {
+            "id": "seriesTitle",
+            "type": "string",
+            "description": "A new series' title",
+            "optional": true
+          },
+          {
+            "id": "title",
+            "type": "string",
+            "description": "What to call the import",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "newId",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "importId",
+      "type": "data.expression",
+      "title": "Its id, read once",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(fresh)"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter([[\"files\", files], [\"pages\", pages], [\"drive\", drive], [\"volume\", volume], [\"series\", series], [\"seriesTitle\", seriesTitle], [\"title\", title]], #[1] != nil \u0026\u0026 #[1] != \"\"))"
+      }
+    },
+    {
+      "id": "start",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.import.start"
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "newId",
+        "pin": "id"
+      },
+      "to": {
+        "node": "importId",
+        "pin": "fresh"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "files"
+      },
+      "to": {
+        "node": "args",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "pages"
+      },
+      "to": {
+        "node": "args",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "drive"
+      },
+      "to": {
+        "node": "args",
+        "pin": "drive"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "volume"
+      },
+      "to": {
+        "node": "args",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "series"
+      },
+      "to": {
+        "node": "args",
+        "pin": "series"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "seriesTitle"
+      },
+      "to": {
+        "node": "args",
+        "pin": "seriesTitle"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "title"
+      },
+      "to": {
+        "node": "args",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "start",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "importId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "start",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "start",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "start",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "start",
+        "pin": "message"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "start",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "importId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "id"
+      }
+    }
+  ]
+}

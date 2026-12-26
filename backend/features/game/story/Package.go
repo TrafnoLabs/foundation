@@ -9,6 +9,9 @@
 //	items/<id>.json           what a player may hold, and where it is gathered
 //	dialogues/<id>.json       what a person says
 //
+// with the files of its mechanics (Mechanics.go) and of where it happens
+// (Places.go) beside them.
+//
 // Load checks the whole package and names the file of the first thing
 // wrong with it. A file is JSON with its keys in order, indented by two
 // spaces, so two people's changes to different things never meet.
@@ -20,6 +23,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"reflect"
 	"regexp"
 	"slices"
 	"sort"
@@ -40,6 +44,22 @@ type Package struct {
 	Scenes      map[string]*Scene    `json:"scenes"`
 	Items       map[string]*Item     `json:"items"`
 	Dialogues   map[string]*Dialogue `json:"dialogues"`
+
+	Rules      *Rules                `json:"rules"`
+	Cards      map[string]*Card      `json:"cards"`
+	Dishes     map[string]*Dish      `json:"dishes"`
+	Notes      map[string]*Note      `json:"notes"`
+	Links      map[string]*Link      `json:"links"`
+	Wards      map[string]*Ward      `json:"wards"`
+	Senses     map[string]*Sense     `json:"senses"`
+	Finds      map[string]*Find      `json:"finds"`
+	Companions map[string]*Companion `json:"companions"`
+	Nights     map[string]*Night     `json:"nights"`
+
+	Areas  map[string]*Area  `json:"areas"`
+	Places map[string]*Place `json:"places"`
+	Props  map[string]*Prop  `json:"props"`
+	Models map[string]*Model `json:"models"`
 }
 
 // Line is steps in the order they are played.
@@ -62,7 +82,9 @@ type Step struct {
 	// Spending never takes more than is held.
 	Gives  map[string]int `json:"gives,omitempty"`
 	Spends map[string]int `json:"spends,omitempty"`
-	Says   string         `json:"says,omitempty"` // said once it is reached; {name} is filled in
+	// Teaches raises skills by this much once it is reached.
+	Teaches map[string]int `json:"teaches,omitempty"`
+	Says    string         `json:"says,omitempty"` // said once it is reached; {name} is filled in
 }
 
 // The kinds of scene.
@@ -71,6 +93,11 @@ const (
 	Captions = "captions"
 	// Texts are lines by name, said when what they are about happens.
 	Texts = "texts"
+	// Pages cover the view, a dream or something read, turned by the
+	// player, and end by reaching a step.
+	Pages = "pages"
+	// Reading is cards laid for somebody, and the choice of what to tell them.
+	Reading = "reading"
 )
 
 // Scene is something shown.
@@ -83,6 +110,17 @@ type Scene struct {
 	Every float64           `json:"every,omitempty"` // seconds from one line to the next
 	Step  string            `json:"step,omitempty"`  // the step reached after the last line
 	Texts map[string]string `json:"texts,omitempty"`
+	// Passes is the time captions take, once their step is reached.
+	Passes *Passes `json:"passes,omitempty"`
+	// A reading's own. With is the dialogue it takes the place of while its
+	// step can be reached.
+	With     string        `json:"with,omitempty"`
+	Opening  string        `json:"opening,omitempty"`
+	Kindly   string        `json:"kindly,omitempty"` // when the cards speak clearly
+	Thin     string        `json:"thin,omitempty"`   // when they do not
+	Question string        `json:"question,omitempty"`
+	Cards    []ReadingCard `json:"cards,omitempty"`
+	Tells    []Tell        `json:"tells,omitempty"`
 }
 
 // Item is something a player may hold.
@@ -92,12 +130,13 @@ type Item struct {
 	Note     string    `json:"note,omitempty"`
 	Color    string    `json:"color,omitempty"` // #rrggbb
 	Gathered *Gathered `json:"gathered,omitempty"`
+	Effect   *Effect   `json:"effect,omitempty"` // while it is held
 }
 
 // Gathered is where an item is taken by walking up to it. An item without
-// it only ever comes from a step.
+// it comes from a step, or is taken for a ward.
 type Gathered struct {
-	At    string `json:"at"`
+	At    string `json:"at"`    // the place
 	Order int    `json:"order"` // its place among those gathered there
 }
 
@@ -149,8 +188,12 @@ func Load(files fs.FS) (*Package, error) {
 	if p.Format != Format {
 		return nil, fmt.Errorf("game.json: its format is %d; this server reads format %d", p.Format, Format)
 	}
-	if p.Lines != nil || p.Steps != nil || p.Scenes != nil || p.Items != nil || p.Dialogues != nil {
-		return nil, fmt.Errorf("game.json: lines, steps, scenes, items and dialogues go in files of their own")
+	if !reflect.DeepEqual(p, &Package{ID: p.ID, Title: p.Title, Description: p.Description, Format: p.Format}) {
+		return nil, fmt.Errorf("game.json: what the game is made of goes in files of its own")
+	}
+	p.Rules = &Rules{}
+	if err := read(files, "rules.json", p.Rules); err != nil {
+		return nil, err
 	}
 	var err error
 	if p.Lines, err = folder(files, "story/lines", dashedID, func(l *Line) string { return l.ID }); err != nil {
@@ -166,6 +209,45 @@ func Load(files fs.FS) (*Package, error) {
 		return nil, err
 	}
 	if p.Dialogues, err = folder(files, "dialogues", dashedID, func(d *Dialogue) string { return d.ID }); err != nil {
+		return nil, err
+	}
+	if p.Cards, err = folder(files, "cards", dashedID, func(v *Card) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Dishes, err = folder(files, "dishes", dashedID, func(v *Dish) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Notes, err = folder(files, "journal/notes", dashedID, func(v *Note) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Links, err = folder(files, "journal/links", dashedID, func(v *Link) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Wards, err = folder(files, "wards", plainID, func(v *Ward) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Senses, err = folder(files, "senses", dashedID, func(v *Sense) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Finds, err = folder(files, "finds", dashedID, func(v *Find) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Companions, err = folder(files, "companions", dashedID, func(v *Companion) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Nights, err = folder(files, "nights", dashedID, func(v *Night) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Areas, err = folder(files, "areas", dashedID, func(v *Area) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Places, err = folder(files, "places", dashedID, func(v *Place) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Props, err = folder(files, "props", dashedID, func(v *Prop) string { return v.ID }); err != nil {
+		return nil, err
+	}
+	if p.Models, err = folder(files, "models", dashedID, func(v *Model) string { return v.ID }); err != nil {
 		return nil, err
 	}
 	if err := p.check(); err != nil {
@@ -278,6 +360,11 @@ func (p *Package) check() error {
 				}
 			}
 		}
+		for _, skill := range sorted(s.Teaches) {
+			if !slices.Contains(Skills, skill) || s.Teaches[skill] < 1 {
+				return fmt.Errorf("%s: it can teach blade, polearm or reading, by 1 or more; not %q by %d", file, skill, s.Teaches[skill])
+			}
+		}
 		if s.Ready == "" {
 			if before[id] != "" {
 				waits[id] = []string{before[id]}
@@ -298,20 +385,8 @@ func (p *Package) check() error {
 		if s.Title == "" {
 			return fmt.Errorf("%s: a scene needs a title", file)
 		}
-		switch s.Kind {
-		case Captions:
-			if len(s.Lines) == 0 || s.Every <= 0 || s.Texts != nil {
-				return fmt.Errorf("%s: captions need lines, and every how many seconds one follows another", file)
-			}
-			if s.Step == "" || p.Steps[s.Step] == nil {
-				return fmt.Errorf("%s: there is no step %q for it to end with", file, s.Step)
-			}
-		case Texts:
-			if len(s.Texts) == 0 || s.Lines != nil || s.Step != "" || s.Every != 0 {
-				return fmt.Errorf("%s: a scene of texts holds texts by name and nothing else", file)
-			}
-		default:
-			return fmt.Errorf("%s: there is no kind of scene %q", file, s.Kind)
+		if err := p.checkScene(file, s); err != nil {
+			return err
 		}
 		if s.When != "" {
 			if _, err := p.condition(file, s.When); err != nil {
@@ -326,6 +401,9 @@ func (p *Package) check() error {
 		}
 		if i.Color != "" && !colorValue.MatchString(i.Color) {
 			return fmt.Errorf("%s: %q is not a color such as #9b7fc4", file, i.Color)
+		}
+		if err := p.effect(file, i.Effect); err != nil {
+			return err
 		}
 		if g := i.Gathered; g != nil && (g.At == "" || g.Order < 1) {
 			return fmt.Errorf("%s: a gathered item needs where, and its order there from 1", file)
@@ -350,6 +428,58 @@ func (p *Package) check() error {
 		if d.Reaches != "" && p.Steps[d.Reaches] == nil {
 			return fmt.Errorf("%s: there is no step %q for its end to reach", file, d.Reaches)
 		}
+	}
+	if err := p.checkPlaces(); err != nil {
+		return err
+	}
+	return p.checkMechanics()
+}
+
+// checkScene refuses a scene without what its kind needs, or with what
+// belongs to another kind.
+func (p *Package) checkScene(file string, s *Scene) error {
+	ends := func() error {
+		if s.Step == "" || p.Steps[s.Step] == nil {
+			return fmt.Errorf("%s: there is no step %q for it to end with", file, s.Step)
+		}
+		return nil
+	}
+	own := &Scene{ID: s.ID, Kind: s.Kind, Title: s.Title, When: s.When}
+	switch s.Kind {
+	case Captions:
+		own.Lines, own.Every, own.Step, own.Passes = s.Lines, s.Every, s.Step, s.Passes
+		if len(s.Lines) == 0 || s.Every <= 0 || (s.Passes != nil && (s.Passes.Days < 0 || s.Passes.Hour < 0 || s.Passes.Hour >= 24)) {
+			return fmt.Errorf("%s: captions need lines, and every how many seconds one follows another", file)
+		}
+		if err := ends(); err != nil {
+			return err
+		}
+	case Pages:
+		own.Lines, own.Step = s.Lines, s.Step
+		if len(s.Lines) == 0 {
+			return fmt.Errorf("%s: pages need lines", file)
+		}
+		if err := ends(); err != nil {
+			return err
+		}
+	case Texts:
+		own.Texts = s.Texts
+		if len(s.Texts) == 0 {
+			return fmt.Errorf("%s: a scene of texts needs texts by name", file)
+		}
+	case Reading:
+		own.Step, own.With, own.Opening, own.Kindly, own.Thin, own.Question, own.Cards, own.Tells = s.Step, s.With, s.Opening, s.Kindly, s.Thin, s.Question, s.Cards, s.Tells
+		if err := p.checkReading(file, s); err != nil {
+			return err
+		}
+		if err := ends(); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("%s: there is no kind of scene %q", file, s.Kind)
+	}
+	if !reflect.DeepEqual(s, own) {
+		return fmt.Errorf("%s: it holds something that does not belong to a scene of the kind %s", file, s.Kind)
 	}
 	return nil
 }
@@ -417,9 +547,15 @@ func (p *Package) StepIDs() []string {
 
 // GatheredItems are the ids of the items a player may gather.
 func (p *Package) GatheredItems() []string {
+	warded := map[string]bool{}
+	for _, w := range p.Wards {
+		for _, g := range w.Gathers {
+			warded[g.Item] = true
+		}
+	}
 	var out []string
 	for _, id := range sorted(p.Items) {
-		if p.Items[id].Gathered != nil {
+		if p.Items[id].Gathered != nil || warded[id] {
 			out = append(out, id)
 		}
 	}

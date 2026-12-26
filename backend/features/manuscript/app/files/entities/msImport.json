@@ -1,0 +1,182 @@
+{
+  "id": "msImport",
+  "owner": "app:manuscript",
+  "name": "Import",
+  "description": "Files an author is bringing in (forge 81a-3): what they gave, what was read of it, the books proposed from it (a layout of paragraph numbers, never text), and, once they said yes, how far the books are made. Only its maker reads it. It is kept afterwards with the files as they were given.",
+  "fields": [
+    {
+      "id": "user",
+      "name": "Person",
+      "type": "text",
+      "description": "Who brings them in",
+      "required": true
+    },
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "What it is called: the new series, or its first file"
+    },
+    {
+      "id": "state",
+      "name": "State",
+      "type": "enum",
+      "description": "Where it is",
+      "options": [
+        {
+          "id": "listing",
+          "name": "Looking in the folder"
+        },
+        {
+          "id": "choosing",
+          "name": "Ready to choose from"
+        },
+        {
+          "id": "fetching",
+          "name": "Copying the files"
+        },
+        {
+          "id": "reading",
+          "name": "Reading"
+        },
+        {
+          "id": "ready",
+          "name": "Ready to look at"
+        },
+        {
+          "id": "making",
+          "name": "Making the books"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        },
+        {
+          "id": "failed",
+          "name": "Failed"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "volume",
+      "name": "Volume",
+      "type": "text",
+      "description": "The Volume the books go in",
+      "required": true
+    },
+    {
+      "id": "series",
+      "name": "Series",
+      "type": "text",
+      "description": "The series the books go in, by page id"
+    },
+    {
+      "id": "seriesTitle",
+      "name": "New series",
+      "type": "text",
+      "description": "A new series' title"
+    },
+    {
+      "id": "given",
+      "name": "Given",
+      "type": "json",
+      "description": "What it was started with: [{id, name, folder}] or [{page}]"
+    },
+    {
+      "id": "drive",
+      "name": "From a drive",
+      "type": "json",
+      "description": "A folder of the person's online drive the files come from (forge 81a-4): {connection, link, named, id, name, more, files: [{id, name, folder, kind, size, modified, why}], take, got, left}"
+    },
+    {
+      "id": "uploads",
+      "name": "Files",
+      "type": "list",
+      "description": "The files as they were given",
+      "items": {
+        "id": "item",
+        "name": "File",
+        "type": "file",
+        "description": "A file"
+      }
+    },
+    {
+      "id": "files",
+      "name": "Read",
+      "type": "json",
+      "description": "The files read: [{id, name, folder, title, doc, words, comments, warnings}]"
+    },
+    {
+      "id": "left",
+      "name": "Not read",
+      "type": "json",
+      "description": "The files not read: [{name, why}]"
+    },
+    {
+      "id": "layout",
+      "name": "Layout",
+      "type": "json",
+      "description": "The books it makes: {books: [{title, sections: [{kind, title, file, from, to, head, words, start}]}], out: [{file, from, to, words, why}], rules}"
+    },
+    {
+      "id": "words",
+      "name": "Words",
+      "type": "number",
+      "description": "How many words were read"
+    },
+    {
+      "id": "total",
+      "name": "Steps",
+      "type": "number",
+      "description": "How many pages and comments it makes"
+    },
+    {
+      "id": "made",
+      "name": "Made",
+      "type": "number",
+      "description": "How many of them are made"
+    },
+    {
+      "id": "started",
+      "name": "Started",
+      "type": "bool",
+      "description": "Whether making its books was begun, after which its layout stays as it is"
+    },
+    {
+      "id": "books",
+      "name": "Books",
+      "type": "json",
+      "description": "The books it makes: [{id, title}]"
+    },
+    {
+      "id": "error",
+      "name": "What went wrong",
+      "type": "text",
+      "description": "Why it failed, in plain words"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byUser",
+      "fields": [
+        "user"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "create": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "update": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "commands": [
+      "manuscript.import.start",
+      "manuscript.import.take",
+      "manuscript.import.change",
+      "manuscript.import.make",
+      "manuscript.import.report",
+      "manuscript.import.discard"
+    ]
+  },
+  "titleField": "title"
+}
