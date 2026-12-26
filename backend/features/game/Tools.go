@@ -97,7 +97,7 @@ func sign(v float64) float64 {
 // can draw the world.
 func contributeTools(reg *extensions.Registry, deps func() Deps) {
 	tools.Tools.Register(reg, tools.Tool{
-		Descriptor: extensions.Descriptor{ID: "game.describeWorld", Source: source}, Title: "Describe a game world", Effect: tools.EffectRead,
+		Descriptor: extensions.Descriptor{ID: "game.describeWorld", Source: source}, Title: "Describe a game world", Effect: tools.EffectRead, App: App,
 		Description: "Describes a game world: its definition (name and the moon generator's parameters) and a summary of its terrain edits (how many digs and fills, and the busiest 16 m edit cells with where their edits are centred, in metres from the moon's centre). Use game.screenshot to see it, game.setWorld to change it and game.editTerrain to dig or fill.",
 		Input:       json.RawMessage(`{"type":"object","properties":{"world":{"type":"string","description":"The world's id"}},"required":["world"]}`),
 		Run: func(call tools.Call) (tools.Result, error) {
