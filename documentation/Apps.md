@@ -869,3 +869,7 @@ Offers and installs of the catalog are audited (`offer`, `withdraw`, `install`, 
 ## Changed in forge 099-070: a tab's title reads the page's state
 
 An editor kind's `title` and its subject's `label` read `{state.<name>}` of the page prefab, as its `details` have since forge 7p-6. It is for a name the record alone does not hold, such as the other person of a direct conversation, which the page works out for its viewer.
+
+## Changed in forge 73d-1: which apps are here
+
+The node *Installed apps* (`apps.installed`, output `apps`, ids in order) tells a graph which apps are installed in its tenant, so that an app with `requires.optionalApps` offers only what works. It says nothing of what the caller may do in them: ask *May* (`authz.can`) for that.

@@ -35,6 +35,8 @@ import (
 	cognitionnodes "github.com/SgtFlame/foundation/backend/features/cognition/nodes"
 	"github.com/SgtFlame/foundation/backend/features/cognition/traces"
 	"github.com/SgtFlame/foundation/backend/features/db"
+	"github.com/SgtFlame/foundation/backend/features/docs"
+	docsnodes "github.com/SgtFlame/foundation/backend/features/docs/nodes"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	ideasapp "github.com/SgtFlame/foundation/backend/features/ideas/app"
 	"github.com/SgtFlame/foundation/backend/features/ideas/imports"
@@ -144,6 +146,7 @@ func newStack(t *testing.T) *stack {
 	installs.Contribute(reg, func() installs.Deps { return installDep })
 	branches.Contribute(reg, func() branches.Deps { return branchDeps })
 	authznodes.Contribute(reg)
+	docsnodes.Contribute(reg, func() docs.Deps { return docs.Deps{} }) // Create page file, for a page made of an idea (forge 73d-1)
 	ideasnodes.Contribute(reg, func() imports.Deps { return imports.Deps{Parse: s.parse, Files: s.files} })
 	s.standInWeb()
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))
