@@ -1,0 +1,1902 @@
+{
+  "id": "fn-billing-postStripe",
+  "name": "Post a change of the Stripe balance",
+  "description": "Takes one change of the Stripe balance into the books (forge 55f-1), as the caller, once, as entry st-\u003cchange\u003e, so that 1050 Stripe balance is what Stripe holds. A payment already recorded on an invoice posts only the fee Stripe took (6600 Bank and payment fees); it is found by its payment intent, or, for a subscription, by the Stripe invoice it paid. A refund lowers income through 4800 Refunds and gives back the invoice's share of sales tax. A payout moves the money to 1000 Bank. Stripe's own fees go to 6600. A payment or refund the books know nothing of, another currency, a dispute or an adjustment is kept for a person to check and posts nothing, until one chooses the account it counts under (account) or that it does not count (ignore). A change whose month is closed counts today and names its day. Answers its status with a note, or error to try again.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "variables": [
+    {
+      "id": "paidFor",
+      "name": "Paid for",
+      "type": "string"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "transaction",
+            "type": "json",
+            "description": "The change, as balance.list gives it, or {id, kept: true} for one already kept"
+          },
+          {
+            "id": "connection",
+            "type": "string",
+            "description": "The Stripe connection's id"
+          },
+          {
+            "id": "account",
+            "type": "string",
+            "description": "Count it under this account, chosen by a person"
+          },
+          {
+            "id": "ignore",
+            "type": "bool",
+            "description": "A person says it does not count"
+          }
+        ]
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(t?.id ?? \"none\")"
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "title": "What is kept of it",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingStripeTxn"
+      }
+    },
+    {
+      "id": "t",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "t?.kept == true ? {id: string(t.id), date: string(r?.date ?? \"\"), category: string(r?.category ?? \"\"), type: string(r?.type ?? \"\"), amount: dec(r?.amount ?? \"0\", 2), fee: dec(r?.fee ?? \"0\", 2), net: dec(r?.net ?? \"0\", 2),\n    currency: string(r?.currency ?? \"\"), description: string(r?.description ?? \"\"), source: string(r?.source ?? \"\"), paymentIntent: string(r?.paymentIntent ?? \"\"), connection: string(r?.connection ?? \"\")}\n  : {id: string(t?.id ?? \"\"), date: string(t?.createdAt ?? \"\")[0:10], category: string(t?.category ?? \"\"), type: string(t?.type ?? \"\"), amount: decDiv(string(int(t?.amount ?? 0)), 100, 2), fee: decDiv(string(int(t?.fee ?? 0)), 100, 2), net: decDiv(string(int(t?.net ?? 0)), 100, 2),\n    currency: lower(string(t?.currency ?? \"\")), description: string(t?.description ?? \"\"), source: string(t?.source ?? \"\"), paymentIntent: string(t?.paymentIntent ?? \"\"), connection: string(connection ?? \"\")}"
+      }
+    },
+    {
+      "id": "keptE",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r != nil \u0026\u0026 string(r.status ?? \"\") != \"check\""
+      }
+    },
+    {
+      "id": "kept",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "keptS",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"kept\""
+      }
+    },
+    {
+      "id": "keptOut",
+      "type": "flow.return",
+      "title": "Taken in before",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "posted, check, noted, kept or failed"
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "description": "What was done, or what a person must decide"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "payQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {reference: t.paymentIntent == \"\" ? \"none\" : t.paymentIntent}, limit: 5}"
+      }
+    },
+    {
+      "id": "pays",
+      "type": "records.query",
+      "title": "The payment recorded for it",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingPayment"
+      }
+    },
+    {
+      "id": "priorQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {paymentIntent: t.paymentIntent == \"\" ? \"none\" : t.paymentIntent, category: \"charge\", status: \"posted\"}, limit: 1}"
+      }
+    },
+    {
+      "id": "prior",
+      "type": "records.query",
+      "title": "Its payment, when the books took it from Stripe",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingStripeTxn"
+      }
+    },
+    {
+      "id": "lookE",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "t.category in [\"charge\", \"refund\"] \u0026\u0026 t.paymentIntent != \"\" \u0026\u0026 len(pays ?? []) == 0 \u0026\u0026 ignore != true"
+      }
+    },
+    {
+      "id": "look",
+      "type": "flow.branch",
+      "title": "Was it for a Stripe invoice?",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "pi",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "t.paymentIntent"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "connector.call",
+      "title": "The Stripe invoice it paid",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "operation": "payment.invoice",
+        "inputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The payment's id"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "invoice",
+            "name": "Invoice",
+            "type": "string",
+            "description": "The invoice's id, in_..., or empty"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "invoice": "in_1"
+        },
+        "title": "Find a payment's Stripe invoice"
+      }
+    },
+    {
+      "id": "failedS",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"failed\""
+      }
+    },
+    {
+      "id": "askWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Stripe refused: \" + string(err?.message ?? err ?? \"\")"
+      }
+    },
+    {
+      "id": "askFailed",
+      "type": "flow.return",
+      "title": "Stripe refused",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "posted, check, noted, kept or failed"
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "description": "What was done, or what a person must decide"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sinv",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(i ?? \"\")"
+      }
+    },
+    {
+      "id": "keepInv",
+      "type": "data.setVariable",
+      "title": "Remember the invoice",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "variable": "paidFor",
+        "type": "string"
+      }
+    },
+    {
+      "id": "paidFor",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "variable": "paidFor",
+        "type": "string"
+      }
+    },
+    {
+      "id": "subId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(i ?? \"\") == \"\" ? \"none\" : \"p-stripe-\" + string(i)"
+      }
+    },
+    {
+      "id": "subPay",
+      "type": "records.get",
+      "title": "The subscription's payment",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingPayment"
+      }
+    },
+    {
+      "id": "pay",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "len(pays ?? []) \u003e 0 ? pays[0] : sub"
+      }
+    },
+    {
+      "id": "invId",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p?.invoice ?? \"\") == \"\" ? \"none\" : string(p.invoice)"
+      }
+    },
+    {
+      "id": "inv",
+      "type": "records.get",
+      "title": "The invoice it paid",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingInvoice"
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "monthId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "t.date == \"\" ? \"none\" : t.date[0:7]"
+      }
+    },
+    {
+      "id": "month",
+      "type": "records.get",
+      "title": "Its month",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingPeriod"
+      }
+    },
+    {
+      "id": "acctQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "accts",
+      "type": "records.query",
+      "title": "The chart of accounts",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 1200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let books = lower(string(s?.currency ?? \"usd\"));\nlet known = map(filter(chart ?? [], {#.active != false}), string(#._id));\nlet acct = trim(string(chosen ?? \"\"));\nlet refunds = \"4800\" in known ? \"4800\" : \"4000\";\nlet neg = dec(decNeg(t.amount), 2);\nlet name = t.category == \"charge\" ? \"Stripe payment\" : t.category == \"refund\" ? \"Refund\" : t.category == \"payout\" ? \"Stripe payout\" : t.category == \"payoutReversal\" ? \"Stripe payout that came back\" : t.category == \"fee\" ? \"Stripe fee\" : \"Stripe \" + t.category;\nlet label = name + (inv != nil ? \" for \" + string(inv.number ?? \"\") : t.description != \"\" ? \": \" + t.description : \"\");\nlet share = inv == nil || decCmp(inv.total ?? \"0\", 0) == 0 ? {} : groupBy(filter(inv.lines ?? [], {string(#.taxAccount ?? \"\") != \"\" \u0026\u0026 decCmp(#.tax ?? \"0\", 0) \u003e 0}), string(#.taxAccount));\nlet taxes = map(sort(keys(share)), ({account: #, v: decDiv(decMul(neg, decSum(share[#], \"tax\")), inv.total, 2)}));\nlet settled = pay != nil \u0026\u0026 t.category == \"charge\";\nlet rest = settled ? dec(decSub(t.amount, pay.amount), 2) : t.amount;\nlet against = dec(decNeg(rest), 2);\nlet own = [{account: \"1050\", v: dec(decAdd(rest, decNeg(t.fee)), 2)}, {account: \"6600\", v: t.fee}];\nlet act = ignore == true ? {status: \"noted\", note: \"A person said it does not count\"}\n  : t.currency != books ? {status: \"check\", note: \"It is in \" + upper(t.currency) + \", and the books are in \" + upper(books) + \": enter it by hand, then mark it as not counting\"}\n  : acct != \"\" ? (!(acct in known) ? {status: \"failed\", note: \"there is no active account \" + acct} : acct == \"1050\" ? {status: \"failed\", note: \"choose where it counts, not the Stripe balance itself\"} : {status: \"posted\", lines: concat(own, [{account: acct, v: against}])})\n  : t.category == \"charge\" ? (pay == nil ? {status: \"check\", note: \"No invoice here was paid by it. Count it as income, or say it does not count\"}\n      : decCmp(rest, 0) != 0 ? {status: \"check\", note: \"Stripe took \" + t.amount + \", and \" + dec(pay.amount, 2) + \" is recorded on the invoice\"} : {status: \"posted\", lines: own})\n  : t.category == \"refund\" ? (pay != nil ? {status: \"posted\", lines: concat(own, taxes, [{account: refunds, v: dec(decSub(neg, decSum(taxes, \"v\")), 2)}])}\n      : len(prior ?? []) \u003e 0 ? {status: \"posted\", lines: concat(own, [{account: refunds, v: neg}])}\n      : {status: \"check\", note: \"It gives back a payment the books do not have\"})\n  : t.category in [\"payout\", \"payoutReversal\"] ? {status: \"posted\", lines: concat(own, [{account: \"1000\", v: neg}])}\n  : t.category == \"fee\" ? {status: \"posted\", lines: concat(own, [{account: \"6600\", v: neg}])}\n  : {status: \"check\", note: \"Stripe changed the balance (\" + t.type + \"). Choose the account it counts under, or say it does not count\"};\nlet lines = map(filter(act.lines ?? [], {decCmp(#.v, 0) != 0}), (decCmp(#.v, 0) \u003e 0 ? {account: #.account, debit: #.v, memo: label} : {account: #.account, credit: dec(decNeg(#.v), 2), memo: label}));\nlet status = act.status == \"posted\" \u0026\u0026 len(lines) == 0 ? \"noted\" : act.status;\nlet late = string(m?.status ?? \"\") == \"closed\";\nlet note = status == \"noted\" \u0026\u0026 act.status == \"posted\" ? \"Nothing to post: Stripe took no fee\" : string(act.note ?? \"\");\n{status: status, note: note, same: r != nil \u0026\u0026 string(r.status ?? \"\") == status \u0026\u0026 string(r.note ?? \"\") == note,\n entry: \"st-\" + t.id, noteArgs: {status: status, note: note, values: t},\n args: {date: late ? string(clock)[0:10] : t.date, memo: label + (late ? \" (Stripe, \" + t.date + \")\" : \"\"), sourceKind: \"stripe\", sourceId: t.id, lines: lines,\n   effects: {record: {entity: \"billingStripeTxn\", id: t.id, values: t}}}}"
+      }
+    },
+    {
+      "id": "failE",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.status == \"failed\""
+      }
+    },
+    {
+      "id": "fail",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "note",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.note"
+      }
+    },
+    {
+      "id": "failOut",
+      "type": "flow.return",
+      "title": "Not an account",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "posted, check, noted, kept or failed"
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "description": "What was done, or what a person must decide"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "postsE",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.status == \"posted\""
+      }
+    },
+    {
+      "id": "posts",
+      "type": "flow.branch",
+      "position": {
+        "x": 4080,
+        "y": 200
+      }
+    },
+    {
+      "id": "entry",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.entry"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.args"
+      }
+    },
+    {
+      "id": "post",
+      "type": "live.sendCommand",
+      "title": "Post it",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.entry.post"
+      }
+    },
+    {
+      "id": "status",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.status"
+      }
+    },
+    {
+      "id": "postedOut",
+      "type": "flow.return",
+      "title": "Posted",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "posted, check, noted, kept or failed"
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "description": "What was done, or what a person must decide"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dupE",
+      "type": "data.expression",
+      "position": {
+        "x": 4760,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(message ?? \"\") contains \"already posted\""
+      }
+    },
+    {
+      "id": "dup",
+      "type": "flow.branch",
+      "position": {
+        "x": 5100,
+        "y": 0
+      }
+    },
+    {
+      "id": "dupOut",
+      "type": "flow.return",
+      "title": "Another run posted it",
+      "position": {
+        "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "posted, check, noted, kept or failed"
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "description": "What was done, or what a person must decide"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noOut",
+      "type": "flow.return",
+      "title": "Not posted",
+      "position": {
+        "x": 5440,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "posted, check, noted, kept or failed"
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "description": "What was done, or what a person must decide"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sameE",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 1600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.same"
+      }
+    },
+    {
+      "id": "same",
+      "type": "flow.branch",
+      "position": {
+        "x": 4420,
+        "y": 200
+      }
+    },
+    {
+      "id": "sameOut",
+      "type": "flow.return",
+      "title": "As before",
+      "position": {
+        "x": 4760,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "posted, check, noted, kept or failed"
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "description": "What was done, or what a person must decide"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noteArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.noteArgs"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "title": "Keep it for a person",
+      "position": {
+        "x": 4760,
+        "y": 600
+      },
+      "config": {
+        "command": "billing.stripe.note"
+      }
+    },
+    {
+      "id": "noteOut",
+      "type": "flow.return",
+      "title": "Kept",
+      "position": {
+        "x": 5100,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "posted, check, noted, kept or failed"
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "description": "What was done, or what a person must decide"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "goneE",
+      "type": "data.expression",
+      "position": {
+        "x": 5100,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(message ?? \"\") contains \"already\""
+      }
+    },
+    {
+      "id": "gone",
+      "type": "flow.branch",
+      "position": {
+        "x": 5440,
+        "y": 400
+      }
+    },
+    {
+      "id": "goneOut",
+      "type": "flow.return",
+      "title": "Another run took it",
+      "position": {
+        "x": 5780,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "posted, check, noted, kept or failed"
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "description": "What was done, or what a person must decide"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "keepNo",
+      "type": "flow.return",
+      "title": "Not kept",
+      "position": {
+        "x": 5780,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "posted, check, noted, kept or failed"
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "description": "What was done, or what a person must decide"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "transaction"
+      },
+      "to": {
+        "node": "id",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "transaction"
+      },
+      "to": {
+        "node": "t",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "t",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "t",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "keptE",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keptE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keptOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keptS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keptOut",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payQ",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "payQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pays",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "priorQ",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "priorQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "prior",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lookE",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "pays",
+        "pin": "records"
+      },
+      "to": {
+        "node": "lookE",
+        "pin": "pays"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "ignore"
+      },
+      "to": {
+        "node": "lookE",
+        "pin": "ignore"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "false"
+      },
+      "to": {
+        "node": "look",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lookE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "look",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pi",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "pi",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "error"
+      },
+      "to": {
+        "node": "askWhy",
+        "pin": "err"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "askFailed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failedS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "askFailed",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "askWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "askFailed",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "invoice"
+      },
+      "to": {
+        "node": "sinv",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keepInv",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sinv",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepInv",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "paidFor",
+        "pin": "value"
+      },
+      "to": {
+        "node": "subId",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "subId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "subPay",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pays",
+        "pin": "records"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "pays"
+      }
+    },
+    {
+      "from": {
+        "node": "subPay",
+        "pin": "record"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "sub"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "value"
+      },
+      "to": {
+        "node": "invId",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "invId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inv",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "monthId",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "monthId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "month",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "acctQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "accts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "account"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "chosen"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "ignore"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ignore"
+      }
+    },
+    {
+      "from": {
+        "node": "inv",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "inv"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "pay"
+      }
+    },
+    {
+      "from": {
+        "node": "prior",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "prior"
+      }
+    },
+    {
+      "from": {
+        "node": "month",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "false"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keepInv",
+        "pin": "then"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "note",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "fail",
+        "pin": "true"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failedS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "postsE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "fail",
+        "pin": "false"
+      },
+      "to": {
+        "node": "posts",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "postsE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "posts",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entry",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "posts",
+        "pin": "true"
+      },
+      "to": {
+        "node": "post",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "entry",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "status",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "postedOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "status",
+        "pin": "value"
+      },
+      "to": {
+        "node": "postedOut",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "message"
+      },
+      "to": {
+        "node": "dupE",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "dup",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "dupE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dup",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "dup",
+        "pin": "true"
+      },
+      "to": {
+        "node": "dupOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keptS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dupOut",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "dup",
+        "pin": "false"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failedS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sameE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "posts",
+        "pin": "false"
+      },
+      "to": {
+        "node": "same",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sameE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "same",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "true"
+      },
+      "to": {
+        "node": "sameOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "status",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sameOut",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sameOut",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noteArgs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "false"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "noteArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "noteOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "status",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noteOut",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noteOut",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "goneE",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goneE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
+        "pin": "true"
+      },
+      "to": {
+        "node": "goneOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keptS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goneOut",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "gone",
+        "pin": "false"
+      },
+      "to": {
+        "node": "keepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failedS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepNo",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "keepNo",
+        "pin": "error"
+      }
+    }
+  ]
+}

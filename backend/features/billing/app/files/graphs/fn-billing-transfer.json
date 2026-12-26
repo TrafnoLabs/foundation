@@ -1,0 +1,468 @@
+{
+  "id": "fn-billing-transfer",
+  "name": "Record a transfer",
+  "description": "Records money moved between the business's own accounts, or put in or taken out by the owner (forge 55f-1), as the caller. It is neither income nor an expense: both accounts must be a bank, a card, a balance or the owner's (3000 Owner's equity for money put in, 3200 Owner's draws for money taken out). One entry debits the account it went to and credits the one it came from, and the same commit records the transfer. With a key it is recorded once. Answers {transfer, entry, from, to, amount} or {error}.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "from",
+            "type": "string",
+            "description": "The account it came from, such as 1000 Bank (3000 when the owner puts money in)"
+          },
+          {
+            "id": "to",
+            "type": "string",
+            "description": "The account it went to, such as 2200 Credit card (3200 when the owner takes money out)"
+          },
+          {
+            "id": "amount",
+            "type": "string",
+            "description": "How much, a decimal such as 500.00"
+          },
+          {
+            "id": "date",
+            "type": "string",
+            "description": "The day, YYYY-MM-DD (today when left out)"
+          },
+          {
+            "id": "memo",
+            "type": "string",
+            "description": "What it was for"
+          },
+          {
+            "id": "key",
+            "type": "string",
+            "description": "Our id for it, so it is recorded once"
+          }
+        ]
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "nid",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let k = string(key ?? \"\");\nlet id = \"t-\" + (k == \"\" ? string(fresh) : join(map(split(k, \"\"), {# matches \"^[A-Za-z0-9_-]$\" ? # : \"-\"}), \"\"));\nlet f = trim(string(src ?? \"\")); let t = trim(string(dst ?? \"\")); let amt = trim(string(amount ?? \"\"));\nlet m = trim(string(memo ?? \"\")) != \"\" ? trim(string(memo)) : f == \"3000\" ? \"The owner put money in\" : t in [\"3000\", \"3200\"] ? \"The owner took money out\" : \"Transfer\";\n{error: f == \"\" || t == \"\" ? \"a transfer needs the account it came from and the one it went to\" : f == t ? \"a transfer goes from one account to another\" : amt == \"\" ? \"how much was moved?\" : \"\",\n target: \"trf-\" + id,\n args: {date: string(day ?? \"\") != \"\" ? string(day) : string(clock)[0:10], memo: m, sourceKind: \"transfer\", sourceId: id,\n   lines: [{account: t, debit: amt, memo: m}, {account: f, credit: amt, memo: m}],\n   effects: {record: {entity: \"billingTransfer\", id: id, values: {memo: m}}}},\n answer: {transfer: id, entry: \"trf-\" + id, \"from\": f, to: t, amount: amt}}"
+      }
+    },
+    {
+      "id": "ifE",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.error != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "errText",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.error"
+      }
+    },
+    {
+      "id": "failOut",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "transfer",
+            "type": "json",
+            "description": "{transfer, entry, from, to, amount}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not recorded"
+          }
+        ]
+      }
+    },
+    {
+      "id": "target",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.target"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.args"
+      }
+    },
+    {
+      "id": "post",
+      "type": "live.sendCommand",
+      "title": "Post and record it",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.entry.post"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.answer"
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "transfer",
+            "type": "json",
+            "description": "{transfer, entry, from, to, amount}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not recorded"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noOut",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "transfer",
+            "type": "json",
+            "description": "{transfer, entry, from, to, amount}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not recorded"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "src"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "to"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "dst"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "amount"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "amount"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "date"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "memo"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "memo"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "key"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "nid",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "fresh"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "errText",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "errText",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "target",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "post",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "target",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "transfer"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "error"
+      }
+    }
+  ]
+}

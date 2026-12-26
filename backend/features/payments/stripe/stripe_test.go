@@ -236,3 +236,43 @@ func TestCamel(t *testing.T) {
 		}
 	}
 }
+
+// A balance with more changes than one page holds is read whole, oldest
+// first and each once, from a time and then on from the cursor.
+func TestBalancePagesOldestFirst(t *testing.T) {
+	sim, o := setup(t)
+	call, _ := caller(t, o, `{"secretKey":"`+key+`"}`)
+	for i := 1; i <= 230; i++ {
+		if err := sim.Adjust(key, "other_adjustment", int64(i), ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var sum, next int64 = 0, 1
+	args := map[string]any{"from": time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)}
+	for pages := 1; ; pages++ {
+		raw, err := call("balance.list", args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var p payments.BalancePage
+		if err := json.Unmarshal(raw, &p); err != nil {
+			t.Fatal(err)
+		}
+		for _, b := range p.Transactions {
+			if b.Net != next {
+				t.Fatalf("page %d: change %d where %d was next", pages, b.Net, next)
+			}
+			next, sum = next+1, sum+b.Net
+		}
+		if !p.More {
+			if pages != 3 {
+				t.Errorf("%d pages, want 3", pages)
+			}
+			break
+		}
+		args = map[string]any{"after": p.Cursor}
+	}
+	if next != 231 || sum != sim.Balance(key) {
+		t.Errorf("read %d changes adding up to %d, the balance is %d", next-1, sum, sim.Balance(key))
+	}
+}

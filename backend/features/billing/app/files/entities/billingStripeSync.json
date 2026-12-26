@@ -1,0 +1,65 @@
+{
+  "id": "billingStripeSync",
+  "name": "Stripe reading",
+  "owner": "app:billing",
+  "description": "How far the Stripe balance has been taken into the books (forge 55f-1), its id the Stripe connection's: the last change taken in, the day reading began, when it last ran and why it stopped. billing.stripe.sync reads now, or starts again at a day.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "Stripe balance"
+    },
+    {
+      "id": "cursor",
+      "name": "Last change",
+      "type": "text",
+      "description": "The last Stripe balance change taken in (txn_...)"
+    },
+    {
+      "id": "start",
+      "name": "Read from",
+      "type": "date",
+      "description": "The day reading began: the first Stripe payment in the books, or the day a person chose"
+    },
+    {
+      "id": "ranAt",
+      "name": "Last read",
+      "type": "dateTime",
+      "description": "When it was last read"
+    },
+    {
+      "id": "error",
+      "name": "Problem",
+      "type": "text",
+      "description": "Why the last reading stopped; empty when it went well"
+    },
+    {
+      "id": "askedAt",
+      "name": "Last asked",
+      "type": "dateTime",
+      "description": "When a person last asked to read it now"
+    },
+    {
+      "id": "runs",
+      "name": "Changes",
+      "type": "number",
+      "description": "How often it moved, which names the next run",
+      "default": 0
+    },
+    {
+      "id": "pending",
+      "name": "Next run",
+      "type": "text",
+      "description": "The run that is to follow, kept by the billing app"
+    }
+  ],
+  "access": {
+    "delete": "false",
+    "commands": [
+      "billing.stripe.advance",
+      "billing.stripe.sync"
+    ]
+  }
+}

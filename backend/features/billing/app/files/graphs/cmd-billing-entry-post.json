@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-entry-post",
   "name": "billing.entry.post",
-  "description": "Posts a journal entry (forge 55a, effects 55c): the entry (the target), its lines and the balances of its accounts in its month commit as one batch that also changes the month's period record, so a posting and the month's close are strictly ordered. Refused with nothing written when the entry already exists, the date is not YYYY-MM-DD, there are fewer than two lines, an account is missing or inactive, a line is not exactly one of a debit or a credit above zero, the debits and credits differ in exact decimal, or the month is closed. With reverses, it posts the opposite of that entry's lines and marks it reversed. With effects (forge 55c) the same commit also issues a draft invoice (issue: its id; the entry's Accounts receivable debit must equal its total), applies a payment or credit note to an open invoice (apply {invoice, amount, kind payment|credit}: at most its balance; the Accounts receivable credit must equal it) and records the payment or credit note (record {entity billingPayment|billingCreditNote, id, values}), so a document and its posting never part.",
+  "description": "Posts a journal entry (forge 55a, effects 55c): the entry (the target), its lines and the balances of its accounts in its month commit as one batch that also changes the month's period record, so a posting and the month's close are strictly ordered. Refused with nothing written when the entry already exists, the date is not YYYY-MM-DD, there are fewer than two lines, an account is missing or inactive, a line is not exactly one of a debit or a credit above zero, the debits and credits differ in exact decimal, or the month is closed. With reverses, it posts the opposite of that entry's lines and marks it reversed. With effects (forge 55c) the same commit also issues a draft invoice (issue: its id; the entry's Accounts receivable debit must equal its total), applies a payment or credit note to an open invoice (apply {invoice, amount, kind payment|credit}: at most its balance; the Accounts receivable credit must equal it) and records the payment or credit note (record {entity billingPayment|billingCreditNote, id, values}), so a document and its posting never part. Since forge 55f-1 it also posts a draft expense or income without an invoice (document {entity billingExpense|billingIncome, id}; the lines must move its amount between its own accounts), records a transfer (record billingTransfer; two lines, neither an income nor an expense account) or a change of the Stripe balance (record billingStripeTxn), and a reversal marks the expense, income, transfer or Stripe change it was made for reversed.",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",
@@ -41,7 +41,7 @@
         },
         "effects": {
           "type": "object",
-          "description": "What else commits with it (forge 55c): {issue?: a draft invoice's id, apply?: {invoice, amount, kind: payment|credit}, record?: {entity: billingPayment|billingCreditNote, id, values}}"
+          "description": "What else commits with it (forge 55c): {issue?: a draft invoice's id, apply?: {invoice, amount, kind: payment|credit}, document?: {entity: billingExpense|billingIncome, id}, record?: {entity: billingPayment|billingCreditNote|billingTransfer|billingStripeTxn, id, values}}"
         }
       },
       "required": [
@@ -214,7 +214,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "let r = args?.effects?.record ?? {}; string(r?.entity ?? \"\") in [\"billingPayment\", \"billingCreditNote\"] ? string(r.entity) : \"billingPayment\""
+        "expr": "let r = args?.effects?.record ?? {}; string(r?.entity ?? \"\") in [\"billingPayment\", \"billingCreditNote\", \"billingTransfer\", \"billingStripeTxn\"] ? string(r.entity) : \"billingPayment\""
       }
     },
     {
@@ -232,7 +232,7 @@
     {
       "id": "rec",
       "type": "records.get",
-      "title": "The payment or credit note it records",
+      "title": "What it records",
       "position": {
         "x": 680,
         "y": 800
@@ -242,22 +242,70 @@
       }
     },
     {
-      "id": "plan",
+      "id": "docRef",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let x = args?.effects?.document;\nlet of = {expense: \"billingExpense\", income: \"billingIncome\", transfer: \"billingTransfer\", stripe: \"billingStripeTxn\"};\nlet k = string(old?.sourceKind ?? \"\");\nx != nil \u0026\u0026 string(x?.entity ?? \"\") in [\"billingExpense\", \"billingIncome\"] \u0026\u0026 string(x?.id ?? \"\") != \"\" ? {entity: string(x.entity), id: string(x.id)}\n  : k in keys(of) \u0026\u0026 string(old?.sourceId ?? \"\") != \"\" ? {entity: of[k], id: string(old.sourceId)} : {entity: \"billingExpense\", id: \"none\"}"
+      }
+    },
+    {
+      "id": "docEnt",
       "type": "data.expression",
       "position": {
         "x": 1360,
         "y": 0
       },
       "config": {
+        "type": "string",
+        "expr": "ref.entity"
+      }
+    },
+    {
+      "id": "docId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "ref.id"
+      }
+    },
+    {
+      "id": "doc",
+      "type": "records.get",
+      "title": "The expense or income it posts, or takes back",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
         "type": "json",
-        "expr": "let a = args ?? {};\nlet rev = string(a.reverses ?? \"\");\nlet d = string(a.date ?? \"\");\nlet okDate = d matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\";\nlet p = okDate ? d[0:7] : \"\";\nlet raw = rev != \"\" ? map(found ?? [], ({account: string(#.account ?? \"\"), debit: #.credit ?? \"0\", credit: #.debit ?? \"0\", memo: string(#.memo ?? \"\")}))\n  : map(a.lines ?? [], ({account: string(#?.account ?? \"\"), debit: #?.debit ?? \"0\", credit: #?.credit ?? \"0\", memo: string(#?.memo ?? \"\")}));\nlet num = \"^-?[0-9]+(\\\\.[0-9]+)?$\";\nlet unread = filter(raw, {!(string(#.debit) matches num) || !(string(#.credit) matches num)});\nlet src = len(unread) \u003e 0 ? [] : map(raw, ({account: #.account, debit: dec(#.debit, 2), credit: dec(#.credit, 2), memo: #.memo}));\nlet known = map(chart ?? [], {string(#._id)});\nlet inactive = map(filter(chart ?? [], {#.active == false}), {string(#._id)});\nlet missing = filter(src, {!(#.account in known)});\nlet off = filter(src, {#.account in inactive});\nlet sided = filter(src, {decCmp(#.debit, 0) \u003c 0 || decCmp(#.credit, 0) \u003c 0 || (decCmp(#.debit, 0) == 0) == (decCmp(#.credit, 0) == 0)});\nlet dr = decSum(src, \"debit\");\nlet cr = decSum(src, \"credit\");\nlet byAcct = groupBy(src, .account);\nlet names = sort(keys(byAcct));\nlet eff = a.effects ?? {};\nlet issue = string(eff?.issue ?? \"\");\nlet ap = eff?.apply;\nlet rc = eff?.record;\nlet ar = filter(src, {#.account == \"1100\"});\nlet arDr = decSum(ar, \"debit\");\nlet arCr = decSum(ar, \"credit\");\nlet amt = ap == nil || !(string(ap?.amount ?? \"\") matches num) ? \"\" : dec(string(ap.amount), 2);\nlet invTotal = dec(invoice?.total ?? \"0\", 2);\nlet invBal = dec(invoice?.balance ?? \"0\", 2);\nlet effProblem = issue != \"\" \u0026\u0026 ap != nil ? \"an entry issues an invoice or applies to one, not both\"\n  : (issue != \"\" || ap != nil) \u0026\u0026 invoice == nil ? \"there is no invoice \" + string(issue != \"\" ? issue : ap?.invoice ?? \"\")\n  : issue != \"\" \u0026\u0026 string(invoice.status ?? \"draft\") != \"draft\" ? \"the invoice \" + string(invoice.number ?? issue) + \" is already \" + string(invoice.status)\n  : issue != \"\" \u0026\u0026 decCmp(invTotal, 0) \u003c= 0 ? \"the invoice \" + string(invoice.number ?? issue) + \" has no total to issue\"\n  : issue != \"\" \u0026\u0026 decCmp(arDr, invTotal) != 0 ? \"issuing \" + string(invoice.number ?? issue) + \" debits Accounts receivable (1100) by its total \" + invTotal + \", not \" + dec(arDr, 2)\n  : ap != nil \u0026\u0026 !(string(ap?.kind ?? \"\") in [\"payment\", \"credit\"]) ? \"apply.kind is payment or credit\"\n  : ap != nil \u0026\u0026 amt == \"\" ? \"apply.amount is a decimal such as 120.00\"\n  : ap != nil \u0026\u0026 decCmp(amt, 0) \u003c= 0 ? \"apply.amount is above zero\"\n  : ap != nil \u0026\u0026 !(string(invoice.status ?? \"\") in [\"open\", \"partial\"]) ? \"the invoice \" + string(invoice.number ?? \"\") + \" is \" + string(invoice.status ?? \"draft\") + \", not open\"\n  : ap != nil \u0026\u0026 decCmp(amt, invBal) \u003e 0 ? \"the invoice \" + string(invoice.number ?? \"\") + \" has \" + invBal + \" left to pay, less than \" + amt\n  : ap != nil \u0026\u0026 decCmp(arCr, amt) != 0 ? \"applying \" + amt + \" credits Accounts receivable (1100) by it, not \" + dec(arCr, 2)\n  : rc != nil \u0026\u0026 !(string(rc?.entity ?? \"\") in [\"billingPayment\", \"billingCreditNote\"]) ? \"record.entity is billingPayment or billingCreditNote\"\n  : rc != nil \u0026\u0026 string(rc?.id ?? \"\") == \"\" ? \"record.id is required\"\n  : rc != nil \u0026\u0026 recorded != nil ? \"the \" + string(rc.entity) + \" \" + string(rc.id) + \" is already recorded\"\n  : rc != nil \u0026\u0026 ap == nil ? \"a payment or credit note is recorded with the apply it makes\"\n  : rc != nil \u0026\u0026 (string(rc.entity) == \"billingPayment\") != (string(ap?.kind ?? \"\") == \"payment\") ? \"a payment is recorded with apply.kind payment, a credit note with credit\"\n  : \"\";\nlet paid = ap != nil \u0026\u0026 ap?.kind == \"payment\" ? decAdd(invoice?.paid ?? \"0\", amt) : dec(invoice?.paid ?? \"0\", 2);\nlet credited = ap != nil \u0026\u0026 ap?.kind == \"credit\" ? decAdd(invoice?.credited ?? \"0\", amt) : dec(invoice?.credited ?? \"0\", 2);\nlet left = ap != nil ? decSub(invBal, amt) : invBal;\n{problem: state != nil ? \"the entry \" + target + \" is already posted; reverse it to change it\"\n   : !okDate ? \"date is YYYY-MM-DD, such as 2026-12-10\"\n   : rev != \"\" \u0026\u0026 old == nil ? \"there is no entry \" + rev\n   : rev != \"\" \u0026\u0026 string(old?.status ?? \"\") == \"reversed\" ? \"the entry \" + rev + \" is already reversed\"\n   : len(unread) \u003e 0 ? \"an amount is a decimal such as 1500.00, not \" + string(unread[0].debit) + \" / \" + string(unread[0].credit)\n   : len(src) \u003c 2 ? \"an entry has at least two lines\"\n   : len(src) \u003e 15 ? \"an entry has at most 15 lines: post one line per account (an invoice's items are one Sales line)\"\n   : len(missing) \u003e 0 ? \"there is no account \" + missing[0].account + \" (list them, or set up the chart with billing.setup)\"\n   : len(off) \u003e 0 ? \"the account \" + off[0].account + \" is inactive\"\n   : len(sided) \u003e 0 ? \"each line is either a debit or a credit, above zero (the account \" + sided[0].account + \")\"\n   : decCmp(dr, cr) != 0 ? \"the debits (\" + dec(dr, 2) + \") and credits (\" + dec(cr, 2) + \") differ by \" + dec(decSub(dr, cr), 2)\n   : month != nil \u0026\u0026 string(month.status ?? \"\") == \"closed\" ? \"the month \" + p + \" is closed\"\n   : effProblem,\n period: p,\n periodNew: month == nil,\n periodValues: {name: p, start: p + \"-01\", status: \"open\", entries: 1},\n periodSet: {entries: int(month?.entries ?? 0) + 1},\n entry: {date: d, period: p, memo: rev != \"\" \u0026\u0026 string(a.memo ?? \"\") == \"\" ? \"Reverses \" + string(old?.memo ?? rev) : string(a.memo ?? \"\"),\n         total: dec(dr, 2), lineCount: len(src),\n         sourceKind: rev != \"\" ? \"reversal\" : string(a.sourceKind ?? \"\") == \"\" ? \"manual\" : string(a.sourceKind),\n         sourceId: rev != \"\" ? rev : string(a.sourceId ?? \"\"), status: \"posted\", reverses: rev != \"\" ? rev : nil,\n         postedAt: clock, postedBy: string(me ?? \"\")},\n lines: map(src, ({id: target + \"-\" + string(#index + 1), values: {entry: target, account: #.account, debit: #.debit, credit: #.credit, memo: #.memo, period: p, date: d}})),\n accounts: map(names, ({id: # + \"-\" + p, account: #, debit: decSum(byAcct[#], \"debit\"), credit: decSum(byAcct[#], \"credit\")})),\n reversing: rev != \"\",\n reverses: rev,\n reverseSet: {status: \"reversed\", reversedBy: target},\n invoiceChanges: issue != \"\" || ap != nil,\n invoiceId: issue != \"\" ? issue : string(ap?.invoice ?? \"\"),\n invoiceSet: issue != \"\" ? {status: \"open\", issuedAt: clock, entry: target, balance: invTotal, paid: \"0.00\", credited: \"0.00\"}\n   : {paid: dec(paid, 2), credited: dec(credited, 2), balance: dec(left, 2),\n      status: decCmp(left, 0) == 0 ? \"paid\" : \"partial\", paidAt: decCmp(left, 0) == 0 ? clock : nil},\n recording: rc != nil,\n recordPayment: rc != nil \u0026\u0026 string(rc?.entity ?? \"\") == \"billingPayment\",\n recordId: string(rc?.id ?? \"\"),\n recordValues: rc == nil ? {} : string(rc.entity) == \"billingPayment\"\n   ? {invoice: string(ap?.invoice ?? \"\"), customer: invoice?.customer, amount: amt, date: d, entry: target,\n      method: string(rc?.values?.method ?? \"bank\"), reference: string(rc?.values?.reference ?? \"\"), account: string(rc?.values?.account ?? \"1000\")}\n   : {invoice: string(ap?.invoice ?? \"\"), amount: amt, date: d, entry: target, reason: string(rc?.values?.reason ?? \"\")}}"
+        "expr": "let a = args ?? {};\nlet rev = string(a.reverses ?? \"\");\nlet d = string(a.date ?? \"\");\nlet okDate = d matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\";\nlet p = okDate ? d[0:7] : \"\";\nlet raw = rev != \"\" ? map(found ?? [], ({account: string(#.account ?? \"\"), debit: #.credit ?? \"0\", credit: #.debit ?? \"0\", memo: string(#.memo ?? \"\")}))\n  : map(a.lines ?? [], ({account: string(#?.account ?? \"\"), debit: #?.debit ?? \"0\", credit: #?.credit ?? \"0\", memo: string(#?.memo ?? \"\")}));\nlet num = \"^-?[0-9]+(\\\\.[0-9]+)?$\";\nlet unread = filter(raw, {!(string(#.debit) matches num) || !(string(#.credit) matches num)});\nlet src = len(unread) \u003e 0 ? [] : map(raw, ({account: #.account, debit: dec(#.debit, 2), credit: dec(#.credit, 2), memo: #.memo}));\nlet known = map(chart ?? [], {string(#._id)});\nlet inactive = map(filter(chart ?? [], {#.active == false}), {string(#._id)});\nlet missing = filter(src, {!(#.account in known)});\nlet off = filter(src, {#.account in inactive});\nlet sided = filter(src, {decCmp(#.debit, 0) \u003c 0 || decCmp(#.credit, 0) \u003c 0 || (decCmp(#.debit, 0) == 0) == (decCmp(#.credit, 0) == 0)});\nlet dr = decSum(src, \"debit\");\nlet cr = decSum(src, \"credit\");\nlet byAcct = groupBy(src, .account);\nlet names = sort(keys(byAcct));\nlet eff = a.effects ?? {};\nlet issue = string(eff?.issue ?? \"\");\nlet ap = eff?.apply;\nlet rc = eff?.record;\nlet ar = filter(src, {#.account == \"1100\"});\nlet dc = eff?.document;\nlet isInc = string(dc?.entity ?? \"\") == \"billingIncome\";\nlet docAmt = dec(doc?.amount ?? \"0\", 2);\nlet docVia = string((isInc ? doc?.paidInto : doc?.paidFrom) ?? \"\");\nlet docCat = string(doc?.category ?? \"\");\nlet docCount = isInc ? dec(decSub(docAmt, doc?.tax ?? \"0\"), 2) : docAmt;\nlet viaSum = decSum(filter(src, {#.account == docVia}), isInc ? \"debit\" : \"credit\");\nlet catSum = decSum(filter(src, {#.account == docCat}), isInc ? \"credit\" : \"debit\");\nlet docMade = rev != \"\" \u0026\u0026 doc != nil \u0026\u0026 string(doc?.entry ?? \"\") == rev;\nlet recEnt = string(rc?.entity ?? \"\");\nlet counts = map(filter(chart ?? [], {string(#.type) in [\"income\", \"expense\"]}), {string(#._id)});\nlet arDr = decSum(ar, \"debit\");\nlet arCr = decSum(ar, \"credit\");\nlet amt = ap == nil || !(string(ap?.amount ?? \"\") matches num) ? \"\" : dec(string(ap.amount), 2);\nlet invTotal = dec(invoice?.total ?? \"0\", 2);\nlet invBal = dec(invoice?.balance ?? \"0\", 2);\nlet effProblem = issue != \"\" \u0026\u0026 ap != nil ? \"an entry issues an invoice or applies to one, not both\"\n  : (issue != \"\" || ap != nil) \u0026\u0026 invoice == nil ? \"there is no invoice \" + string(issue != \"\" ? issue : ap?.invoice ?? \"\")\n  : issue != \"\" \u0026\u0026 string(invoice.status ?? \"draft\") != \"draft\" ? \"the invoice \" + string(invoice.number ?? issue) + \" is already \" + string(invoice.status)\n  : issue != \"\" \u0026\u0026 decCmp(invTotal, 0) \u003c= 0 ? \"the invoice \" + string(invoice.number ?? issue) + \" has no total to issue\"\n  : issue != \"\" \u0026\u0026 decCmp(arDr, invTotal) != 0 ? \"issuing \" + string(invoice.number ?? issue) + \" debits Accounts receivable (1100) by its total \" + invTotal + \", not \" + dec(arDr, 2)\n  : ap != nil \u0026\u0026 !(string(ap?.kind ?? \"\") in [\"payment\", \"credit\"]) ? \"apply.kind is payment or credit\"\n  : ap != nil \u0026\u0026 amt == \"\" ? \"apply.amount is a decimal such as 120.00\"\n  : ap != nil \u0026\u0026 decCmp(amt, 0) \u003c= 0 ? \"apply.amount is above zero\"\n  : ap != nil \u0026\u0026 !(string(invoice.status ?? \"\") in [\"open\", \"partial\"]) ? \"the invoice \" + string(invoice.number ?? \"\") + \" is \" + string(invoice.status ?? \"draft\") + \", not open\"\n  : ap != nil \u0026\u0026 decCmp(amt, invBal) \u003e 0 ? \"the invoice \" + string(invoice.number ?? \"\") + \" has \" + invBal + \" left to pay, less than \" + amt\n  : ap != nil \u0026\u0026 decCmp(arCr, amt) != 0 ? \"applying \" + amt + \" credits Accounts receivable (1100) by it, not \" + dec(arCr, 2)\n  : dc != nil \u0026\u0026 (issue != \"\" || ap != nil || rc != nil) ? \"an entry posts an expense or income alone, with no other effect\"\n  : dc != nil \u0026\u0026 !(string(dc?.entity ?? \"\") in [\"billingExpense\", \"billingIncome\"]) ? \"document.entity is billingExpense or billingIncome\"\n  : dc != nil \u0026\u0026 doc == nil ? \"there is no \" + (isInc ? \"income \" : \"expense \") + string(dc?.id ?? \"\")\n  : dc != nil \u0026\u0026 string(doc.status ?? \"draft\") != \"draft\" ? \"the \" + (isInc ? \"income\" : \"expense\") + \" is already \" + string(doc.status)\n  : dc != nil \u0026\u0026 (decCmp(dr, docAmt) != 0 || decCmp(viaSum, docAmt) != 0 || decCmp(catSum, docCount) != 0) ? \"posting it moves its amount \" + docAmt + \" between \" + docVia + \" and \" + docCat\n  : rc != nil \u0026\u0026 !(recEnt in [\"billingPayment\", \"billingCreditNote\", \"billingTransfer\", \"billingStripeTxn\"]) ? \"record.entity is billingPayment, billingCreditNote, billingTransfer or billingStripeTxn\"\n  : rc != nil \u0026\u0026 string(rc?.id ?? \"\") == \"\" ? \"record.id is required\"\n  : rc != nil \u0026\u0026 recorded != nil \u0026\u0026 !(recEnt == \"billingStripeTxn\" \u0026\u0026 string(recorded.status ?? \"\") == \"check\") ? \"the \" + string(rc.entity) + \" \" + string(rc.id) + \" is already recorded\"\n  : recEnt in [\"billingTransfer\", \"billingStripeTxn\"] \u0026\u0026 ap != nil ? \"a transfer or a Stripe balance change pays no invoice\"\n  : recEnt == \"billingTransfer\" \u0026\u0026 len(src) != 2 ? \"a transfer has two lines: the account it went to and the one it came from\"\n  : recEnt == \"billingTransfer\" \u0026\u0026 len(filter(src, {#.account in counts})) \u003e 0 ? \"a transfer is neither income nor an expense: \" + filter(src, {#.account in counts})[0].account + \" is, so enter an expense or income instead\"\n  : recEnt in [\"billingPayment\", \"billingCreditNote\"] \u0026\u0026 ap == nil ? \"a payment or credit note is recorded with the apply it makes\"\n  : ap != nil \u0026\u0026 rc != nil \u0026\u0026 (string(rc.entity) == \"billingPayment\") != (string(ap?.kind ?? \"\") == \"payment\") ? \"a payment is recorded with apply.kind payment, a credit note with credit\"\n  : \"\";\nlet paid = ap != nil \u0026\u0026 ap?.kind == \"payment\" ? decAdd(invoice?.paid ?? \"0\", amt) : dec(invoice?.paid ?? \"0\", 2);\nlet credited = ap != nil \u0026\u0026 ap?.kind == \"credit\" ? decAdd(invoice?.credited ?? \"0\", amt) : dec(invoice?.credited ?? \"0\", 2);\nlet left = ap != nil ? decSub(invBal, amt) : invBal;\n{problem: state != nil ? \"the entry \" + target + \" is already posted; reverse it to change it\"\n   : !okDate ? \"date is YYYY-MM-DD, such as 2026-12-10\"\n   : rev != \"\" \u0026\u0026 old == nil ? \"there is no entry \" + rev\n   : rev != \"\" \u0026\u0026 string(old?.status ?? \"\") == \"reversed\" ? \"the entry \" + rev + \" is already reversed\"\n   : len(unread) \u003e 0 ? \"an amount is a decimal such as 1500.00, not \" + string(unread[0].debit) + \" / \" + string(unread[0].credit)\n   : len(src) \u003c 2 ? \"an entry has at least two lines\"\n   : len(src) \u003e 15 ? \"an entry has at most 15 lines: post one line per account (an invoice's items are one Sales line)\"\n   : len(missing) \u003e 0 ? \"there is no account \" + missing[0].account + \" (list them, or set up the chart with billing.setup)\"\n   : len(off) \u003e 0 ? \"the account \" + off[0].account + \" is inactive\"\n   : len(sided) \u003e 0 ? \"each line is either a debit or a credit, above zero (the account \" + sided[0].account + \")\"\n   : decCmp(dr, cr) != 0 ? \"the debits (\" + dec(dr, 2) + \") and credits (\" + dec(cr, 2) + \") differ by \" + dec(decSub(dr, cr), 2)\n   : month != nil \u0026\u0026 string(month.status ?? \"\") == \"closed\" ? \"the month \" + p + \" is closed\"\n   : effProblem,\n period: p,\n periodNew: month == nil,\n periodValues: {name: p, start: p + \"-01\", status: \"open\", entries: 1},\n periodSet: {entries: int(month?.entries ?? 0) + 1},\n entry: {date: d, period: p, memo: rev != \"\" \u0026\u0026 string(a.memo ?? \"\") == \"\" ? \"Reverses \" + string(old?.memo ?? rev) : string(a.memo ?? \"\"),\n         total: dec(dr, 2), lineCount: len(src),\n         sourceKind: rev != \"\" ? \"reversal\" : string(a.sourceKind ?? \"\") == \"\" ? \"manual\" : string(a.sourceKind),\n         sourceId: rev != \"\" ? rev : string(a.sourceId ?? \"\"), status: \"posted\", reverses: rev != \"\" ? rev : nil,\n         postedAt: clock, postedBy: string(me ?? \"\")},\n lines: map(src, ({id: target + \"-\" + string(#index + 1), values: {entry: target, account: #.account, debit: #.debit, credit: #.credit, memo: #.memo, period: p, date: d}})),\n accounts: map(names, ({id: # + \"-\" + p, account: #, debit: decSum(byAcct[#], \"debit\"), credit: decSum(byAcct[#], \"credit\")})),\n reversing: rev != \"\",\n reverses: rev,\n reverseSet: {status: \"reversed\", reversedBy: target},\n invoiceChanges: issue != \"\" || ap != nil,\n invoiceId: issue != \"\" ? issue : string(ap?.invoice ?? \"\"),\n invoiceSet: issue != \"\" ? {status: \"open\", issuedAt: clock, entry: target, balance: invTotal, paid: \"0.00\", credited: \"0.00\"}\n   : {paid: dec(paid, 2), credited: dec(credited, 2), balance: dec(left, 2),\n      status: decCmp(left, 0) == 0 ? \"paid\" : \"partial\", paidAt: decCmp(left, 0) == 0 ? clock : nil},\n documents: dc != nil || docMade,\n documentSet: dc != nil ? {status: \"posted\", entry: target} : {status: \"reversed\"},\n recordChange: recorded != nil,\n recordKind: recEnt,\n recording: rc != nil,\n recordPayment: rc != nil \u0026\u0026 string(rc?.entity ?? \"\") == \"billingPayment\",\n recordId: string(rc?.id ?? \"\"),\n recordValues: rc == nil ? {} : recEnt == \"billingTransfer\"\n   ? {date: d, \"from\": string(filter(src, {decCmp(#.credit, 0) \u003e 0})[0]?.account ?? \"\"), to: string(filter(src, {decCmp(#.debit, 0) \u003e 0})[0]?.account ?? \"\"), amount: dec(dr, 2), memo: string(rc?.values?.memo ?? a.memo ?? \"\"), status: \"posted\", entry: target}\n   : recEnt == \"billingStripeTxn\" ? {description: string(rc?.values?.description ?? \"\"), connection: string(rc?.values?.connection ?? \"\"), date: string(rc?.values?.date ?? d), category: string(rc?.values?.category ?? \"\"), type: string(rc?.values?.type ?? \"\"),\n      amount: dec(rc?.values?.amount ?? \"0\", 2), fee: dec(rc?.values?.fee ?? \"0\", 2), net: dec(rc?.values?.net ?? \"0\", 2), currency: string(rc?.values?.currency ?? \"\"), source: string(rc?.values?.source ?? \"\"), paymentIntent: string(rc?.values?.paymentIntent ?? \"\"), status: \"posted\", note: \"\", entry: target}\n   : string(rc.entity) == \"billingPayment\"\n   ? {invoice: string(ap?.invoice ?? \"\"), customer: invoice?.customer, amount: amt, date: d, entry: target,\n      method: string(rc?.values?.method ?? \"bank\"), reference: string(rc?.values?.reference ?? \"\"), account: string(rc?.values?.account ?? \"1000\")}\n   : {invoice: string(ap?.invoice ?? \"\"), amount: amt, date: d, entry: target, reason: string(rc?.values?.reason ?? \"\")}}"
       }
     },
     {
       "id": "refused",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -269,7 +317,7 @@
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 0
       }
     },
@@ -277,7 +325,7 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 200
       },
       "config": {
@@ -289,7 +337,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 0
       }
     },
@@ -298,18 +346,18 @@
       "type": "flow.sequence",
       "title": "Write the entry, its lines, the balances, the month and the document",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 200
       },
       "config": {
-        "count": 7
+        "count": 8
       }
     },
     {
       "id": "entryVals",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 400
       },
       "config": {
@@ -322,7 +370,7 @@
       "type": "records.create",
       "title": "The entry",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -333,7 +381,7 @@
       "id": "lineList",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 600
       },
       "config": {
@@ -346,7 +394,7 @@
       "type": "flow.forEach",
       "title": "Each line",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 200
       }
     },
@@ -354,7 +402,7 @@
       "id": "lineId",
       "type": "data.expression",
       "position": {
-        "x": 3060,
+        "x": 3740,
         "y": 0
       },
       "config": {
@@ -366,7 +414,7 @@
       "id": "lineVals",
       "type": "data.expression",
       "position": {
-        "x": 3060,
+        "x": 3740,
         "y": 200
       },
       "config": {
@@ -379,7 +427,7 @@
       "type": "records.create",
       "title": "The line",
       "position": {
-        "x": 3400,
+        "x": 4080,
         "y": 0
       },
       "config": {
@@ -390,7 +438,7 @@
       "id": "acctList",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 800
       },
       "config": {
@@ -403,7 +451,7 @@
       "type": "flow.forEach",
       "title": "Each account's balance in the month",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 400
       }
     },
@@ -411,7 +459,7 @@
       "id": "balId",
       "type": "data.expression",
       "position": {
-        "x": 3060,
+        "x": 3740,
         "y": 400
       },
       "config": {
@@ -424,7 +472,7 @@
       "type": "records.get",
       "title": "The balance so far",
       "position": {
-        "x": 3400,
+        "x": 4080,
         "y": 200
       },
       "config": {
@@ -435,7 +483,7 @@
       "id": "balIf",
       "type": "flow.branch",
       "position": {
-        "x": 3740,
+        "x": 4420,
         "y": 0
       }
     },
@@ -443,7 +491,7 @@
       "id": "balSet",
       "type": "data.expression",
       "position": {
-        "x": 3740,
+        "x": 4420,
         "y": 200
       },
       "config": {
@@ -456,7 +504,7 @@
       "type": "records.update",
       "title": "Add to the balance",
       "position": {
-        "x": 4080,
+        "x": 4760,
         "y": 0
       },
       "config": {
@@ -467,7 +515,7 @@
       "id": "balVals",
       "type": "data.expression",
       "position": {
-        "x": 3060,
+        "x": 3740,
         "y": 600
       },
       "config": {
@@ -480,7 +528,7 @@
       "type": "records.create",
       "title": "Start the balance",
       "position": {
-        "x": 4080,
+        "x": 4760,
         "y": 200
       },
       "config": {
@@ -491,7 +539,7 @@
       "id": "perId",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 1000
       },
       "config": {
@@ -503,7 +551,7 @@
       "id": "perNew",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 1200
       },
       "config": {
@@ -515,7 +563,7 @@
       "id": "perIf",
       "type": "flow.branch",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 600
       }
     },
@@ -523,7 +571,7 @@
       "id": "perVals",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 1400
       },
       "config": {
@@ -536,7 +584,7 @@
       "type": "records.create",
       "title": "Open the month",
       "position": {
-        "x": 3060,
+        "x": 3740,
         "y": 800
       },
       "config": {
@@ -547,7 +595,7 @@
       "id": "perSet",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 1600
       },
       "config": {
@@ -560,7 +608,7 @@
       "type": "records.update",
       "title": "Count the entry in the month",
       "position": {
-        "x": 3060,
+        "x": 3740,
         "y": 1000
       },
       "config": {
@@ -571,7 +619,7 @@
       "id": "revIs",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 1800
       },
       "config": {
@@ -583,7 +631,7 @@
       "id": "revIf",
       "type": "flow.branch",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 800
       }
     },
@@ -591,7 +639,7 @@
       "id": "revTarget",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 2000
       },
       "config": {
@@ -603,7 +651,7 @@
       "id": "revSet",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 2200
       },
       "config": {
@@ -616,7 +664,7 @@
       "type": "records.update",
       "title": "Mark the reversed entry",
       "position": {
-        "x": 3060,
+        "x": 3740,
         "y": 1200
       },
       "config": {
@@ -627,7 +675,7 @@
       "id": "invIs",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 2400
       },
       "config": {
@@ -639,7 +687,7 @@
       "id": "invIf",
       "type": "flow.branch",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 1000
       }
     },
@@ -647,7 +695,7 @@
       "id": "invTarget",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 2600
       },
       "config": {
@@ -659,7 +707,7 @@
       "id": "invSet",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 2800
       },
       "config": {
@@ -672,7 +720,7 @@
       "type": "records.update",
       "title": "Issue or pay the invoice",
       "position": {
-        "x": 3060,
+        "x": 3740,
         "y": 1400
       },
       "config": {
@@ -683,7 +731,7 @@
       "id": "recIs",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 3000
       },
       "config": {
@@ -695,7 +743,7 @@
       "id": "recIf",
       "type": "flow.branch",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 1200
       }
     },
@@ -703,7 +751,7 @@
       "id": "recKind",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 3200
       },
       "config": {
@@ -715,15 +763,15 @@
       "id": "kindIf",
       "type": "flow.branch",
       "position": {
-        "x": 3060,
-        "y": 1600
+        "x": 4420,
+        "y": 400
       }
     },
     {
       "id": "recTarget",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 3400
       },
       "config": {
@@ -735,7 +783,7 @@
       "id": "recVals",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 3600
       },
       "config": {
@@ -748,7 +796,7 @@
       "type": "records.create",
       "title": "Record the payment",
       "position": {
-        "x": 3400,
+        "x": 4760,
         "y": 400
       },
       "config": {
@@ -760,11 +808,247 @@
       "type": "records.create",
       "title": "Record the credit note",
       "position": {
-        "x": 3400,
+        "x": 4760,
         "y": 600
       },
       "config": {
         "entity": "billingCreditNote"
+      }
+    },
+    {
+      "id": "trfIs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 3800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.recordKind == \"billingTransfer\""
+      }
+    },
+    {
+      "id": "trfIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 1600
+      }
+    },
+    {
+      "id": "stxIs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 4000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.recordKind == \"billingStripeTxn\""
+      }
+    },
+    {
+      "id": "stxIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 4080,
+        "y": 400
+      }
+    },
+    {
+      "id": "stcIs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 4200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.recordChange"
+      }
+    },
+    {
+      "id": "stcIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 4420,
+        "y": 600
+      }
+    },
+    {
+      "id": "makeTrf",
+      "type": "records.create",
+      "title": "Record the transfer",
+      "position": {
+        "x": 4080,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingTransfer"
+      }
+    },
+    {
+      "id": "makeStx",
+      "type": "records.create",
+      "title": "Keep the Stripe balance change",
+      "position": {
+        "x": 4760,
+        "y": 800
+      },
+      "config": {
+        "entity": "billingStripeTxn"
+      }
+    },
+    {
+      "id": "updStx",
+      "type": "records.update",
+      "title": "The Stripe balance change is in the books",
+      "position": {
+        "x": 4760,
+        "y": 1000
+      },
+      "config": {
+        "entity": "billingStripeTxn"
+      }
+    },
+    {
+      "id": "docIs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 4400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.documents"
+      }
+    },
+    {
+      "id": "docIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 1400
+      }
+    },
+    {
+      "id": "docSet",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 4600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.documentSet"
+      }
+    },
+    {
+      "id": "isExpIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "ref.entity == \"billingExpense\""
+      }
+    },
+    {
+      "id": "isExpIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 1800
+      }
+    },
+    {
+      "id": "isIncIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "ref.entity == \"billingIncome\""
+      }
+    },
+    {
+      "id": "isIncIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 4080,
+        "y": 800
+      }
+    },
+    {
+      "id": "isTrfIs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "ref.entity == \"billingTransfer\""
+      }
+    },
+    {
+      "id": "isTrfIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 4420,
+        "y": 800
+      }
+    },
+    {
+      "id": "updExp",
+      "type": "records.update",
+      "title": "Mark the expense",
+      "position": {
+        "x": 4080,
+        "y": 1000
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "updInc",
+      "type": "records.update",
+      "title": "Mark the income",
+      "position": {
+        "x": 4420,
+        "y": 1000
+      },
+      "config": {
+        "entity": "billingIncome"
+      }
+    },
+    {
+      "id": "updTrf",
+      "type": "records.update",
+      "title": "Mark the transfer",
+      "position": {
+        "x": 4760,
+        "y": 1200
+      },
+      "config": {
+        "entity": "billingTransfer"
+      }
+    },
+    {
+      "id": "updTxn",
+      "type": "records.update",
+      "title": "Mark the Stripe balance change",
+      "position": {
+        "x": 4760,
+        "y": 1400
+      },
+      "config": {
+        "entity": "billingStripeTxn"
       }
     }
   ],
@@ -967,16 +1251,6 @@
       "to": {
         "node": "recKind",
         "pin": "plan"
-      }
-    },
-    {
-      "from": {
-        "node": "recIf",
-        "pin": "true"
-      },
-      "to": {
-        "node": "kindIf",
-        "pin": "then"
       }
     },
     {
@@ -1786,6 +2060,516 @@
       },
       "to": {
         "node": "markRev",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "docRef",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "orig",
+        "pin": "record"
+      },
+      "to": {
+        "node": "docRef",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "docRef",
+        "pin": "value"
+      },
+      "to": {
+        "node": "docEnt",
+        "pin": "ref"
+      }
+    },
+    {
+      "from": {
+        "node": "docRef",
+        "pin": "value"
+      },
+      "to": {
+        "node": "docId",
+        "pin": "ref"
+      }
+    },
+    {
+      "from": {
+        "node": "docEnt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "doc",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "docId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "doc",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "doc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "doc"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "trfIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stxIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stcIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "docIs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "docRef",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isExpIs",
+        "pin": "ref"
+      }
+    },
+    {
+      "from": {
+        "node": "docRef",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isIncIs",
+        "pin": "ref"
+      }
+    },
+    {
+      "from": {
+        "node": "docRef",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isTrfIs",
+        "pin": "ref"
+      }
+    },
+    {
+      "from": {
+        "node": "trfIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "trfIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "stxIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stxIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "stcIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stcIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "docIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "docIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "isExpIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isExpIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "isIncIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isIncIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "isTrfIs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isTrfIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "recIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "trfIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "trfIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "makeTrf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "trfIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "stxIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "stxIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "stcIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "stcIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "updStx",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "stcIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "makeStx",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "stxIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "kindIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "recTarget",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeTrf",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "recVals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeTrf",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "recTarget",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeStx",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "recVals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeStx",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "recTarget",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updStx",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "recVals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updStx",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "then8"
+      },
+      "to": {
+        "node": "docIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "docSet",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "docIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "isExpIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isExpIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "updExp",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isExpIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "isIncIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isIncIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "updInc",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isIncIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "isTrfIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isTrfIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "updTrf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isTrfIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "updTxn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "docId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updExp",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "docSet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updExp",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "docId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updInc",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "docSet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updInc",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "docId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updTrf",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "docSet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updTrf",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "docId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updTxn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "docSet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updTxn",
         "pin": "set"
       }
     }

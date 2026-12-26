@@ -1,0 +1,148 @@
+{
+  "id": "billingStripeTxn",
+  "name": "Stripe balance change",
+  "owner": "app:billing",
+  "description": "One change of the Stripe balance (forge 55f-1), its id Stripe's (txn_...): a payment with the fee Stripe took, a refund, a payout to the bank, a fee, a dispute. posted when the books have it (its entry st-<id>), noted when there is nothing to post, check when a person must say what it is (billing.settleStripe). Kept only by the billing app's daily reading.",
+  "titleField": "description",
+  "fields": [
+    {
+      "id": "description",
+      "name": "Description",
+      "type": "text",
+      "description": "Stripe's own words for it",
+      "searchable": true
+    },
+    {
+      "id": "connection",
+      "name": "Connection",
+      "type": "text",
+      "description": "The Stripe connection's id"
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "type": "date",
+      "description": "The day it happened on Stripe"
+    },
+    {
+      "id": "category",
+      "name": "Kind",
+      "type": "text",
+      "description": "charge, refund, payout, payoutReversal, fee, dispute, disputeReversal, refundFailure, otherAdjustment ..."
+    },
+    {
+      "id": "type",
+      "name": "Stripe type",
+      "type": "text",
+      "description": "Stripe's own type for it"
+    },
+    {
+      "id": "amount",
+      "name": "Amount",
+      "type": "decimal",
+      "description": "How much it changed the balance before the fee; below zero when money left",
+      "scale": 2
+    },
+    {
+      "id": "fee",
+      "name": "Fee",
+      "type": "decimal",
+      "description": "What Stripe took",
+      "scale": 2
+    },
+    {
+      "id": "net",
+      "name": "Net",
+      "type": "decimal",
+      "description": "How much it changed the balance",
+      "scale": 2
+    },
+    {
+      "id": "currency",
+      "name": "Currency",
+      "type": "text",
+      "description": "Its currency, lowercase ISO such as usd"
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "posted, noted (nothing to post), check (a person must decide) or reversed",
+      "options": [
+        {
+          "id": "posted",
+          "name": "In the books"
+        },
+        {
+          "id": "noted",
+          "name": "Nothing to post"
+        },
+        {
+          "id": "check",
+          "name": "To check"
+        },
+        {
+          "id": "reversed",
+          "name": "Reversed"
+        }
+      ],
+      "default": "check"
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "text",
+      "description": "What a person must decide, or why nothing was posted"
+    },
+    {
+      "id": "entry",
+      "name": "Entry",
+      "type": "relation",
+      "description": "Its journal entry",
+      "relation": {
+        "entity": "billingEntry"
+      }
+    },
+    {
+      "id": "source",
+      "name": "Source",
+      "type": "text",
+      "description": "The Stripe object it is about (ch_..., re_..., po_...)"
+    },
+    {
+      "id": "paymentIntent",
+      "name": "Payment",
+      "type": "text",
+      "description": "The Stripe payment a charge or refund belongs to (pi_...)"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_status",
+      "fields": [
+        "connection",
+        "status",
+        "date"
+      ]
+    },
+    {
+      "id": "by_payment",
+      "fields": [
+        "paymentIntent"
+      ]
+    },
+    {
+      "id": "by_date",
+      "fields": [
+        "date"
+      ]
+    }
+  ],
+  "access": {
+    "delete": "false",
+    "commands": [
+      "billing.entry.post",
+      "billing.stripe.note"
+    ]
+  }
+}
