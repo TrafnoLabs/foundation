@@ -1,0 +1,676 @@
+{
+  "id": "fn-manuscript-importCopy",
+  "name": "Copy some of a folder's files",
+  "description": "Copies the next ten files an import takes from an online drive (forge 81a-4), as its person, into their uploads. A file the drive will not give is named with why; the drive being busy or signed out stops it, for the job to try again.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "variables": [
+    {
+      "id": "got",
+      "name": "Copied",
+      "type": "json",
+      "description": "The files copied: [{file, name, folder}]"
+    },
+    {
+      "id": "left",
+      "name": "Not copied",
+      "type": "json",
+      "description": "The files not copied, with why: [{name, why}]"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "import",
+            "type": "string",
+            "description": "The import's id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    },
+    {
+      "id": "noneYet",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "[]"
+      }
+    },
+    {
+      "id": "got0",
+      "type": "data.setVariable",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "variable": "got"
+      }
+    },
+    {
+      "id": "left0",
+      "type": "data.setVariable",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "variable": "left"
+      }
+    },
+    {
+      "id": "some",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let d = r?.drive ?? {}; let at = len(d.got ?? []) + len(d.left ?? []); let chosen = d.take ?? []; map(chosen[min(at, len(chosen)):min(at + 10, len(chosen))], {let id = #; find(d.files ?? [], #.id == id)})"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "connection",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.drive?.connection ?? \"\")"
+      }
+    },
+    {
+      "id": "fileId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(f.id)"
+      }
+    },
+    {
+      "id": "take",
+      "type": "connector.call",
+      "title": "Copy it",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "contract": "docs.drive@1",
+        "operation": "download",
+        "catchRetryable": true,
+        "inputs": [
+          {
+            "id": "fileId",
+            "name": "FileId",
+            "type": "string",
+            "description": "The file's id, from listFolder"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "file",
+            "name": "File",
+            "type": "json",
+            "description": "A file in the tenant's file store, as a file field holds it, uploaded by the caller"
+          },
+          {
+            "id": "name",
+            "name": "Name",
+            "type": "string",
+            "description": "The file's name"
+          },
+          {
+            "id": "modified",
+            "name": "Modified",
+            "type": "string",
+            "description": "When it last changed, RFC 3339"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "file": {
+            "contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "id": "f-2",
+            "name": "Chapter 1.docx",
+            "size": 21044
+          },
+          "modified": "2026-11-20T09:30:00Z",
+          "name": "Chapter 1.docx"
+        },
+        "title": "Download a file"
+      }
+    },
+    {
+      "id": "gotNow",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "got"
+      }
+    },
+    {
+      "id": "gotMore",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat(got ?? [], [{file: file, name: name, folder: string(f.folder ?? \"\")}])"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "data.setVariable",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "variable": "got"
+      }
+    },
+    {
+      "id": "stops",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(e?.code ?? \"\") in [\"rateLimited\", \"unavailable\", \"auth\"]"
+      }
+    },
+    {
+      "id": "ifStops",
+      "type": "flow.branch",
+      "title": "Worth another try",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(e?.message ?? \"the drive could not be reached\")"
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "leftNow",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "variable": "left"
+      }
+    },
+    {
+      "id": "leftMore",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat(left ?? [], [{name: (string(f.folder ?? \"\") == \"\" ? \"\" : string(f.folder) + \"/\") + string(f.name), why: why}])"
+      }
+    },
+    {
+      "id": "name",
+      "type": "data.setVariable",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "variable": "left"
+      }
+    },
+    {
+      "id": "gotAll",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "variable": "got"
+      }
+    },
+    {
+      "id": "leftAll",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "variable": "left"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "got",
+            "type": "json"
+          },
+          {
+            "id": "left",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "got0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noneYet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "got0",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "got0",
+        "pin": "then"
+      },
+      "to": {
+        "node": "left0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noneYet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "left0",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "some",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "left0",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "some",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "connection",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "fileId",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "take",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "connection",
+        "pin": "value"
+      },
+      "to": {
+        "node": "take",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "fileId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "take",
+        "pin": "fileId"
+      }
+    },
+    {
+      "from": {
+        "node": "gotNow",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gotMore",
+        "pin": "got"
+      }
+    },
+    {
+      "from": {
+        "node": "take",
+        "pin": "file"
+      },
+      "to": {
+        "node": "gotMore",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "take",
+        "pin": "name"
+      },
+      "to": {
+        "node": "gotMore",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "gotMore",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "take",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "gotMore",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "take",
+        "pin": "error"
+      },
+      "to": {
+        "node": "stops",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "take",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "ifStops",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "stops",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifStops",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "take",
+        "pin": "error"
+      },
+      "to": {
+        "node": "why",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "ifStops",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "leftNow",
+        "pin": "value"
+      },
+      "to": {
+        "node": "leftMore",
+        "pin": "left"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "leftMore",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "leftMore",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "ifStops",
+        "pin": "false"
+      },
+      "to": {
+        "node": "name",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "leftMore",
+        "pin": "value"
+      },
+      "to": {
+        "node": "name",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "gotAll",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "got"
+      }
+    },
+    {
+      "from": {
+        "node": "leftAll",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "left"
+      }
+    }
+  ]
+}

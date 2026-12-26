@@ -83,7 +83,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{state: ok ? \"ready\" : \"failed\", files: files, left: left, layout: layout, words: words, error: error}"
+        "expr": "{state: ok ? \"ready\" : \"failed\", files: files, left: concat(r?.drive?.left ?? [], left ?? []), layout: layout, words: words, error: error}"
       }
     },
     {
@@ -194,6 +194,16 @@
       "to": {
         "node": "read",
         "pin": "given"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "r"
       }
     },
     {

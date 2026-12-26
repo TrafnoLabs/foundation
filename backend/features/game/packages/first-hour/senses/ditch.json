@@ -1,6 +1,8 @@
 {
   "from": "at the low corner of the east field",
   "id": "ditch",
+  "order": 10,
+  "place": "culvert",
   "range": 35,
   "sense": "sound",
   "step": "ditch",

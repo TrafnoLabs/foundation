@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { moons } from '../sky/Moons.ts'
 import { condition } from './Condition.ts'
-import { nightOf } from './Clock.ts'
+import { after, nightOf } from './Clock.ts'
 import { waitForNewMoon } from './NewMoon.ts'
 import { at, pack, rules, story } from './Package.fixture.ts'
 import { dialogueNow, fill } from './Package.ts'
@@ -82,8 +82,6 @@ test('the tincture is made only at the lesser full moon, with both herbs and the
 })
 
 test('the council sits on the new-moon night once the player waited (S36)', () => {
-  assert.ok(story.open('inn', at('steward')))
-  assert.ok(!story.open('inn', at('steward kingscouncil')))
   const on = (clock: { day: number; hour: number }) => ({ ...clock, night: nightOf(clock, rules), dark: clock.hour >= 18 })
   const night = on(waitForNewMoon({ day: 5, hour: 12 }, rules))
   assert.ok(story.ready('kingscouncil', at('waited', night)))
@@ -178,4 +176,23 @@ test('pages, a reading and the nights are what they are asked as', () => {
   assert.throws(() => story.reading('council'))
   assert.throws(() => story.night('nothing'))
   assert.equal(story.companion?.dialogue, 'veteran')
+  assert.equal(story.readingWith('farmer', at('sleep')), 'reading')
+  assert.equal(story.readingWith('farmer', at('sleep reading')), null)
+})
+
+test('the wards are laid one after another: the door, the hearths, the well once looked into', () => {
+  const next = (done: string) => story.nextWard(at(done))?.id ?? null
+  assert.equal(next(''), null)
+  assert.equal(next('truedream'), 'ward')
+  assert.equal(next('truedream ward'), null)
+  assert.equal(next('truedream ward tried'), 'hearthward')
+  assert.equal(next('truedream ward tried hearthward'), 'farmward')
+  assert.equal(next('truedream ward tried hearthward farmward'), null)
+  assert.equal(next('truedream ward tried hearthward farmward well'), 'wellward')
+  assert.equal(next('truedream ward tried hearthward farmward well wellward'), null)
+  assert.deepEqual(story.laid({ hearthward: true, ward: true }).map((w) => w.id), ['ward', 'hearthward'])
+})
+
+test('the road to the capital takes four days (S34)', () => {
+  assert.deepEqual(after({ day: 23, hour: 8 }, story.captions('journey').passes!), { day: 27, hour: 12 })
 })

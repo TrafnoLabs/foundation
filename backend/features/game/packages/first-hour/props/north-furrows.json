@@ -1,0 +1,9 @@
+{
+  "along": [
+    0.0125,
+    0.95
+  ],
+  "id": "north-furrows",
+  "model": "road-furrows",
+  "place": "northroad"
+}

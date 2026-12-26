@@ -738,14 +738,14 @@ The story game's steps, dialogues, captions and items are files, not code. `feat
 | `story/lines/<id>.json` | a line of the story: its steps in order. One line is `main`; others are side lines |
 | `story/steps/<id>.json` | `title`, `how` (what the player is told to do), `ready?` (when it can be reached; else once the step before it in its line was), `gives?` and `spends?` (`{<item>: n}`, the first time it is reached), `says?` (said once it is) |
 | `story/scenes/<id>.json` | `captions` (`lines`, one every `every` seconds, then the `step` they end in) or `texts` (named lines the engine's mechanics say); `when?` |
-| `items/<id>.json` | `title`, `note?`, `color?`, `gathered?` (`{at, order}`: by the trees, over the shelves, in the culvert) |
+| `items/<id>.json` | `title`, `note?`, `color?`, `gathered?` (`{at, order}`: a place where things are gathered) |
 | `dialogues/<id>.json` | a talk, as in S3; `for` and `when` make it take the place of another person's talk for a while, and `reaches` is the step its end reaches |
 
 - **Conditions** (`ready`, `when`) read `done.<step>`, `items.<item>`, `told`, `day`, `hour`, `night` (the calendar night), `dark`, `greater` and `lesser` (how much of each moon is lit), with `&& || !`, comparisons and arithmetic. They can call nothing and change nothing. Go's `story.Compile` and the engine's `story/Condition.ts` agree through `features/game/story/testdata/conditions.json`, which both test.
 - **Checks**: `story.Load` refuses a file that names a step, item or dialogue that does not exist, a condition that does not read, a step in no line or one that waits for itself (through others too), an unknown field or a file of another kind, always naming the file. The server does not start with a package that fails.
 - **Texts** may hold `{names}` which the engine fills, such as `{herb}` or `{card}`.
 - **Server**: the `game.package` query gives the package whole; the *Story package* node (`game.storyPackage`) gives its step and item ids to the `game.reachStory` graph, and the `game.stories` projector gives and spends what a step's file says. A player's place keeps its shape and step names, so saves go on. These replace `StorySteps` and `StoryItems` in the sections above.
-- **Engine**: `story/Package.ts` `Story` answers what is ready, held, next and said. Call `viewport.setStory(pack)` before `playStory`; without a package there is no story to play. How each mechanic works is code, what it is made of is data since 393b-2 (below), and the areas are still code.
+- **Engine**: `story/Package.ts` `Story` answers what is ready, held, next and said. Call `viewport.setStory(pack)` before `playStory`; without a package there is no story to play. How each mechanic works is code, what it is made of is data since 393b-2, and where it happens since 393b-3 (below).
 - **Tests**: `features/game/story` (loading, refusals, conditions), `TestPackageFiles`, `story/Condition.test.ts` and `story/Package.test.ts`, which read the same files.
 
 ## Scenes and mechanics as data (forge 393b-2)
@@ -758,15 +758,31 @@ How a card is drawn, a body grows cold or a scent carries is the engine's. Which
 | `cards/<id>.json` | the deck a day's card is drawn from: `title`, `meaning`, `order`, `effect?` |
 | `dishes/<id>.json` | what a hearth cooks: `title`, `line`, `herb`, `also?`, `chill?`, `hunger?`, `clears?`, `cleared?`, `dream?`, `when?`, `order` |
 | `journal/notes/<id>.json`, `journal/links/<id>.json` | what is written down once a `step` is reached; what two notes put together tell, and the `step?` that reaches |
-| `wards/<id>.json` | a ward to lay, its id the step it reaches: `at` (`door`, `hearth`, `home`, `well`), `when`, `stones`, `sage?`, `order` |
-| `senses/<id>.json` | a `smell` or `sound`: `text`, `from`, `range`, `step?`, `when?` |
-| `finds/<id>.json` | what is looked at for a `step`: `title`, `text`, `model`, where (`x`, `z`, or `along` and `side` of a road), `sense`, `order`, `last?` |
+| `wards/<id>.json` | a ward to lay, its id the step it reaches: `at` (a place), `when`, `gathers?` (`item`, `place`, `spot`, `says`, `model`, `sense?`: what waits to be taken while it is the next to lay and none is held), `lacks` (what is said without an item it takes), `heals?`, `order` |
+| `senses/<id>.json` | a `smell` or `sound`: `text`, `from`, `range`, `place?` (else where a ward's gathering names it), `step?`, `when?`, `order` |
+| `finds/<id>.json` | what is looked at for a `step`: `title`, `text`, `model`, `place` and where from it (`x`, `z`, or `along` and `side` of its road), `sense`, `order`, `last?` with `early` (said before the others were seen) |
 | `companions/<id>.json`, `nights/<id>.json` | who goes with the player and how they fight; a night of holding a house |
 
 - **Effects**, of a card or of an item held: `speed`, `chill` and `cook` multiply, `hum` adds, `reveal` shows what is hidden, `ache` is what the chill does not fall below; `when?` limits it. `Story.effects(state, card)` adds them up.
-- **Scenes** may also be `pages` (`title`, `lines`, then `step`) or a `reading` (`opening`, `kindly`, `thin`, `question`, `cards`, `tells`, `step`); captions may say that time `passes`. A step may teach a skill (`teaches`).
+- **Scenes** may also be `pages` (`title`, `lines`, then `step`) or a `reading` (`with`, the dialogue it takes the place of, `opening`, `kindly`, `thin`, `question`, `cards`, `tells`, `step`); captions may say that time `passes`. A step may teach a skill (`teaches`).
 - **Checks** (`story/Mechanics.go`): everything named must exist, every order is given once, numbers are in range, and a scene holds only its kind's fields. The *Story package* node's `tells` is what `game.reachStory` lets `told` be.
 - **Engine**: `Story` answers for all of it, `story/Rules.ts` has the types, and functions that need a number take the rules. `moons(night, calendar)` takes a sky; without a story the engine has one of its own.
+
+## Where a story happens, as data (forge 393b-3)
+
+An author lays the ground out as they like, so the story never says *at 12, 30*. An area is known by what is true of it, a place by the pieces that stand there, and what is seen there is a model of plain shapes:
+
+| File | Holds |
+|---|---|
+| `areas/<id>.json` | `title`, and what it is known by, all of which must hold: `start` (the story begins in it), `inside` (rooms), `empty` (nobody lives in it), `with` (somebody with this dialogue does), `called` (its name holds this). `blessed?`: sleeping there brings a dream. `layout?` (`pieceSet`, `width`, `depth`, `pieces` whose doors `lead` to other areas, `people`): what the Area tab lays out |
+| `places/<id>.json` | `area`, `at` (below), `reach?` in metres, `when?`; `does` (deeds in order: a `step` or a `scene` of captions or pages, on coming there or `by: rest`, `when?`, `waits: greaterDark`, `again?`, `hint?`), `says` (`on: enter` or `begins`, `text`, `when?`, `nights?`), `gather` (`step` reached when all is taken, `says`, `model`, `hidden?`, `spot?`) |
+| `props/<id>.json` | `place`, `model`, `when?`, `step?` (while it can be reached), `hidden?`; `trail` (`to` another place, `every` so many metres) or `along` two shares of a road |
+| `models/<id>.json` | `parts`: a `shape` (`box`, `ball`, `cylinder`, `cone`, `ring`, `disc`, `plane`, `torus`, `light`, `ashes`) with its `size`, or `parts` of its own; `at`, `turn` (degrees), `scale`, `color` (or `item`, the color of what is gathered), `glow`, `shine`, `opacity`, `rough`, `flat` |
+
+- **How a place is found** (`at`), one way of: `piece` (its first, or the `southeast` one, by `cell` and metres `by`, or its `door`), `each` piece of some kinds (`shared`: what is gathered there spread over them), `hearth` or `hearthstone`, `edge` with `in` metres, `middle` (with a road `to` the north edge), `open` free cells `near` a piece, or `all`. An area without the piece has no such place, and nothing happens there.
+- **Engine**: `story/Places.ts` finds areas and places, `story/Props.ts` builds models and trails, and `story/Ground.ts` (`Ground`) says for the area shown what stands there, can be gathered, found and sensed now. `AreaViewport` draws that and runs the deeds; it knows no place by name. `Samples.ts` and the files that each placed and drew one thing are gone.
+- **Checks** (`story/Places.go`): everything named must exist; one area begins the story and each of the others says what it is known by; a place is found one way; a prop stands at one spot; a trail stays in its area; a ward's step spends what the ward says is lacking; a layout is within its size (`TestPackageLayouts` fits it to its piece set). A model has at most 400 parts, six deep, 64 segments to a round, and nothing over 500 m, so a file cannot stop a browser.
+- **Tests**: `story/story_test.go` (a refusal for each check), `story/Places.test.ts`.
 
 ## Decisions to review after seeing it
 

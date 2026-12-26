@@ -14,7 +14,7 @@ import (
 //	dishes/<id>.json            what can be cooked at a hearth
 //	journal/notes/<id>.json     what the player writes down once a step is reached
 //	journal/links/<id>.json     what two notes put together tell
-//	wards/<id>.json             a ward to lay: when, where, and where its parts are gathered
+//	wards/<id>.json             a ward to lay: when, where, and what is gathered for it
 //	senses/<id>.json            a smell or a sound, and when it is there
 //	finds/<id>.json             something to look at in an area a step is about
 //	companions/<id>.json        who goes with the player, and how they fight
@@ -167,19 +167,33 @@ type Link struct {
 	Step string   `json:"step,omitempty"` // the step it reaches
 }
 
-// WardPlaces are where a ward may be laid: a house's door, the hearth of
-// an empty house, the hearth of a house with people in it, the well.
-var WardPlaces = []string{"door", "hearth", "home", "well"}
-
 // Ward is one to lay. Its id is the step laying it reaches, which says
 // what it takes.
 type Ward struct {
-	ID     string `json:"id"`
-	At     string `json:"at"`
-	When   string `json:"when"`           // when it can be next
-	Stones string `json:"stones"`         // the spot its stones are gathered at, each once
-	Sage   string `json:"sage,omitempty"` // the spot its sage grows at, if it grows for it
-	Order  int    `json:"order"`          // the first that can be next is
+	ID      string       `json:"id"`
+	At      string       `json:"at"`   // the place it is laid at
+	When    string       `json:"when"` // when it can be next
+	Gathers []WardGather `json:"gathers,omitempty"`
+	Lacks   []WardLack   `json:"lacks"`           // what is said without an item it takes, the first missing one's
+	Heals   bool         `json:"heals,omitempty"` // a night slept in its area is dreamless and heals
+	Order   int          `json:"order"`           // the first that can be next is
+}
+
+// WardGather waits to be taken while its ward is the next to lay and none
+// of the item is held.
+type WardGather struct {
+	Item  string `json:"item"`
+	Place string `json:"place"`
+	Spot  string `json:"spot"` // what a saved game knows it by; each gives once
+	Says  string `json:"says"`
+	Model string `json:"model"`
+	Sense string `json:"sense,omitempty"`
+}
+
+// WardLack is what is said when an item is missing.
+type WardLack struct {
+	Item string `json:"item"`
+	Says string `json:"says"`
 }
 
 // Sense is a smell or a sound.
@@ -187,22 +201,26 @@ type Sense struct {
 	ID    string  `json:"id"`
 	Sense string  `json:"sense"` // smell or sound
 	Text  string  `json:"text"`
-	From  string  `json:"from"`           // where it comes from, told while focusing
-	Range float64 `json:"range"`          // metres it carries
-	Step  string  `json:"step,omitempty"` // there while this step can be reached
-	When  string  `json:"when,omitempty"` // there while this holds
+	From  string  `json:"from"`            // where it comes from, told while focusing
+	Range float64 `json:"range"`           // metres it carries
+	Place string  `json:"place,omitempty"` // else where a ward's gathering names it
+	Step  string  `json:"step,omitempty"`  // there while this step can be reached
+	When  string  `json:"when,omitempty"`  // there while this holds
+	Order int     `json:"order"`
 }
 
 // Find is something to look at. Looking at all of a step's reaches it.
 type Find struct {
 	ID    string `json:"id"`
 	Step  string `json:"step"`
+	Place string `json:"place"`
 	Title string `json:"title"`
 	Text  string `json:"text"`
 	Model string `json:"model"` // how it looks
 	Order int    `json:"order"`
-	Last  bool   `json:"last,omitempty"` // it counts only once the others were seen
-	// where: metres from the area's middle, or along a road from its start
+	Last  bool   `json:"last,omitempty"`  // it counts only once the others were seen,
+	Early string `json:"early,omitempty"` // and this is said before that
+	// where: metres from the place, or along a road from its start
 	// (0) to its end (1) and metres to its side
 	X     float64 `json:"x,omitempty"`
 	Z     float64 `json:"z,omitempty"`
@@ -419,17 +437,40 @@ func (p *Package) checkMechanics() error {
 		if err := p.step(file, id); err != nil {
 			return err
 		}
-		if !slices.Contains(WardPlaces, w.At) {
-			return fmt.Errorf("%s: there is no place %q for a ward: door, hearth, home or well", file, w.At)
+		if err := p.place(file, w.At); err != nil {
+			return err
 		}
-		if w.Stones == "" {
-			return fmt.Errorf("%s: a ward needs the spot its stones are gathered at", file)
+		if len(w.Lacks) == 0 {
+			return fmt.Errorf("%s: a ward needs what is said without each thing it takes (lacks)", file)
 		}
-		for _, s := range []string{w.Stones, w.Sage} {
-			if s != "" && spots[s] != "" {
-				return fmt.Errorf("%s: the spot %q is the ward %q's; each gives once", file, s, spots[s])
+		for _, l := range w.Lacks {
+			if err := p.item(file, l.Item); err != nil {
+				return err
 			}
-			spots[s] = id
+			if l.Says == "" || p.Steps[id].Spends[l.Item] == 0 {
+				return fmt.Errorf("%s: the step %q must spend %q for it to be missing, and something is said of it", file, id, l.Item)
+			}
+		}
+		for _, g := range w.Gathers {
+			if err := p.item(file, g.Item); err != nil {
+				return err
+			}
+			if err := p.place(file, g.Place); err != nil {
+				return err
+			}
+			if err := p.model(file, g.Model); err != nil {
+				return err
+			}
+			if g.Spot == "" || g.Says == "" {
+				return fmt.Errorf("%s: what is gathered for a ward needs the spot a saved game knows it by, and what is said", file)
+			}
+			if spots[g.Spot] != "" {
+				return fmt.Errorf("%s: the spot %q is the ward %q's; each gives once", file, g.Spot, spots[g.Spot])
+			}
+			spots[g.Spot] = id
+			if g.Sense != "" && p.Senses[g.Sense] == nil {
+				return fmt.Errorf("%s: there is no sense %q", file, g.Sense)
+			}
 		}
 		if err := p.when(file, w.When); err != nil {
 			return err
@@ -438,10 +479,16 @@ func (p *Package) checkMechanics() error {
 			return err
 		}
 	}
+	order = ordered{}
 	for _, id := range sorted(p.Senses) {
 		s, file := p.Senses[id], "senses/"+id+".json"
 		if err := sensed(file, s.Sense, s.Text, s.From, s.Range); err != nil {
 			return err
+		}
+		if s.Place != "" {
+			if err := p.place(file, s.Place); err != nil {
+				return err
+			}
 		}
 		if s.Step != "" {
 			if err := p.step(file, s.Step); err != nil {
@@ -451,12 +498,24 @@ func (p *Package) checkMechanics() error {
 		if err := p.when(file, s.When); err != nil {
 			return err
 		}
+		if err := order.add(file, id, s.Order); err != nil {
+			return err
+		}
 	}
 	finds := map[string]ordered{}
 	for _, id := range sorted(p.Finds) {
 		f, file := p.Finds[id], "finds/"+id+".json"
-		if f.Title == "" || f.Text == "" || f.Model == "" {
-			return fmt.Errorf("%s: something to look at needs a title, a text and a model", file)
+		if f.Title == "" || f.Text == "" || f.Last != (f.Early != "") {
+			return fmt.Errorf("%s: something to look at needs a title and a text, and the last of its step what is said too early", file)
+		}
+		if err := p.model(file, f.Model); err != nil {
+			return err
+		}
+		if err := p.place(file, f.Place); err != nil {
+			return err
+		}
+		if (f.Along != 0 || f.Side != 0) && p.Places[f.Place].At.To == nil {
+			return fmt.Errorf("%s: the place %q has no road for it to lie along", file, f.Place)
 		}
 		if err := p.step(file, f.Step); err != nil {
 			return err
@@ -502,6 +561,9 @@ func (p *Package) checkMechanics() error {
 func (p *Package) checkReading(file string, s *Scene) error {
 	if s.Opening == "" || s.Kindly == "" || s.Thin == "" || s.Question == "" || len(s.Cards) == 0 || len(s.Tells) == 0 {
 		return fmt.Errorf("%s: a reading needs its opening, the kindly and thin moon's words, cards, a question and what can be told", file)
+	}
+	if d := p.Dialogues[s.With]; d == nil {
+		return fmt.Errorf("%s: there is no dialogue %q for the reading to take the place of (with)", file, s.With)
 	}
 	for _, c := range s.Cards {
 		if c.ID == "" || c.Place == "" || c.Title == "" || c.Dim == "" || c.Clear == "" {
