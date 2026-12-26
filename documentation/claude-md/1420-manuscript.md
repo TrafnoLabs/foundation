@@ -1,0 +1,2 @@
+
+**Books** (`features/manuscript`, forge 81a, `documentation/Manuscript.md`): a book's parts, chapters and scenes are Docs pages in Docs' order; read them through `manuscript.outline`, keep what a feature says about a scene as records of its own, and never a second copy of the tree. Files become books only through `manuscript.startImport`, `changeImport` and `makeImport`, whose layout is paragraph numbers, never text (forge 81a-3). A zip from a person is read only by `parseservice.ParseArchive`.
