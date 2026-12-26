@@ -68,6 +68,7 @@ const (
 	EntityBadgeHolder   = "nexusBadgeHolder"   // forge 68j-2: a person holding a badge
 	EntityUserBlock     = "nexusUserBlock"     // forge 68k-1: one person blocking another in the tenant
 	EntityDmAsk         = "nexusDmAsk"         // forge 68k-1: a direct conversation asked for in a space
+	EntityGroupAsk      = "nexusGroupAsk"      // forge 26m-3: what a conversation of several people was asked to do
 	EntityLessonSection = "nexusLessonSection" // forge 170j-2: a section of a lessons channel
 	EntityLessonDone    = "nexusLessonDone"    // forge 170j-2: one reader's mark that they finished a lesson
 	EntityLessonDraft   = "nexusLessonDraft"   // forge 170j-7: a lesson's working copy, written together by its leads
