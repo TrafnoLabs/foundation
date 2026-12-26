@@ -1,0 +1,83 @@
+{
+  "id": "kitchen",
+  "inside": true,
+  "layout": {
+    "depth": 5,
+    "people": [
+      {
+        "dialogue": "farmer",
+        "facing": 3.9,
+        "kind": "farmer",
+        "name": "Wenlan Harrow",
+        "x": 8.8,
+        "z": 3
+      }
+    ],
+    "pieceSet": "kitchen",
+    "pieces": [
+      {
+        "piece": "shelf",
+        "x": 0,
+        "z": 0
+      },
+      {
+        "piece": "hearth",
+        "x": 2,
+        "z": 0
+      },
+      {
+        "piece": "window",
+        "x": 4,
+        "z": 0
+      },
+      {
+        "piece": "window",
+        "rot": 3,
+        "x": 0,
+        "z": 2
+      },
+      {
+        "piece": "table",
+        "x": 2,
+        "z": 2
+      },
+      {
+        "piece": "bench",
+        "x": 2,
+        "z": 3
+      },
+      {
+        "piece": "bench",
+        "x": 3,
+        "z": 3
+      },
+      {
+        "piece": "bed",
+        "x": 5,
+        "z": 2
+      },
+      {
+        "piece": "barrel",
+        "x": 0,
+        "z": 4
+      },
+      {
+        "id": "door",
+        "leads": "farmstead",
+        "piece": "door",
+        "rot": 2,
+        "x": 2,
+        "z": 4
+      },
+      {
+        "piece": "window",
+        "rot": 2,
+        "x": 4,
+        "z": 4
+      }
+    ],
+    "width": 6
+  },
+  "title": "Farmhouse kitchen",
+  "with": "farmer"
+}

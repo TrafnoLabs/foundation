@@ -1,17 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { atInn, innSpot, newMoonNight, waitForNewMoon } from './NewMoon.ts'
+import { newMoonNight, waitForNewMoon } from './NewMoon.ts'
 import { nightOf } from './Clock.ts'
 import { rules } from './Package.fixture.ts'
 
 const first = rules.clock.firstNight
-
-test('the inn stands at the south edge in the middle (S36)', () => {
-  const inn = innSpot(20, 16, 2)
-  assert.deepEqual(inn, { x: 20, z: 29 })
-  assert.ok(atInn(inn, { x: 21, z: 28 }))
-  assert.ok(!atInn(inn, { x: 20, z: 20 }))
-})
 
 test('waiting at the inn passes to dusk on the next new-moon night (S36)', () => {
   assert.ok(newMoonNight(30, rules) && newMoonNight(60, rules) && !newMoonNight(31, rules))

@@ -1,8 +1,9 @@
 {
   "along": 0.2,
   "id": "north-camp",
-  "model": "camp",
+  "model": "cold-camp",
   "order": 1,
+  "place": "northroad",
   "sense": {
     "from": "up the north road",
     "range": 30,

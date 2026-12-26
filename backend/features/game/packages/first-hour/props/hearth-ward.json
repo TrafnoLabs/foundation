@@ -1,0 +1,6 @@
+{
+  "id": "hearth-ward",
+  "model": "hearth-ward",
+  "place": "hearthstone",
+  "when": "done.hearthward"
+}
