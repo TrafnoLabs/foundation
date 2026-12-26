@@ -116,7 +116,9 @@ export function MuiStack(p: P) {
   return (
     <Stack direction={(direction as 'row' | 'column') ?? 'column'} spacing={(spacing as number) ?? 1}
       sx={{ alignItems: alignItems as string, justifyContent: justifyContent as string, flexWrap: wrap ? 'wrap' : undefined, ...fillOf(p), ...growOf(p), ...rowOf(p), ...sxOf(p) }}
-      useFlexGap={!!wrap}>
+      // A gap, not the children's margins, which a child wrapped in
+      // `display: contents` (one with a guide's name) loses
+      useFlexGap>
       {p.children}
     </Stack>
   )
