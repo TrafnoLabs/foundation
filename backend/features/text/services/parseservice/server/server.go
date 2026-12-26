@@ -13,8 +13,10 @@ import (
 // Ops are the operations a server runs; local ones are left out.
 func Ops(svc parseservice.Service) map[string]services.Handler {
 	return map[string]services.Handler{
-		"ParseCSV":  services.Unary(svc.ParseCSV),
-		"ParseDocx": services.Unary(svc.ParseDocx),
+		"ParseCSV":     services.Unary(svc.ParseCSV),
+		"ParseDocx":    services.Unary(svc.ParseDocx),
+		"ParseText":    services.Unary(svc.ParseText),
+		"ParseArchive": services.Unary(svc.ParseArchive),
 	}
 }
 

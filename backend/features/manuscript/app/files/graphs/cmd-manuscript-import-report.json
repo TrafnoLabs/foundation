@@ -1,0 +1,296 @@
+{
+  "id": "cmd-manuscript-import-report",
+  "name": "manuscript.import.report",
+  "description": "Keeps what an import's own jobs found and made (forge 81a-3); only they send it. Refused unless the import is being read or made.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "import.report",
+    "title": "Say how an import goes",
+    "description": "Keeps how the target import goes: args {state?, files?, left?, layout?, words?, total?, made?, books?, error?}. Only the import's own jobs.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "description": "Where it is now",
+          "enum": [
+            "ready",
+            "making",
+            "done",
+            "failed"
+          ]
+        },
+        "files": {
+          "type": "array",
+          "description": "The files read",
+          "items": {
+            "type": "object"
+          }
+        },
+        "left": {
+          "type": "array",
+          "description": "The files not read",
+          "items": {
+            "type": "object"
+          }
+        },
+        "layout": {
+          "type": "object",
+          "description": "The books proposed"
+        },
+        "words": {
+          "type": "number",
+          "description": "Words read"
+        },
+        "total": {
+          "type": "number",
+          "description": "Pages and comments in all"
+        },
+        "made": {
+          "type": "number",
+          "description": "How many are made"
+        },
+        "books": {
+          "type": "array",
+          "description": "The books it makes",
+          "items": {
+            "type": "object"
+          }
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it failed"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "msImport",
+    "projection": "records.record",
+    "action": "entity:msImport.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: state == nil ? \"there is no import \" + target : !(string(state.state) in [\"reading\", \"making\"]) ? \"the import is not running\" : \"\", values: args}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

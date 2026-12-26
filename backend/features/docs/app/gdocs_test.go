@@ -52,6 +52,14 @@ func (p storeParse) ParseCSV(args parseservice.ParseCSVArgs) parseservice.ParseC
 	return parseservice.ParseCSVResponse{Common: *args.Fail(http.StatusNotImplemented, os.ErrInvalid)}
 }
 
+func (p storeParse) ParseText(args parseservice.ParseTextArgs) parseservice.ParseTextResponse {
+	return parseservice.ParseTextResponse{Common: *args.Fail(http.StatusNotImplemented, os.ErrInvalid)}
+}
+
+func (p storeParse) ParseArchive(args parseservice.ParseArchiveArgs) parseservice.ParseArchiveResponse {
+	return parseservice.ParseArchiveResponse{Common: *args.Fail(http.StatusNotImplemented, os.ErrInvalid)}
+}
+
 func (p storeParse) ParseDocx(args parseservice.ParseDocxArgs) parseservice.ParseDocxResponse {
 	ctx, tenant := args.Context(), args.Principal.TenantID
 	who, ok, err := p.s.files.Uploader(ctx, tenant, args.File)
