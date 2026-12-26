@@ -740,3 +740,35 @@ Tested by `TestFeedbackTriage` and `TestFeedbackTriageAccess`; the prompt by for
 ## Changed in forge 77b-3: an article changed by command
 
 `nexus.lesson.update {body}` changes a published lesson's article at once, the earlier one kept in its history, and is refused while someone has unpublished changes of it (`nexusLessonDraft`). A lesson whose article room had been opened before kept an older working copy, though, and the next person to open it saw the old article and could publish it over the new one. The room now loads the published article when the working copy holds nothing of its own (`behind` in `spacedocs/lessons.go`). Test: in `TestLessonArticles`.
+
+## Changed in forge 68x-3: several owners
+
+A space may have several owners, never fewer than one. **Where**: `spaceaccess/owners.go` (the *Space owners* node, `nexus.spaceOwners`), `cmd-nexus-space-setRole`, `-leave`, `-removeMember`, the `nexusSpace` and `nexusSpaceMember` rules.
+
+- **An owner is a membership whose role is `owner`.** Permissions, row rules and the Role Editor follow from it, since `spaceaccess.Find` gives that role to such a membership. `nexusSpace.owner` stays as the *first owner*, for the places that name one person: it is always one of the owners, and the commit that ends the first owner's role names another there.
+- **`nexus.space.setRole {user, role: "owner"}`** makes an owner of someone already in the space, never of a guest, an agent or somebody waiting to be let in. Owners may, whoever holds every permission may (a Super Administrator, in the global tenant a Global spaces administrator), and a tenant administrator may (`spaceaccess.Rescues`) in a space open to the tenant, and in a private one only once none of its owners is a member of the tenant any more; otherwise an administrator could let themselves into any private space. The same people lower an owner, and an owner may lower themselves.
+- **The last owner stays**: lowering, removing or leaving is refused with *a space keeps at least one owner; make someone else an owner first*. `nexus.space.leave` and `removeMember` let an owner go while another remains; an administrator who is no owner takes the role away first, with `setRole`.
+- **Races**: owners are counted over several records, so every command that makes or ends one also writes the space with the sequence it read (`nexusSpace.ownerChanges` counts them). Of two owners lowering each other at once, the second is decided again and refused.
+- **Never by an invite, an audience or `addMember`**, which keep refusing the role. Moving someone between a community's spaces never moves an owner.
+- **`nexusSpaceMember.owner`** was a copy of the space's one owner that the update rule trusted. The rule asks `principal.may('space.manageMembers', record.space)` instead, so a former owner holds nothing by it.
+- **`space.manageChannels`** (new, the Owner role's, and like `manageRoles` never a guest's) archives a channel and changes its style, beside the channel's own owner: before, not even the space's owner archived a channel a moderator had made. The Library and a community's `setSpaces` ask the permission or any owner's membership too.
+- **`nexus.access`** gives `owners` and whether the caller may make them.
+
+No data changes: every space's owner already had a membership with the role. A community and a channel outside a space still have one owner.
+
+Tested by `TestSpaceOwners` and its neighbours in `owners_test.go`, and by a second owner in `TestSpacePermissionMatrix`.
+
+## Changed in forge 26m: every space of a person
+
+**`nexus.mine`** (`features/nexus/mine`) is one live query over the caller's own tenant and the global one, for members; guests have `guest.home`, and the code that follows a tenant's queries is shared with it (`identity/guest/home/follow.go`). It gives `{global, tenant, spaces, channels, communities, unread}`:
+
+- **`spaces`** holds each space once, in the first `section` that is true: `own`, `manage` (they may manage it or its people, joined or not), `member`, `waiting` (they asked to join) or `join` (they may). Each has `role`, `roleName`, `can` (its permissions, as `nexus.channels` gives them), `manage`, `join`, `leave` (its only owner may not, nor is a global space left from an app's page), its first channel and its unread count. `tenant` is `2` for a global space and empty for one of the caller's own, which is what a `workbench:` link names.
+- **`channels`** are `nexus.channels`' rows with `tenant`, `spaceName`, `spaceIcon`, `unread` and `lastAt`.
+- **What it may name**: it reads spaces as the tenant's service and decides with `spaceaccess` who the caller is to each, as every command does. A private space is named only to those in it, waiting for it or able to manage it.
+- A join's roles reach the rules a moment after the membership, which reruns nothing, so `nexus.channels` is asked again while it lacks a space the caller is in.
+
+***Join global space*** (`nexus.joinGlobal`, handlers and server actions) joins the person running a page to a global space, as the `nexus.global.join` call does, since an app's commands go to its own tenant. Tested by `TestMine` and `TestGlobalSpaces`.
+
+## Changed in forge 099-069: writing to someone met in a global space
+
+A name card opened in another tenant's page started the conversation with `nexus.dm.open` in the viewer's own tenant, where the other person is nobody: they never saw it on the guest host. The card now passes its page's tenant (`CardContext.tenant`), and an action that cannot reach the person there is not offered. **`nexus.dm.start`** no longer needs a `space`: without one it takes a space both people share whose settings let the caller write, and refuses when there is none. A refused card action says why on the card. Conversations opened the wrong way before stay where they were made.

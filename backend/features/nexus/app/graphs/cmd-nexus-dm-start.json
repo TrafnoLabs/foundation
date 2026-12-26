@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-dm-start",
   "name": "nexus.dm.start",
-  "description": "Starts the direct conversation between the caller and args.user, who share the space args.space (forge 68k-1): its target is dm-\u003clower id\u003e-\u003chigher id\u003e, as nexus.dm.open's. The space must allow it: its dms setting (everyone, the default; members; off) and its community's (members or off narrow it); a guest starts one only where guests may. Refused when either has blocked the other. It asks the app, whose onDmAsk trigger makes the conversation and both memberships in the space's tenant; asking again, or for a conversation that exists, changes nothing.",
+  "description": "Starts the direct conversation between the caller and args.user, who share the space args.space (forge 68k-1), or without one the first space they share that lets the caller, as a person's card asks (forge 099-069): its target is dm-\u003clower id\u003e-\u003chigher id\u003e, as nexus.dm.open's. The space must allow it: its dms setting (everyone, the default; members; off) and its community's (members or off narrow it); a guest starts one only where guests may. Refused when either has blocked the other. It asks the app, whose onDmAsk trigger makes the conversation and both memberships in the space's tenant; asking again, or for a conversation that exists, changes nothing.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "dm.start",
     "title": "Start a direct message in a space",
-    "description": "Starts the direct conversation between the caller and args.user, who share the space args.space (forge 68k-1): its target is dm-\u003clower id\u003e-\u003chigher id\u003e, as nexus.dm.open's. The space must allow it: its dms setting (everyone, the default; members; off) and its community's (members or off narrow it); a guest starts one only where guests may. Refused when either has blocked the other. It asks the app, whose onDmAsk trigger makes the conversation and both memberships in the space's tenant; asking again, or for a conversation that exists, changes nothing.",
+    "description": "Starts the direct conversation between the caller and args.user, who share the space args.space (forge 68k-1), or without one the first space they share that lets the caller, as a person's card asks (forge 099-069): its target is dm-\u003clower id\u003e-\u003chigher id\u003e, as nexus.dm.open's. The space must allow it: its dms setting (everyone, the default; members; off) and its community's (members or off narrow it); a guest starts one only where guests may. Refused when either has blocked the other. It asks the app, whose onDmAsk trigger makes the conversation and both memberships in the space's tenant; asking again, or for a conversation that exists, changes nothing.",
     "args": {
       "type": "object",
       "properties": {
@@ -18,12 +18,11 @@
         },
         "space": {
           "type": "string",
-          "description": "The space both are in, which must allow direct messages"
+          "description": "The space both are in, which must allow direct messages; when left out, one they share is found"
         }
       },
       "required": [
-        "user",
-        "space"
+        "user"
       ]
     },
     "area": "rec",
@@ -65,7 +64,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "string(args.space ?? \"\") == \"\" ? \"none\" : string(args.space)"
+        "expr": "let named = string(args.space ?? \"\");\nlet active = map(filter(theirs ?? [], string(#.status ?? \"active\") != \"requested\"), string(#.space ?? \"\"));\nlet coms = fromPairs(map(comms ?? [], [string(#._id), string(#.dms ?? \"\")]));\nlet shared = filter(spaces ?? [], string(#._id) in active \u0026\u0026 string(perms?.[string(#._id)]?.role ?? \"\") != \"\" \u0026\u0026 !(#.archived ?? false));\nlet open = filter(shared, let sd = string(#.dms ?? \"\"); let cd = string(coms[string(#.community ?? \"\")] ?? \"\"); perms[string(#._id)]?.can?.directMessage == true \u0026\u0026 sd != \"off\" \u0026\u0026 cd != \"off\" \u0026\u0026 (!(guest ?? false) || (sd != \"members\" \u0026\u0026 cd != \"members\")));\nnamed != \"\" ? named : len(open) \u003e 0 ? string(open[0]._id) : len(shared) \u003e 0 ? string(shared[0]._id) : \"none\"\n"
       }
     },
     {
@@ -242,7 +241,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let u = string(args.user ?? \"\");\nlet sid = string(args.space ?? \"\");\nlet lo = me \u003c u ? me : u;\nlet hi = me \u003c u ? u : me;\nlet id = \"dm-\" + lo + \"-\" + hi;\nlet theyIn = (theirs != nil \u0026\u0026 string(theirs.status ?? \"active\") != \"requested\") || (spc != nil \u0026\u0026 string(spc.owner ?? \"\") == u);\nlet sd = string(spc?.dms ?? \"\");\nlet cd = string(com?.dms ?? \"\");\nlet isGuest = guest ?? false;\nlet allowed = sd != \"off\" \u0026\u0026 cd != \"off\" \u0026\u0026 (!isGuest || ((sd == \"\" || sd == \"everyone\") \u0026\u0026 cd != \"members\"));\n{problem: kind != \"user\" || me == \"\" ? \"only a person starts a direct conversation\" : u == \"\" || u == me ? \"name someone else\" : target != id ? \"a direct conversation's id is \" + id : spc == nil ? \"there is no space \" + sid : mine == nil || string(mine?.role ?? \"\") == \"\" ? \"you are not in that space\" : !(mine?.can?.directMessage ?? false) ? \"your role in this space does not let you start direct messages\" : !theyIn ? \"they are not in that space\" : !allowed ? (isGuest ? \"this space does not let guests start direct messages\" : \"this space does not allow direct messages\") : mineBlock != nil ? \"you blocked them: unblock them first\" : theirBlock != nil ? \"they do not take direct messages from you\" : \"\",\n asks: chan != nil || state != nil ? [] : [{id: id, values: {space: sid, by: me, user: u, channel: id}}]}\n"
+        "expr": "let u = string(args.user ?? \"\");\nlet sid = string(found ?? \"none\");\nlet lo = me \u003c u ? me : u;\nlet hi = me \u003c u ? u : me;\nlet id = \"dm-\" + lo + \"-\" + hi;\nlet theyIn = theirs != nil \u0026\u0026 string(theirs.status ?? \"active\") != \"requested\";\nlet sd = string(spc?.dms ?? \"\");\nlet cd = string(com?.dms ?? \"\");\nlet isGuest = guest ?? false;\nlet allowed = sd != \"off\" \u0026\u0026 cd != \"off\" \u0026\u0026 (!isGuest || ((sd == \"\" || sd == \"everyone\") \u0026\u0026 cd != \"members\"));\n{problem: kind != \"user\" || me == \"\" ? \"only a person starts a direct conversation\" : u == \"\" || u == me ? \"name someone else\" : target != id ? \"a direct conversation's id is \" + id : sid == \"none\" ? \"you share no space with them\" : spc == nil ? \"there is no space \" + sid : mine == nil || string(mine?.role ?? \"\") == \"\" ? \"you are not in that space\" : !(mine?.can?.directMessage ?? false) ? \"your role in this space does not let you start direct messages\" : !theyIn ? \"they are not in that space\" : !allowed ? (isGuest ? \"this space does not let guests start direct messages\" : \"this space does not allow direct messages\") : mineBlock != nil ? \"you blocked them: unblock them first\" : theirBlock != nil ? \"they do not take direct messages from you\" : \"\",\n asks: chan != nil || state != nil ? [] : [{id: id, values: {space: sid, by: me, user: u, channel: id}}]}\n"
       }
     },
     {
@@ -340,6 +339,95 @@
         "expr": "item.values",
         "type": "json"
       }
+    },
+    {
+      "id": "mq",
+      "type": "data.expression",
+      "position": {
+        "x": -900,
+        "y": 900
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {user: string(args.space ?? \"\") == \"\" ? me : \"none\"}, limit: 1000}"
+      }
+    },
+    {
+      "id": "myIn",
+      "type": "records.query",
+      "position": {
+        "x": -600,
+        "y": 900
+      },
+      "config": {
+        "entity": "nexusSpaceMember"
+      }
+    },
+    {
+      "id": "tq",
+      "type": "data.expression",
+      "position": {
+        "x": -900,
+        "y": 1060
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {user: string(args.space ?? \"\") == \"\" ? string(args.user ?? \"\") : \"none\"}, limit: 1000}"
+      }
+    },
+    {
+      "id": "theirIn",
+      "type": "records.query",
+      "position": {
+        "x": -600,
+        "y": 1060
+      },
+      "config": {
+        "entity": "nexusSpaceMember"
+      }
+    },
+    {
+      "id": "sq",
+      "type": "data.expression",
+      "position": {
+        "x": -900,
+        "y": 1220
+      },
+      "config": {
+        "type": "json",
+        "expr": "string(args.space ?? \"\") == \"\" ? {limit: 1000} : {where: {name: \"\"}, limit: 1}"
+      }
+    },
+    {
+      "id": "spcs",
+      "type": "records.query",
+      "position": {
+        "x": -600,
+        "y": 1220
+      },
+      "config": {
+        "entity": "nexusSpace"
+      }
+    },
+    {
+      "id": "comms",
+      "type": "records.query",
+      "position": {
+        "x": -600,
+        "y": 1380
+      },
+      "config": {
+        "entity": "nexusCommunity"
+      }
+    },
+    {
+      "id": "perms",
+      "type": "nexus.spacePermissions",
+      "position": {
+        "x": -300,
+        "y": 1060
+      },
+      "config": {}
     }
   ],
   "edges": [
@@ -821,6 +909,166 @@
       "to": {
         "node": "w0W",
         "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "mq",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "mq",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "mq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "myIn",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "tq",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "tq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "theirIn",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "sq",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "sq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "spcs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "sq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "comms",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "spcs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "perms",
+        "pin": "spaces"
+      }
+    },
+    {
+      "from": {
+        "node": "myIn",
+        "pin": "records"
+      },
+      "to": {
+        "node": "perms",
+        "pin": "members"
+      }
+    },
+    {
+      "from": {
+        "node": "theirIn",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "theirs"
+      }
+    },
+    {
+      "from": {
+        "node": "comms",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "comms"
+      }
+    },
+    {
+      "from": {
+        "node": "spcs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "spaces"
+      }
+    },
+    {
+      "from": {
+        "node": "perms",
+        "pin": "all"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "perms"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "guest"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "guest"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "found"
       }
     }
   ]

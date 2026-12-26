@@ -78,6 +78,7 @@ var permissions = []permission{
 	{name: "manageChangelog", title: "Set a changelog and publish its drafts", class: authz.ClassWrite, from: Moderator, manages: true},
 	{name: "manageBadges", title: "Make, give and take badges", class: authz.ClassModerate, from: Moderator, manages: true},
 	{name: "manageDirectMessages", title: "Set who may start direct messages", class: authz.ClassAdmin, from: Moderator, manages: true},
+	{name: "manageChannels", title: "Archive channels and change their style", class: authz.ClassAdmin, from: Owner, manages: true, members: true},
 	{name: "manageRoles", title: "Give roles that manage the space, and change what roles may do in it", class: authz.ClassAdmin, from: Owner, manages: true, members: true},
 	{name: "manageAudiences", title: "Set which of the tenant's roles are in the space", class: authz.ClassAdmin, from: Owner, manages: true, members: true},
 	{name: "manageLibrary", title: "Attach Volumes", class: authz.ClassAdmin, from: Owner, manages: true, members: true},
@@ -93,7 +94,7 @@ var builtins = map[string]struct {
 	Viewer:    {RoleViewer, "Space viewer", "Reads a space, reacts and replies in threads"},
 	Writer:    {RoleWriter, "Space writer", "Also posts and attaches files"},
 	Moderator: {RoleModerator, "Space moderator", "Also invites and manages people, makes channels and moderates"},
-	Owner:     {RoleOwner, "Space owner", "Also gives roles that manage the space, sets its audiences and attaches Volumes"},
+	Owner:     {RoleOwner, "Space owner", "Also makes owners, gives roles that manage the space, archives channels, sets its audiences and attaches Volumes"},
 }
 
 // ResourceType is the space resource type.
@@ -148,7 +149,8 @@ type Held struct {
 }
 
 // Find works out the roles p holds in a space, from the space's record and
-// p's membership of it (nil for none): the owner's, the membership's unless
+// p's membership of it (nil for none): the first owner's, the membership's
+// (several may be the owner's, forge 68x-3) unless
 // it waits for approval, and every audience's that holds p. A role is given
 // as it stands in this space, with what its owner turned on and off.
 func Find(ctx context.Context, p features.Principal, space, member Record) Held {

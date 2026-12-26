@@ -30,7 +30,13 @@
       "relation": {
         "entity": "user"
       },
-      "description": "Who made it; owns it with the members whose role is owner"
+      "description": "The space's first owner (a user id): always one of its owners, who are the memberships with the role owner (forge 68x-3), and named where one person must be; when they stop being an owner, the same commit names another"
+    },
+    {
+      "id": "ownerChanges",
+      "name": "Owner changes",
+      "type": "number",
+      "description": "How often an owner was made or unmade (forge 68x-3): written with each, so two owners who lower each other at once settle on this record and one remains"
     },
     {
       "id": "private",
@@ -145,7 +151,7 @@
     }
   ],
   "access": {
-    "update": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.owner ?? '') == principal.user || (principal.may('space.editDocument', record._id) || principal.may('space.manageDirectMessages', record._id) || principal.may('space.manageAudiences', record._id) || principal.may('space.manageRoles', record._id) || principal.may('space.manageLibrary', record._id)) || (!principal.guest && (principal.owner || principal.hasRole('admin', 'tenant')))))",
+    "update": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.owner ?? '') == principal.user || (principal.may('space.editDocument', record._id) || principal.may('space.manageDirectMessages', record._id) || principal.may('space.manageAudiences', record._id) || principal.may('space.manageRoles', record._id) || principal.may('space.manageLibrary', record._id)) || (!principal.guest && (principal.owner || principal.hasRole('admin', 'tenant') || principal.holdsRole('role:5') || principal.holdsRole('role:6')))))",
     "delete": "principal.kind == 'app' || principal.kind == 'service'",
     "commands": [
       "nexus.space.create",
@@ -155,7 +161,10 @@
       "nexus.space.setVolumes",
       "nexus.community.setSpaces",
       "nexus.space.setDMs",
-      "nexus.space.setPermissions"
+      "nexus.space.setPermissions",
+      "nexus.space.setRole",
+      "nexus.space.leave",
+      "nexus.space.removeMember"
     ]
   },
   "indexes": [

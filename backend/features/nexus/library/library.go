@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/logging"
+	"github.com/SgtFlame/foundation/backend/features/nexus/spaceaccess"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/retrieval/services/retrievalservice"
 )
@@ -98,7 +99,7 @@ func SpacesWith(ctx context.Context, d Deps, tenant uint64, volume string) []str
 }
 
 // mayRead tells whether p holds a role in the space (forge 68s-2: the space
-// role decides, viewer and up): a person as its owner, by a space role
+// role decides, viewer and up): a person as one of its owners, by a space role
 // granted to them, or through one of its audiences; an agent when it reads
 // the space by its own grants (a channel agent of one of its channels).
 // Reading a public space does not count: a tenant member who is in no
@@ -114,7 +115,7 @@ func mayRead(ctx context.Context, d Deps, p features.Principal, space string) bo
 	if err != nil || r == nil || archived(r) {
 		return false
 	}
-	if p.UserID != 0 && str(r["owner"]) == strconv.FormatUint(p.UserID, 10) {
+	if spaceaccess.Read(ctx, d.Records, p, space).Name == spaceaccess.Owner { // before the app's grants reach them
 		return true
 	}
 	for _, role := range []string{"spaceMember", "spaceModerator"} {
