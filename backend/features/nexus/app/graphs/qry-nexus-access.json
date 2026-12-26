@@ -1,14 +1,14 @@
 {
   "id": "qry-nexus-access",
   "name": "access",
-  "description": "What a space's Access tab shows beside its records (forge 68f-1), params {space}: {found, role (the caller's: viewer, writer, moderator or owner, with audiences; empty when not in it), manage (owner or moderator), owner (the space's owner is the caller), allowance (the tenant's space guests allowance), guests (space guests so far), members (the tenant's members, whom a members audience reaches), roles ([{id, name, people}], the tenant roles an audience may name), sender (tenant when the tenant names an invite sender, deployment when the deployment's is set, else none), joinBase (where invite links point, before the token), guestUsers (which of its people are guests), audiences (the space's)}; only owners and moderators get more than found and role. Without a space (forge 68f-2, New space's audiences) it gives the caller roles and members, which a guest gets empty.",
+  "description": "What a space's Access tab shows beside its records (forge 68f-1), params {space}: {found, role (the caller's: viewer, writer, moderator or owner, with audiences; empty when not in it), manage (owner or moderator), owner (the caller is one of the space's owners), owners (their user ids, the first owner first; forge 68x-3), mayOwn (whether the caller may make and unmake owners), rescue (they may do only that, as a tenant administrator: then manage is false), allowance (the tenant's space guests allowance), guests (space guests so far), members (the tenant's members, whom a members audience reaches), roles ([{id, name, people}], the tenant roles an audience may name), sender (tenant when the tenant names an invite sender, deployment when the deployment's is set, else none), joinBase (where invite links point, before the token), guestUsers (which of its people are guests), audiences (the space's)}; only owners and moderators get more than found and role. Without a space (forge 68f-2, New space's audiences) it gives the caller roles and members, which a guest gets empty.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "query": "access",
     "title": "A space's access facts",
-    "description": "What a space's Access tab shows beside its records (forge 68f-1), params {space}: {found, role (the caller's: viewer, writer, moderator or owner, with audiences; empty when not in it), manage (owner or moderator), owner (the space's owner is the caller), allowance (the tenant's space guests allowance), guests (space guests so far), members (the tenant's members, whom a members audience reaches), roles ([{id, name, people}], the tenant roles an audience may name), sender (tenant when the tenant names an invite sender, deployment when the deployment's is set, else none), joinBase (where invite links point, before the token), guestUsers (which of its people are guests), audiences (the space's)}; only owners and moderators get more than found and role. Without a space (forge 68f-2, New space's audiences) it gives the caller roles and members, which a guest gets empty.",
+    "description": "What a space's Access tab shows beside its records (forge 68f-1), params {space}: {found, role (the caller's: viewer, writer, moderator or owner, with audiences; empty when not in it), manage (owner or moderator), owner (the caller is one of the space's owners), owners (their user ids, the first owner first; forge 68x-3), mayOwn (whether the caller may make and unmake owners), rescue (they may do only that, as a tenant administrator: then manage is false), allowance (the tenant's space guests allowance), guests (space guests so far), members (the tenant's members, whom a members audience reaches), roles ([{id, name, people}], the tenant roles an audience may name), sender (tenant when the tenant names an invite sender, deployment when the deployment's is set, else none), joinBase (where invite links point, before the token), guestUsers (which of its people are guests), audiences (the space's)}; only owners and moderators get more than found and role. Without a space (forge 68f-2, New space's audiences) it gives the caller roles and members, which a guest gets empty.",
     "params": {
       "type": "object",
       "properties": {
@@ -190,7 +190,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let isOwner = spc != nil \u0026\u0026 string(spc.owner ?? \"\") == me;\nlet role = string(mine?.role ?? \"\");\nlet can = mine?.can ?? {};\nlet manage = mine?.manages ?? false;\nstring(space ?? \"\") == \"\" ? {found: false, role: \"\", manage: false, roles: froles ?? [], members: int(fmembers ?? 0), spaceRoles: sroles ?? [], permissions: sperms ?? []} :\nspc == nil ? {found: false, role: \"\", manage: false} :\n!manage ? {found: true, role: role, roleName: string(mine?.roleName ?? \"\"), can: can, manage: false, owner: false, asked: string(m?.askedAt ?? \"\") != \"\"} :\n{found: true, role: role, roleName: string(mine?.roleName ?? \"\"), spaceRoles: sroles ?? [], permissions: sperms ?? [], managing: mine?.managing ?? [], can: can, gives: mine?.gives ?? {}, manage: true, owner: isOwner, asked: false,\n allowance: int(allow ?? 100), guests: int(fguests ?? 0), members: int(fmembers ?? 0), roles: froles ?? [],\n sender: string(conn ?? \"\") != \"\" ? \"tenant\" : (fmail ?? false) ? \"deployment\" : \"none\", joinBase: string(fjoin ?? \"\"), guestUsers: fguests2 ?? [],\n audiences: spc.audiences ?? []}\n"
+        "expr": "let role = string(mine?.role ?? \"\");\nlet isOwner = role == \"owner\";\nlet can = mine?.can ?? {};\nlet manage = mine?.manages ?? false;\nstring(space ?? \"\") == \"\" ? {found: false, role: \"\", manage: false, roles: froles ?? [], members: int(fmembers ?? 0), spaceRoles: sroles ?? [], permissions: sperms ?? []} :\nspc == nil ? {found: false, role: \"\", manage: false} :\n!manage \u0026\u0026 !(rescue ?? false) ? {found: true, role: role, roleName: string(mine?.roleName ?? \"\"), can: can, manage: false, owner: false, asked: string(m?.askedAt ?? \"\") != \"\"} :\n{found: true, role: role, roleName: string(mine?.roleName ?? \"\"), spaceRoles: sroles ?? [], permissions: sperms ?? [], managing: mine?.managing ?? [], can: can, gives: mine?.gives ?? {}, owners: owners ?? [], mayOwn: (mine?.gives?.owner ?? false) || (rescue ?? false), manage: manage, rescue: !manage \u0026\u0026 (rescue ?? false), owner: isOwner, asked: false,\n allowance: int(allow ?? 100), guests: int(fguests ?? 0), members: int(fmembers ?? 0), roles: froles ?? [],\n sender: string(conn ?? \"\") != \"\" ? \"tenant\" : (fmail ?? false) ? \"deployment\" : \"none\", joinBase: string(fjoin ?? \"\"), guestUsers: fguests2 ?? [],\n audiences: spc.audiences ?? []}\n"
       }
     },
     {
@@ -209,6 +209,16 @@
           }
         ]
       }
+    },
+    {
+      "id": "own",
+      "type": "nexus.spaceOwners",
+      "title": "The space's owners",
+      "position": {
+        "x": 1360,
+        "y": 1500
+      },
+      "config": {}
     }
   ],
   "edges": [
@@ -290,16 +300,6 @@
       "to": {
         "node": "out",
         "pin": "m"
-      }
-    },
-    {
-      "from": {
-        "node": "me",
-        "pin": "user"
-      },
-      "to": {
-        "node": "out",
-        "pin": "me"
       }
     },
     {
@@ -500,6 +500,46 @@
       "to": {
         "node": "out",
         "pin": "sperms"
+      }
+    },
+    {
+      "from": {
+        "node": "spc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "own",
+        "pin": "space"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "records"
+      },
+      "to": {
+        "node": "own",
+        "pin": "members"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "owners"
+      },
+      "to": {
+        "node": "out",
+        "pin": "owners"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "rescue"
+      },
+      "to": {
+        "node": "out",
+        "pin": "rescue"
       }
     }
   ]

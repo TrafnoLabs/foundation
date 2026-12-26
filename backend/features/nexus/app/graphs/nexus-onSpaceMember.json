@@ -158,7 +158,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let user = string(rec.user ?? \"\");\nlet creator = string(rec._createdBy ?? \"\");\nlet owner = string(space?.owner ?? \"\");\nlet mods = map(filter(grants ?? [], #.role == \"spaceModerator\"), string(#.user ?? \"\"));\nlet held = map(filter(grants ?? [], #.role == \"spaceMember\"), string(#.user ?? \"\"));\nlet viaAud = string(rec.via ?? \"\") == \"audience\" \u0026\u0026 (creator == user || creator == \"0\") \u0026\u0026 theirs != nil;\nlet byApp = creator == \"0\" || creator == \"\";\nlet open = !(space?.private ?? false);\nlet vouched = creator == owner || creator in mods || (open \u0026\u0026 creator == user) || viaAud || (byApp \u0026\u0026 string(rec.invite ?? \"\") != \"\") || string(rec._createdBy ?? \"\") != user;\nlet joined = map(mine ?? [], string(#.channel ?? \"\"));\nlet modChans = filter(chans ?? [], !(#.archived ?? false) \u0026\u0026 (#.moderators ?? false));\nlet shared = filter(chans ?? [], !(#.archived ?? false) \u0026\u0026 (!(#.private ?? false) || (#.spaceOpen ?? false)));\nlet waiting = string(rec.status ?? \"\") == \"requested\";\nlet approved = kind == \"updated\" \u0026\u0026 string(old?.status ?? \"\") == \"requested\" \u0026\u0026 !waiting;\nlet made = ((kind == \"created\" \u0026\u0026 !waiting) || approved) \u0026\u0026 space != nil \u0026\u0026 user != \"\" \u0026\u0026 vouched;\nlet gone = kind == \"deleted\" \u0026\u0026 user != \"\";\nlet moved = kind == \"updated\" \u0026\u0026 !approved \u0026\u0026 !waiting \u0026\u0026 space != nil \u0026\u0026 user != \"\" \u0026\u0026 (string(old?.role ?? \"\") != string(rec.role ?? \"\") || string(old?.customRole ?? \"\") != string(rec.customRole ?? \"\") || string(old?.reach ?? \"\") != string(rec.reach ?? \"\"));\nlet manages = theirs?.manages ?? false;\nlet leads = theirs?.can?.moderatorChannels ?? false;\nlet modIn = (made || moved) \u0026\u0026 leads;\nlet modOut = gone || (moved \u0026\u0026 !leads);\nlet modMake = modIn ? filter(modChans, !(string(#._id) in joined)) : [];\nlet modDrop = modOut ? filter(modChans, string(#._id) in joined) : [];\n{creates: concat(made ? map(filter(shared, !(string(#._id) in joined)), ({target: string(#._id) + \"-\" + user, args: {entity: \"nexusMember\", values: {channel: string(#._id), user: user, role: \"member\", private: #.private ?? false, owner: #.owner, seen: 0}}})) : [],\n                 map(modMake, ({target: string(#._id) + \"-\" + user, args: {entity: \"nexusMember\", values: {channel: string(#._id), user: user, role: \"member\", private: true, owner: #.owner, seen: 0}}}))),\n grants: concat(map(modIn ? modChans : [], ({user: user, role: \"member\", entity: \"nexusChannel\", record: string(#._id)})), moved \u0026\u0026 manages \u0026\u0026 !(user in mods) ? [{user: user, role: \"spaceModerator\", entity: \"nexusSpace\", record: sid}] : made ? concat(user in held ? [] : [{user: user, role: \"spaceMember\", entity: \"nexusSpace\", record: sid}],\n                       manages \u0026\u0026 !(user in mods) ? [{user: user, role: \"spaceModerator\", entity: \"nexusSpace\", record: sid}] : [],\n                       map(filter(shared, #.spaceOpen ?? false), ({user: user, role: \"member\", entity: \"nexusChannel\", record: string(#._id)}))) : []),\n deletes: concat(gone ? map(filter(shared, string(#._id) in joined), ({target: string(#._id) + \"-\" + user, args: {entity: \"nexusMember\"}})) : [], map(modDrop, ({target: string(#._id) + \"-\" + user, args: {entity: \"nexusMember\"}}))),\n revokes: concat(map(modOut ? modChans : [], ({user: user, role: \"member\", entity: \"nexusChannel\", record: string(#._id)})), moved \u0026\u0026 !manages \u0026\u0026 user in mods ? [{user: user, role: \"spaceModerator\", entity: \"nexusSpace\", record: sid}] : gone ? concat(user in held ? [{user: user, role: \"spaceMember\", entity: \"nexusSpace\", record: sid}] : [],\n                        user in mods ? [{user: user, role: \"spaceModerator\", entity: \"nexusSpace\", record: sid}] : [],\n                        map(filter(shared, (#.spaceOpen ?? false) \u0026\u0026 string(#._id) in joined), ({user: user, role: \"member\", entity: \"nexusChannel\", record: string(#._id)}))) : [])}\n"
+        "expr": "let user = string(rec.user ?? \"\");\nlet creator = string(rec._createdBy ?? \"\");\nlet mods = map(filter(grants ?? [], #.role == \"spaceModerator\"), string(#.user ?? \"\"));\nlet held = map(filter(grants ?? [], #.role == \"spaceMember\"), string(#.user ?? \"\"));\nlet viaAud = string(rec.via ?? \"\") == \"audience\" \u0026\u0026 (creator == user || creator == \"0\") \u0026\u0026 theirs != nil;\nlet byApp = creator == \"0\" || creator == \"\";\nlet open = !(space?.private ?? false);\nlet vouched = (adder?.can?.manageMembers ?? false) || creator in mods || (open \u0026\u0026 creator == user) || viaAud || (byApp \u0026\u0026 string(rec.invite ?? \"\") != \"\") || string(rec._createdBy ?? \"\") != user;\nlet joined = map(mine ?? [], string(#.channel ?? \"\"));\nlet modChans = filter(chans ?? [], !(#.archived ?? false) \u0026\u0026 (#.moderators ?? false));\nlet shared = filter(chans ?? [], !(#.archived ?? false) \u0026\u0026 (!(#.private ?? false) || (#.spaceOpen ?? false)));\nlet waiting = string(rec.status ?? \"\") == \"requested\";\nlet approved = kind == \"updated\" \u0026\u0026 string(old?.status ?? \"\") == \"requested\" \u0026\u0026 !waiting;\nlet made = ((kind == \"created\" \u0026\u0026 !waiting) || approved) \u0026\u0026 space != nil \u0026\u0026 user != \"\" \u0026\u0026 vouched;\nlet gone = kind == \"deleted\" \u0026\u0026 user != \"\";\nlet moved = kind == \"updated\" \u0026\u0026 !approved \u0026\u0026 !waiting \u0026\u0026 space != nil \u0026\u0026 user != \"\" \u0026\u0026 (string(old?.role ?? \"\") != string(rec.role ?? \"\") || string(old?.customRole ?? \"\") != string(rec.customRole ?? \"\") || string(old?.reach ?? \"\") != string(rec.reach ?? \"\"));\nlet manages = theirs?.manages ?? false;\nlet leads = theirs?.can?.moderatorChannels ?? false;\nlet modIn = (made || moved) \u0026\u0026 leads;\nlet modOut = gone || (moved \u0026\u0026 !leads);\nlet modMake = modIn ? filter(modChans, !(string(#._id) in joined)) : [];\nlet modDrop = modOut ? filter(modChans, string(#._id) in joined) : [];\n{creates: concat(made ? map(filter(shared, !(string(#._id) in joined)), ({target: string(#._id) + \"-\" + user, args: {entity: \"nexusMember\", values: {channel: string(#._id), user: user, role: \"member\", private: #.private ?? false, owner: #.owner, seen: 0}}})) : [],\n                 map(modMake, ({target: string(#._id) + \"-\" + user, args: {entity: \"nexusMember\", values: {channel: string(#._id), user: user, role: \"member\", private: true, owner: #.owner, seen: 0}}}))),\n grants: concat(map(modIn ? modChans : [], ({user: user, role: \"member\", entity: \"nexusChannel\", record: string(#._id)})), moved \u0026\u0026 manages \u0026\u0026 !(user in mods) ? [{user: user, role: \"spaceModerator\", entity: \"nexusSpace\", record: sid}] : made ? concat(user in held ? [] : [{user: user, role: \"spaceMember\", entity: \"nexusSpace\", record: sid}],\n                       manages \u0026\u0026 !(user in mods) ? [{user: user, role: \"spaceModerator\", entity: \"nexusSpace\", record: sid}] : [],\n                       map(filter(shared, #.spaceOpen ?? false), ({user: user, role: \"member\", entity: \"nexusChannel\", record: string(#._id)}))) : []),\n deletes: concat(gone ? map(filter(shared, string(#._id) in joined), ({target: string(#._id) + \"-\" + user, args: {entity: \"nexusMember\"}})) : [], map(modDrop, ({target: string(#._id) + \"-\" + user, args: {entity: \"nexusMember\"}}))),\n revokes: concat(map(modOut ? modChans : [], ({user: user, role: \"member\", entity: \"nexusChannel\", record: string(#._id)})), moved \u0026\u0026 !manages \u0026\u0026 user in mods ? [{user: user, role: \"spaceModerator\", entity: \"nexusSpace\", record: sid}] : gone ? concat(user in held ? [{user: user, role: \"spaceMember\", entity: \"nexusSpace\", record: sid}] : [],\n                        user in mods ? [{user: user, role: \"spaceModerator\", entity: \"nexusSpace\", record: sid}] : [],\n                        map(filter(shared, (#.spaceOpen ?? false) \u0026\u0026 string(#._id) in joined), ({user: user, role: \"member\", entity: \"nexusChannel\", record: string(#._id)}))) : [])}\n"
       }
     },
     {
@@ -440,6 +440,52 @@
         "x": 3060,
         "y": 600
       }
+    },
+    {
+      "id": "creator",
+      "type": "data.expression",
+      "title": "Who added them",
+      "position": {
+        "x": 340,
+        "y": 1500
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(rec._createdBy ?? \"\") != \"0\" ? string(rec._createdBy ?? \"\") : \"\""
+      }
+    },
+    {
+      "id": "cmId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1500
+      },
+      "config": {
+        "type": "string",
+        "expr": "sid + \"-\" + creator"
+      }
+    },
+    {
+      "id": "cm",
+      "type": "records.get",
+      "position": {
+        "x": 1020,
+        "y": 1500
+      },
+      "config": {
+        "entity": "nexusSpaceMember"
+      }
+    },
+    {
+      "id": "adder",
+      "type": "nexus.spacePermissions",
+      "title": "What they may do in the space",
+      "position": {
+        "x": 1360,
+        "y": 1500
+      },
+      "config": {}
     }
   ],
   "edges": [
@@ -1081,6 +1127,86 @@
       "to": {
         "node": "plan",
         "pin": "theirs"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "value"
+      },
+      "to": {
+        "node": "creator",
+        "pin": "rec"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cmId",
+        "pin": "sid"
+      }
+    },
+    {
+      "from": {
+        "node": "creator",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cmId",
+        "pin": "creator"
+      }
+    },
+    {
+      "from": {
+        "node": "cmId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cm",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "space",
+        "pin": "record"
+      },
+      "to": {
+        "node": "adder",
+        "pin": "space"
+      }
+    },
+    {
+      "from": {
+        "node": "cm",
+        "pin": "record"
+      },
+      "to": {
+        "node": "adder",
+        "pin": "member"
+      }
+    },
+    {
+      "from": {
+        "node": "creator",
+        "pin": "value"
+      },
+      "to": {
+        "node": "adder",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "adder",
+        "pin": "mine"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "adder"
       }
     }
   ]

@@ -100,6 +100,19 @@ func TestSpaceDirectMessages(t *testing.T) {
 		return str(c, "kind") == "direct" && str(c, "dmSpace") == "beta" && authz.HasRole(t.Context(), guest, "channelGuest", gb)
 	})
 	guestOK("dm.start", gb, map[string]any{"user": fmt.Sprint(bo), "space": "beta"}) // again: nothing new
+	// Without a space (a person's card, forge 099-069) one both are in is
+	// found, that lets them; people sharing none are refused
+	s.ok(ana, "space.create", "aside", map[string]any{"name": "Aside"})
+	s.ok(ana, "space.addMember", "aside", map[string]any{"user": fmt.Sprint(gil), "role": "writer"})
+	s.ok(ana, "space.setDMs", "aside", map[string]any{"dms": "off"})
+	s.ok(ana, "dm.start", dmID(ana, gil), map[string]any{"user": fmt.Sprint(gil)})
+	until(t, "the conversation in the space that allows it", func() bool {
+		return str(s.get(ana, nexus.EntityChannel, dmID(ana, gil)), "dmSpace") == "beta" && authz.HasRole(t.Context(), guest, "channelGuest", dmID(ana, gil))
+	})
+	// A guest of the tenant sees one a member opens from their card too
+	s.ok(cy, "dm.open", dmID(cy, gil), map[string]any{"user": fmt.Sprint(gil)})
+	until(t, "Gil sees Cy's conversation", func() bool { return authz.HasRole(t.Context(), guest, "channelGuest", dmID(cy, gil)) })
+	s.refused(ana, "dm.start", dmID(ana, cy), map[string]any{"user": fmt.Sprint(cy)}, "you share no space with them")
 	until(t, "Gil can write there", func() bool {
 		return asGuest("message.post", "g1", map[string]any{"channel": gb, "text": "hi Bo"}).Common.Code < 300
 	})

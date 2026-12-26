@@ -65,7 +65,7 @@
       "graph": "cmd-nexus-channel-archive",
       "action": "entity:nexusChannel.update",
       "title": "Archive a channel",
-      "description": "Archives the target channel: it stays readable, but no one posts in it or joins it. Only its owner archives it."
+      "description": "Archives the target channel: it stays readable, but no one posts in it or joins it. Its owner archives it, and in a space whoever has a role there that may manage channels (space.manageChannels, an owner's; forge 68x-3)."
     },
     {
       "type": "channel.create",
@@ -177,7 +177,7 @@
       "graph": "cmd-nexus-channel-setStyle",
       "action": "entity:nexusChannel.read",
       "title": "Change a channel's style",
-      "description": "Changes the target channel's style (forge 26k-1). Only its owner, and only from chat to posts: a forum's topics and posts' discussions would have nowhere to go, so other changes are refused (code style)."
+      "description": "Changes the target channel's style (forge 26k-1). Its owner, or in a space whoever has a role there that may manage channels (space.manageChannels, an owner's; forge 68x-3), and only from chat to posts: a forum's topics and posts' discussions would have nowhere to go, so other changes are refused (code style)."
     },
     {
       "type": "space.addMember",
@@ -191,7 +191,7 @@
       "graph": "cmd-nexus-space-setRole",
       "action": "entity:nexusSpace.read",
       "title": "Change someone's role in a space",
-      "description": "Changes a person's role in the target space (forge 68a-1): args.user and args.role, viewer, writer, moderator, or role:<id>, a custom role of the tenant (forge 68x-2). It takes manageMembers in the space; nobody gives or takes away a role that holds more than they do, one that manages the space takes manageRoles, and nobody becomes owner."
+      "description": "Changes a person's role in the target space (forge 68a-1): args.user and args.role, viewer, writer, moderator, owner, or role:<id>, a custom role of the tenant (forge 68x-2). It takes manageMembers in the space; nobody gives or takes away a role that holds more than they do, and one that manages the space takes manageRoles. A space may have several owners (forge 68x-3): an owner, or a tenant administrator (in a private space only once none of its owners is a member of the tenant any more), makes someone in the space an owner, who may then do everything the first may, or gives an owner, themself included, another role; never a guest or someone waiting to be let in, and a space always keeps at least one owner. Answering a viewer's Ask to write (writer lets them, viewer declines) clears their ask (forge 68f-1)."
     },
     {
       "type": "space.setPermissions",
@@ -226,14 +226,14 @@
       "graph": "cmd-nexus-space-leave",
       "action": "entity:nexusSpace.read",
       "title": "Leave a space",
-      "description": "Leaves the target space (forge 26k-1): the caller's membership ends, and the app takes them out of its channels. Its owner cannot leave it."
+      "description": "Leaves the target space (forge 26k-1): the caller's membership ends, and the app takes them out of its channels. One of several owners leaves like anyone; its only owner makes someone else an owner first (forge 68x-3)."
     },
     {
       "type": "space.removeMember",
       "graph": "cmd-nexus-space-removeMember",
       "action": "entity:nexusSpace.read",
       "title": "Remove someone from a space",
-      "description": "Takes a person (args.user, a user id) out of the target space (forge 26k-1) and, through the app, out of its channels. Only the space's owner or a moderator (whose role holds space.manageMembers) removes people, only the owner removes a moderator, and nobody removes the owner."
+      "description": "Takes a person (args.user, a user id) out of the target space (forge 26k-1) and, through the app, out of its channels. It takes manageMembers in the space, and only someone who may take their role away removes them: only an owner removes a moderator or another owner, and a space always keeps at least one owner (forge 68x-3)."
     },
     {
       "type": "board.create",
@@ -450,7 +450,7 @@
       "graph": "cmd-nexus-community-setSpaces",
       "action": "entity:nexusSpace.read",
       "title": "Set a community's spaces",
-      "description": "Sets a community's spaces in order (forge 68j-1), at most 50, each in one community at most; a tenant administrator sets any, the community's owner adds only spaces they own."
+      "description": "Sets a community's spaces in order (forge 68j-1), at most 50, each in one community at most; a tenant administrator sets any, the community's owner adds only spaces they are an owner of."
     },
     {
       "type": "community.move",
@@ -902,7 +902,7 @@
         "nexusBotRun": "string(record.user ?? '') == principal.user",
         "nexusPin": "!(record.private ?? false) || principal.hasRole('member', record.channel)",
         "nexusSpace": "!(record.private ?? false) || principal.hasRole('spaceMember', record._id) || string(record.owner ?? '') == principal.user || any(record.audiences ?? [], string(#.who ?? '') == 'members' ? principal.member : principal.holdsRole(string(#.who ?? '')))",
-        "nexusSpaceMember": "!(record.private ?? false) || principal.hasRole('spaceMember', record.space) || string(record.user ?? '') == principal.user || string(record.owner ?? '') == principal.user",
+        "nexusSpaceMember": "!(record.private ?? false) || principal.hasRole('spaceMember', record.space) || string(record.user ?? '') == principal.user || principal.may('space.manageMembers', record.space)",
         "nexusPostVersion": "!(record.private ?? false) || principal.hasRole('member', record.channel)",
         "nexusBoard": "!(record.private ?? false) || principal.hasRole('member', record.channel)",
         "nexusTopicMark": "!(record.private ?? false) || principal.hasRole('member', record.channel)",

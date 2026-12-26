@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-channel-setStyle",
   "name": "nexus.channel.setStyle",
-  "description": "Changes the target channel's style (forge 26k-1). Only its owner, and only from chat to posts: a forum's topics and posts' discussions would have nowhere to go, so other changes are refused (code style).",
+  "description": "Changes the target channel's style (forge 26k-1). Its owner, or in a space whoever has a role there that may manage channels (space.manageChannels, an owner's; forge 68x-3), and only from chat to posts: a forum's topics and posts' discussions would have nowhere to go, so other changes are refused (code style).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "channel.setStyle",
     "title": "Change a channel's style",
-    "description": "Changes the target channel's style (forge 26k-1). Only its owner, and only from chat to posts: a forum's topics and posts' discussions would have nowhere to go, so other changes are refused (code style).",
+    "description": "Changes the target channel's style (forge 26k-1). Its owner, or in a space whoever has a role there that may manage channels (space.manageChannels, an owner's; forge 68x-3), and only from chat to posts: a forum's topics and posts' discussions would have nowhere to go, so other changes are refused (code style).",
     "args": {
       "type": "object",
       "properties": {
@@ -59,7 +59,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let to = string(args.style ?? \"\");\nlet from = string(state?.style ?? \"\") == \"\" ? \"chat\" : string(state.style);\n{problem: state == nil ? \"there is no channel \" + target : string(state.owner ?? \"\") != me ? \"only the channel's owner changes its style\" : state.kind == \"direct\" ? \"a direct conversation stays a chat\" : from == to ? \"\" : !(from == \"chat\" \u0026\u0026 to == \"posts\") ? \"a channel's style changes only from chat to posts\" : \"\",\n channels: from == to ? [] : [{id: target, set: {style: to}}]}\n",
+        "expr": "let to = string(args.style ?? \"\");\nlet from = string(state?.style ?? \"\") == \"\" ? \"chat\" : string(state.style);\n{problem: state == nil ? \"there is no channel \" + target : string(state.owner ?? \"\") != me \u0026\u0026 !(may ?? false) ? \"only the channel's owner, or someone who manages its space's channels, changes its style\" : state.kind == \"direct\" ? \"a direct conversation stays a chat\" : from == to ? \"\" : !(from == \"chat\" \u0026\u0026 to == \"posts\") ? \"a channel's style changes only from chat to posts\" : \"\",\n channels: from == to ? [] : [{id: target, set: {style: to}}]}\n",
         "type": "json"
       }
     },
@@ -172,6 +172,30 @@
       "config": {
         "expr": "item.expect",
         "type": "number"
+      }
+    },
+    {
+      "id": "sid",
+      "type": "data.expression",
+      "title": "The channel's space",
+      "position": {
+        "x": 340,
+        "y": 900
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.space ?? \"\")"
+      }
+    },
+    {
+      "id": "mayCh",
+      "type": "nexus.maySpace",
+      "position": {
+        "x": 680,
+        "y": 900
+      },
+      "config": {
+        "permission": "manageChannels"
       }
     }
   ],
@@ -374,6 +398,36 @@
       "to": {
         "node": "w0w",
         "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mayCh",
+        "pin": "space"
+      }
+    },
+    {
+      "from": {
+        "node": "mayCh",
+        "pin": "may"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "may"
       }
     }
   ]

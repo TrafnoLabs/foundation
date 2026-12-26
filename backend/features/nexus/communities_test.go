@@ -80,7 +80,7 @@ func TestCommunities(t *testing.T) {
 	// Move to cohort: Beta to Early adopters, in one commit
 	s.refused(bo, "community.move", "ax", map[string]any{"user": fmt.Sprint(dee), "from": "beta", "to": "early"}, "only someone who manages the people")
 	s.refused(ana, "community.move", "ax", map[string]any{"user": fmt.Sprint(dee), "from": "beta", "to": "bos"}, "both cohorts must be spaces of the community")
-	s.refused(ana, "community.move", "ax", map[string]any{"user": fmt.Sprint(ana), "from": "beta", "to": "early"}, "the space's owner stays in it")
+	s.refused(ana, "community.move", "ax", map[string]any{"user": fmt.Sprint(ana), "from": "beta", "to": "early"}, "an owner stays in their space")
 	s.refused(ana, "community.move", "ax", map[string]any{"user": "77", "from": "beta", "to": "early"}, "not in the space they leave")
 	s.ok(ana, "community.move", "ax", map[string]any{"user": fmt.Sprint(dee), "from": "beta", "to": "early"})
 	until(t, "Dee moved", func() bool {
