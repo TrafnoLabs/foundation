@@ -30,7 +30,7 @@ import { emojiShortcodes } from '../../../emoji/codemirror.ts'
 import { EmojiButton } from '../../../emoji/EmojiPicker.tsx'
 import { obsidianTheme } from '../../../editors/markdown/live/obsidianTheme.ts'
 import type { RendererProps } from '../../points.ts'
-import { fieldKey, onFocusField } from '../../focusField.ts'
+import { fieldKey, insertion, onFocusField } from '../../focusField.ts'
 import { describeSelection, placeHighlights, type Highlight, type Selected } from './highlights.ts'
 import { highlightExtension, highlightRange, setHighlights, type HighlightHandlers } from './highlightField.ts'
 
@@ -162,11 +162,22 @@ function DocEditor({ fileId, readOnly, p, onClosed }: { fileId: string; readOnly
     view?.dispatch({ effects: compartments.readOnly.reconfigure(locked ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []) })
   }, [view, locked, compartments])
 
-  // A handler asked for the cursor here (Reply made this draft): at the start
+  // A handler asked for the cursor here (Reply made this draft): at the start,
+  // or with text to put in where the person left theirs
+  const placed = useRef(false)
   const key = fieldKey(p.entity, p.id, p.field)
   useEffect(() => {
     if (!view || locked) return
-    return onFocusField(key, () => {
+    return onFocusField(key, (insert) => {
+      if (insert) {
+        const { from, to } = view.state.selection.main
+        const change = insertion(view.state.doc.toString(), placed.current ? { from, to } : undefined, insert)
+        placed.current = true
+        view.dispatch({ changes: change, selection: { anchor: change.from + change.insert.length }, scrollIntoView: true })
+        // After the menu it was chosen from has given the focus up
+        requestAnimationFrame(() => view.focus())
+        return
+      }
       view.dispatch({ selection: { anchor: 0 }, effects: EditorView.scrollIntoView(0, { y: 'center' }) })
       view.focus()
     })
@@ -190,7 +201,7 @@ function DocEditor({ fileId, readOnly, p, onClosed }: { fileId: string; readOnly
     {p.label && <Typography variant="caption" color="text.secondary">{p.label}</Typography>}
     <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, bgcolor: 'background.paper', color: 'text.primary', '&:focus-within': { borderColor: 'primary.main' } }} data-doc-markdown={fileId}>
       {toolbar && <Toolbar view={view} disabled={locked} />}
-      <Box ref={parent} sx={{ minHeight, maxHeight, overflow: 'auto', px: 1, '& .cm-editor': { minHeight }, '& .cm-editor.cm-focused': { outline: 'none' } }} />
+      <Box ref={parent} onFocus={() => (placed.current = true)} sx={{ minHeight, maxHeight, overflow: 'auto', px: 1, '& .cm-editor': { minHeight }, '& .cm-editor.cm-focused': { outline: 'none' } }} />
       <Stack direction="row" spacing={1} sx={{ px: 1, py: 0.25, borderTop: 1, borderColor: 'divider', alignItems: 'center' }}>
         <Typography variant="caption" color={state.saveError ? 'error' : 'text.secondary'} sx={{ flex: 1 }} data-doc-status>
           {statusText(state.status, readOnly, state.saving, state.saveError, state.lastSavedAt)}

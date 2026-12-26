@@ -299,3 +299,9 @@ Expressions (graphs, workflows' parameters and prefabs' `=` expressions) have `p
 A graph with `private: true` (`Graph.Private`, `bp.setInfo {private}`) handles what only its person may read. Its trace keeps which nodes ran, in which order and for how long; never a value, an output or an error's text, for which it says that it was not kept (`cognition.NotKept`). That holds for the graphs it calls (`cognition.WithPrivate` on the run's context), for the error a job keeps of it, and for the tool calls its model nodes make. Whoever started the run still gets its outputs and its error, and a sandbox run (`forge.test`, `sandbox.run`) shows its author everything.
 
 Set it on each graph of an app whose records an administrator may not read: whoever may open jobs or traces reads the values of any other. The Ideas app is the first.
+
+## Changed in forge 7r-1: Fill fields
+
+***Fill fields*** (`text.fillFields`, `text.Fill` in `features/text/Fill.go`, category *Text*, pure, allowed in every kind) fills a template's fields for one person: `{text, values, fallbacks?}` → `text`, `fields` (those the text names, in order), `missing` (known fields with neither a value nor a fallback), `unknown` (names `values` does not have) and `complete` (nothing left). A field is `{{firstName}}`, spaces inside the braces allowed; what it cannot fill stays as it is written, so a person sees it.
+
+A value is somebody else's text: it goes in as one line of at most 200 characters, never read again for fields, and escaped so that a name cannot become a link or formatting in a Markdown text. With `plain` (config) it is put in as it is, for a subject. An empty value counts as none, and takes its fallback. Expressions still have no template function of their own: joining a person's name into a text by hand skips all of this.
