@@ -1,0 +1,591 @@
+{
+  "id": "manuscript-importList",
+  "name": "Look in a drive's folder",
+  "description": "Looks in the folder of a person's online drive an import was started with, as a job of theirs (forge 81a-4): keeps what is in it, for them to choose from, and copies nothing.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "import",
+            "type": "string",
+            "description": "The import's id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    },
+    {
+      "id": "on",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r != nil \u0026\u0026 r.state == \"listing\""
+      }
+    },
+    {
+      "id": "ifOn",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "connection",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.drive?.connection ?? \"\")"
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.drive?.link ?? \"\")"
+      }
+    },
+    {
+      "id": "list",
+      "type": "connector.call",
+      "title": "What is in it",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "contract": "docs.drive@1",
+        "operation": "listFolder",
+        "catchRetryable": true,
+        "inputs": [
+          {
+            "id": "folder",
+            "name": "Folder",
+            "type": "string",
+            "description": "The folder's link, such as https://drive.google.com/drive/folders/\u003cid\u003e, or its id"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The folder's id"
+          },
+          {
+            "id": "name",
+            "name": "Name",
+            "type": "string",
+            "description": "The folder's name"
+          },
+          {
+            "id": "files",
+            "name": "Files",
+            "type": "json",
+            "description": "Its files, those of its folders after its own, by name"
+          },
+          {
+            "id": "more",
+            "name": "More",
+            "type": "bool",
+            "description": "Whether it holds more than was listed"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "files": [
+            {
+              "folder": "Book One",
+              "id": "1XyZ",
+              "kind": "document",
+              "modified": "2026-11-20T09:30:00Z",
+              "name": "Chapter 1.docx",
+              "size": 0
+            }
+          ],
+          "id": "1AbCdEfGhIjK",
+          "more": false,
+          "name": "Harbour"
+        },
+        "title": "List a folder"
+      }
+    },
+    {
+      "id": "okArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let files = map(list ?? [], {let f = #; let parts = split(lower(string(f.name)), \".\"); let ending = len(parts) \u003e 1 ? parts[len(parts) - 1] : \"\";\n  ({id: f.id, name: f.name, folder: f.folder, kind: f.kind, size: f.size, modified: f.modified, why: f.kind == \"other\" || !(ending in [\"docx\", \"md\", \"markdown\", \"txt\", \"text\", \"zip\"]) ? \"not a Word, Markdown or text file\" : int(f.size ?? 0) \u003e 32 * 1024 * 1024 \u0026\u0026 ending != \"zip\" ? \"too large\" : \"\"})});\nfromPairs(concat([[\"state\", len(files) == 0 ? \"failed\" : \"choosing\"], [\"error\", len(files) == 0 ? \"there is nothing in that folder this account may see\" : \"\"], [\"drive\", fromPairs(concat(toPairs(r.drive), [[\"id\", id], [\"name\", name], [\"more\", more ?? false], [\"files\", files]]))]], (r.drive.named ?? false) ? [] : [[\"title\", name]]))"
+      }
+    },
+    {
+      "id": "info",
+      "type": "jobs.info",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "again",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(e?.code ?? \"\") in [\"rateLimited\", \"unavailable\"] \u0026\u0026 int(n ?? 1) \u003c 3"
+      }
+    },
+    {
+      "id": "ifAgain",
+      "type": "flow.branch",
+      "title": "Worth another try",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(e?.message ?? \"the drive could not be reached\")"
+      }
+    },
+    {
+      "id": "fail",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "failArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{state: \"failed\", error: why}"
+      }
+    },
+    {
+      "id": "found",
+      "type": "live.sendCommand",
+      "title": "Keep what is in it",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "command": "manuscript.import.report"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "live.sendCommand",
+      "title": "Say why not",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.import.report"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "on",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "connection",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "link",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOn",
+        "pin": "true"
+      },
+      "to": {
+        "node": "list",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "connection",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "folder"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "files"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "id"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "name"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "more"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "more"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "error"
+      },
+      "to": {
+        "node": "again",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "info",
+        "pin": "attempt"
+      },
+      "to": {
+        "node": "again",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "error"
+      },
+      "to": {
+        "node": "why",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAgain",
+        "pin": "true"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "then"
+      },
+      "to": {
+        "node": "found",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "found",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "okArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "found",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAgain",
+        "pin": "false"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "failArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOn",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    }
+  ]
+}
