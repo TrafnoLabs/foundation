@@ -11,7 +11,9 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/apps"
 	"github.com/SgtFlame/foundation/backend/features/apps/manifests"
 	"github.com/SgtFlame/foundation/backend/features/apps/ops"
+	"github.com/SgtFlame/foundation/backend/features/game"
 	"github.com/SgtFlame/foundation/backend/features/live"
+	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
 	"github.com/SgtFlame/foundation/backend/features/records/entities"
 	"github.com/SgtFlame/foundation/backend/features/ui"
@@ -431,4 +433,67 @@ func TestUndoLaidOutAreas(t *testing.T) {
 	if r.Status != "conflicts" || len(r.Conflicts) != 1 || r.Conflicts[0].Request != "bob" {
 		t.Fatalf("the areas were taken away under Bob: %s", mustJSON(r))
 	}
+}
+
+// Changing several of a game's files is taken back whole, but not under
+// somebody who changed one of them since (forge 393c-3)
+func TestUndoFiles(t *testing.T) {
+	f := setup(t)
+	f.send(ada, "make", "", "game.create", "", m{"title": "Mill", "from": "sample"})
+	f.send(ada, "lay", "", "game.layOutAreas", "mill", m{})
+	area := m{"id": "mill", "title": "The mill", "start": true, "layout": m{"pieceSet": "farmland", "width": 6, "depth": 6, "pieces": []m{{"id": "oak", "piece": "tree", "x": 2, "z": 3}}}}
+	f.send(ada, "files", "", "game.putFiles", "mill", m{"files": m{"items/pin.json": nil, "areas/mill.json": area}})
+	// something else is nobody's conflict
+	f.send(bob, "other", "", "game.changePart", "", m{"game": "mill", "kind": "item", "id": "mint", "set": m{"title": "Mint"}})
+	if r := f.undo(ada, ops.UndoArgs{Request: "files", DryRun: true}, false); r.Status != "preview" || len(r.Conflicts) != 0 {
+		t.Fatalf("it can be taken back: %s", mustJSON(r))
+	}
+	f.send(bob, "tree", "", "game.placePiece", "mill_mill", m{"piece": "tree", "x": 4, "z": 4})
+	f.send(bob, "pin", "", "game.putPart", "", m{"game": "mill", "kind": "item", "id": "pin", "value": m{"title": "A pin"}})
+	if r := f.undo(ada, ops.UndoArgs{Request: "files", DryRun: true}, false); r.Status != "conflicts" || len(r.Conflicts) != 2 {
+		t.Fatalf("Bob's work was taken away: %s", mustJSON(r))
+	}
+}
+
+// What was changed on a game's branch is taken back there, whatever main
+// or another branch did since (forge 393c-4)
+func TestUndoOnGameBranch(t *testing.T) {
+	f := setup(t)
+	f.send(ada, "make", "", "game.create", "", m{"title": "Mill", "from": "sample"})
+	f.send(ada, "snow", "", "game.branch.create", "", m{"game": "mill", "name": "snow"})
+	title := func(args features.ServiceArgs, request, branch, title string) {
+		t.Helper()
+		raw, _ := json.Marshal(m{"game": "mill", "kind": "item", "id": "mint", "set": m{"title": title}})
+		r := bus.Request{ServiceArgs: args, ID: request, RequestID: request, Type: "game.changePart", Args: raw}
+		if branch != "" {
+			r.App, r.Branch = game.BranchOwner("mill"), branch
+		}
+		if res := f.bus.Execute(r); res.Common.Code >= 300 {
+			t.Fatalf("%s: %s", request, res.Common.Message)
+		}
+	}
+	is := func(target, want string) {
+		t.Helper()
+		v, err := f.read(game.PartsProjector, game.PartType+"."+target, 0)
+		var p struct{ Value struct{ Title string } }
+		if err != nil || json.Unmarshal(v.Value, &p) != nil || p.Value.Title != want {
+			t.Fatalf("%s is %q, not %q (%v)", target, p.Value.Title, want, err)
+		}
+	}
+	title(ada, "one", "snow", "Frozen mint")
+	title(ada, "two", "snow", "Dead mint")
+	title(bob, "main", "", "Bob's mint")
+	copied := live.BranchTargetID("mill_item_mint", live.Branch{App: game.BranchOwner("mill"), Name: "snow"})
+	is(copied, "Dead mint")
+	if undo, _ := f.stack(ada, "game:mill@snow"); len(undo) != 2 || undo[0] != "two" {
+		t.Fatalf("the branch's undo is %v", undo)
+	}
+	r := f.undo(ada, ops.UndoArgs{Scope: "game:mill@snow"}, false)
+	if r.Status == "conflicts" || r.Request != "two" {
+		t.Fatalf("the undo was %s", mustJSON(r))
+	}
+	is(copied, "Frozen mint")
+	is("mill_item_mint", "Bob's mint")
+	f.undo(ada, ops.UndoArgs{Scope: "game:mill@snow"}, true)
+	is(copied, "Dead mint")
 }

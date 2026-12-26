@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
-	"github.com/SgtFlame/foundation/backend/features/apps"
+	"github.com/SgtFlame/foundation/backend/features/apps/diff"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
@@ -33,6 +33,7 @@ func newCommitID(app string) string { return fmt.Sprintf("%s-c%d", app, features
 // command is one branch command's decision.
 type command struct {
 	live.Decision
+	o   Owner
 	r   *reader
 	rec Record
 	has bool
@@ -59,8 +60,8 @@ func (c *command) startMain(app string) (string, []live.NewEvent, []live.Problem
 		return mainRec.Head, nil, nil
 	}
 	var draft json.RawMessage
-	if ok, err := c.read(appProjector, live.Target{Area: live.AreaDefinitions, Type: appType, ID: app}, &draft); err != nil || !ok {
-		return "", nil, problem("app_not_found", "app", fmt.Sprintf("there is no app %q", app), "make it first with app.create {name}")
+	if ok, err := c.read(c.o.Projector, live.Target{Area: live.AreaDefinitions, Type: c.o.Type, ID: c.o.id(app)}, &draft); err != nil || !ok || !c.o.isApp() && diff.Definition(c.o.Type, draft) == nil {
+		return "", nil, problem(c.o.ID+"_not_found", c.o.ID, fmt.Sprintf("there is no %s %q", c.o.ID, c.o.id(app)), fmt.Sprintf("make it first with %s.create", c.o.ID))
 	}
 	parts, err := c.r.Changes(c.Context(), c.Principal.TenantID, live.Branch{App: app}, "")
 	if err != nil {
@@ -74,7 +75,7 @@ func (c *command) startMain(app string) (string, []live.NewEvent, []live.Problem
 		events = append(events, live.NewEvent{Type: EventCreated, Target: &mt, Data: Record{App: app, Name: live.Main, Status: StatusOpen, Origin: OriginManual}})
 	}
 	events = append(events,
-		live.NewEvent{Type: EventCreated, Target: &ct, Data: Commit{ID: id, App: app, Branch: live.Main, Parts: parts, Message: "The app as it was when branching began"}},
+		live.NewEvent{Type: EventCreated, Target: &ct, Data: Commit{ID: id, App: app, Branch: live.Main, Parts: parts, Message: fmt.Sprintf("The %s as it was when branching began", c.o.ID)}},
 		live.NewEvent{Type: EventCommitted, Target: &mt, Data: map[string]string{"commit": id}})
 	return id, events, nil
 }
@@ -145,7 +146,7 @@ func specs() []spec {
 				return nil, problem("", "name", fmt.Sprintf("%q is not a branch name", a.Name), "use lower-case letters, digits and -, not main")
 			}
 			if c.has {
-				return nil, problem("branch_exists", "name", fmt.Sprintf("the app %s has a branch %q already", a.App, a.Name), "choose another name")
+				return nil, problem("branch_exists", "name", fmt.Sprintf("the %s has a branch %q already", c.o.who(a.App), a.Name), "choose another name")
 			}
 			from := a.From
 			if from == "" {
@@ -161,7 +162,7 @@ func specs() []spec {
 			} else {
 				var base Record
 				if ok, err := c.read(Projector, branchTarget(a.App, from), &base); err != nil || !ok {
-					return nil, problem("branch_not_found", "from", fmt.Sprintf("the app %s has no branch %q", a.App, from), "")
+					return nil, problem("branch_not_found", "from", fmt.Sprintf("the %s has no branch %q", c.o.who(a.App), from), "")
 				}
 				head = base.Head
 			}
@@ -215,11 +216,11 @@ func specs() []spec {
 			rec := c.rec
 			if !c.has {
 				if name != live.Main {
-					return nil, problem("branch_not_found", "branch", fmt.Sprintf("the app %s has no branch %q", a.App, name), "")
+					return nil, problem("branch_not_found", "branch", fmt.Sprintf("the %s has no branch %q", c.o.who(a.App), name), "")
 				}
 				var draft json.RawMessage
-				if ok, err := c.read(appProjector, live.Target{Area: live.AreaDefinitions, Type: appType, ID: a.App}, &draft); err != nil || !ok {
-					return nil, problem("app_not_found", "app", fmt.Sprintf("there is no app %q", a.App), "")
+				if ok, err := c.read(c.o.Projector, live.Target{Area: live.AreaDefinitions, Type: c.o.Type, ID: c.o.id(a.App)}, &draft); err != nil || !ok || !c.o.isApp() && diff.Definition(c.o.Type, draft) == nil {
+					return nil, problem(c.o.ID+"_not_found", c.o.ID, fmt.Sprintf("there is no %s %q", c.o.ID, c.o.id(a.App)), "")
 				}
 				rec = Record{App: a.App, Name: live.Main, Status: StatusOpen, Origin: OriginManual}
 				events = append(events, live.NewEvent{Type: EventCreated, Data: rec})
@@ -228,7 +229,7 @@ func specs() []spec {
 				return nil, problem("branch_closed", "branch", fmt.Sprintf("the branch is %s", rec.Status), "")
 			}
 			if a.ExpectedHead != "" && a.ExpectedHead != rec.Head {
-				return nil, problem("app_head_moved", "expectedHead", fmt.Sprintf("the branch's head is %s now, not %s: someone committed since", rec.Head, a.ExpectedHead), "review what changed and commit again with the new head")
+				return nil, problem(c.o.ID+"_head_moved", "expectedHead", fmt.Sprintf("the branch's head is %s now, not %s: someone committed since", rec.Head, a.ExpectedHead), "review what changed and commit again with the new head")
 			}
 			parts, err := c.r.Changes(c.Context(), c.Principal.TenantID, live.Branch{App: a.App, Name: name}, rec.Head)
 			if err != nil {
@@ -253,7 +254,7 @@ func specs() []spec {
 					return nil, problem("merge_not_found", "merge", fmt.Sprintf("there is no merge %q into %s", a.Merge, name), "")
 				}
 				if m.Status != MergeLanded {
-					return nil, problem("merge_"+m.Status, "merge", fmt.Sprintf("the merge is %s, not landed", m.Status), "land it with app.merge.complete")
+					return nil, problem("merge_"+m.Status, "merge", fmt.Sprintf("the merge is %s, not landed", m.Status), fmt.Sprintf("land it with %s.merge.complete", c.o.ID))
 				}
 				mergeParent = m.SourceHead
 				// The merge was approved for what it lands, so its commit is too
@@ -266,7 +267,7 @@ func specs() []spec {
 				}
 			}
 			// Its semantic diff is a job, enqueued if the commit is stored
-			if c.r.semantic() {
+			if c.o.isApp() && c.r.semantic() {
 				if err := c.r.deps().Outbox(c.ServiceArgs, live.AreaDefinitions); err != nil {
 					return nil, problem("", "", err.Error(), "")
 				}
@@ -304,6 +305,9 @@ func specs() []spec {
 				return nil, problem("", "id", fmt.Sprintf("%q is not a part id", a.ID), "")
 			}
 			b := live.Branch{App: a.App, Name: name}
+			if !c.o.holds(c.r.reg, a.Type) {
+				return nil, problem("", "type", fmt.Sprintf("the %s's branches hold no parts of type %q", c.o.ID, a.Type), "")
+			}
 			part := live.Target{Area: live.AreaDefinitions, Type: a.Type, ID: a.ID}
 			draft := part.OnBranch(b)
 			ref, ok, err := c.r.refAt(c.Context(), c.Principal.TenantID, c.rec.Head, a.Type, a.ID)
@@ -340,20 +344,43 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Area:        live.AreaDefinitions, Types: []string{CommitType}, Fold: foldCommit,
 	})
 	live.Branchings.Register(reg, live.Branching{Descriptor: extensions.Descriptor{ID: "apps", Source: "apps"}, Base: r.Base, Check: r.Check})
+	contributeOwner(reg, r, appOwner)
+	contributeReview(reg)
+	contributeMergeProjector(reg)
+}
+
+// ContributeOwner gives something other than apps branches: o on the
+// apps.branchOwner point, and the commands and queries it has words for.
+func ContributeOwner(reg *extensions.Registry, o Owner, deps func() Deps) {
+	Owners.Register(reg, o)
+	contributeOwner(reg, newReader(reg, deps), o)
+}
+
+// contributeOwner registers the commands and queries of one kind of owner.
+func contributeOwner(reg *extensions.Registry, r *reader, o Owner) {
 	for _, s := range specs() {
+		if !o.isApp() {
+			text, ok := o.Commands[strings.TrimPrefix(s.id, "app.")]
+			if !ok {
+				continue
+			}
+			s.id = o.ID + strings.TrimPrefix(s.id, "app")
+			s.title, s.description, s.args, s.example = text.Title, text.Description, text.Args, text.Example
+		}
 		live.Commands.Register(reg, live.Command{
-			Descriptor: extensions.Descriptor{ID: s.id, Source: "apps"}, Title: s.title, Description: s.description,
+			Descriptor: extensions.Descriptor{ID: s.id, Source: o.Source}, Title: s.title, Description: s.description,
 			Args: json.RawMessage(s.args), Examples: []json.RawMessage{json.RawMessage(s.example)}, Events: s.events,
-			Area: live.AreaDefinitions, TargetType: TargetType, Projection: Projector, Action: "app.write", NoBranch: true,
-			NewTargetFor: func(_ features.ServiceArgs, raw json.RawMessage) string { return s.target(raw) },
+			Area: live.AreaDefinitions, TargetType: TargetType, Projection: Projector, Action: o.Write, NoBranch: true,
+			NewTargetFor: func(_ features.ServiceArgs, raw json.RawMessage) string { return s.target(o.named(raw)) },
 			Resource: func(p features.Principal, t live.Target) string {
 				app, _ := SplitKey(t.ID)
-				return apps.Resource(p, app)
+				return o.resource(p, app)
 			},
 			Decide: func(d live.Decision) ([]live.NewEvent, []live.Problem) {
+				d.Args = o.named(d.Args)
 				app, name := appBranchOf(d.Args)
-				if !live.ValidToken(app) {
-					return nil, problem("", "app", fmt.Sprintf("%q is not an app id", app), "")
+				if !live.ValidToken(app) || !o.has(reg, app) {
+					return nil, problem("", o.ID, fmt.Sprintf("%q is not %s id", o.id(app), aOr(o.ID)), "")
 				}
 				if name == "" {
 					name = live.Main
@@ -361,7 +388,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				if d.Target.ID != KeyOf(app, name) {
 					return nil, problem("", "target", fmt.Sprintf("the target is %s, not the branch %s of %s", d.Target.ID, name, app), "leave the target out")
 				}
-				c := &command{Decision: d, r: r}
+				c := &command{Decision: d, o: o, r: r}
 				if d.State != nil {
 					if err := json.Unmarshal(d.State, &c.rec); err != nil {
 						return nil, problem("", "", err.Error(), "")
@@ -377,9 +404,16 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			},
 		})
 	}
-	contributeQueries(reg, r)
-	contributeReview(reg)
-	contributeMerge(reg, r)
+	contributeQueries(reg, r, o)
+	contributeMerge(reg, r, o)
+}
+
+// aOr is a noun with its article.
+func aOr(noun string) string {
+	if strings.ContainsAny(noun[:1], "aeiou") {
+		return "an " + noun
+	}
+	return "a " + noun
 }
 
 // PartAt is a part's state at a commit, for the features that publish,

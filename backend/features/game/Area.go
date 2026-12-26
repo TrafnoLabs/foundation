@@ -145,6 +145,14 @@ func foldArea(f live.Fold) (json.RawMessage, error) {
 		a.Npcs[c.Npc.ID] = *c.Npc
 	case EventNpcRemoved:
 		delete(a.Npcs, c.ID)
+	case EventLaid:
+		if c.Area == nil {
+			return f.State, nil
+		}
+		a.PieceSet, a.Width, a.Depth, a.Pieces, a.Npcs = c.Area.PieceSet, c.Area.Width, c.Area.Depth, c.Area.Pieces, c.Area.Npcs
+		if a.Pieces == nil {
+			a.Pieces = map[string]Placement{}
+		}
 	case EventDeleted:
 		a.Deleted = true
 	case EventRestored:
@@ -173,7 +181,7 @@ func contributeAreas(reg *extensions.Registry) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: AreasProjector, Source: source}, Title: "Game areas",
 		Description: "Each game area definition, keyed gameArea.<id>: " + areaFields,
-		Area:        live.AreaDefinitions, Types: []string{AreaType}, Fold: foldArea,
+		Area:        live.AreaDefinitions, Types: []string{AreaType}, Fold: foldArea, Branchable: true,
 	})
 	register := func(c live.Command, decide func(d live.Decision, a GameArea, exists bool) ([]live.NewEvent, []live.Problem)) {
 		c.Source = source
@@ -266,6 +274,9 @@ func contributeAreas(reg *extensions.Registry) {
 		if ps := sizeOK("args.depth", a.Depth); ps != nil {
 			return nil, ps
 		}
+		if ps := inBranchedGame(d, a.Game); ps != nil {
+			return nil, ps
+		}
 		if ps := checkInGame(d, a.Game, a.Part); ps != nil {
 			return nil, ps
 		}
@@ -329,6 +340,9 @@ func contributeAreas(reg *extensions.Registry) {
 			part = *in.Part
 		}
 		if game != a.Game || part != a.Part {
+			if ps := inBranchedGame(d, game); ps != nil {
+				return nil, ps
+			}
 			if ps := checkInGame(d, game, part); ps != nil {
 				return nil, ps
 			}

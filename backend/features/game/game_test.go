@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/apps/branches"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/drafts"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
@@ -47,6 +48,8 @@ func newStack(t *testing.T) *stack {
 	livenodes.Contribute(reg, func() livenodes.Deps { return liveDeps })
 	game.ContributeAccess(reg)
 	game.Contribute(reg, func() game.Deps { return gameDeps })
+	var branchDeps branches.Deps
+	branches.Contribute(reg, func() branches.Deps { return branchDeps })
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))
 	if err != nil {
 		t.Fatal(err)
@@ -65,6 +68,7 @@ func newStack(t *testing.T) *stack {
 	draftDeps = drafts.Deps{Engine: eng, Projections: p}
 	liveDeps = livenodes.Deps{Engine: eng, Bus: b, Subscriptions: subs, Store: p, Presence: pres}
 	gameDeps = game.Deps{Store: p}
+	branchDeps = branches.Deps{Projections: p}
 	b.Resolve = livenodes.CommandFor(func() livenodes.Deps { return liveDeps })
 	return &stack{t: t, bus: b, p: p, reg: reg}
 }
@@ -75,9 +79,15 @@ func userArgs(user uint64) features.ServiceArgs {
 
 func (st *stack) send(user uint64, typ, target string, args any) bus.Result {
 	st.t.Helper()
+	return st.sendOn("", "", user, typ, target, args)
+}
+
+// sendOn sends a command on a branch of what app names.
+func (st *stack) sendOn(app, branch string, user uint64, typ, target string, args any) bus.Result {
+	st.t.Helper()
 	st.n++
 	raw, _ := json.Marshal(args)
-	return st.bus.Execute(bus.Request{ServiceArgs: userArgs(user), ID: fmt.Sprintf("t%d", st.n), Type: typ, Target: target, Args: raw})
+	return st.bus.Execute(bus.Request{ServiceArgs: userArgs(user), ID: fmt.Sprintf("t%d", st.n), Type: typ, Target: target, App: app, Branch: branch, Args: raw})
 }
 
 func (st *stack) ok(typ, target string, args any) bus.Result {

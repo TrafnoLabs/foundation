@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-recordPayment",
   "name": "Record a payment",
-  "description": "Records money received against an open invoice (forge 55c), as the caller: one journal entry debits Bank (1000), or Stripe balance (1050) for a Stripe payment, and credits Accounts receivable (1100), and the same commit records the payment and lowers the invoice's balance (billing.entry.post with effects.apply and effects.record). With a key it is recorded once: the payment's id is p-\u003ckey\u003e, and asking again answers the payment already there. Answers {payment, invoice, amount, duplicate} or {error}.",
+  "description": "Records money received against an open invoice (forge 55c), as the caller: one journal entry debits Bank (1000), or Stripe balance (1050) for a Stripe payment, and credits Accounts receivable (1100), and the same commit records the payment and lowers the invoice's balance (billing.entry.post with effects.apply and effects.record). With a key it is recorded once: the payment's id is p-<key>, and asking again answers the payment already there. Answers {payment, invoice, amount, duplicate} or {error}. Without a date it counts on today in the business's time zone (forge 55g-2).",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",
@@ -49,6 +49,30 @@
       }
     },
     {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 700
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 260,
+        "y": 700
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
       "id": "inv",
       "type": "records.get",
       "title": "The invoice",
@@ -85,7 +109,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let k = string(key ?? \"\");\nlet safe = join(map(split(k, \"\"), {# matches \"^[A-Za-z0-9_-]$\" ? # : \"-\"}), \"\");\nlet pid = k != \"\" ? \"p-\" + safe : \"p-\" + string(fresh);\nlet m = string(method ?? \"\") == \"\" ? \"bank\" : string(method);\nlet amt = string(amount ?? \"\") != \"\" ? string(amount) : string(i?.balance ?? \"0\");\nlet d = string(day ?? \"\") != \"\" ? string(day) : string(clock)[0:10];\nlet acct = m == \"stripe\" ? \"1050\" : \"1000\";\n{error: i == nil ? \"there is no invoice \" + string(id ?? \"\") : !(m in [\"stripe\", \"bank\", \"cash\", \"check\", \"other\"]) ? \"method is stripe, bank, cash, check or other\" : \"\",\n target: \"pay-\" + pid,\n args: {date: d, memo: \"Payment for \" + string(i?.number ?? id), sourceKind: \"payment\", sourceId: pid,\n        lines: [{account: acct, debit: amt, memo: \"Payment \" + string(reference ?? \"\")}, {account: \"1100\", credit: amt, memo: string(i?.number ?? \"\")}],\n        effects: {apply: {invoice: string(id ?? \"\"), amount: amt, kind: \"payment\"},\n                  record: {entity: \"billingPayment\", id: pid, values: {method: m, reference: string(reference ?? \"\"), account: acct}}}},\n answer: {payment: pid, invoice: string(id ?? \"\"), amount: amt, duplicate: false},\n again: {payment: pid, invoice: string(id ?? \"\"), amount: amt, duplicate: true},\n keyed: k != \"\"}"
+        "expr": "let zs = string(s?.zone ?? \"\"); let today = date(clock).In(timezone(zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\")).Format(\"2006-01-02\");\nlet k = string(key ?? \"\");\nlet safe = join(map(split(k, \"\"), {# matches \"^[A-Za-z0-9_-]$\" ? # : \"-\"}), \"\");\nlet pid = k != \"\" ? \"p-\" + safe : \"p-\" + string(fresh);\nlet m = string(method ?? \"\") == \"\" ? \"bank\" : string(method);\nlet amt = string(amount ?? \"\") != \"\" ? string(amount) : string(i?.balance ?? \"0\");\nlet d = string(day ?? \"\") != \"\" ? string(day) : today;\nlet acct = m == \"stripe\" ? \"1050\" : \"1000\";\n{error: i == nil ? \"there is no invoice \" + string(id ?? \"\") : !(m in [\"stripe\", \"bank\", \"cash\", \"check\", \"other\"]) ? \"method is stripe, bank, cash, check or other\" : \"\",\n target: \"pay-\" + pid,\n args: {date: d, memo: \"Payment for \" + string(i?.number ?? id), sourceKind: \"payment\", sourceId: pid,\n        lines: [{account: acct, debit: amt, memo: \"Payment \" + string(reference ?? \"\")}, {account: \"1100\", credit: amt, memo: string(i?.number ?? \"\")}],\n        effects: {apply: {invoice: string(id ?? \"\"), amount: amt, kind: \"payment\"},\n                  record: {entity: \"billingPayment\", id: pid, values: {method: m, reference: string(reference ?? \"\"), account: acct}}}},\n answer: {payment: pid, invoice: string(id ?? \"\"), amount: amt, duplicate: false},\n again: {payment: pid, invoice: string(id ?? \"\"), amount: amt, duplicate: true},\n keyed: k != \"\"}"
       }
     },
     {
@@ -221,7 +245,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "plan.keyed \u0026\u0026 message contains \"already posted\""
+        "expr": "plan.keyed && message contains \"already posted\""
       }
     },
     {
@@ -618,6 +642,26 @@
       "to": {
         "node": "noOut",
         "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "s"
       }
     }
   ]

@@ -26,11 +26,16 @@ type PartKind struct {
 	Example     json.RawMessage `json:"example,omitempty"`
 }
 
+// SampleFiles is the sample game's folder, for what tests games as files.
+func SampleFiles() fs.FS {
+	files, _ := fs.Sub(packageFiles, "packages/sample")
+	return files
+}
+
 // PartKinds are the kinds of part, each with an example from the sample.
 func PartKinds() []PartKind {
 	examples := map[string]json.RawMessage{}
-	files, _ := fs.Sub(packageFiles, "packages/sample")
-	_, parts, _ := story.Files(files)
+	_, parts, _ := story.Files(SampleFiles())
 	for _, p := range parts {
 		if examples[p.Kind] == nil || len(p.Value) < len(examples[p.Kind]) {
 			examples[p.Kind] = p.Value
@@ -63,7 +68,7 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "game.describe", Source: source}, Title: "Describe a game", Effect: tools.EffectRead, App: App,
 		Description: "Describes a story game: its title, the ids of its parts by kind (its steps, dialogues, items, places), the order its steps are played in, and whether it is whole, with the first thing wrong when it is not. Without a game, lists the games. Read a part with game.readPart, and change the game with game.putPart, game.changePart and game.removePart.",
-		Input:       json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id; leave it out to list the games"}}}`),
+		Input:       json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id; leave it out to list the games"},` + branchParam + `}}`),
 		Run: func(call tools.Call) (tools.Result, error) {
 			a, err := tools.Decode[gameParams](call)
 			if err != nil {
@@ -81,7 +86,7 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 				}
 				return tools.Result{Content: content(map[string]any{"games": games}), Summary: fmt.Sprintf("%d games", len(games))}, nil
 			}
-			w, err := ReadGame(call.Context(), store, call.Principal.TenantID, a.Game)
+			w, err := ReadGame(call.Context(), onBranch(store, a.Game, a.Branch), call.Principal.TenantID, a.Game)
 			if err != nil {
 				log.Error(call.Context(), err, "cannot read game %s", a.Game)
 				return tools.Result{}, fmt.Errorf("the game cannot be read")
@@ -112,7 +117,7 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "game.readPart", Source: source}, Title: "Read a part of a game", Effect: tools.EffectRead, App: App,
 		Description: "Reads one part of a story game whole: a step, a dialogue, an item, a place, or its rules.",
-		Input:       json.RawMessage(`{"type":"object","properties":{` + partSchema + `},"required":["game","kind"]}`),
+		Input:       json.RawMessage(`{"type":"object","properties":{` + partSchema + `,` + branchParam + `},"required":["game","kind"]}`),
 		Run: func(call tools.Call) (tools.Result, error) {
 			a, err := tools.Decode[partArgs](call)
 			if err != nil {
@@ -126,6 +131,7 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 			if !ok || k.Single != (a.ID == "") || !live.ValidToken(PartID(a.Game, a.Kind, a.ID)) {
 				return tools.Result{}, fmt.Errorf("give the game, the kind (game.partKinds lists them) and the part's id, which rules and play do not have")
 			}
+			store = onBranch(store, a.Game, a.Branch)
 			g, ok, err := store.Get(call.Context(), call.Principal.TenantID, GamesProjector, GameType+"."+a.Game)
 			w := &WholeGame{Parts: map[string]Part{}}
 			if err == nil && ok {

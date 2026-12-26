@@ -22,6 +22,12 @@
         "type": "text",
         "description": "A kind"
       }
+    },
+    {
+      "id": "salt",
+      "name": "Salt",
+      "type": "text",
+      "description": "A secret their imported ideas are named with, so that a list imported twice makes no idea twice; made by the app, shown to nobody"
     }
   ],
   "indexes": [],
@@ -31,7 +37,8 @@
     "update": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
     "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
     "commands": [
-      "ideas.person.set"
+      "ideas.person.set",
+      "ideas.import.start"
     ]
   }
 }

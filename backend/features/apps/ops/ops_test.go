@@ -560,6 +560,15 @@ func steps() []step {
 		s("game.setArea", "farm1", m{"game": ""}),
 		s("game.layOutAreas", "the-mill", m{}),
 		s("game.placePiece", "the-mill_mill", m{"id": "stack", "piece": "tree", "x": 8, "z": 6}),
+		// Several parts at once, an area laid out anew with them (forge 393c-3)
+		s("game.layArea", "the-mill_mill", m{"pieceSet": "farmland", "width": 6, "depth": 6, "pieces": []m{{"id": "oak", "piece": "tree", "x": 2, "z": 3}}, "npcs": []m{{"id": "tam", "name": "Tamsin", "x": 5, "z": 5}}}),
+		s("game.putFiles", "the-mill", m{"files": m{
+			"game.json":        m{"id": "the-mill", "title": "The new mill", "format": 1},
+			"items/rope.json":  m{"id": "rope", "title": "A rope"},
+			"items/pin.json":   nil,
+			"areas/mill.json":  m{"id": "mill", "title": "The mill", "start": true, "layout": m{"pieceSet": "farmland", "width": 7, "depth": 6, "pieces": []m{{"id": "oak", "piece": "tree", "x": 3, "z": 3}}}},
+			"areas/spare.json": nil,
+		}}),
 		s("game.delete", "the-mill", m{}),
 		s("game.restore", "the-mill", m{}),
 		// Guides (forge 170k-2)
@@ -667,7 +676,8 @@ func TestEveryOpUndoes(t *testing.T) {
 // 06b).
 func irreversible(command string) bool {
 	return slices.Contains([]string{"bp.publish", "prefab.publish", "entity.publish", "app.publish",
-		"guide.publish", "guide.narrate", "app.install", "app.upgrade", "app.uninstall", "app.branch.create", "app.branch.abandon", "app.commit", "app.discard", "app.approve", "app.explain", "app.merge.request", "app.merge.resolve", "app.merge.approve", "app.merge.complete"}, command)
+		"guide.publish", "guide.narrate", "app.install", "app.upgrade", "app.uninstall", "app.branch.create", "app.branch.abandon", "app.commit", "app.discard", "app.approve", "app.explain", "app.merge.request", "app.merge.resolve", "app.merge.approve", "app.merge.complete",
+		"game.branch.create", "game.branch.abandon", "game.commit", "game.discard", "game.merge.request", "game.merge.resolve", "game.merge.complete"}, command)
 }
 
 func mustJSON(v any) string {

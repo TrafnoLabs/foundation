@@ -106,12 +106,21 @@ func (c *check) owned(path, what, owner string) {
 	c.add(path, fmt.Sprintf("%s belongs to the app %s", what, app), fmt.Sprintf("add %s to requires.apps (or requires.optionalApps, to use it only when installed) with app.setInfo, or use a part of this app's own", app))
 }
 
+// KeptPrefixes begin the names of what has branches beside apps (forge
+// 393c-4: a game), so no app's id begins with one.
+var KeptPrefixes = []string{"game_"}
+
 func (c *check) info() {
 	if !live.ValidToken(c.m.ID) {
 		c.add("id", fmt.Sprintf("%q is not an app id", c.m.ID), "use letters, digits, _ and -")
 	}
 	if c.m.ID+"." == DraftPrefix {
 		c.add("id", fmt.Sprintf("%q is kept for apps' draft runs", c.m.ID), "choose another id")
+	}
+	for _, p := range KeptPrefixes {
+		if strings.HasPrefix(c.m.ID, p) {
+			c.add("id", fmt.Sprintf("no app's id begins with %q", p), "choose another id")
+		}
 	}
 	if strings.TrimSpace(c.m.Name) == "" {
 		c.add("name", "an app needs a name", "set one with app.setInfo {name}")

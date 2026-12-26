@@ -160,3 +160,15 @@ The figures and settings behind Forge's Billing app (`billingapp`). The library 
 - **Tool** `billing.testPayment`: whether the Stripe connection answers, and in test mode a Checkout page of 1.00. A live account gets no page, since it would take real money.
 
 Test: forge's `starter/crm` `TestBillingHome`.
+
+## Built in forge 55g-2: saves that notice each other
+
+What Forge's quote and invoice pages needed of the library.
+
+- **`saves` and `savedBy`** on `billingInvoice` and `billingQuote`: how often a document was saved by a person, and who did last. `billing.invoice.save` and `billing.quote.save` take `expect`, the `saves` the page began from; when it is stale they refuse, and the page names who saved from `savedBy`. Drawing the PDF or making a *Pay now* link does not count as a save. Without `expect` a save goes through as before.
+- **Lines keep their ids** across saves, and `savedBy` is empty after a save by an app.
+- **`fn-billing-addCustomer`** makes a CRM company, and the person invoices go to, in one go; the bookkeeper and owner roles may create both.
+- **`billing.me`** also gives `today`, the business's own day, and runs again at its midnight.
+- *Record a payment* and *Give a credit* without a date take the business's today, not UTC's.
+
+Test: forge's `starter/crm` `TestBillingDocuments`.

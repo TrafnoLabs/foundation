@@ -231,12 +231,12 @@ func contributeGames(reg *extensions.Registry, deps func() Deps) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: GamesProjector, Source: source}, Title: "Games",
 		Description: "Each game definition, keyed game.<id>: " + gameFields,
-		Area:        live.AreaDefinitions, Types: []string{GameType}, Fold: foldGame,
+		Area:        live.AreaDefinitions, Types: []string{GameType}, Fold: foldGame, Branchable: true,
 	})
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: PartsProjector, Source: source}, Title: "Games' parts",
 		Description: "What each game is made of, keyed gamePart.<game>_<kind>_<id>: " + partFields,
-		Area:        live.AreaDefinitions, Types: []string{PartType}, Fold: foldPart,
+		Area:        live.AreaDefinitions, Types: []string{PartType}, Fold: foldPart, Branchable: true,
 	})
 	report := func(game func(live.Target) string) func(features.ServiceArgs, live.Target, uint64) any {
 		return func(args features.ServiceArgs, t live.Target, seq uint64) any {
@@ -247,6 +247,7 @@ func contributeGames(reg *extensions.Registry, deps func() Deps) {
 		c.Source = source
 		c.Area, c.TargetType, c.Projection = live.AreaDefinitions, GameType, GamesProjector
 		c.Action = "game.write"
+		c.NoBranch = c.ID != "game.set" // a game is made and deleted whole, with its branches
 		c.Resource = func(p features.Principal, _ live.Target) string { return Resource(p) }
 		c.Report = report(func(t live.Target) string { return t.ID })
 		c.Decide = func(d live.Decision) ([]live.NewEvent, []live.Problem) {
@@ -270,14 +271,23 @@ func contributeGames(reg *extensions.Registry, deps func() Deps) {
 		Args: json.RawMessage(`{"type":"object","properties":{
   "title":{"type":"string","description":"The game's title, at most 80 characters, e.g. The mill"},
   "description":{"type":"string","description":"What it is about, in a sentence or two"},
-  "from":{"type":"string","description":"The package its first parts are copied from: blank (one step, the default) or sample (a small whole story to change)"}},"required":["title"]}`),
+  "from":{"type":"string","description":"The package its first parts are copied from: blank (one step, the default) or sample (a small whole story to change)"},
+  "files":{"type":"object",` + filesArg + `, to make it of these in place of a package's; they must be a whole game, and game.json gives its id"}},"required":["title"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"title":"The mill","from":"sample"}`)},
 		Events:   []string{EventCreated, EventPut},
 		NewTargetFor: func(args features.ServiceArgs, raw json.RawMessage) string {
 			var a struct {
 				Title string `json:"title"`
+				Files struct {
+					Game struct {
+						ID string `json:"id"`
+					} `json:"game.json"`
+				} `json:"files"`
 			}
 			_ = json.Unmarshal(raw, &a)
+			if id := a.Files.Game.ID; id != "" {
+				return id // refused if it is taken: its files are changed with game.putFiles
+			}
 			base := gameSlug(a.Title)
 			id, store := base, deps().Store
 			for n := 2; store != nil; n++ {
@@ -296,9 +306,10 @@ func contributeGames(reg *extensions.Registry, deps func() Deps) {
 			return nil, problem("", "target", fmt.Sprintf("%q cannot be a game's id", d.Target.ID), "begin it with a small letter and use letters, digits and dashes, or leave it out")
 		}
 		var a struct {
-			Title       string `json:"title"`
-			Description string `json:"description"`
-			From        string `json:"from"`
+			Title       string                     `json:"title"`
+			Description string                     `json:"description"`
+			From        string                     `json:"from"`
+			Files       map[string]json.RawMessage `json:"files"`
 		}
 		if err := json.Unmarshal(d.Args, &a); err != nil {
 			return nil, problem("", "args", err.Error(), "")
@@ -311,16 +322,36 @@ func contributeGames(reg *extensions.Registry, deps func() Deps) {
 		if ps != nil {
 			return nil, ps
 		}
-		if a.From == "" {
-			a.From = "blank"
-		}
-		if !slices.Contains(packageIDs(), a.From) {
-			return nil, problem("", "args.from", fmt.Sprintf("there is no package %q", a.From), "use blank or sample")
-		}
-		files, _ := fs.Sub(packageFiles, "packages/"+a.From)
-		_, parts, err := story.Files(files)
-		if err != nil {
-			return nil, problem("", "args.from", err.Error(), "")
+		var parts []story.File
+		if a.Files != nil {
+			if a.From != "" {
+				return nil, problem("", "args.from", "a game is made from a package or from files, not both", "")
+			}
+			if len(d.Args) > MaxFiles {
+				return nil, tooMuch()
+			}
+			said, read, err := story.Parts(a.Files)
+			if err == nil {
+				said.ID, said.Title = d.Target.ID, title
+				_, err = story.Build(said, read)
+			}
+			if err != nil {
+				return nil, problem("part_wrong", "args.files", err.Error(), "")
+			}
+			parts = read
+		} else {
+			if a.From == "" {
+				a.From = "blank"
+			}
+			if !slices.Contains(packageIDs(), a.From) {
+				return nil, problem("", "args.from", fmt.Sprintf("there is no package %q", a.From), "use blank or sample")
+			}
+			files, _ := fs.Sub(packageFiles, "packages/"+a.From)
+			_, read, err := story.Files(files)
+			if err != nil {
+				return nil, problem("", "args.from", err.Error(), "")
+			}
+			parts = read
 		}
 		d.Undo("", live.OpOf("game.delete", d.Target.ID, map[string]any{}))
 		events := []live.NewEvent{{Type: EventCreated, Data: gameChange{Game: &Game{ID: d.Target.ID, Title: title, Description: description, Format: story.Format}}}}
@@ -459,7 +490,7 @@ func contributeGames(reg *extensions.Registry, deps func() Deps) {
 		if len(value) > MaxPart {
 			return nil, problem("", path, fmt.Sprintf("a part holds at most %d KB", MaxPart>>10), "")
 		}
-		if bytes.Equal(value, was.Value) {
+		if was.Kind != "" && story.Same(k.Path(a.ID), was.Value, value) {
 			d.Undo("")
 			return nil, nil
 		}
@@ -547,6 +578,8 @@ type partArgs struct {
 	ID    string          `json:"id"`
 	Value json.RawMessage `json:"value"`
 	Set   json.RawMessage `json:"set"`
+	// Branch is for reading: a command's is its request's
+	Branch string `json:"branch"`
 }
 
 func noGame(id, path string) []live.Problem {
