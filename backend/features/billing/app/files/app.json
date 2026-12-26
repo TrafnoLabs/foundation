@@ -47,7 +47,7 @@
       "graph": "cmd-billing-invoice-save",
       "action": "entity:billingInvoice.create",
       "title": "Save a draft invoice",
-      "description": "Makes or changes a draft invoice (target: its id; args customer, contact?, date?, due?, lines [{item?, description?, quantity, rate?, taxRate?}], notes?). Prices, tax and totals are worked out in exact decimal from the items and tax rates; an issued invoice cannot change."
+      "description": "Makes or changes a draft invoice (target: its id; args customer, contact?, date?, due?, lines [{item?, description?, quantity, rate?, taxRate?}], notes?). Prices, tax and totals are worked out in exact decimal from the items and tax rates; an issued invoice cannot change. With expect (the invoice's saves as you saw it) it refuses to save over somebody else's change."
     },
     {
       "type": "invoice.void",
@@ -61,7 +61,7 @@
       "graph": "cmd-billing-quote-save",
       "action": "entity:billingQuote.create",
       "title": "Save a quote",
-      "description": "Makes or changes a quote (target: its id; args customer, contact?, date?, expires?, lines, notes?, status? draft, sent or declined). An accepted quote cannot change."
+      "description": "Makes or changes a quote (target: its id; args customer, contact?, date?, expires?, lines, notes?, status? draft, sent or declined). An accepted quote cannot change. With expect (the quote's saves as you saw it) it refuses to save over somebody else's change."
     },
     {
       "type": "quote.accept",
@@ -178,7 +178,7 @@
     {
       "name": "me",
       "graph": "qry-billing-me",
-      "description": "Whether Billing is set up and what the caller may do (no params): {ready, own, change}."
+      "description": "Whether Billing is set up and what the caller may do (no params): {ready, own, change, today (the business's day)}."
     },
     {
       "name": "owed",
@@ -331,13 +331,20 @@
       "title": "Try card payments",
       "effect": "external",
       "description": "Checks the Stripe account invoices are paid through and, in Stripe's test mode, makes a 1.00 payment page to try with a test card. Never charges a real card."
+    },
+    {
+      "name": "addCustomer",
+      "graph": "fn-billing-addCustomer",
+      "title": "Add a customer",
+      "effect": "write",
+      "description": "Makes a customer to quote or invoice: a CRM company (args name) and the contact its invoices go to (person?, email?). One that is there already, by name, is used. Returns the ids {company, contact} that createInvoice and invoice.save take."
     }
   ],
   "roles": [
     {
       "id": "owner",
       "title": "Billing owner",
-      "description": "Everything in billing, closing months too",
+      "description": "Everything in billing, closing months too; adds customers to the CRM",
       "installer": true,
       "actions": [
         "entity:billingAccount.*",
@@ -361,13 +368,15 @@
         "entity:billingTransfer.*",
         "entity:billingVendor.*",
         "entity:crmCompany.read",
-        "entity:crmContact.read"
+        "entity:crmContact.read",
+        "entity:crmCompany.create",
+        "entity:crmContact.create"
       ]
     },
     {
       "id": "bookkeeper",
       "title": "Bookkeeper",
-      "description": "Posts entries and keeps the books; does not close months or change payment settings",
+      "description": "Posts entries and keeps the books; does not close months or change payment settings; adds customers to the CRM",
       "actions": [
         "entity:billingAccount.*",
         "entity:billingBalance.*",
@@ -390,7 +399,9 @@
         "entity:billingTransfer.*",
         "entity:billingVendor.*",
         "entity:crmCompany.read",
-        "entity:crmContact.read"
+        "entity:crmContact.read",
+        "entity:crmCompany.create",
+        "entity:crmContact.create"
       ]
     },
     {

@@ -1,7 +1,7 @@
 {
   "id": "cmd-billing-quote-save",
   "name": "billing.quote.save",
-  "description": "Makes or changes a quote (forge 55c), worked out as an invoice is: each line's rate, description and tax rate default from its item, its amount is quantity times rate and its tax amount times the tax percent, both rounded to the cent in exact decimal, and the quote's subtotal, tax and total are their sums; it is valid for the business's quote days unless expires is given. Refused when the quote was accepted or has expired, the customer is missing, a line names a missing or inactive item or tax rate, a quantity or rate is not a decimal, or there are more than 50 lines.",
+  "description": "Makes or changes a quote (forge 55c), worked out as an invoice is: each line's rate, description and tax rate default from its item, its amount is quantity times rate and its tax amount times the tax percent, both rounded to the cent in exact decimal, and the quote's subtotal, tax and total are their sums; it is valid for the business's quote days unless expires is given. Refused when the quote was accepted or has expired, the customer is missing, a line names a missing or inactive item or tax rate, a quantity or rate is not a decimal, or there are more than 50 lines. Since forge 55g-2 it counts its saves and keeps who saved it, and with expect (the quote's saves as the caller saw it) refuses to save over somebody else's change; a line keeps the id it is given. Today is the business's own (its time zone).",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",
@@ -34,7 +34,7 @@
         },
         "lines": {
           "type": "array",
-          "description": "Its lines: {item? (an item's id), description?, quantity? (1), rate? (the item's when left out), taxRate? (the item's when left out; \"\" for none)}",
+          "description": "Its lines: {id? (kept, to tell lines apart), item? (an item's id), description?, quantity? (1), rate? (the item's when left out), taxRate? (the item's when left out; \"\" for none)}",
           "items": {
             "type": "object"
           }
@@ -42,6 +42,10 @@
         "notes": {
           "type": "string",
           "description": "Printed on the quote"
+        },
+        "expect": {
+          "type": "integer",
+          "description": "The quote's saves as you saw it (0 when it had none): refused when somebody saved it since; left out, it is saved whatever happened"
         }
       },
       "required": [
@@ -67,6 +71,26 @@
       },
       "config": {
         "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 900
+      }
+    },
+    {
+      "id": "who",
+      "type": "data.expression",
+      "position": {
+        "x": 260,
+        "y": 900
+      },
+      "config": {
+        "type": "json",
+        "expr": "{user: string(user ?? \"\"), kind: string(kind ?? \"\")}"
       }
     },
     {
@@ -170,7 +194,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args ?? {};\nlet today = string(clock)[0:10];\nlet d = string(a.date ?? \"\") == \"\" ? (state != nil ? string(state.date) : today) : string(a.date);\nlet okDate = d matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\";\nlet terms = int(settings?.quoteDays ?? 30);\nlet due = string(a.expires ?? \"\") != \"\" ? string(a.expires) : okDate ? string(date(d) + duration(string(terms * 24) + \"h\"))[0:10] : \"\";\nlet num = \"^-?[0-9]+(\\\\.[0-9]+)?$\";\nlet byItem = groupBy(itemList ?? [], string(#._id));\nlet byTax = groupBy(taxList ?? [], string(#._id));\nlet given = a.lines ?? [];\nlet rows = map(given, (let it = string(#?.item ?? \"\") == \"\" ? nil : (byItem[string(#.item)] ?? [nil])[0];\n  let tid = #?.taxRate != nil ? string(#.taxRate) : string(it?.taxRate ?? \"\");\n  let tx = tid == \"\" ? nil : (byTax[tid] ?? [nil])[0];\n  let q = string(#?.quantity ?? \"1\");\n  let r = string(#?.rate ?? it?.rate ?? \"\");\n  {item: string(#?.item ?? \"\"), it: it, taxId: tid, tx: tx, q: q, r: r,\n   description: string(#?.description ?? \"\") != \"\" ? string(#.description) : string(it?.description ?? \"\") != \"\" ? string(it.description) : string(it?.name ?? \"\")}));\nlet badItem = filter(rows, {#.item != \"\" \u0026\u0026 (#.it == nil || #.it.active == false)});\nlet badTax = filter(rows, {#.taxId != \"\" \u0026\u0026 (#.tx == nil || #.tx.active == false)});\nlet badNum = filter(rows, {!(#.q matches num) || !(#.r matches num)});\nlet ok = len(badItem) == 0 \u0026\u0026 len(badTax) == 0 \u0026\u0026 len(badNum) == 0;\nlet lines = !ok ? [] : map(rows, (let amt = decMul(#.q, #.r, 2); let pct = #.tx == nil ? \"0\" : string(#.tx.percent ?? \"0\");\n  {item: #.item, description: #.description, quantity: dec(#.q, 3), rate: dec(#.r, 2), amount: amt,\n   taxRate: #.taxId, taxPercent: dec(pct, 3), tax: decDiv(decMul(amt, pct), 100, 2),\n   taxAccount: #.tx == nil ? \"\" : string(#.tx.account ?? \"2100\"),\n   account: string(#.it?.account ?? \"\") != \"\" ? string(#.it.account) : string(settings?.incomeAccount ?? \"4000\")}));\nlet sub = decSum(lines, \"amount\");\nlet tax = decSum(lines, \"tax\");\nlet st = string(a.status ?? \"\") != \"\" ? string(a.status) : string(state?.status ?? \"draft\");\n{problem: state != nil \u0026\u0026 string(state.status ?? \"draft\") in [\"accepted\", \"expired\"] ? \"the quote \" + string(state.number ?? target) + \" is \" + string(state.status) + \" and cannot change\"\n   : !(st in [\"draft\", \"sent\", \"declined\"]) ? \"status is draft, sent or declined (accept it with billing.quote.accept)\"\n   : company == nil ? \"there is no customer \" + string(a.customer ?? \"\") + \" among the CRM's companies\"\n   : !okDate ? \"date is YYYY-MM-DD, such as 2026-12-11\"\n   : !(due matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") ? \"expires is YYYY-MM-DD\"\n   : len(given) \u003e 50 ? \"a quote has at most 50 lines\"\n   : len(badItem) \u003e 0 ? \"there is no active item \" + badItem[0].item\n   : len(badTax) \u003e 0 ? \"there is no active tax rate \" + badTax[0].taxId\n   : len(badNum) \u003e 0 ? \"quantity and rate are decimals such as 2.5 and 150.00 (and a line without an item needs a rate)\"\n   : decCmp(sub, 0) \u003c 0 ? \"a quote's total cannot be below zero\"\n   : \"\",\n create: state == nil,\n values: {customer: string(a.customer), contact: a.contact != nil ? string(a.contact) : (state?.contact ?? nil), date: d, expires: due,\n          lines: lines, subtotal: dec(sub, 2), tax: dec(tax, 2), total: dec(decAdd(sub, tax), 2),\n          currency: string(settings?.currency ?? \"usd\"),\n          notes: a.notes != nil ? string(a.notes) : string(state?.notes ?? \"\"), status: st}}"
+        "expr": "let a = args ?? {};\nlet zs = string(settings?.zone ?? \"\"); let today = date(clock).In(timezone(zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\")).Format(\"2006-01-02\");\nlet d = string(a.date ?? \"\") == \"\" ? (state != nil ? string(state.date) : today) : string(a.date);\nlet okDate = d matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\";\nlet terms = int(settings?.quoteDays ?? 30);\nlet due = string(a.expires ?? \"\") != \"\" ? string(a.expires) : okDate ? string(date(d) + duration(string(terms * 24) + \"h\"))[0:10] : \"\";\nlet num = \"^-?[0-9]+(\\\\.[0-9]+)?$\";\nlet byItem = groupBy(itemList ?? [], string(#._id));\nlet byTax = groupBy(taxList ?? [], string(#._id));\nlet given = a.lines ?? [];\nlet rows = map(given, (let it = string(#?.item ?? \"\") == \"\" ? nil : (byItem[string(#.item)] ?? [nil])[0];\n  let tid = #?.taxRate != nil ? string(#.taxRate) : string(it?.taxRate ?? \"\");\n  let tx = tid == \"\" ? nil : (byTax[tid] ?? [nil])[0];\n  let q = string(#?.quantity ?? \"1\");\n  let r = string(#?.rate ?? it?.rate ?? \"\");\n  {id: string(#?.id ?? \"\"), item: string(#?.item ?? \"\"), it: it, taxId: tid, tx: tx, q: q, r: r,\n   description: string(#?.description ?? \"\") != \"\" ? string(#.description) : string(it?.description ?? \"\") != \"\" ? string(it.description) : string(it?.name ?? \"\")}));\nlet badItem = filter(rows, {#.item != \"\" && (#.it == nil || #.it.active == false)});\nlet badTax = filter(rows, {#.taxId != \"\" && (#.tx == nil || #.tx.active == false)});\nlet badNum = filter(rows, {!(#.q matches num) || !(#.r matches num)});\nlet ok = len(badItem) == 0 && len(badTax) == 0 && len(badNum) == 0;\nlet lines = !ok ? [] : map(rows, (let amt = decMul(#.q, #.r, 2); let pct = #.tx == nil ? \"0\" : string(#.tx.percent ?? \"0\");\n  {id: #.id, item: #.item, description: #.description, quantity: dec(#.q, 3), rate: dec(#.r, 2), amount: amt,\n   taxRate: #.taxId, taxPercent: dec(pct, 3), tax: decDiv(decMul(amt, pct), 100, 2),\n   taxAccount: #.tx == nil ? \"\" : string(#.tx.account ?? \"2100\"),\n   account: string(#.it?.account ?? \"\") != \"\" ? string(#.it.account) : string(settings?.incomeAccount ?? \"4000\")}));\nlet sub = decSum(lines, \"amount\");\nlet tax = decSum(lines, \"tax\");\nlet st = string(a.status ?? \"\") != \"\" ? string(a.status) : string(state?.status ?? \"draft\");\n{problem: state != nil && a.expect != nil && int(a.expect) != int(state.saves ?? 0) ? \"the quote \" + string(state.number ?? target) + \" was changed since you opened it: look at it again before you save\"\n   : state != nil && string(state.status ?? \"draft\") in [\"accepted\", \"expired\"] ? \"the quote \" + string(state.number ?? target) + \" is \" + string(state.status) + \" and cannot change\"\n   : !(st in [\"draft\", \"sent\", \"declined\"]) ? \"status is draft, sent or declined (accept it with billing.quote.accept)\"\n   : company == nil ? \"there is no customer \" + string(a.customer ?? \"\") + \" among the CRM's companies\"\n   : !okDate ? \"date is YYYY-MM-DD, such as 2026-12-11\"\n   : !(due matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") ? \"expires is YYYY-MM-DD\"\n   : len(given) > 50 ? \"a quote has at most 50 lines\"\n   : len(badItem) > 0 ? \"there is no active item \" + badItem[0].item\n   : len(badTax) > 0 ? \"there is no active tax rate \" + badTax[0].taxId\n   : len(badNum) > 0 ? \"quantity and rate are decimals such as 2.5 and 150.00 (and a line without an item needs a rate)\"\n   : decCmp(sub, 0) < 0 ? \"a quote's total cannot be below zero\"\n   : \"\",\n create: state == nil,\n values: {customer: string(a.customer), contact: a.contact != nil ? (string(a.contact) == \"\" ? nil : string(a.contact)) : (state?.contact ?? nil), date: d, expires: due,\n          lines: lines, subtotal: dec(sub, 2), tax: dec(tax, 2), total: dec(decAdd(sub, tax), 2),\n          currency: string(settings?.currency ?? \"usd\"),\n          notes: a.notes != nil ? string(a.notes) : string(state?.notes ?? \"\"), status: st,\n          saves: int(state?.saves ?? 0) + 1, savedBy: who?.kind == \"user\" ? string(who.user) : nil}}"
       }
     },
     {
@@ -559,6 +583,36 @@
       "to": {
         "node": "change",
         "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "who",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "who",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "who"
       }
     }
   ]
