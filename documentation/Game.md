@@ -800,6 +800,28 @@ The engine knows how a fight, a night of holding a house, cooking or a dream wor
 - **Piece sets** (`features/game/piecesets`) stay with the engine: they are the editor's library of plain farmland and rooms, for any game. A game's own sets come with its files (forge 393j).
 - **The sample**: `packages/sample` is *The mill*, thirteen steps with invented people, using each kind of scene and most mechanics once. `story/Sample.test.ts` plays its steps, and `yarn dev` in `frontend/engine` plays it at `/area.html?play=1`. Copy it to begin a package, and use it in tests and guides.
 
+## Games as definitions (forge 393c-1)
+
+A game people make is theirs: a definition on the `def` stream, and each thing it is made of a definition of its own. Two people at work on two steps never meet, and every change is an op that is undone by request.
+
+| | |
+|---|---|
+| **Game** | target type `game`, projector `game.games`: `{id, title, description, format, deleted, version, createdAt, updatedAt}`. Its id is made from its title (*The mill* is `the-mill`, a second one `the-mill-2`) and never changes |
+| **Part** | target type `gamePart`, id `<game>_<kind>_<id>`, projector `game.parts`: `{game, kind, id, value, deleted, version, updatedAt}`. `value` is exactly what the part's file in a package holds |
+| **Kinds** | `story.Kinds` (`story/Files.go`), one per kind of file: `rules` and `play` (one of each, no id), `creature`, `line`, `step`, `scene`, `item`, `dialogue`, `card`, `dish`, `note`, `link`, `ward`, `sense`, `find`, `companion`, `night`, `area`, `place`, `prop`, `model`. Each has its folder, what it is, and `Fields()`, read from the Go type so that it is never out of date |
+
+**Commands** (all need `game.write`; each a tool): `game.create {title, description?, from?}` copies its first parts from a package (`blank`, one step, unless told `sample`) in one commit; `game.set`; `game.delete` and `game.restore` (its parts are kept); `game.putPart {game, kind, id, value}`; `game.changePart {game, kind, id, set}`, a JSON merge patch, so two people changing two nodes of a dialogue both keep their change; `game.removePart`. The target of the part commands is worked out from their arguments: leave it out. Their tools report `check`, what the change left wrong.
+
+**What is refused, and what is only said.** A part is refused when its own file would be: an unknown field, a wrong type, an id that is not its own. What it names of the rest of the game may not be there yet, so a step can be written before the line it goes in: `game.check {game}` gives `{ok, file, message}`, the first thing wrong by the path its file would have. `game.package {game}` is the game put together, sent again when it changed and is whole; while it is not, those following it keep the last whole one. Without `game` it is the built-in story as before.
+
+**Queries**: `game.games {deleted?}`, `game.parts {game, kind?}` by `<kind>/<id>`, `game.check`, `game.package`. A game is put together again once it is still for 100 ms, since making one commits hundreds of parts at once. **Tools**: `game.describe {game?}`, `game.readPart`, `game.partKinds {kind?}` (a kind's fields and an example from the sample).
+
+**Files and parts are the same thing.** `story.Files` takes a package apart into its parts, `story.Build` puts parts together and checks them as `story.Load` checks a folder, and `story.Write` gives a part's file its one form: keys in order, two spaces, a line end. The built-in packages are held to it byte for byte by `TestFiles`.
+
+**Undo**: the scope `game:<id>` holds a game's ops and its parts'. Changes to two fields of one part are undone apart; making a game that others have changed since is not undone unless forced. Reading game ops in the log needs `game.read`.
+
+Areas and worlds do not belong to a game yet, and nothing plays one made here: both come with 393c-2.
+
 ## Decisions to review after seeing it
 
 - A terrain edit is a command graph of the existing `command` kind, not a new `game.command` kind; a game kind comes with the Node runner (346), when rules run per tick.

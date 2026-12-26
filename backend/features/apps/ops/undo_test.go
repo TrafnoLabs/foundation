@@ -389,3 +389,30 @@ func TestStatusOfARound(t *testing.T) {
 		t.Fatal("the redo did not bring the change back")
 	}
 }
+
+// TestUndoGame: a game's undo list holds the ops on it and on its parts;
+// two people's changes to two fields of one part are undone apart, and
+// making a game others have changed since is not undone unasked (forge
+// 393c-1).
+func TestUndoGame(t *testing.T) {
+	f := setup(t)
+	line := func(node, text string) m {
+		return m{"game": "mill", "kind": "dialogue", "id": "miller", "set": m{"nodes": m{node: m{"text": text}}}}
+	}
+	f.send(ada, "make", "", "game.create", "", m{"title": "Mill", "from": "sample"})
+	f.send(ada, "ada", "", "game.changePart", "", line("greet", "You again."))
+	f.send(bob, "bob", "", "game.changePart", "", line("shed", "Nothing."))
+	if undo, _ := f.stack(ada, "game:mill"); !slices.Equal(undo, []string{"ada", "make"}) {
+		t.Fatalf("the game's list is %v", undo)
+	}
+	if r := f.undo(ada, ops.UndoArgs{Scope: "game:mill"}, false); r.Status != "done" || r.Request != "ada" {
+		t.Fatalf("the undo: %s", mustJSON(r))
+	}
+	if got := f.state("game.changePart", "mill_dialogue_miller", 0); !strings.Contains(got, "wheelwright") || !strings.Contains(got, "Nothing.") {
+		t.Fatalf("the dialogue is %s", got)
+	}
+	r := f.undo(ada, ops.UndoArgs{Scope: "game:mill"}, false)
+	if r.Status != "conflicts" || len(r.Conflicts) != 1 || r.Conflicts[0].Request != "bob" {
+		t.Fatalf("making it was undone under Bob: %s", mustJSON(r))
+	}
+}

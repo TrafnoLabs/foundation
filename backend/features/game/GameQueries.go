@@ -1,0 +1,296 @@
+package game
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/game/story"
+	"github.com/SgtFlame/foundation/backend/features/live"
+)
+
+// WholeGame is a game with its parts.
+type WholeGame struct {
+	Game  Game
+	Parts map[string]Part // by the kind and id, step/arrive
+}
+
+// Check is whether a game is whole.
+type Check struct {
+	OK bool `json:"ok"`
+	// File and Message are the first thing wrong: the part it is in, by
+	// the path of its file, and what is.
+	File    string `json:"file,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
+func partKey(p Part) string { return strings.TrimSuffix(p.Kind+"/"+p.ID, "/") }
+
+// List is the game's parts in the order of the kinds and then of their ids.
+func (w *WholeGame) List() []Part {
+	order := map[string]int{}
+	for i, k := range story.Kinds {
+		order[k.ID] = i
+	}
+	out := make([]Part, 0, len(w.Parts))
+	for _, p := range w.Parts {
+		out = append(out, p)
+	}
+	slices.SortFunc(out, func(a, b Part) int {
+		return cmp.Or(cmp.Compare(order[a.Kind], order[b.Kind]), cmp.Compare(a.ID, b.ID))
+	})
+	return out
+}
+
+// Build puts the game's package together, or says what is wrong with it.
+func (w *WholeGame) Build() (*story.Package, error) {
+	list := w.List()
+	files := make([]story.File, len(list))
+	for i, p := range list {
+		files[i] = story.File{Kind: p.Kind, ID: p.ID, Value: p.Value}
+	}
+	return story.Build(story.Game{ID: w.Game.ID, Title: w.Game.Title, Description: w.Game.Description, Format: w.Game.Format}, files)
+}
+
+// Check says whether the game is whole.
+func (w *WholeGame) Check() Check {
+	_, err := w.Build()
+	return checkOf(err)
+}
+
+func checkOf(err error) Check {
+	if err == nil {
+		return Check{OK: true}
+	}
+	if file, message, ok := strings.Cut(err.Error(), ": "); ok {
+		return Check{File: file, Message: message}
+	}
+	return Check{Message: err.Error()}
+}
+
+// take is one entry of the games' or the parts' projection taken into the
+// game id; it says whether it was the game's.
+func (w *WholeGame) take(id string, e *live.Entry, parts bool) bool {
+	if !parts {
+		var g Game
+		if e.Deleted || json.Unmarshal(e.Value.Value, &g) != nil || g.Deleted {
+			g = Game{}
+		}
+		w.Game = g
+		return true
+	}
+	if !strings.HasPrefix(e.Key, PartType+"."+id+"_") {
+		return false
+	}
+	var p Part
+	if json.Unmarshal(e.Value.Value, &p) != nil {
+		return false
+	}
+	if e.Deleted || p.Deleted {
+		delete(w.Parts, partKey(p))
+	} else {
+		w.Parts[partKey(p)] = p
+	}
+	return true
+}
+
+// ReadGame reads a game with its parts as they are now, nil when there is
+// none.
+func ReadGame(ctx context.Context, store live.Store, tenant uint64, id string) (*WholeGame, error) {
+	if !gameID.MatchString(id) {
+		return nil, nil
+	}
+	w := &WholeGame{Parts: map[string]Part{}}
+	v, ok, err := store.Get(ctx, tenant, GamesProjector, GameType+"."+id)
+	if err != nil || !ok {
+		return nil, err
+	}
+	w.take(id, &live.Entry{Value: v}, false)
+	if w.Game.ID == "" {
+		return nil, nil
+	}
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	entries, err := store.Watch(ctx, tenant, PartsProjector, PartType+".*")
+	if err != nil {
+		return nil, err
+	}
+	for e := range entries {
+		if e == nil {
+			return w, nil
+		}
+		w.take(id, e, true)
+	}
+	return nil, ctx.Err()
+}
+
+// followGame runs show on a game as it is, and again after each change once
+// it is still for a moment. The game's ID is "" while there is none.
+func followGame(f live.Feed, id string, show func(w *WholeGame, pos live.Position, first bool)) error {
+	if !gameID.MatchString(id) {
+		return fmt.Errorf("%q is not a game's id", id)
+	}
+	tenant := f.Args().Principal.TenantID
+	games, err := f.Store().Watch(f.Context(), tenant, GamesProjector, GameType+"."+id)
+	if err != nil {
+		return err
+	}
+	parts, err := f.Store().Watch(f.Context(), tenant, PartsProjector, PartType+".*")
+	if err != nil {
+		return err
+	}
+	w := &WholeGame{Parts: map[string]Part{}}
+	pos := live.Position{}
+	waiting := 2
+	var still <-chan time.Time
+	for games != nil && parts != nil {
+		var e *live.Entry
+		var ok, ofParts bool
+		select {
+		case e, ok = <-games:
+			if !ok {
+				games = nil
+				continue
+			}
+		case e, ok = <-parts:
+			if ofParts = true; !ok {
+				parts = nil
+				continue
+			}
+		case <-still:
+			still = nil
+			show(w, pos, false)
+			continue
+		}
+		if e == nil {
+			if waiting--; waiting == 0 {
+				show(w, pos, true)
+			}
+			continue
+		}
+		pos = pos.Merge(e.Value.Position())
+		if w.take(id, e, ofParts) && waiting == 0 && still == nil {
+			still = time.After(partsSettle)
+		}
+	}
+	return nil
+}
+
+// valueOfGame is a query's Run over what is made of a game: sent again when
+// it is another. made gives nil to keep what was sent last.
+func valueOfGame(f live.Feed, id string, made func(w *WholeGame) any) error {
+	var sent json.RawMessage
+	return followGame(f, id, func(w *WholeGame, pos live.Position, first bool) {
+		value := json.RawMessage(`null`)
+		if w.Game.ID != "" {
+			v := made(w)
+			if v == nil && !first {
+				f.Change(live.Reached, pos)
+				return
+			}
+			value, _ = json.Marshal(v)
+		}
+		switch {
+		case first:
+			f.Snapshot(value, pos)
+		case bytes.Equal(value, sent):
+			f.Change(live.Reached, pos)
+		default:
+			f.Change(live.Delta{Op: "replace", Value: value}, pos)
+		}
+		sent = value
+	})
+}
+
+type gameParams struct {
+	Game string `json:"game"`
+	Kind string `json:"kind"`
+}
+
+func gameQueries(reg *extensions.Registry) {
+	live.Queries.Register(reg, live.Query{
+		Descriptor: extensions.Descriptor{ID: "game.games", Source: source}, Title: "Games",
+		Description: "Every game made here that is not deleted (with deleted: true, the deleted ones too), by key game.<id>: " + gameFields,
+		Params:      json.RawMessage(`{"type":"object","properties":{"deleted":{"type":"boolean","description":"Also list the deleted games, which game.restore brings back"}}}`),
+		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
+		Action:      "game.read",
+		Run:         func(f live.Feed) error { return liveDefs(f, GamesProjector, GameType) },
+	})
+	live.Queries.Register(reg, live.Query{
+		Descriptor: extensions.Descriptor{ID: "game.parts", Source: source}, Title: "A game's parts",
+		Description: "What a game is made of, by <kind>/<id> (step/arrive; rules and play by the kind alone), of one kind when it is given: " + partFields,
+		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id"},"kind":{"type":"string","description":"One kind of part alone, e.g. dialogue"}},"required":["game"]}`),
+		Examples:    []json.RawMessage{json.RawMessage(`{"game":"the-mill","kind":"step"}`)},
+		Action:      "game.read",
+		Run: func(f live.Feed) error {
+			var p gameParams
+			_ = json.Unmarshal(f.Params(), &p)
+			sent := map[string]uint64{}
+			return followGame(f, p.Game, func(w *WholeGame, pos live.Position, first bool) {
+				now := map[string]Part{}
+				if w.Game.ID != "" {
+					for key, part := range w.Parts {
+						if p.Kind == "" || part.Kind == p.Kind {
+							now[key] = part
+						}
+					}
+				}
+				if first {
+					f.Snapshot(now, pos)
+				} else {
+					changed := false
+					for key := range sent {
+						if _, ok := now[key]; !ok {
+							changed = true
+							f.Change(live.Delta{Op: "remove", Key: key}, pos)
+						}
+					}
+					for key, part := range now {
+						if sent[key] != part.Version {
+							changed = true
+							raw, _ := json.Marshal(part)
+							f.Change(live.Delta{Op: "upsert", Key: key, Value: raw}, pos)
+						}
+					}
+					if !changed {
+						f.Change(live.Reached, pos)
+					}
+				}
+				clear(sent)
+				for key, part := range now {
+					sent[key] = part.Version
+				}
+			})
+		},
+	})
+	live.Queries.Register(reg, live.Query{
+		Descriptor: extensions.Descriptor{ID: "game.check", Source: source}, Title: "Is a game whole",
+		Description: "Whether everything a game's parts name is there and the story can be played: {ok, file, message}, the first thing wrong by the path its file would have (story/steps/arrive.json); null when there is no such game.",
+		Params:      json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id"}},"required":["game"]}`),
+		Examples:    []json.RawMessage{json.RawMessage(`{"game":"the-mill"}`)},
+		Action:      "game.read",
+		Run: func(f live.Feed) error {
+			var p gameParams
+			_ = json.Unmarshal(f.Params(), &p)
+			return valueOfGame(f, p.Game, func(w *WholeGame) any { return w.Check() })
+		},
+	})
+}
+
+// followPackage sends a game's package, and again when it changed and is
+// whole. While it is not, players keep the one they have.
+func followPackage(f live.Feed, id string) error {
+	return valueOfGame(f, id, func(w *WholeGame) any {
+		p, err := w.Build()
+		if err != nil {
+			return nil
+		}
+		return p
+	})
+}
