@@ -702,6 +702,7 @@ Five primitives for pages that watch something, in `backend/features/ui/componen
 - **`chart.states`** `{states, height, label}`: how something was, a bar per moment; worse is taller as well as another colour.
 - **`chart.timeSeries`** `{series, from, to, step, unit, stacked, limit, marks, problem, away}`, event `zoom {range}`: up to 50 lines on a canvas, times in the viewer's zone, a gap wherever figures are missing, one crosshair over all charts of a page, *Table* for the figures as text. The first seven lines have colours checked for contrast and colour blindness on both backgrounds (`series.ts`); later ones are grey until pointed at (since forge 72c-2 the seven are the highest). Since forge 72c-2 `before` with `beforeLabel` draws the same lines from earlier, dashed, and `figures.question` asks what a chart draws (`Monitoring.md` › *Built in forge 72c-2*). `mui.chart` stays the one for groups and shares.
 - `mui.grid` takes `minWidth` (as many columns as fit, for a row of cards that must work on a phone), and a `mui.table` column `align`.
+- `mui.table` measures its rows, so a table whose cells take several lines scrolls and comes to rest as one of single lines does (forge 81a-4).
 - A `workbench:logs/…` link opens the Log Explorer on a query and a stretch of time.
 - Nothing is drawn while its tab is hidden or it is scrolled out of sight. Give a new piece of this look its colours and glow from `neon/look.ts`, never its own.
 

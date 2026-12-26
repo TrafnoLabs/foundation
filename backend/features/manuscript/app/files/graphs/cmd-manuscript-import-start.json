@@ -1,14 +1,14 @@
 {
   "id": "cmd-manuscript-import-start",
   "name": "manuscript.import.start",
-  "description": "Starts an import (forge 81a-3) of files the sender uploaded, or of pages of Docs, and reads them in the background: afterwards it is ready with the books proposed from them. Nothing is made in Docs before manuscript.import.make. Refused unless the sender may add pages where the books go.",
+  "description": "Starts an import (forge 81a-3) of files the sender uploaded, of pages of Docs, or of a folder of their online drive (forge 81a-4), and reads them in the background: afterwards it is ready with the books proposed from them. A folder is only looked into first, for the sender to choose what to take (manuscript.import.take). Nothing is made in Docs before manuscript.import.make. Refused unless the sender may add pages where the books go.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",
   "spec": {
     "command": "import.start",
     "title": "Start bringing files in",
-    "description": "Starts an import, the target a new id: args {files: [{id, name, size, contentType, folder?}], pages?, title?, volume or series, seriesTitle?}. Use the startImport tool.",
+    "description": "Starts an import, the target a new id: args {files: [{id, name, size, contentType, folder?}], pages?, drive? ({connection, link}), title?, volume or series, seriesTitle?}. Use the startImport tool.",
     "args": {
       "type": "object",
       "properties": {
@@ -25,6 +25,24 @@
           "items": {
             "type": "string"
           }
+        },
+        "drive": {
+          "type": "object",
+          "description": "A folder of an online drive: {connection, link}, the connection one of the sender's of docs.drive@1 and the link the folder's as Drive gives it",
+          "properties": {
+            "connection": {
+              "type": "string",
+              "description": "The connection"
+            },
+            "link": {
+              "type": "string",
+              "description": "The folder's link, or its id"
+            }
+          },
+          "required": [
+            "connection",
+            "link"
+          ]
         },
         "title": {
           "type": "string",
@@ -150,7 +168,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let files = map(args.files ?? [], ({id: string(#.id ?? \"\"), name: string(#.name ?? \"\"), folder: string(#.folder ?? \"\")})); let pages = map(args.pages ?? [], ({page: string(#)}));\nlet name = string(args.title ?? \"\") != \"\" ? string(args.title) : string(args.seriesTitle ?? \"\") != \"\" ? string(args.seriesTitle) : len(files) \u003e 0 ? files[0].name : \"Pages of Docs\";\n{problem: state != nil ? \"there is already an import \" + target : me == \"\" ? \"only a person brings books in\" : len(files) + len(pages) == 0 ? \"give a file to bring in\" : len(files) + len(pages) \u003e 300 ? \"bring in at most 300 files at once, or one zip of them\"\n   : series != \"none\" \u0026\u0026 (rec == nil || page == nil || page.trashedAt != nil) ? \"there is no series \" + series : volume == \"\" ? \"say which Volume the books go in\" : !may ? \"you may not add pages there\" : \"\",\n values: {user: me, title: name, state: \"reading\", volume: volume, series: series == \"none\" ? \"\" : series, seriesTitle: string(args.seriesTitle ?? \"\"), given: concat(files, pages),\n   uploads: map(args.files ?? [], fromPairs(filter(toPairs(#), #[0] != \"folder\")))}}"
+        "expr": "let files = map(args.files ?? [], ({id: string(#.id ?? \"\"), name: string(#.name ?? \"\"), folder: string(#.folder ?? \"\")})); let pages = map(args.pages ?? [], ({page: string(#)}));\nlet name = string(args.title ?? \"\") != \"\" ? string(args.title) : string(args.seriesTitle ?? \"\") != \"\" ? string(args.seriesTitle) : args.drive != nil ? \"A folder of your drive\" : len(files) \u003e 0 ? files[0].name : \"Pages of Docs\";\n{problem: state != nil ? \"there is already an import \" + target : me == \"\" ? \"only a person brings books in\" : args.drive != nil \u0026\u0026 len(files) + len(pages) \u003e 0 ? \"bring a folder of a drive in by itself\" : args.drive != nil ? (trim(string(args.drive.connection ?? \"\")) == \"\" ? \"say which connection the folder is reached with\" : trim(string(args.drive.link ?? \"\")) == \"\" ? \"give the folder's link\" : series != \"none\" \u0026\u0026 (rec == nil || page == nil || page.trashedAt != nil) ? \"there is no series \" + series : volume == \"\" ? \"say which Volume the books go in\" : !may ? \"you may not add pages there\" : \"\") : len(files) + len(pages) == 0 ? \"give a file to bring in\" : len(files) + len(pages) \u003e 300 ? \"bring in at most 300 files at once, or one zip of them\"\n   : series != \"none\" \u0026\u0026 (rec == nil || page == nil || page.trashedAt != nil) ? \"there is no series \" + series : volume == \"\" ? \"say which Volume the books go in\" : !may ? \"you may not add pages there\" : \"\",\n drive: args.drive != nil,\n values: {user: me, title: name, state: args.drive != nil ? \"listing\" : \"reading\", drive: args.drive == nil ? nil : {connection: string(args.drive.connection), link: trim(string(args.drive.link)), named: string(args.title ?? \"\") + string(args.seriesTitle ?? \"\") != \"\"}, volume: volume, series: series == \"none\" ? \"\" : series, seriesTitle: string(args.seriesTitle ?? \"\"), given: concat(files, pages),\n   uploads: map(args.files ?? [], fromPairs(filter(toPairs(#), #[0] != \"folder\")))}}"
       }
     },
     {
@@ -245,12 +263,58 @@
       "type": "jobs.enqueue",
       "title": "Read them",
       "position": {
-        "x": 3060,
+        "x": 3400,
         "y": 0
       },
       "config": {
         "graph": "manuscript-importRead",
         "wallSeconds": 1800
+      }
+    },
+    {
+      "id": "isDrive",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.drive"
+      }
+    },
+    {
+      "id": "ifDrive",
+      "type": "flow.branch",
+      "title": "From a drive",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "listId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"mslist-\" + target"
+      }
+    },
+    {
+      "id": "list",
+      "type": "jobs.enqueue",
+      "title": "Look in the folder",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "graph": "manuscript-importList",
+        "wallSeconds": 600
       }
     }
   ],
@@ -567,8 +631,78 @@
     },
     {
       "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isDrive",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
         "node": "create",
         "pin": "then"
+      },
+      "to": {
+        "node": "ifDrive",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isDrive",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifDrive",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "listId",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ifDrive",
+        "pin": "true"
+      },
+      "to": {
+        "node": "list",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "listId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jobIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "ifDrive",
+        "pin": "false"
       },
       "to": {
         "node": "enqueue",

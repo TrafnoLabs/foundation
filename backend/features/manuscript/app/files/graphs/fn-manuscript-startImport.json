@@ -22,6 +22,12 @@
             "optional": true
           },
           {
+            "id": "drive",
+            "type": "json",
+            "description": "A folder of the person's Google Drive: {connection, link}, connection from connections.list with contract docs.drive@1",
+            "optional": true
+          },
+          {
             "id": "pages",
             "type": "json",
             "description": "Pages of Docs, by id",
@@ -84,7 +90,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "fromPairs(filter([[\"files\", files], [\"pages\", pages], [\"volume\", volume], [\"series\", series], [\"seriesTitle\", seriesTitle], [\"title\", title]], #[1] != nil \u0026\u0026 #[1] != \"\"))"
+        "expr": "fromPairs(filter([[\"files\", files], [\"pages\", pages], [\"drive\", drive], [\"volume\", volume], [\"series\", series], [\"seriesTitle\", seriesTitle], [\"title\", title]], #[1] != nil \u0026\u0026 #[1] != \"\"))"
       }
     },
     {
@@ -160,6 +166,16 @@
       "to": {
         "node": "args",
         "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "drive"
+      },
+      "to": {
+        "node": "args",
+        "pin": "drive"
       }
     },
     {

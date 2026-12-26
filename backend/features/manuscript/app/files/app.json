@@ -53,7 +53,14 @@
       "graph": "cmd-manuscript-import-start",
       "action": "entity:msImport.create",
       "title": "Start bringing files in",
-      "description": "Starts an import (forge 81a-3) of files the sender uploaded, or of pages of Docs, and reads them in the background: afterwards it is ready with the books proposed from them. Nothing is made in Docs before manuscript.import.make. Refused unless the sender may add pages where the books go."
+      "description": "Starts an import (forge 81a-3) of files the sender uploaded, of pages of Docs, or of a folder of their online drive (forge 81a-4), and reads them in the background: afterwards it is ready with the books proposed from them. A folder is only looked into first, for the sender to choose what to take (manuscript.import.take). Nothing is made in Docs before manuscript.import.make. Refused unless the sender may add pages where the books go."
+    },
+    {
+      "type": "import.take",
+      "graph": "cmd-manuscript-import-take",
+      "action": "entity:msImport.update",
+      "title": "Take files from the drive",
+      "description": "Chooses which files of the drive's folder an import takes (forge 81a-4); they are copied in the background and then read. Nothing in the drive is changed. Sent again after copying failed, it starts copying again."
     },
     {
       "type": "import.change",
@@ -74,7 +81,7 @@
       "graph": "cmd-manuscript-import-report",
       "action": "entity:msImport.update",
       "title": "Say how an import goes",
-      "description": "Keeps what an import's own jobs found and made (forge 81a-3); only they send it. Refused unless the import is being read or made."
+      "description": "Keeps what an import's own jobs found and made (forge 81a-3); only they send it. Refused unless the import is being looked into, copied, read or made."
     },
     {
       "type": "import.discard",
@@ -108,7 +115,7 @@
     {
       "name": "import",
       "graph": "qry-manuscript-import",
-      "description": "One import: {id, title, state, volume, series, seriesTitle, files: [{id, name, folder, title, words, comments, warnings}], left: [{name, why}], layout: {books: [{title, sections: [{kind, title, file, from, to, head, words, start}]}], out: [{file, from, to, words, why}], rules: [{file, chapters, scenes}]}, words, total, made, started, books, error}, or null; params {import}. from and to are paragraph numbers of the file, to not included."
+      "description": "One import: {id, title, state, volume, series, seriesTitle, files: [{id, name, folder, title, words, comments, warnings}], left: [{name, why}], layout: {books: [{title, sections: [{kind, title, file, from, to, head, words, start}]}], out: [{file, from, to, words, why}], rules: [{file, chapters, scenes}]}, words, total, made, started, books, drive, error}, or null; params {import}. For a drive's folder drive is {name, link, more, files: [{id, name, folder, kind, size, modified, why}], taken, copied}, why being why a file cannot be a book. from and to are paragraph numbers of the file, to not included."
     }
   ],
   "roles": [
@@ -200,7 +207,14 @@
       "graph": "fn-manuscript-startImport",
       "title": "Bring books in",
       "effect": "write",
-      "description": "Brings finished or half-finished books in from files: files ([{id, name, size, contentType, folder?}] the person uploaded: .docx, .md, .txt or a .zip of them) or pages (Docs page ids), and volume (kb.volumes) or series (the books query), or volume and seriesTitle for a new series. It only reads them and proposes how they make books; look at the import query until its state is ready, show the person, then makeImport."
+      "description": "Brings finished or half-finished books in from files: files ([{id, name, size, contentType, folder?}] the person uploaded: .docx, .md, .txt or a .zip of them) or pages (Docs page ids), or drive ({connection, link}, a Google Drive folder's link; the import is then choosing until takeImportFiles), and volume (kb.volumes) or series (the books query), or volume and seriesTitle for a new series. It only reads them and proposes how they make books; look at the import query until its state is ready, show the person, then makeImport."
+    },
+    {
+      "name": "takeImportFiles",
+      "graph": "fn-manuscript-takeImportFiles",
+      "title": "Take files from the drive",
+      "effect": "write",
+      "description": "Chooses what to take from the Google Drive folder of an import whose state is choosing: import, and files (ids from the import query's drive.files; leave out those with a why, and notes or old drafts the person does not want). They are copied and read; then the import is ready to look over."
     },
     {
       "name": "changeImport",

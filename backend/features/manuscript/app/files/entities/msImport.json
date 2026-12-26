@@ -24,6 +24,18 @@
       "description": "Where it is",
       "options": [
         {
+          "id": "listing",
+          "name": "Looking in the folder"
+        },
+        {
+          "id": "choosing",
+          "name": "Ready to choose from"
+        },
+        {
+          "id": "fetching",
+          "name": "Copying the files"
+        },
+        {
           "id": "reading",
           "name": "Reading"
         },
@@ -70,6 +82,12 @@
       "name": "Given",
       "type": "json",
       "description": "What it was started with: [{id, name, folder}] or [{page}]"
+    },
+    {
+      "id": "drive",
+      "name": "From a drive",
+      "type": "json",
+      "description": "A folder of the person's online drive the files come from (forge 81a-4): {connection, link, named, id, name, more, files: [{id, name, folder, kind, size, modified, why}], take, got, left}"
     },
     {
       "id": "uploads",
@@ -153,6 +171,7 @@
     "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
     "commands": [
       "manuscript.import.start",
+      "manuscript.import.take",
       "manuscript.import.change",
       "manuscript.import.make",
       "manuscript.import.report",
