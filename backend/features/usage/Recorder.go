@@ -61,9 +61,13 @@ func (r *Recorder) Record(ctx context.Context, rec Record, tokens aisettings.Tok
 	r.record(ctx, rec, tokens, nil)
 }
 
-// Capturing reports whether calls' text is captured now.
+// Capturing reports whether this call's text is captured: never that of a
+// private graph's run (forge 73b-2).
 func (r *Recorder) Capturing(ctx context.Context) bool {
 	if r == nil || r.capture == nil {
+		return false
+	}
+	if _, meta, _ := features.CallFrom(ctx); meta.Private {
 		return false
 	}
 	settings, err := r.capture(ctx)

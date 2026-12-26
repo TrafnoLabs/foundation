@@ -10,7 +10,9 @@
     "ideaLink",
     "ideaPerson",
     "ideaReach",
-    "ideaImport"
+    "ideaImport",
+    "ideaApart",
+    "ideaThreads"
   ],
   "commands": [
     {
@@ -91,6 +93,13 @@
       "description": "Takes an idea off a catalog (forge 73a-1): its own owner may, and the catalog's owner. The idea stays its owner's, and those who read it only through this catalog no longer do."
     },
     {
+      "type": "catalog.gather",
+      "graph": "cmd-ideas-catalog-gather",
+      "action": "entity:ideaCatalog.update",
+      "title": "Make a catalog of ideas",
+      "description": "Makes a catalog of the sender's own from a few of their ideas in one step (forge 73b-2), in the order given, after their others and private."
+    },
+    {
       "type": "link.set",
       "graph": "cmd-ideas-link-set",
       "action": "entity:ideaLink.create",
@@ -103,6 +112,13 @@
       "action": "entity:ideaLink.delete",
       "title": "Part two ideas",
       "description": "Removes the sender's own link between two ideas (forge 73a-1); the ideas stay."
+    },
+    {
+      "type": "link.apart",
+      "graph": "cmd-ideas-link-apart",
+      "action": "entity:ideaApart.create",
+      "title": "Two ideas do not go together",
+      "description": "Says that two ideas the sender can read do not go together (forge 73b-2), so that they are not shown as near one another again, or takes that back. Only the sender sees it."
     },
     {
       "type": "person.set",
@@ -159,6 +175,48 @@
       "action": "entity:ideaImport.update",
       "title": "Forget an import",
       "description": "Forgets a list the sender gave (forge 73b-3). Ideas it made already stay."
+    },
+    {
+      "type": "threads.look",
+      "graph": "cmd-ideas-threads-look",
+      "action": "entity:ideaThreads.update",
+      "title": "Look for threads through one's ideas",
+      "description": "Looks for what recurs across the sender's ideas (forge 73b-2), when they ask: an AI reads the titles and first words of the 200 last alive, and names a few threads, each with the ideas it rests on. It judges none of them."
+    },
+    {
+      "type": "threads.found",
+      "graph": "cmd-ideas-threads-found",
+      "action": "entity:ideaThreads.update",
+      "title": "Say which threads were found",
+      "description": "Keeps the threads found through someone's ideas (forge 73b-2). A thread that names an idea that is not theirs, or fewer than three, is left out. The app does this itself."
+    },
+    {
+      "type": "threads.forget",
+      "graph": "cmd-ideas-threads-forget",
+      "action": "entity:ideaThreads.update",
+      "title": "Forget the threads",
+      "description": "Forgets the threads found through the sender's ideas (forge 73b-2). The ideas stay as they are."
+    },
+    {
+      "type": "back.set",
+      "graph": "cmd-ideas-back-set",
+      "action": "entity:ideaPerson.update",
+      "title": "Let ideas come back",
+      "description": "Turns on or off that a few ideas the sender left come back to them once a week (forge 73b-2). Off until they say so. Turned on, the first ones come at once."
+    },
+    {
+      "type": "back.bring",
+      "graph": "cmd-ideas-back-bring",
+      "action": "entity:ideaPerson.update",
+      "title": "Bring the next ideas back",
+      "description": "Brings back the next few ideas of someone who asked for it, when they are due (forge 73b-2), once however often it is tried. The app does this itself."
+    },
+    {
+      "type": "back.answer",
+      "graph": "cmd-ideas-back-answer",
+      "action": "entity:ideaPerson.update",
+      "title": "Answer an idea that came back",
+      "description": "Says of an idea that came back that the sender still loves it, which marks it alive now, or that it may rest (forge 73b-2). It leaves those that came back."
     }
   ],
   "queries": [
@@ -201,6 +259,21 @@
       "name": "import",
       "graph": "qry-ideas-import",
       "description": "The caller's own list of ideas being brought in, the last they gave: {id, state: reading|ready|making|done|failed, name, error, rows: [{id, title, excerpt, tags}], out: [ids left out], there: [titles they have], known, more, left: [{name, why}], shelf, total, made}, or null when there is none."
+    },
+    {
+      "name": "near",
+      "graph": "qry-ideas-near",
+      "description": "The ideas nearest in meaning to one, of those the caller may read, nearest first, at most five: {ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, voice, owner, mine}]}; params {id}. Those already joined to it, or set apart from it, are left out. They are the nearest there are, which may not be near."
+    },
+    {
+      "name": "threads",
+      "graph": "qry-ideas-threads",
+      "description": "The threads that run through the caller's own ideas, as last looked for: {state: reading|ready|failed, asked, read (ideas read), error, threads: [{name, about, ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, voice, owner, mine}]}]}, or null when they never asked."
+    },
+    {
+      "name": "back",
+      "graph": "qry-ideas-back",
+      "description": "The ideas the caller left that came back this week: {on (whether they asked for it), next, at, ideas: [{caughtAt, shelves: [names], and an idea's own fields as in list}]}."
     }
   ],
   "roles": [
@@ -216,6 +289,8 @@
         "entity:ideaLink.*",
         "entity:ideaPerson.*",
         "entity:ideaImport.*",
+        "entity:ideaApart.*",
+        "entity:ideaThreads.*",
         "entity:ideaReach.create"
       ]
     },
@@ -231,6 +306,8 @@
         "entity:ideaLink.*",
         "entity:ideaPerson.*",
         "entity:ideaImport.*",
+        "entity:ideaApart.*",
+        "entity:ideaThreads.*",
         "entity:ideaReach.create"
       ]
     },
@@ -246,7 +323,9 @@
         "entity:ideaLink.*",
         "entity:ideaPerson.*",
         "entity:ideaReach.*",
-        "entity:ideaImport.*"
+        "entity:ideaImport.*",
+        "entity:ideaApart.*",
+        "entity:ideaThreads.*"
       ]
     }
   ],
@@ -274,6 +353,12 @@
     }
   ],
   "triggers": [
+    {
+      "id": "onBack",
+      "title": "Ideas come back",
+      "description": "Every hour brings back a few ideas to those who asked for it and are due (forge 73b-2). It reads who asked and when, never an idea.",
+      "graph": "ideas-onBack"
+    },
     {
       "id": "onReach",
       "title": "Who reads a shelf or an idea changed",

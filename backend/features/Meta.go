@@ -20,6 +20,10 @@ type Meta struct {
 	// Debug logs the work's AI calls in detail: a conversation's Debug
 	// setting, for finding why a provider refuses a request.
 	Debug bool
+	// Private keeps the work's prompts and replies out of the usage captures
+	// (forge 73b-2): it is part of a private graph's run, whose values an
+	// administrator may not read.
+	Private bool
 	// Classes are the data classes the work has read (forge 64f-2), which
 	// the model policy checks each model call against. A call made in a
 	// run adds what the run's dataclass.Holder holds when it is sent.

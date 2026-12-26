@@ -317,6 +317,7 @@ func (e *Engine) Run(args RunArgs) (Result, error) {
 	r.private = (g.Private || cognition.IsPrivate(ctx)) && !args.Steps
 	if r.private {
 		ctx = cognition.WithPrivate(ctx)
+		r.args.Meta.Private = true
 	}
 	ctx, step := metrics.Step(ctx, metrics.KindBlueprint, g.ID)
 	r.args.Ctx = ctx

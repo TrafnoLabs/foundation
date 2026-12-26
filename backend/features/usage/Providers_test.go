@@ -129,6 +129,11 @@ func TestCapturedCallsKeepTheirText(t *testing.T) {
 	if _, err := chat.Complete(args.CallContext(), in); err != nil {
 		t.Fatal(err)
 	}
+	private := args
+	private.Meta.Private = true // a private graph's run (forge 73b-2)
+	if _, err := chat.Complete(private.CallContext(), in); err != nil {
+		t.Fatal(err)
+	}
 	on = false
 	if _, err := chat.Complete(args.CallContext(), in); err != nil {
 		t.Fatal(err)
@@ -139,7 +144,7 @@ func TestCapturedCallsKeepTheirText(t *testing.T) {
 	gdb.Order("id").Find(&recs)
 	var caps []Capture
 	gdb.Find(&caps)
-	if len(recs) != 2 || !recs[0].Captured || recs[1].Captured {
+	if len(recs) != 3 || !recs[0].Captured || recs[1].Captured || recs[2].Captured {
 		t.Fatalf("records %+v", recs)
 	}
 	if len(caps) != 1 || caps[0].RecordID != recs[0].ID || caps[0].System != "be brief" ||

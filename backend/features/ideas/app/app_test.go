@@ -168,7 +168,7 @@ func TestDocument(t *testing.T) {
 			t.Errorf("graph %s is owned by %q", g.ID, g.Graph.Owner)
 		}
 		for _, n := range g.Graph.Nodes {
-			if n.Type == "jobs.enqueue" {
+			if n.Type == "jobs.enqueue" || n.Type == "flow.callGraph" {
 				var c struct{ Graph string }
 				_ = json.Unmarshal(n.Config, &c)
 				need = append(need, c.Graph)
@@ -435,7 +435,7 @@ func TestPrivate(t *testing.T) {
 		if s.read(who, secret) != nil || s.open(who, private) != nil {
 			t.Errorf("%d reads what is private", who)
 		}
-		for _, e := range []string{"idea", "ideaCatalog", "ideaPlace", "ideaLink", "ideaReach", "ideaPerson", "ideaImport"} {
+		for _, e := range []string{"idea", "ideaCatalog", "ideaPlace", "ideaLink", "ideaReach", "ideaPerson", "ideaImport", "ideaApart", "ideaThreads"} {
 			found, err := data.Find(person(who), s.data, data.Query{Entity: e})
 			raw, _ := json.Marshal(found)
 			if err == nil && (strings.Contains(string(raw), secret) || strings.Contains(string(raw), private) || strings.Contains(string(raw), "hotel")) {

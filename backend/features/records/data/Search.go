@@ -42,6 +42,12 @@ type SearchQuery struct {
 	// does; it needs Entity (forge 07o: mail searched by account, folder,
 	// sender and date)
 	Filter *Filter `json:"filter,omitempty"`
+	// Like is a record of Entity: with it and no Text, the records nearest
+	// to that one in meaning are found, by the vector the index holds for it
+	// and so without a call to the embedder, or by the words of its title
+	// when it has none. The record itself is left out, and one the principal
+	// may not read finds nothing (forge 73b-2).
+	Like string `json:"like,omitempty"`
 }
 
 // SearchHit is one record the index found.
@@ -64,10 +70,17 @@ const ListSearch = "records"
 func SearchRecords(args features.ServiceArgs, d Deps, q SearchQuery) (SearchResult, error) {
 	out := SearchResult{Records: []Record{}}
 	if d.Search == nil {
+		if q.Like != "" {
+			return out, nil // what is near a record is an extra beside it: a page is shown without
+		}
 		return out, log.Code("search_unavailable").Errorf("records are not searched here")
 	}
-	if strings.TrimSpace(q.Text) == "" {
+	if strings.TrimSpace(q.Text) != "" {
+		q.Like = ""
+	} else if q.Like == "" {
 		return out, nil
+	} else if q.Entity == "" {
+		return out, log.Code("bad_filter").Errorf("records like another are found in its entity type: name it")
 	}
 	if q.Limit <= 0 {
 		q.Limit = 20
@@ -91,6 +104,9 @@ func SearchRecords(args features.ServiceArgs, d Deps, q SearchQuery) (SearchResu
 	if err := Follow(args, d); err != nil {
 		return out, err
 	}
+	if q.Like != "" && len(visible(args, d, []SearchHit{{Entity: q.Entity, ID: q.Like}}, 1, nil)) == 0 {
+		return out, nil
+	}
 	// Ask for more than the page: some may be hidden from the principal,
 	// and more when a filter drops some
 	ask := q
@@ -100,6 +116,10 @@ func SearchRecords(args features.ServiceArgs, d Deps, q SearchQuery) (SearchResu
 		ask.Limit = min(q.Limit*20, 1000)
 	}
 	hits, err := d.Search.Search(args, ask)
+	if err != nil && q.Like != "" {
+		log.Error(args.Context(), err, "what is near %s %s was not found", q.Entity, q.Like)
+		return out, nil
+	}
 	if err != nil {
 		return out, err
 	}

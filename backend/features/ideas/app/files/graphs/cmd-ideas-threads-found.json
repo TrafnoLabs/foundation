@@ -1,0 +1,376 @@
+{
+  "id": "cmd-ideas-threads-found",
+  "name": "ideas.threads.found",
+  "description": "Keeps the threads found through someone's ideas (forge 73b-2). A thread that names an idea that is not theirs, or fewer than three, is left out. The app does this itself.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "command": "threads.found",
+    "title": "Say which threads were found",
+    "description": "Keeps the threads found: args {threads: [{name, about, ideas: [ids]}], read} or {error}. A thread naming an idea that is not the person's, or fewer than three, is left out. Only the app's own reading sends it, as the person.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "threads": {
+          "type": "array",
+          "maxItems": 12,
+          "description": "What was found",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "What it is called"
+              },
+              "about": {
+                "type": "string",
+                "description": "What the ideas share"
+              },
+              "ideas": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 40,
+                "description": "The ideas it rests on"
+              }
+            },
+            "required": [
+              "name",
+              "ideas"
+            ]
+          }
+        },
+        "read": {
+          "type": "integer",
+          "description": "How many ideas were read"
+        },
+        "error": {
+          "type": "string",
+          "description": "Why it could not be done"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "ideaThreads",
+    "projection": "records.record",
+    "action": "entity:ideaThreads.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "ideasQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"owner\", value: me == \"\" ? \"none\" : me}, {field: \"key\", op: \"in\", value: uniq(concat([\"none\"], flatten(map(args?.threads ?? [], #.ideas))))}, {field: \"trashedAt\", op: \"eq\", value: nil}]}, fields: [\"owner\"]}"
+      }
+    },
+    {
+      "id": "ideas",
+      "type": "records.query",
+      "title": "Those that are theirs",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let own = map(found ?? [], string(#._id));\nlet threads = filter(map(args?.threads ?? [], ({name: trim(string(#.name)), about: trim(string(#.about ?? \"\")), ideas: uniq(#.ideas)})), #.name != \"\" \u0026\u0026 len(#.ideas) \u003e= 3 \u0026\u0026 all(#.ideas, # in own));\n{problem: kind != \"user\" ? \"only a person keeps ideas\" : target != me ? \"the target is your own user id, \" + me : state == nil ? \"nobody asked for them\" : state.state != \"reading\" ? \"nobody is waiting for them\" : \"\",\n values: string(args?.error ?? \"\") != \"\" ? {state: \"failed\", error: string(args.error)} : {state: \"ready\", threads: threads, read: args?.read ?? 0, error: \"\"}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaThreads"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "ideasQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "ideasQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "ideasQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ideas",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ideas",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}
