@@ -2709,6 +2709,9 @@ Built 2026-12-26 ([Game.md](Game.md) › *Playing a game from its own parts*). A
 ### Forge 393c-3: a game as files
 Built 2026-12-26 ([Game.md](Game.md) › *A game as files*). `game.files` gives a game's files, `game.putFiles` changes several parts in one commit, `game.create {files}` makes a game of them, `game.layArea` lays an area out anew. Later parts: compare with `story.Changes`, never bytes, since a layout gains ids once it is laid out; an op on several targets names what it changed in `apps/ops/Items.go`.
 
+### Forge 393c-4: a game's branches
+Built 2026-12-26 ([Game.md](Game.md) › *Branches of a game*). `game`, `gamePart` and `gameArea` are branchable; a game is a second kind of owner of branches beside an app (`apps/branches/Owner.go`), with `game.branch.*`, `game.commit`, `game.discard`, `game.merge.*` and their queries. Later parts: read a game through `live.StoreFor`, send its changes with the app `game_<id>` and the branch, and check a new kind of definition in the owner's `Wrong` when two right sides can merge into a wrong one.
+
 ### Forge 73b-1: catching an idea in seconds
 Built 2026-12-26 (`Ideas.md`, `Cognition.md`, `ServerUI.md` › *Changed in forge 73b-1*, `Contributors.md`). In the `ideas` app: addresses become links whose pages are read for their titles, `recordings`, and the tool `ideas.capture`. For every app: a graph may be `private`, so that its trace holds no value; the primitive `mui.audio`; the extension point `workbench.textAction` on chat replies and documents. **Later parts**: mark a graph `private` when it handles what an administrator may not read, and give its jobs ids only.
 
