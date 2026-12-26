@@ -43,14 +43,14 @@ type Play struct {
 	// Greets is said once on coming by the road.
 	Greets *Greets `json:"greets,omitempty"`
 	// Raider is the creature that comes in the night to a house.
-	Raider string `json:"raider,omitempty"`
+	Raider string `json:"raider,omitempty" of:"creature"`
 }
 
 // Moment is where a mechanic stands in the story.
 type Moment struct {
-	Step  string `json:"step,omitempty"`  // what it reaches
-	From  string `json:"from,omitempty"`  // the step it can be used from; empty, always
-	Until string `json:"until,omitempty"` // begins only
+	Step  string `json:"step,omitempty" of:"step"`  // what it reaches
+	From  string `json:"from,omitempty" of:"step"`  // the step it can be used from; empty, always
+	Until string `json:"until,omitempty" of:"step"` // begins only
 }
 
 // Herbal is the page of what is gathered: the items of each list's place.
@@ -61,19 +61,19 @@ type Herbal struct {
 
 // HerbalList is what is gathered at a place, listed while When holds.
 type HerbalList struct {
-	At   string `json:"at"`
-	When string `json:"when,omitempty"`
+	At   string `json:"at" of:"place"`
+	When string `json:"when,omitempty" of:"condition"`
 }
 
 // Greets is a welcome.
 type Greets struct {
-	When string `json:"when,omitempty"`
+	When string `json:"when,omitempty" of:"condition"`
 	Says string `json:"says"`
 }
 
 // Then is a step that follows another by itself.
 type Then struct {
-	Step  string  `json:"step"`
+	Step  string  `json:"step" of:"step"`
 	After float64 `json:"after,omitempty"` // seconds
 	Sound string  `json:"sound,omitempty"` // heard as it comes
 }

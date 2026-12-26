@@ -21,6 +21,7 @@ type PartKind struct {
 	Title       string          `json:"title"`
 	Description string          `json:"description"`
 	Fields      string          `json:"fields,omitempty"` // {name: type}, a ? after what may be left out
+	Schema      *story.Schema   `json:"schema,omitempty"` // the same for a form
 	Folder      string          `json:"folder,omitempty"` // where its files are in the game's folder
 	One         bool            `json:"one,omitempty"`    // a game has one, with no id
 	Example     json.RawMessage `json:"example,omitempty"`
@@ -43,7 +44,7 @@ func PartKinds() []PartKind {
 	}
 	out := make([]PartKind, len(story.Kinds))
 	for i, k := range story.Kinds {
-		out[i] = PartKind{Kind: k.ID, Title: k.Title, Description: k.Description, Fields: k.Fields(), Folder: k.Folder, One: k.Single, Example: examples[k.ID]}
+		out[i] = PartKind{Kind: k.ID, Title: k.Title, Description: k.Description, Fields: k.Fields(), Schema: k.Schema(), Folder: k.Folder, One: k.Single, Example: examples[k.ID]}
 	}
 	return out
 }
@@ -162,6 +163,9 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 				return tools.Result{}, err
 			}
 			kinds := PartKinds()
+			for i := range kinds {
+				kinds[i].Schema = nil // fields says it shorter
+			}
 			if a.Kind != "" {
 				i := slices.IndexFunc(kinds, func(k PartKind) bool { return k.Kind == a.Kind })
 				if i < 0 {

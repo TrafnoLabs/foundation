@@ -22,12 +22,12 @@ import (
 type Area struct {
 	ID      string  `json:"id"`
 	Title   string  `json:"title"`
-	Start   bool    `json:"start,omitempty"`   // where the story begins
-	Inside  bool    `json:"inside,omitempty"`  // the rooms of a house
-	Empty   bool    `json:"empty,omitempty"`   // nobody stands in it
-	With    string  `json:"with,omitempty"`    // somebody with this dialogue stands in it
-	Called  string  `json:"called,omitempty"`  // its name holds this, whatever the case
-	Blessed bool    `json:"blessed,omitempty"` // sleeping here brings a dream, and a ward's healing
+	Start   bool    `json:"start,omitempty"`              // where the story begins
+	Inside  bool    `json:"inside,omitempty"`             // the rooms of a house
+	Empty   bool    `json:"empty,omitempty"`              // nobody stands in it
+	With    string  `json:"with,omitempty" of:"dialogue"` // somebody with this dialogue stands in it
+	Called  string  `json:"called,omitempty"`             // its name holds this, whatever the case
+	Blessed bool    `json:"blessed,omitempty"`            // sleeping here brings a dream, and a ward's healing
 	Layout  *Layout `json:"layout,omitempty"`
 }
 
@@ -46,8 +46,8 @@ type LaidPiece struct {
 	Piece string `json:"piece"`
 	X     int    `json:"x"`
 	Z     int    `json:"z"`
-	Rot   int    `json:"rot,omitempty"`   // quarter turns
-	Leads string `json:"leads,omitempty"` // the area
+	Rot   int    `json:"rot,omitempty"`             // quarter turns
+	Leads string `json:"leads,omitempty" of:"area"` // the area
 }
 
 // LaidPerson is somebody standing in a layout.
@@ -57,17 +57,17 @@ type LaidPerson struct {
 	X        float64 `json:"x"` // metres
 	Z        float64 `json:"z"`
 	Facing   float64 `json:"facing,omitempty"` // radians, 0 facing north
-	Dialogue string  `json:"dialogue,omitempty"`
+	Dialogue string  `json:"dialogue,omitempty" of:"dialogue"`
 	Kind     string  `json:"kind,omitempty"`
 }
 
 // Place is a place in an area.
 type Place struct {
 	ID     string     `json:"id"`
-	Area   string     `json:"area"`
+	Area   string     `json:"area" of:"area"`
 	At     At         `json:"at"`
-	Reach  float64    `json:"reach,omitempty"` // metres
-	When   string     `json:"when,omitempty"`  // while there is anything here
+	Reach  float64    `json:"reach,omitempty"`               // metres
+	When   string     `json:"when,omitempty" of:"condition"` // while there is anything here
 	Does   []Deed     `json:"does,omitempty"`
 	Says   []Saying   `json:"says,omitempty"`
 	Gather *Gathering `json:"gather,omitempty"`
@@ -89,8 +89,8 @@ type At struct {
 	Hearth      bool `json:"hearth,omitempty"`      // before the hearth
 	Hearthstone bool `json:"hearthstone,omitempty"` // on its stone
 
-	Edge   string  `json:"edge,omitempty"` // the middle of the north or south edge,
-	In     float64 `json:"in,omitempty"`   // this many metres in
+	Edge   string  `json:"edge,omitempty" in:"north south"` // the middle of the north or south edge,
+	In     float64 `json:"in,omitempty"`                    // this many metres in
 	Middle bool    `json:"middle,omitempty"`
 	To     *Road   `json:"to,omitempty"` // a road from there
 
@@ -102,17 +102,17 @@ type At struct {
 
 // Road is where a road ends: this many metres in from the north edge.
 type Road struct {
-	Edge string  `json:"edge"`
+	Edge string  `json:"edge" in:"north south"`
 	In   float64 `json:"in"`
 }
 
 // Deed is what coming to a place, or resting there, does once its step can
 // be reached: it reaches a step or shows a scene that does.
 type Deed struct {
-	Step  string `json:"step,omitempty"`
-	Scene string `json:"scene,omitempty"`
+	Step  string `json:"step,omitempty" of:"step"`
+	Scene string `json:"scene,omitempty" of:"scene"`
 	By    string `json:"by,omitempty"` // rest; else coming there
-	When  string `json:"when,omitempty"`
+	When  string `json:"when,omitempty" of:"condition"`
 	Waits string `json:"waits,omitempty"` // greaterDark: the days pass until the greater moon is dark
 	Again bool   `json:"again,omitempty"` // though its step is reached
 	Hint  string `json:"hint,omitempty"`
@@ -121,8 +121,8 @@ type Deed struct {
 // Saying is what is said on coming to a place, or in its area when it
 // begins to hold.
 type Saying struct {
-	On     string  `json:"on"` // enter or begins
-	When   string  `json:"when,omitempty"`
+	On     string  `json:"on" in:"enter begins"` // enter or begins
+	When   string  `json:"when,omitempty" of:"condition"`
 	Text   string  `json:"text"`
 	Nights *Nights `json:"nights,omitempty"`
 }
@@ -137,9 +137,9 @@ type Nights struct {
 
 // Gathering is what taking the items gathered at a place says and does.
 type Gathering struct {
-	Step   string `json:"step"` // reached when all are
-	Says   string `json:"says"` // of {herb} and its {note}
-	Model  string `json:"model"`
+	Step   string `json:"step" of:"step"` // reached when all are
+	Says   string `json:"says"`           // of {herb} and its {note}
+	Model  string `json:"model" of:"model"`
 	Hidden bool   `json:"hidden,omitempty"`
 	Spot   string `json:"spot,omitempty"` // a spot is known by this and the item; else by the piece it is at
 }
@@ -147,18 +147,18 @@ type Gathering struct {
 // Prop is what stands at a place.
 type Prop struct {
 	ID     string      `json:"id"`
-	Place  string      `json:"place"`
-	Model  string      `json:"model"`
-	When   string      `json:"when,omitempty"`
-	Step   string      `json:"step,omitempty"`   // while this step can be reached
-	Hidden bool        `json:"hidden,omitempty"` // glows on a day that shows what is hidden
-	Trail  *Trail      `json:"trail,omitempty"`  // one after another to another place
-	Along  *[2]float64 `json:"along,omitempty"`  // drawn out between these shares of the place's road
+	Place  string      `json:"place" of:"place"`
+	Model  string      `json:"model" of:"model"`
+	When   string      `json:"when,omitempty" of:"condition"`
+	Step   string      `json:"step,omitempty" of:"step"` // while this step can be reached
+	Hidden bool        `json:"hidden,omitempty"`         // glows on a day that shows what is hidden
+	Trail  *Trail      `json:"trail,omitempty"`          // one after another to another place
+	Along  *[2]float64 `json:"along,omitempty"`          // drawn out between these shares of the place's road
 }
 
 // Trail is a prop repeated from its place to another.
 type Trail struct {
-	To     string  `json:"to"`
+	To     string  `json:"to" of:"place"`
 	Every  float64 `json:"every"` // metres
 	From   float64 `json:"from"`  // to the first
 	Until  float64 `json:"until"` // from the last
