@@ -1,0 +1,202 @@
+{
+  "id": "fn-ideas-get",
+  "name": "Read an idea",
+  "description": "Reads one idea whole, with the catalogs it is on and what it is joined to, as the caller may read it (forge 73a-1).",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:ideas",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The idea's id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: id}"
+      }
+    },
+    {
+      "id": "q",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "ideas.idea"
+      }
+    },
+    {
+      "id": "idea",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "data"
+      }
+    },
+    {
+      "id": "passages",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let v = data; v == nil ? [] : [{id: \"idea-\" + string(v.id), title: v.title, text: trim(v.title + \"\\n\" + string(v.body ?? \"\")), link: \"workbench:idea/\" + string(v.id), entity: \"idea\", recordId: string(v.id)}]"
+      }
+    },
+    {
+      "id": "summary",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "data == nil ? \"There is no such idea you can read\" : string(data.title)"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "idea",
+            "type": "json"
+          },
+          {
+            "id": "passages",
+            "type": "json"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "params",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "idea",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "passages",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "idea",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "passages",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "passages"
+      }
+    },
+    {
+      "from": {
+        "node": "summary",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    }
+  ]
+}
