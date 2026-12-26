@@ -1,0 +1,420 @@
+{
+  "id": "qry-manuscript-outline",
+  "name": "outline",
+  "description": "One book's parts, chapters and scenes in reading order (forge 81a-1), each with its word counts and what is said about it, live; nothing when the caller may not read the book.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "query": "outline",
+    "title": "A book's outline",
+    "description": "One book in reading order: {book: {id, title, access, …}, words, outside, counts, sections: [{id, title, parent, depth, kind, number, status, synopsis, pov, place, storyTime, storyRank, target, words, total, export, inBook, subpages, savedAt}]}, or null when there is no such book the caller may read; params {book}. For what happens in a book, its chapters, its word count.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "book": {
+          "type": "string",
+          "description": "The book's page id"
+        }
+      },
+      "required": [
+        "book"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "book",
+            "name": "book",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "(book ?? \"\") == \"\" ? \"none\" : string(book)"
+      }
+    },
+    {
+      "id": "book",
+      "type": "records.get",
+      "title": "The book",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "msBook"
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "Its page",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "pagesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"or\": [{field: \"_id\", op: \"eq\", value: id}, {field: \"ancestors\", op: \"contains\", value: id}]}, fields: [\"title\", \"icon\", \"parent\", \"ancestors\", \"volume\", \"rank\", \"words\", \"lastSavedAt\", \"trashedAt\"]}"
+      }
+    },
+    {
+      "id": "pages",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "sectionsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {book: id}}"
+      }
+    },
+    {
+      "id": "sections",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "msSection"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "filter(pages ?? [], #.trashedAt == nil)"
+      }
+    },
+    {
+      "id": "ids",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "[id]"
+      }
+    },
+    {
+      "id": "outline",
+      "type": "manuscript.outline",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "one",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "page == nil ? [] : [page]"
+      }
+    },
+    {
+      "id": "visible",
+      "type": "docs.visiblePages",
+      "title": "What the caller may do with it",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let o = (outlines ?? [nil])[0];\nbook == nil || len(seen ?? []) == 0 || page.trashedAt != nil ? nil\n: {book: {id: id, title: string(page.title ?? \"\"), icon: page.icon, access: seen[0].access, volume: page.volume, kind: book.kind, genre: book.genre, author: book.author, number: book.number, settled: book.settled ?? false, storyNumber: book.storyNumber, synopsis: book.synopsis, status: book.status, target: book.target, due: book.due, cover: book.cover, words: int(page.words ?? 0)},\n   words: o.words, outside: o.outside, counts: o.counts, sections: o.sections}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "book"
+      },
+      "to": {
+        "node": "id",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "book",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pagesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pagesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pages",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sectionsQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "sectionsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sections",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "records"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "outline",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "value"
+      },
+      "to": {
+        "node": "outline",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "sections",
+        "pin": "records"
+      },
+      "to": {
+        "node": "outline",
+        "pin": "sections"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "one",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "one",
+        "pin": "value"
+      },
+      "to": {
+        "node": "visible",
+        "pin": "records"
+      }
+    },
+    {
+      "from": {
+        "node": "book",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "visible",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "seen"
+      }
+    },
+    {
+      "from": {
+        "node": "outline",
+        "pin": "outlines"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "outlines"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

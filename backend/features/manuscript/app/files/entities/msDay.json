@@ -1,0 +1,65 @@
+{
+  "id": "msDay",
+  "owner": "app:manuscript",
+  "name": "Day of writing",
+  "description": "How many words one person added to one book on one day (forge 81a-1), the day as their own time zone has it. Its id is <user>_<book>_<date>. Only its person reads it, and only the app writes it, from what each save of a page added; words taken out are not counted against anyone, and words moved between pages are not counted again.",
+  "fields": [
+    {
+      "id": "user",
+      "name": "Person",
+      "type": "text",
+      "description": "The person's user id",
+      "required": true
+    },
+    {
+      "id": "book",
+      "name": "Book",
+      "type": "text",
+      "description": "The book's page id",
+      "required": true
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "type": "date",
+      "description": "The day",
+      "required": true
+    },
+    {
+      "id": "words",
+      "name": "Words added",
+      "type": "number",
+      "description": "How many words they added"
+    },
+    {
+      "id": "seen",
+      "name": "Counted",
+      "type": "list",
+      "description": "The last changes counted, so one counted twice adds nothing",
+      "items": {
+        "id": "item",
+        "name": "Change",
+        "type": "text",
+        "description": "A change's position"
+      }
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byUser",
+      "fields": [
+        "user",
+        "date"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "create": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript')",
+    "update": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript')",
+    "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript')",
+    "commands": [
+      "manuscript.day.credit"
+    ]
+  }
+}
