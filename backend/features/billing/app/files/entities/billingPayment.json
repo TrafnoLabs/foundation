@@ -100,6 +100,19 @@
       "fields": [
         "invoice"
       ]
+    },
+    {
+      "id": "by_reference",
+      "fields": [
+        "reference"
+      ]
+    },
+    {
+      "id": "by_method",
+      "fields": [
+        "method",
+        "date"
+      ]
     }
   ],
   "access": {

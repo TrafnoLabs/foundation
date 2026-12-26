@@ -1,0 +1,8 @@
+{
+  "at": "well",
+  "id": "wellward",
+  "order": 4,
+  "sage": "ditch-sage-3",
+  "stones": "culvert-stones-4",
+  "when": "done.tried && done.well"
+}

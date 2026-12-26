@@ -47,6 +47,8 @@ func TestConditions(t *testing.T) {
 	}
 }
 
+const rules = `{"clock":{"secondsPerHour":60,"firstNight":0,"startHour":8,"dawn":6,"dusk":20,"wake":7},"moons":{"greater":{"period":30,"offset":0,"dark":0.1,"full":0.9},"lesser":{"period":13,"offset":0,"dark":0.1,"full":0.9},"none":{"greater":0.1,"lesser":0.1}},"hum":{"breathIn":4,"breathOut":6,"chill":40,"hunger":15,"hungerMinutes":25,"chillFadeMinutes":15,"pool":{"dark":1,"base":2,"greater":2,"lesser":1,"most":5}},"body":{"hum":0,"chill":0,"hunger":0},"reading":{"plain":0.2,"still":0.5,"moon":0.5,"clear":0.5},"senses":{"focus":1.5,"most":3}}`
+
 func files(changes map[string]string) fstest.MapFS {
 	all := map[string]string{
 		"game.json":                `{"id":"small","title":"Small","format":1}`,
@@ -55,6 +57,7 @@ func files(changes map[string]string) fstest.MapFS {
 		"story/steps/walk.json":    `{"id":"walk","title":"Walk","how":"Go out.","gives":{"apple":1}}`,
 		"story/steps/talk.json":    `{"id":"talk","title":"Talk","how":"Say hello.","ready":"done.walk && items.apple >= 1","spends":{"apple":1}}`,
 		"story/scenes/end.json":    `{"id":"end","kind":"captions","title":"End","every":7,"lines":["Goodbye."],"step":"talk"}`,
+		"rules.json":               rules,
 		"items/apple.json":         `{"id":"apple","title":"Apple"}`,
 		"dialogues/baker.json":     `{"id":"baker","title":"Baker","description":"","speaker":"Baker","start":"a","nodes":{"a":{"text":"Hello","choices":[{"text":"Hello","end":true}]}},"reaches":"talk"}`,
 		"dialogues/baker-two.json": `{"id":"baker-two","title":"Baker","description":"","speaker":"Baker","start":"a","nodes":{"a":{"text":"Again","choices":[{"text":"Yes","end":true}]}},"for":"baker","when":"done.talk"}`,
@@ -113,10 +116,55 @@ func TestLoadRefuses(t *testing.T) {
 		{"items/apple.json", `{"id":"apple","title":"Apple","color":"red"}`, `items/apple.json: "red" is not a color`},
 		{"game.json", `{"id":"small","title":"Small","format":2}`, "game.json: its format is 2"},
 		{"game.json", "", "game.json: the file is missing"},
+		{"game.json", `{"id":"small","title":"Small","format":1,"cards":{}}`, "game.json: what the game is made of goes in files"},
+		{"rules.json", "", "rules.json: the file is missing"},
+		{"rules.json", strings.Replace(rules, `"dawn":6`, `"dawn":21`, 1), "rules.json: a clock needs"},
+		{"rules.json", strings.Replace(rules, `"period":13`, `"period":0`, 1), "rules.json: the lesser moon needs a period"},
+		{"rules.json", strings.Replace(rules, `"most":5`, `"most":50`, 1), "rules.json: the hum needs"},
+		{"rules.json", strings.Replace(rules, `"focus":1.5`, `"focus":0`, 1), "rules.json: senses need"},
+		{"story/steps/walk.json", step("walk", `,"teaches":{"juggling":1}`), "story/steps/walk.json: it can teach blade, polearm or reading"},
+		{"story/scenes/end.json", `{"id":"end","kind":"texts","title":"End","texts":{"a":"b"},"step":"talk"}`, "story/scenes/end.json: it holds something that does not belong to a scene of the kind texts"},
+		{"story/scenes/end.json", `{"id":"end","kind":"pages","title":"End","lines":["A dream."]}`, `story/scenes/end.json: there is no step ""`},
+		{"story/scenes/end.json", `{"id":"end","kind":"reading","title":"End","step":"talk"}`, "story/scenes/end.json: a reading needs"},
+		{"items/apple.json", `{"id":"apple","title":"Apple","effect":{"chill":-1}}`, "items/apple.json: an effect cannot be below nothing"},
+		{"items/apple.json", `{"id":"apple","title":"Apple","effect":{"hum":1,"when":"moon > 1"}}`, `items/apple.json: "moon > 1"`},
+		{"cards/ace.json", `{"id":"ace","title":"Ace","meaning":"One."}`, "cards/ace.json: it needs its order"},
+		{"dishes/pie.json", `{"id":"pie","title":"Pie","line":"Hot.","herb":"apple","also":["pear"],"order":1}`, `dishes/pie.json: there is no item "pear"`},
+		{"dishes/pie.json", `{"id":"pie","title":"Pie","line":"Hot.","herb":"apple","dream":"end","order":1}`, `dishes/pie.json: there are no pages "end"`},
+		{"journal/notes/baker.json", `{"id":"baker","kind":"rumour","title":"Baker","text":"Bakes.","step":"talk","order":1}`, "journal/notes/baker.json: a note needs"},
+		{"journal/links/who.json", `{"id":"who","of":["baker","bread"],"text":"So."}`, `journal/links/who.json: there is no note "baker"`},
+		{"wards/walk.json", `{"id":"walk","at":"roof","stones":"brook","order":1}`, `wards/walk.json: there is no place "roof"`},
+		{"wards/hop.json", `{"id":"hop","at":"door","stones":"brook","order":1}`, `wards/hop.json: there is no step "hop"`},
+		{"senses/bread.json", `{"id":"bread","sense":"taste","text":"Bread","from":"the shop","range":9}`, `senses/bread.json: "taste" is neither`},
+		{"senses/bread.json", `{"id":"bread","sense":"smell","text":"Bread","from":"the shop","range":9,"step":"eat"}`, `senses/bread.json: there is no step "eat"`},
+		{"finds/crumb.json", `{"id":"crumb","step":"walk","title":"A crumb","text":"Small.","model":"crumb","along":2,"order":1,"sense":{"sense":"smell","text":"Bread","from":"the lane","range":5}}`, "finds/crumb.json: along a road is from 0"},
+		{"companions/dog.json", `{"id":"dog","name":"Dog","title":"a dog","dialogue":"dog","step":"walk","color":"#111111","polearm":1,"reach":1,"every":1,"speed":1,"kill":"Bite.","futile":"Bark."}`, `companions/dog.json: there is no dialogue "dog"`},
+		{"nights/long.json", `{"id":"long","title":"Long","hour":25}`, "nights/long.json: a night needs"},
 	} {
 		_, err := story.Load(files(map[string]string{c.file: c.content}))
 		if err == nil || !strings.Contains(err.Error(), c.says) {
 			t.Errorf("%s %s\n got %v\nwant %s", c.file, c.content, err, c.says)
+		}
+	}
+}
+
+// Two of a kind cannot have one place in its order, nor two wards one spot
+func TestLoadRefusesTwoInOnePlace(t *testing.T) {
+	card := func(id string) string {
+		return `{"id":"` + id + `","title":"A card","meaning":"Something.","order":1}`
+	}
+	ward := func(id, order string) string {
+		return `{"id":"` + id + `","at":"door","stones":"brook","order":` + order + `}`
+	}
+	for _, c := range []struct {
+		files map[string]string
+		says  string
+	}{
+		{map[string]string{"cards/ace.json": card("ace"), "cards/king.json": card("king")}, `cards/king.json: "ace" has the order 1 already`},
+		{map[string]string{"wards/talk.json": ward("talk", "1"), "wards/walk.json": ward("walk", "2")}, `wards/walk.json: the spot "brook" is the ward "talk"'s`},
+	} {
+		if _, err := story.Load(files(c.files)); err == nil || !strings.Contains(err.Error(), c.says) {
+			t.Errorf("got %v\nwant %s", err, c.says)
 		}
 	}
 }

@@ -163,6 +163,33 @@ type Portal struct {
 	URL string `json:"url"`
 }
 
+// BalanceTransaction is one change of the account's Stripe balance (forge
+// 55f-1): a payment, a refund, a fee of Stripe's own, a payout to the bank.
+// Net is what the balance changed by: Amount less Fee.
+type BalanceTransaction struct {
+	ID            string `json:"id"`
+	Category      string `json:"category"` // charge, refund, payout, fee, dispute, ... (Stripe's reporting category)
+	Type          string `json:"type"`     // Stripe's own type
+	Amount        int64  `json:"amount"`
+	Fee           int64  `json:"fee"`
+	Net           int64  `json:"net"`
+	Currency      string `json:"currency"`
+	CreatedAt     string `json:"createdAt"`
+	AvailableAt   string `json:"availableAt,omitempty"`
+	Description   string `json:"description,omitempty"`
+	Source        string `json:"source,omitempty"`        // the object it is about: ch_, re_, po_, ...
+	PaymentIntent string `json:"paymentIntent,omitempty"` // of a charge or a refund
+}
+
+// BalancePage is balance.list's result.
+type BalancePage struct {
+	Transactions []BalanceTransaction `json:"transactions"`
+	// Cursor is the last transaction given, or the one asked from when
+	// there was none; ask again after it.
+	Cursor string `json:"cursor,omitempty"`
+	More   bool   `json:"more"`
+}
+
 // Notice is every event's payload: the Stripe event's id and type, when
 // it happened, and the object it is about as the operations give it.
 type Notice struct {
@@ -338,6 +365,19 @@ const (
 	PortalSchema = `{"type":"object","description":"A customer portal session","properties":{
   "id":{"type":"string","description":"The session's id"},
   "url":{"type":"string","description":"The page to send the customer to, where they change their card, plan or cancel"}},"required":["id","url"]}`
+	BalanceTransactionSchema = `{"type":"object","description":"One change of the Stripe balance","properties":{
+  "id":{"type":"string","description":"The transaction's id, txn_..."},
+  "category":{"type":"string","description":"What it is for accounting: charge (a payment), refund, payout (to the bank), fee (Stripe's own), dispute, disputeReversal, payoutReversal, refundFailure, otherAdjustment and more"},
+  "type":{"type":"string","description":"Stripe's own type, e.g. stripeFee"},
+  "amount":{"type":"integer","description":"The gross amount in the currency's smallest unit; below 0 when money leaves"},
+  "fee":{"type":"integer","description":"What Stripe took for it"},
+  "net":{"type":"integer","description":"What the balance changed by: amount less fee"},
+  "currency":{"type":"string","description":"Lowercase ISO currency of the balance"},
+  "createdAt":{"type":"string","description":"When it happened, RFC 3339"},
+  "availableAt":{"type":"string","description":"When the money can be paid out, RFC 3339"},
+  "description":{"type":"string","description":"Stripe's words for it"},
+  "source":{"type":"string","description":"The object it is about: a charge, refund or payout"},
+  "paymentIntent":{"type":"string","description":"The payment, for a charge or a refund"}},"required":["id","category","type","amount","fee","net","currency","createdAt"]}`
 	lineSchema = `{"type":"object","description":"A line: a price, or a name, amount and currency for a one-off line","properties":{
   "price":{"type":"string","description":"A price's id"},
   "name":{"type":"string","description":"A one-off line's name"},
@@ -406,7 +446,7 @@ func Contract() connectors.Contract {
 	}
 	return connectors.Contract{
 		ID: ContractID, Version: 1,
-		Meta: connectors.Meta{Title: "Payments (Stripe)", Description: "Takes payments through a Stripe account the tenant owns: customers, products and prices, Checkout sessions (Stripe's payment page) for one-off payments and subscriptions, payments and refunds, Stripe's invoices, subscriptions (changing a quantity such as seats, canceling) and the customer portal; and Stripe's events back: Checkout completed, payments, refunds, invoices paid or failed, subscriptions created, changed and ended. Amounts are integers in the currency's smallest unit (cents). Every create is keyed, so a retried call makes one object.", Tags: []string{"payments", "stripe", "billing", "subscriptions", "invoices", "checkout"}},
+		Meta: connectors.Meta{Title: "Payments (Stripe)", Description: "Takes payments through a Stripe account the tenant owns: customers, products and prices, Checkout sessions (Stripe's payment page) for one-off payments and subscriptions, payments and refunds, what changed the Stripe balance (fees and payouts), Stripe's invoices, subscriptions (changing a quantity such as seats, canceling) and the customer portal; and Stripe's events back: Checkout completed, payments, refunds, invoices paid or failed, subscriptions created, changed and ended. Amounts are integers in the currency's smallest unit (cents). Every create is keyed, so a retried call makes one object.", Tags: []string{"payments", "stripe", "billing", "subscriptions", "invoices", "checkout"}},
 		Operations: []connectors.Operation{
 			{
 				ID: "check", Title: "Check", Description: "Signs in: whether the connection's secret key works, and whether it is a test-mode key.",
@@ -479,6 +519,25 @@ func Contract() connectors.Contract {
 				Effect: connectors.EffectRead, Args: byID("payment"),
 				Result: json.RawMessage(PaymentIntentSchema), Examples: ex(`{"id":"pi_1"}`, exPayment),
 				Errors: errs(connectors.CodeNotFound),
+			},
+			{
+				ID: "payment.invoice", Title: "Find a payment's Stripe invoice", Description: "The Stripe invoice a payment paid, such as a subscription's for a period; invoice is empty for a payment that paid none.",
+				Effect: connectors.EffectRead, Args: byID("payment"),
+				Result:   obj(`"invoice":{"type":"string","description":"The invoice's id, in_..., or empty"}`, "invoice"),
+				Examples: ex(`{"id":"pi_2"}`, `{"invoice":"in_1"}`),
+				Errors:   errs(connectors.CodeInvalid),
+			},
+			{
+				ID: "balance.list", Title: "List what changed the Stripe balance", Description: "The changes of the Stripe balance, oldest first: each payment with the fee Stripe took, refunds, Stripe's own fees and payouts to the bank. Ask after the last transaction seen, or from a time to start; cursor is where to go on, and more says whether there is more now.",
+				Effect: connectors.EffectRead,
+				Args: obj(`"after":{"type":"string","description":"Give what came after this transaction (a cursor of an earlier call)"},
+  "from":{"type":"string","description":"Without after: give what came at or after this time, RFC 3339"},
+  "limit":{"type":"integer","minimum":1,"maximum":100,"description":"At most this many; 100 when left out"}`),
+				Result: obj(`"transactions":{"type":"array","items":`+BalanceTransactionSchema+`,"description":"Oldest first"},
+  "cursor":{"type":"string","description":"The last transaction given, to ask after next; empty when nothing has happened yet"},
+  "more":{"type":"boolean","description":"Whether there are more after these"}`, "transactions", "more"),
+				Examples: ex(`{"from":"2026-12-01T00:00:00Z"}`, `{"transactions":[{"id":"txn_1","category":"charge","type":"charge","amount":12000,"fee":378,"net":11622,"currency":"usd","createdAt":"2026-12-11T15:00:00Z","source":"ch_1","paymentIntent":"pi_1"}],"cursor":"txn_1","more":false}`),
+				Errors:   errs(connectors.CodeInvalid, connectors.CodeNotFound),
 			},
 			{
 				ID: "refund.create", Title: "Refund a payment", Description: "Gives money back on a payment: all of it, or amount. It moves money, so it asks before it runs.",

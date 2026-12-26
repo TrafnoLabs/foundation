@@ -22,7 +22,9 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity/guest/home"
 	"github.com/SgtFlame/foundation/backend/features/live"
+	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
+	"github.com/SgtFlame/foundation/backend/features/nexus/rowmenu"
 	"github.com/SgtFlame/foundation/backend/features/nexus/spaceaccess"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 )
@@ -56,6 +58,8 @@ type Deps struct {
 	// Join joins args' member to a global space (nexus/global), for the
 	// *Join global space* node.
 	Join func(args features.ServiceArgs, space string) (role string, fail *features.ServiceResponse)
+	// Bus sends the commands of the *Send in a space's tenant* node.
+	Bus *bus.Bus
 	// Refresh is how often roles and the global tenant's reach are looked
 	// at again when nothing else changes (30 s by default).
 	Refresh time.Duration
@@ -71,7 +75,7 @@ type Result struct {
 	Tenant string  `json:"tenant"` // the caller's tenant's name
 	Spaces []Space `json:"spaces"`
 	// Channels are nexus.channels' rows with {tenant, spaceName, spaceIcon,
-	// unread, lastAt}, archived ones left out
+	// unread, lastAt, menu}, archived ones left out
 	Channels    []map[string]any `json:"channels"`
 	Communities []any            `json:"communities"`
 	Unread      int              `json:"unread"`
@@ -107,14 +111,17 @@ type Space struct {
 	// the space opens
 	Channel string `json:"channel"`
 	Unread  int    `json:"unread"`
+	// Menu is what a right-click offers on it (forge 26m-4)
+	Menu []rowmenu.Item `json:"menu"`
 }
 
 // Contribute registers nexus.mine and the *Join global space* node.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeJoin(reg, deps)
+	contributeSend(reg, deps)
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: Query, Source: "nexus"}, Title: "My spaces and conversations",
-		Description: "Every Nexus space the caller has to do with, in their own tenant and the global one (forge 26m), each once: {global, tenant (its name), spaces: [{id, name, description, icon, private, community, tenant (2 for a global space, else empty), section (own: they own it; manage: they may manage it or its people, joined or not; member; waiting: they asked to join; join: they may join it), role, roleName, joined, manage, join, leave, makeChannels, can (each space permission their role gives), library, channel (the first of their channels there), unread}], channels: [nexus.channels' rows with tenant, spaceName, spaceIcon, unread and lastAt], communities, unread}. A private space is named only to those in it, waiting for it or able to manage it. For members; guests have guest.home.",
+		Description: "Every Nexus space the caller has to do with, in their own tenant and the global one (forge 26m), each once: {global, tenant (its name), spaces: [{id, name, description, icon, private, community, tenant (2 for a global space, else empty), section (own: they own it; manage: they may manage it or its people, joined or not; member; waiting: they asked to join; join: they may join it), role, roleName, joined, manage, join, leave, makeChannels, can (each space permission their role gives), library, channel (the first of their channels there), unread, menu}], channels: [nexus.channels' rows with tenant, spaceName, spaceIcon, unread, lastAt and menu, what a right-click offers (forge 26m-4)], communities, unread}. A private space is named only to those in it, waiting for it or able to manage it. For members; guests have guest.home.",
 		Run:         func(f live.Feed) error { return run(f, deps()) },
 	})
 }
@@ -359,15 +366,23 @@ func (v *view) add(r *Result, s *side) {
 		mine[text(m["space"])] = m
 	}
 	first, unread := map[string]string{}, map[string]int{}
+	var shown []map[string]any
+	count := map[string]int{} // the channels shown in each space
 	for _, c := range objects(s.channels["channels"]) {
-		id, space := text(c["id"]), text(c["space"])
-		if id == "" || c["archived"] == true {
-			continue
+		if text(c["id"]) != "" && c["archived"] != true {
+			shown = append(shown, c)
+			count[text(c["space"])]++
 		}
-		n, at := s.unread.Of(id, number(c["seen"]))
+	}
+	at := map[string]int{}
+	for _, c := range shown {
+		id, space := text(c["id"]), text(c["space"])
+		n, lastAt := s.unread.Of(id, number(c["seen"]))
 		row := maps.Clone(c)
 		rec := s.spaces[space]
-		row["tenant"], row["unread"], row["lastAt"], row["spaceName"], row["spaceIcon"] = tenant, n, at, text(rec["name"]), text(rec["icon"])
+		row["tenant"], row["unread"], row["lastAt"], row["spaceName"], row["spaceIcon"] = tenant, n, lastAt, text(rec["name"]), text(rec["icon"])
+		at[space]++
+		row["menu"] = rowmenu.Channel(rowmenu.Strings(c["actions"]), n, at[space] > 1, at[space] < count[space])
 		r.Channels = append(r.Channels, row)
 		r.Unread += n
 		unread[space] += n
@@ -380,9 +395,10 @@ func (v *view) add(r *Result, s *side) {
 		row["tenant"] = tenant
 		r.Communities = append(r.Communities, row)
 	}
-	named := map[string]bool{}
+	named, actions := map[string]bool{}, map[string][]string{}
 	for _, c := range objects(s.channels["spaces"]) {
 		named[text(c["id"])] = true
+		actions[text(c["id"])] = rowmenu.Strings(c["actions"])
 	}
 	late := false
 	for id, rec := range s.spaces {
@@ -394,6 +410,7 @@ func (v *view) add(r *Result, s *side) {
 			continue
 		}
 		sp.Tenant, sp.Channel, sp.Unread = tenant, first[id], unread[id]
+		sp.Menu = rowmenu.Space(actions[id], sp.Library, sp.Manage)
 		r.Spaces = append(r.Spaces, sp)
 		late = late || sp.Joined && !named[id]
 	}
@@ -440,7 +457,7 @@ func (v *view) stand(s *side, rec, member map[string]any, owners []string) (Spac
 		sp.Can = can
 		sp.MakeChannels = can["makeChannels"]
 		sp.Manage = manages || spaceaccess.Rescues(ctx, v.d.Records, p, rec, owners)
-		sp.Leave = sp.Joined && !s.global && !(slices.Contains(owners, v.me) && len(owners) < 2)
+		sp.Leave = sp.Joined && !(slices.Contains(owners, v.me) && len(owners) < 2)
 		switch {
 		case held.Name == spaceaccess.Owner:
 			sp.Section = Own

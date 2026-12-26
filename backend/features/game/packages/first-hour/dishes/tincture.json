@@ -1,0 +1,12 @@
+{
+  "also": [
+    "lavender"
+  ],
+  "dream": "truedream",
+  "herb": "mugwort",
+  "id": "tincture",
+  "line": "Mugwort and lavender steeped under the full lesser moon, bitter and silver. Drink it, then sleep.",
+  "order": 6,
+  "title": "Dream tincture",
+  "when": "!done.truedream && items.hedgecraft >= 1 && items.mugwort >= 1 && items.lavender >= 1 && lesser > 0.9"
+}

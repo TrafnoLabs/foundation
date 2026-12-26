@@ -1,1 +1,1 @@
-| [Payments.md](Payments.md) | `payments.stripe@1` (forge 55b): customers, prices, Checkout sessions, refunds, Stripe invoices, subscriptions, the portal and their events; Stripe (`stripe.api`), its simulator and the Stripe test server |
+| [Payments.md](Payments.md) | `payments.stripe@1` (forge 55b): customers, prices, Checkout sessions, refunds, Stripe invoices, subscriptions, what changed the balance, the portal and their events; Stripe (`stripe.api`), its simulator and the Stripe test server |

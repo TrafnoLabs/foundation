@@ -1,0 +1,16 @@
+{
+  "id": "ashby-furrows",
+  "model": "furrows",
+  "order": 4,
+  "sense": {
+    "from": "in the lane",
+    "range": 26,
+    "sense": "smell",
+    "text": "Cold hearths, and no smoke anywhere"
+  },
+  "step": "ashby",
+  "text": "Many furrows in the frozen mud, side by side, all running the same way: out of Ashby along the north road, past the last fence and into the trees. People were walked out of here. Not carried. Walked.",
+  "title": "Furrows down the north road",
+  "x": 8,
+  "z": 6
+}

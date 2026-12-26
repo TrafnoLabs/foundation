@@ -1,23 +1,11 @@
+import type { CompanionDef } from './Rules.ts'
+
 // The first companion (forge 375 S17; the play design's party: "the
 // player's character plus up to three companions controlled by AI that
 // follow the player's character", one at the start: a veteran from the
 // Drum. Placeholder name, invented for the slice. Out of a fight they follow a step behind; in one
 // they go for the character's target, or the nearest foe, from its flank,
 // and strike with a pike on their own time; their skill decides how well.
-
-export interface CompanionDef {
-  id: string
-  name: string
-  title: string
-  color: number
-  polearm: number // skill, 0 to 5
-  aim: number // the pike's reach to the heart
-  reach: number // m
-  every: number // seconds between strikes
-  speed: number // m/s
-}
-
-export const VETERAN: CompanionDef = { id: 'veteran', name: 'Corran Vey', title: 'a veteran of the Drum', color: 0x6e5a3c, polearm: 3, aim: 0.15, reach: 2.3, every: 2.6, speed: 3.6 }
 
 export interface Pt {
   x: number

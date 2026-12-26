@@ -74,7 +74,9 @@ import { useUserNames } from '../../../components/undo/UndoButtons.tsx'
 import { fileText } from './fileText.ts'
 import { formatValue, type Format } from '../../../components/charts/chartData.ts'
 import { useMembers } from '../../../people/usePeople.ts'
-import { ItemAction, useItemMenu, type ListAction } from './itemMenu.tsx'
+import type { Favorite } from '../../../favorites/favorites.ts'
+import { useRowOrder } from '../../../components/order/useRowOrder.ts'
+import { ItemAction, moreOn, useItemMenu, type ListAction } from './itemMenu.tsx'
 import { PeopleName } from '../../../people/PeopleName.tsx'
 import { useUiHost } from '../../UiHostContext.ts'
 import { openSegment } from '../../../components/chat/openSegment.ts'
@@ -609,7 +611,8 @@ export function MuiMenu(p: P) {
 
 // A list item: a header is a section title, not clickable; count is a
 // trailing number (unread mail), bold when above 0 (forge 07o); indent nests
-// an item under the one above (forge 7p-5)
+// an item under the one above (forge 7p-5); items of one drag group are
+// dragged among each other (forge 26m-4)
 interface ListItemDef {
   id: string
   primary?: string
@@ -620,6 +623,8 @@ interface ListItemDef {
   indent?: number
   menu?: ListAction[]
   action?: ListAction
+  favorite?: Favorite
+  drag?: string
 }
 
 // How many items or rows a list or table has before it offers a search
@@ -628,7 +633,9 @@ const SEARCHED = 10
 const offers = (p: P, needed: boolean) => p.props.search === true || (needed && p.props.search !== false)
 
 export function MuiList(p: P) {
-  const items = (p.props.items as ListItemDef[]) ?? []
+  const given = (p.props.items as ListItemDef[]) ?? []
+  const order = useRowOrder(given.map((i) => ({ id: i.id, group: i.drag || undefined, item: i })), (m) => p.emit('move', { ...m }))
+  const items = order.rows.map((r) => r.item)
   const compact = useCompact()
   // An item is found by its section's title too, which stands under it while
   // searching, since what is found is ordered by how well it matches
@@ -639,13 +646,19 @@ export function MuiList(p: P) {
     else section.set(i.id, title)
   }
   const { shown, searching, needed, box } = useListSearch(items.filter((i) => !i.header), (i) => ({ id: i.id, title: i.primary ?? i.id, text: `${i.secondary ?? ''} ${section.get(i.id) ?? ''}` }), { min: SEARCHED })
-  const itemMenu = useItemMenu((id, action) => p.emit('action', { id, action }))
+  const itemMenu = useItemMenu((id, action) => {
+    // a dragged item's up and down are moves, as Alt+Up and Alt+Down are
+    const moves = (action === 'up' || action === 'down') && items.some((i) => i.id === id && i.drag)
+    if (moves) order.moveBy(id, action === 'up' ? -1 : 1)
+    else p.emit('action', { id, action })
+  })
   const list = (
     <List dense={!!p.props.dense && !compact} disablePadding>
       {(searching ? shown : items).map((i) =>
         i.header ? (
-          <ListSubheader key={i.id} disableSticky {...itemMenu.on(i)} sx={{ bgcolor: 'transparent', lineHeight: 2.5, mt: 1 }}>
+          <ListSubheader key={i.id} disableSticky {...itemMenu.on(i)} sx={{ bgcolor: 'transparent', lineHeight: 2.5, mt: 1, ...moreOn }}>
             {i.primary ?? i.id}
+            {itemMenu.more(i)}
           </ListSubheader>
         ) : (
           <ListItemButton
@@ -654,10 +667,11 @@ export function MuiList(p: P) {
             // the selected item's id is the list's value for a guide's field until (170k-8)
             aria-current={p.props.selected === i.id ? 'true' : undefined}
             data-value={i.id}
-            sx={{ ...(i.indent && !searching ? { pl: 2 + 2 * Math.min(Math.max(i.indent, 0), 3) } : {}), ...(compact ? { minHeight: TOUCH + 4 } : {}) }}
+            sx={{ ...moreOn, ...(i.indent && !searching ? { pl: 2 + 2 * Math.min(Math.max(i.indent, 0), 3) } : {}), ...(compact ? { minHeight: TOUCH + 4 } : {}) }}
             onClick={() => !itemMenu.pressed() && p.emit('select', { id: i.id })}
             onDoubleClick={() => p.emit('open', { id: i.id })}
             {...itemMenu.on(i)}
+            {...(searching ? {} : order.on({ id: i.id, group: i.drag || undefined }))}
           >
             {i.icon && (
               <ListItemIcon sx={{ minWidth: 36 }}>
@@ -671,6 +685,7 @@ export function MuiList(p: P) {
                 {i.count}
               </Typography>
             )}
+            {itemMenu.more(i)}
           </ListItemButton>
         ),
       )}

@@ -1,0 +1,45 @@
+{
+  "cards": [
+    {
+      "clear": "His father's hands cutting the drains along the east field, forty winters ago. The field has never flooded since.",
+      "dim": "Work, years of it, in the same ground.",
+      "id": "plough",
+      "place": "past",
+      "title": "The Plough"
+    },
+    {
+      "clear": "A willow bough, brought down by the snow, wedged across the culvert under the lane at the low corner of the east field. The water backs up behind it into the wheat.",
+      "dim": "Water where it should not stand, and something fallen across a channel at the low corner of a field.",
+      "id": "willow",
+      "place": "present",
+      "title": "The Willow"
+    },
+    {
+      "clear": "Ash on snow, and faces with no eyes in them. They come back to this farm before the thaw, on a night with no moon.",
+      "dim": "Cold, and something coming before the thaw.",
+      "id": "ash",
+      "place": "future",
+      "title": "The Ash"
+    }
+  ],
+  "id": "reading",
+  "kind": "reading",
+  "kindly": "The lesser moon is kind tonight; the cards feel warm.",
+  "opening": "\"My winter wheat is drowning, and I can't find where the water comes in.\" You breathe in for four, out for six, and lay three cards face down.",
+  "question": "What do you tell him? True things cannot be given back once they are given.",
+  "step": "reading",
+  "tells": [
+    {
+      "answer": "Wenlan goes quiet. \"My father said the eyeless ones were a tale for children.\" He looks at the dark window a long while. \"I'll bar the byre. Clear the ditch for me, will you? There's a silver in it.\"",
+      "id": "all",
+      "label": "Tell him all of it: the ditch, and what the last card showed."
+    },
+    {
+      "answer": "Wenlan laughs with relief. \"A bough in the culvert, is it? I'd have dug the whole field up looking. Clear it for me and there's a silver in it.\"",
+      "id": "ditch",
+      "label": "Tell him of the ditch, and keep the last card to yourself."
+    }
+  ],
+  "thin": "The lesser moon is thin; the cards feel distant.",
+  "title": "Wenlan's reading"
+}

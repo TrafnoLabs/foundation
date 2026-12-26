@@ -1,4 +1,7 @@
 {
+  "effect": {
+    "ache": 30
+  },
   "id": "wound",
   "note": "It keeps a little of the Chill until a warm night.",
   "title": "A dream wound"

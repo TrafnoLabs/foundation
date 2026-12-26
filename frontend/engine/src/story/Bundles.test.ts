@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { moons } from '../sky/Moons.ts'
-import { bundleSpots, nextGreaterFull, sillLine, sillSpot } from './Bundles.ts'
+import { bundleSpots, sillSpot } from './Bundles.ts'
 import { story } from './Package.fixture.ts'
 
 const herbs = story.gathered('shelves')
@@ -20,10 +19,7 @@ test('the bundles hang two to a shelf, one of each herb', () => {
   assert.deepEqual(bundleSpots([{ id: 'w', piece: 'window', x: 0, z: 0 }], 2, herbs), [])
 })
 
-test('the sill tells the next full moons', () => {
+test('the sill is the window', () => {
   assert.deepEqual(sillSpot(cottage, 2), { x: 9, z: 1 })
-  const g = nextGreaterFull(3)
-  assert.ok(moons(g).greater.lit > 0.97 && g >= 3 && g < 34)
-  assert.match(sillLine(g), /the greater tonight/)
-  assert.match(sillLine(3), /lesser moon is full (tonight|tomorrow night|in \d+ nights)/)
+  assert.equal(sillSpot([], 2), null)
 })

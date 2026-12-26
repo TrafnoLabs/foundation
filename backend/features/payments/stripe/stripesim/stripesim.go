@@ -68,6 +68,8 @@ type Account struct {
 	n        int
 	objects  map[string]map[string]any // id → object, kept as Stripe's JSON shape
 	events   []map[string]any          // oldest first
+	balance  []map[string]any          // balance transactions, oldest first
+	txns     int
 	idem     map[string]idem
 	pushes   []Push
 	webhooks map[string]map[string]any
@@ -335,11 +337,15 @@ func (s *Sim) route(w http.ResponseWriter, r *http.Request, a *Account) {
 			missing(w, id)
 			return
 		}
-		reply(w, o)
+		reply(w, public(o))
 	}
 	switch {
 	case r.Method == "GET" && p[0] == "balance":
-		reply(w, map[string]any{"object": "balance", "livemode": strings.HasPrefix(a.Key, "sk_live_"), "available": []any{}})
+		reply(w, map[string]any{"object": "balance", "livemode": strings.HasPrefix(a.Key, "sk_live_"), "available": []any{map[string]any{"amount": a.left(), "currency": a.currency()}}})
+	case p[0] == "balance_transactions" && len(p) == 1 && r.Method == "GET":
+		s.listBalance(w, a, r.URL.Query())
+	case p[0] == "invoice_payments" && len(p) == 1 && r.Method == "GET":
+		s.invoicePayments(w, a, r.URL.Query())
 	case p[0] == "customers" && len(p) == 1 && r.Method == "POST":
 		c := map[string]any{"id": a.id("cus"), "object": "customer", "email": f.Get("email"), "name": f.Get("name"), "metadata": metadata(f, "metadata"), "created": s.now().Unix()}
 		a.objects[c["id"].(string)] = c
@@ -533,6 +539,7 @@ func (s *Sim) createRefund(w http.ResponseWriter, a *Account, f url.Values) {
 	pi["_refunded"] = toInt(pi["_refunded"]) + amount
 	o := map[string]any{"id": a.id("re"), "object": "refund", "status": "succeeded", "amount": amount, "currency": pi["currency"], "payment_intent": pid, "reason": nilIfEmpty(f.Get("reason")), "created": s.now().Unix()}
 	a.objects[o["id"].(string)] = o
+	s.move(a, "refund", "refund", -amount, 0, pi["currency"].(string), "", o)
 	s.event(a, "refund.created", o)
 	reply(w, o)
 }

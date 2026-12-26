@@ -15,8 +15,19 @@ export const pack: StoryPackage = {
   scenes: folder('story/scenes/'),
   items: folder('items/'),
   dialogues: folder('dialogues/'),
+  rules: read('rules.json'),
+  cards: folder('cards/'),
+  dishes: folder('dishes/'),
+  notes: folder('journal/notes/'),
+  links: folder('journal/links/'),
+  wards: folder('wards/'),
+  senses: folder('senses/'),
+  finds: folder('finds/'),
+  companions: folder('companions/'),
+  nights: folder('nights/'),
 }
 export const story = new Story(pack)
+export const rules = pack.rules
 
 // A state of play: steps reached by name, and whatever else matters
 export const at = (steps: string, more: Partial<StoryState> = {}): StoryState => ({
