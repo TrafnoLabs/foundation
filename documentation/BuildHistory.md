@@ -2703,6 +2703,9 @@ Built 2026-12-26 ([Game.md](Game.md) › *Games as definitions*). A game people 
 ### Forge 393c-2: playing a game from its own parts
 Built 2026-12-26 ([Game.md](Game.md) › *Playing a game from its own parts*). A `gameArea` names its `game` and `part`; `game.layOutAreas` makes a game's areas from their layouts in one commit; the *Story package* node takes a game, and `reached` events carry `gives` and `spends`. Later parts: a projector must never read a game's parts, only what its events carry; a map in a folded state may be missing on its own when it is empty (`omitempty`), so make each one before writing to it.
 
+### Forge 393c-3: a game as files
+Built 2026-12-26 ([Game.md](Game.md) › *A game as files*). `game.files` gives a game's files, `game.putFiles` changes several parts in one commit, `game.create {files}` makes a game of them, `game.layArea` lays an area out anew. Later parts: compare with `story.Changes`, never bytes, since a layout gains ids once it is laid out; an op on several targets names what it changed in `apps/ops/Items.go`.
+
 ### Forge 73b-1: catching an idea in seconds
 Built 2026-12-26 (`Ideas.md`, `Cognition.md`, `ServerUI.md` › *Changed in forge 73b-1*, `Contributors.md`). In the `ideas` app: addresses become links whose pages are read for their titles, `recordings`, and the tool `ideas.capture`. For every app: a graph may be `private`, so that its trace holds no value; the primitive `mui.audio`; the extension point `workbench.textAction` on chat replies and documents. **Later parts**: mark a graph `private` when it handles what an administrator may not read, and give its jobs ids only.
 
