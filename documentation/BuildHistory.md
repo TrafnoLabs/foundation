@@ -2651,3 +2651,6 @@ Built 2026-12-26 (`Nexus.md` and `ServerUI.md` › *Changed in forge 26m-4*). A 
 
 ### Forge 394a: games belong to an application
 Built 2026-12-26 (`RBAC.md` › *Changed in forge 394a*). A resource type and a tool may name the application they belong to, and are there only in tenants that have it; `game.*` belongs to `gamebuilder`. A test that installs a policy and an application catalog with that package installs the app before it uses games.
+
+### Forge 099-073: a table per embedding model
+Each embedding model's vectors are in LanceDB tables of their own (`features/db/lancetable`), so a model of any size can be chosen while the server runs, and `indexservice.Reindex` embeds the Volumes, Chronicle entries and searchable records again, with its progress in Settings (`AIChatEmbed.md` › *Changed in forge 099-073*). Later stores of embeddings open their tables through `lancetable` and add themselves with `indeximpl.WithPart`.
