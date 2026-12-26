@@ -9,12 +9,11 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// The story game's saves (forge 375 S6): a player's place in a story, the
-// first hour from the Sheaflands farmstead to Hawk's Rest. A story is
+// The story game's saves (forge 375 S6): a player's place in a story,
 // known by its starting area. The cmd-game-reachStory blueprint emits
 // reached {step, area, x, z} on the story's target (story.<areaId>);
 // game.stories folds it per player, keyed <areaId>.<userId>, and the
-// game.story query gives it back, so Play the first hour resumes where the
+// game.story query gives it back, so playing the story resumes where the
 // player stopped. The steps themselves are played in the browser
 // (frontend/engine/src/story); the server keeps which were reached. What
 // they are, and what each gives and spends, is the story's package's
@@ -48,7 +47,7 @@ type StoryPlace struct {
 	Told string `json:"told,omitempty"`
 }
 
-// StoryClock is the story's day (since the night of the first snow) and hour (S9).
+// StoryClock is the story's day (since its start) and hour (S9).
 type StoryClock struct {
 	Day  int     `json:"day"`
 	Hour float64 `json:"hour"`
@@ -163,7 +162,7 @@ func contributeStories(reg *extensions.Registry) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.story", Source: source}, Title: "My place in a story",
 		Description: fmt.Sprintf("The caller's place in a story known by its starting area: {done: {<step>: true}, last (the last step reached), area (the area they were last in), at: [x, z] (where they stood in it), items: {<herb>: n} and picked: {<spot>: true} (what they gathered, S7, less what they cooked), body: {hum, chill, hunger} (S8), clock: {day, hour} (S9), told (S10: what the player told Wenlan after his reading)}, then each change as they play. A step gives and spends the items its file in the story's package names, the first time it is reached (game.package). The steps are %v.", storyPackage.StepIDs()),
-		Params:      json.RawMessage(`{"type":"object","properties":{"story":{"type":"string","description":"The story's starting area's id (the farmstead)"}},"required":["story"]}`),
+		Params:      json.RawMessage(`{"type":"object","properties":{"story":{"type":"string","description":"The story's starting area's id"}},"required":["story"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"story":"a123"}`)},
 		Action:      "game.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return Resource(p) },

@@ -2,7 +2,7 @@ import { mulberry32 } from '../voxel/Noise.ts'
 import type { AreaDef, Npc } from '../area/PieceSet.ts'
 
 // A night of hearth defence at one house (forge 375 S5, a thin 382 and
-// 383): the Hollowed come up through the hearthstone, and the hearth-watch
+// 383): raiders come up through the hearthstone, and the hearth-watch
 // inside whistles for help, with a code: one blast, the
 // stone moved; two, something came through; three, about to die. The
 // watcher's pike keeps what came through at bay for a while, but only the
@@ -22,6 +22,7 @@ export type NightEvent =
   | { kind: 'settled' } // S25: a warded hearthstone stirred and settled: nothing comes through
 
 export interface NightOptions {
+  kind: string // the creature that comes
   seed?: number
   length?: number // seconds to dawn
   raiders?: number // how many come through
@@ -69,12 +70,14 @@ export class HearthNight {
   readonly inside = new Map<string, { id: string; kind: string; x: number; z: number }>()
   private readonly schedule: { at: number; kind: 'stone' | 'through' }[] = []
   private readonly raiders: number
+  private readonly kind: string
   private came = 0
   private claw = CLAW_EVERY
   private warned = false
   private readonly rand: () => number
 
-  constructor(house: AreaDef, opts: NightOptions = {}) {
+  constructor(house: AreaDef, opts: NightOptions) {
+    this.kind = opts.kind
     this.house = house.id
     this.length = opts.length ?? 180
     this.warded = !!opts.warded
@@ -113,7 +116,7 @@ export class HearthNight {
         else if (this.watcherHp > 0) out.push({ kind: 'whistle', blasts: 1 })
       } else {
         this.came++
-        const foe = { id: `raider-${this.came}`, kind: 'hollowed', x: this.stone.x + (this.rand() - 0.5) * 0.8, z: this.stone.z + (this.rand() - 0.5) * 0.8 }
+        const foe = { id: `raider-${this.came}`, kind: this.kind, x: this.stone.x + (this.rand() - 0.5) * 0.8, z: this.stone.z + (this.rand() - 0.5) * 0.8 }
         this.inside.set(foe.id, foe)
         out.push({ kind: 'through', foe })
         if (this.watcherHp > 0 && this.came === 1) out.push({ kind: 'whistle', blasts: 2 })

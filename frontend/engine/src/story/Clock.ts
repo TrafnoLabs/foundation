@@ -1,6 +1,7 @@
 import { moons, type MoonPhase } from '../sky/Moons.ts'
 import { humPool } from './Hum.ts'
 import type { Rules } from './Rules.ts'
+import type { Say } from './Words.ts'
 
 // The story's clock and the moon almanac (forge 375 S9). How long an hour
 // is, when night falls and which calendar night the story starts on are the
@@ -55,10 +56,10 @@ export function canSleep(c: Clock, r: Rules): boolean {
   return c.hour >= r.clock.dusk - 1 || c.hour < r.clock.dawn
 }
 
-export function clockText(c: Clock, r: Rules): string {
+export function clockText(c: Clock, r: Rules, words: Say<'light'>): string {
   const h = Math.floor(c.hour)
   const m = Math.floor((c.hour - h) * 60)
-  return `Day ${c.day + 1} · ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}${isDay(c, r) ? '' : ' · night'}`
+  return words(isDay(c, r) ? 'clock' : 'clockNight', { day: c.day + 1, time: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}` })
 }
 
 // A moon's glyph for its phase
@@ -103,7 +104,7 @@ export function almanac(from: number, r: Rules, n = 14): AlmanacRow[] {
 }
 
 // The almanac's page, styled as the herbal is
-export function showAlmanac(container: HTMLElement, clock: Clock, r: Rules, words: (name: SkyNote | 'title' | 'about' | 'foot', vars?: Record<string, string | number>) => string): HTMLDivElement {
+export function showAlmanac(container: HTMLElement, clock: Clock, r: Rules, words: Say<'almanac'>, light: Say<'light'>): HTMLDivElement {
   const el = document.createElement('div')
   el.dataset.almanac = ''
   el.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;max-height:calc(100% - 40px);overflow-y:auto;padding:16px 18px;border-radius:6px;background:#efe3c8;color:#3a2a18;font:13px Georgia,serif;box-shadow:0 8px 30px rgba(0,0,0,.6);z-index:4;box-sizing:border-box'
@@ -111,7 +112,7 @@ export function showAlmanac(container: HTMLElement, clock: Clock, r: Rules, word
   h.textContent = words('title')
   h.style.cssText = 'font-size:16px;font-weight:bold'
   const sub = document.createElement('div')
-  sub.textContent = words('about', { clock: clockText(clock, r), greater: r.moons.greater.period, lesser: r.moons.lesser.period })
+  sub.textContent = words('about', { clock: clockText(clock, r, light), greater: r.moons.greater.period, lesser: r.moons.lesser.period })
   sub.style.cssText = 'font-style:italic;margin:4px 0 8px'
   el.append(h, sub)
   const tonight = nightOf(clock, r)
@@ -121,7 +122,7 @@ export function showAlmanac(container: HTMLElement, clock: Clock, r: Rules, word
     line.style.cssText = `display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid #d8c8a4${row.night === tonight ? ';font-weight:bold' : ''}`
     const when = document.createElement('span')
     when.style.width = '74px'
-    when.textContent = row.night === tonight ? 'Tonight' : row.night === tonight + 1 ? 'Tomorrow' : `In ${row.night - tonight} nights`
+    when.textContent = row.night === tonight ? words('tonight') : row.night === tonight + 1 ? words('tomorrow') : words('later', { nights: row.night - tonight })
     const sky = document.createElement('span')
     sky.style.cssText = 'width:52px;font-size:15px'
     sky.textContent = moonGlyph(row.greater) + moonGlyph(row.lesser)
@@ -136,7 +137,7 @@ export function showAlmanac(container: HTMLElement, clock: Clock, r: Rules, word
     el.appendChild(line)
   }
   const close = document.createElement('div')
-  close.textContent = `${words('foot')} · press M to close`
+  close.textContent = `${words('foot')} · ${words('close')}`
   close.style.cssText = 'margin-top:8px;font-size:11px;opacity:.7'
   el.appendChild(close)
   container.appendChild(el)

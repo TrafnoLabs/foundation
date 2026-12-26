@@ -384,7 +384,7 @@ export class CharacterModel {
   private readonly legs: THREE.Mesh[] = []
   private readonly body: THREE.Group
 
-  // eyes: a Hollowed's dull red embers in dark hollows (S4)
+  // eyes: a foe's dull red embers in dark hollows (S4)
   constructor(color: number, eyes = false) {
     this.body = new THREE.Group()
     const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.25, 7), material(color))
@@ -425,7 +425,7 @@ export class CharacterModel {
   }
 }
 
-// What a Hollowed leaves when it is killed (S4): a heap of ash and the rags of its clothes
+// What a foe leaves when it is killed: a heap of ash and rags
 export function ashPile(): THREE.Group {
   const g = new THREE.Group()
   const heap = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.25, 9), material(0x8d8984))

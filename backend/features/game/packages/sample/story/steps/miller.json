@@ -1,0 +1,10 @@
+{
+  "how": "Click Tamsin Reed, by the mill's door.",
+  "id": "miller",
+  "then": {
+    "after": 2,
+    "sound": "howl",
+    "step": "noise"
+  },
+  "title": "Talk to Tamsin"
+}

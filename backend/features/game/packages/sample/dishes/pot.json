@@ -1,0 +1,12 @@
+{
+  "also": [
+    "sorrel"
+  ],
+  "chill": 50,
+  "herb": "mint",
+  "hunger": 40,
+  "id": "pot",
+  "line": "Hot, green and sharp.",
+  "order": 1,
+  "title": "Mint pot"
+}

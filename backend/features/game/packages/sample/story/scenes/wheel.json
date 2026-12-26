@@ -1,0 +1,15 @@
+{
+  "every": 4,
+  "id": "wheel",
+  "kind": "captions",
+  "lines": [
+    "You push the pin home and lean on the spoke.",
+    "The wheel groans, thinks about it, and goes round."
+  ],
+  "passes": {
+    "days": 0,
+    "hour": 19
+  },
+  "step": "wheel",
+  "title": "The wheel turns"
+}

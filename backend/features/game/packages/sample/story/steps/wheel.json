@@ -1,0 +1,10 @@
+{
+  "how": "Go to the well in the yard and free the wheel.",
+  "id": "wheel",
+  "ready": "done.fortune && items.pin >= 1",
+  "says": "The wheel turns. That was the story.",
+  "spends": {
+    "pin": 1
+  },
+  "title": "Turn the wheel"
+}
