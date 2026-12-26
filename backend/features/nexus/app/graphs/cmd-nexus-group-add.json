@@ -1,0 +1,828 @@
+{
+  "id": "cmd-nexus-group-add",
+  "name": "Add people to a conversation",
+  "description": "Adds args.people to the conversation args.channel (forge 26m-3), which the caller is in; its target is an id of its own. With args.history new (the default) they see only what is written from now on; with all, everything the caller can see, so nobody passes on more than they were shown. In a conversation started through a space they must be in it, and it must still let them write directly. Refused when one of them and someone there have blocked each other. A direct conversation of two is added to with nexus.group.start and from. It asks the app, whose onGroupAsk trigger does it.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:nexus",
+  "spec": {
+    "command": "group.add",
+    "title": "Add people to a conversation",
+    "description": "Adds args.people to the conversation args.channel (forge 26m-3), which the caller is in; its target is an id of its own. With args.history new (the default) they see only what is written from now on; with all, everything the caller can see, so nobody passes on more than they were shown. In a conversation started through a space they must be in it, and it must still let them write directly. Refused when one of them and someone there have blocked each other. A direct conversation of two is added to with nexus.group.start and from. It asks the app, whose onGroupAsk trigger does it.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "description": "The conversation's id (dm-g-…)"
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The user ids of the people to add"
+        },
+        "history": {
+          "type": "string",
+          "enum": [
+            "new",
+            "all"
+          ],
+          "description": "What the people added see: new, only what is written from now on (the default), or all, everything the caller can see"
+        }
+      },
+      "required": [
+        "channel",
+        "people"
+      ]
+    },
+    "area": "rec",
+    "targetType": "nexusGroupAsk",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created",
+      "updated",
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "cid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.channel ?? \"\") == \"\" ? \"none\" : string(args.channel)"
+      }
+    },
+    {
+      "id": "chan",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "nexusChannel"
+      }
+    },
+    {
+      "id": "sq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {channel: cid}, limit: 100}"
+      }
+    },
+    {
+      "id": "there",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "nexusMember"
+      }
+    },
+    {
+      "id": "ids",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "uniq(filter(concat([me], map(there ?? [], string(#.user ?? \"\")), map(args.people ?? [], string(#))), # != \"\" && # != \"0\"))"
+      }
+    },
+    {
+      "id": "people",
+      "type": "nexus.conversationPeople",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "mq",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"user\", op: \"in\", value: ids}, limit: 5000}"
+      }
+    },
+    {
+      "id": "mems",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "nexusSpaceMember"
+      }
+    },
+    {
+      "id": "allq",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "spcs",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "nexusSpace"
+      }
+    },
+    {
+      "id": "comms",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "entity": "nexusCommunity"
+      }
+    },
+    {
+      "id": "perms",
+      "type": "nexus.spacePermissions",
+      "position": {
+        "x": 680,
+        "y": 1200
+      }
+    },
+    {
+      "id": "newIds",
+      "type": "data.expression",
+      "title": "Who must be in its space",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let before = map(there ?? [], string(#.user ?? \"\")); uniq(concat([me], filter(ids, !(# in before))))"
+      }
+    },
+    {
+      "id": "fitting",
+      "type": "data.expression",
+      "title": "Its space lets them",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "let act = filter(mems ?? [], string(#.status ?? \"active\") != \"requested\");\nlet coms = fromPairs(map(comms ?? [], [string(#._id), string(#.dms ?? \"\")]));\nlet fit = filter(spaces ?? [], let sp = #; let sid = string(#._id); let sd = string(#.dms ?? \"\"); let cd = string(coms[string(#.community ?? \"\")] ?? \"\");\n  !(#.archived ?? false) && perms?.[sid]?.can?.directMessage == true && sd != \"off\" && cd != \"off\" && (len(guests ?? []) == 0 || (sd != \"members\" && cd != \"members\")) &&\n  all(ids, {let u = string(#); any(act, {string(#.space ?? \"\") == sid && string(#.user ?? \"\") == u})}));\nlet fits = map(fit, string(#._id));\nlet sp = string(chan?.dmSpace ?? \"\"); sp == \"\" ? len(guests ?? []) == 0 : sp in fits"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "title": "Decide",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let before = map(there ?? [], string(#.user ?? \"\"));\nlet fresh = filter(ids, # != me && !(# in before));\nlet sp = string(chan?.dmSpace ?? \"\");\nlet blk = first(filter(blocks ?? [], string(#.by) in fresh || string(#.user) in fresh)); \n{problem: kind != \"user\" || me == \"\" ? \"only a person adds people\" : state != nil ? \"\" : !(target matches \"^[A-Za-z0-9_-]{4,120}$\") ? \"give the request an id of its own\" : chan == nil || !(me in before) ? \"you are not in that conversation\" : !(chan.group ?? false) ? \"start a new conversation with them instead: a direct one stays between its two people\" : len(fresh) == 0 && len(args.people ?? []) == 0 ? \"name someone to add\" : len(ids) > 50 ? \"a conversation has at most 50 people; make a channel for more\" : sp == \"\" && any(strangers ?? [], # in fresh) ? \"one of them is not in this tenant\" : len(fresh) > 0 && !(fitting ?? false) ? (sp == \"\" ? \"one of them is a guest: start a new conversation in a space you share\" : \"they must be in the space the conversation was started in, and it must let you write directly\") : blk != nil ? (string(blk.by) == me ? \"you blocked one of them: unblock them first\" : string(blk.user) == me ? \"one of them does not take messages from you\" : \"two of these people do not take messages from each other\") : \"\",\n asks: state != nil || len(fresh) == 0 ? [] : [{id: target, values: {kind: \"add\", channel: string(chan?._id ?? \"\"), by: me, people: ids, added: fresh, history: string(args.history ?? \"new\") == \"all\" ? \"all\" : \"new\", space: sp}}]}\n"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 600
+      }
+    },
+    {
+      "id": "w0List",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.asks ?? []"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "w0Id",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "item.id"
+      }
+    },
+    {
+      "id": "w0V",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.values"
+      }
+    },
+    {
+      "id": "w0W",
+      "type": "records.create",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "entity": "nexusGroupAsk"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "cid",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sq",
+        "pin": "cid"
+      }
+    },
+    {
+      "from": {
+        "node": "sq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "there",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "there"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "people",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mq",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "mq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mems",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "allq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "spcs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "allq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "comms",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "spcs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "perms",
+        "pin": "spaces"
+      }
+    },
+    {
+      "from": {
+        "node": "mems",
+        "pin": "records"
+      },
+      "to": {
+        "node": "perms",
+        "pin": "members"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newIds",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "newIds",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "records"
+      },
+      "to": {
+        "node": "newIds",
+        "pin": "there"
+      }
+    },
+    {
+      "from": {
+        "node": "newIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fitting",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "mems",
+        "pin": "records"
+      },
+      "to": {
+        "node": "fitting",
+        "pin": "mems"
+      }
+    },
+    {
+      "from": {
+        "node": "spcs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "fitting",
+        "pin": "spaces"
+      }
+    },
+    {
+      "from": {
+        "node": "comms",
+        "pin": "records"
+      },
+      "to": {
+        "node": "fitting",
+        "pin": "comms"
+      }
+    },
+    {
+      "from": {
+        "node": "perms",
+        "pin": "all"
+      },
+      "to": {
+        "node": "fitting",
+        "pin": "perms"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "guests"
+      },
+      "to": {
+        "node": "fitting",
+        "pin": "guests"
+      }
+    },
+    {
+      "from": {
+        "node": "chan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "fitting",
+        "pin": "chan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "there"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "blocks"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "blocks"
+      }
+    },
+    {
+      "from": {
+        "node": "people",
+        "pin": "strangers"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "strangers"
+      }
+    },
+    {
+      "from": {
+        "node": "chan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "chan"
+      }
+    },
+    {
+      "from": {
+        "node": "fitting",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "fitting"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0List",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0List",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0Id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0V",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w0W",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0Id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0W",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w0V",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0W",
+        "pin": "values"
+      }
+    }
+  ]
+}

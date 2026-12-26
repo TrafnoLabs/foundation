@@ -9,7 +9,7 @@ import { moons } from '../sky/Moons.ts'
 // design's small and human quests). The last card shows a truth he does
 // not want, and the player decides whether to tell it: "You can't give
 // them back once you've given them." Placeholder cards from the lesser
-// deck the player carries (the book's own decks stay with the cast).
+// deck the player carries.
 
 export interface ReadingCard {
   id: string

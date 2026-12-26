@@ -3,8 +3,7 @@
 // reeve's letter plays the scene a caption at a time: the gate guard, a
 // clerk, and the King's Steward, who reads it and has seen two like it this
 // month. The king's council will hear it; until then the player waits in the
-// city. Placeholder people and lines (the books never show the capital):
-// nothing names more than Kasamir and the Enemy, and this step names neither.
+// city. Placeholder people and lines.
 
 type P = { x: number; z: number }
 
