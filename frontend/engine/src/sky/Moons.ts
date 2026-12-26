@@ -1,6 +1,6 @@
-// The two moons of the story game (forge 375 S2.1): the greater moon waxes
-// and wanes over 30 nights, the lesser over 13 (375-StoryRPGDesign › the
-// world). A night is a whole number counted from the calendar's start, so
+// The two moons of the story game: the greater moon waxes
+// and wanes over 30 nights, the lesser over 13, unless the game has a sky
+// of its own. A night is a whole number counted from the calendar's start, so
 // the phases follow from the date alone and every client agrees.
 
 export interface MoonPhase {

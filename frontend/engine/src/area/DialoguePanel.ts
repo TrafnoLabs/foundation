@@ -1,6 +1,6 @@
 import type { Dialogue } from './PieceSet.ts'
 
-// The talk panel (forge 375 S3): the speaker's line and the player's
+// The talk panel: the speaker's line and the player's
 // answers as buttons along the bottom of the view, in the style of a
 // classic top-down RPG. Number keys 1 to 9 pick an answer and Escape ends
 // the talk. It knows nothing of the server: the viewport gives it a

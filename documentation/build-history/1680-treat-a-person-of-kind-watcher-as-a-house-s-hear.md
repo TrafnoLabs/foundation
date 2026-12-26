@@ -1,1 +1,1 @@
-- treat a person of kind `watcher` as a house's hearth-watch.
+- treat a person of kind `watcher` as the one who keeps watch in a house.

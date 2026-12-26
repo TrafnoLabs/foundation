@@ -1,7 +1,7 @@
 import type { Say } from '../story/Words.ts'
 import type { Stance } from './Combat.ts'
 
-// The fight's panel (forge 375 S4): the character's health, the three
+// The fight's panel: the character's health, the three
 // stances as buttons (keys 1, 2 and 3), the weapon in hand and what just
 // happened. Pure DOM, no React; the viewport owns it.
 export class CombatHud {

@@ -58,10 +58,10 @@ func TestStoryBibleTypes(t *testing.T) {
 		return chronicleservice.EntryInput{Type: typ, Title: title, Scope: bible, Fields: json.RawMessage(fields)}
 	}
 	city := create(t, s, in("place", "Greyhaven", `{"kind": "city"}`))
-	wenlan := create(t, s, in("character", "Wenlan", `{"age": "31", "status": "alive", "home": "`+itoa(city.ID)+`"}`))
+	corwin := create(t, s, in("character", "Corwin", `{"age": "31", "status": "alive", "home": "`+itoa(city.ID)+`"}`))
 	sister := create(t, s, in("character", "Maera", `{}`))
-	if !strings.Contains(wenlan.Facts, "Home: Greyhaven") || !strings.Contains(wenlan.Facts, "Status: Alive") {
-		t.Fatalf("facts %q", wenlan.Facts)
+	if !strings.Contains(corwin.Facts, "Home: Greyhaven") || !strings.Contains(corwin.Facts, "Status: Alive") {
+		t.Fatalf("facts %q", corwin.Facts)
 	}
 	if code := s.Create(chronicleservice.CreateArgs{ServiceArgs: me(), EntryInput: in("character", "X", `{"status": "zombie"}`)}).Common.Code; code != http.StatusBadRequest {
 		t.Errorf("a bad option: %d", code)
@@ -74,17 +74,17 @@ func TestStoryBibleTypes(t *testing.T) {
 	}
 
 	// A typed link names the other entry in both entries' facts.
-	if code := s.Link(chronicleservice.LinkArgs{ServiceArgs: me(), FromID: sister.ID, ToID: wenlan.ID, Kind: "sister of"}).Common.Code; code != http.StatusOK {
+	if code := s.Link(chronicleservice.LinkArgs{ServiceArgs: me(), FromID: sister.ID, ToID: corwin.ID, Kind: "sister of"}).Common.Code; code != http.StatusOK {
 		t.Fatalf("link: %d", code)
 	}
 	s.indexing.Wait()
 	var w, m chronicle.Entry
-	s.db.First(&w, wenlan.ID)
+	s.db.First(&w, corwin.ID)
 	s.db.First(&m, sister.ID)
-	if !strings.Contains(m.Facts, "sister of Wenlan") || !strings.Contains(w.Facts, "Maera is sister of this") {
+	if !strings.Contains(m.Facts, "sister of Corwin") || !strings.Contains(w.Facts, "Maera is sister of this") {
 		t.Errorf("link facts %q / %q", m.Facts, w.Facts)
 	}
-	if row := store.rows[wenlan.ID]; row.Scope != bible || !strings.Contains(row.Text, "Maera is sister of this") {
+	if row := store.rows[corwin.ID]; row.Scope != bible || !strings.Contains(row.Text, "Maera is sister of this") {
 		t.Errorf("indexed row %+v", row)
 	}
 
@@ -93,7 +93,7 @@ func TestStoryBibleTypes(t *testing.T) {
 		t.Fatalf("rename: %d", code)
 	}
 	s.indexing.Wait()
-	s.db.First(&w, wenlan.ID)
+	s.db.First(&w, corwin.ID)
 	if !strings.Contains(w.Facts, "Home: Grey Haven") {
 		t.Errorf("after the rename %q", w.Facts)
 	}

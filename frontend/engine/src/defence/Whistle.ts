@@ -1,4 +1,4 @@
-// A tin whistle's blasts (forge 375 S5), made with Web Audio so no sound
+// A tin whistle's blasts, made with Web Audio so no sound
 // file is needed: a high, slightly wavering tone, one short blast per
 // signal with a breath between. Quiet when the browser has no audio or has
 // not been clicked yet.

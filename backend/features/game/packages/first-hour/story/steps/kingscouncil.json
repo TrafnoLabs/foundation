@@ -1,7 +1,0 @@
-{
-  "how": "On the new-moon night, walk up to the palace gate again: the clerk takes you to the council.",
-  "id": "kingscouncil",
-  "ready": "done.waited && dark && night % 30 == 0",
-  "says": "\"Then they are taken, and what is taken may be found,\" the king says. \"Riders go north at dawn to every village above the ford. And you two go with them, and come back and tell me what they find.\" Corran Vey bows lower than you have ever seen him bow.",
-  "title": "The king's council"
-}

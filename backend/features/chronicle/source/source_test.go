@@ -67,7 +67,7 @@ func TestProjectMemory(t *testing.T) {
 	reg.Declare(retrieval.Sources)
 	stores := retrievaltest.Contribute(reg, t.TempDir())
 	ctx := context.Background()
-	stores.Memory.Put(ctx, chronicle.Row{EntryID: 1, TenantID: 1, OwnerID: 2, Scope: "project:bible", Title: "Wenlan", Text: "# Wenlan\n\nHome: Greyhaven\nStatus: Alive"})
+	stores.Memory.Put(ctx, chronicle.Row{EntryID: 1, TenantID: 1, OwnerID: 2, Scope: "project:bible", Title: "Corwin", Text: "# Corwin\n\nHome: Greyhaven\nStatus: Alive"})
 	stores.Memory.Put(ctx, chronicle.Row{EntryID: 2, TenantID: 1, OwnerID: 2, Scope: "project:other", Title: "Tarn", Text: "# Tarn\n\nHome: Greyhaven"})
 	chronicle.SetProjectAccess(func(_ context.Context, p features.Principal) []string {
 		if p.UserID == 3 {

@@ -1,4 +1,4 @@
-// The engine's area demo (forge 375 S1): the sample story's mill laid out
+// The engine's area demo: the sample story's mill laid out
 // from the farmland set, edited with the server's fit rules run locally.
 // `yarn dev` in frontend/engine serves it at /area.html. ?webgl=1, ?night=1,
 // ?play=1 plays the sample story from its start

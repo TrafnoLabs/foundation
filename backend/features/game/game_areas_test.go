@@ -87,14 +87,21 @@ func TestAreaInGame(t *testing.T) {
 	if a := st.area(id, res.Seq); a.Game != "mill" || a.Part != "mill" {
 		t.Fatalf("the area is %+v", a)
 	}
+	said := st.ok("game.putPart", "", obj{"game": "mill", "kind": "dialogue", "id": "baker", "value": obj{
+		"title": "The baker", "speaker": "The baker", "start": "greet",
+		"nodes": obj{"greet": obj{"text": "Bread?", "choices": []obj{{"text": "No.", "end": true}}}},
+	}})
+	st.whole("mill", said.Seq, "mill_dialogue_baker")
 	// What people say is the game's there, the built-in story's elsewhere
 	st.ok("game.placeNpc", id, obj{"name": "Tamsin", "x": 5, "z": 5, "dialogue": "miller"})
-	st.refused("game.placeNpc", id, obj{"name": "The farmer", "x": 5, "z": 5, "dialogue": "farmer"})
+	st.ok("game.placeNpc", id, obj{"name": "The baker", "x": 5, "z": 5, "dialogue": "baker"})
+	st.refused("game.placeNpc", id, obj{"name": "Nobody", "x": 5, "z": 5, "dialogue": "nobody"})
 	res = st.ok("game.setArea", id, obj{"game": ""})
 	if a := st.area(id, res.Seq); a.Game != "" || a.Part != "" {
 		t.Fatalf("taken out, the area is %+v", a)
 	}
-	st.ok("game.placeNpc", id, obj{"name": "The farmer", "x": 5, "z": 5, "dialogue": "farmer"})
+	st.refused("game.placeNpc", id, obj{"name": "The baker", "x": 5, "z": 5, "dialogue": "baker"})
+	st.ok("game.placeNpc", id, obj{"name": "Tamsin", "x": 5, "z": 5, "dialogue": "miller"})
 }
 
 // A game's own steps are reached in its areas, and what one gives is what
@@ -108,7 +115,7 @@ func TestPlaceInGame(t *testing.T) {
 	id := st.ok("game.createArea", "", obj{"name": "Yard", "game": "mill"}).Target
 	other := st.ok("game.createArea", "", obj{"name": "Farm"}).Target
 	at := func(step string) obj { return obj{"step": step, "area": id, "x": 5, "z": 5} }
-	st.refused("game.reachStory", id, at("farmer"))
+	st.refused("game.reachStory", id, at("miller"))
 	st.ok("game.reachStory", id, at("arrive"))
 	change := st.ok("game.changePart", "", obj{"game": "mill", "kind": "step", "id": "arrive", "set": obj{"gives": obj{"rope": 9}}})
 	st.whole("mill", change.Seq, "mill_step_arrive")
@@ -118,19 +125,19 @@ func TestPlaceInGame(t *testing.T) {
 		t.Fatalf("the place is %+v", p)
 	}
 	// The built-in story is still played where there is no game
-	st.ok("game.reachStory", other, obj{"step": "farmer", "area": other, "x": 5, "z": 5})
+	st.ok("game.reachStory", other, obj{"step": "miller", "area": other, "x": 5, "z": 5})
 }
 
-// A place saved before events said what a step gives folds as it did
+// A place saved before events said what a step gives keeps the step
 func TestPlaceSavedBefore(t *testing.T) {
 	st := newStack(t)
 	for _, p := range live.Projectors.All(st.reg) {
 		if p.ID != game.StoriesProjector {
 			continue
 		}
-		out, err := p.Fold(live.Fold{Event: live.Event{Type: game.EventReached, UserID: 1, Data: json.RawMessage(`{"step":"ditch","area":"a1","x":1,"z":2}`)}})
+		out, err := p.Fold(live.Fold{Event: live.Event{Type: game.EventReached, UserID: 1, Data: json.RawMessage(`{"step":"fight","area":"a1","x":1,"z":2}`)}})
 		var place game.StoryPlace
-		if err != nil || json.Unmarshal(out, &place) != nil || place.Items["silver"] != 1 {
+		if err != nil || json.Unmarshal(out, &place) != nil || !place.Done["fight"] || len(place.Items) != 0 {
 			t.Fatalf("folded to %s, %v", out, err)
 		}
 		return
