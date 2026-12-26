@@ -1,0 +1,581 @@
+{
+  "id": "qry-billing-moved",
+  "name": "moved",
+  "description": "What came in and went out in a month (forge 55g-1), live, read as the viewer from the posted entries: the money that reached or left the business's own accounts, which are the bank and Stripe (accounts 1000 to 1099) and its credit card (2200 to 2299). An invoice counts when it is paid, not when it is sent. Moving money between those accounts counts nowhere, nor does money the owner puts in or takes out, nor an entry reversed in the same month. The totals are added up in exact decimal; the entries behind them come with them, the newest first.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "query": "moved",
+    "title": "Came in and went out",
+    "description": "What came in and went out in a month: {month, currency, cameIn, wentOut, entries: [{id, date, memo, amount, way: in|out, kind, source}], more}. params {month?: YYYY-MM, this month in the business's time zone when left out; way?: in or out, only those entries}.",
+    "action": "record.read",
+    "params": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "description": "YYYY-MM; this month when left out"
+        },
+        "way": {
+          "type": "string",
+          "description": "in or out: list only those entries"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "month",
+            "type": "string",
+            "description": "The month"
+          },
+          {
+            "id": "way",
+            "type": "string",
+            "description": "in or out"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "range",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let zs = string(s?.zone ?? \"\"); let z = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\"; let local = date(clock).In(timezone(z));\nlet m = string(month ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])$\" ? string(month) : local.Format(\"2006-01\"); let start = date(m + \"-01\");\n{month: m, \"from\": m + \"-01\", to: start.AddDate(0, 1, -1).Format(\"2006-01-02\"),\n next: date(local.Format(\"2006-01-02\"), \"2006-01-02\", z).AddDate(0, 0, 1).UTC().Format(\"2006-01-02T15:04:05Z\")}"
+      }
+    },
+    {
+      "id": "acctQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "accts",
+      "type": "records.query",
+      "title": "The chart of accounts",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "ids",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{money: map(filter(chart ?? [], string(#.code ?? \"\") matches \"^(10|22)[0-9][0-9]$\"), string(#._id)), owner: map(filter(chart ?? [], string(#.type ?? \"\") == \"equity\"), string(#._id))}"
+      }
+    },
+    {
+      "id": "moneyQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"account\", op: \"in\", value: len(ids.money) == 0 ? [\"none\"] : ids.money}]}, groupBy: \"entry\", aggregates: [{op: \"sum\", field: \"debit\", as: \"debit\"}, {op: \"sum\", field: \"credit\", as: \"credit\"}]}"
+      }
+    },
+    {
+      "id": "money",
+      "type": "records.aggregate",
+      "title": "Each entry's effect on the business's own accounts",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "ownersQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"account\", op: \"in\", value: len(ids.owner) == 0 ? [\"none\"] : ids.owner}]}, groupBy: \"entry\", aggregates: [{op: \"sum\", field: \"debit\", as: \"debit\"}, {op: \"sum\", field: \"credit\", as: \"credit\"}]}"
+      }
+    },
+    {
+      "id": "owners",
+      "type": "records.aggregate",
+      "title": "The entries of the owner's money",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "undoneQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"status\", op: \"eq\", value: \"reversed\"}, {field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}]}, limit: 1000}"
+      }
+    },
+    {
+      "id": "undone",
+      "type": "records.query",
+      "title": "The entries taken back",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingEntry"
+      }
+    },
+    {
+      "id": "nets",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let there = fromPairs(map(money ?? [], [string(#.key), true]));\nlet backs = filter(undone ?? [], there[string(#.reversedBy ?? \"\")] == true);\nlet skip = fromPairs(concat(map(owners ?? [], [string(#.key), true]), map(backs, [string(#._id), true]), map(backs, [string(#.reversedBy), true])));\nfilter(map(money ?? [], ({entry: string(#.key), net: decSub(#.values.debit ?? \"0\", #.values.credit ?? \"0\")})), skip[#.entry] != true \u0026\u0026 decCmp(#.net, 0) != 0)"
+      }
+    },
+    {
+      "id": "entQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}]}, sort: [{field: \"date\", desc: true}], limit: 500}"
+      }
+    },
+    {
+      "id": "entries",
+      "type": "records.query",
+      "title": "The month's entries",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingEntry"
+      }
+    },
+    {
+      "id": "result",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ins = filter(nets, decCmp(#.net, 0) \u003e 0); let outs = filter(nets, decCmp(#.net, 0) \u003c 0);\nlet by = fromPairs(map(nets, [#.entry, #.net]));\nlet shown = filter(filter(entries ?? [], by[string(#._id)] != nil), string(way ?? \"\") == \"\" || (decCmp(by[string(#._id)], 0) \u003e 0) == (string(way) == \"in\"));\n{month: range.month, currency: string(s?.currency ?? \"usd\"), cameIn: dec(decSum(ins, \"net\"), 2), wentOut: dec(decSub(\"0\", decSum(outs, \"net\")), 2), inCount: len(ins), outCount: len(outs),\n entries: map(shown, (let n = by[string(#._id)]; {id: string(#._id), date: string(#.date ?? \"\"), memo: string(#.memo ?? \"\"), way: decCmp(n, 0) \u003e 0 ? \"in\" : \"out\", amount: decCmp(n, 0) \u003e 0 ? dec(n, 2) : dec(decSub(\"0\", n), 2), kind: string(#.sourceKind ?? \"\"), source: string(#.sourceId ?? \"\")})),\n more: len(entries ?? []) \u003e= 500}"
+      }
+    },
+    {
+      "id": "next",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "range.next"
+      }
+    },
+    {
+      "id": "again",
+      "type": "live.rerunAt",
+      "title": "When the business's next day begins",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json",
+            "description": "What moved"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "month"
+      },
+      "to": {
+        "node": "range",
+        "pin": "month"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "range",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "range",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "acctQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "accts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ids",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "moneyQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "moneyQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "moneyQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "money",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownersQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "ids",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ownersQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "ownersQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "owners",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undoneQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "undoneQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undone",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "money",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "nets",
+        "pin": "money"
+      }
+    },
+    {
+      "from": {
+        "node": "owners",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "nets",
+        "pin": "owners"
+      }
+    },
+    {
+      "from": {
+        "node": "undone",
+        "pin": "records"
+      },
+      "to": {
+        "node": "nets",
+        "pin": "undone"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "entQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entries",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "nets",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "nets"
+      }
+    },
+    {
+      "from": {
+        "node": "entries",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "entries"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "way"
+      },
+      "to": {
+        "node": "result",
+        "pin": "way"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "result",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "result"
+      }
+    }
+  ]
+}
