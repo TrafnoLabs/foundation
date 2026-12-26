@@ -3,6 +3,7 @@ package usage
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -78,6 +79,9 @@ func (c *chatProvider) record(ctx context.Context, in chatservice.ChatInput, out
 	messages := make([]capturedMessage, len(in.Messages))
 	for i, m := range in.Messages {
 		messages[i] = capturedMessage{Role: string(m.Role), Content: m.Content, ToolCalls: capturedCalls(m.ToolCalls)}
+		for _, img := range m.Images {
+			messages[i].Images = append(messages[i].Images, fmt.Sprintf("%s, %d KB", img.MIME, (len(img.Data)+1023)>>10))
+		}
 		for _, r := range m.Results {
 			messages[i].Results = append(messages[i].Results, capturedResult{Name: r.Name, Result: r.Result})
 		}
@@ -123,8 +127,10 @@ type capturedTool struct {
 // capturedMessage is one message in Capture.Messages, with the tool calls
 // an assistant message made and the results a tool message carries.
 type capturedMessage struct {
-	Role      string           `json:"role"`
-	Content   string           `json:"content"`
+	Role    string `json:"role"`
+	Content string `json:"content"`
+	// Images says what pictures it showed, never the pictures themselves
+	Images    []string         `json:"images,omitempty"`
 	ToolCalls []capturedCall   `json:"toolCalls,omitempty"`
 	Results   []capturedResult `json:"results,omitempty"`
 }

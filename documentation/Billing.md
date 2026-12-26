@@ -172,3 +172,17 @@ What Forge's quote and invoice pages needed of the library.
 - *Record a payment* and *Give a credit* without a date take the business's today, not UTC's.
 
 Test: forge's `starter/crm` `TestBillingDocuments`.
+
+## Built in forge 55f-2: receipts to draft expenses
+
+A photo, a PDF or an email becomes a **draft** expense, only from words printed on it. A person posts it.
+
+- **The inbox** is `billingReceipt`: the file, how it arrived, what was read with the words it was read from (`read`), what a person must look at (`notes`), the draft it became (`expense`) and its `status`: `reading`, `proposed`, `failed`, `used` once the expense is posted, `dismissed`. Its id comes from the file's SHA-256 (`rc-…`), so the same file is one receipt however often and however it arrives; an email that is itself the receipt is `rm-<mail id>`.
+- **Commands**: `billing.receipt.file {file, hash?, source?, from?, subject?, mail?, receivedAt?}`, `billing.receipt.again` (read once more), `billing.receipt.dismiss` (its draft goes with it). `setRead` and `settle` are the app's own.
+- **Reading** is the job `billing-receiptRead`, keyed by the receipt: *Read receipt* (`receipt.read`) opens the file in a limited child process (`features/text/receipt`, `FOUNDATION_RECEIPT_CHILD`, checked first in `cli/main.go`), which gives a PDF's text line by line, or up to three small pictures of a photo, a scan or a long till roll, turned upright and written again, so nothing of the stranger's file reaches the model but pixels or text. Files up to 15 MB; JPEG, PNG, WebP and PDF.
+- **The editable agent graph** `billing-readReceipt` asks a model, which has no tools, for vendor, date, total, tax and currency, each with a quote. *Check receipt* (`receipt.check`) then keeps a value only when its quote holds it and, where the file has text, the text holds the quote; a date still to come or over ten years old, a total that is no amount or a tax not below the total is left out, and what is missing is said in `notes`.
+- **The draft** takes the vendor's usual category. Another expense for the same shop and amount within three days is named as `likely`, never hidden. Without a total or a date, or in another currency, there is no draft until a person gives what is missing; nothing is converted, and the printed amount goes in the memo.
+- **Tool** `billing.proposeExpense {file | receipt, amount?, category?, …}`: files a receipt, or makes the draft of one that needs a person's word. It never posts.
+- **When it fails**: a broken or locked file says so on the receipt. A model that does not answer is asked again up to four times.
+
+Not tried with a real model yet. Tests: `features/billing/receipts` (twelve receipts), `features/text/receipt`, forge's `starter/crm` `TestBillingReceipts` and `starter/mail` `TestReceiptsByEmail`.
