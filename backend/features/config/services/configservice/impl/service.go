@@ -249,7 +249,32 @@ func (s *service) resolved(sec *section, layers []layer, replace map[string]any)
 			}
 		}
 	})
+	withhold(sec, value, sources)
 	return value, sources, last, nil
+}
+
+// withhold drops each secret that would go to an address chosen in a
+// narrower scope than its own (Schema.SentTo): whoever names the address
+// brings the secret.
+func withhold(sec *section, value map[string]any, sources map[string]string) {
+	narrow := []string{string(configservice.ScopeApp), string(configservice.ScopeTenant), string(configservice.ScopeUser)}
+	sec.schema.Leaves(func(path string, leaf *config.Schema) {
+		if leaf.Type != "secret" || leaf.SentTo == "" {
+			return
+		}
+		address := leaf.SentTo
+		if i := strings.LastIndex(path, "."); i >= 0 {
+			address = config.Join(path[:i], address)
+		}
+		if at, _ := config.Get(value, address); at == nil || at == "" {
+			return
+		}
+		// Below the app's, only the scopes a tenant or a user may write count
+		if to := slices.Index(narrow, sources[address]); to > 0 && to > slices.Index(narrow, sources[path]) {
+			config.Delete(value, path)
+			delete(sources, path)
+		}
+	})
 }
 
 func allows(sec *section, path, scope string) bool {
