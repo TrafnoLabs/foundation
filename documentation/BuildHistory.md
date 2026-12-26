@@ -924,7 +924,7 @@ The first fight ([Game.md](Game.md) › *Areas and how a story is played*). Late
 The first ship ([Game.md](Game.md) › *Built in V3*). Later game work must:
 
 - keep the flight model in `ship/Ship.ts`, free of rendering, so the Node runner (346) can fly ships on the server;
-- add a design as a JSON file in `features/game/designs/` and its id and block count to `cmd-game-startShip`'s checks (the list of designs and the `{skiff: 27}` table);
+- a design is a file of its game's package, `features/game/packages/world/designs/` for the built-in one (superseded by forge 393l-2, which reads block counts and what a design can do from the file, not from the blueprints);
 - read the terrain's density as a signed distance, negative inside the ground, as the walker does.
 
 The first night of hearth defence ([Game.md](Game.md) › *Areas and how a story is played*). Later game work must:
@@ -953,7 +953,7 @@ Crashes and repair ([Game.md](Game.md) › *Built in V5*). Later game work must:
 
 The outpost, contracts and skills ([Game.md](Game.md) › *Built in V6*). Later game work must:
 
-- add contracts to `contracts.json` and their needs to `cmd-game-handIn` and `handInProblem` together, so the panel and the blueprint agree;
+- add a contract as a file in `packages/world/contracts/` (forge 393l-2), and a new kind of need to `cmd-game-handIn` and `handInProblem` together, so the panel and the blueprint agree;
 - change a player's progress only through events folded by `game.players`, never a second target on a command;
 - read skill effects from `game.player`'s levels (`thrustFor` is the first), so the 350 skill system can take them over.
 
@@ -2750,3 +2750,6 @@ Built 2026-12-26 ([Game.md](Game.md) › *Recording play*): `GAME_RECORDING=<fol
 
 ### Forge 73d-1: an idea becomes something
 Built 2026-12-26 (`Ideas.md`, `Apps.md` › *Changed in forge 73d-1*). `ideas.makeInto` with `ideas.targets`, `ideas.idea.became`, the entity types `ideaBecame` and `ideaAnswer`, the node *Installed apps* and `writes` on `kb.volumes`. **Later parts**: an app an idea may become adds its entry and its `fn-ideas-into<What>` graph (the Store's product, forge 74a-1); give what a graph makes in another app an id worked out from its source, so that a retry makes it once.
+
+### Forge 393l-2: a world belongs to a game
+Built 2026-12-26 ([Game.md](Game.md) › *A world of a game*): `game` on a `gameWorld`; `world`, `block`, `design` and `contract` as kinds of part; the play blueprints and the engine decide by what a design can do. Later parts: never name a design in a blueprint, in Go or in the engine, but ask `can`, `opens`, `needsBay` or what a block `does`; give a new use its entry in `story/World.go` and `story/World.ts`; a blueprint about a world gets its game's parts from *Story package* given the `world`.
