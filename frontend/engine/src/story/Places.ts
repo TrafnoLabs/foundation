@@ -111,6 +111,7 @@ export interface Spot extends P {
 }
 
 export function isArea(a: StoryArea, w: { area: AreaDef; set: Pick<PieceSet, 'interior'>; start: string; foes: World['foes'] }): boolean {
+  if (w.area.part) return a.id === w.area.part // its author says which it is
   const people = Object.values(w.area.npcs ?? {}).filter((n) => !w.foes[n.kind ?? '']) // whatever came in the night does not live here
   return (
     !!a.start === (w.area.id === w.start) &&

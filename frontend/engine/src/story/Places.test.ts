@@ -52,6 +52,10 @@ test('an area is known by what is true of it, whatever it is called', () => {
   assert.deepEqual(is(empty('Old Ashby green', 8, 12)), ['village'])
   assert.deepEqual(is(empty('Aldermere', 8, 12)), ['capital'])
   assert.deepEqual(is(empty('Elsewhere', 8, 12)), [])
+  // one of a game's is the area it says, whatever stands in it
+  const said = empty('Old Ashby green', 8, 12)
+  assert.deepEqual(is({ ...said, area: { ...said.area, game: 'g', part: 'cottage' } }), ['cottage'])
+  assert.deepEqual(is({ ...said, area: { ...said.area, game: 'g', part: 'mill' } }), [])
   // one the Hollowed came into is still empty
   const night = world('cottage')
   assert.deepEqual(is({ ...night, area: { ...night.area, npcs: { r: { id: 'r', name: 'Hollowed', kind: 'hollowed', x: 1, z: 1 } } } }), ['cottage'])

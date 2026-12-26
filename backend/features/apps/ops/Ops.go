@@ -347,6 +347,8 @@ func readable(args features.ServiceArgs, store live.Store) func(Entry) bool {
 				action, resource = "prefabs.read", ui.PrefabResource(p, e.Target)
 			case "entity":
 				action, resource = "records.read", records.Resource(p, e.Target)
+			case "gameWorld", "gameArea", "game", "gamePart":
+				action, resource = "game.read", authz.Tenant(p)
 			case "guide": // forge 170k-6
 				action, resource = "guide.read", authz.Tenant(p)
 			default:

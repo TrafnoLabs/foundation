@@ -403,16 +403,19 @@ export class AreaViewport {
     this.toolChanged()
   }
 
-  // What people say: the game.dialogues query
+  // What people say: the story's dialogues
   setDialogues(d: Readonly<Record<string, Dialogue>>): void {
     this.dialogues = d
   }
 
   // The story playStory plays: the game.package query. The engine holds none.
+  // Given again while it is played, it goes on as the story is now.
   setStory(pack: StoryPackage): void {
     this.book = new Story(pack)
     this.setDialogues(pack.dialogues)
+    this.known = null
     this.syncNpcs(true) // its creatures have a look of their own
+    if (this.story) this.showStory()
   }
 
   // One scene's words: the story's where it has them, else the engine's

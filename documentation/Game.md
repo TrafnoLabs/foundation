@@ -800,6 +800,40 @@ The engine knows how a fight, a night of holding a house, cooking or a dream wor
 - **Piece sets** (`features/game/piecesets`) stay with the engine: they are the editor's library of plain farmland and rooms, for any game. A game's own sets come with its files (forge 393j).
 - **The sample**: `packages/sample` is *The mill*, thirteen steps with invented people, using each kind of scene and most mechanics once. `story/Sample.test.ts` plays its steps, and `yarn dev` in `frontend/engine` plays it at `/area.html?play=1`. Copy it to begin a package, and use it in tests and guides.
 
+## Games as definitions (forge 393c-1)
+
+A game people make is theirs: a definition on the `def` stream, and each thing it is made of a definition of its own. Two people at work on two steps never meet, and every change is an op that is undone by request.
+
+| | |
+|---|---|
+| **Game** | target type `game`, projector `game.games`: `{id, title, description, format, deleted, version, createdAt, updatedAt}`. Its id is made from its title (*The mill* is `the-mill`, a second one `the-mill-2`) and never changes |
+| **Part** | target type `gamePart`, id `<game>_<kind>_<id>`, projector `game.parts`: `{game, kind, id, value, deleted, version, updatedAt}`. `value` is exactly what the part's file in a package holds |
+| **Kinds** | `story.Kinds` (`story/Files.go`), one per kind of file: `rules` and `play` (one of each, no id), `creature`, `line`, `step`, `scene`, `item`, `dialogue`, `card`, `dish`, `note`, `link`, `ward`, `sense`, `find`, `companion`, `night`, `area`, `place`, `prop`, `model`. Each has its folder, what it is, and `Fields()`, read from the Go type so that it is never out of date |
+
+**Commands** (all need `game.write`; each a tool): `game.create {title, description?, from?}` copies its first parts from a package (`blank`, one step, unless told `sample`) in one commit; `game.set`; `game.delete` and `game.restore` (its parts are kept); `game.putPart {game, kind, id, value}`; `game.changePart {game, kind, id, set}`, a JSON merge patch, so two people changing two nodes of a dialogue both keep their change; `game.removePart`. The target of the part commands is worked out from their arguments: leave it out. Their tools report `check`, what the change left wrong.
+
+**What is refused, and what is only said.** A part is refused when its own file would be: an unknown field, a wrong type, an id that is not its own. What it names of the rest of the game may not be there yet, so a step can be written before the line it goes in: `game.check {game}` gives `{ok, file, message}`, the first thing wrong by the path its file would have. `game.package {game}` is the game put together, sent again when it changed and is whole; while it is not, those following it keep the last whole one. Without `game` it is the built-in story as before.
+
+**Queries**: `game.games {deleted?}`, `game.parts {game, kind?}` by `<kind>/<id>`, `game.check`, `game.package`. A game is put together again once it is still for 100 ms, since making one commits hundreds of parts at once. **Tools**: `game.describe {game?}`, `game.readPart`, `game.partKinds {kind?}` (a kind's fields and an example from the sample).
+
+**Files and parts are the same thing.** `story.Files` takes a package apart into its parts, `story.Build` puts parts together and checks them as `story.Load` checks a folder, and `story.Write` gives a part's file its one form: keys in order, two spaces, a line end. The built-in packages are held to it byte for byte by `TestFiles`.
+
+**Undo**: the scope `game:<id>` holds a game's ops and its parts'. Changes to two fields of one part are undone apart; making a game that others have changed since is not undone unless forced. Reading game ops in the log needs `game.read`.
+
+Worlds do not belong to a game yet.
+
+## Playing a game from its own parts (forge 393c-2)
+
+**An area of a game.** A `gameArea` has `game`, the game it belongs to, and `part`, which of the game's `area` parts it is; both are set by `game.createArea` or `game.setArea` and refused when the game has no such part. The ground is laid out as any area's is. With a `part`, the engine takes the area for that one of the story's by it alone (`isArea`), whatever stands there. An area without a game is as before: it plays the built-in story and is known by what stands in it.
+
+**`game.layOutAreas`** (its target the game) makes in one commit every area whose part has a layout and which is not made yet, with its pieces, its people and its doors leading to each other. Areas there already stay, but for a door that leads nowhere yet. An area it makes has the id `<game>_<part>` (`GameAreaID`), so two people asking at once make one, and one deleted is brought back. A layout that does not fit is refused by its area. Undoing it deletes what it made, and is a conflict once somebody has changed one of those areas.
+
+**What people say.** `game.placeNpc` takes a dialogue of the area's game there, and of the built-in story elsewhere.
+
+**Playing.** The Area editor follows `game.package {game}` of its area's game. A change to the game shows to who is playing it (`setStory` may be called while a story is played), and one that leaves it not whole does not until it is.
+
+**A player's place.** `cmd-game-reachStory` reads the starting area's game and gives it to the *Story package* node (`game`), so a step this game does not have is refused. The node reads the parts as they are, whole or not, so a place is saved while somebody is in the middle of a change. The `reached` event carries what the step `gives` and `spends` as the command read them, since a projector may read nothing but its events and a game's steps change; an event from before is folded with the built-in story's.
+
 ## Decisions to review after seeing it
 
 - A terrain edit is a command graph of the existing `command` kind, not a new `game.command` kind; a game kind comes with the Node runner (346), when rules run per tick.

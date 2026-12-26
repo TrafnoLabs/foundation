@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -36,6 +37,8 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	ideasapp "github.com/SgtFlame/foundation/backend/features/ideas/app"
+	"github.com/SgtFlame/foundation/backend/features/ideas/imports"
+	ideasnodes "github.com/SgtFlame/foundation/backend/features/ideas/nodes"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
@@ -47,10 +50,16 @@ import (
 	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
 	recordsnodes "github.com/SgtFlame/foundation/backend/features/records/nodes"
 	recordsearch "github.com/SgtFlame/foundation/backend/features/records/search"
+	"github.com/SgtFlame/foundation/backend/features/records/services/filesservice"
+	filesimpl "github.com/SgtFlame/foundation/backend/features/records/services/filesservice/impl"
+	"github.com/SgtFlame/foundation/backend/features/text/archive"
+	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice"
+	parseimpl "github.com/SgtFlame/foundation/backend/features/text/services/parseservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/ui"
 	uicomponents "github.com/SgtFlame/foundation/backend/features/ui/components"
 	uinodes "github.com/SgtFlame/foundation/backend/features/ui/nodes"
 	"github.com/SgtFlame/foundation/backend/features/ui/prefabs"
+	"github.com/SgtFlame/foundation/backend/features/web"
 	"gorm.io/gorm"
 )
 
@@ -67,8 +76,14 @@ type stack struct {
 	graphs map[string]cognition.Graph
 	pol    *authz.Policy
 	jobs   jobs.Deps
+	files  *recordsfiles.Store
+	parse  parseservice.Service
 	runs   *gorm.DB // what the engine kept of each run
 	n      atomic.Int64
+
+	pagesMu sync.Mutex
+	pages   map[string]page // the stand-in web, by address
+	readBy  []uint64        // who read a page
 }
 
 type jobSettings struct{ s jobs.Settings }
@@ -123,6 +138,8 @@ func newStack(t *testing.T) *stack {
 	installs.Contribute(reg, func() installs.Deps { return installDep })
 	branches.Contribute(reg, func() branches.Deps { return branchDeps })
 	authznodes.Contribute(reg)
+	ideasnodes.Contribute(reg, func() imports.Deps { return imports.Deps{Parse: s.parse, Files: s.files} })
+	s.standInWeb()
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))
 	if err != nil {
 		t.Fatal(err)
@@ -148,7 +165,10 @@ func newStack(t *testing.T) *stack {
 	}
 	nodeDeps = livenodes.Deps{Engine: eng, Bus: b, Subscriptions: subs, Store: p}
 	draftDeps = drafts.Deps{Engine: eng, Projections: p}
-	dataDeps = data.Deps{Projections: p, Bus: b, Tables: tables, Files: recordsfiles.New(srv.JS())}
+	s.files = recordsfiles.New(srv.JS())
+	uploads := filesimpl.New(filesimpl.WithStore(s.files))
+	s.parse = parseimpl.New(parseimpl.WithFiles(func() filesservice.Service { return uploads }), parseimpl.WithZip(archive.InProcess))
+	dataDeps = data.Deps{Projections: p, Bus: b, Tables: tables, Files: s.files}
 	index := recordsearch.New(t.TempDir(), 16, wordsEmbed, func() data.Deps { return dataDeps })
 	t.Cleanup(index.Close)
 	dataDeps.Search = index
@@ -180,6 +200,7 @@ func newStack(t *testing.T) *stack {
 	ui.ContributePrefabAccess(reg)
 	notifications.ContributeAccess(reg)
 	jobs.ContributeAccess(reg)
+	parseservice.ContributeAccess(reg)
 	pol := authz.NewPolicy(appDB, reg)
 	authz.Install(pol)
 	t.Cleanup(func() { authz.Install(nil) })
@@ -305,6 +326,44 @@ func wordsEmbed(_ features.ServiceArgs, text, _ string, _ bool) ([]float32, erro
 		v[i] /= float32(math.Sqrt(n))
 	}
 	return v, nil
+}
+
+// page is what a stand-in web page says, or how it fails.
+type page struct {
+	Title, About, Picture string
+	Fails, Later          bool // refused; and whether it may answer later
+}
+
+// standInWeb gives Read web page its own pins over pages this test wrote:
+// features/web tests the real one, private addresses among them.
+func (s *stack) standInWeb() {
+	s.pages = map[string]page{}
+	from := extensions.NewRegistry()
+	web.ContributeNodes(from, nil)
+	for _, n := range cognition.Nodes.All(from) {
+		if n.ID != web.ReadNodeID {
+			continue
+		}
+		n.Run = func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			url, _ := cognition.Get[string](in, "url")
+			s.pagesMu.Lock()
+			defer s.pagesMu.Unlock()
+			s.readBy = append(s.readBy, x.Principal.UserID)
+			p, ok := s.pages[url]
+			if !ok || p.Fails {
+				return cognition.Values{"failure": map[string]any{"code": "refused", "message": url + " is not read", "retryable": p.Later}}, "error", nil
+			}
+			return cognition.Values{"title": p.Title, "description": p.About, "url": url,
+				"page": map[string]any{"meta": map[string]any{"og": map[string]any{"image": p.Picture}}}}, cognition.Then, nil
+		}
+		cognition.Nodes.Register(s.reg, n)
+	}
+}
+
+func (s *stack) setPage(url string, p page) {
+	s.pagesMu.Lock()
+	defer s.pagesMu.Unlock()
+	s.pages[url] = p
 }
 
 // allJobs are every job the tenant ran.
