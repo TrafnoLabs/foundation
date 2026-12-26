@@ -787,3 +787,8 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 ## Changed in forge 81a-2: quiet text
 
 `doc.richText` takes `quiet`, for a page that is about the text and not about the document: the comments panel shows only while there is a comment or a suggestion in it, and a `disabled` quiet text is drawn alone, without the status bar. The writing app's scene and its read-through use it.
+
+## Changed in forge 55g-2: an editable grid
+
+- **`mui.editableGrid`** (`renderers/mui/grid/`): rows typed straight into cells. Tab goes to the next cell, Enter to the row below (adding one after the last), the arrows between rows; cells copied from a spreadsheet are pasted across rows and columns, `$1,240.50` becoming `1240.50`. A click in a number selects it, so typing replaces it; a second click puts the caret in it. The browser holds the rows and sends `change {rows}` a moment after typing stops or when the cell is left: keep them in the page's state and bind `rows` to it. A `readOnly` column is worked out by the page and follows the server's answer without disturbing what is being typed. A select option's `fill` sets other cells of the row. Rows have ids of their own, `newRow` is what one starts with, `maxRows` is said when pasted rows pass it, and `problems` shows what is wrong under a row. On a phone each row is a card. The logic without React is `gridRows.ts`, tested by `yarn test`. It is for lines a page keeps; records themselves are `record.form` or `mui.table`.
+- A table column's `format` may be **`amount`**: money with its cents, where `money` rounds 1,000 and more.
