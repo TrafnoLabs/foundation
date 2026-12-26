@@ -1,0 +1,1140 @@
+{
+  "id": "manuscript-importMake",
+  "name": "Make an import's books",
+  "description": "Makes an import's books as jobs of its person's (forge 81a-3), 40 pages at a time, one job after the other: says how far it is, tries again what may work later, and tells its person when it is done or why it failed.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "import",
+            "type": "string",
+            "description": "The import's id"
+          },
+          {
+            "id": "from",
+            "type": "number",
+            "description": "The first step, from 0"
+          },
+          {
+            "id": "run",
+            "type": "string",
+            "description": "Which press of the button this is"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    },
+    {
+      "id": "on",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r != nil \u0026\u0026 r.state == \"making\""
+      }
+    },
+    {
+      "id": "ifOn",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "pages",
+      "type": "flow.callGraph",
+      "title": "Make the next ones",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "graph": "fn-manuscript-importPages",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "import",
+            "name": "import",
+            "type": "string"
+          },
+          {
+            "id": "from",
+            "name": "from",
+            "type": "number"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "next",
+            "name": "next",
+            "type": "number",
+            "optional": true
+          },
+          {
+            "id": "more",
+            "name": "more",
+            "type": "bool",
+            "optional": true
+          },
+          {
+            "id": "total",
+            "name": "total",
+            "type": "number",
+            "optional": true
+          },
+          {
+            "id": "books",
+            "name": "books",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "good",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(e ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "ifGood",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "info",
+      "type": "jobs.info",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "again",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "int(n ?? 1) \u003c 3"
+      }
+    },
+    {
+      "id": "ifAgain",
+      "type": "flow.branch",
+      "title": "Worth another try",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(e ?? \"it stopped\")"
+      }
+    },
+    {
+      "id": "fail",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "failArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{state: \"failed\", error: why}"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.import.report"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "failTitle",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"“\" + string(r?.title ?? \"\") + \"” could not be brought in\""
+      }
+    },
+    {
+      "id": "failKey",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"manuscript:import-\" + id + \"-\" + run + \":failed\""
+      }
+    },
+    {
+      "id": "tellNo",
+      "type": "notify.send",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "kind": "import",
+        "app": "manuscript"
+      }
+    },
+    {
+      "id": "moreArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{made: next, total: total, books: books}"
+      }
+    },
+    {
+      "id": "ifMore",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "progress",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "command": "manuscript.import.report"
+      }
+    },
+    {
+      "id": "nextId",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"msmake-\" + id + \"-\" + run + \"-\" + string(int(next))"
+      }
+    },
+    {
+      "id": "nextKey",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"msmake-\" + id"
+      }
+    },
+    {
+      "id": "nextIn",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{import: id, from: next, run: run}"
+      }
+    },
+    {
+      "id": "enqueue",
+      "type": "jobs.enqueue",
+      "title": "The next ones",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "graph": "manuscript-importMake",
+        "wallSeconds": 1800
+      }
+    },
+    {
+      "id": "doneArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{state: \"done\", made: total, total: total, books: books, error: \"\"}"
+      }
+    },
+    {
+      "id": "done",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "command": "manuscript.import.report"
+      }
+    },
+    {
+      "id": "okTitle",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"“\" + string(r?.title ?? \"\") + \"” is in\""
+      }
+    },
+    {
+      "id": "okBody",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "join(map(books ?? [], string(#.title)), \", \")"
+      }
+    },
+    {
+      "id": "okLink",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:docsPage/\" + string(books[0].id)"
+      }
+    },
+    {
+      "id": "okKey",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"manuscript:import-\" + id + \":done\""
+      }
+    },
+    {
+      "id": "tellOk",
+      "type": "notify.send",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "kind": "import",
+        "app": "manuscript"
+      }
+    },
+    {
+      "id": "end",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "on",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOn",
+        "pin": "true"
+      },
+      "to": {
+        "node": "pages",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "pages",
+        "pin": "import"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "pages",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "error"
+      },
+      "to": {
+        "node": "good",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifGood",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "good",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifGood",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "info",
+        "pin": "attempt"
+      },
+      "to": {
+        "node": "again",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGood",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "error"
+      },
+      "to": {
+        "node": "why",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAgain",
+        "pin": "true"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAgain",
+        "pin": "false"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "failArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "failTitle",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "failKey",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "failKey",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "tellNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "tellNo",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "failTitle",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellNo",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellNo",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "failKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellNo",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "next"
+      },
+      "to": {
+        "node": "moreArgs",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "total"
+      },
+      "to": {
+        "node": "moreArgs",
+        "pin": "total"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "books"
+      },
+      "to": {
+        "node": "moreArgs",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGood",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ifMore",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "more"
+      },
+      "to": {
+        "node": "ifMore",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMore",
+        "pin": "true"
+      },
+      "to": {
+        "node": "progress",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "progress",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "moreArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "progress",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "next"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "nextKey",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "next"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "progress",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "nextKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "nextIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "enqueue",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "total"
+      },
+      "to": {
+        "node": "doneArgs",
+        "pin": "total"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "books"
+      },
+      "to": {
+        "node": "doneArgs",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMore",
+        "pin": "false"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "done",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "doneArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "okTitle",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "books"
+      },
+      "to": {
+        "node": "okBody",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "books"
+      },
+      "to": {
+        "node": "okLink",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "okKey",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "tellOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "tellOk",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "okTitle",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellOk",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "okBody",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellOk",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "okLink",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellOk",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "okKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellOk",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOn",
+        "pin": "false"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "progress",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "enqueue",
+        "pin": "then"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tellOk",
+        "pin": "then"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tellNo",
+        "pin": "then"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    }
+  ]
+}

@@ -46,6 +46,11 @@ func cut(f File) ([]Section, Found) {
 
 	var out []Section
 	add := func(s start, to int) {
+		// a heading with a footnote or a tracked change stays in the text too,
+		// since a title cannot hold it
+		if more(f.Blocks[s.at : s.at+s.head]) {
+			s.head = 0
+		}
 		sec := Section{Kind: s.kind, Title: s.title, File: f.ID, From: s.at, To: to, Head: s.head}
 		b := Blocks(sec, f)
 		sec.Words, sec.Start = Words(b), startOf(b)

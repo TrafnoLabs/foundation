@@ -1,0 +1,488 @@
+{
+  "id": "cmd-manuscript-import-change",
+  "name": "manuscript.import.change",
+  "description": "Changes the books an import that is ready will make (forge 81a-3), or where they go. The layout is checked against the files before a page is made, and by the changeImport tool before this is sent. Refused while the import is being read or made, or once it is done.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "import.change",
+    "title": "Change what an import makes",
+    "description": "Changes an import that is ready: args {layout?, volume?, series?, seriesTitle?}. Use the changeImport tool, which checks the layout first.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "layout": {
+          "type": "object",
+          "description": "The whole layout, as the import query gives it, changed"
+        },
+        "volume": {
+          "type": "string",
+          "description": "The Volume the books go in; the series' own when series is given"
+        },
+        "series": {
+          "type": "string",
+          "description": "A series there is, by page id, for the books to go in"
+        },
+        "seriesTitle": {
+          "type": "string",
+          "description": "A new series' title, for the books to go in; left out with series, the books are in no series"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "msImport",
+    "projection": "records.record",
+    "action": "entity:msImport.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "seriesId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let s = \"series\" in (args ?? {}) ? string(args.series ?? \"\") : string(state?.series ?? \"\"); s == \"\" ? \"none\" : s"
+      }
+    },
+    {
+      "id": "series",
+      "type": "records.get",
+      "title": "The series they go in",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "msSeries"
+      }
+    },
+    {
+      "id": "seriesPage",
+      "type": "records.get",
+      "title": "Its page",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "volumeId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(page?.volume ?? args?.volume ?? state?.volume ?? \"\")"
+      }
+    },
+    {
+      "id": "write",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"write\""
+      }
+    },
+    {
+      "id": "may",
+      "type": "docs.mayUseVolume",
+      "title": "May add pages there",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = string(state?.state ?? \"\");\n{problem: state == nil ? \"there is no import \" + target : !(s in [\"ready\", \"failed\"]) || state.layout == nil ? \"the import is not ready to change\" : args.layout != nil \u0026\u0026 len(args.layout.books ?? []) == 0 ? \"there is no book in the layout\"\n   : (state.started ?? false) ? \"some of its pages may be made already: make the rest, or discard it and start again\" : series != \"none\" \u0026\u0026 (rec == nil || page == nil || page.trashedAt != nil) ? \"there is no series \" + series : volume == \"\" ? \"say which Volume the books go in\" : !may ? \"you may not add pages there\" : \"\",\n values: fromPairs(concat([[\"volume\", volume], [\"series\", series == \"none\" ? \"\" : series], [\"state\", \"ready\"], [\"error\", \"\"]], \"seriesTitle\" in args ? [[\"seriesTitle\", string(args.seriesTitle ?? \"\")]] : [], args.layout == nil ? [] : [[\"layout\", args.layout]]))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "seriesId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "seriesId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "seriesId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "series",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "seriesId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "seriesPage",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "seriesPage",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "access"
+      }
+    },
+    {
+      "from": {
+        "node": "seriesPage",
+        "pin": "record"
+      },
+      "to": {
+        "node": "may",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "seriesId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "series"
+      }
+    },
+    {
+      "from": {
+        "node": "series",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "rec"
+      }
+    },
+    {
+      "from": {
+        "node": "seriesPage",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

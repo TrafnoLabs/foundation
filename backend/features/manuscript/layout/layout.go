@@ -110,11 +110,12 @@ func blank(n prosemirror.Node) bool {
 		n.Type == "paragraph" && Text(n) == "" && !holdsMore(n)
 }
 
-// holdsMore tells whether a block holds something that is not text, such
-// as a picture or a footnote.
+// holdsMore tells whether a block holds something its text does not say,
+// such as a picture, a footnote or a tracked change.
 func holdsMore(n prosemirror.Node) bool {
 	for _, c := range n.Content {
-		if c.Type != "text" && c.Type != "hardBreak" || holdsMore(c) {
+		if c.Type != "text" && c.Type != "hardBreak" || holdsMore(c) ||
+			slices.ContainsFunc(c.Marks, func(m prosemirror.Mark) bool { return m.Type == "insertion" || m.Type == "deletion" }) {
 			return true
 		}
 	}

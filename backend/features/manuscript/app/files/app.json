@@ -8,6 +8,7 @@
     "msBook",
     "msSection",
     "msDay",
+    "msImport",
     "docsPage",
     "peopleProfile"
   ],
@@ -46,6 +47,41 @@
       "action": "entity:msDay.update",
       "title": "Count words written",
       "description": "Adds words to a person's day on a book (forge 81a-1), its target <user>_<book>_<date>. Only the app sends it, when a page's save added words; the change it comes from (seq) is counted once however often it is sent."
+    },
+    {
+      "type": "import.start",
+      "graph": "cmd-manuscript-import-start",
+      "action": "entity:msImport.create",
+      "title": "Start bringing files in",
+      "description": "Starts an import (forge 81a-3) of files the sender uploaded, or of pages of Docs, and reads them in the background: afterwards it is ready with the books proposed from them. Nothing is made in Docs before manuscript.import.make. Refused unless the sender may add pages where the books go."
+    },
+    {
+      "type": "import.change",
+      "graph": "cmd-manuscript-import-change",
+      "action": "entity:msImport.update",
+      "title": "Change what an import makes",
+      "description": "Changes the books an import that is ready will make (forge 81a-3), or where they go. The layout is checked against the files before a page is made, and by the changeImport tool before this is sent. Refused while the import is being read or made, or once it is done."
+    },
+    {
+      "type": "import.make",
+      "graph": "cmd-manuscript-import-make",
+      "action": "entity:msImport.update",
+      "title": "Make an import's books",
+      "description": "Makes the books an import proposes (forge 81a-3), in the background and as the sender: their pages, with each file's comments. Sent again after it failed or stopped, it goes on where it was; nothing is made twice."
+    },
+    {
+      "type": "import.report",
+      "graph": "cmd-manuscript-import-report",
+      "action": "entity:msImport.update",
+      "title": "Say how an import goes",
+      "description": "Keeps what an import's own jobs found and made (forge 81a-3); only they send it. Refused unless the import is being read or made."
+    },
+    {
+      "type": "import.discard",
+      "graph": "cmd-manuscript-import-discard",
+      "action": "entity:msImport.delete",
+      "title": "Discard an import",
+      "description": "Discards an import (forge 81a-3). The books it made, and pages it was given, stay. Refused while its books are being made."
     }
   ],
   "queries": [
@@ -63,6 +99,16 @@
       "name": "days",
       "graph": "qry-manuscript-days",
       "description": "The words the caller added each day, newest first: [{date, book, words}]; params {book?, from?, to?} (dates YYYY-MM-DD, both included). For how much did I write this week."
+    },
+    {
+      "name": "imports",
+      "graph": "qry-manuscript-imports",
+      "description": "The caller's imports, newest first: [{id, title, state, volume, series, seriesTitle, files, left, words, books, total, made, started, error, at}], files and left as counts."
+    },
+    {
+      "name": "import",
+      "graph": "qry-manuscript-import",
+      "description": "One import: {id, title, state, volume, series, seriesTitle, files: [{id, name, folder, title, words, comments, warnings}], left: [{name, why}], layout: {books: [{title, sections: [{kind, title, file, from, to, head, words, start}]}], out: [{file, from, to, words, why}], rules: [{file, chapters, scenes}]}, words, total, made, started, books, error}, or null; params {import}. from and to are paragraph numbers of the file, to not included."
     }
   ],
   "roles": [
@@ -75,6 +121,7 @@
         "entity:msSeries.*",
         "entity:msBook.*",
         "entity:msSection.*",
+        "entity:msImport.*",
         "entity:msDay.read",
         "entity:docsPage.read"
       ]
@@ -88,6 +135,7 @@
         "entity:msSeries.*",
         "entity:msBook.*",
         "entity:msSection.*",
+        "entity:msImport.*",
         "entity:msDay.read",
         "entity:docsPage.read"
       ],
@@ -104,6 +152,7 @@
         "entity:msSeries.*",
         "entity:msBook.*",
         "entity:msSection.*",
+        "entity:msImport.*",
         "entity:msDay.*",
         "entity:docsPage.read",
         "entity:peopleProfile.read"
@@ -145,6 +194,27 @@
       "title": "Merge with the next",
       "effect": "write",
       "description": "Merges a scene or chapter with the next one under the same chapter, part or book: page (the first of the two). The next one's text, comments and synopsis go into it, and the next one goes to the trash, from which it can be restored."
+    },
+    {
+      "name": "startImport",
+      "graph": "fn-manuscript-startImport",
+      "title": "Bring books in",
+      "effect": "write",
+      "description": "Brings finished or half-finished books in from files: files ([{id, name, size, contentType, folder?}] the person uploaded: .docx, .md, .txt or a .zip of them) or pages (Docs page ids), and volume (kb.volumes) or series (the books query), or volume and seriesTitle for a new series. It only reads them and proposes how they make books; look at the import query until its state is ready, show the person, then makeImport."
+    },
+    {
+      "name": "changeImport",
+      "graph": "fn-manuscript-changeImport",
+      "title": "Change an import",
+      "effect": "write",
+      "description": "Changes what an import will make: import, and layout (the whole layout from the import query, changed: every paragraph of every file must be in one section or in out, once) and/or volume, series or seriesTitle. A section is {kind: part, chapter, scene or matter, title, file, from, to, head}. No word of the text can be changed here."
+    },
+    {
+      "name": "makeImport",
+      "graph": "fn-manuscript-makeImport",
+      "title": "Make an import's books",
+      "effect": "write",
+      "description": "Makes the books an import proposes, once the person has seen them and said yes: import. Sent again after a failure it goes on where it stopped."
     }
   ],
   "triggers": [

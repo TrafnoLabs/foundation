@@ -284,3 +284,30 @@ func TestNumbers(t *testing.T) {
 		}
 	}
 }
+
+// What a title cannot hold stays in the text: a heading with a tracked
+// change, and a paragraph that is only a suggestion.
+func TestTrackedChangesStay(t *testing.T) {
+	word := func(s string, marks ...string) prosemirror.Node {
+		n := prosemirror.Node{Type: "text", Text: s}
+		for _, m := range marks {
+			n.Marks = append(n.Marks, prosemirror.Mark{Type: m})
+		}
+		return n
+	}
+	f := File{ID: "f1", Name: "Book.docx", Blocks: []prosemirror.Node{
+		{Type: "heading", Attrs: map[string]any{"level": 1}, Content: []prosemirror.Node{word("Chapter One")}},
+		{Type: "paragraph", Content: []prosemirror.Node{word("It was late.")}},
+		{Type: "paragraph", Content: []prosemirror.Node{word("Very late.", "insertion")}},
+		{Type: "heading", Attrs: map[string]any{"level": 1}, Content: []prosemirror.Node{word("Chapter Two"), word(" Again", "insertion")}},
+		{Type: "paragraph", Content: []prosemirror.Node{word("It was early.")}},
+	}}
+	l := Guess([]File{f})
+	if p := Check(l, []File{f}); len(p) > 0 {
+		t.Fatal(p)
+	}
+	s := l.Books[0].Sections
+	if len(s) != 2 || len(Blocks(s[0], f)) != 2 || s[1].Title != "Chapter Two" || len(Blocks(s[1], f)) != 2 {
+		t.Fatalf("%+v", s)
+	}
+}
