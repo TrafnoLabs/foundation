@@ -1,0 +1,472 @@
+{
+  "id": "fn-ideas-intoLanding",
+  "name": "A landing page from an idea",
+  "description": "Makes a draft landing page from an idea as its owner (forge 73d-1): its name, picture and words. Visitors see nothing until it is published in Go to market.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:ideas",
+  "private": true,
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The id of what is to be made"
+          },
+          {
+            "id": "idea",
+            "type": "json",
+            "description": "The idea: {id, title, words, back, links, images}"
+          },
+          {
+            "id": "place",
+            "type": "string",
+            "optional": true,
+            "description": "The Volume or plan it goes in"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pic",
+      "type": "data.expression",
+      "title": "A picture a page may show",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let l = filter(idea.images ?? [], string(#.contentType ?? \"\") in [\"image/png\", \"image/jpeg\", \"image/webp\", \"image/gif\"] \u0026\u0026 float(#.size ?? 0) \u003c= 5242880); len(l) == 0 ? nil : l[0]"
+      }
+    },
+    {
+      "id": "hasPic",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p != nil"
+      }
+    },
+    {
+      "id": "ifPic",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "picId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "id + \"-picture\""
+      }
+    },
+    {
+      "id": "assetArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"gtmAsset\", values: {name: idea.title, file: p}}"
+      }
+    },
+    {
+      "id": "asset",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "assetQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"gtmAsset\", where: {_id: id}, limit: 1}"
+      }
+    },
+    {
+      "id": "assets",
+      "type": "records.query",
+      "title": "The picture, once it is there",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "image",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let ws = filter(idea.links ?? [], string(#.image ?? \"\") startsWith \"https://\"); len(l ?? []) \u003e 0 ? \"asset:\" + id : len(ws) \u003e 0 ? string(ws[0].image) : \"\""
+      }
+    },
+    {
+      "id": "makeArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = join(filter(split(join(map(split(lower(idea.title), \"\"), { # matches \"^[a-z0-9]$\" ? # : \"-\" }), \"\"), \"-\"), { # != \"\" }), \"-\"); let slug = trim(s[:min(40, len(s))], \"-\");let hero = fromPairs(filter([[\"type\", \"hero\"], [\"title\", idea.title], [\"image\", image], [\"alt\", image == \"\" ? \"\" : idea.title]], {#[1] != \"\"}));\n  {entity: \"gtmLandingPage\", values: {name: idea.title, title: idea.title, slug: slug == \"\" ? \"idea\" : slug, description: plainMarkdown(idea.body, 160), status: \"draft\", sections: concat([hero], trim(idea.words) == \"\" ? [] : [{type: \"text\", text: idea.words}], [])}}"
+      }
+    },
+    {
+      "id": "make",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "note",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noNote",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "no0",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "idea"
+      },
+      "to": {
+        "node": "pic",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "pic",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hasPic",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifPic",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "hasPic",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifPic",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "picId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "idea"
+      },
+      "to": {
+        "node": "assetArgs",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "pic",
+        "pin": "value"
+      },
+      "to": {
+        "node": "assetArgs",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPic",
+        "pin": "true"
+      },
+      "to": {
+        "node": "asset",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "picId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asset",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "assetArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "asset",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "picId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "assetQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "assetQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "assets",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "assets",
+        "pin": "records"
+      },
+      "to": {
+        "node": "image",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "picId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "image",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "idea"
+      },
+      "to": {
+        "node": "image",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "idea"
+      },
+      "to": {
+        "node": "makeArgs",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "image",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeArgs",
+        "pin": "image"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPic",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "asset",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "asset",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "make",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "makeArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noNote",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "no0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "message"
+      },
+      "to": {
+        "node": "no0",
+        "pin": "error"
+      }
+    }
+  ]
+}

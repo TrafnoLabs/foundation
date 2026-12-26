@@ -1,0 +1,2560 @@
+{
+  "id": "fn-ideas-makeInto",
+  "name": "Make something of an idea",
+  "description": "Makes something in another app from one of the caller's ideas (forge 73d-1), as them: a project, a page, a post, a landing page, or a page that asks whether people would want it. Drafts only, each once: asked again it gives the one there is, and makes another only when that one is gone.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:ideas",
+  "private": true,
+  "variables": [
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "string",
+      "default": "",
+      "description": "What its maker should know"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "idea",
+            "type": "string",
+            "description": "The idea's id"
+          },
+          {
+            "id": "what",
+            "type": "string",
+            "description": "project, page, post, landing or try"
+          },
+          {
+            "id": "place",
+            "type": "string",
+            "description": "The Volume or plan it goes in, when there are several",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "ideaId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "trim(string(i ?? \"\")) == \"\" ? \"none\" : string(i)"
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "idea",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "targets",
+      "type": "live.runQuery",
+      "title": "What it may become",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "query": "ideas.targets"
+      }
+    },
+    {
+      "id": "keptId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "id + \"_\" + string(what)"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "records.get",
+      "title": "What it became before",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaBecame"
+      }
+    },
+    {
+      "id": "oldQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: {\"project\": \"tasksProject\", \"page\": \"docsPage\", \"post\": \"gtmContentItem\", \"landing\": \"gtmLandingPage\", \"try\": \"gtmLandingPage\"}[string(what)] ?? \"ideaBecame\", where: {_id: string(k?.of ?? \"none\")}, limit: 1}"
+      }
+    },
+    {
+      "id": "old",
+      "type": "records.query",
+      "title": "Is it still there",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let t = find(ts?.targets ?? [], #.id == string(what)); let mine = idea != nil \u0026\u0026 string(idea.owner) == me \u0026\u0026 idea.trashedAt == nil;\nlet ps = t?.places ?? []; let chosen = trim(string(place ?? \"\")) != \"\" ? trim(string(place)) : len(ps) == 1 ? ps[0].id : \"\";\nlet there = len(filter(old ?? [], #.trashedAt == nil)) \u003e 0;\nlet n = int(k?.n ?? 0) + 1; let entity = {\"project\": \"tasksProject\", \"page\": \"docsPage\", \"post\": \"gtmContentItem\", \"landing\": \"gtmLandingPage\", \"try\": \"gtmLandingPage\"}[string(what)] ?? \"\";\nlet clean = replace(replace(string(idea?.title ?? \"\"), \"[\", \"(\"), \"]\", \")\");\nlet links = map(idea?.links ?? [], { let u = string(#.url); let tx = trim(replace(replace(string(#.title ?? \"\"), \"[\", \"(\"), \"]\", \")\")); \"- [\" + (tx == \"\" ? u : tx) + \"](\" + replace(replace(u, \"(\", \"%28\"), \")\", \"%29\") + \")\" });\nlet words = trim(trim(string(idea?.body ?? \"\")) + (len(links) == 0 ? \"\" : \"\\n\\n\" + join(links, \"\\n\")));\n{problem: !mine ? \"there is no idea \" + id + \" of yours\" : there ? \"\" : t == nil ? \"an idea cannot become that here: \" + (len(ts?.targets ?? []) == 0 ? \"none of the apps for it is there for you\" : \"it can become \" + join(map(ts.targets, #.id), \", \"))\n   : t.needs != \"\" \u0026\u0026 !any(ps, #.id == chosen) ? \"say which \" + (t.needs == \"volume\" ? \"Volume\" : \"plan\") + \" as place: \" + join(map(ps, #.name + \" (\" + #.id + \")\"), \", \") : \"\",\n there: there, id: there ? string(k.of) : string(what) == \"page\" ? (id matches \"^[0-9]{1,18}$\" ? string(int(id) + n - 1) : id) : \"idea-\" + id + \"-\" + string(what) + (n \u003e 1 ? \"-\" + string(n) : \"\"), entity: entity, place: chosen, what: string(what), kind: lower(string(t?.title ?? \"\")),\n idea: {id: id, title: string(idea?.title ?? \"\"), body: string(idea?.body ?? \"\"), words: words, back: \"From the idea [\" + clean + \"](workbench:idea/\" + id + \")\", links: idea?.links ?? [], images: idea?.images ?? []}}"
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "nope",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "false"
+      }
+    },
+    {
+      "id": "toId",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.id"
+      }
+    },
+    {
+      "id": "entity",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.entity"
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:\" + plan.entity + \"/\" + plan.id"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "message",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "there",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.there"
+      }
+    },
+    {
+      "id": "ifThere",
+      "type": "flow.branch",
+      "title": "It is there already",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    },
+    {
+      "id": "saidThere",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"It is there already\""
+      }
+    },
+    {
+      "id": "already",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "message",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string"
+          },
+          {
+            "id": "entity",
+            "type": "string"
+          },
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nowQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: plan.entity, where: {_id: plan.id}, limit: 1}"
+      }
+    },
+    {
+      "id": "half",
+      "type": "records.query",
+      "title": "Made, and not yet kept: the last try stopped between the two",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "isHalf",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(l ?? []) \u003e 0"
+      }
+    },
+    {
+      "id": "ifHalf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 200
+      }
+    },
+    {
+      "id": "it",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.idea"
+      }
+    },
+    {
+      "id": "at",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.place"
+      }
+    },
+    {
+      "id": "isProject",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.what == \"project\""
+      }
+    },
+    {
+      "id": "ifProject",
+      "type": "flow.branch",
+      "title": "A project",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "makeProject",
+      "type": "flow.callGraph",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "graph": "fn-ideas-intoProject",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string",
+            "description": "The id of what is to be made"
+          },
+          {
+            "id": "idea",
+            "name": "idea",
+            "type": "json",
+            "description": "The idea: {id, title, words, back, links, images}"
+          },
+          {
+            "id": "place",
+            "name": "place",
+            "type": "string",
+            "optional": true,
+            "description": "The Volume or plan it goes in"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "note",
+            "name": "note",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "okProject",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(error ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "didProject",
+      "type": "flow.branch",
+      "position": {
+        "x": 4760,
+        "y": 0
+      }
+    },
+    {
+      "id": "notProject",
+      "type": "flow.return",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "message",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "isPage",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 2000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.what == \"page\""
+      }
+    },
+    {
+      "id": "ifPage",
+      "type": "flow.branch",
+      "title": "A page",
+      "position": {
+        "x": 4080,
+        "y": 200
+      }
+    },
+    {
+      "id": "makePage",
+      "type": "flow.callGraph",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "graph": "fn-ideas-intoPage",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string",
+            "description": "The id of what is to be made"
+          },
+          {
+            "id": "idea",
+            "name": "idea",
+            "type": "json",
+            "description": "The idea: {id, title, words, back, links, images}"
+          },
+          {
+            "id": "place",
+            "name": "place",
+            "type": "string",
+            "optional": true,
+            "description": "The Volume or plan it goes in"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "note",
+            "name": "note",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "okPage",
+      "type": "data.expression",
+      "position": {
+        "x": 4760,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(error ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "didPage",
+      "type": "flow.branch",
+      "position": {
+        "x": 5100,
+        "y": 200
+      }
+    },
+    {
+      "id": "notPage",
+      "type": "flow.return",
+      "position": {
+        "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "message",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "isPost",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 2200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.what == \"post\""
+      }
+    },
+    {
+      "id": "ifPost",
+      "type": "flow.branch",
+      "title": "A post",
+      "position": {
+        "x": 4420,
+        "y": 400
+      }
+    },
+    {
+      "id": "makePost",
+      "type": "flow.callGraph",
+      "position": {
+        "x": 4760,
+        "y": 400
+      },
+      "config": {
+        "graph": "fn-ideas-intoPost",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string",
+            "description": "The id of what is to be made"
+          },
+          {
+            "id": "idea",
+            "name": "idea",
+            "type": "json",
+            "description": "The idea: {id, title, words, back, links, images}"
+          },
+          {
+            "id": "place",
+            "name": "place",
+            "type": "string",
+            "optional": true,
+            "description": "The Volume or plan it goes in"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "note",
+            "name": "note",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "okPost",
+      "type": "data.expression",
+      "position": {
+        "x": 5100,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(error ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "didPost",
+      "type": "flow.branch",
+      "position": {
+        "x": 5440,
+        "y": 200
+      }
+    },
+    {
+      "id": "notPost",
+      "type": "flow.return",
+      "position": {
+        "x": 5780,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "message",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "isLanding",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 2400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.what == \"landing\""
+      }
+    },
+    {
+      "id": "ifLanding",
+      "type": "flow.branch",
+      "title": "A landing page",
+      "position": {
+        "x": 4760,
+        "y": 600
+      }
+    },
+    {
+      "id": "makeLanding",
+      "type": "flow.callGraph",
+      "position": {
+        "x": 5100,
+        "y": 600
+      },
+      "config": {
+        "graph": "fn-ideas-intoLanding",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string",
+            "description": "The id of what is to be made"
+          },
+          {
+            "id": "idea",
+            "name": "idea",
+            "type": "json",
+            "description": "The idea: {id, title, words, back, links, images}"
+          },
+          {
+            "id": "place",
+            "name": "place",
+            "type": "string",
+            "optional": true,
+            "description": "The Volume or plan it goes in"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "note",
+            "name": "note",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "okLanding",
+      "type": "data.expression",
+      "position": {
+        "x": 5440,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(error ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "didLanding",
+      "type": "flow.branch",
+      "position": {
+        "x": 5780,
+        "y": 200
+      }
+    },
+    {
+      "id": "notLanding",
+      "type": "flow.return",
+      "position": {
+        "x": 6120,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "message",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "isTry",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 2600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.what == \"try\""
+      }
+    },
+    {
+      "id": "ifTry",
+      "type": "flow.branch",
+      "title": "Try it small",
+      "position": {
+        "x": 5100,
+        "y": 800
+      }
+    },
+    {
+      "id": "makeTry",
+      "type": "flow.callGraph",
+      "position": {
+        "x": 5440,
+        "y": 600
+      },
+      "config": {
+        "graph": "fn-ideas-intoTry",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string",
+            "description": "The id of what is to be made"
+          },
+          {
+            "id": "idea",
+            "name": "idea",
+            "type": "json",
+            "description": "The idea: {id, title, words, back, links, images}"
+          },
+          {
+            "id": "place",
+            "name": "place",
+            "type": "string",
+            "optional": true,
+            "description": "The Volume or plan it goes in"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "note",
+            "name": "note",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "okTry",
+      "type": "data.expression",
+      "position": {
+        "x": 5780,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(error ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "didTry",
+      "type": "flow.branch",
+      "position": {
+        "x": 6120,
+        "y": 200
+      }
+    },
+    {
+      "id": "holdNote",
+      "type": "data.setVariable",
+      "position": {
+        "x": 6460,
+        "y": 0
+      },
+      "config": {
+        "variable": "note",
+        "type": "string"
+      }
+    },
+    {
+      "id": "notTry",
+      "type": "flow.return",
+      "position": {
+        "x": 6460,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "message",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "keepArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 2800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{idea: plan.idea.id, what: plan.what, entity: plan.entity, of: plan.id, title: plan.idea.title}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "title": "It became something",
+      "position": {
+        "x": 6800,
+        "y": 0
+      },
+      "config": {
+        "command": "ideas.idea.became"
+      }
+    },
+    {
+      "id": "note",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "variable": "note",
+        "type": "string"
+      }
+    },
+    {
+      "id": "said",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 3000
+      },
+      "config": {
+        "type": "string",
+        "expr": "(plan.what == \"try\" ? \"Made a page that asks\" : \"Made \" + plan.kind) + (n == \"\" ? \"\" : \". \" + n)"
+      }
+    },
+    {
+      "id": "made",
+      "type": "flow.return",
+      "position": {
+        "x": 7140,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "message",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string"
+          },
+          {
+            "id": "entity",
+            "type": "string"
+          },
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "notKept",
+      "type": "data.expression",
+      "position": {
+        "x": 7140,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"it was made, but the idea does not know of it: ask again\")"
+      }
+    },
+    {
+      "id": "lost",
+      "type": "flow.return",
+      "position": {
+        "x": 7480,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "message",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "idea"
+      },
+      "to": {
+        "node": "ideaId",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "ideaId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "idea",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "targets",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "ideaId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keptId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "what"
+      },
+      "to": {
+        "node": "keptId",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "keptId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "what"
+      },
+      "to": {
+        "node": "oldQ",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "record"
+      },
+      "to": {
+        "node": "oldQ",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "oldQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "old",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "targets",
+        "pin": "data"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ts"
+      }
+    },
+    {
+      "from": {
+        "node": "idea",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "old",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "what"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "place"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "ideaId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "toId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entity",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "there",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifThere",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifThere",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifThere",
+        "pin": "true"
+      },
+      "to": {
+        "node": "already",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "already",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "saidThere",
+        "pin": "value"
+      },
+      "to": {
+        "node": "already",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "saidThere",
+        "pin": "value"
+      },
+      "to": {
+        "node": "already",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "already",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "already",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "already",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nowQ",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "nowQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "half",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "half",
+        "pin": "records"
+      },
+      "to": {
+        "node": "isHalf",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "ifThere",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifHalf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isHalf",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifHalf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "it",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "at",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isProject",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifHalf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifProject",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isProject",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifProject",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifProject",
+        "pin": "true"
+      },
+      "to": {
+        "node": "makeProject",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeProject",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "it",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeProject",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeProject",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "makeProject",
+        "pin": "error"
+      },
+      "to": {
+        "node": "okProject",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "makeProject",
+        "pin": "then"
+      },
+      "to": {
+        "node": "didProject",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "okProject",
+        "pin": "value"
+      },
+      "to": {
+        "node": "didProject",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "didProject",
+        "pin": "false"
+      },
+      "to": {
+        "node": "notProject",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeProject",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "notProject",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notProject",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "makeProject",
+        "pin": "error"
+      },
+      "to": {
+        "node": "notProject",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "makeProject",
+        "pin": "error"
+      },
+      "to": {
+        "node": "notProject",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isPage",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifProject",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifPage",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isPage",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifPage",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPage",
+        "pin": "true"
+      },
+      "to": {
+        "node": "makePage",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makePage",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "it",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makePage",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makePage",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "makePage",
+        "pin": "error"
+      },
+      "to": {
+        "node": "okPage",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "makePage",
+        "pin": "then"
+      },
+      "to": {
+        "node": "didPage",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "okPage",
+        "pin": "value"
+      },
+      "to": {
+        "node": "didPage",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "didPage",
+        "pin": "false"
+      },
+      "to": {
+        "node": "notPage",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makePage",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "notPage",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notPage",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "makePage",
+        "pin": "error"
+      },
+      "to": {
+        "node": "notPage",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "makePage",
+        "pin": "error"
+      },
+      "to": {
+        "node": "notPage",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isPost",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPage",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifPost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isPost",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifPost",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPost",
+        "pin": "true"
+      },
+      "to": {
+        "node": "makePost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makePost",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "it",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makePost",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makePost",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "makePost",
+        "pin": "error"
+      },
+      "to": {
+        "node": "okPost",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "makePost",
+        "pin": "then"
+      },
+      "to": {
+        "node": "didPost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "okPost",
+        "pin": "value"
+      },
+      "to": {
+        "node": "didPost",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "didPost",
+        "pin": "false"
+      },
+      "to": {
+        "node": "notPost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makePost",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "notPost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notPost",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "makePost",
+        "pin": "error"
+      },
+      "to": {
+        "node": "notPost",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "makePost",
+        "pin": "error"
+      },
+      "to": {
+        "node": "notPost",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isLanding",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPost",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifLanding",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isLanding",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifLanding",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifLanding",
+        "pin": "true"
+      },
+      "to": {
+        "node": "makeLanding",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeLanding",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "it",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeLanding",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeLanding",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "makeLanding",
+        "pin": "error"
+      },
+      "to": {
+        "node": "okLanding",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "makeLanding",
+        "pin": "then"
+      },
+      "to": {
+        "node": "didLanding",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "okLanding",
+        "pin": "value"
+      },
+      "to": {
+        "node": "didLanding",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "didLanding",
+        "pin": "false"
+      },
+      "to": {
+        "node": "notLanding",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeLanding",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "notLanding",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notLanding",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "makeLanding",
+        "pin": "error"
+      },
+      "to": {
+        "node": "notLanding",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "makeLanding",
+        "pin": "error"
+      },
+      "to": {
+        "node": "notLanding",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isTry",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifLanding",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifTry",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isTry",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifTry",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifTry",
+        "pin": "true"
+      },
+      "to": {
+        "node": "makeTry",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeTry",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "it",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeTry",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeTry",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "makeTry",
+        "pin": "error"
+      },
+      "to": {
+        "node": "okTry",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "makeTry",
+        "pin": "then"
+      },
+      "to": {
+        "node": "didTry",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "okTry",
+        "pin": "value"
+      },
+      "to": {
+        "node": "didTry",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "didTry",
+        "pin": "true"
+      },
+      "to": {
+        "node": "holdNote",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeTry",
+        "pin": "note"
+      },
+      "to": {
+        "node": "holdNote",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "didTry",
+        "pin": "false"
+      },
+      "to": {
+        "node": "notTry",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeTry",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "notTry",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notTry",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "makeTry",
+        "pin": "error"
+      },
+      "to": {
+        "node": "notTry",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "makeTry",
+        "pin": "error"
+      },
+      "to": {
+        "node": "notTry",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifHalf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "didProject",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "didPage",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "didPost",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "didLanding",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "holdNote",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keptId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "keepArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "said",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "value"
+      },
+      "to": {
+        "node": "said",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "made",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "said",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "said",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "notKept",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "notKept",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "notKept",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "message"
+      }
+    }
+  ]
+}
