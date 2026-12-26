@@ -185,7 +185,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"account\", op: \"eq\", value: string(account ?? \"none\")}]}, sort: [{field: \"date\", desc: true}], limit: 10000}"
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"account\", op: \"eq\", value: string(account ?? \"\") matches \"^[A-Za-z0-9_-]+$\" ? string(account) : \"none\"}]}, sort: [{field: \"date\", desc: true}], limit: 10000}"
       }
     },
     {

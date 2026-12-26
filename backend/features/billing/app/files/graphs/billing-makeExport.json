@@ -1257,7 +1257,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "\"workbench:billing/accountant\""
+        "expr": "\"workbench:billing/books/accountant\""
       }
     },
     {
