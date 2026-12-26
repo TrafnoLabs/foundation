@@ -2,15 +2,20 @@
 // borders and for canvases, each drawn in its theme. A click saves at once.
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { Alert, Box, Button, ButtonBase, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, ButtonBase, IconButton, Stack, Tooltip, Typography } from '@mui/material'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined'
 import { useConfig } from '../settings/configStore.ts'
 import type { SectionEditorProps } from '../settings/points.ts'
+import { currentRegistry } from '../workbench/currentRegistry.ts'
 import { useContributions } from '../workbench/extensions/index.ts'
 import { useDrawnThemes, type DrawnThemes } from './context.ts'
 import { flowVars, layoutVars } from './derive.ts'
 import { fontsReady } from './fonts.ts'
-import { appThemes, flowThemes, layoutThemes, type AppTheme, type SurfaceTheme } from './points.ts'
+import { madeIdOf } from './made.ts'
+import { appThemes, flowThemes, layoutThemes, themeEditors, type AppTheme, type SurfaceTheme, type ThemeEditorContribution } from './points.ts'
 import { choiceOf, matchTheme, systemTheme, type ThemeChoice } from './resolve.ts'
 import { chooseThemes, resetThemes, themeSection } from './setting.ts'
 import ThemePreview from './ThemePreview.tsx'
@@ -30,6 +35,11 @@ export default function ThemeSettings({ value, scope }: SectionEditorProps) {
     saving.catch((err: Error) => setError(err.message))
   }
   const choose = (patch: Partial<ThemeChoice>) => run(chooseThemes(patch, scope))
+  const editor = useContributions(themeEditors)[0]
+  const open = (what?: Parameters<ThemeEditorContribution['open']>[1]) => {
+    const registry = currentRegistry()
+    if (registry) editor.open(registry, what)
+  }
   const owner = (t: AppTheme | SurfaceTheme) => (t.owner === 'team' ? 'Shared by your team' : t.owner === 'mine' ? 'Made by you' : undefined)
 
   return (
@@ -45,7 +55,10 @@ export default function ThemeSettings({ value, scope }: SectionEditorProps) {
           </Box>
         </Card>
         {app.map((t) => (
-          <Card key={t.id} title={t.title} about={owner(t) ?? t.description} chosen={choice.app === t.id} onChoose={() => choose({ app: t.id })}>
+          <Card key={t.id} title={t.title} about={owner(t) ?? t.description} chosen={choice.app === t.id} onChoose={() => choose({ app: t.id })}
+            action={editor && (t.owner === 'mine'
+              ? { label: `Edit ${t.title}`, icon: <EditOutlinedIcon fontSize="small" />, run: () => open({ id: madeIdOf(t.id)! }) }
+              : { label: `Make a copy of ${t.title}`, icon: <ContentCopyIcon fontSize="small" />, run: () => open({ from: { title: `${t.title} copy`, tokens: t.tokens } }) })}>
             <AppSample theme={t} />
           </Card>
         ))}
@@ -70,6 +83,12 @@ export default function ThemeSettings({ value, scope }: SectionEditorProps) {
           </Card>
         ))}
       </Row>
+      {editor && scope === 'user' && (
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <Button variant="outlined" startIcon={<PaletteOutlinedIcon />} onClick={() => open()} data-guide="theme-make">Make your own</Button>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>Start from one colour, a picture or a few words.</Typography>
+        </Stack>
+      )}
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {scope === 'user' ? (own ? 'You chose these yourself.' : "You see your team's themes until you choose your own.") : 'Everyone on the team sees these until they choose their own.'}
@@ -90,14 +109,38 @@ function Row({ title, about, children }: { title: string; about: string; childre
   )
 }
 
-function Card({ title, about, chosen, onChoose, children }: { title: string; about?: string; chosen: boolean; onChoose: () => void; children: ReactNode }) {
+interface CardProps {
+  title: string
+  about?: string
+  chosen: boolean
+  onChoose: () => void
+  action?: { label: string; icon: ReactNode; run: () => void }
+  children: ReactNode
+}
+
+function Card({ action, ...card }: CardProps) {
+  return (
+    <Box sx={{ position: 'relative', display: 'flex' }}>
+      <CardButton {...card} />
+      {action && (
+        <Tooltip title={action.label}>
+          <IconButton size="small" aria-label={action.label} onClick={action.run} sx={{ position: 'absolute', top: 4, right: 4, bgcolor: 'background.paper', border: 1, borderColor: 'divider', '&:hover': { bgcolor: 'background.paper', borderColor: 'text.secondary' } }}>
+            {action.icon}
+          </IconButton>
+        </Tooltip>
+      )}
+    </Box>
+  )
+}
+
+function CardButton({ title, about, chosen, onChoose, children }: Omit<CardProps, 'action'>) {
   return (
     <ButtonBase
       onClick={onChoose}
       aria-pressed={chosen}
       aria-label={title}
       sx={{
-        display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', textAlign: 'left', borderRadius: 1, overflow: 'hidden',
+        display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', textAlign: 'left', width: 1, borderRadius: 1, overflow: 'hidden',
         border: 1, borderColor: chosen ? 'primary.main' : 'divider', outline: (t) => (chosen ? `1px solid ${t.palette.primary.main}` : 'none'),
         '&:hover': { borderColor: chosen ? 'primary.main' : 'text.secondary' }, '&:focus-visible': { outline: (t) => `2px solid ${t.palette.primary.main}`, outlineOffset: 2 },
       }}

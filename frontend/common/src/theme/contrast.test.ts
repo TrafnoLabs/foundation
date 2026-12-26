@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { builtin } from './builtin.ts'
 import { contrastRatio, fromHsl, readable, toHsl } from './color.ts'
 import { checkFlow, checkLayout, checkTokens } from './contrast.ts'
 import { flowVars, layoutVars } from './derive.ts'
 import { syntaxColors } from './syntax.ts'
+import type { ThemeTokens } from './tokens.ts'
 
 for (const [id, b] of Object.entries(builtin)) {
   test(`${id} can be read`, () => {
@@ -42,4 +44,10 @@ test('the nearest readable shade', () => {
 
 test('hue, saturation and lightness and back', () => {
   for (const c of ['#965d64', '#000000', '#ffffff', '#21d3ee', '#808080']) assert.equal(fromHsl(...toHsl(c)), c)
+})
+
+test('the server and the browser agree on what can be read', () => {
+  const file = new URL('../../../../backend/features/ui/themes/testdata/contrast.json', import.meta.url)
+  const cases: { name: string; tokens: ThemeTokens; fails: string[] }[] = JSON.parse(readFileSync(file, 'utf8'))
+  for (const c of cases) assert.deepEqual(checkTokens(c.tokens).map((f) => f.pair), c.fails, c.name)
 })

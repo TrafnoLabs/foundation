@@ -5,6 +5,7 @@
 
 import type { ThemeOptions } from '@mui/material'
 import { defineExtensionPoint, type Contribution } from '../workbench/extensions/index.ts'
+import type { EditorRegistry } from '../pages/workbench/EditorRegistry.ts'
 import type { Mode, ThemeTokens } from './tokens.ts'
 
 export interface AppTheme extends Contribution {
@@ -27,3 +28,11 @@ export interface SurfaceTheme extends Contribution {
 export const appThemes = defineExtensionPoint<AppTheme>('theme.app', 'Themes for pages, editors and dialogs')
 export const layoutThemes = defineExtensionPoint<SurfaceTheme>('theme.layout', 'Themes for tabs and borders, in every nested layout')
 export const flowThemes = defineExtensionPoint<SurfaceTheme>('theme.flow', 'Themes for blueprint and diagram canvases')
+
+// The app's editor of themes people make (Forge's), offered by the picker.
+export interface ThemeEditorContribution extends Contribution {
+  // A made theme by its id, or a new one from another's tokens
+  open: (registry: EditorRegistry, what: { id: string } | { from: { title: string; tokens: ThemeTokens } } | undefined) => void
+}
+
+export const themeEditors = defineExtensionPoint<ThemeEditorContribution>('theme.editor', 'The editor of themes people make')

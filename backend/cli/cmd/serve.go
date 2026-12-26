@@ -1152,6 +1152,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		// The Cognition Engine runs the graphs, such as each chat round's
 		// mode graph (Default, unless changed)
 		cognitionEngine := engine.New(traces.In(gdb), registry, configService)
+		wiringEnv.Engine = cognitionEngine // a proposed theme (forge 82g-2)
 		for _, g := range cognitionEngine.Graphs() {
 			for _, p := range cognitionEngine.Resolve(g).Problems {
 				log.With("graphId", g.ID, "nodeId", p.NodeID).Warn(ctx, "Cognition graph %s: %s %s", g.ID, p.Severity, p.Message)

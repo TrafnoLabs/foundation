@@ -40,6 +40,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/ai/providers"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appservice"
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
@@ -190,6 +191,9 @@ type Env struct {
 	// Figures reads the store of figures (forge 72c-1), set where the
 	// process knows one.
 	Figures *figures.Store
+	// Engine runs graphs (forge 82g-2: proposing a theme), set once it is
+	// made.
+	Engine *engine.Engine
 	// Logs is where the deployment's logs are read (forge 72d-1); nil, or
 	// one that names nothing, where they are not stored.
 	Logs func() logging.Target

@@ -15,6 +15,7 @@ import { appVars, complete, flowVars, layoutVars, type Vars } from './derive.ts'
 import { fontFamily, fontsReady } from './fonts.ts'
 import { buildTheme } from './look.ts'
 import { appThemes, flowThemes, layoutThemes, type AppTheme } from './points.ts'
+import MadeThemes from './MadeThemes.tsx'
 import { painted } from './painted.ts'
 import { readRemembered, remember } from './remembered.ts'
 import { choiceOf, resolveThemes } from './resolve.ts'
@@ -41,14 +42,15 @@ function FollowSetting() {
 }
 
 // A made theme is known here before its query answers, or without a session,
-// from what this browser remembers
-function useAppThemes(): readonly AppTheme[] {
+// from what this browser remembers; once the list is known, one that is not
+// on it was deleted or is no longer shared
+function useAppThemes(known: boolean): readonly AppTheme[] {
   const all = useContributions(appThemes)
-  const [made] = useState(() => readRemembered()?.made)
   return useMemo(() => {
+    const made = known ? undefined : readRemembered()?.made
     if (!made || all.some((t) => t.id === made.id)) return all
     return [...all, { id: made.id, source: 'theme', title: made.title, tokens: made.tokens }]
-  }, [all, made])
+  }, [all, known])
 }
 
 const surface = (t: AppTheme, vars: Vars) => ({ id: t.id, source: t.source, title: t.title, mode: t.tokens.mode, vars })
@@ -58,7 +60,8 @@ export default function ThemeHost({ children }: { children: ReactNode }) {
   const active = status === 'signedIn' || status === 'singleUser'
   const { choice, trial } = useThemeState()
   const system = useSystemMode()
-  const app = useAppThemes()
+  const [known, setKnown] = useState(false)
+  const app = useAppThemes(known)
   const layout = useContributions(layoutThemes)
   const flow = useContributions(flowThemes)
   const wanted = useMemo<DrawnThemes>(() => {
@@ -98,6 +101,7 @@ export default function ThemeHost({ children }: { children: ReactNode }) {
       {/* no storageManager: MUI would keep a mode of its own in this browser */}
       <ThemeProvider theme={mui} storageManager={null} disableTransitionOnChange>
         {active && <FollowSetting />}
+        {active && <MadeThemes onKnown={setKnown} />}
         {children}
         <TrialBar />
       </ThemeProvider>
