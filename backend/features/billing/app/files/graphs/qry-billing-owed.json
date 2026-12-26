@@ -1,0 +1,346 @@
+{
+  "id": "qry-billing-owed",
+  "name": "owed",
+  "description": "What customers owe (forge 55g-1), live, read as the viewer: the balance of every open and partly paid invoice, added up in exact decimal, by how many days late it is in the business's time zone: not due yet (due today counts here), 1 to 30, 31 to 60 and over 60 days late. With them the invoices of one of those (bucket), or every late one, the longest waiting first. It runs again when an invoice changes and when the business's next day begins.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "query": "owed",
+    "title": "Owed to you",
+    "description": "What customers owe by how late it is: {today, currency, total, count, buckets: [{id: current|to30|to60|over60, label, amount, count}], invoices: [{id, number, customer, due, daysLate, balance, reminders, remindedAt}], more}. params {bucket?: one bucket's invoices, or all; the late ones when left out}.",
+    "action": "record.read",
+    "params": {
+      "type": "object",
+      "properties": {
+        "bucket": {
+          "type": "string",
+          "description": "current, to30, to60, over60 or all; the late ones when left out"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "bucket",
+            "type": "string",
+            "description": "Which invoices to list"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "day",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let zs = string(s?.zone ?? \"\"); let z = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\"; let local = date(clock).In(timezone(z));\nlet today = local.Format(\"2006-01-02\"); let d = date(today);\nlet back = map([1, 30, 31, 60, 61], d.AddDate(0, 0, 0 - #).Format(\"2006-01-02\"));\n{today: today, d1: back[0], d30: back[1], d31: back[2], d60: back[3], d61: back[4], next: date(today, \"2006-01-02\", z).AddDate(0, 0, 1).UTC().Format(\"2006-01-02T15:04:05Z\")}"
+      }
+    },
+    {
+      "id": "sumQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"status\", op: \"in\", value: [\"open\", \"partial\"]}, groupBy: \"due\", aggregates: [{op: \"sum\", field: \"balance\", as: \"balance\"}, {op: \"count\", as: \"count\"}]}"
+      }
+    },
+    {
+      "id": "sums",
+      "type": "records.aggregate",
+      "title": "What is owed by due date",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingInvoice"
+      }
+    },
+    {
+      "id": "listQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let b = string(bucket ?? \"\");\nlet due = b == \"all\" ? [] : b == \"current\" ? [[\"gte\", day.today]] : b == \"to30\" ? [[\"lte\", day.d1], [\"gte\", day.d30]] : b == \"to60\" ? [[\"lte\", day.d31], [\"gte\", day.d60]] : b == \"over60\" ? [[\"lte\", day.d61]] : [[\"lte\", day.d1]];\n{filter: {\"and\": concat([{field: \"status\", op: \"in\", value: [\"open\", \"partial\"]}], map(due, ({field: \"due\", op: #[0], value: #[1]})))}, sort: [{field: \"due\"}], limit: 200, expand: [\"customer\"]}"
+      }
+    },
+    {
+      "id": "list",
+      "type": "records.query",
+      "title": "The invoices to list",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingInvoice"
+      }
+    },
+    {
+      "id": "result",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let late = map(groups ?? [], ({due: string(#.key ?? \"\"), balance: string(#.values.balance ?? \"0\"), count: int(#.values.count ?? 0)}));\nlet kinds = [{id: \"current\", label: \"Not due yet\", rows: filter(late, #.due == \"\" || #.due \u003e= day.today)},\n  {id: \"to30\", label: \"1 to 30 days late\", rows: filter(late, #.due != \"\" \u0026\u0026 #.due \u003c= day.d1 \u0026\u0026 #.due \u003e= day.d30)},\n  {id: \"to60\", label: \"31 to 60 days late\", rows: filter(late, #.due != \"\" \u0026\u0026 #.due \u003c= day.d31 \u0026\u0026 #.due \u003e= day.d60)},\n  {id: \"over60\", label: \"Over 60 days late\", rows: filter(late, #.due != \"\" \u0026\u0026 #.due \u003c= day.d61)}];\n{today: day.today, currency: string(s?.currency ?? \"usd\"), total: dec(decSum(late, \"balance\"), 2), count: sum(late, #.count),\n buckets: map(kinds, ({id: #.id, label: #.label, amount: dec(decSum(#.rows, \"balance\"), 2), count: sum(#.rows, #.count)})),\n invoices: map(found ?? [], ({id: string(#._id), number: string(#.number ?? \"\"), customer: string(#._expanded?.customer?._title ?? \"\"), due: string(#.due ?? \"\"), balance: dec(#.balance ?? \"0\", 2), currency: string(#.currency ?? s?.currency ?? \"usd\"),\n   daysLate: string(#.due ?? \"\") != \"\" \u0026\u0026 string(#.due) \u003c day.today ? int((date(day.today).Unix() - date(string(#.due)).Unix()) / 86400) : 0, reminders: int(#.reminders ?? 0), remindedAt: string(#.remindedAt ?? \"\")})),\n more: len(found ?? []) \u003e= 200}"
+      }
+    },
+    {
+      "id": "next",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "day.next"
+      }
+    },
+    {
+      "id": "again",
+      "type": "live.rerunAt",
+      "title": "When the business's next day begins",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json",
+            "description": "What is owed"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "day",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "day",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "sumQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "bucket"
+      },
+      "to": {
+        "node": "listQ",
+        "pin": "bucket"
+      }
+    },
+    {
+      "from": {
+        "node": "day",
+        "pin": "value"
+      },
+      "to": {
+        "node": "listQ",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "listQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "sums",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "result",
+        "pin": "groups"
+      }
+    },
+    {
+      "from": {
+        "node": "day",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "result",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "day",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "result"
+      }
+    }
+  ]
+}

@@ -1,0 +1,953 @@
+{
+  "id": "fn-billing-testPayment",
+  "name": "Try card payments",
+  "description": "Checks the Stripe account invoices are paid through (forge 55g-1), as the caller: whether it answers, and whether it moves real money. In Stripe's test mode it also makes a payment page for 1.00 to try with Stripe's test card; with a live account none is made, since it would charge a real card. A test payment is no invoice's: it reaches the books only as a Stripe balance change to check, to be ignored.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(s?.stripeConnection ?? \"\")"
+      }
+    },
+    {
+      "id": "hasE",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "conn != \"\""
+      }
+    },
+    {
+      "id": "has",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "noConn",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"choose the Stripe connection first\""
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "noOut",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "test",
+            "type": "json",
+            "description": "{live, url}: whether the account moves real money, and the test payment page"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "check",
+      "type": "connector.call",
+      "title": "Check",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "operation": "check",
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "ok",
+            "name": "Ok",
+            "type": "bool",
+            "description": "Always true: a failure is an error"
+          },
+          {
+            "id": "livemode",
+            "name": "Livemode",
+            "type": "bool",
+            "description": "Whether the key moves real money"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "livemode": false,
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "checkWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(e?.message ?? \"\")"
+      }
+    },
+    {
+      "id": "failOut",
+      "type": "flow.return",
+      "title": "Stripe did not answer",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "test",
+            "type": "json",
+            "description": "{live, url}: whether the account moves real money, and the test payment page"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "liveE",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "livemode == true"
+      }
+    },
+    {
+      "id": "live",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "isLive",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{live: true, url: \"\"}"
+      }
+    },
+    {
+      "id": "noErr",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "liveOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "test",
+            "type": "json",
+            "description": "{live, url}: whether the account moves real money, and the test payment page"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 1200
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"billing-test-\" + string(id)"
+      }
+    },
+    {
+      "id": "mode",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"payment\""
+      }
+    },
+    {
+      "id": "lines",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{name: \"Test payment\", unitAmount: 100, currency: string(s?.currency ?? \"usd\"), quantity: 1}]"
+      }
+    },
+    {
+      "id": "back",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "trim(string(s?.payReturnUrl ?? \"\")) != \"\" ? trim(string(s.payReturnUrl)) : \"https://stripe.com\""
+      }
+    },
+    {
+      "id": "pay",
+      "type": "connector.call",
+      "title": "Make a Checkout session",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "operation": "checkout.create",
+        "inputs": [
+          {
+            "id": "key",
+            "name": "Key",
+            "type": "string",
+            "description": "Our id for this session, so a retried call makes one"
+          },
+          {
+            "id": "mode",
+            "name": "Mode",
+            "type": "string",
+            "description": "payment or subscription"
+          },
+          {
+            "id": "customer",
+            "name": "Customer",
+            "type": "string",
+            "optional": true,
+            "description": "An existing customer's id"
+          },
+          {
+            "id": "customerEmail",
+            "name": "CustomerEmail",
+            "type": "string",
+            "optional": true,
+            "description": "The email address to fill in when there is no customer yet"
+          },
+          {
+            "id": "lines",
+            "name": "Lines",
+            "type": "json",
+            "description": "What is bought"
+          },
+          {
+            "id": "successUrl",
+            "name": "SuccessUrl",
+            "type": "string",
+            "description": "Where the customer goes after paying"
+          },
+          {
+            "id": "cancelUrl",
+            "name": "CancelUrl",
+            "type": "string",
+            "optional": true,
+            "description": "Where the customer goes if they go back"
+          },
+          {
+            "id": "trialDays",
+            "name": "TrialDays",
+            "type": "number",
+            "optional": true,
+            "description": "Days of free trial, in subscription mode"
+          },
+          {
+            "id": "clientReference",
+            "name": "ClientReference",
+            "type": "string",
+            "optional": true,
+            "description": "Our id for what is paid for, e.g. the invoice's record id"
+          },
+          {
+            "id": "metadata",
+            "name": "Metadata",
+            "type": "json",
+            "optional": true,
+            "description": "Our own keys and values kept on the object, e.g. the invoice's record id"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The session's id, cs_..."
+          },
+          {
+            "id": "url",
+            "name": "Url",
+            "type": "string",
+            "description": "The page to send the customer to, while it is open"
+          },
+          {
+            "id": "mode",
+            "name": "Mode",
+            "type": "string",
+            "description": "payment for a one-off payment, subscription to start a subscription"
+          },
+          {
+            "id": "status",
+            "name": "Status",
+            "type": "string",
+            "description": "open until the customer pays or it expires"
+          },
+          {
+            "id": "paymentStatus",
+            "name": "PaymentStatus",
+            "type": "string",
+            "description": "Whether the money was taken; noPaymentRequired for a free trial"
+          },
+          {
+            "id": "customer",
+            "name": "Customer",
+            "type": "string",
+            "description": "The customer's id, once known"
+          },
+          {
+            "id": "customerEmail",
+            "name": "CustomerEmail",
+            "type": "string",
+            "description": "The email address given"
+          },
+          {
+            "id": "paymentIntent",
+            "name": "PaymentIntent",
+            "type": "string",
+            "description": "The payment's id, in payment mode"
+          },
+          {
+            "id": "subscription",
+            "name": "Subscription",
+            "type": "string",
+            "description": "The subscription's id, in subscription mode once complete"
+          },
+          {
+            "id": "invoice",
+            "name": "Invoice",
+            "type": "string",
+            "description": "The invoice's id, when one was made"
+          },
+          {
+            "id": "amountTotal",
+            "name": "AmountTotal",
+            "type": "number",
+            "description": "The total in the currency's smallest unit"
+          },
+          {
+            "id": "currency",
+            "name": "Currency",
+            "type": "string",
+            "description": "Lowercase ISO currency"
+          },
+          {
+            "id": "clientReference",
+            "name": "ClientReference",
+            "type": "string",
+            "description": "Our id for what is paid for, as given"
+          },
+          {
+            "id": "metadata",
+            "name": "Metadata",
+            "type": "json",
+            "description": "Our own keys and values kept on the object, e.g. the invoice's record id"
+          },
+          {
+            "id": "expiresAt",
+            "name": "ExpiresAt",
+            "type": "string",
+            "description": "When an open session expires, RFC 3339"
+          }
+        ],
+        "connection": true,
+        "effect": "write",
+        "sample": {
+          "amountTotal": 12000,
+          "clientReference": "inv-1042",
+          "currency": "usd",
+          "customer": "cus_1",
+          "expiresAt": "2026-12-12T15:00:00Z",
+          "id": "cs_1",
+          "mode": "payment",
+          "paymentIntent": "pi_1",
+          "paymentStatus": "unpaid",
+          "status": "open",
+          "url": "https://checkout.stripe.com/c/pay/cs_1"
+        }
+      }
+    },
+    {
+      "id": "payWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(e?.message ?? \"\")"
+      }
+    },
+    {
+      "id": "payFail",
+      "type": "flow.return",
+      "title": "Stripe refused",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "test",
+            "type": "json",
+            "description": "{live, url}: whether the account moves real money, and the test payment page"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "made",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{live: false, url: u}"
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "test",
+            "type": "json",
+            "description": "{live, url}: whether the account moves real money, and the test payment page"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it failed"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hasE",
+        "pin": "conn"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "has",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "hasE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "has",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "false"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "test"
+      }
+    },
+    {
+      "from": {
+        "node": "noConn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "true"
+      },
+      "to": {
+        "node": "check",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "error"
+      },
+      "to": {
+        "node": "checkWhy",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "test"
+      }
+    },
+    {
+      "from": {
+        "node": "checkWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "livemode"
+      },
+      "to": {
+        "node": "liveE",
+        "pin": "livemode"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "then"
+      },
+      "to": {
+        "node": "live",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "liveE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "live",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "live",
+        "pin": "true"
+      },
+      "to": {
+        "node": "liveOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isLive",
+        "pin": "value"
+      },
+      "to": {
+        "node": "liveOut",
+        "pin": "test"
+      }
+    },
+    {
+      "from": {
+        "node": "noErr",
+        "pin": "value"
+      },
+      "to": {
+        "node": "liveOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "key",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "back",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "live",
+        "pin": "false"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "mode",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "mode"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "back",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "successUrl"
+      }
+    },
+    {
+      "from": {
+        "node": "back",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "cancelUrl"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "error"
+      },
+      "to": {
+        "node": "payWhy",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "payFail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payFail",
+        "pin": "test"
+      }
+    },
+    {
+      "from": {
+        "node": "payWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payFail",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "url"
+      },
+      "to": {
+        "node": "made",
+        "pin": "u"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "then"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "test"
+      }
+    },
+    {
+      "from": {
+        "node": "noErr",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "error"
+      }
+    }
+  ]
+}
