@@ -237,6 +237,19 @@
       }
     },
     {
+      "id": "game",
+      "type": "data.expression",
+      "title": "The story's game",
+      "position": {
+        "x": 250,
+        "y": 750
+      },
+      "config": {
+        "expr": "start?.game ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
       "id": "package",
       "type": "game.storyPackage",
       "title": "The story's steps and items",
@@ -288,7 +301,7 @@
         "y": 350
       },
       "config": {
-        "expr": "{step: step ?? \"\", item: item ?? \"\", spot: spot ?? \"\", use: use ?? \"\", told: told ?? \"\", area: area, x: round(x * 100) / 100, z: round(z * 100) / 100, body: body == nil ? nil : {hum: max(0, min(10, round(body.hum ?? 0))), chill: max(0, min(100, round(body.chill ?? 0))), hunger: max(0, min(100, round(body.hunger ?? 0)))}, clock: clock == nil ? nil : {day: max(0, int(clock.day ?? 0)), hour: max(0, min(23.9, round((clock.hour ?? 0) * 10) / 10))}}",
+        "expr": "{step: step ?? \"\", item: item ?? \"\", spot: spot ?? \"\", use: use ?? \"\", told: told ?? \"\", gives: gives[step ?? \"\"] ?? {}, spends: spends[step ?? \"\"] ?? {}, area: area, x: round(x * 100) / 100, z: round(z * 100) / 100, body: body == nil ? nil : {hum: max(0, min(10, round(body.hum ?? 0))), chill: max(0, min(100, round(body.chill ?? 0))), hunger: max(0, min(100, round(body.hunger ?? 0)))}, clock: clock == nil ? nil : {day: max(0, int(clock.day ?? 0)), hour: max(0, min(23.9, round((clock.hour ?? 0) * 10) / 10))}}",
         "type": "json"
       }
     },
@@ -415,6 +428,26 @@
       "to": {
         "node": "check",
         "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "start",
+        "pin": "value"
+      },
+      "to": {
+        "node": "game",
+        "pin": "start"
+      }
+    },
+    {
+      "from": {
+        "node": "game",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "game"
       }
     },
     {
@@ -655,6 +688,26 @@
       "to": {
         "node": "reached",
         "pin": "told"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "gives"
+      },
+      "to": {
+        "node": "reached",
+        "pin": "gives"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "spends"
+      },
+      "to": {
+        "node": "reached",
+        "pin": "spends"
       }
     },
     {
