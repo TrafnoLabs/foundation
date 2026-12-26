@@ -3,6 +3,7 @@ package installs
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"slices"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -124,6 +125,26 @@ func contributeSettings(reg *extensions.Registry, deps func() Deps) {
 		},
 	})
 
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: "apps.installed", Source: "apps", Order: 571}, Title: "Installed apps", Category: "Data",
+		Description: "The ids of the apps installed in the run's tenant (forge 73d-1): for an app that works with others when they are there (requires.optionalApps) to offer only what it can do here. Whether somebody may use an app is May's to say.",
+		Example:     "Installed apps, so that an idea is offered to become a project only where Tasks is installed",
+		Tags:        []string{"apps", "optional", "installed"},
+		Pins:        cognition.Pins{Out: []cognition.Pin{cognition.DataPin("apps", "Apps", "json", "The installed apps' ids, sorted")}},
+		Run: func(x *cognition.Exec, _ cognition.Values) (cognition.Values, string, error) {
+			all, err := All(x.Context(), deps().Projections, x.Principal.TenantID)
+			if err != nil {
+				return nil, "", err
+			}
+			ids := make([]any, 0, len(all))
+			for _, id := range slices.Sorted(maps.Keys(all)) {
+				if in := all[id]; in.Installed() {
+					ids = append(ids, id)
+				}
+			}
+			return cognition.Values{"apps": ids}, "", nil
+		},
+	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "apps.setting", Source: "apps", Order: 570}, Title: "App setting", Category: "Data",
 		Description: "Reads an installed app's settings as the run's user sees them: the app's defaults, under the tenant's, under the user's own (the section app.<appId>). With a key, the one setting; without, them all.",
