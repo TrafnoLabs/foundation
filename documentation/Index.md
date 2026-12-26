@@ -155,3 +155,4 @@ What is built. Each document describes a feature as it works now, with what was 
 | [Apps.md](Apps.md) › *Changed in forge 170j-8* | An installed app's *Documentation* link to its document in a managed Volume; managed Volumes a release carries put in place at the start |
 | [ListSearch.md](ListSearch.md) | Searching any long list, table or dropdown in place: the BM25 index in the browser, the optional search by meaning, how an editor adds it |
 | [Manuscript.md](Manuscript.md) | The Manuscript library app: series, books, parts, chapters and scenes as Docs pages, story order, splitting and merging scenes, words written each day (forge 81a-1) |
+| [Ideas.md](Ideas.md) | The Ideas library app: ideas, catalogs, links, sharing that opens nothing to administrators, search (forge 73a-1) |
