@@ -140,7 +140,7 @@ func contributeReview(reg *extensions.Registry) {
 				return nil, problem("", "target", fmt.Sprintf("the target is %s, not the commit %s", d.Target.ID, a.Commit), "leave the target out")
 			}
 			var cm Commit
-			if d.State == nil || json.Unmarshal(d.State, &cm) != nil || cm.ID == "" {
+			if d.State == nil || json.Unmarshal(d.State, &cm) != nil || cm.ID == "" || !appOwner.has(reg, cm.App) {
 				return nil, problem("app_commit_not_found", "commit", fmt.Sprintf("there is no commit %q", d.Target.ID), "")
 			}
 			events, problems := decide(d, cm, cm.App)
