@@ -180,16 +180,18 @@ func (pol *Policy) remembered(who grantee) ([]RoleGrant, error) {
 
 // Decide is Check against this policy.
 func (pol *Policy) Decide(ctx context.Context, p features.Principal, action, resource string) Decision {
-	return pol.decide(ctx, p, action, resource, true)
+	return pol.decide(ctx, p, action, resource, true, false)
 }
 
 // Explain is Decide without auditing a denial, for the Access checker and
 // for checks that only ask.
 func (pol *Policy) Explain(ctx context.Context, p features.Principal, action, resource string) Decision {
-	return pol.decide(ctx, p, action, resource, false)
+	return pol.decide(ctx, p, action, resource, false, false)
 }
 
-func (pol *Policy) decide(ctx context.Context, p features.Principal, action, resource string, audit bool) Decision {
+// decide audits a denial when audit is set, and decides as if every app were
+// installed when anyApp is.
+func (pol *Policy) decide(ctx context.Context, p features.Principal, action, resource string, audit, anyApp bool) Decision {
 	switch p.Kind {
 	case features.PrincipalAnonymous:
 		if strings.HasPrefix(action, "session.") {
@@ -222,6 +224,9 @@ func (pol *Policy) decide(ctx context.Context, p features.Principal, action, res
 		}
 		return Decision{Reason: action + " is not a declared action"}
 	}
+	if !anyApp && !HasApp(tenantOf(resource), typ.App) {
+		return Decision{Reason: fmt.Sprintf("the app %s is not installed in the tenant", typ.App)}
+	}
 	if act.Class == ClassSelf {
 		return Decision{Allowed: true, Reason: "every signed-in user may"}
 	}
@@ -242,7 +247,7 @@ func (pol *Policy) decide(ctx context.Context, p features.Principal, action, res
 			return Decision{Reason: "the agent's run acts for no one"}
 		}
 		maker := features.Principal{Kind: features.PrincipalUser, UserID: p.OnBehalfOf, TenantID: p.TenantID}
-		d := pol.decide(ctx, maker, action, resource, audit)
+		d := pol.decide(ctx, maker, action, resource, audit, anyApp)
 		d.Reason = fmt.Sprintf("as user %d, for whom the agent acts: %s", p.OnBehalfOf, d.Reason)
 		return d
 	}

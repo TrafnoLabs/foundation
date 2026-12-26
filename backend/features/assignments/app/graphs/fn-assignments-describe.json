@@ -169,7 +169,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "out.assignment.title + \": \" + out.assignment.status + \", turn \" + string(out.assignment.turn) + \", $\" + string(int(out.assignment.spentUsd * 100 + 0.5) / 100.0) + \" of $\" + string(out.assignment.budgetUsd)"
+        "expr": "out.assignment.title + \": \" + out.assignment.status + \", turn \" + string(out.assignment.turn) + \", \" + aiAmount(out.assignment.spentUsd, inCredits, out.assignment.budgetUsd)"
       }
     },
     {
@@ -272,6 +272,15 @@
       "config": {
         "type": "json",
         "expr": "out.journal"
+      }
+    },
+    {
+      "id": "amounts",
+      "type": "ai.amounts",
+      "title": "In credits or dollars",
+      "position": {
+        "x": 1360,
+        "y": 1200
       }
     }
   ],
@@ -564,6 +573,16 @@
       "to": {
         "node": "ok",
         "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "amounts",
+        "pin": "credits"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "inCredits"
       }
     }
   ]

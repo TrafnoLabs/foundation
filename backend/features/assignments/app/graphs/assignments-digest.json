@@ -73,7 +73,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let d = string(day ?? \"\");\nlet onDay = filter(entries ?? [], len(string(#.at ?? \"\")) \u003e= 10 \u0026\u0026 string(#.at)[:10] == d);\nlet turns = sortBy(filter(onDay, string(#.kind ?? \"\") == \"turn\"), int(#.turn ?? 0));\nlet wakes = filter(onDay, string(#.kind ?? \"\") == \"wake\");\nlet usd = sum(map(turns, float(#.costUsd ?? 0)));\nlet h = a?.home ?? {};\nlet ch = string(h.channel ?? \"\");\nlet th = string(h.id ?? \"\");\nlet aid = string(a?._id ?? \"\");\nlet lines = map(turns, \"- **Turn \" + string(int(#.turn ?? 0)) + \"**: \" + (len(string(#.text ?? \"\")) \u003e 400 ? string(#.text)[:400] + \"…\" : string(#.text ?? \"\")));\nlet shown = len(lines) \u003e 30 ? lines[len(lines) - 30:] : lines;\n{on: a != nil \u0026\u0026 len(turns) \u003e 0 \u0026\u0026 string(h.kind ?? \"\") == \"nexusThread\" \u0026\u0026 ch != \"\" \u0026\u0026 th != \"\",\n postId: aid + \"-d\" + d,\n postArgs: {channel: ch, parent: th, card: {kind: \"assignment\", assignment: aid},\n   text: \"📰 **Daily digest, \" + d + \"**: \" + string(len(turns)) + \" turn\" + (len(turns) == 1 ? \"\" : \"s\") + \", \" + string(len(wakes)) + \" wake\" + (len(wakes) == 1 ? \"\" : \"s\") + \", $\" + string(round(usd * 100) / 100) + \"\\n\\n\" + (len(lines) \u003e len(shown) ? \"(the last \" + string(len(shown)) + \")\\n\" : \"\") + join(shown, \"\\n\")}}"
+        "expr": "let d = string(day ?? \"\");\nlet onDay = filter(entries ?? [], len(string(#.at ?? \"\")) \u003e= 10 \u0026\u0026 string(#.at)[:10] == d);\nlet turns = sortBy(filter(onDay, string(#.kind ?? \"\") == \"turn\"), int(#.turn ?? 0));\nlet wakes = filter(onDay, string(#.kind ?? \"\") == \"wake\");\nlet usd = sum(map(turns, float(#.costUsd ?? 0)));\nlet h = a?.home ?? {};\nlet ch = string(h.channel ?? \"\");\nlet th = string(h.id ?? \"\");\nlet aid = string(a?._id ?? \"\");\nlet lines = map(turns, \"- **Turn \" + string(int(#.turn ?? 0)) + \"**: \" + (len(string(#.text ?? \"\")) \u003e 400 ? string(#.text)[:400] + \"…\" : string(#.text ?? \"\")));\nlet shown = len(lines) \u003e 30 ? lines[len(lines) - 30:] : lines;\n{on: a != nil \u0026\u0026 len(turns) \u003e 0 \u0026\u0026 string(h.kind ?? \"\") == \"nexusThread\" \u0026\u0026 ch != \"\" \u0026\u0026 th != \"\",\n postId: aid + \"-d\" + d,\n postArgs: {channel: ch, parent: th, card: {kind: \"assignment\", assignment: aid},\n   text: \"📰 **Daily digest, \" + d + \"**: \" + string(len(turns)) + \" turn\" + (len(turns) == 1 ? \"\" : \"s\") + \", \" + string(len(wakes)) + \" wake\" + (len(wakes) == 1 ? \"\" : \"s\") + \", \" + aiAmount(usd, inCredits) + \"\\n\\n\" + (len(lines) \u003e len(shown) ? \"(the last \" + string(len(shown)) + \")\\n\" : \"\") + join(shown, \"\\n\")}}"
       }
     },
     {
@@ -189,6 +189,15 @@
             "type": "string"
           }
         ]
+      }
+    },
+    {
+      "id": "amounts",
+      "type": "ai.amounts",
+      "title": "In credits or dollars",
+      "position": {
+        "x": 680,
+        "y": 600
       }
     }
   ],
@@ -381,6 +390,16 @@
       "to": {
         "node": "posted",
         "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "amounts",
+        "pin": "credits"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "inCredits"
       }
     }
   ]

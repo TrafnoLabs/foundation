@@ -44,6 +44,7 @@ What is built. Each document describes a feature as it works now, with what was 
 | [Game.md](Game.md) › *V7* | A second player boards a finished ship as crew with `game.crewShip`, rides along and refines while it is flown (forge 360 V7) |
 | [Game.md](Game.md) › *V8, first part* | A first-hour guide of nine steps worked out from the server's state (forge 360 V8) |
 | [Game.md](Game.md) › *V8, second part* | A drop pod lands a new player by the outpost, and `game.standAt` saves where they stand (forge 360 V8) |
+| [Game.md](Game.md) › *A story as data* | A story's steps, texts, items and dialogues as the files of a package: their format, the condition language, the checks, `game.package` (forge 393b-1) |
 | [BuildHistory.md](BuildHistory.md) | The plans' dependencies, the seams that broke their cycles, and each tracer-bullet slice with what it decided |
 | [ControlPlane.md](ControlPlane.md) | Forge iteration 20: NATS accounts and credentials as decentralized JWTs, and (as built) the root tenant, the daemons, service identities, software distribution and port forwarding |
 | [Services.md](Services.md) | Services over NATS (forge 21): the wire, proxies and servers, so any service can run in any process |
@@ -155,3 +156,4 @@ What is built. Each document describes a feature as it works now, with what was 
 | [Apps.md](Apps.md) › *Changed in forge 170j-8* | An installed app's *Documentation* link to its document in a managed Volume; managed Volumes a release carries put in place at the start |
 | [ListSearch.md](ListSearch.md) | Searching any long list, table or dropdown in place: the BM25 index in the browser, the optional search by meaning, how an editor adds it |
 | [Manuscript.md](Manuscript.md) | The Manuscript library app: series, books, parts, chapters and scenes as Docs pages, story order, splitting and merging scenes, words written each day (forge 81a-1) |
+| [Ideas.md](Ideas.md) | The Ideas library app: ideas, catalogs, links, sharing that opens nothing to administrators, search (forge 73a-1) |

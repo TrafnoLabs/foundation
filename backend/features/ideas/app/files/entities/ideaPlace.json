@@ -1,0 +1,83 @@
+{
+  "id": "ideaPlace",
+  "owner": "app:ideas",
+  "name": "Place on a shelf",
+  "description": "An idea on a catalog (forge 73a-1), its id <catalog>_<idea>. An idea may be on many or none. Those who read the shelf read it; nobody learns from it of another shelf.",
+  "fields": [
+    {
+      "id": "catalog",
+      "name": "Catalog",
+      "type": "text",
+      "description": "The shelf's id",
+      "required": true
+    },
+    {
+      "id": "idea",
+      "name": "Idea",
+      "type": "relation",
+      "description": "The idea",
+      "relation": {
+        "entity": "idea"
+      },
+      "required": true
+    },
+    {
+      "id": "by",
+      "name": "Put by",
+      "type": "text",
+      "description": "The user id of the idea's owner, who put it there",
+      "required": true
+    },
+    {
+      "id": "owner",
+      "name": "Shelf's owner",
+      "type": "text",
+      "description": "The user id of whose shelf it is",
+      "required": true
+    },
+    {
+      "id": "rank",
+      "name": "Place",
+      "type": "rank",
+      "description": "Its place on the shelf",
+      "scope": "catalog"
+    },
+    {
+      "id": "audience",
+      "name": "Who sees it",
+      "type": "list",
+      "description": "Who may read it: user ids, and everyone for every member of the tenant. Kept by the app from the shelves it is on",
+      "items": {
+        "id": "item",
+        "name": "A user id, or everyone",
+        "type": "text",
+        "description": "A user id, or everyone"
+      }
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byCatalog",
+      "fields": [
+        "catalog",
+        "rank"
+      ]
+    },
+    {
+      "id": "byIdea",
+      "fields": [
+        "idea"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && ((principal.user in (record.audience ?? []) || principal.member && 'everyone' in (record.audience ?? [])) || string(record.by ?? '') == principal.user)",
+    "create": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && ((principal.user in (record.audience ?? []) || principal.member && 'everyone' in (record.audience ?? [])) || string(record.by ?? '') == principal.user)",
+    "update": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && ((principal.user in (record.audience ?? []) || principal.member && 'everyone' in (record.audience ?? [])) || string(record.by ?? '') == principal.user)",
+    "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && ((principal.user in (record.audience ?? []) || principal.member && 'everyone' in (record.audience ?? [])) || string(record.by ?? '') == principal.user)",
+    "commands": [
+      "ideas.catalog.put",
+      "ideas.catalog.takeOff"
+    ]
+  }
+}

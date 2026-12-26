@@ -1,0 +1,14 @@
+{
+  "gives": {
+    "hearthward": 1
+  },
+  "how": "Take five more river stones from the culvert and the sage seeded on the ditch bank beside it, then stand on Hawk's Rest's hearthstone to lay the ward.",
+  "id": "hearthward",
+  "ready": "done.tried && items.riverstones >= 1 && items.sage >= 1",
+  "says": "You kneel on the hearthstone, lay the sage around its edge and set the five stones at its corners and its heart. The fire leans toward you and steadies. The hearth is a threshold, and it is warded now.",
+  "spends": {
+    "riverstones": 1,
+    "sage": 1
+  },
+  "title": "Ward the hearth"
+}

@@ -146,7 +146,8 @@ func contributeFiles(reg *extensions.Registry, deps func() data.Deps) {
 		Example:     "Search records page for the search box's text, for a search results list",
 		Config:      json.RawMessage(`{"type":"object","properties":{"entity":{"type":"string","title":"Entity type","description":"The entity type's id; every type when left out"},"limit":{"type":"integer","title":"Limit","description":"How many; 20 when left out"},"lexicalSemantic":{"type":"integer","title":"Lexical ↔ Semantic","minimum":-5,"maximum":5}}}`),
 		Pins: cognition.Pins{
-			In:  []cognition.Pin{cognition.DataPin("text", "Text", "string", "What to search for")},
+			In: []cognition.Pin{cognition.DataPin("text", "Text", "string", "What to search for"),
+				{ID: "filter", Name: "Filter", Type: cognition.Any, Optional: true, Description: "Keeps only the records matching it, as Query's filter does; it needs the entity type. More are looked through, so what is left out does not crowd out what matches (forge 73a-1)"}},
 			Out: []cognition.Pin{cognition.DataPin("records", "Records", "json", "The records found, best first, each with its _score")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
@@ -155,6 +156,12 @@ func contributeFiles(reg *extensions.Registry, deps func() data.Deps) {
 				return nil, "", err
 			}
 			q.Text, _ = cognition.Get[string](in, "text")
+			if v := in["filter"]; v != nil {
+				raw, _ := json.Marshal(v)
+				if err := json.Unmarshal(raw, &q.Filter); err != nil {
+					return nil, "", fmt.Errorf("the filter is not one a query takes: %v", err)
+				}
+			}
 			d := deps()
 			if q.Entity != "" {
 				watch(x, d, q.Entity)

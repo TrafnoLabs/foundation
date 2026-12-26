@@ -1,0 +1,10 @@
+{
+  "gives": {
+    "welllore": 1
+  },
+  "how": "With both hearths warded, follow the cold in the yard by day: something is wrong with the well.",
+  "id": "well",
+  "ready": "done.hearthward && done.farmward",
+  "says": "Frost furs the well's stones though the sun is high. You lean over the rim: the water is skinned with ice, a cold breath comes up the shaft, and on the inner stones, just below the lip, four parallel grooves are scored into the frost. The hearths are shut to them now. This is the road they will take.",
+  "title": "The way they will come"
+}

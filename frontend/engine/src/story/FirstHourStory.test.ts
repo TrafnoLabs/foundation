@@ -3,67 +3,17 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fit, type PieceSet } from '../area/PieceSet.ts'
 import { farmstead, hawksRest, SIGNPOST } from '../area/Samples.ts'
-import { dragMarks, drawCard, herbSpots, HERBS, LESSER_DECK, nextStep, STORY_STEPS, storySteps } from './FirstHourStory.ts'
-
-test("the first hour's steps are the server's (S6)", () => {
-  const go = readFileSync(new URL('../../../../backend/features/game/Story.go', import.meta.url), 'utf8')
-  const ids = /StorySteps = \[\]string\{([^}]*)\}/.exec(go)![1].match(/"([^"]+)"/g)!.map((s) => s.slice(1, -1))
-  assert.deepEqual(
-    STORY_STEPS.map((s) => s.id),
-    ids,
-  )
-  // the reachStory graph accepts each
-  const graph = readFileSync(new URL('../../../../backend/features/game/graphs/cmd-game-reachStory.json', import.meta.url), 'utf8')
-  for (const id of ids) assert.ok(graph.includes(`\\"${id}\\"`), id)
-})
-
-test('a later step done counts the earlier ones, and the next is the first left', () => {
-  assert.equal(nextStep({}), 'arrive')
-  assert.equal(nextStep({ arrive: true, farmer: true }), 'howl')
-  const s = storySteps({ fight: true })
-  assert.ok(s.slice(0, 6).every((x) => x.done))
-  assert.equal(nextStep({ fight: true }), 'road')
-  assert.equal(nextStep({ rest: true }), 'morning')
-  assert.equal(nextStep({ herbal: true }), 'stillness')
-  assert.equal(nextStep({ cook: true }), 'almanac')
-  assert.equal(nextStep({ sleep: true }), 'reading')
-  assert.equal(nextStep({ ditch: true }), 'foretold')
-  assert.equal(nextStep({ foretold: true }), 'watch')
-  assert.equal(nextStep({ defended: true }), 'thanked')
-  assert.equal(nextStep({ thanked: true }), 'dream')
-  assert.equal(nextStep({ dream: true }), 'companion')
-  assert.equal(nextStep({ companion: true }), 'stones')
-  assert.equal(nextStep({ stones: true }), 'cache')
-  assert.equal(nextStep({ cache: true }), 'bundles')
-  assert.equal(nextStep({ bundles: true }), 'truedream')
-  assert.equal(nextStep({ truedream: true }), 'ward')
-  assert.equal(nextStep({ ward: true }), 'tried')
-  assert.equal(nextStep({ tried: true }), 'hearthward')
-  assert.equal(nextStep({ hearthward: true }), 'farmward')
-  assert.equal(nextStep({ farmward: true }), 'well')
-  assert.equal(nextStep({ well: true }), 'wellward')
-  assert.equal(nextStep({ wellward: true }), 'track')
-  assert.equal(nextStep({ track: true }), 'ashby')
-  assert.equal(nextStep({ ashby: true }), 'told')
-  assert.equal(nextStep({ told: true }), 'council')
-  assert.equal(nextStep({ council: true }), 'northroad')
-  assert.equal(nextStep({ northroad: true }), 'reeve')
-  assert.equal(nextStep({ reeve: true }), 'aldermere')
-  assert.equal(nextStep({ aldermere: true }), 'steward')
-  assert.equal(nextStep({ steward: true }), 'waited')
-  assert.equal(nextStep({ waited: true }), 'kingscouncil')
-  assert.equal(nextStep({ kingscouncil: true }), null)
-})
+import { dragMarks, drawCard, herbSpots, LESSER_DECK } from './FirstHourStory.ts'
+import { story } from './Package.fixture.ts'
 
 test('three herbs grow by the farmstead trees, one per tree, the same each time (S7)', () => {
   const pieces = Object.fromEntries(farmstead.pieces.map((p, i) => [`p${i}`, { ...p, id: `p${i}` }]))
-  const a = herbSpots(pieces, 4)
+  const herbs = story.gathered('trees')
+  const a = herbSpots(pieces, 4, herbs)
   assert.equal(a.length, 3)
-  assert.deepEqual(a.map((s) => s.herb.id), HERBS.map((h) => h.id))
+  assert.deepEqual(a.map((s) => s.herb.id), herbs.map((h) => h.id))
   assert.equal(new Set(a.map((s) => s.spot)).size, 3)
-  assert.deepEqual(herbSpots(pieces, 4), a)
-  const go = readFileSync(new URL('../../../../backend/features/game/Story.go', import.meta.url), 'utf8')
-  for (const h of HERBS) assert.ok(go.includes(`"${h.id}"`), h.id)
+  assert.deepEqual(herbSpots(pieces, 4, herbs), a)
 })
 
 test('drag marks run from the signature toward the barn, and the same seed draws the same card', () => {

@@ -1,0 +1,393 @@
+{
+  "id": "ideas-onNight",
+  "name": "What was deleted 30 days ago",
+  "description": "Removes for good the ideas and catalogs deleted more than 30 days ago, with their places and links, every night.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:ideas",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onSchedule",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "at": "03:20"
+      }
+    },
+    {
+      "id": "oldQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"trashedAt\", op: \"gt\", value: \"2000-01-01T00:00:00Z\"}, {field: \"trashedAt\", op: \"lt\", value: date(time).Add(duration(\"-720h\")).UTC().Format(\"2006-01-02T15:04:05Z\")}]}, limit: 200, fields: [\"key\"]}"
+      }
+    },
+    {
+      "id": "ideas",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "cats",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaCatalog"
+      }
+    },
+    {
+      "id": "ideaIds",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat([\"none\"], map(ideas ?? [], string(#._id)))"
+      }
+    },
+    {
+      "id": "catIds",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat([\"none\"], map(cats ?? [], string(#._id)))"
+      }
+    },
+    {
+      "id": "placesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"or\": [{field: \"idea\", op: \"in\", value: ideas}, {field: \"catalog\", op: \"in\", value: cats}]}, limit: 300, fields: [\"catalog\"]}"
+      }
+    },
+    {
+      "id": "places",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaPlace"
+      }
+    },
+    {
+      "id": "linksQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"or\": [{field: \"a\", op: \"in\", value: ideas}, {field: \"b\", op: \"in\", value: ideas}]}, limit: 300, fields: [\"owner\"]}"
+      }
+    },
+    {
+      "id": "links",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaLink"
+      }
+    },
+    {
+      "id": "all",
+      "type": "data.expression",
+      "title": "What to remove, what holds the rest first",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ps = map(places ?? [], ({entity: \"ideaPlace\", id: string(#._id)})); let ls = map(links ?? [], ({entity: \"ideaLink\", id: string(#._id)})); let whole = len(ps) \u003c 300 \u0026\u0026 len(ls) \u003c 300;\n  concat(ps, ls, whole ? map(ideas ?? [], ({entity: \"idea\", id: string(#._id)})) : [], whole ? map(cats ?? [], ({entity: \"ideaCatalog\", id: string(#._id)})) : [])"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "to",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.id)"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: item.entity}"
+      }
+    },
+    {
+      "id": "del",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "command": "record.delete"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "time"
+      },
+      "to": {
+        "node": "oldQ",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "oldQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ideas",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "oldQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cats",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ideas",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ideaIds",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "catIds",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "ideaIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "placesQ",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "catIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "placesQ",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "placesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "places",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ideaIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linksQ",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "linksQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "links",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "places",
+        "pin": "records"
+      },
+      "to": {
+        "node": "all",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "links",
+        "pin": "records"
+      },
+      "to": {
+        "node": "all",
+        "pin": "links"
+      }
+    },
+    {
+      "from": {
+        "node": "ideas",
+        "pin": "records"
+      },
+      "to": {
+        "node": "all",
+        "pin": "ideas"
+      }
+    },
+    {
+      "from": {
+        "node": "cats",
+        "pin": "records"
+      },
+      "to": {
+        "node": "all",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "to",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "args",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "del",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "value"
+      },
+      "to": {
+        "node": "del",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "del",
+        "pin": "args"
+      }
+    }
+  ]
+}

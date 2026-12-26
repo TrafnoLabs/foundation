@@ -39,11 +39,6 @@ export function aching(b: Body, wounded: boolean): Body {
   return wounded && b.chill < WOUND_CHILL ? { ...b, chill: WOUND_CHILL } : b
 }
 
-// Whether the night's sleep brings the dream: in a blessed place, after the thanks, once
-export function dreams(done: Readonly<Record<string, boolean>>, blessed: boolean): boolean {
-  return blessed && !!done.thanked && !done.dream
-}
-
 // The dream on a dark panel, a line at a time; click or a key goes on, and
 // done() runs after the last
 export function showDream(container: HTMLElement, scene: DreamScene, done: () => void): HTMLDivElement {

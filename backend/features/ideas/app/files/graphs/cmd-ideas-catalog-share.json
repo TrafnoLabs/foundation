@@ -1,0 +1,366 @@
+{
+  "id": "cmd-ideas-catalog-share",
+  "name": "ideas.catalog.share",
+  "description": "Shares one of the sender's catalogs, or stops sharing it (forge 73a-1): with named people, and with every member of the tenant, to read what is on it, or also to put ideas of their own on it and arrange it. What is on it is shared with it, and an idea taken off is no longer. Only its owner may.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "command": "catalog.share",
+    "title": "Share a catalog",
+    "description": "Shares the target catalog, which the sender owns: args {people?: {\u003cuser id\u003e: read|add|none}, everyone?: read|add|none}. People left out keep what they have. Only when the person asked to share it, and with whom they named.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "people": {
+          "type": "object",
+          "description": "What each named person may do, by user id; none stops sharing with them",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "read",
+              "add",
+              "none"
+            ]
+          }
+        },
+        "everyone": {
+          "type": "string",
+          "description": "What every member of the tenant may do",
+          "enum": [
+            "read",
+            "add",
+            "none"
+          ]
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "ideaCatalog",
+    "projection": "records.record",
+    "action": "entity:ideaCatalog.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let p = toPairs(args?.people ?? {}); let named = map(p, #[0]);\nlet readers = concat(filter(map(state?.readers ?? [], string(#)), not (# in named)), map(filter(p, #[1] == \"read\" \u0026\u0026 #[0] != me), #[0]));\nlet adders = concat(filter(map(state?.adders ?? [], string(#)), not (# in named)), map(filter(p, #[1] == \"add\" \u0026\u0026 #[0] != me), #[0]));\nlet everyone = args?.everyone == nil ? state?.everyone : args.everyone == \"none\" ? nil : args.everyone;\n{problem: kind != \"user\" ? \"only a person keeps ideas\" : state == nil || string(state.owner ?? \"\") != me ? \"there is no catalog \" + target + \" of yours\" : state.trashedAt != nil ? \"the catalog was deleted: bring it back first\"\n   : len(filter(named, !(# matches \"^[0-9]+$\"))) \u003e 0 ? \"name people by their user ids\" : \"\",\n values: {readers: readers, adders: adders, everyone: everyone, audience: uniq(concat([me], readers, adders, everyone == nil ? [] : [\"everyone\"]))}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "ideaCatalog"
+      }
+    },
+    {
+      "id": "reachId",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "reachValues",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{what: \"shelf\", of: of}"
+      }
+    },
+    {
+      "id": "reach",
+      "type": "records.create",
+      "title": "Work out who reads it",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaReach"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "reachValues",
+        "pin": "of"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "reach",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "reachId",
+        "pin": "id"
+      },
+      "to": {
+        "node": "reach",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "reachValues",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reach",
+        "pin": "values"
+      }
+    }
+  ]
+}
