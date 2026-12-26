@@ -30,7 +30,7 @@ func (s *service) IndexFile(args indexservice.IndexFileArgs) indexservice.IndexF
 	if failure != nil {
 		return indexservice.IndexFileResponse{Common: *failure}
 	}
-	chunks, embedded, failure := s.indexFile(args.ServiceArgs, file, true)
+	chunks, embedded, failure := s.indexFile(args.ServiceArgs, file, true, false)
 	if failure != nil {
 		return indexservice.IndexFileResponse{Common: *failure}
 	}
@@ -39,12 +39,13 @@ func (s *service) IndexFile(args indexservice.IndexFileArgs) indexservice.IndexF
 
 // indexFile brings the stores and the sidecar of file up to date. Unless
 // force is set, a file whose content and model match its sidecar is skipped.
+// Chunks whose text is unchanged keep their vectors, unless fresh is set.
 // Chunks that cannot be embedded now are kept without vectors, found by
 // keywords: with no AI key until one is set, and after a failed call (whose
 // failure is returned, so the worker tries again) until one succeeds.
 // The sidecar is written last, so a failure part way leaves it stale and the
 // file is indexed again later.
-func (s *service) indexFile(args features.ServiceArgs, file string, force bool) (chunks, embedded int, failure *features.ServiceResponse) {
+func (s *service) indexFile(args features.ServiceArgs, file string, force, fresh bool) (chunks, embedded int, failure *features.ServiceResponse) {
 	s.indexMu.Lock()
 	defer s.indexMu.Unlock()
 
@@ -75,10 +76,8 @@ func (s *service) indexFile(args features.ServiceArgs, file string, force bool) 
 	if f := failed(desc.Common); f != nil {
 		return 0, 0, f
 	}
-	if desc.Dimensions != store.Dimensions() {
-		return 0, 0, args.Fail(http.StatusInternalServerError, log.Code("dimension_mismatch").
-			Public(fmt.Sprintf("The embedding model %s makes %d dimensions but the index holds %d: start the server with --embed-dims %d.", desc.Model, desc.Dimensions, store.Dimensions(), desc.Dimensions)).
-			Errorf("the embedding model makes %d dimensions but the vector store holds %d", desc.Dimensions, store.Dimensions()))
+	if !holds(store, desc) {
+		return 0, 0, args.Fail(http.StatusServiceUnavailable, errModelChanged())
 	}
 
 	// A document is chunked by its derived Markdown (forge 35a-1), whose
@@ -89,7 +88,7 @@ func (s *service) indexFile(args features.ServiceArgs, file string, force bool) 
 		return 0, 0, args.Fail(http.StatusUnprocessableEntity, log.Code("invalid_document").Wrapf(err, "%q is not a document", s.rel(file)))
 	}
 	meta, metaErr := indexservice.ReadMeta(file)
-	sameModel := metaErr == nil && meta.Version == indexservice.MetaVersion && meta.Model == desc.Model && meta.Dimensions == desc.Dimensions
+	sameModel := metaErr == nil && meta.Current() && meta.Model == desc.Model && meta.Dimensions == desc.Dimensions
 	if !force && sameModel && meta.FileHash == fileHash && !meta.KeywordOnly {
 		return len(meta.Chunks), 0, nil
 	}
@@ -97,7 +96,7 @@ func (s *service) indexFile(args features.ServiceArgs, file string, force bool) 
 	rel := s.rel(file)
 	cut := s.chunker.split(text)
 	vectors := map[string][]float32{}
-	if sameModel {
+	if sameModel && !fresh {
 		if vectors, err = store.Vectors(ctx, rel); err != nil {
 			return 0, 0, args.Fail(http.StatusInternalServerError, log.Wrap(err))
 		}
@@ -142,6 +141,19 @@ func (s *service) indexFile(args features.ServiceArgs, file string, force bool) 
 		}
 	}
 
+	// Vectors go only into their own model's table, which the setting may
+	// have changed from while they were made
+	if now := s.embedder.Describe(embedservice.DescribeArgs{ServiceArgs: args}); failed(now.Common) != nil || !holds(store, now) {
+		return 0, 0, args.Fail(http.StatusServiceUnavailable, errModelChanged())
+	}
+	for _, v := range vectors {
+		if v != nil && len(v) != desc.Dimensions {
+			return 0, 0, args.Fail(http.StatusUnprocessableEntity, log.Code("dimension_mismatch").
+				Public(fmt.Sprintf("The embedding model %s makes vectors of %d dimensions, not %d: set its Dimensions to %d in Settings › AI › Models.", desc.Model, len(v), desc.Dimensions, len(v))).
+				Errorf("the embedding model %s makes %d dimensions, not %d", desc.Model, len(v), desc.Dimensions))
+		}
+	}
+
 	rows := make([]indexservice.Chunk, len(cut))
 	metaChunks := make([]indexservice.MetaChunk, len(cut))
 	for i, c := range cut {
@@ -165,6 +177,15 @@ func (s *service) indexFile(args features.ServiceArgs, file string, force bool) 
 		return len(cut), 0, later
 	}
 	return len(cut), len(missing), nil
+}
+
+// holds tells whether store keeps the vectors of the model described.
+func holds(store indexservice.Store, desc embedservice.DescribeResponse) bool {
+	return store.Dimensions() == desc.Dimensions && (store.Model() == "" || store.Model() == desc.Model)
+}
+
+func errModelChanged() error {
+	return log.Code("embedding_model_changed").Public("the embedding model has just changed; the file is indexed again").New("the embedding model changed while a file was indexed")
 }
 
 // refused reports a call the model policy refused (forge 64f-2).

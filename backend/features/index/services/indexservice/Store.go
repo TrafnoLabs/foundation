@@ -31,6 +31,9 @@ type Filter struct {
 // Store keeps the chunks, their embeddings for semantic search and their
 // texts for BM25 keyword search (LanceDB in serve).
 type Store interface {
+	// Model and Dimensions are those of the embedding model whose vectors the
+	// store holds; "" is any model (tests).
+	Model() string
 	Dimensions() int
 	// Replace makes chunks the whole content of path.
 	Replace(ctx context.Context, path string, chunks []Chunk) error

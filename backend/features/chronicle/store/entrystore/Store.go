@@ -21,6 +21,7 @@ import (
 	"github.com/lancedb/lancedb-go/pkg/lancedb"
 
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
+	"github.com/SgtFlame/foundation/backend/features/db/lancetable"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 )
 
@@ -40,25 +41,27 @@ var columns = []string{"entry_id", "hash", "title", "text"}
 // could not be embedded has a zero vector and embedded = false, so vector
 // searches skip it and keyword searches still find it.
 type Store struct {
-	conn       contracts.IConnection
-	table      contracts.ITable
-	schema     *arrow.Schema
-	dimensions int
+	conn   contracts.IConnection
+	table  contracts.ITable
+	schema *arrow.Schema
+	model  lancetable.Model
 
 	mu       sync.Mutex
 	hasFTS   bool
 	optimize *time.Timer
+	retired  bool
 }
 
-// Open opens (or creates) the entries table in the LanceDB database at dir.
-// A table of another dimension is dropped, since its embeddings came from
-// another model; chronicleservice.Reindex then embeds every entry again.
-func Open(ctx context.Context, dir string, dimensions int) (*Store, error) {
+// Open opens (or creates) the entries table of the embedding model in the
+// LanceDB database at dir (lancetable.Open, forge 099-073): each has a table
+// of its own, named with its dimensions, and a new one starts with the rows
+// of the one before it, found by keywords until they are embedded again.
+func Open(ctx context.Context, dir string, model lancetable.Model) (*Store, error) {
 	conn, err := lancedb.Connect(ctx, dir, nil)
 	if err != nil {
 		return nil, fmt.Errorf("entrystore: connect %s: %w", dir, err)
 	}
-	s := &Store{conn: conn, dimensions: dimensions, schema: arrow.NewSchema([]arrow.Field{
+	s := &Store{conn: conn, model: model, schema: arrow.NewSchema([]arrow.Field{
 		{Name: "entry_id", Type: arrow.BinaryTypes.String},
 		{Name: "tenant_id", Type: arrow.BinaryTypes.String},
 		{Name: "owner_id", Type: arrow.BinaryTypes.String},
@@ -68,11 +71,11 @@ func Open(ctx context.Context, dir string, dimensions int) (*Store, error) {
 		{Name: "title", Type: arrow.BinaryTypes.String},
 		{Name: "text", Type: arrow.BinaryTypes.String},
 		{Name: "embedded", Type: arrow.FixedWidthTypes.Boolean},
-		{Name: "vector", Type: arrow.FixedSizeListOf(int32(dimensions), arrow.PrimitiveTypes.Float32)},
+		{Name: "vector", Type: arrow.FixedSizeListOf(int32(model.Dimensions), arrow.PrimitiveTypes.Float32)},
 	}, nil)}
-	if err := s.openTable(ctx); err != nil {
+	if s.table, err = lancetable.Open(ctx, conn, dir, table, model, s.schema); err != nil {
 		conn.Close()
-		return nil, err
+		return nil, fmt.Errorf("entrystore: %w", err)
 	}
 	if err := s.ensureFTS(ctx); err != nil {
 		s.Close()
@@ -133,6 +136,9 @@ func (s *Store) ensureFTS(ctx context.Context) error {
 func (s *Store) written() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.retired {
+		return
+	}
 	if s.optimize != nil {
 		s.optimize.Reset(optimizeDelay)
 		return
@@ -147,34 +153,21 @@ func (s *Store) written() {
 	})
 }
 
-func (s *Store) openTable(ctx context.Context) error {
-	names, err := s.conn.TableNames(ctx)
-	if err != nil {
+// Retire ends the upkeep of a table whose model is no longer in use, which
+// may be dropped at any time.
+func (s *Store) Retire() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.retired = true
+	if s.optimize != nil {
+		s.optimize.Stop()
+	}
+}
+
+// DropOthers drops the tables of other embedding models.
+func (s *Store) DropOthers(ctx context.Context) error {
+	if err := lancetable.DropOthers(ctx, s.conn, table, s.model); err != nil {
 		return fmt.Errorf("entrystore: %w", err)
-	}
-	for _, name := range names {
-		if name != table {
-			continue
-		}
-		t, err := s.conn.OpenTable(ctx, table)
-		if err != nil {
-			return fmt.Errorf("entrystore: open %s: %w", table, err)
-		}
-		if schema, err := t.Schema(ctx); err == nil && schema.Equal(s.schema) {
-			s.table = t
-			return nil
-		}
-		t.Close()
-		if err := s.conn.DropTable(ctx, table); err != nil {
-			return fmt.Errorf("entrystore: drop %s: %w", table, err)
-		}
-	}
-	schema, err := lancedb.NewSchema(s.schema)
-	if err != nil {
-		return fmt.Errorf("entrystore: %w", err)
-	}
-	if s.table, err = s.conn.CreateTable(ctx, table, schema); err != nil {
-		return fmt.Errorf("entrystore: create %s: %w", table, err)
 	}
 	return nil
 }
@@ -190,12 +183,12 @@ func (s *Store) Close() error {
 }
 
 func (s *Store) Dimensions() int {
-	return s.dimensions
+	return s.model.Dimensions
 }
 
 func (s *Store) Put(ctx context.Context, row chronicle.Row) error {
-	if row.Vector != nil && len(row.Vector) != s.dimensions {
-		return fmt.Errorf("entrystore: entry %d has %d dimensions, not %d", row.EntryID, len(row.Vector), s.dimensions)
+	if row.Vector != nil && len(row.Vector) != s.model.Dimensions {
+		return fmt.Errorf("entrystore: entry %d has %d dimensions, not %d", row.EntryID, len(row.Vector), s.model.Dimensions)
 	}
 	if err := s.Delete(ctx, row.EntryID); err != nil {
 		return err
@@ -215,7 +208,7 @@ func (s *Store) Put(ctx context.Context, row chronicle.Row) error {
 	vectors.Append(true)
 	vector := row.Vector
 	if vector == nil {
-		vector = make([]float32, s.dimensions)
+		vector = make([]float32, s.model.Dimensions)
 	}
 	vectors.ValueBuilder().(*array.Float32Builder).AppendValues(vector, nil)
 	record := b.NewRecord()
@@ -240,6 +233,9 @@ func (s *Store) Delete(ctx context.Context, entryID uint64) error {
 // VectorSearch returns the owner's k nearest embedded entries. Embeddings
 // are unit length, so the L2 ordering LanceDB uses is the cosine ordering.
 func (s *Store) VectorSearch(ctx context.Context, owner chronicle.Owner, vector []float32, k int) ([]chronicle.Match, error) {
+	if len(vector) != s.model.Dimensions {
+		return nil, nil // the model has just changed: keywords alone answer
+	}
 	rows, err := s.table.Select(ctx, contracts.QueryConfig{
 		Columns:      columns,
 		VectorSearch: &contracts.VectorSearch{Column: "vector", Vector: vector, K: k},
