@@ -8,7 +8,7 @@
   "spec": {
     "query": "list",
     "title": "Ideas",
-    "description": "The caller's own ideas, last alive first: {ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, owner, mine}], next}; params {loose? (only those on no catalog), state?, kind?, tag?, limit? (50, at most 200), cursor? (next of the page before)}. For what ideas do I have.",
+    "description": "The caller's own ideas, last alive first: {ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, voice, owner, mine}], next}; params {loose? (only those on no catalog), state?, kind?, tag?, limit? (50, at most 200), cursor? (next of the page before)}. For what ideas do I have.",
     "params": {
       "type": "object",
       "properties": {
@@ -40,6 +40,7 @@
     },
     "action": "record.read"
   },
+  "private": true,
   "nodes": [
     {
       "id": "event",
@@ -100,7 +101,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let conds = concat([{field: \"owner\", value: me}], loose == true ? [{field: \"loose\", value: true}] : [], [{field: \"trashedAt\", op: \"eq\", value: nil}],\n  (state ?? \"\") == \"\" ? [] : [{field: \"state\", value: state}], (kind ?? \"\") == \"\" ? [] : [{field: \"kind\", value: kind}], (tag ?? \"\") == \"\" ? [] : [{field: \"tags\", op: \"contains\", value: tag}]);\n{filter: {\"and\": conds}, sort: [{field: \"spark\", desc: true}], limit: max(1, min(200, int((n ?? 0) == 0 ? 50 : n))), fields: [\"title\", \"body\", \"kind\", \"tags\", \"links\", \"images\", \"state\", \"spark\", \"owner\", \"loose\"], cursor: cursor ?? \"\"}"
+        "expr": "let conds = concat([{field: \"owner\", value: me}], loose == true ? [{field: \"loose\", value: true}] : [], [{field: \"trashedAt\", op: \"eq\", value: nil}],\n  (state ?? \"\") == \"\" ? [] : [{field: \"state\", value: state}], (kind ?? \"\") == \"\" ? [] : [{field: \"kind\", value: kind}], (tag ?? \"\") == \"\" ? [] : [{field: \"tags\", op: \"contains\", value: tag}]);\n{filter: {\"and\": conds}, sort: [{field: \"spark\", desc: true}], limit: max(1, min(200, int((n ?? 0) == 0 ? 50 : n))), fields: [\"title\", \"body\", \"kind\", \"tags\", \"links\", \"images\", \"recordings\", \"state\", \"spark\", \"owner\", \"loose\"], cursor: cursor ?? \"\"}"
       }
     },
     {
@@ -123,7 +124,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{ideas: map(ideas ?? [], { let v = #; ({id: string(v._id), title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", owner: string(v.owner), mine: string(v.owner) == me}) }), next: next ?? \"\"}"
+        "expr": "{ideas: map(ideas ?? [], { let v = #; ({id: string(v._id), title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", voice: len(v.recordings ?? []) \u003e 0, owner: string(v.owner), mine: string(v.owner) == me}) }), next: next ?? \"\"}"
       }
     },
     {

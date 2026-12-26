@@ -657,6 +657,9 @@ func (r *Runner) run(ctx context.Context, t *tenant, j Job) finishArgs {
 		return fin
 	}
 	fin.Error = err.Error()
+	if g.Private {
+		fin.Error = cognition.NotKept // whoever reads the tenant's jobs reads this
+	}
 	retry, after := Classify(err)
 	s := r.settings(t.id)
 	maxAttempts := s.MaxAttempts

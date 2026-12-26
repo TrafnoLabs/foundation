@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/providers"
 	"github.com/SgtFlame/foundation/backend/features/ai/services/chatservice"
+	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/metrics"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
@@ -303,7 +304,14 @@ func (l Loop) call(args RunArgs, step, n int, c chatservice.ToolCall, offer *off
 			}
 			sa := args.ServiceArgs
 			sa.Ctx = persist
-			if err := l.Calls.SaveCall(sa, &rec); err != nil {
+			kept := &rec
+			if cognition.IsPrivate(persist) {
+				// A private graph's run keeps that a tool was called, not with what
+				bare := rec
+				bare.Args, bare.Result, bare.Error = "", "", ""
+				kept = &bare
+			}
+			if err := l.Calls.SaveCall(sa, kept); err != nil {
 				Log.With("tool", rec.Name, "roundId", rec.RoundID).Error(persist, err, "cannot store the call of %s", rec.Name)
 			}
 		}

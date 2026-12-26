@@ -313,6 +313,11 @@ func (e *Engine) Run(args RunArgs) (Result, error) {
 
 	ctx, cancel := context.WithTimeout(cognition.WithScope(dataclass.Ensure(args.Context())), wall)
 	defer cancel()
+	// A run whose steps its caller asked for is a test's or a preview's
+	r.private = (g.Private || cognition.IsPrivate(ctx)) && !args.Steps
+	if r.private {
+		ctx = cognition.WithPrivate(ctx)
+	}
 	ctx, step := metrics.Step(ctx, metrics.KindBlueprint, g.ID)
 	r.args.Ctx = ctx
 	start := time.Now()

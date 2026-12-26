@@ -132,6 +132,25 @@ export const commands = defineExtensionPoint<CommandContribution>(
   'Commands, such as opening an editor; those with a section are listed in the main menu',
 )
 
+// Something to do with words a person reads or wrote: a chat reply, or the
+// selected words of a document (forge 73b-1: Save as an idea). It is a
+// button beside theirs; TextActionButtons.tsx draws them.
+export interface PickedText {
+  text: string // as Markdown where it is known, else plain
+  title?: string // what the words are from, such as a document's name
+}
+
+export interface TextActionContribution extends Contribution {
+  title: string // e.g. 'Save as an idea'
+  icon: ComponentType<{ fontSize?: 'small' | 'medium' | 'inherit' }>
+  run: (ctx: WorkbenchContext, picked: PickedText) => void
+}
+
+export const textActions = defineExtensionPoint<TextActionContribution>(
+  'workbench.textAction',
+  'What can be done with a chat reply or the selected words of a document, such as saving them as an idea',
+)
+
 // Opens a subject of one type in its editor, at a place inside it (forge
 // 06g): the id is the subject type ('app', 'prefab', 'graph', 'entity'),
 // at the link's query, such as { node: 'root/save' }. workbench: links

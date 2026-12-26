@@ -43,6 +43,7 @@
       "updated"
     ]
   },
+  "private": true,
   "nodes": [
     {
       "id": "event",

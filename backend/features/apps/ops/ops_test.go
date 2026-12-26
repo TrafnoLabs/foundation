@@ -388,7 +388,7 @@ func steps() []step {
 		s("bp.remove", "greet", m{"nodes": []string{"ret"}}),
 		s("bp.paste", "greet", m{"nodes": []m{{"id": "ret2", "type": "flow.return", "position": m{"x": 1, "y": 2}, "config": m{"outputs": []m{{"id": "out", "type": "string"}}}}},
 			"edges": []m{{"from": pin("event", "then"), "to": pin("ret2", "then")}}}),
-		s("bp.setInfo", "greet", m{"description": "Says hello", "name": "Greeting"}),
+		s("bp.setInfo", "greet", m{"description": "Says hello", "name": "Greeting", "private": true}),
 		s("bp.import", "greet", m{"graph": m{"name": "Greet", "kind": "function", "owner": own, "nodes": []m{}, "edges": []m{}}}),
 		s("bp.import", "echo", m{"graph": m{"name": "Echo", "kind": "function", "nodes": []m{}, "edges": []m{}}}),
 		s("bp.create", "tasks-onClick", m{"kind": "ui.handler", "name": "On click", "owner": own}),
