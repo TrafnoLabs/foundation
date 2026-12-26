@@ -1,0 +1,1 @@
+**Fields in a text** (forge 7r-1, `documentation/Cognition.md` › *Changed in forge 7r-1*): fill `{{firstName}}` and the like only with *Fill fields* (`text.Fill`), which treats a person's name as a stranger's text; put text into a Markdown field a person has open with *Focus field*'s `insert`, never by `record.update`, and give a record another's file only with *Copy files*.
