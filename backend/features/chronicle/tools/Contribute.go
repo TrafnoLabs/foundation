@@ -124,24 +124,22 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				return tools.Result{}, errors.New(got.Common.Message)
 			}
 			e := got.Entry
-			in := chronicleservice.EntryInput{Type: e.Type, Title: e.Title, ShortSummary: e.ShortSummary, FullSummary: e.FullSummary,
-				FullContext: e.FullContext, Fields: json.RawMessage(orEmpty(e.Fields)), ParentID: e.ParentID}
+			change := chronicleservice.ChangeArgs{ServiceArgs: call.ServiceArgs, ID: id, RoundID: call.Meta.RoundID, ConversationID: call.Meta.ConversationID}
 			var changed []string
-			set := func(field *string, to *string, name string) {
-				if to != nil && *to != *field {
-					*field = *to
+			set := func(field **string, was string, to *string, name string) {
+				if to != nil && *to != was {
+					*field = to
 					changed = append(changed, name)
 				}
 			}
-			set(&in.Title, args.Title, "title")
-			set(&in.ShortSummary, args.ShortSummary, "short summary")
-			set(&in.FullSummary, args.FullSummary, "full summary")
-			set(&in.FullContext, args.FullContext, "full context")
+			set(&change.Title, e.Title, args.Title, "title")
+			set(&change.ShortSummary, e.ShortSummary, args.ShortSummary, "short summary")
+			set(&change.FullSummary, e.FullSummary, args.FullSummary, "full summary")
+			set(&change.FullContext, e.FullContext, args.FullContext, "full context")
 			if len(changed) == 0 {
 				return tools.Result{Content: map[string]any{"updated": false, "note": "The entry already says this."}, Summary: fmt.Sprintf("*%s* already said this", e.Title)}, nil
 			}
-			resp := d.Entries.Update(chronicleservice.UpdateArgs{ServiceArgs: call.ServiceArgs, ID: id, EntryInput: in,
-				RoundID: call.Meta.RoundID, ConversationID: call.Meta.ConversationID})
+			resp := d.Entries.Change(change)
 			if resp.Common.Code >= 300 {
 				return tools.Result{}, errors.New(resp.Common.Message)
 			}

@@ -1,0 +1,1432 @@
+{
+  "id": "fn-billing-proposeExpense",
+  "name": "Turn a receipt into a draft expense",
+  "description": "Files a receipt to be read (file), has one read again (receipt, again), or makes the draft expense of one from what a person says (receipt with amount, date, vendor, category, paidFrom, memo), as the caller (forge 55f-2). What the person leaves out is taken from what was read. For a receipt in another currency the amount is what the bank charged; the amount printed on it goes in the memo and nothing is converted. A person posts the draft. Answers the receipt, or {error}.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "file",
+            "type": "json",
+            "description": "A photo or PDF the caller uploaded: {id, name, size, contentType}"
+          },
+          {
+            "id": "receipt",
+            "type": "string",
+            "description": "The id of a receipt in the inbox"
+          },
+          {
+            "id": "again",
+            "type": "bool",
+            "description": "Read that receipt again"
+          },
+          {
+            "id": "vendor",
+            "type": "string",
+            "description": "Who was paid"
+          },
+          {
+            "id": "amount",
+            "type": "string",
+            "description": "What was paid in all in the books' currency, a decimal such as 24.90"
+          },
+          {
+            "id": "date",
+            "type": "string",
+            "description": "The day it was paid, YYYY-MM-DD"
+          },
+          {
+            "id": "tax",
+            "type": "string",
+            "description": "The tax included, a decimal"
+          },
+          {
+            "id": "category",
+            "type": "string",
+            "description": "The expense account's code or name; the vendor's usual one when left out"
+          },
+          {
+            "id": "paidFrom",
+            "type": "string",
+            "description": "What paid: an account's code or name, such as 1000 or Credit card (Bank when left out)"
+          },
+          {
+            "id": "memo",
+            "type": "string",
+            "description": "What it was for"
+          }
+        ]
+      }
+    },
+    {
+      "id": "isFileE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(f?.id ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "isFile",
+      "type": "flow.branch",
+      "title": "A new file?",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "keep",
+      "type": "receipt.keep",
+      "title": "Take it in",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "fileWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p ?? \"\") != \"\" ? string(p) : string(k ?? \"\") == \"\" ? \"a receipt is a photo (JPEG, PNG or WebP) or a PDF\" : \"\""
+      }
+    },
+    {
+      "id": "fileBadE",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "fileBad",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "fileNo",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "newId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(h) \u003c 24 ? \"none\" : \"rc-\" + h[0:24]"
+      }
+    },
+    {
+      "id": "fileArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{file: f, hash: h, source: \"upload\"}"
+      }
+    },
+    {
+      "id": "file",
+      "type": "live.sendCommand",
+      "title": "File it",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.receipt.file"
+      }
+    },
+    {
+      "id": "filed",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: id, status: \"reading\", expense: \"\", likely: \"\", notes: []}"
+      }
+    },
+    {
+      "id": "fileOk",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "knownE",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "any(ps ?? [], #.code == \"already_filed\")"
+      }
+    },
+    {
+      "id": "known",
+      "type": "flow.branch",
+      "title": "Filed before?",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "fileRefused",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "old",
+      "type": "records.get",
+      "title": "The receipt it is already",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingReceipt"
+      }
+    },
+    {
+      "id": "oldAnswer",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: string(r?._id ?? \"\"), status: string(r?.status ?? \"\"), expense: string(r?.expense ?? \"\"), likely: string(r?.likely ?? \"\"), notes: concat([\"This file is in the inbox already.\"], r?.notes ?? [])}"
+      }
+    },
+    {
+      "id": "oldOut",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "recId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id ?? \"\") == \"\" ? \"none\" : string(id)"
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "title": "The receipt",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingReceipt"
+      }
+    },
+    {
+      "id": "isAgainE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a ?? false"
+      }
+    },
+    {
+      "id": "isAgain",
+      "type": "flow.branch",
+      "title": "Read again?",
+      "position": {
+        "x": 1020,
+        "y": 200
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "again",
+      "type": "live.sendCommand",
+      "title": "Read it again",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "command": "billing.receipt.again"
+      }
+    },
+    {
+      "id": "againNo",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "againAnswer",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: id, status: \"reading\", expense: \"\", likely: \"\", notes: []}"
+      }
+    },
+    {
+      "id": "againOk",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "acctQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "accts",
+      "type": "records.query",
+      "title": "The chart of accounts",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let list = chart ?? [];\nlet books = string(b?.currency ?? \"\") == \"\" ? \"usd\" : string(b.currency);\nlet foreign = string(r?.currency ?? \"\") != \"\" \u0026\u0026 string(r.currency) != books;\nlet cat = trim(string(category ?? \"\")); let via = trim(string(money ?? \"\"));\nlet fc = filter(list, {string(#._id) == cat || lower(string(#.name)) == lower(cat)});\nlet fv = filter(list, {string(#._id) == via || lower(string(#.name)) == lower(via)});\nlet amt = trim(string(amount ?? \"\")) != \"\" ? trim(string(amount)) : foreign ? \"\" : string(r?.total ?? \"\");\nlet day = trim(string(on ?? \"\")) != \"\" ? trim(string(on)) : string(r?.date ?? \"\");\nlet shop = trim(string(vendor ?? \"\")) != \"\" ? trim(string(vendor)) : string(r?.vendor ?? \"\");\nlet t = trim(string(tax ?? \"\")) != \"\" ? trim(string(tax)) : foreign ? \"\" : string(r?.tax ?? \"\");\nlet was = foreign \u0026\u0026 string(r?.total ?? \"\") != \"\" ? \"Receipt: \" + upper(string(r.currency)) + \" \" + dec(r.total, 2) : \"\";\nlet m = trim(string(memo ?? \"\"));\n{error: r == nil ? \"give the file of a new receipt, or the id of one in the inbox\"\n   : r.status == \"reading\" ? \"it is still being read: try again in a moment\"\n   : r.status == \"used\" ? \"it is in the books already\"\n   : r.status == \"dismissed\" ? \"it is set aside: have it read again first\"\n   : string(r.expense ?? \"\") != \"\" ? \"it has a draft expense already: change that one\"\n   : amt == \"\" ? (foreign ? \"how much did your bank charge in \" + upper(books) + \"?\" : \"how much was it?\")\n   : day == \"\" ? \"which day was it paid?\"\n   : cat != \"\" \u0026\u0026 len(fc) == 0 ? \"there is no account called \" + cat + \"; expense accounts are \" + join(map(filter(list, {#.type == \"expense\"}), {string(#._id) + \" \" + string(#.name)}), \", \")\n   : via != \"\" \u0026\u0026 len(fv) == 0 ? \"there is no account called \" + via : \"\",\n expense: {vendor: shop, date: day, amount: amt, tax: t, category: len(fc) \u003e 0 ? string(fc[0]._id) : \"\", paidFrom: len(fv) \u003e 0 ? string(fv[0]._id) : \"\", memo: was == \"\" ? m : m == \"\" ? was : m + \" (\" + was + \")\"},\n values: {notes: []}}"
+      }
+    },
+    {
+      "id": "ifE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.error != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 1000
+      }
+    },
+    {
+      "id": "errText",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.error"
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "exp",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.expense"
+      }
+    },
+    {
+      "id": "draft",
+      "type": "flow.callGraph",
+      "title": "Make its draft expense",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "graph": "fn-billing-draftFromReceipt",
+        "inputs": [
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string",
+            "description": "The receipt's id"
+          },
+          {
+            "id": "values",
+            "name": "values",
+            "type": "json",
+            "description": "What it says: {vendor, date, total, tax, currency, notes, read}"
+          },
+          {
+            "id": "expense",
+            "name": "expense",
+            "type": "json",
+            "description": "The expense: {vendor, date, amount, tax, category, paidFrom, memo}, what is left out taken as it is"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "receipt",
+            "name": "receipt",
+            "type": "json",
+            "optional": true,
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true,
+            "description": "Why no expense was made"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusedE",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(err ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 400
+      }
+    },
+    {
+      "id": "draftNo",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draftOk",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "receipt",
+            "type": "json",
+            "description": "{id, status, expense, likely, notes}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why nothing was done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "file"
+      },
+      "to": {
+        "node": "isFileE",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "isFile",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isFileE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isFile",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "isFile",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "file"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "fileWhy",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "fileWhy",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "fileWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fileBadE",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "then"
+      },
+      "to": {
+        "node": "fileBad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fileBadE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fileBad",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "fileBad",
+        "pin": "true"
+      },
+      "to": {
+        "node": "fileNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fileWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fileNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "hash"
+      },
+      "to": {
+        "node": "newId",
+        "pin": "h"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "file"
+      },
+      "to": {
+        "node": "fileArgs",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "hash"
+      },
+      "to": {
+        "node": "fileArgs",
+        "pin": "h"
+      }
+    },
+    {
+      "from": {
+        "node": "fileBad",
+        "pin": "false"
+      },
+      "to": {
+        "node": "file",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "file",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "fileArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "file",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "filed",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "fileOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "filed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fileOk",
+        "pin": "receipt"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "problems"
+      },
+      "to": {
+        "node": "knownE",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "known",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "knownE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "known",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "false"
+      },
+      "to": {
+        "node": "fileRefused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "message"
+      },
+      "to": {
+        "node": "fileRefused",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "old",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "old",
+        "pin": "record"
+      },
+      "to": {
+        "node": "oldAnswer",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "true"
+      },
+      "to": {
+        "node": "oldOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "oldAnswer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "oldOut",
+        "pin": "receipt"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "receipt"
+      },
+      "to": {
+        "node": "recId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "recId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "again"
+      },
+      "to": {
+        "node": "isAgainE",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "isFile",
+        "pin": "false"
+      },
+      "to": {
+        "node": "isAgain",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isAgainE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isAgain",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "isAgain",
+        "pin": "true"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "recId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "againNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "message"
+      },
+      "to": {
+        "node": "againNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "recId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "againAnswer",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "againOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "againAnswer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "againOk",
+        "pin": "receipt"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "acctQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "accts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "vendor"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "vendor"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "amount"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "amount"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "date"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "on"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "tax"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "tax"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "category"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "category"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "paidFrom"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "money"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "memo"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "memo"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "isAgain",
+        "pin": "false"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "errText",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "errText",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "exp",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "recId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "exp",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "expense"
+      }
+    },
+    {
+      "from": {
+        "node": "draft",
+        "pin": "error"
+      },
+      "to": {
+        "node": "refusedE",
+        "pin": "err"
+      }
+    },
+    {
+      "from": {
+        "node": "draft",
+        "pin": "then"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refusedE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "true"
+      },
+      "to": {
+        "node": "draftNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "draft",
+        "pin": "error"
+      },
+      "to": {
+        "node": "draftNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "false"
+      },
+      "to": {
+        "node": "draftOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "draft",
+        "pin": "receipt"
+      },
+      "to": {
+        "node": "draftOk",
+        "pin": "receipt"
+      }
+    }
+  ]
+}

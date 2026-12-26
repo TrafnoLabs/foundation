@@ -30,5 +30,6 @@ func (s *service) Create(args chronicleservice.CreateArgs) chronicleservice.Entr
 	if !args.Proposed {
 		s.refresh(args.ServiceArgs, entry.ID)
 	}
+	s.changed(entry.TenantID, entry.ID, entry.Scope)
 	return chronicleservice.EntryResponse{Common: features.OK(), Entry: entry}
 }

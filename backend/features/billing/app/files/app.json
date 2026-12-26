@@ -5,27 +5,28 @@
   "description": "Invoicing, payments and expenses for a small business, on a small ledger that is always right (forge 55): money in exact decimal, journal entries that always balance, closed months that never change; items, tax rates, quotes and invoices to CRM companies, payments and credit notes, each posted with its journal entry in one commit. Stripe payments, subscriptions, expenses and an accountant's QuickBooks or Xero come in later parts.",
   "entities": [
     "billingAccount",
-    "billingPeriod",
-    "billingEntry",
-    "billingLine",
     "billingBalance",
-    "billingSettings",
-    "billingItem",
-    "billingTaxRate",
-    "billingQuote",
-    "billingInvoice",
-    "billingPayment",
     "billingCreditNote",
-    "crmCompany",
-    "crmContact",
-    "billingSubscription",
-    "billingRecurring",
+    "billingEntry",
     "billingExpense",
     "billingIncome",
+    "billingInvoice",
+    "billingItem",
+    "billingLine",
+    "billingPayment",
+    "billingPeriod",
+    "billingQuote",
+    "billingReceipt",
+    "billingRecurring",
+    "billingSettings",
     "billingStripeSync",
     "billingStripeTxn",
+    "billingSubscription",
+    "billingTaxRate",
     "billingTransfer",
-    "billingVendor"
+    "billingVendor",
+    "crmCompany",
+    "crmContact"
   ],
   "commands": [
     {
@@ -167,6 +168,41 @@
       "action": "entity:billingSettings.update",
       "title": "Choose the next invoice number",
       "description": "Chooses the prefix and the number of the next invoice (target business; args prefix?, next). Only the Billing owner; invoices already made keep their numbers, and none is given twice."
+    },
+    {
+      "type": "receipt.file",
+      "graph": "cmd-billing-receipt-file",
+      "action": "entity:billingReceipt.create",
+      "title": "File a receipt",
+      "description": "Files a receipt to be read; target rc-<first 24 of its hash>; args {file, hash?, source?, from?, subject?, mail?, receivedAt?}."
+    },
+    {
+      "type": "receipt.again",
+      "graph": "cmd-billing-receipt-again",
+      "action": "entity:billingReceipt.update",
+      "title": "Read a receipt again",
+      "description": "Reads a receipt again; target its id."
+    },
+    {
+      "type": "receipt.setRead",
+      "graph": "cmd-billing-receipt-setRead",
+      "action": "entity:billingReceipt.update",
+      "title": "Keep what a receipt says",
+      "description": "Keeps what a receipt says; target its id; args {status proposed|failed, reads, vendor?, date?, total?, tax?, currency?, read?, notes?, problem?, expense?, likely?}."
+    },
+    {
+      "type": "receipt.dismiss",
+      "graph": "cmd-billing-receipt-dismiss",
+      "action": "entity:billingReceipt.update",
+      "title": "Set a receipt aside",
+      "description": "Sets a receipt aside and deletes its draft expense; target its id."
+    },
+    {
+      "type": "receipt.settle",
+      "graph": "cmd-billing-receipt-settle",
+      "action": "entity:billingReceipt.update",
+      "title": "Follow the expense of a receipt",
+      "description": "Brings a receipt in step with its expense; target its id."
     }
   ],
   "queries": [
@@ -338,6 +374,13 @@
       "title": "Add a customer",
       "effect": "write",
       "description": "Makes a customer to quote or invoice: a CRM company (args name) and the contact its invoices go to (person?, email?). One that is there already, by name, is used. Returns the ids {company, contact} that createInvoice and invoice.save take."
+    },
+    {
+      "name": "proposeExpense",
+      "graph": "fn-billing-proposeExpense",
+      "title": "Turn a receipt into a draft expense",
+      "effect": "write",
+      "description": "Turns a receipt into a draft expense: files a photo or PDF to be read (file), reads one in the inbox again (receipt, again), or completes one with what the person says (receipt, amount, date, vendor, category, paidFrom, memo). A receipt in another currency needs the amount the bank charged; never convert it yourself. A person checks and posts the draft."
     }
   ],
   "roles": [
@@ -359,6 +402,7 @@
         "entity:billingPayment.*",
         "entity:billingPeriod.*",
         "entity:billingQuote.*",
+        "entity:billingReceipt.*",
         "entity:billingRecurring.*",
         "entity:billingSettings.*",
         "entity:billingStripeSync.*",
@@ -367,10 +411,10 @@
         "entity:billingTaxRate.*",
         "entity:billingTransfer.*",
         "entity:billingVendor.*",
-        "entity:crmCompany.read",
-        "entity:crmContact.read",
         "entity:crmCompany.create",
-        "entity:crmContact.create"
+        "entity:crmCompany.read",
+        "entity:crmContact.create",
+        "entity:crmContact.read"
       ]
     },
     {
@@ -390,6 +434,7 @@
         "entity:billingPayment.*",
         "entity:billingPeriod.*",
         "entity:billingQuote.*",
+        "entity:billingReceipt.*",
         "entity:billingRecurring.*",
         "entity:billingSettings.*",
         "entity:billingStripeSync.*",
@@ -398,10 +443,10 @@
         "entity:billingTaxRate.*",
         "entity:billingTransfer.*",
         "entity:billingVendor.*",
-        "entity:crmCompany.read",
-        "entity:crmContact.read",
         "entity:crmCompany.create",
-        "entity:crmContact.create"
+        "entity:crmCompany.read",
+        "entity:crmContact.create",
+        "entity:crmContact.read"
       ]
     },
     {
@@ -421,6 +466,7 @@
         "entity:billingPayment.read",
         "entity:billingPeriod.read",
         "entity:billingQuote.read",
+        "entity:billingReceipt.read",
         "entity:billingRecurring.read",
         "entity:billingSettings.read",
         "entity:billingStripeSync.read",
@@ -518,6 +564,18 @@
       "graph": "billing-onStripeAsked",
       "title": "Reading the Stripe balance was asked for",
       "description": "Reads it now in the background, or goes on when Stripe has more"
+    },
+    {
+      "id": "onReceipt",
+      "graph": "billing-onReceipt",
+      "title": "A receipt is to be read",
+      "description": "Reads a filed receipt in the background into a draft expense, once per reading"
+    },
+    {
+      "id": "onExpense",
+      "graph": "billing-onExpense",
+      "title": "The expense of a receipt changed",
+      "description": "Marks a receipt as in the books once its expense is posted, and as set aside when the draft is deleted"
     }
   ]
 }

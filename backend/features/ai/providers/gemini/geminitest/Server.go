@@ -29,7 +29,11 @@ func New() *Server {
 }
 
 type part struct {
-	Text         string `json:"text,omitempty"`
+	Text       string `json:"text,omitempty"`
+	InlineData *struct {
+		MIMEType string `json:"mimeType"`
+		Data     []byte `json:"data"`
+	} `json:"inlineData,omitempty"`
 	FunctionCall *struct {
 		ID   string          `json:"id,omitempty"`
 		Name string          `json:"name"`
@@ -116,6 +120,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			case p.FunctionResponse != nil:
 				msg.Role = chatservice.RoleTool
 				msg.Results = append(msg.Results, chatservice.ToolResult{CallID: p.FunctionResponse.ID, Name: p.FunctionResponse.Name, Result: p.FunctionResponse.Response})
+			case p.InlineData != nil:
+				msg.Images = append(msg.Images, chatservice.Image{MIME: p.InlineData.MIMEType, Data: p.InlineData.Data})
 			default:
 				msg.Content += p.Text
 			}

@@ -13,6 +13,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/providers"
 	"github.com/SgtFlame/foundation/backend/features/ai/services/chatservice"
+	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
@@ -148,6 +149,26 @@ func TestLoopRunsToolsAndAnswers(t *testing.T) {
 	loop.Calls.(testCalls).db.Model(&ToolCall{}).Where("round_id = ?", 7).Count(&stored)
 	if stored != 2 {
 		t.Fatalf("stored %d calls", stored)
+	}
+}
+
+// Forge 73c-1: in a private graph's run, a chat round's calls are kept as the
+// rest of its conversation is, for its owner to read again; a call no round
+// owns keeps only that it was made.
+func TestLoopKeepsAPrivateRoundsCalls(t *testing.T) {
+	for _, round := range []uint64{7, 0} {
+		loop, args := newLoop(t, &scriptChat{script: []chatservice.Message{
+			{Role: chatservice.RoleAssistant, ToolCalls: []chatservice.ToolCall{callOf("test_echo", `{"text":"a lighthouse"}`)}}, answer("Done."),
+		}})
+		args.Tools, args.Ctx, args.Meta.RoundID = []Tool{echo}, cognition.WithPrivate(args.Ctx), round
+		loop.Run(args)
+		var kept ToolCall
+		if err := loop.Calls.(testCalls).db.First(&kept).Error; err != nil {
+			t.Fatal(err)
+		}
+		if said := strings.Contains(kept.Args+kept.Result, "lighthouse"); kept.Name != "test.echo" || said != (round != 0) {
+			t.Errorf("round %d: kept %+v", round, kept)
+		}
 	}
 }
 

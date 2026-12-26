@@ -2694,6 +2694,9 @@ Built 2026-12-26 ([Game.md](Game.md) › *Which mechanics a story has, and its w
 ### Forge 55g-2: an editable grid, and saves that notice each other
 Built 2026-12-26: `mui.editableGrid`, rows typed or pasted as in a spreadsheet, and the column format `amount` ([ServerUI.md](ServerUI.md#changed-in-forge-55g-2-an-editable-grid)); `expect`, `saves` and `savedBy` on invoices and quotes ([Billing.md](Billing.md#built-in-forge-55g-2-saves-that-notice-each-other)). Later parts type lines with that grid, keep its rows in the page's state, and never a grid of text fields of their own.
 
+### Forge 81b-1: the story bible beside the text
+Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-1*, [Chronicle.md](Chronicle.md) › *Changed in forge 81b-1*). A project's Chronicle entries are its writers' together; `manuscript/story` finds who is in each scene and how they stand there, live, and keeps only an author's corrections. The checks (81b-2, 81b-3) read `story.Load` for who is in a scene, the ties that hold there and what the reader knows, and the *Rules of the world* entries for what a death means; they must not look names up again. The bible is per writing project and needs no book, so a game may have one. A stack that seeds the starter contributes `story.Contribute` and `chroniclenodes.ContributeBible`.
+
 ### Forge 393c-1: games as definitions
 Built 2026-12-26 ([Game.md](Game.md) › *Games as definitions*). A game people make is a `game` definition and a `gamePart` for each file a package would have (`game.create`, `putPart`, `changePart`, `removePart`), checked a part at a time when written and whole by `game.check`; `game.package {game}` puts it together. Later parts: a new kind of file is an entry in `story.Kinds` (`story/Files.go`), which gives it its command, checks, tools and file at once; a package's files must be written as `story.Write` writes them.
 
@@ -2715,8 +2718,14 @@ Built 2026-12-26 (`Ideas.md` › *Changed in forge 73b-3*). In the `ideas` app: 
 ### Forge 393d: the engine keeps only its sample story
 Built 2026-12-26 ([Game.md](Game.md) › *Areas and how a story is played*). `packages/first-hour` is gone: a game lives in its own repository and is brought in as a game's files, and `packages/sample` is what an area plays that belongs to no game. Later parts: never add a game's story, names or words here; try a change to the engine on the sample, or on what `story/Package.fixture.ts` adds to it for the tests; and what a step gives is only what its event says, so an event from before 0.5 gives nothing when it is folded again.
 
+### Forge 55f-2: receipts, and pictures for a model
+Built 2026-12-26: pictures on a model call, through every provider ([AIChatEmbed.md](AIChatEmbed.md#built-in-forge-55f-2-pictures-for-a-model)); `features/text/receipt`, which opens a photo or PDF in a limited child process; the `billing` app's receipts inbox, its reader and `billing.proposeExpense` ([Billing.md](Billing.md#built-in-forge-55f-2-receipts-to-draft-expenses)).
+
 ### Forge 73b-2: near, threads, and coming back
 Built 2026-12-26 (`Ideas.md` › *Changed in forge 73b-2*). In the `ideas` app: `ideas.near`, `ideas.threads.*` with the editable `fn-ideas-threads`, `ideas.back.*` with its weekly trigger, `ideas.catalog.gather`. For every app: *Search records* finds the records `like` one (`Records.md`), and a private graph's model calls are never captured (`Usage.md`). **Later parts**: *Now* and *New id* give a new value each time they are read, so take a job's id and inputs from one computed value; put `plainMarkdown(…)` words before a model with refs, not ids.
 
 ### Forge 7r-1: pieces for templates
 Built 2026-12-26 (`Cognition.md`, `ServerUI.md`, `Records.md` › *Changed in forge 7r-1*), for Forge's email templates: the pure node *Fill fields* (`text.fillFields`) over `text.Fill`; *Focus field*'s `insert`, which puts text at the person's cursor in an open Markdown editor; *Copy files* (`records.copyFiles`), which copies a record's files for another record of the person's. **Later parts**: fill a person's values into a text only with *Fill fields*, and put text into a Markdown field that may be open only through its editor or room.
+
+### Forge 73c-1: the Idea companion
+Built 2026-12-26 (`Ideas.md`, `Records.md`, `Tools.md` › *Changed in forge 73c-1*). The 🌱 Idea companion chat mode (`features/ideas/mode`), `ideas.organize.apply|undo|keep` with `ideas.sorted`, and the tools `ideas.list|organize|takeBackSorting|link`. For every app: *Write records*, *Rank between*'s `count`, a private mode's calls kept with its conversation, an app tool's commands in a chat sent as `chat`, and an approval card that names things. **Later parts**: write more than a few dozen records with *Write records*, never a loop.

@@ -90,6 +90,30 @@
       "scope": "book"
     },
     {
+      "id": "cast",
+      "name": "Said to be here",
+      "type": "list",
+      "description": "Who and what the author says is in it though the text does not name them: entries of the story bible, by id",
+      "items": {
+        "id": "item",
+        "name": "Entry",
+        "type": "text",
+        "description": "An entry's id"
+      }
+    },
+    {
+      "id": "castNot",
+      "name": "Said not to be here",
+      "type": "list",
+      "description": "Entries whose name is in the text but who are not meant, by id",
+      "items": {
+        "id": "item",
+        "name": "Entry",
+        "type": "text",
+        "description": "An entry's id"
+      }
+    },
+    {
       "id": "target",
       "name": "Word target",
       "type": "number",
@@ -161,7 +185,8 @@
     "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
     "commands": [
       "manuscript.section.set",
-      "manuscript.section.place"
+      "manuscript.section.place",
+      "manuscript.section.cast"
     ]
   }
 }

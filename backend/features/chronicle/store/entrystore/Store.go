@@ -279,7 +279,7 @@ func score(row map[string]any) float64 {
 	return f
 }
 
-// where keeps the owner's rows, the tenant's shared ones and those of the
+// where keeps the owner's own memory, the tenant's shared ones and those of the
 // projects the owner may read (forge 35f-6); only others', with OthersOnly.
 func where(owner chronicle.Owner) string {
 	tenant := "tenant_id = " + quote(id(owner.TenantID))
@@ -294,7 +294,7 @@ func where(owner chronicle.Owner) string {
 	if owner.OthersOnly {
 		return tenant + " AND " + others + " AND owner_id <> " + quote(id(owner.UserID))
 	}
-	return tenant + " AND (owner_id = " + quote(id(owner.UserID)) + " OR " + others + ")"
+	return tenant + " AND ((owner_id = " + quote(id(owner.UserID)) + " AND scope = '') OR " + others + ")"
 }
 
 func matches(rows []map[string]any) []chronicle.Match {
