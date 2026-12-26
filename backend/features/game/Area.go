@@ -145,6 +145,14 @@ func foldArea(f live.Fold) (json.RawMessage, error) {
 		a.Npcs[c.Npc.ID] = *c.Npc
 	case EventNpcRemoved:
 		delete(a.Npcs, c.ID)
+	case EventLaid:
+		if c.Area == nil {
+			return f.State, nil
+		}
+		a.PieceSet, a.Width, a.Depth, a.Pieces, a.Npcs = c.Area.PieceSet, c.Area.Width, c.Area.Depth, c.Area.Pieces, c.Area.Npcs
+		if a.Pieces == nil {
+			a.Pieces = map[string]Placement{}
+		}
 	case EventDeleted:
 		a.Deleted = true
 	case EventRestored:

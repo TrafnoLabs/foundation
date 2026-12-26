@@ -52,6 +52,7 @@ type LaidPiece struct {
 
 // LaidPerson is somebody standing in a layout.
 type LaidPerson struct {
+	ID       string  `json:"id,omitempty"`
 	Name     string  `json:"name"`
 	X        float64 `json:"x"` // metres
 	Z        float64 `json:"z"`
@@ -358,7 +359,12 @@ func (p *Package) checkLayout(file string, l *Layout) error {
 			return fmt.Errorf("%s: there is no area %q for a door to lead to", file, pc.Leads)
 		}
 	}
+	people := map[string]bool{}
 	for _, n := range l.People {
+		if n.ID != "" && people[n.ID] {
+			return fmt.Errorf("%s: two people have the id %q", file, n.ID)
+		}
+		people[n.ID] = true
 		if n.Name == "" || n.X < 0 || n.Z < 0 {
 			return fmt.Errorf("%s: somebody standing in it needs a name and a place in it", file)
 		}

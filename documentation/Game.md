@@ -834,6 +834,18 @@ Worlds do not belong to a game yet.
 
 **A player's place.** `cmd-game-reachStory` reads the starting area's game and gives it to the *Story package* node (`game`), so a step this game does not have is refused. The node reads the parts as they are, whole or not, so a place is saved while somebody is in the middle of a change. The `reached` event carries what the step `gives` and `spends` as the command read them, since a projector may read nothing but its events and a game's steps change; an event from before is folded with the built-in story's.
 
+## A game as files (forge 393c-3)
+
+A game is written as the files of a folder and read back, for a git repository, a copy, or somebody's own editor.
+
+- **`game.files {game}`** (a query) gives `{game, files: {<path>: value}}`, whole or not. `story.Write` turns a value into its file's bytes, the same for the same value. An area's file holds the area as it stands in the Area editor: every piece and person with its id, in the order of the ids, and where its doors lead within the game. A door that leads out of the game is in no file.
+- **`game.putFiles {files, whole?}`** puts, changes (whole) and removes (`null`) several parts in one commit, undone as one; `game.json` sets the title and description, never the id. With `whole` it is refused unless the game is whole afterwards. A layout put on an area that is made lays it out anew; a door that led out of the game keeps doing so. One that says the same already is left alone.
+- **`game.create {title, files}`** makes a game of files, which must be whole; `game.json` gives its id.
+- **`game.layArea`** replaces all of an area at once. It is what takes a relaid area back.
+- **`story` (`Paths.go`)**: `ReadPaths` (a folder's game, checked), `Changes(have, want)` (what takes one to the other), `Same` (a layout whose pieces have no ids yet is the same as one laid out from it), `PartOf` (a path's kind and id).
+
+One change is at most 4 MB of files and 1000 events. What else a folder holds, notes, pictures, a README, is no part of the game: Axiom neither reads nor keeps it, and whoever writes the files back leaves it there. Forge's `forge game check|export|import <folder>` do that for folders.
+
 ## Decisions to review after seeing it
 
 - A terrain edit is a command graph of the existing `command` kind, not a new `game.command` kind; a game kind comes with the Node runner (346), when rules run per tick.

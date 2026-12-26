@@ -26,11 +26,16 @@ type PartKind struct {
 	Example     json.RawMessage `json:"example,omitempty"`
 }
 
+// SampleFiles is the sample game's folder, for what tests games as files.
+func SampleFiles() fs.FS {
+	files, _ := fs.Sub(packageFiles, "packages/sample")
+	return files
+}
+
 // PartKinds are the kinds of part, each with an example from the sample.
 func PartKinds() []PartKind {
 	examples := map[string]json.RawMessage{}
-	files, _ := fs.Sub(packageFiles, "packages/sample")
-	_, parts, _ := story.Files(files)
+	_, parts, _ := story.Files(SampleFiles())
 	for _, p := range parts {
 		if examples[p.Kind] == nil || len(p.Value) < len(examples[p.Kind]) {
 			examples[p.Kind] = p.Value

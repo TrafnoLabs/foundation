@@ -64,29 +64,22 @@ func hasPart(d live.Decision, game, kind, id, path string) []live.Problem {
 	return nil
 }
 
-// areasOf are a game's areas as they are now, by the part each is; of two
-// for one part, the first by id.
-func areasOf(ctx context.Context, store live.Store, tenant uint64, game string) (map[string]GameArea, error) {
+// AreasOf are a game's areas as they are now, by the part each is.
+func AreasOf(ctx context.Context, store live.Store, tenant uint64, game string) (map[string]GameArea, error) {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	entries, err := store.Watch(ctx, tenant, AreasProjector, AreaType+".*")
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]GameArea{}
+	stand := map[string]GameArea{}
 	for e := range entries {
 		if e == nil {
-			return out, nil
+			return byPart(stand), nil
 		}
-		var a GameArea
-		if e.Deleted || json.Unmarshal(e.Value.Value, &a) != nil || a.Deleted || a.Game != game || a.Part == "" {
-			continue
-		}
-		if had, ok := out[a.Part]; !ok || a.ID < had.ID {
-			out[a.Part] = a
-		}
+		takeArea(game, e, stand)
 	}
-	return out, ctx.Err()
+	return nil, ctx.Err()
 }
 
 // laidOut is an area as its layout has it, or why it cannot be made.
@@ -106,11 +99,9 @@ func laidOut(game, id string, part *story.Area) (*GameArea, string) {
 	a := &GameArea{ID: id, Name: name, PieceSet: l.PieceSet, Width: l.Width, Depth: l.Depth, Game: game, Part: part.ID, Pieces: map[string]Placement{}}
 	// Pieces and people without an id are numbered, so an area is laid out
 	// the same each time
-	for i, p := range l.Pieces {
+	settled := l.Settled()
+	for _, p := range settled.Pieces {
 		pl := Placement{ID: p.ID, Piece: p.Piece, X: p.X, Z: p.Z, Rot: p.Rot}
-		if pl.ID == "" {
-			pl.ID = fmt.Sprintf("p%d", i+1)
-		}
 		if _, taken := a.Pieces[pl.ID]; taken || !live.ValidToken(pl.ID) {
 			return nil, fmt.Sprintf("two pieces have the id %q, or it is not an id", pl.ID)
 		}
@@ -120,15 +111,17 @@ func laidOut(game, id string, part *story.Area) (*GameArea, string) {
 		a.Pieces[pl.ID] = pl
 	}
 	w, dp := float64(a.Width)*set.Cell, float64(a.Depth)*set.Cell
-	for i, n := range l.People {
+	for _, n := range settled.People {
 		if strings.TrimSpace(n.Name) == "" || n.X < 0 || n.Z < 0 || n.X > w || n.Z > dp {
 			return nil, fmt.Sprintf("%q at %g, %g m is not in the %g × %g m area", n.Name, n.X, n.Z, w, dp)
 		}
 		if a.Npcs == nil {
 			a.Npcs = map[string]Npc{}
 		}
-		npc := Npc{ID: fmt.Sprintf("n%d", i+1), Name: n.Name, Kind: n.Kind, X: n.X, Z: n.Z, Facing: n.Facing, Dialogue: n.Dialogue}
-		a.Npcs[npc.ID] = npc
+		if _, taken := a.Npcs[n.ID]; taken || !live.ValidToken(n.ID) {
+			return nil, fmt.Sprintf("two people have the id %q, or it is not an id", n.ID)
+		}
+		a.Npcs[n.ID] = Npc{ID: n.ID, Name: n.Name, Kind: n.Kind, X: n.X, Z: n.Z, Facing: n.Facing, Dialogue: n.Dialogue}
 	}
 	return a, ""
 }
@@ -174,7 +167,7 @@ func contributeGameAreas(reg *extensions.Registry, deps func() Deps) {
 		if w == nil {
 			return nil, noGame(d.Target.ID, "target")
 		}
-		made, err := areasOf(ctx, deps().Store, tenant, w.Game.ID)
+		made, err := AreasOf(ctx, deps().Store, tenant, w.Game.ID)
 		if err != nil {
 			return nil, problem("", "", "the areas cannot be read: "+err.Error(), "")
 		}
