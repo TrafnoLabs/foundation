@@ -225,7 +225,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let d = r.drive; let got = concat(d.got ?? [], newGot ?? []); let left = concat(d.left ?? [], newLeft ?? []); let at = len(got) + len(left); let more = at \u003c len(d.take ?? []); let drive = fromPairs(concat(toPairs(d), [[\"got\", got], [\"left\", left]]));\n{more: more, at: at, args: more ? {drive: drive} : len(got) == 0 ? {drive: drive, state: \"failed\", error: \"none of the files could be copied: \" + string(left[0]?.why ?? \"\")} : {drive: drive, state: \"reading\", given: map(got, ({id: string(#.file.id), name: string(#.name), folder: string(#.folder)})), uploads: map(got, #.file)}}"
+        "expr": "let d = r.drive; let got = concat(d.got ?? [], newGot ?? []); let left = concat(d.left ?? [], newLeft ?? []); let at = len(got) + len(left); let more = at \u003c len(d.take ?? []); let drive = fromPairs(concat(toPairs(d), [[\"got\", got], [\"left\", left]]));\n{more: more, at: at, args: more ? {drive: drive} : len(got) == 0 ? {drive: drive, state: \"failed\", error: \"none of the files could be copied: \" + string(left[0]?.why ?? \"\")} : {drive: drive, state: \"reading\", given: map(got, ({id: string(#.file.id), name: string(#.name), folder: string(#.folder), modified: string(#.modified ?? \"\")})), uploads: map(got, #.file)}}"
       }
     },
     {

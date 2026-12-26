@@ -33,6 +33,25 @@ func ScopeOf(ctx context.Context) *Scope {
 	return s
 }
 
+type privateKey struct{}
+
+// WithPrivate marks ctx as a private graph's run (Graph.Private): so are
+// the runs started from it.
+func WithPrivate(ctx context.Context) context.Context {
+	return context.WithValue(ctx, privateKey{}, true)
+}
+
+// IsPrivate says whether ctx belongs to a private graph's run, whose values
+// nothing may keep.
+func IsPrivate(ctx context.Context) bool {
+	private, _ := ctx.Value(privateKey{}).(bool)
+	return private
+}
+
+// NotKept is the error a private run's trace, and its job, keep in place of
+// the run's own, which may quote what it handled.
+const NotKept = "it failed; this blueprint is private, so nothing of what it handled is kept"
+
 // Value is the scope's value for key, made by make on first use. A nil
 // scope makes a new value each time.
 func (s *Scope) Value(key any, make func() any) any {

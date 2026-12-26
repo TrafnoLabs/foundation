@@ -1,0 +1,504 @@
+{
+  "id": "ideas-readPages",
+  "name": "Read what the pages are called",
+  "description": "For an idea kept with the address of a page nobody named (forge 73b-1): reads each page as its owner, politely and never from a private address, and puts its title and first words beside the address. The idea was saved before, so a page that cannot be read loses nothing. Private: what it reads and what the idea says are in no trace. Run again it reads only what is still unnamed.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:ideas",
+  "private": true,
+  "variables": [
+    {
+      "id": "again",
+      "name": "Again",
+      "type": "bool",
+      "default": false,
+      "description": "Whether a page did not answer but may later"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "event",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "idea",
+            "type": "string",
+            "description": "The idea"
+          }
+        ]
+      }
+    },
+    {
+      "id": "idea",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "pages",
+      "type": "data.expression",
+      "title": "Those nobody named",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let l = idea == nil || idea.trashedAt != nil ? [] : filter(idea.links ?? [], trim(string(#.title ?? \"\")) == \"\"); map(l[:min(len(l), 10)], string(#.url))"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "url",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item)"
+      }
+    },
+    {
+      "id": "read",
+      "type": "web.read",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "found",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let words = trim(string(about ?? \"\")) != \"\" ? string(about) : string(text ?? \"\"); let picture = string(page?.meta?.og?.image ?? \"\");\n  {pages: [{url: url, title: trim(plainMarkdown(string(title ?? \"\"), 200)), excerpt: plainMarkdown(words, 300), image: picture matches \"^https://[^ ]+$\" ? picture : \"\"}]}"
+      }
+    },
+    {
+      "id": "say",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "ideas.idea.addPages"
+      }
+    },
+    {
+      "id": "later",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "failure?.retryable == true"
+      }
+    },
+    {
+      "id": "ifLater",
+      "type": "flow.branch",
+      "title": "It may answer later",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "mark",
+      "type": "data.setVariable",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "variable": "again",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "again",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "again",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "info",
+      "type": "jobs.info",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "retry",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "again == true \u0026\u0026 int(attempt ?? 1) \u003c 3"
+      }
+    },
+    {
+      "id": "ifAgain",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"a page did not answer yet\""
+      }
+    },
+    {
+      "id": "after",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"2m\""
+      }
+    },
+    {
+      "id": "fail",
+      "type": "jobs.fail",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "idea"
+      },
+      "to": {
+        "node": "idea",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "idea",
+        "pin": "record"
+      },
+      "to": {
+        "node": "pages",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pages",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "url",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "read",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "url",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "url"
+      }
+    },
+    {
+      "from": {
+        "node": "url",
+        "pin": "value"
+      },
+      "to": {
+        "node": "found",
+        "pin": "url"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "title"
+      },
+      "to": {
+        "node": "found",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "description"
+      },
+      "to": {
+        "node": "found",
+        "pin": "about"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "text"
+      },
+      "to": {
+        "node": "found",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "page"
+      },
+      "to": {
+        "node": "found",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "then"
+      },
+      "to": {
+        "node": "say",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "idea"
+      },
+      "to": {
+        "node": "say",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "value"
+      },
+      "to": {
+        "node": "say",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "failure"
+      },
+      "to": {
+        "node": "later",
+        "pin": "failure"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "error"
+      },
+      "to": {
+        "node": "ifLater",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "later",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifLater",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifLater",
+        "pin": "true"
+      },
+      "to": {
+        "node": "mark",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mark",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "retry",
+        "pin": "again"
+      }
+    },
+    {
+      "from": {
+        "node": "info",
+        "pin": "attempt"
+      },
+      "to": {
+        "node": "retry",
+        "pin": "attempt"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "retry",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAgain",
+        "pin": "true"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "after",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "after"
+      }
+    }
+  ]
+}

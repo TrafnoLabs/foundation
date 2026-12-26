@@ -1,14 +1,14 @@
 {
   "id": "cmd-ideas-idea-set",
   "name": "ideas.idea.set",
-  "description": "Catches an idea (forge 73a-1), or changes one of the sender's own. Anything at all is enough: a title, some text, a link or a picture; a title left out is made from the first words. A new idea belongs to its sender, is loose and is read by nobody else. Refused for someone else's idea, or one that was deleted.",
+  "description": "Catches an idea (forge 73a-1), or changes one of the sender's own. Anything at all is enough: a title, some text, a link, a picture or a voice note; a title left out is made from the first words. A new idea belongs to its sender, is loose and is read by nobody else. Refused for someone else's idea, or one that was deleted.",
   "kind": "command",
   "version": 1,
   "owner": "app:ideas",
   "spec": {
     "command": "idea.set",
     "title": "Catch or change an idea",
-    "description": "Catches an idea, the target a new id, or changes only the fields given of one the sender owns: args {title?, body?, kind?, tags?, links?, images?, state?}. Give at least one of title, body, links or images for a new one; the title is made from the first words when left out. Never ask the person for more than they said.",
+    "description": "Catches an idea, the target a new id, or changes only the fields given of one the sender owns: args {title?, body?, kind?, tags?, links?, images?, recordings?, state?}. Give at least one of title, body, links, images or recordings for a new one; the title is made from the first words when left out, and an address in the words of a new one becomes one of its links, whose title and first words are read from the page soon after. Never ask the person for more than they said.",
     "args": {
       "type": "object",
       "properties": {
@@ -68,6 +68,14 @@
           "maxItems": 50,
           "description": "Its pictures, files the sender uploaded, replacing those it has"
         },
+        "recordings": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "maxItems": 50,
+          "description": "Its voice notes and other recordings, files the sender uploaded, replacing those it has"
+        },
         "state": {
           "type": "string",
           "description": "How it is; waking one from resting marks it alive now",
@@ -89,6 +97,7 @@
       "updated"
     ]
   },
+  "private": true,
   "nodes": [
     {
       "id": "event",
@@ -126,7 +135,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args ?? {}; let isNew = state == nil;\nlet text = trim(string(a.body ?? \"\")); let links = a.links ?? []; let bad = filter(links, !(lower(string(#.url ?? \"\")) matches \"^https?://[^ ]+$\"));\nlet said = trim(string(a.title ?? \"\")); let firstLine = text == \"\" ? \"\" : plainMarkdown(split(text, \"\\n\")[0], 80);\nlet link = len(links) == 0 ? \"\" : trim(string(links[0].title ?? \"\")) != \"\" ? trim(string(links[0].title)) : string(links[0].url);\nlet made = said != \"\" ? said : firstLine != \"\" ? firstLine : text != \"\" ? plainMarkdown(text, 80) : link != \"\" ? link : len(a.images ?? []) \u003e 0 ? \"A picture\" : \"\";\nlet given = filter(toPairs(a), #[0] in [\"body\", \"kind\", \"tags\", \"links\", \"images\", \"state\"]);\nlet wakes = !isNew \u0026\u0026 a.state != nil \u0026\u0026 a.state != \"resting\" \u0026\u0026 state.state == \"resting\";\n{problem: kind != \"user\" ? \"only a person keeps ideas\" : !isNew \u0026\u0026 string(state.owner ?? \"\") != me ? \"there is no idea \" + target + \" of yours\"\n   : !isNew \u0026\u0026 state.trashedAt != nil ? \"the idea was deleted: bring it back first\"\n   : len(bad) \u003e 0 ? \"a link needs an address that starts with http:// or https://\"\n   : isNew \u0026\u0026 made == \"\" ? \"say something about the idea: a few words are enough\" : \"\",\n create: isNew,\n values: fromPairs(concat(isNew ? [[\"owner\", me], [\"key\", target], [\"audience\", [me]], [\"loose\", true], [\"state\", \"loose\"], [\"spark\", time]] : wakes ? [[\"spark\", time]] : [],\n   given, isNew || said != \"\" ? [[\"title\", made]] : []))}"
+        "expr": "let a = args ?? {}; let isNew = state == nil;\nlet text = trim(string(a.body ?? \"\")); let words = string(a.title ?? \"\") + \" \" + text;\nlet found = uniq(map(filter(split(replace(replace(words, \"\\n\", \" \"), \"\\t\", \" \"), \" \"), lower(#) matches \"^[(\u003c]*https?://[^ ]+$\"), { let u = trim(#, \"\u003c\u003e.,;:!?\"); u startsWith \"(\" || !(u contains \"(\") ? trim(u, \"()\u003c\u003e.,;:!?\") : u }));\nlet links = a.links != nil || !isNew ? (a.links ?? []) : map(found[:min(len(found), 10)], ({url: #})); let bad = filter(links, !(lower(string(#.url ?? \"\")) matches \"^https?://[^ ]+$\"));\nlet said = trim(string(a.title ?? \"\")); let firstLine = text == \"\" ? \"\" : plainMarkdown(split(text, \"\\n\")[0], 80);\nlet link = len(links) == 0 ? \"\" : trim(string(links[0].title ?? \"\")) != \"\" ? trim(string(links[0].title)) : string(links[0].url);\nlet made = said != \"\" ? said : firstLine != \"\" ? firstLine : text != \"\" ? plainMarkdown(text, 80) : link != \"\" ? link : len(a.images ?? []) \u003e 0 ? \"A picture\" : len(a.recordings ?? []) \u003e 0 ? \"A voice note\" : \"\";\nlet given = filter(toPairs(a), #[0] in [\"body\", \"kind\", \"tags\", \"links\", \"images\", \"recordings\", \"state\"]);\nlet had = isNew ? [] : map(state.links ?? [], string(#.url));\nlet wakes = !isNew \u0026\u0026 a.state != nil \u0026\u0026 a.state != \"resting\" \u0026\u0026 state.state == \"resting\";\n{problem: kind != \"user\" ? \"only a person keeps ideas\" : !isNew \u0026\u0026 string(state.owner ?? \"\") != me ? \"there is no idea \" + target + \" of yours\"\n   : !isNew \u0026\u0026 state.trashedAt != nil ? \"the idea was deleted: bring it back first\"\n   : len(bad) \u003e 0 ? \"a link needs an address that starts with http:// or https://\"\n   : isNew \u0026\u0026 made == \"\" ? \"say something about the idea: a few words are enough\" : \"\",\n create: isNew, read: any(links, trim(string(#.title ?? \"\")) == \"\" \u0026\u0026 !(string(#.url) in had)),\n values: fromPairs(concat(isNew \u0026\u0026 a.links == nil \u0026\u0026 len(links) \u003e 0 ? [[\"links\", links]] : [], isNew ? [[\"owner\", me], [\"key\", target], [\"audience\", [me]], [\"loose\", true], [\"state\", \"loose\"], [\"spark\", time]] : wakes ? [[\"spark\", time]] : [],\n   given, isNew || said != \"\" ? [[\"title\", made]] : []))}"
       }
     },
     {
@@ -222,6 +231,51 @@
       },
       "config": {
         "entity": "idea"
+      }
+    },
+    {
+      "id": "reads",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.read"
+      }
+    },
+    {
+      "id": "ifReads",
+      "type": "flow.branch",
+      "title": "A page nobody named",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{idea: id}"
+      }
+    },
+    {
+      "id": "job",
+      "type": "jobs.enqueue",
+      "title": "Read what the pages are called",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "graph": "ideas-readPages"
       }
     }
   ],
@@ -444,6 +498,76 @@
       "to": {
         "node": "update",
         "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "reads",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "create",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifReads",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifReads",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "reads",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifReads",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ifReads",
+        "pin": "true"
+      },
+      "to": {
+        "node": "job",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "inputs"
       }
     }
   ]

@@ -457,3 +457,58 @@ func codeOf(err error) string {
 	}
 	return ""
 }
+
+// Forge 73b-1: a private graph's trace says which nodes ran, and nothing of
+// what they handled, in the graphs it calls and in what fails too.
+func TestPrivateGraphsKeepNoValues(t *testing.T) {
+	callee := linear()
+	callee.Nodes[0] = cognition.Node{ID: "on", Type: "event.call", Config: json.RawMessage(`{"outputs": [{"id": "s", "type": "string", "description": "words"}]}`)}
+	callee.Nodes = append(callee.Nodes[:1:1], cognition.Node{ID: "a", Type: "test.append"}, cognition.Node{ID: "ret", Type: "flow.return", Config: returns("string")})
+	callee.Edges = []cognition.Edge{edge("on", "then", "a", "then"), edge("on", "s", "a", "s"), edge("a", "then", "ret", "then"), edge("a", "s", "ret", "out")}
+	callee.Kind = cognition.KindFunction
+	e, _, gdb := newEngine(t, map[string]cognition.Graph{"callee": callee})
+	in, out := cognition.SignatureOf(callee, e.NodeTypes())
+	cfg, _ := json.Marshal(map[string]any{"graph": "callee", "inputs": in, "outputs": out})
+	caller := cognition.Graph{ID: "caller", Private: true,
+		Nodes: []cognition.Node{{ID: "start", Type: "test.start"}, {ID: "call", Type: "flow.callGraph", Config: cfg}, {ID: "ret", Type: "flow.return", Config: returns("string")}, {ID: "boom", Type: "test.fail"}},
+		Edges: []cognition.Edge{edge("start", "then", "call", "then"), edge("start", "s", "call", "s"), edge("call", "then", "ret", "then"), edge("call", "out", "ret", "out")},
+	}
+	run := func(fails bool) error {
+		if fails {
+			caller.Edges[2] = edge("call", "then", "boom", "then")
+		}
+		res, err := e.Run(RunArgs{ServiceArgs: args(), Graph: &caller, Event: "test.start", Inputs: cognition.Values{"s": "lighthouse"}, Trigger: "test"})
+		if !fails && (err != nil || !strings.HasPrefix(res.Outputs["out"].(string), "lighthouse")) {
+			t.Fatalf("out = %v, %v", res.Outputs, err)
+		}
+		return err
+	}
+	_ = run(false)
+	if err := run(true); err == nil || !strings.Contains(err.Error(), "boom") {
+		t.Errorf("who ran it is not told why it failed: %v", err)
+	}
+	var runs []cognition.Run
+	var steps []cognition.Step
+	gdb.Find(&runs)
+	gdb.Find(&steps)
+	if len(runs) != 4 || len(steps) < 10 {
+		t.Fatalf("%d runs with %d steps are kept", len(runs), len(steps))
+	}
+	failed := 0
+	for _, r := range runs {
+		if r.Outputs != "" || r.Error != "" && r.Error != cognition.NotKept {
+			t.Errorf("the run of %s keeps %q %q", r.GraphID, r.Outputs, r.Error)
+		}
+		if r.FailedNode == "boom" {
+			failed++
+		}
+	}
+	for _, s := range steps {
+		if s.Inputs != "" || s.Outputs != "" || s.Error != "" && s.Error != cognition.NotKept {
+			t.Errorf("%s keeps %q %q %q", s.NodeID, s.Inputs, s.Outputs, s.Error)
+		}
+	}
+	if failed != 1 {
+		t.Errorf("%d runs say where they failed", failed)
+	}
+}

@@ -160,6 +160,13 @@
       "action": "entity:billingStripeSync.create",
       "title": "Read the Stripe balance now",
       "description": "Takes payments' fees, refunds and payouts from Stripe into the books now instead of waiting for the daily run (target the business settings' Stripe connection; args from?: start again at this day, YYYY-MM-DD). Nothing is posted twice."
+    },
+    {
+      "type": "numbering.set",
+      "graph": "cmd-billing-numbering-set",
+      "action": "entity:billingSettings.update",
+      "title": "Choose the next invoice number",
+      "description": "Chooses the prefix and the number of the next invoice (target business; args prefix?, next). Only the Billing owner; invoices already made keep their numbers, and none is given twice."
     }
   ],
   "queries": [
@@ -167,6 +174,21 @@
       "name": "trialBalance",
       "graph": "qry-billing-trialBalance",
       "description": "A month's trial balance (params period YYYY-MM): each account's debits, credits and net, the totals, and whether they balance."
+    },
+    {
+      "name": "me",
+      "graph": "qry-billing-me",
+      "description": "Whether Billing is set up and what the caller may do (no params): {ready, own, change}."
+    },
+    {
+      "name": "owed",
+      "graph": "qry-billing-owed",
+      "description": "What customers owe by how late it is in the business's time zone (params bucket?: current, to30, to60, over60 or all lists those invoices; the late ones when left out)."
+    },
+    {
+      "name": "moved",
+      "graph": "qry-billing-moved",
+      "description": "What came in and went out in a month (params month? YYYY-MM, way? in or out), from the posted entries: money that reached or left the bank, Stripe and the credit card, with the entries behind it."
     }
   ],
   "tools": [
@@ -302,6 +324,13 @@
       "title": "Money in and out",
       "effect": "read",
       "description": "What came in and went out over a range of days (from, to): the total of each income and expense account, the totals and the profit, worked out from the books. Answer questions about how much was earned or spent with this, never by adding up yourself."
+    },
+    {
+      "name": "testPayment",
+      "graph": "fn-billing-testPayment",
+      "title": "Try card payments",
+      "effect": "external",
+      "description": "Checks the Stripe account invoices are paid through and, in Stripe's test mode, makes a 1.00 payment page to try with a test card. Never charges a real card."
     }
   ],
   "roles": [

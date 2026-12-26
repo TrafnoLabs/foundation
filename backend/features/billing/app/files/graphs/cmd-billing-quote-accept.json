@@ -1,14 +1,14 @@
 {
   "id": "cmd-billing-quote-accept",
   "name": "billing.quote.accept",
-  "description": "Accepts a quote (forge 55c): the quote becomes accepted and a draft invoice with its customer, contact, lines and totals is made (id \u003cquote\u003e-inv), due after the business's payment terms, in one commit. Refused when the quote is missing, already accepted, declined or expired.",
+  "description": "Accepts a quote (forge 55c): the quote becomes accepted and a draft invoice with its customer, contact, lines and totals is made (id <quote>-inv), due after the business's payment terms, in one commit. Refused when the quote is missing, already accepted, declined or expired. Since forge 55g-1 today is the business's own (its time zone), and a new one's number starts as the settings say (billing.numbering.set).",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",
   "spec": {
     "command": "quote.accept",
     "title": "Accept a quote",
-    "description": "Accepts the target quote and makes its draft invoice (\u003cquote\u003e-inv); args {date? (today)}.",
+    "description": "Accepts the target quote and makes its draft invoice (<quote>-inv); args {date? (today)}.",
     "args": {
       "type": "object",
       "properties": {
@@ -79,7 +79,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let today = string(clock)[0:10];\nlet d = string(args?.date ?? \"\") == \"\" ? today : string(args.date);\nlet okDate = d matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\";\nlet terms = int(settings?.termsDays ?? 30);\nlet inv = target + \"-inv\";\n{problem: state == nil ? \"there is no quote \" + target\n   : !(string(state.status ?? \"draft\") in [\"draft\", \"sent\"]) ? \"the quote \" + string(state.number ?? target) + \" is \" + string(state.status)\n   : !okDate ? \"date is YYYY-MM-DD\"\n   : \"\",\n invoice: inv,\n quoteSet: {status: \"accepted\", invoice: inv, acceptedAt: clock},\n invoiceValues: {customer: state?.customer, contact: state?.contact, date: d,\n                 due: okDate ? string(date(d) + duration(string(terms * 24) + \"h\"))[0:10] : d,\n                 lines: state?.lines ?? [], subtotal: state?.subtotal ?? \"0.00\", tax: state?.tax ?? \"0.00\", total: state?.total ?? \"0.00\",\n                 balance: \"0.00\", currency: state?.currency ?? \"usd\", notes: state?.notes ?? \"\", quote: target, status: \"draft\"}}"
+        "expr": "let zs = string(settings?.zone ?? \"\"); let today = date(clock).In(timezone(zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\")).Format(\"2006-01-02\");\nlet d = string(args?.date ?? \"\") == \"\" ? today : string(args.date);\nlet okDate = d matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\";\nlet terms = int(settings?.termsDays ?? 30);\nlet inv = target + \"-inv\";\n{problem: state == nil ? \"there is no quote \" + target\n   : !(string(state.status ?? \"draft\") in [\"draft\", \"sent\"]) ? \"the quote \" + string(state.number ?? target) + \" is \" + string(state.status)\n   : !okDate ? \"date is YYYY-MM-DD\"\n   : \"\",\n invoice: inv,\n quoteSet: {status: \"accepted\", invoice: inv, acceptedAt: clock},\n invoiceValues: {customer: state?.customer, contact: state?.contact, date: d,\n                 due: okDate ? string(date(d) + duration(string(terms * 24) + \"h\"))[0:10] : d,\n                 lines: state?.lines ?? [], subtotal: state?.subtotal ?? \"0.00\", tax: state?.tax ?? \"0.00\", total: state?.total ?? \"0.00\",\n                 balance: \"0.00\", currency: state?.currency ?? \"usd\", notes: state?.notes ?? \"\", quote: target, status: \"draft\",\n                  prefix: string(settings?.invoicePrefix ?? \"\"), offset: int(settings?.invoiceOffset ?? 1000)}}"
       }
     },
     {

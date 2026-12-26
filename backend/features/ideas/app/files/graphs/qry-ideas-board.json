@@ -15,6 +15,7 @@
     },
     "action": "record.read"
   },
+  "private": true,
   "nodes": [
     {
       "id": "event",
@@ -103,7 +104,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {\"and\": [{field: \"owner\", value: me}, {field: \"loose\", value: true}, {field: \"trashedAt\", op: \"eq\", value: nil}]}, sort: [{field: \"spark\", desc: true}], limit: 100, fields: [\"title\", \"body\", \"kind\", \"tags\", \"links\", \"images\", \"state\", \"spark\", \"owner\", \"loose\"]}"
+        "expr": "{filter: {\"and\": [{field: \"owner\", value: me}, {field: \"loose\", value: true}, {field: \"trashedAt\", op: \"eq\", value: nil}]}, sort: [{field: \"spark\", desc: true}], limit: 100, fields: [\"title\", \"body\", \"kind\", \"tags\", \"links\", \"images\", \"recordings\", \"state\", \"spark\", \"owner\", \"loose\"]}"
       }
     },
     {
@@ -127,7 +128,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let on = filter(places ?? [], #._expanded?.idea != nil \u0026\u0026 #._expanded.idea.trashedAt == nil);\n{shelves: shelves, more: (next ?? \"\") != \"\", cards: concat(\n  map(loose ?? [], { let v = #; ({_id: \"loose_\" + string(v._id), _seq: v._seq, idea: string(v._id), shelf: \"loose\", title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", owner: string(v.owner), mine: string(v.owner) == me}) }),\n  map(on, { let v = #._expanded.idea; let shelf = string(#.catalog); let seq = #._seq; ({_id: shelf + \"_\" + string(v._id), _seq: seq, idea: string(v._id), shelf: shelf, title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", owner: string(v.owner), mine: string(v.owner) == me}) }))}"
+        "expr": "let on = filter(places ?? [], #._expanded?.idea != nil \u0026\u0026 #._expanded.idea.trashedAt == nil);\n{shelves: shelves, more: (next ?? \"\") != \"\", cards: concat(\n  map(loose ?? [], { let v = #; ({_id: \"loose_\" + string(v._id), _seq: v._seq, idea: string(v._id), shelf: \"loose\", title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", voice: len(v.recordings ?? []) \u003e 0, owner: string(v.owner), mine: string(v.owner) == me}) }),\n  map(on, { let v = #._expanded.idea; let shelf = string(#.catalog); let seq = #._seq; ({_id: shelf + \"_\" + string(v._id), _seq: seq, idea: string(v._id), shelf: shelf, title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", voice: len(v.recordings ?? []) \u003e 0, owner: string(v.owner), mine: string(v.owner) == me}) }))}"
       }
     },
     {

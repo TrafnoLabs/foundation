@@ -2688,5 +2688,17 @@ Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81a-4*, [Do
 ### Forge 393b-3: where a story happens, as data
 Built 2026-12-26 ([Game.md](Game.md) › *Where a story happens, as data*). A story package also holds its areas (how each is known and laid out), places (found by their pieces, with what happens there), props and models of plain shapes. Later parts add a place or a thing as a file and ask the engine's `Ground` what is there; `AreaViewport` names no place.
 
+### Forge 55g-1: what the Billing app reads
+`billing.me`, `billing.owed` and `billing.moved`, the business's own time zone, invoice numbers that start where the business says (`billing.numbering.set`) and a check of card payments ([Billing.md](Billing.md#built-in-forge-55g-1-what-the-billing-app-reads)). Later parts take today from `billingSettings.zone`, and what a person may do from `billing.me`.
+
+### Forge 81a-5: the import helper
+Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81a-5*). An agent works out how the files of an import make books, as a plan of file ids and paragraph numbers that `layout.Arrange` checks and cuts. A feature that has a model arrange somebody's text does the same: the model names places, code moves the text, and a check that names every problem is a tool the agent calls until it passes. Work of an agent on a record a person may be changing carries its run on the record, so that what the person did meanwhile wins. `parseservice.ParseArchive` gives when each file last changed. The story bible (81b-1) reads what is left out with `holds`.
+
 ### Forge 393b-4: which mechanics a story has, and its words
 Built 2026-12-26 ([Game.md](Game.md) › *Which mechanics a story has, and its words*). A story package's `play.json` says which of the engine's mechanics it has and the steps they open from and reach, `creatures/` its foes, and `texts` scenes change the engine's own plain words (`story/words.json`, the same as `story/Words.ts`). `packages/sample` is a small invented story for tests, the demo and guides. Later parts: a new mechanic gets its entry in `Play` (Go and `story/Package.ts`), its words in both word files, and a use in the sample; reach a step in the engine only through `reach` or `mark`, which count what it gives and what follows it.
+
+### Forge 393c-1: games as definitions
+Built 2026-12-26 ([Game.md](Game.md) › *Games as definitions*). A game people make is a `game` definition and a `gamePart` for each file a package would have (`game.create`, `putPart`, `changePart`, `removePart`), checked a part at a time when written and whole by `game.check`; `game.package {game}` puts it together. Later parts: a new kind of file is an entry in `story.Kinds` (`story/Files.go`), which gives it its command, checks, tools and file at once; a package's files must be written as `story.Write` writes them.
+
+### Forge 73b-1: catching an idea in seconds
+Built 2026-12-26 (`Ideas.md`, `Cognition.md`, `ServerUI.md` › *Changed in forge 73b-1*, `Contributors.md`). In the `ideas` app: addresses become links whose pages are read for their titles, `recordings`, and the tool `ideas.capture`. For every app: a graph may be `private`, so that its trace holds no value; the primitive `mui.audio`; the extension point `workbench.textAction` on chat replies and documents. **Later parts**: mark a graph `private` when it handles what an administrator may not read, and give its jobs ids only.

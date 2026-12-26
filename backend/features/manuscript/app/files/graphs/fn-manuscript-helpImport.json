@@ -1,0 +1,224 @@
+{
+  "id": "fn-manuscript-helpImport",
+  "name": "Work out the layout",
+  "description": "Has the import helper work out how an import's files make books (forge 81a-5), as the caller and in the background, or do so again with what the author says about it. It changes only what the import proposes.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "import",
+            "type": "string",
+            "description": "The import's id"
+          },
+          {
+            "id": "ask",
+            "type": "string",
+            "description": "What the person says about the files, or answers to the helper's questions",
+            "optional": true
+          },
+          {
+            "id": "stop",
+            "type": "bool",
+            "description": "Stop the helper",
+            "optional": true
+          },
+          {
+            "id": "back",
+            "type": "bool",
+            "description": "Put back what was proposed before the helper's last change",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter([[\"ask\", ask], [\"stop\", stop], [\"back\", back]], #[1] != nil \u0026\u0026 #[1] != \"\" \u0026\u0026 #[1] != false))"
+      }
+    },
+    {
+      "id": "help",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.import.help"
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "same",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id)"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "ask"
+      },
+      "to": {
+        "node": "args",
+        "pin": "ask"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "stop"
+      },
+      "to": {
+        "node": "args",
+        "pin": "stop"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "back"
+      },
+      "to": {
+        "node": "args",
+        "pin": "back"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "help",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "help",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "help",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "help",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "help",
+        "pin": "message"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "same",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "help",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "id"
+      }
+    }
+  ]
+}

@@ -21,6 +21,7 @@ type run struct {
 	res      cognition.Resolved
 	settings cognitionsettings.Cognition
 	record   cognition.Run
+	private  bool // cognition.Graph.Private, its own or its caller's: its steps keep no value
 
 	next    map[cognition.PinRef]string           // exec output → the node it leads to
 	source  map[cognition.PinRef]cognition.PinRef // data input → the output feeding it
@@ -301,8 +302,11 @@ func (r *run) finish(err error) {
 	r.record.Status = cognition.StatusOK
 	if err != nil {
 		r.record.Status, r.record.Error = cognition.StatusFailed, err.Error()
+		if r.private {
+			r.record.Error = cognition.NotKept
+		}
 	}
-	if len(r.result) > 0 {
+	if len(r.result) > 0 && !r.private {
 		r.record.Outputs = Capture(r.result, r.settings.MaxValueKB<<10)
 	}
 }
@@ -317,10 +321,16 @@ func (r *run) traceIn(ctx, id string, in, out cognition.Values, pin string, star
 	limit := r.settings.MaxValueKB << 10
 	step := cognition.Step{
 		Tenanted: r.record.Tenanted, RunID: r.record.ID, Seq: len(r.steps) + 1, NodeID: id, NodeType: r.res.Types[id].ID, Context: ctx,
-		Inputs: Capture(in, limit), Outputs: Capture(out, limit), ExecPin: pin, StartedAt: start, DurationMs: time.Since(start).Milliseconds(),
+		ExecPin: pin, StartedAt: start, DurationMs: time.Since(start).Milliseconds(),
+	}
+	if !r.private {
+		step.Inputs, step.Outputs = Capture(in, limit), Capture(out, limit)
 	}
 	if err != nil {
 		step.Error = err.Error()
+		if r.private {
+			step.Error = cognition.NotKept
+		}
 	}
 	r.steps = append(r.steps, step)
 }
