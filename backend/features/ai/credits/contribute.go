@@ -109,6 +109,15 @@ func Look(args features.ServiceArgs, d Deps) (View, error) {
 	return v, nil
 }
 
+// InCredits reports whether a principal's AI use is told in credits: their
+// tenant pays with them, and has some left or no key of its own. A tenant
+// with both cannot tell its amounts apart, and one in dollars would say what
+// a credit buys.
+func (d Deps) InCredits(ctx context.Context, p features.Principal) bool {
+	v, err := Look(features.ServiceArgs{Ctx: ctx, Principal: p}, d)
+	return err == nil && v.Metered && !v.Free && (v.Left > 0 || len(v.Own) == 0)
+}
+
 func (d Deps) shown(ctx context.Context, t Named) (Shown, error) {
 	id, _ := strconv.ParseUint(t.ID, 10, 64)
 	a, err := d.Read(ctx, id)
