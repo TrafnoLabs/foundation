@@ -56,6 +56,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/project"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
 	manuscriptapp "github.com/SgtFlame/foundation/backend/features/manuscript/app"
+	"github.com/SgtFlame/foundation/backend/features/manuscript/imports"
 	manuscriptnodes "github.com/SgtFlame/foundation/backend/features/manuscript/nodes"
 	"github.com/SgtFlame/foundation/backend/features/people"
 	"github.com/SgtFlame/foundation/backend/features/records"
@@ -63,9 +64,14 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/records/entities"
 	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
 	recordsnodes "github.com/SgtFlame/foundation/backend/features/records/nodes"
+	"github.com/SgtFlame/foundation/backend/features/records/services/filesservice"
+	filesimpl "github.com/SgtFlame/foundation/backend/features/records/services/filesservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/retrieval/services/retrievalservice"
+	"github.com/SgtFlame/foundation/backend/features/text/archive"
+	"github.com/SgtFlame/foundation/backend/features/text/docx"
 	textnodes "github.com/SgtFlame/foundation/backend/features/text/nodes"
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice"
+	parseimpl "github.com/SgtFlame/foundation/backend/features/text/services/parseservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/ui"
 	uicomponents "github.com/SgtFlame/foundation/backend/features/ui/components"
 	uinodes "github.com/SgtFlame/foundation/backend/features/ui/nodes"
@@ -78,22 +84,23 @@ const volumeID = "7340032000"
 // knowledge base with one Volume, and the docs app imported and installed
 // in the local tenant.
 type stack struct {
-	t      *testing.T
-	reg    *extensions.Registry
-	bus    *bus.Bus
-	p      *project.Projections
-	subs   *subscribe.Subscriptions
-	eng    *engine.Engine
-	data   data.Deps
-	root   string // the knowledge base root
-	volume string // the Volume's folder
-	events volumeservice.FileEvents
-	graphs map[string]cognition.Graph
-	pol    *authz.Policy
-	jobs   jobs.Deps
-	files  *recordsfiles.Store   // versions' documents (35b-4)
-	collab collabservice.Service // the page rooms, once rooms() made them
-	parse  parseservice.Service  // Word imports (35d-1), when a test sets it
+	t       *testing.T
+	reg     *extensions.Registry
+	bus     *bus.Bus
+	p       *project.Projections
+	subs    *subscribe.Subscriptions
+	eng     *engine.Engine
+	data    data.Deps
+	root    string // the knowledge base root
+	volume  string // the Volume's folder
+	events  volumeservice.FileEvents
+	graphs  map[string]cognition.Graph
+	pol     *authz.Policy
+	jobs    jobs.Deps
+	files   *recordsfiles.Store // versions' documents (35b-4)
+	volumes volumeservice.Service
+	collab  collabservice.Service // the page rooms, once rooms() made them
+	parse   parseservice.Service  // Word imports (35d-1), when a test sets it
 	// the story bible Check continuity reads (35f-3), when a test sets it
 	retrieval retrievalservice.Service
 	// connectors (35d-2): the dispatcher, connections and NATS, for the
@@ -154,6 +161,7 @@ func newStack(t *testing.T) *stack {
 		t.Fatal(err)
 	}
 	volumes := volumeimpl.New(volumeimpl.WithRoot(s.root), volumeimpl.WithFileEvents(s.events))
+	s.volumes = volumes
 	livenodes.Contribute(reg, func() livenodes.Deps { return nodeDeps })
 	drafts.Contribute(reg, func() drafts.Deps { return draftDeps })
 	entities.Contribute(reg, func() entities.Deps { return entityDeps })
@@ -183,7 +191,9 @@ func newStack(t *testing.T) *stack {
 	// The Agent node, for the page keeper's agent graph (forge 62m-2b)
 	toolsnodes.Contribute(reg, func() toolsnodes.Deps { return toolsnodes.Deps{Registry: reg} })
 	calendarnodes.Contribute(reg)
-	manuscriptnodes.Contribute(reg)
+	manuscriptnodes.Contribute(reg, func() imports.Deps {
+		return imports.Deps{Parse: s.parse, Files: s.files, Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab}}
+	})
 	textnodes.Contribute(reg) // Plausibility, for the sci-fi checks (forge 35f-4)
 	// The docs tools and Check continuity (35f-3), which the app's tools use
 	docstools.Contribute(reg, func() docstools.Deps {
@@ -199,6 +209,8 @@ func newStack(t *testing.T) *stack {
 	srv := natsd.StartTest(t)
 	p := project.New(srv.JS(), reg)
 	s.files = recordsfiles.New(srv.JS())
+	uploads := filesimpl.New(filesimpl.WithStore(s.files))
+	s.parse = parseimpl.New(parseimpl.WithFiles(func() filesservice.Service { return uploads }), parseimpl.WithDocx(docx.InProcess), parseimpl.WithZip(archive.InProcess))
 	t.Cleanup(p.Close)
 	eng := engine.New(traces.In(gdb), reg, nil)
 	eng.SetSource(drafts.Source{Store: p})
@@ -214,7 +226,7 @@ func newStack(t *testing.T) *stack {
 	}
 	nodeDeps = livenodes.Deps{Engine: eng, Bus: b, Subscriptions: subs, Store: p}
 	draftDeps = drafts.Deps{Engine: eng, Projections: p}
-	dataDeps = data.Deps{Projections: p, Bus: b, Tables: tables}
+	dataDeps = data.Deps{Projections: p, Bus: b, Tables: tables, Files: s.files}
 	entityDeps = entities.Deps{Projections: p, DB: gdb, OnPublish: func(args features.ServiceArgs) error { return data.Follow(args, dataDeps) }}
 	prefabDeps = prefabs.Deps{Projections: p, DB: gdb}
 	appDeps = manifests.Deps{Projections: p, DB: gdb}
@@ -251,6 +263,7 @@ func newStack(t *testing.T) *stack {
 	ui.ContributePrefabAccess(reg)
 	kbservice.ContributeAccess(reg)
 	notifications.ContributeAccess(reg)
+	parseservice.ContributeAccess(reg)
 	jobs.ContributeAccess(reg)
 	connectors.ContributeAccess(reg)
 	connections.ContributeAccess(reg)

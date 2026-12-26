@@ -1,0 +1,142 @@
+{
+  "id": "qry-manuscript-imports",
+  "name": "imports",
+  "description": "The files the caller brought in or is bringing in (forge 81a-3), newest first, without their layouts.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "query": "imports",
+    "title": "My imports",
+    "description": "The caller's imports, newest first: [{id, title, state, volume, series, seriesTitle, files, left, words, books, total, made, started, error, at}], files and left as counts.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {user: me == \"\" ? \"none\" : me}, limit: 200}"
+      }
+    },
+    {
+      "id": "all",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "msImport"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "reverse(sortBy(map(all ?? [], ({id: #._id, title: #.title, state: #.state, volume: #.volume, series: #.series, seriesTitle: #.seriesTitle, files: len(#.files ?? []), left: len(#.left ?? []), words: #.words, books: len(#.books ?? []) \u003e 0 ? #.books : map(#.layout?.books ?? [], ({title: #.title})), total: #.total, made: #.made, started: #.started ?? false, error: #.error, at: string(#._createdAt)})), #.at))"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "all"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

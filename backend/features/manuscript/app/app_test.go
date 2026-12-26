@@ -1,6 +1,7 @@
 package manuscriptapp_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -118,7 +119,7 @@ func (s *stack) record(entity, id string) map[string]any {
 	return out
 }
 
-func text(v any) string {
+func str(v any) string {
 	if v == nil {
 		return ""
 	}
@@ -150,10 +151,48 @@ func TestDocument(t *testing.T) {
 	for _, c := range d.Manifest.Triggers {
 		need = append(need, c.Graph)
 	}
+	// the import's jobs, and what they run (forge 81a-3)
+	need = append(need, "manuscript-importRead", "manuscript-importMake", "fn-manuscript-importPages")
 	slices.Sort(graphs)
 	slices.Sort(need)
 	if !slices.Equal(graphs, need) {
 		t.Errorf("graphs %v, the manifest names %v", graphs, need)
+	}
+}
+
+// A graph's file holds its nodes as importing completes them (a *Call graph*
+// the signature of the graph it calls), so seeding the app again publishes
+// nothing new.
+func TestGraphsAreAsImported(t *testing.T) {
+	s := newStack(t)
+	d, err := manuscriptapp.Document()
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog := cognition.CatalogOf(s.reg)
+	graphs := map[string]cognition.Graph{}
+	for _, g := range d.Parts.Graphs {
+		graphs[g.ID] = g.Graph
+	}
+	for id, g := range graphs {
+		for _, n := range g.Nodes {
+			nt, ok := catalog.Type(n.Type)
+			if !ok || nt.Normalize == nil {
+				continue
+			}
+			got, err := nt.Normalize(cognition.Normalizing{ServiceArgs: s.args(), Config: n.Config,
+				Graph:     func(id string) (cognition.Graph, bool) { g, ok := graphs[id]; return g, ok },
+				Signature: func(g cognition.Graph) (in, out []cognition.Pin) { return cognition.SignatureOf(g, catalog.Types) }})
+			if err != nil {
+				t.Errorf("%s %s: %v", id, n.ID, err)
+				continue
+			}
+			var file bytes.Buffer // the seeder compares them as written, their keys' order too
+			_ = json.Compact(&file, n.Config)
+			if file.String() != string(got) {
+				t.Errorf("%s %s is\n%s\nimported it is\n%s", id, n.ID, file.String(), got)
+			}
+		}
 	}
 }
 
@@ -164,7 +203,7 @@ func TestBookTree(t *testing.T) {
 	s.runTriggers()
 	series := s.made("createSeries", cognition.Values{"title": "Two Harbours", "volume": volumeID, "genre": "fantasy"})
 	book := s.made("createBook", cognition.Values{"title": "The Salt Road", "series": series, "author": "A. Writer", "target": 90000.0})
-	if p := s.record("docsProject", series); text(p["kind"]) != "fantasy" {
+	if p := s.record("docsProject", series); str(p["kind"]) != "fantasy" {
 		t.Errorf("the series' writing project: %v", p)
 	}
 	if p := s.record("docsProject", book); p != nil {
@@ -177,7 +216,7 @@ func TestBookTree(t *testing.T) {
 	s.made("createSection", cognition.Values{"parent": book, "title": "For my mother", "kind": "matter"})
 	// Added in Docs: the app makes its section
 	inDocs := s.call("fn-docs-createPage", cognition.Values{"volume": volumeID, "parent": three, "title": "Written in Docs", "markdown": "Four words are here."})
-	until(t, "the page added in Docs has its section", func() bool { return text(s.record("msSection", text(inDocs["id"]))["book"]) == book })
+	until(t, "the page added in Docs has its section", func() bool { return str(s.record("msSection", str(inDocs["id"]))["book"]) == book })
 	want := []string{"chapter One", "chapter Two", "  scene The quay", "chapter Three", "  scene Written in Docs", "matter For my mother"}
 	o := s.outline(s.args(), book)
 	if !slices.Equal(o.lines(), want) {
@@ -234,16 +273,16 @@ func TestPagesBecomeABook(t *testing.T) {
 	s := newStack(t)
 	s.runTriggers()
 	page := func(parent, title string) string {
-		return text(s.call("fn-docs-createPage", cognition.Values{"volume": volumeID, "parent": parent, "title": title})["id"])
+		return str(s.call("fn-docs-createPage", cognition.Values{"volume": volumeID, "parent": parent, "title": title})["id"])
 	}
 	draft := page("", "Old draft")
 	ch := page(draft, "Chapter 1")
 	sc := page(ch, "Scene 1")
 	s.do("manuscript.book.set", draft, map[string]any{"settled": true, "storyNumber": 2})
 	until(t, "its pages are sections", func() bool {
-		return text(s.record("msSection", sc)["kind"]) == "scene" && s.record("msSection", ch) != nil
+		return str(s.record("msSection", sc)["kind"]) == "scene" && s.record("msSection", ch) != nil
 	})
-	if r := s.record("msSection", ch); text(r["kind"]) != "chapter" || text(r["book"]) != draft {
+	if r := s.record("msSection", ch); str(r["kind"]) != "chapter" || str(r["book"]) != draft {
 		t.Errorf("the chapter: %v", r)
 	}
 	other := s.made("createBook", cognition.Values{"title": "Another", "volume": volumeID})
@@ -254,15 +293,15 @@ func TestPagesBecomeABook(t *testing.T) {
 	s.do("manuscript.section.set", sc, map[string]any{"synopsis": "Kept."})
 	s.do("docs.page.move", ch, map[string]any{"parent": other, "after": last})
 	until(t, "both went to the other book", func() bool {
-		return text(s.record("msSection", ch)["book"]) == other && text(s.record("msSection", sc)["book"]) == other
+		return str(s.record("msSection", ch)["book"]) == other && str(s.record("msSection", sc)["book"]) == other
 	})
-	if r := s.record("msSection", sc); text(r["synopsis"]) != "Kept." || text(r["storyRank"]) <= text(s.record("msSection", last)["storyRank"]) {
+	if r := s.record("msSection", sc); str(r["synopsis"]) != "Kept." || str(r["storyRank"]) <= str(s.record("msSection", last)["storyRank"]) {
 		t.Errorf("the moved scene: %v", r)
 	}
 	// Out of any book: what was said is kept, and it is in no outline
 	s.do("docs.page.move", sc, map[string]any{})
-	until(t, "the scene is in no book", func() bool { return text(s.record("msSection", sc)["book"]) == "" })
-	if r := s.record("msSection", sc); text(r["synopsis"]) != "Kept." {
+	until(t, "the scene is in no book", func() bool { return str(s.record("msSection", sc)["book"]) == "" })
+	if r := s.record("msSection", sc); str(r["synopsis"]) != "Kept." {
 		t.Errorf("the scene moved out: %v", r)
 	}
 }
@@ -335,7 +374,7 @@ func TestSplitAndMerge(t *testing.T) {
 	before, _ := os.ReadFile(s.file(scene))
 
 	// Not where the caller thinks, nothing happens
-	if out := s.call("fn-manuscript-splitSection", cognition.Values{"page": scene, "block": 1.0, "offset": 26.0, "before": "somewhere else"}); text(out["error"]) == "" {
+	if out := s.call("fn-manuscript-splitSection", cognition.Values{"page": scene, "block": 1.0, "offset": 26.0, "before": "somewhere else"}); str(out["error"]) == "" {
 		t.Fatalf("split at the wrong place: %v", out)
 	}
 	if n := len(s.outline(s.args(), book).Sections); n != 2 {
@@ -352,13 +391,13 @@ func TestSplitAndMerge(t *testing.T) {
 	if !strings.Contains(string(head), "onto the quay") || strings.Contains(string(head), "looked back") || !strings.Contains(string(tail), "and looked back once.") || !strings.Contains(string(tail), "Nobody") {
 		t.Fatalf("the halves:\n%s\n%s", head, tail)
 	}
-	if r := s.record("msSection", half); text(r["status"]) != "drafted" || text(r["splitFrom"]) != scene || text(r["seam"]) == "" {
+	if r := s.record("msSection", half); str(r["status"]) != "drafted" || str(r["splitFrom"]) != scene || str(r["seam"]) == "" {
 		t.Errorf("the new section: %v", r)
 	}
-	if text(s.record("docsComment", "c1")["page"]) != scene || text(s.record("docsComment", "c2")["page"]) != half {
+	if str(s.record("docsComment", "c1")["page"]) != scene || str(s.record("docsComment", "c2")["page"]) != half {
 		t.Error("the comments are not with their text")
 	}
-	if a, b, c := s.record("msSection", scene), s.record("msSection", half), s.record("msSection", after); !(text(a["storyRank"]) < text(b["storyRank"]) && text(b["storyRank"]) < text(c["storyRank"])) {
+	if a, b, c := s.record("msSection", scene), s.record("msSection", half), s.record("msSection", after); !(str(a["storyRank"]) < str(b["storyRank"]) && str(b["storyRank"]) < str(c["storyRank"])) {
 		t.Errorf("story order %v %v %v", a["storyRank"], b["storyRank"], c["storyRank"])
 	}
 	until(t, "the first half is counted again", func() bool { return s.outline(s.args(), book).Words == 19 })
@@ -371,7 +410,7 @@ func TestSplitAndMerge(t *testing.T) {
 	if !reflect.DeepEqual(x, y) {
 		t.Errorf("split and merged:\n%s\nwas\n%s", back, before)
 	}
-	if text(s.record("docsComment", "c2")["page"]) != scene || s.record("docsPage", half)["trashedAt"] == nil {
+	if str(s.record("docsComment", "c2")["page"]) != scene || s.record("docsPage", half)["trashedAt"] == nil {
 		t.Error("the second half is not in the trash, or kept its comment")
 	}
 	until(t, "the merge is counted", func() bool {
@@ -381,13 +420,13 @@ func TestSplitAndMerge(t *testing.T) {
 	if got := day(); got != 19 {
 		t.Errorf("the day has %d words after moving them about, want 19", got)
 	}
-	if r := s.record("msSection", scene); text(r["synopsis"]) != "They land." {
+	if r := s.record("msSection", scene); str(r["synopsis"]) != "They land." {
 		t.Errorf("synopsis %q", r["synopsis"])
 	}
 	// A page with pages under it is neither split nor merged
 	s.made("createSection", cognition.Values{"parent": scene, "title": "Under"})
 	for _, tool := range []string{"splitSection", "mergeSection"} {
-		if out := s.call("fn-manuscript-"+tool, cognition.Values{"page": scene, "block": 1.0}); text(out["error"]) == "" {
+		if out := s.call("fn-manuscript-"+tool, cognition.Values{"page": scene, "block": 1.0}); str(out["error"]) == "" {
 			t.Errorf("%s of a page with pages under it: %v", tool, out)
 		}
 	}
@@ -523,9 +562,9 @@ func TestManyScenesMoved(t *testing.T) {
 		return out
 	}
 	for _, c := range level(book) {
-		tree = append(tree, text(c["_id"]))
-		for _, x := range level(text(c["_id"])) {
-			tree = append(tree, text(x["_id"]))
+		tree = append(tree, str(c["_id"]))
+		for _, x := range level(str(c["_id"])) {
+			tree = append(tree, str(x["_id"]))
 		}
 	}
 	var got []string

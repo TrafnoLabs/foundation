@@ -25,6 +25,14 @@ func (u uploads) ParseCSV(args parseservice.ParseCSVArgs) parseservice.ParseCSVR
 	return parseservice.ParseCSVResponse{Common: *args.Fail(http.StatusNotImplemented, os.ErrInvalid)}
 }
 
+func (u uploads) ParseText(args parseservice.ParseTextArgs) parseservice.ParseTextResponse {
+	return parseservice.ParseTextResponse{Common: *args.Fail(http.StatusNotImplemented, os.ErrInvalid)}
+}
+
+func (u uploads) ParseArchive(args parseservice.ParseArchiveArgs) parseservice.ParseArchiveResponse {
+	return parseservice.ParseArchiveResponse{Common: *args.Fail(http.StatusNotImplemented, os.ErrInvalid)}
+}
+
 func (u uploads) ParseDocx(args parseservice.ParseDocxArgs) parseservice.ParseDocxResponse {
 	raw, ok := u[args.File]
 	if !ok {
