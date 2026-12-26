@@ -1,7 +1,5 @@
-import { moons } from '../sky/Moons.ts'
 import type { Dish } from './Hum.ts'
 import type { DreamScene } from './Remember.ts'
-import { WAKE_LIT } from './Stones.ts'
 
 // The dream tincture (forge 375 S21; the design's recipes: "Dream tincture.
 // Made only at the full of the lesser moon. Brings true dreams.
@@ -26,12 +24,6 @@ export const TINCTURE: Dish = {
 // The other herb it takes
 export const TINCTURE_ALSO = 'lavender'
 
-// Whether the tincture can be made tonight: the lesser moon full, both
-// herbs in the herbal, her notes read, and no true dream had yet
-export function tinctureReady(night: number, items: Readonly<Record<string, number>>, done: Readonly<Record<string, boolean>>): boolean {
-  return moons(night).lesser.lit > WAKE_LIT && !!items.hedgecraft && (items.mugwort ?? 0) >= 1 && (items[TINCTURE_ALSO] ?? 0) >= 1 && !done.truedream
-}
-
 export const TRUE_DREAM: DreamScene = {
   title: 'A true dream',
   lines: [
@@ -41,5 +33,3 @@ export const TRUE_DREAM: DreamScene = {
     'You wake knowing the pattern as surely as your own hand.',
   ],
 }
-
-export const TRUE_DREAM_LINE = 'You remember the threshold ward: sage along the sill, and five stones in their order. Nothing unwelcome crosses a ward laid true.'

@@ -1,0 +1,11 @@
+{
+  "every": 7,
+  "id": "reeve",
+  "kind": "captions",
+  "lines": [
+    "The reeve hears you out with his ledger shut. When Corran says \"two villages\", he opens it and turns the pages back to autumn, to the market tallies, running his finger down a column. \"Ashby,\" he says. \"And Thornwick, up past the ford. Neither came to the last autumn market. I wrote it down and thought nothing of it.\"",
+    "\"A hearth-watch can bar its own doors,\" he says, \"but it cannot follow a road through other men's country.\" He writes for a long time, sands the page and folds it twice, and presses his seal into the wax by candlelight."
+  ],
+  "step": "reeve",
+  "title": "The reeve writes a letter"
+}

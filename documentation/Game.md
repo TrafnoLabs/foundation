@@ -85,7 +85,7 @@ The story game's third tracer bullet: go into the farmhouse and talk to the farm
 - **Interiors** are separate areas (375 open question 7). A piece set may be `interior`: walls stand round the area's edge and every cell is floor. `kitchen.json` is the first, with cells of 2 m: hearth, table, bench, box bed, shelves, barrels, a door and a window. A piece marked `boundary` (hearth, shelves, door, window) must stand on the area's edge; `Fit` and `fit` refuse it elsewhere with "the Hearth at cell 2, 2 must stand on the area's edge". Such pieces draw their wall side at the model's north, so a piece on the south wall is turned twice.
 - **Doors**: a piece marked `door` (the farmhouse, the barn, the kitchen's door) may lead to another area. `game.linkDoor {id, area}` sets the placement's `link`, or clears it with `area: ""`. It is refused for a piece with no door (`not_a_door`), for the area itself and for an area that does not exist. Its inverse restores the old link, and `removePiece`'s inverse keeps the link.
 - **People** stand in an area in metres: `game.placeNpc {id?, name, kind, x, z, facing, dialogue}`, `game.moveNpc` (fields left out keep their value) and `game.removeNpc`, each with its inverse. They are kept as the area's `npcs`. `apps/ops` knows their items (a person by id, a door's link), and `TestEveryOpUndoes` covers all four ops.
-- **Dialogues** are JSON files embedded from `features/game/dialogues/` (`farmer.json` first), read with the `game.dialogues` query: a speaker, a start node, and nodes of a line with answers that lead to another node or end the talk. `Dialogue.Check` refuses an answer that leads nowhere. The farmer's lines are placeholders drawn from the first hour's beats.
+- **Dialogues** are JSON files embedded from `features/game/packages/first-hour/dialogues/` (`farmer.json` first), read with the `game.dialogues` query: a speaker, a start node, and nodes of a line with answers that lead to another node or end the talk. `Dialogue.Check` refuses an answer that leads nowhere. The farmer's lines are placeholders drawn from the first hour's beats.
 - `game.describeArea` lists the people and where each door leads.
 - **In the viewport**: `interiorShell` draws an interior's plank floor and walls. People are `CharacterModel`s with their names above them. With a person in hand (`setNpcTool(kind)`) a click stands one there; a click on a person selects them, Alt and the arrows move them half a metre, Delete removes them. In Play, clicking a person walks up to them and opens the talk panel (`area/DialoguePanel.ts`: their line and numbered answers, keys 1 to 9 and Escape). Clicking a linked door walks to the point its model names (`userData.door`) and calls `onTravel(area)`. The host reads that area and calls `travel(area, set)`, and the character comes in by the door that leads back. Stop returns to the area being edited. People block the walk grid. Stats add `areaShown`, `npcs` and `talking`.
 
@@ -726,6 +726,26 @@ Parking back on a bay: a flown cutter, hauler, freighter or barge brought slowly
 
 The new moon and the king's council (`story/NewMoon.ts`). After `steward`, the Lantern inn stands by the middle of Aldermere's south edge (a timber house with a lit lantern). R at its door takes a room and passes the days to dusk on the next night of the greater moon's dark (`waitForNewMoon`; nights where `night % 30 == 0`), reaching `waited`. On that night the palace gate opens again: walking up to it plays the council a caption at a time (nine chairs, the Steward with the four letters, a doubting councillor, the king asking whether any were killed) and reaches `kingscouncil`: riders go north at dawn, and the player and Corran Vey go with them. Placeholder people and lines. Missing the night means waiting at the inn for the next new moon.
 
+## A story as data (forge 393b-1)
+
+The story game's steps, dialogues, captions and items are files, not code. `features/game/packages/<id>/` holds one folder to a game (`first-hour` is the built-in one):
+
+| File | Holds |
+|---|---|
+| `game.json` | `id`, `title`, `description`, `format` (1) |
+| `story/lines/<id>.json` | a line of the story: its steps in order. One line is `main`; others are side lines |
+| `story/steps/<id>.json` | `title`, `how` (what the player is told to do), `ready?` (when it can be reached; else once the step before it in its line was), `gives?` and `spends?` (`{<item>: n}`, the first time it is reached), `says?` (said once it is) |
+| `story/scenes/<id>.json` | `captions` (`lines`, one every `every` seconds, then the `step` they end in) or `texts` (named lines the engine's mechanics say); `when?` |
+| `items/<id>.json` | `title`, `note?`, `color?`, `gathered?` (`{at, order}`: by the trees, over the shelves, in the culvert) |
+| `dialogues/<id>.json` | a talk, as in S3; `for` and `when` make it take the place of another person's talk for a while, and `reaches` is the step its end reaches |
+
+- **Conditions** (`ready`, `when`) read `done.<step>`, `items.<item>`, `told`, `day`, `hour`, `night` (the calendar night), `dark`, `greater` and `lesser` (how much of each moon is lit), with `&& || !`, comparisons and arithmetic. They can call nothing and change nothing. Go's `story.Compile` and the engine's `story/Condition.ts` agree through `features/game/story/testdata/conditions.json`, which both test.
+- **Checks**: `story.Load` refuses a file that names a step, item or dialogue that does not exist, a condition that does not read, a step in no line or one that waits for itself (through others too), an unknown field or a file of another kind, always naming the file. The server does not start with a package that fails.
+- **Texts** may hold `{names}` which the engine fills, such as `{herb}` or `{card}`.
+- **Server**: the `game.package` query gives the package whole; the *Story package* node (`game.storyPackage`) gives its step and item ids to the `game.reachStory` graph, and the `game.stories` projector gives and spends what a step's file says. A player's place keeps its shape and step names, so saves go on. These replace `StorySteps` and `StoryItems` in the sections above.
+- **Engine**: `story/Package.ts` `Story` answers what is ready, held, next and said. Call `viewport.setStory(pack)` before `playStory`; without a package there is no story to play. How each mechanic works (the cards, the clues, the wards, the dreams, the night at a house) and the areas are still code.
+- **Tests**: `features/game/story` (loading, refusals, conditions), `TestPackageFiles`, `story/Condition.test.ts` and `story/Package.test.ts`, which read the same files.
+
 ## Decisions to review after seeing it
 
 - A terrain edit is a command graph of the existing `command` kind, not a new `game.command` kind; a game kind comes with the Node runner (346), when rules run per tick.
@@ -735,7 +755,7 @@ The new moon and the king's council (`story/NewMoon.ts`). After `steward`, the L
 - The moons are drawn in a corner of the view rather than in the sky, since the camera looks down. Bloom is left out until it is needed.
 - V2's pack trusts the browser's reckoning of what a dig takes or a fill needs, bounded by the brush's volume. The server reckons it itself once the generator runs on the server (346).
 - Asteroids are generated from the world's seed, not placed one by one; bodies as their own definitions come with 361a.
-- S3's people stand still and have one dialogue each; schedules and routines come later (375 open question on NPC routines). Dialogues are built-in files; editing them in Forge comes with the dialogue editor.
+- S3's people stand still and have one dialogue each; schedules and routines come later (375 open question on NPC routines). Dialogues are files of the story's package; editing them in Forge comes with the dialogue editor.
 - Travel through a door reads the other area in the browser and shows it as it was read; the server holds the player's area when play moves to the server (S4).
 - S4's fight runs in the browser and nothing of it is stored. The Node runner (346) takes it to the server, with the same `Combat` rules. Skills are fixed at the thimble's start until the character sheet (379) arrives.
 - V3's pilot's browser decides where the ship is and the server keeps what it sends (one pilot at a time); the Node runner (346) takes the flight model to the server. Blocks are placed from the design for free; costing them from the pack comes with crafting (363).
