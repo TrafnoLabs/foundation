@@ -1,0 +1,17 @@
+{
+  "area": "capital",
+  "at": {
+    "edge": "north",
+    "in": 3
+  },
+  "does": [
+    {
+      "scene": "palace"
+    },
+    {
+      "scene": "kingscouncil"
+    }
+  ],
+  "id": "gate",
+  "reach": 4
+}

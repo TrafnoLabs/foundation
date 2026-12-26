@@ -2675,3 +2675,6 @@ Built 2026-12-26 ([Game.md](Game.md) › *Scenes and mechanics as data*). A stor
 
 ### Forge 55f-1: money in and money out
 Expenses, vendors, income without an invoice and transfers over Billing's ledger, posted by `billing.entry.post`'s `document` effect ([Billing.md](Billing.md#built-in-forge-55f-1-money-in-and-money-out)); `payments.stripe@1` gained `balance.list` and `payment.invoice` ([Payments.md](Payments.md#built-in-forge-55f-1)), which a daily keyed job reads so account 1050 holds what Stripe holds.
+
+### Forge 393b-3: where a story happens, as data
+Built 2026-12-26 ([Game.md](Game.md) › *Where a story happens, as data*). A story package also holds its areas (how each is known and laid out), places (found by their pieces, with what happens there), props and models of plain shapes. Later parts add a place or a thing as a file and ask the engine's `Ground` what is there; `AreaViewport` names no place.

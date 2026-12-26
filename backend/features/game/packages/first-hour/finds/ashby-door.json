@@ -1,7 +1,8 @@
 {
   "id": "ashby-door",
-  "model": "door",
+  "model": "ajar-door",
   "order": 1,
+  "place": "lanes",
   "sense": {
     "from": "in the lane",
     "range": 26,

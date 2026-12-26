@@ -1,9 +1,11 @@
 {
   "along": 0.95,
+  "early": "You have come up the road too fast: go back and look at what you passed.",
   "id": "north-ford",
   "last": true,
-  "model": "ford",
+  "model": "ice-ford",
   "order": 4,
+  "place": "northroad",
   "sense": {
     "from": "up the north road",
     "range": 30,

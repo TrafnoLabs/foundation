@@ -84,11 +84,22 @@ export interface LinkDef {
 
 export interface WardDef {
   id: string // the step laying it reaches
-  at: 'door' | 'hearth' | 'home' | 'well'
+  at: string // the place it is laid at
   when?: string
-  stones: string // the spot its stones are gathered at
-  sage?: string // the spot its sage grows at, if it grows for it
+  gathers?: readonly WardGather[]
+  lacks: readonly { item: string; says: string }[] // worst first
+  heals?: boolean // a night slept in its area is dreamless and heals
   order: number
+}
+
+// What waits to be taken for a ward while it is the next to lay and none is held
+export interface WardGather {
+  item: string
+  place: string
+  spot: string // what the server knows it by
+  says: string
+  model: string
+  sense?: string
 }
 
 export interface Sensed {
@@ -100,19 +111,23 @@ export interface Sensed {
 
 export interface SenseDef extends Sensed {
   id: string
+  place?: string // else it is where a ward's gathering names it
   step?: string // there while this step can be reached
   when?: string // there while this holds
+  order: number
 }
 
 export interface FindDef {
   id: string
   step: string
+  place: string
   title: string
   text: string
   model: string
   order: number
-  last?: boolean // it counts only once the others were seen
-  x?: number // metres from the area's middle
+  last?: boolean // it counts only once the others were seen,
+  early?: string // and this is said before that
+  x?: number // metres from the place
   z?: number
   along?: number // 0 at a road's start, 1 at its end
   side?: number // metres east (+) or west (-) of the road
@@ -150,6 +165,7 @@ export interface PagesDef {
 
 export interface ReadingDef {
   step: string
+  with: string // the dialogue it takes the place of while its step can be reached
   opening: string
   kindly: string
   thin: string
