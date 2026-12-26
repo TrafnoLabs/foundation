@@ -2733,6 +2733,9 @@ Built 2026-12-26 (`Cognition.md`, `ServerUI.md`, `Records.md` › *Changed in fo
 ### Forge 393c-5: what a form for a game's part needs
 Built 2026-12-26 ([Game.md](Game.md) › *Games as definitions*): the live query `game.partKinds` gives every kind of part with a schema read from its Go type (`story.Kind.Schema`), and the fields a model is told now include those of an embedded type. Later parts: a new field of a kind that names another part takes an `of` tag, and one with a few allowed words an `in` tag, or its editor cannot offer what fits.
 
+### Forge 55h-1: files on a page, and what was spent
+Built 2026-12-26: `mui.fileDrop` and `mui.fileView` ([ServerUI.md](ServerUI.md#changed-in-forge-55h-1-files-on-a-page)), `billing.spent` and dates in the business's own zone ([Billing.md](Billing.md#built-in-forge-55h-1-what-was-spent)), and *Call graph* forgetting an earlier call's outputs ([Cognition.md](Cognition.md#changed-in-forge-55h-1-a-called-graphs-missing-outputs)).
+
 ### Forge 73c-1: the Idea companion
 Built 2026-12-26 (`Ideas.md`, `Records.md`, `Tools.md` › *Changed in forge 73c-1*). The 🌱 Idea companion chat mode (`features/ideas/mode`), `ideas.organize.apply|undo|keep` with `ideas.sorted`, and the tools `ideas.list|organize|takeBackSorting|link`. For every app: *Write records*, *Rank between*'s `count`, a private mode's calls kept with its conversation, an app tool's commands in a chat sent as `chat`, and an approval card that names things. **Later parts**: write more than a few dozen records with *Write records*, never a loop.
 
