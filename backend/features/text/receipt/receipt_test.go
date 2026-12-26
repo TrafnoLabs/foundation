@@ -243,3 +243,22 @@ func TestDamagedAndHostileFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A total stands beside its amount whatever order the file draws them in,
+// and a short receipt with no scan under it is read as it is.
+func TestLinesOfAPDF(t *testing.T) {
+	doc := fpdf.New("P", "pt", "A4", "")
+	doc.AddPage()
+	doc.SetFont("Helvetica", "", 10)
+	doc.Text(300, 100, "$24.90")
+	doc.Text(50, 100, "Total")
+	doc.Text(50, 80, "Paper Shop")
+	var b bytes.Buffer
+	if err := doc.Output(&b); err != nil {
+		t.Fatal(err)
+	}
+	r, err := openPDF(b.Bytes())
+	if err != nil || r.Text != "Paper Shop\nTotal $24.90" || len(r.Pictures) > 0 {
+		t.Fatalf("%q, %d pictures, %v", r.Text, len(r.Pictures), err)
+	}
+}

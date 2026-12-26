@@ -312,6 +312,10 @@ func openPDF(raw []byte) (Read, error) {
 	}
 	imgs := scans(raw)
 	if len(imgs) == 0 {
+		// A short text with nothing scanned under it is the receipt
+		if r.Text != "" {
+			return r, nil
+		}
 		return Read{}, ErrNothing
 	}
 	if len(imgs) == 1 {
@@ -322,45 +326,81 @@ func openPDF(raw []byte) (Read, error) {
 }
 
 // pageText is a page's text by its lines, so that a total stands beside its
-// amount as it does on the page.
-func pageText(p pdf.Page) (out string) {
+// amount as it does on the page: its letters where they are drawn, or, where
+// that finds fewer, its text in the order the file holds it.
+func pageText(p pdf.Page) string {
+	if p.V.IsNull() {
+		return ""
+	}
+	drawn := guarded(func() string { return lines(p.Content().Text) })
+	held := guarded(func() string {
+		rows, err := p.GetTextByRow()
+		if err != nil {
+			return ""
+		}
+		var b strings.Builder
+		for _, row := range rows {
+			for _, t := range row.Content {
+				if s := strings.TrimSpace(t.S); s != "" {
+					b.WriteString(s + " ")
+				}
+			}
+			b.WriteString("\n")
+		}
+		return b.String()
+	})
+	if letters(held) > letters(drawn)+letters(drawn)/10 {
+		return held
+	}
+	return drawn
+}
+
+// guarded is what read gives, or nothing: the reader panics on some files.
+func guarded(read func() string) (out string) {
 	defer func() {
 		if recover() != nil {
 			out = ""
 		}
 	}()
-	if p.V.IsNull() {
-		return ""
-	}
-	rows, err := p.GetTextByRow()
-	if err != nil {
-		return ""
-	}
-	sort.SliceStable(rows, func(i, j int) bool { return rows[i].Position > rows[j].Position })
+	return read()
+}
+
+// lines puts a page's letters in lines from the top, each from the left, with
+// a space where there is a gap.
+func lines(ts []pdf.Text) string {
+	sort.SliceStable(ts, func(i, j int) bool { return ts[i].Y > ts[j].Y })
 	var b strings.Builder
-	for _, row := range rows {
-		words := make([]string, 0, len(row.Content))
-		for _, t := range row.Content {
-			if s := strings.TrimSpace(t.S); s != "" {
-				words = append(words, s)
+	for i := 0; i < len(ts); {
+		j := i + 1
+		for j < len(ts) && ts[i].Y-ts[j].Y <= max(ts[i].FontSize, 4)/3 {
+			j++
+		}
+		row := ts[i:j]
+		sort.SliceStable(row, func(a, b int) bool { return row[a].X < row[b].X })
+		end := row[0].X
+		for _, t := range row {
+			if t.X-end > max(t.FontSize, 4)/5 {
+				b.WriteByte(' ')
 			}
+			b.WriteString(t.S)
+			end = t.X + t.W
 		}
-		if len(words) > 0 {
-			b.WriteString(strings.Join(words, " ") + "\n")
-		}
+		b.WriteByte('\n')
+		i = j
 	}
 	return b.String()
 }
 
 // worth is whether a PDF's text is more than a stamp on a scan.
-func worth(s string) bool {
-	n := 0
+func worth(s string) bool { return letters(s) >= leastText }
+
+func letters(s string) (n int) {
 	for _, r := range s {
 		if unicode.IsLetter(r) || unicode.IsDigit(r) {
 			n++
 		}
 	}
-	return n >= leastText
+	return n
 }
 
 var (

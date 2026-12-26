@@ -174,7 +174,7 @@
       "graph": "cmd-billing-receipt-file",
       "action": "entity:billingReceipt.create",
       "title": "File a receipt",
-      "description": "Files a receipt to be read; target rc-<first 24 of its hash>; args {file, hash, source?, from?, subject?, mail?, receivedAt?}."
+      "description": "Files a receipt to be read; target rc-<first 24 of its hash>; args {file, hash?, source?, from?, subject?, mail?, receivedAt?}."
     },
     {
       "type": "receipt.again",

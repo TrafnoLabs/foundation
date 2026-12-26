@@ -8,7 +8,7 @@
   "spec": {
     "command": "receipt.file",
     "title": "File a receipt",
-    "description": "Files a receipt to be read; target rc-\u003cfirst 24 of its hash\u003e; args {file, hash, source?, from?, subject?, mail?, receivedAt?}.",
+    "description": "Files a receipt to be read; target rc-\u003cfirst 24 of its hash\u003e; args {file, hash?, source?, from?, subject?, mail?, receivedAt?}.",
     "args": {
       "type": "object",
       "properties": {
@@ -18,7 +18,7 @@
         },
         "hash": {
           "type": "string",
-          "description": "The SHA-256 of the file's bytes, in hexadecimal"
+          "description": "The SHA-256 of the file's bytes, in hexadecimal; left out for the text of an email itself"
         },
         "source": {
           "type": "string",
@@ -46,8 +46,7 @@
         }
       },
       "required": [
-        "file",
-        "hash"
+        "file"
       ]
     },
     "area": "rec",
@@ -133,7 +132,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "let h = string(args?.hash ?? \"\");\n!(h matches \"^[0-9a-f]{64}$\") ? \"hash is the SHA-256 of the file's bytes, in hexadecimal\"\n  : target != \"rc-\" + h[0:24] \u0026\u0026 (string(args?.mail ?? \"\") == \"\" || target != \"rm-\" + string(args.mail)) ? \"a receipt's id is rc- and the first 24 letters of its hash\" : \"\""
+        "expr": "let h = string(args?.hash ?? \"\");\nlet m = string(args?.mail ?? \"\");\nm != \"\" \u0026\u0026 target == \"rm-\" + m ? \"\"\n  : !(h matches \"^[0-9a-f]{64}$\") ? \"hash is the SHA-256 of the file's bytes, in hexadecimal\"\n  : target != \"rc-\" + h[0:24] ? \"a receipt's id is rc- and the first 24 letters of its hash\" : \"\""
       }
     },
     {
