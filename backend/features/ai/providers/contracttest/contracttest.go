@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -84,6 +85,30 @@ func Run(t *testing.T, c Case) {
 		seen := c.Stub.Seen()
 		if seen.Model != c.Model || seen.System != "Answer briefly." || seen.Stream || len(seen.Messages) != 1 || seen.Messages[0].Content != "Capital of France?" {
 			t.Fatalf("seen %+v", seen)
+		}
+	})
+
+	t.Run("pictures", func(t *testing.T) {
+		// Forge 55f-2: the pictures reach the model whole, with the text
+		png, jpg := []byte("\x89PNG\r\n\x1a\n one"), []byte("\xff\xd8\xff two")
+		c.Stub.Reply(Reply{Text: "Two pictures."})
+		in := chatservice.ChatInput{Model: c.Model, Messages: []chatservice.Message{{Role: chatservice.RoleUser, Content: "What are these?",
+			Images: []chatservice.Image{{MIME: "image/png", Data: png}, {MIME: "image/jpeg", Data: jpg}}}}}
+		if _, err := c.P.Complete(ctx, in); err != nil {
+			t.Fatal(err)
+		}
+		seen := c.Stub.Seen()
+		if len(seen.Messages) != 1 || seen.Messages[0].Content != "What are these?" || !reflect.DeepEqual(seen.Messages[0].Images, in.Messages[0].Images) {
+			t.Fatalf("seen %+v", seen.Messages)
+		}
+		// A picture alone needs no words
+		c.Stub.Reply(Reply{Text: "One."})
+		in.Messages[0].Content, in.Messages[0].Images = "", in.Messages[0].Images[:1]
+		if _, err := c.P.Complete(ctx, in); err != nil {
+			t.Fatal(err)
+		}
+		if seen := c.Stub.Seen(); len(seen.Messages) != 1 || len(seen.Messages[0].Images) != 1 {
+			t.Fatalf("seen %+v", seen.Messages)
 		}
 	})
 

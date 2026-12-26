@@ -1,0 +1,230 @@
+{
+  "id": "cmd-billing-receipt-settle",
+  "name": "billing.receipt.settle",
+  "description": "Brings a receipt in step with its expense as it is now (forge 55f-2): in the books once that is posted, set aside when the draft was deleted. Sent by the billing app when an expense changes; it takes nothing from its sender.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "command": "receipt.settle",
+    "title": "Follow the expense of a receipt",
+    "description": "Brings a receipt in step with its expense; target its id.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "billingReceipt",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "expId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.expense ?? \"\") == \"\" ? \"none\" : string(state.expense)"
+      }
+    },
+    {
+      "id": "exp",
+      "type": "records.get",
+      "title": "Its expense",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "to",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "state == nil || string(state.expense ?? \"\") == \"\" || state.status in [\"reading\", \"dismissed\"] ? \"\" : exp == nil ? \"dismissed\" : string(exp.status ?? \"draft\") == \"posted\" \u0026\u0026 state.status != \"used\" ? \"used\" : \"\""
+      }
+    },
+    {
+      "id": "ifE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "to != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "title": "Anything new?",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "to == \"used\" ? {status: \"used\"} : {status: \"dismissed\", expense: nil, likely: nil}"
+      }
+    },
+    {
+      "id": "change",
+      "type": "records.update",
+      "title": "Follow it",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingReceipt"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "expId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "expId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "exp",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "to",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "exp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "to",
+        "pin": "exp"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifE",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "change",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "set"
+      }
+    }
+  ]
+}

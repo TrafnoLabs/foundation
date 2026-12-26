@@ -125,7 +125,8 @@ func TestCapturedCallsKeepTheirText(t *testing.T) {
 	})
 	args := features.ServiceArgs{Principal: features.LocalPrincipal()}
 	chat := ChatProvider(fakeChat{}, "fake", r)
-	in := chatservice.ChatInput{Model: "m", System: "be brief", Messages: []chatservice.Message{{Role: chatservice.RoleUser, Content: "hi"}}}
+	in := chatservice.ChatInput{Model: "m", System: "be brief", Messages: []chatservice.Message{{Role: chatservice.RoleUser, Content: "hi",
+		Images: []chatservice.Image{{MIME: "image/jpeg", Data: []byte("the picture")}}}}} // named, never kept (forge 55f-2)
 	if _, err := chat.Complete(args.CallContext(), in); err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +144,7 @@ func TestCapturedCallsKeepTheirText(t *testing.T) {
 		t.Fatalf("records %+v", recs)
 	}
 	if len(caps) != 1 || caps[0].RecordID != recs[0].ID || caps[0].System != "be brief" ||
-		caps[0].Messages != `[{"role":"user","content":"hi"}]` || caps[0].TenantID != features.LocalTenantID {
+		caps[0].Messages != `[{"role":"user","content":"hi","images":["image/jpeg, 1 KB"]}]` || caps[0].TenantID != features.LocalTenantID {
 		t.Fatalf("captures %+v (the expired one should be purged)", caps)
 	}
 }

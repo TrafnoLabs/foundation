@@ -1,0 +1,384 @@
+{
+  "id": "cmd-billing-receipt-file",
+  "name": "billing.receipt.file",
+  "description": "Puts a receipt in the inbox (forge 55f-2) to be read: a photo or PDF its sender holds (Keep receipt gives the file and its hash). The target is rc- and the first 24 letters of the hash, so the same file is one receipt however often it is sent; the text of an email itself, drawn as a PDF, is rm- and the message's id. One already there is refused as already_filed, whatever became of it. Being read starts by itself.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "command": "receipt.file",
+    "title": "File a receipt",
+    "description": "Files a receipt to be read; target rc-\u003cfirst 24 of its hash\u003e; args {file, hash, source?, from?, subject?, mail?, receivedAt?}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "object",
+          "description": "The photo or PDF, a file its sender uploaded: {id, name, size, contentType}"
+        },
+        "hash": {
+          "type": "string",
+          "description": "The SHA-256 of the file's bytes, in hexadecimal"
+        },
+        "source": {
+          "type": "string",
+          "description": "How it arrived",
+          "enum": [
+            "upload",
+            "mail"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "description": "Who sent the email it came in"
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject of that email"
+        },
+        "mail": {
+          "type": "string",
+          "description": "That email's id in Mail"
+        },
+        "receivedAt": {
+          "type": "string",
+          "description": "When it arrived, RFC 3339 (now when left out)"
+        }
+      },
+      "required": [
+        "file",
+        "hash"
+      ]
+    },
+    "area": "rec",
+    "targetType": "billingReceipt",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "againE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "state != nil"
+      }
+    },
+    {
+      "id": "again",
+      "type": "flow.branch",
+      "title": "Filed before?",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "againWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"this file is a receipt already: \" + string(state?.name ?? \"\")"
+      }
+    },
+    {
+      "id": "againNo",
+      "type": "live.reject",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "code": "already_filed",
+        "fix": "Look at the receipt that is there, or have it read again"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "let h = string(args?.hash ?? \"\");\n!(h matches \"^[0-9a-f]{64}$\") ? \"hash is the SHA-256 of the file's bytes, in hexadecimal\"\n  : target != \"rc-\" + h[0:24] \u0026\u0026 (string(args?.mail ?? \"\") == \"\" || target != \"rm-\" + string(args.mail)) ? \"a receipt's id is rc- and the first 24 letters of its hash\" : \"\""
+      }
+    },
+    {
+      "id": "ifE",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 200
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = trim(string(args?.subject ?? \"\")); let f = trim(string(args?.[\"from\"] ?? \"\"));\nlet n = s != \"\" ? s : string(args?.file?.name ?? \"\") != \"\" ? string(args.file.name) : \"Receipt\";\n{name: len(n) \u003e 200 ? n[:200] : n, file: args.file, hash: target startsWith \"rc-\" ? string(args.hash) : \"\", source: string(args?.source ?? \"upload\"), \"from\": len(f) \u003e 200 ? f[:200] : f, subject: len(s) \u003e 300 ? s[:300] : s,\n mail: string(args?.mail ?? \"\"), receivedAt: string(args?.receivedAt ?? \"\") != \"\" ? string(args.receivedAt) : clock, status: \"reading\", reads: 1}"
+      }
+    },
+    {
+      "id": "make",
+      "type": "records.create",
+      "title": "File it",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingReceipt"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "againE",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "againE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "againWhy",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "true"
+      },
+      "to": {
+        "node": "againNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "againWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "againNo",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "why",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifE",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "false"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "make",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "values"
+      }
+    }
+  ]
+}

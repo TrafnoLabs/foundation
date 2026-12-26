@@ -48,6 +48,9 @@ const (
 // TypeToolSet is the data type of a tool set: []tools.Spec.
 const TypeToolSet = "ToolSet"
 
+// TypePictures is the data type of pictures for a model: chatservice.Pictures.
+const TypePictures = "Pictures"
+
 // Deps are what the nodes run with, created after the registry.
 type Deps struct {
 	Calls    tools.CallStore // where the Agent node's tool calls are kept (forge 21d-2)
@@ -79,6 +82,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeListQuery(reg)
 	cognition.Types.Register(reg, cognition.DataType{Descriptor: extensions.Descriptor{ID: TypeToolSet, Order: 300, Source: "tools"},
 		Color: "#26a69a", Description: "Tools a model may call: server and client tools by name, maybe re-described, and graph tools"})
+	cognition.Types.Register(reg, cognition.DataType{Descriptor: extensions.Descriptor{ID: TypePictures, Order: 310, Source: "tools"},
+		Color: "#ab47bc", Description: "Pictures to show a model, held only while the run lasts: its trace says what they were, never the pictures"})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor:  extensions.Descriptor{ID: AgentID, Order: 300, Source: "tools"},
 		Title:       "Agent",
@@ -137,6 +142,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				{ID: "system", Name: "System", Type: "string", Optional: true, Description: "The instructions"},
 				{ID: "level", Name: "Level", Type: "string", Optional: true, Description: "An ai.chat.levels id, in place of its config's"},
 				{ID: "jsonSchema", Name: "JSON schema", Type: "json", Optional: true, Description: "A JSON Schema the reply must match, in place of its config's"},
+				{ID: "pictures", Name: "Pictures", Type: TypePictures, Optional: true, Description: "Pictures to show the model with the prompt (forge 55f-2), as a node that reads a file in a child process gives them, such as Read receipt"},
 			}, ModelPins()...),
 			Out: []cognition.Pin{
 				cognition.ExecPin(cognition.Then, ""),
@@ -372,6 +378,9 @@ func runComplete(x *cognition.Exec, in cognition.Values, d Deps) (cognition.Valu
 	sa.Meta.Feature, sa.Meta.Level = cmpOr(c.Feature, cmpOr(sa.Meta.Feature, "graph")), c.Level
 	args := chatservice.CompleteArgs{ServiceArgs: sa, Level: c.Level, System: system, JSONSchema: schema,
 		Messages: []chatservice.Message{{Role: chatservice.RoleUser, Content: prompt}}}
+	if args.Messages[0].Images, err = cognition.Get[chatservice.Pictures](in, "pictures"); err != nil {
+		return nil, "", err
+	}
 	m.Apply(&args)
 	resp := d.Chat.Complete(args)
 	usage := UsageOf(x, d, resp.Level, m, resp.Model, 0, []chatservice.Usage{resp.Usage})

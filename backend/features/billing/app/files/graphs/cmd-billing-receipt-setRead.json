@@ -1,0 +1,291 @@
+{
+  "id": "cmd-billing-receipt-setRead",
+  "name": "billing.receipt.setRead",
+  "description": "Keeps what was read from a receipt, or why it could not be read, and the draft expense made from it (forge 55f-2). Sent by the billing app's reading and by billing.proposeExpense. Refused when the receipt was asked to be read again since (reads), is in the books or set aside, or has another expense.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "command": "receipt.setRead",
+    "title": "Keep what a receipt says",
+    "description": "Keeps what a receipt says; target its id; args {status proposed|failed, reads, vendor?, date?, total?, tax?, currency?, read?, notes?, problem?, expense?, likely?}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "proposed when it was read or a person filled it in, failed when it could not be read",
+          "enum": [
+            "proposed",
+            "failed"
+          ]
+        },
+        "reads": {
+          "type": "number",
+          "description": "Which reading this is: the receipt's reads"
+        },
+        "vendor": {
+          "type": "string",
+          "description": "Who was paid"
+        },
+        "date": {
+          "type": "string",
+          "description": "The day on it, YYYY-MM-DD"
+        },
+        "total": {
+          "type": "string",
+          "description": "The total printed on it"
+        },
+        "tax": {
+          "type": "string",
+          "description": "The tax printed on it"
+        },
+        "currency": {
+          "type": "string",
+          "description": "Its currency, lowercase ISO"
+        },
+        "read": {
+          "type": "object",
+          "description": "What the model read, each value with its words"
+        },
+        "notes": {
+          "type": "array",
+          "description": "What a person must look at",
+          "items": {
+            "type": "string"
+          }
+        },
+        "problem": {
+          "type": "string",
+          "description": "Why it could not be read"
+        },
+        "expense": {
+          "type": "string",
+          "description": "The draft expense made from it"
+        },
+        "likely": {
+          "type": "string",
+          "description": "Another expense it may be the same as"
+        }
+      },
+      "required": [
+        "status",
+        "reads"
+      ]
+    },
+    "area": "rec",
+    "targetType": "billingReceipt",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "state == nil ? \"there is no such receipt\" : int(state.reads ?? 1) != int(args.reads) ? \"it was asked to be read again since\"\n  : state.status in [\"used\", \"dismissed\"] ? \"it is \" + (state.status == \"used\" ? \"in the books\" : \"set aside\") + \" already\"\n  : string(state.expense ?? \"\") != \"\" \u0026\u0026 string(args?.expense ?? \"\") != string(state.expense) ? \"it has an expense already\" : \"\""
+      }
+    },
+    {
+      "id": "ifE",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let given = filter([\"vendor\", \"date\", \"total\", \"tax\", \"currency\", \"expense\", \"likely\"], # in keys(args));\nfromPairs(concat(map(given, [#, string(args[#] ?? \"\") == \"\" ? nil : string(args[#])]),\n  \"read\" in keys(args) ? [[\"read\", args.read]] : [], \"notes\" in keys(args) ? [[\"notes\", args.notes]] : [],\n  string(args?.vendor ?? \"\") != \"\" ? [[\"name\", string(args.vendor)]] : [],\n  [[\"status\", args.status], [\"problem\", string(args?.problem ?? \"\")], [\"readAt\", clock]]))"
+      }
+    },
+    {
+      "id": "change",
+      "type": "records.update",
+      "title": "Keep it",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingReceipt"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "why",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "why",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifE",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "set",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "set",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "change",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "set"
+      }
+    }
+  ]
+}

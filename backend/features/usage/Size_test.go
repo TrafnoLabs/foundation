@@ -22,4 +22,11 @@ func TestSizeInput(t *testing.T) {
 	if rec.SystemBytes != 4 || rec.MessageBytes != 5 || rec.ResultBytes != 6 || rec.ToolBytes != 8 || rec.ToolCount != 1 {
 		t.Fatalf("sizes %+v", rec)
 	}
+	// A picture is held for at more than any model bills (forge 55f-2)
+	seen := chatservice.ChatInput{Messages: []chatservice.Message{{Role: chatservice.RoleUser, Content: "12"}}}
+	without := most(seen)
+	seen.Messages[0].Images = []chatservice.Image{{MIME: "image/png", Data: []byte("x")}, {MIME: "image/png", Data: []byte("y")}}
+	if got := most(seen) - without; got != 2*aPicture {
+		t.Fatalf("two pictures are held at %d tokens", got)
+	}
 }
