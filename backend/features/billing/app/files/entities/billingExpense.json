@@ -1,0 +1,131 @@
+{
+  "id": "billingExpense",
+  "name": "Expense",
+  "owner": "app:billing",
+  "description": "Money the business paid (forge 55f-1), with its receipt. A draft, changed by billing.expense.save, counts nowhere; posting it (billing.postDocument) makes its journal entry in the same commit, and a posted one is reversed and entered again, never edited.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "The vendor, or what it was for, as shown in lists",
+      "searchable": true
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "type": "date",
+      "description": "The day it was paid",
+      "required": true
+    },
+    {
+      "id": "vendor",
+      "name": "Vendor",
+      "type": "relation",
+      "description": "Who was paid",
+      "relation": {
+        "entity": "billingVendor"
+      }
+    },
+    {
+      "id": "amount",
+      "name": "Amount",
+      "type": "decimal",
+      "description": "How much in all, tax included",
+      "scale": 2,
+      "required": true
+    },
+    {
+      "id": "tax",
+      "name": "Tax included",
+      "type": "decimal",
+      "description": "The part of the amount that is tax, for the accountant; it counts in the category with the rest",
+      "scale": 2
+    },
+    {
+      "id": "category",
+      "name": "Category",
+      "type": "relation",
+      "description": "The expense account it counts under; needed to post it",
+      "relation": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "paidFrom",
+      "name": "Paid from",
+      "type": "relation",
+      "description": "The account that paid: 1000 Bank, 1050 Stripe balance, 2200 Credit card, or 3000 for the owner's own money",
+      "relation": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "memo",
+      "name": "What for",
+      "type": "text",
+      "description": "What it was for",
+      "searchable": true
+    },
+    {
+      "id": "receipt",
+      "name": "Receipt",
+      "type": "file",
+      "description": "A photo or PDF of the receipt"
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "draft, posted or reversed",
+      "options": [
+        {
+          "id": "draft",
+          "name": "Draft"
+        },
+        {
+          "id": "posted",
+          "name": "Posted"
+        },
+        {
+          "id": "reversed",
+          "name": "Reversed"
+        }
+      ],
+      "default": "draft"
+    },
+    {
+      "id": "entry",
+      "name": "Entry",
+      "type": "relation",
+      "description": "Its journal entry, once posted",
+      "relation": {
+        "entity": "billingEntry"
+      }
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_status",
+      "fields": [
+        "status",
+        "date"
+      ]
+    },
+    {
+      "id": "by_vendor",
+      "fields": [
+        "vendor"
+      ]
+    }
+  ],
+  "access": {
+    "delete": "record.status == 'draft'",
+    "commands": [
+      "billing.expense.save",
+      "billing.entry.post",
+      "record.delete"
+    ]
+  }
+}

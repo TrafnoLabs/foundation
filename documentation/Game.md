@@ -745,8 +745,28 @@ The story game's steps, dialogues, captions and items are files, not code. `feat
 - **Checks**: `story.Load` refuses a file that names a step, item or dialogue that does not exist, a condition that does not read, a step in no line or one that waits for itself (through others too), an unknown field or a file of another kind, always naming the file. The server does not start with a package that fails.
 - **Texts** may hold `{names}` which the engine fills, such as `{herb}` or `{card}`.
 - **Server**: the `game.package` query gives the package whole; the *Story package* node (`game.storyPackage`) gives its step and item ids to the `game.reachStory` graph, and the `game.stories` projector gives and spends what a step's file says. A player's place keeps its shape and step names, so saves go on. These replace `StorySteps` and `StoryItems` in the sections above.
-- **Engine**: `story/Package.ts` `Story` answers what is ready, held, next and said. Call `viewport.setStory(pack)` before `playStory`; without a package there is no story to play. How each mechanic works (the cards, the clues, the wards, the dreams, the night at a house) and the areas are still code.
+- **Engine**: `story/Package.ts` `Story` answers what is ready, held, next and said. Call `viewport.setStory(pack)` before `playStory`; without a package there is no story to play. How each mechanic works is code, what it is made of is data since 393b-2 (below), and the areas are still code.
 - **Tests**: `features/game/story` (loading, refusals, conditions), `TestPackageFiles`, `story/Condition.test.ts` and `story/Package.test.ts`, which read the same files.
+
+## Scenes and mechanics as data (forge 393b-2)
+
+How a card is drawn, a body grows cold or a scent carries is the engine's. Which there are, how much, when and in what words is the package's:
+
+| File | Holds |
+|---|---|
+| `rules.json` | required: `clock` (seconds to an hour, first night, start, dawn, dusk, wake), `moons` (`greater`, `lesser`: `period`, `offset`, and the share lit that counts as `dark` and `full`; `none`), `hum` (the inner pool: breath, cost, how it recovers, `pool`), `body`, `reading`, `senses` |
+| `cards/<id>.json` | the deck a day's card is drawn from: `title`, `meaning`, `order`, `effect?` |
+| `dishes/<id>.json` | what a hearth cooks: `title`, `line`, `herb`, `also?`, `chill?`, `hunger?`, `clears?`, `cleared?`, `dream?`, `when?`, `order` |
+| `journal/notes/<id>.json`, `journal/links/<id>.json` | what is written down once a `step` is reached; what two notes put together tell, and the `step?` that reaches |
+| `wards/<id>.json` | a ward to lay, its id the step it reaches: `at` (`door`, `hearth`, `home`, `well`), `when`, `stones`, `sage?`, `order` |
+| `senses/<id>.json` | a `smell` or `sound`: `text`, `from`, `range`, `step?`, `when?` |
+| `finds/<id>.json` | what is looked at for a `step`: `title`, `text`, `model`, where (`x`, `z`, or `along` and `side` of a road), `sense`, `order`, `last?` |
+| `companions/<id>.json`, `nights/<id>.json` | who goes with the player and how they fight; a night of holding a house |
+
+- **Effects**, of a card or of an item held: `speed`, `chill` and `cook` multiply, `hum` adds, `reveal` shows what is hidden, `ache` is what the chill does not fall below; `when?` limits it. `Story.effects(state, card)` adds them up.
+- **Scenes** may also be `pages` (`title`, `lines`, then `step`) or a `reading` (`opening`, `kindly`, `thin`, `question`, `cards`, `tells`, `step`); captions may say that time `passes`. A step may teach a skill (`teaches`).
+- **Checks** (`story/Mechanics.go`): everything named must exist, every order is given once, numbers are in range, and a scene holds only its kind's fields. The *Story package* node's `tells` is what `game.reachStory` lets `told` be.
+- **Engine**: `Story` answers for all of it, `story/Rules.ts` has the types, and functions that need a number take the rules. `moons(night, calendar)` takes a sky; without a story the engine has one of its own.
 
 ## Decisions to review after seeing it
 

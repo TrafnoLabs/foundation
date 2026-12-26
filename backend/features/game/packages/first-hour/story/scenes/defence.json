@@ -1,0 +1,21 @@
+{
+  "id": "defence",
+  "kind": "texts",
+  "texts": {
+    "away": "from the house",
+    "dawn": "Dawn greys the shutters. The house held.",
+    "heard": "♪ {meaning} ({where})",
+    "held": "The house held until dawn",
+    "here": "by the hearth",
+    "lost": "The house was lost. Press Stop to try the night again.",
+    "one": "One blast: the stone has moved.",
+    "taken": "The whistle stops. {watcher} is gone, and the family with them, dragged under the stone.",
+    "takenUnwatched": "The whistle stops. Nobody kept the watch, and the family with them, dragged under the stone.",
+    "three": "Three blasts: the watch is about to die.",
+    "through": "The hearthstone heaves. Something comes up out of the dark.",
+    "two": "Two blasts: something has come through.",
+    "unwatched": "Nobody keeps the watch in {house} tonight.",
+    "watched": "{watcher} keeps the watch in {house}. Listen for the whistle."
+  },
+  "title": "Holding a house until dawn"
+}

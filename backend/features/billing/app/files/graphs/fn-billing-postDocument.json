@@ -1,0 +1,451 @@
+{
+  "id": "fn-billing-postDocument",
+  "name": "Post an expense or income",
+  "description": "Posts a draft expense or income without an invoice (forge 55f-1), as the caller, so it counts in the books: an expense debits its category and credits the account that paid (Owner's equity for the owner's own money); income debits the account it went into and credits its category, and Sales tax payable (2100) by the tax included. The same commit marks the draft posted with its entry (billing.entry.post with effects.document, entry exp-\u003cid\u003e or inc-\u003cid\u003e). Answers {kind, id, entry, amount} or {error}.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "kind",
+            "type": "string",
+            "description": "expense or income"
+          },
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The draft's id"
+          },
+          {
+            "id": "date",
+            "type": "string",
+            "description": "The day it counts on, YYYY-MM-DD (its own date when left out); give one in an open month when its month is closed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ent",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(kind ?? \"\") == \"income\" ? \"billingIncome\" : \"billingExpense\""
+      }
+    },
+    {
+      "id": "doc",
+      "type": "records.get",
+      "title": "The draft",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let k = string(kind ?? \"\");\nlet exp = k == \"expense\";\nlet amt = dec(d?.amount ?? \"0\", 2);\nlet tax = dec(d?.tax ?? \"0\", 2);\nlet taxed = !exp \u0026\u0026 decCmp(tax, 0) \u003e 0;\nlet title = string(d?.name ?? \"\");\nlet e = (exp ? \"exp-\" : \"inc-\") + string(id ?? \"\");\nlet cat = string(d?.category ?? \"\");\n{error: !(k in [\"expense\", \"income\"]) ? \"kind is expense or income\"\n   : d == nil ? \"there is no \" + k + \" \" + string(id ?? \"\")\n   : string(d.status ?? \"draft\") != \"draft\" ? \"the \" + k + \" is already \" + string(d.status)\n   : cat == \"\" ? \"choose its category first: the account it counts under\" : \"\",\n target: e,\n args: {date: string(day ?? \"\") != \"\" ? string(day) : string(d?.date ?? \"\"), memo: title + (string(d?.memo ?? \"\") != \"\" \u0026\u0026 string(d.memo) != title ? \": \" + string(d.memo) : \"\"), sourceKind: k, sourceId: string(id ?? \"\"),\n   lines: exp ? [{account: cat, debit: amt, memo: title}, {account: string(d?.paidFrom ?? \"1000\"), credit: amt, memo: title}]\n     : concat([{account: string(d?.paidInto ?? \"1000\"), debit: amt, memo: title}, {account: cat, credit: taxed ? dec(decSub(amt, tax), 2) : amt, memo: title}], taxed ? [{account: \"2100\", credit: tax, memo: \"Sales tax\"}] : []),\n   effects: {document: {entity: exp ? \"billingExpense\" : \"billingIncome\", id: string(id ?? \"\")}}},\n answer: {kind: k, id: string(id ?? \"\"), entry: e, amount: amt}}"
+      }
+    },
+    {
+      "id": "ifE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.error != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "errText",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.error"
+      }
+    },
+    {
+      "id": "failOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "posted",
+            "type": "json",
+            "description": "{kind, id, entry, amount}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not posted"
+          }
+        ]
+      }
+    },
+    {
+      "id": "target",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.target"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.args"
+      }
+    },
+    {
+      "id": "post",
+      "type": "live.sendCommand",
+      "title": "Post it",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.entry.post"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.answer"
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "posted",
+            "type": "json",
+            "description": "{kind, id, entry, amount}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not posted"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "posted",
+            "type": "json",
+            "description": "{kind, id, entry, amount}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not posted"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "ent",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "doc",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ent",
+        "pin": "value"
+      },
+      "to": {
+        "node": "doc",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "date"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "doc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "errText",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "errText",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "target",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "post",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "target",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "posted"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noOut",
+        "pin": "error"
+      }
+    }
+  ]
+}

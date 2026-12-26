@@ -1,0 +1,8 @@
+{
+  "at": "hearth",
+  "id": "hearthward",
+  "order": 2,
+  "sage": "ditch-sage",
+  "stones": "culvert-stones-2",
+  "when": "done.tried"
+}

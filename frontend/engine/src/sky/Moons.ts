@@ -12,18 +12,24 @@ export interface MoonPhase {
   waxing: boolean
 }
 
-export const GREATER_PERIOD = 30
-export const LESSER_PERIOD = 13
+// How many nights each moon's round takes, and how many nights into it the
+// calendar starts
+export interface Calendar {
+  greater: { period: number; offset: number }
+  lesser: { period: number; offset: number }
+}
+
+// The sky of an area looked at outside a game
+export const CALENDAR: Calendar = { greater: { period: 30, offset: 0 }, lesser: { period: 13, offset: 4 } }
 
 export function moonPhase(night: number, period: number, offset = 0): MoonPhase {
   const p = ((((night + offset) % period) + period) % period) / period
   return { phase: p, lit: (1 - Math.cos(2 * Math.PI * p)) / 2, waxing: p < 0.5 }
 }
 
-// Both moons on a night: the lesser starts its count 4 nights in, so the
-// two are full together only now and then (a night the story can use)
-export function moons(night: number): { greater: MoonPhase; lesser: MoonPhase } {
-  return { greater: moonPhase(night, GREATER_PERIOD), lesser: moonPhase(night, LESSER_PERIOD, 4) }
+// Both moons on a night
+export function moons(night: number, c: Calendar = CALENDAR): { greater: MoonPhase; lesser: MoonPhase } {
+  return { greater: moonPhase(night, c.greater.period, c.greater.offset), lesser: moonPhase(night, c.lesser.period, c.lesser.offset) }
 }
 
 // How bright a moon lights the ground: a new moon still leaves starlight
