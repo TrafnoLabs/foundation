@@ -1,0 +1,72 @@
+{
+  "id": "ideaAnswer",
+  "owner": "app:ideas",
+  "name": "Would they want it",
+  "description": "One answer to an idea's question, would you want this? (forge 73d-1), given on the form its owner put on a landing page. It names nobody. Only the idea's owner reads it here.",
+  "fields": [
+    {
+      "id": "idea",
+      "name": "Idea",
+      "type": "text",
+      "description": "The idea's id",
+      "required": true
+    },
+    {
+      "id": "owner",
+      "name": "Whose",
+      "type": "text",
+      "description": "The user id of the idea's owner",
+      "required": true
+    },
+    {
+      "id": "answer",
+      "name": "Would you want this?",
+      "type": "enum",
+      "description": "What they said",
+      "options": [
+        {
+          "id": "yes",
+          "name": "Yes"
+        },
+        {
+          "id": "maybe",
+          "name": "Maybe"
+        },
+        {
+          "id": "no",
+          "name": "No"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "words",
+      "name": "What would make it right for you?",
+      "type": "longText",
+      "description": "What they added, if anything"
+    },
+    {
+      "id": "at",
+      "name": "When",
+      "type": "createdAt",
+      "description": "When they answered"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byIdea",
+      "fields": [
+        "idea"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "create": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "update": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
+    "commands": [
+      "form.submit"
+    ]
+  }
+}
