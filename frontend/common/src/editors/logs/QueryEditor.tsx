@@ -1,10 +1,10 @@
 import '../markdown/source/monacoSetup.ts'
 import { useEffect, useRef, useState } from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
-import { useTheme } from '@mui/material'
 import * as monaco from 'monaco-editor'
 import type { QueryError } from '../../services/Logs.ts'
 import { languageId, markError, provideCompletion, registerLogsQL, type CompletionSource } from './logsql.ts'
+import { useMonacoTheme } from '../../theme/useMonacoTheme.ts'
 
 type MonacoEditor = Parameters<OnMount>[0]
 
@@ -20,7 +20,7 @@ interface QueryEditorProps {
 
 // The raw LogsQL query in Monaco
 function QueryEditor({ value, onChange, onRun, error, completion }: QueryEditorProps) {
-  const theme = useTheme()
+  const theme = useMonacoTheme()
   const [editor, setEditor] = useState<MonacoEditor>()
   const [path] = useState(() => `inmemory://logs/query-${nextModel++}.logsql`)
   const latest = useRef({ onRun, completion })
@@ -51,7 +51,7 @@ function QueryEditor({ value, onChange, onRun, error, completion }: QueryEditorP
       value={value}
       onChange={(text) => onChange(text ?? '')}
       onMount={setEditor}
-      theme={theme.palette.mode === 'dark' ? 'vs-dark' : 'vs'}
+      theme={theme}
       options={{
         wordWrap: 'on',
         minimap: { enabled: false },

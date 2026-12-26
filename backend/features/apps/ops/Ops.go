@@ -25,6 +25,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/ui"
+	"github.com/SgtFlame/foundation/backend/features/ui/themes"
 )
 
 var log = apps.Log.Tags("ops")
@@ -218,7 +219,7 @@ func run(f live.Feed) error {
 	if err != nil {
 		return err
 	}
-	may := readable(f.Args())
+	may := readable(f.Args(), f.Store())
 	var all []Entry
 	l := Log{Requests: []Request{}}
 	pos := live.Position{}
@@ -327,13 +328,18 @@ func add(l Log, e Entry, title Titles) (Log, live.Delta) {
 }
 
 // readable is whether the principal may see an op: an app's when they may
-// read the app (app.read), a library part's when they may read the part.
-func readable(args features.ServiceArgs) func(Entry) bool {
+// read the app (app.read), a library part's when they may read the part,
+// a made theme's when it is theirs or shared (forge 82g-1).
+func readable(args features.ServiceArgs, store live.Store) func(Entry) bool {
 	p := args.Principal
 	seen := map[string]bool{}
 	return func(e Entry) bool {
 		action, resource := "app.read", apps.Resource(p, e.App)
 		if e.App == "" {
+			if e.TargetType == themes.TargetType {
+				t, ok := themes.Read(args.Context(), store, p.TenantID, e.Target)
+				return ok && t.VisibleTo(p)
+			}
 			switch e.TargetType {
 			case drafts.TargetType:
 				action, resource = "cognition.read", drafts.Resource(p, e.Target)

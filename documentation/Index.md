@@ -159,3 +159,4 @@ What is built. Each document describes a feature as it works now, with what was 
 | [ListSearch.md](ListSearch.md) | Searching any long list, table or dropdown in place: the BM25 index in the browser, the optional search by meaning, how an editor adds it |
 | [Manuscript.md](Manuscript.md) | The Manuscript library app: series, books, parts, chapters and scenes as Docs pages, story order, splitting and merging scenes, words written each day (forge 81a-1); books brought in from files, their layout looked over first (81a-3), or from a folder of Google Drive by its link (81a-4) |
 | [Ideas.md](Ideas.md) | The Ideas library app: ideas, catalogs, links, sharing that opens nothing to administrators, search (forge 73a-1) |
+| [Themes.md](Themes.md) | How an app looks: the three choices, a theme as tokens, adding one, drawing by it, and themes people make (forge 82) |

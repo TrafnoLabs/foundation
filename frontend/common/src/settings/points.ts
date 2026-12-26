@@ -10,6 +10,7 @@ export interface SectionEditorProps {
   onChange: (value: unknown) => void
   schema: unknown
   errors: Record<string, string> // by path
+  scope: SettingScope // whose values these are
 }
 
 // A settings section; its id is dotted and owner-prefixed, e.g. 'ui.appearance'
@@ -23,6 +24,7 @@ export interface ConfigurationContribution extends Contribution {
   version: number
   migrate?: (old: unknown, fromVersion: number) => unknown
   Editor?: ComponentType<SectionEditorProps> // in place of the generic form
+  savesItself?: boolean // the Editor saves each change, so there is no Save
   server?: boolean // declared by the backend, which stores and validates it
 }
 

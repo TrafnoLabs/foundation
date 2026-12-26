@@ -1,6 +1,6 @@
 // Package uisettings declares the ui.layouts section: each user's own
 // arrangement of an application's docked sub-tabs, per page and layout
-// (001-ServerUI question 3).
+// (001-ServerUI question 3), and ui.theme (Theme.go).
 package uisettings
 
 import (
@@ -31,8 +31,9 @@ const schema = `{
   }
 }`
 
-// Contribute registers the ui.layouts section.
+// Contribute registers the ui.layouts and ui.theme sections.
 func Contribute(reg *extensions.Registry) {
+	contributeTheme(reg)
 	config.Sections.Register(reg, config.Section{
 		Descriptor:  extensions.Descriptor{ID: LayoutsID, Order: 950, Source: "ui"},
 		Title:       "Application layouts",

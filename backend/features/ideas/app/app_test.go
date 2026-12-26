@@ -507,3 +507,63 @@ func TestMany(t *testing.T) {
 	})
 	quick("a search", func() { s.ask(ana, "search", map[string]any{"text": "words"}, &out) })
 }
+
+// The shelves side by side: a card per place an idea is on, the loose ones
+// first, following a drag as the app's screens send it, for the one who
+// shares the shelf too. A shelf only read has its cards but is not Adds.
+func TestBoard(t *testing.T) {
+	s := newStack(t)
+	type boardCard struct {
+		ID    string `json:"_id"`
+		Idea  string
+		Shelf string
+		Title string
+		Mine  bool
+	}
+	board := func(who uint64) (string, []shelf) {
+		t.Helper()
+		var out struct {
+			Shelves []shelf
+			Cards   []boardCard
+			More    bool
+		}
+		s.ask(who, "board", map[string]any{}, &out)
+		names := map[string]string{"loose": "loose"}
+		for _, c := range out.Shelves {
+			names[c.ID] = c.Name
+		}
+		var on []string
+		for _, c := range out.Cards {
+			if c.ID != c.Shelf+"_"+c.Idea {
+				t.Errorf("the card of %s has the id %s", c.Title, c.ID)
+			}
+			on = append(on, names[c.Shelf]+": "+c.Title)
+		}
+		slices.Sort(on)
+		return strings.Join(on, ", "), out.Shelves
+	}
+	if on, shelves := board(ana); on != "" || len(shelves) != 0 {
+		t.Errorf("an empty board has %q and %d shelves", on, len(shelves))
+	}
+	makes, sells := s.catalog(ana, "Makes"), s.catalog(ana, "Sells")
+	candle, soap := s.idea(ana, map[string]any{"title": "Candle"}), s.idea(ana, map[string]any{"title": "Soap"})
+	s.as(ana, "catalog.put", makes, map[string]any{"idea": candle})
+	on, _ := board(ana)
+	want(t, "the board", on, "Makes: Candle, loose: Soap")
+
+	s.as(ana, "catalog.share", sells, map[string]any{"people": map[string]any{fmt.Sprint(bo): "add"}})
+	s.as(ana, "catalog.put", sells, map[string]any{"idea": candle, "from": makes})
+	on, _ = board(ana)
+	want(t, "after a drag", on, "Sells: Candle, loose: Soap")
+	on, shelves := board(bo)
+	want(t, "Bo's board", on, "Sells: Candle")
+	if len(shelves) != 1 || !shelves[0].Adds || shelves[0].Mine {
+		t.Errorf("Bo's shelves: %+v", shelves)
+	}
+	s.as(ana, "catalog.put", makes, map[string]any{"idea": candle})
+	s.as(ana, "catalog.put", makes, map[string]any{"idea": soap, "before": candle})
+	on, _ = board(ana)
+	want(t, "on two shelves", on, "Makes: Candle, Makes: Soap, Sells: Candle")
+	on, _ = board(owner)
+	want(t, "the Owner's board", on, "")
+}

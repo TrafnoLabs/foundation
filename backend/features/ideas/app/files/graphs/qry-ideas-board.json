@@ -1,0 +1,302 @@
+{
+  "id": "qry-ideas-board",
+  "name": "board",
+  "description": "Every shelf the caller may arrange, side by side with the ideas on each (forge 73a-2), the ideas on no shelf first; what dragging an idea from one shelf to another is drawn from.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:ideas",
+  "spec": {
+    "query": "board",
+    "title": "Shelves side by side",
+    "description": "The caller's catalogs, and those they may add to, side by side: {shelves: [{id, name, emoji, colour, question, owner, mine, adds, shared}], cards: [{_id: \u003ccatalog\u003e_\u003cidea\u003e, idea, shelf (loose for those on no catalog), and an idea's own fields as in list}], more}: at most 600 on shelves, 100 loose. For sorting ideas between shelves; to find one, use search.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"or\": [{field: \"audience\", op: \"contains\", value: me}, {field: \"audience\", op: \"contains\", value: \"everyone\"}]}}"
+      }
+    },
+    {
+      "id": "all",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaCatalog"
+      }
+    },
+    {
+      "id": "shelves",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let live = filter(cats ?? [], #.trashedAt == nil);\nlet own = sortBy(filter(live, string(#.owner) == me), string(#.rank ?? \"\")); let others = sortBy(filter(live, string(#.owner) != me \u0026\u0026 (me in (#.adders ?? []) || #.everyone == \"add\")), lower(string(#.name)));\nmap(concat(own, others), { let c = #; ({id: string(c._id), name: c.name, emoji: c.emoji ?? \"\", colour: c.colour ?? \"\", question: c.question ?? \"\", owner: string(c.owner), mine: string(c.owner) == me,\n    adds: string(c.owner) == me || me in (c.adders ?? []) || c.everyone == \"add\", shared: len(c.audience ?? []) \u003e 1}) })"
+      }
+    },
+    {
+      "id": "placesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"catalog\", op: \"in\", value: concat([\"none\"], map(shelves ?? [], #.id))}, sort: [{field: \"rank\"}], expand: [\"idea\"], limit: 600}"
+      }
+    },
+    {
+      "id": "places",
+      "type": "records.query",
+      "title": "What is on them",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaPlace"
+      }
+    },
+    {
+      "id": "looseQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"owner\", value: me}, {field: \"loose\", value: true}, {field: \"trashedAt\", op: \"eq\", value: nil}]}, sort: [{field: \"spark\", desc: true}], limit: 100, fields: [\"title\", \"body\", \"kind\", \"tags\", \"links\", \"images\", \"state\", \"spark\", \"owner\", \"loose\"]}"
+      }
+    },
+    {
+      "id": "loose",
+      "type": "records.query",
+      "title": "On no shelf",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let on = filter(places ?? [], #._expanded?.idea != nil \u0026\u0026 #._expanded.idea.trashedAt == nil);\n{shelves: shelves, more: (next ?? \"\") != \"\", cards: concat(\n  map(loose ?? [], { let v = #; ({_id: \"loose_\" + string(v._id), _seq: v._seq, idea: string(v._id), shelf: \"loose\", title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", owner: string(v.owner), mine: string(v.owner) == me}) }),\n  map(on, { let v = #._expanded.idea; let shelf = string(#.catalog); let seq = #._seq; ({_id: shelf + \"_\" + string(v._id), _seq: seq, idea: string(v._id), shelf: shelf, title: v.title, excerpt: plainMarkdown(string(v.body ?? \"\"), 200), kind: v.kind ?? \"\", tags: v.tags ?? [], state: v.state, spark: v.spark, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, picture: len(v.links ?? []) \u003e 0 ? string(v.links[0].image ?? \"\") : \"\", owner: string(v.owner), mine: string(v.owner) == me}) }))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "records"
+      },
+      "to": {
+        "node": "shelves",
+        "pin": "cats"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "shelves",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "shelves",
+        "pin": "value"
+      },
+      "to": {
+        "node": "placesQ",
+        "pin": "shelves"
+      }
+    },
+    {
+      "from": {
+        "node": "placesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "places",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "looseQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "looseQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "loose",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "shelves",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "shelves"
+      }
+    },
+    {
+      "from": {
+        "node": "places",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "places",
+        "pin": "next"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "loose",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "loose"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}
