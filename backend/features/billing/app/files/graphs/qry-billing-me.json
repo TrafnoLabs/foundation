@@ -1,0 +1,289 @@
+{
+  "id": "qry-billing-me",
+  "name": "me",
+  "description": "What the caller may do in Billing and whether it is set up (forge 55g-1), live: ready once the first-run questions are answered, own for the Billing owner (settings, closing months), change for who writes invoices and expenses. A page offers only that; the commands check it again.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "query": "me",
+    "title": "What I may do in Billing",
+    "description": "Whether Billing is set up and what the caller may do: {ready, own, change, today (the business's day)}. params {}.",
+    "action": "record.read",
+    "params": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "user",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "tenantId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "isOwner",
+      "type": "authz.hasRole",
+      "title": "Holds Billing owner",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "role": "owner"
+      }
+    },
+    {
+      "id": "isKeeper",
+      "type": "authz.hasRole",
+      "title": "Holds Bookkeeper",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "role": "bookkeeper"
+      }
+    },
+    {
+      "id": "result",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let zs = string(s?.zone ?? \"\"); let z = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\"; let local = date(clock).In(timezone(z));\nlet own = owner == true || o == true;\n{ready: s != nil \u0026\u0026 (string(s.startedAt ?? \"\") != \"\" || string(s.name ?? \"\") != \"My business\"), own: own, change: own || k == true, currency: string(s?.currency ?? \"usd\"), name: string(s?.name ?? \"\"), today: local.Format(\"2006-01-02\"),\n next: date(local.Format(\"2006-01-02\"), \"2006-01-02\", z).AddDate(0, 0, 1).UTC().Format(\"2006-01-02T15:04:05Z\")}"
+      }
+    },
+    {
+      "id": "next",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "r.next"
+      }
+    },
+    {
+      "id": "again",
+      "type": "live.rerunAt",
+      "title": "When the business's next day begins",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json",
+            "description": "What the caller may do"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "tenantId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isOwner",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "tenantId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isKeeper",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "result",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "result",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "user",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "result",
+        "pin": "owner"
+      }
+    },
+    {
+      "from": {
+        "node": "isOwner",
+        "pin": "has"
+      },
+      "to": {
+        "node": "result",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "isKeeper",
+        "pin": "has"
+      },
+      "to": {
+        "node": "result",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "result"
+      }
+    }
+  ]
+}

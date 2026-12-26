@@ -30,6 +30,7 @@
       "created"
     ]
   },
+  "private": true,
   "nodes": [
     {
       "id": "event",

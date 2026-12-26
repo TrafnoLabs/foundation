@@ -8,6 +8,12 @@ import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined'
 import type { Editor } from '@tiptap/react'
 import { aiActions, type AiRequest } from './aiActions.ts'
 
+// The selected words, or those of the block the cursor is in
+export function pickedText(editor: Editor): string {
+  const { from, to, $from } = editor.state.selection
+  return from === to ? $from.parent.textContent : editor.state.doc.textBetween(from, to, '\n', ' ')
+}
+
 export function AiMenu({ editor, onAsk }: { editor: Editor; onAsk(r: AiRequest): void }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [asking, setAsking] = useState<string>()

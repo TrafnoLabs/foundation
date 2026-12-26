@@ -146,3 +146,29 @@ What a business spends and earns without an invoice, what it moves between its o
 - A dispute waits for a person. Changes in a currency other than the business's own are only kept.
 - Receipts are attached, not read (55f-2). There are no pages yet (55g, 55h).
 - Reports by when money came in (cash) come with the books' pages (55l-2).
+
+## Built in forge 55g-1: what the Billing app reads
+
+The figures and settings behind Forge's Billing app (`billingapp`). The library itself still has no pages.
+
+- **The business settings** (`billingSettings`, id `business`) gained `zone` (IANA; UTC while empty), `sells` (`services`, `goods`, `both`), `invoicePrefix`, `invoiceOffset` and `startedAt`. Where a date is left out on an invoice, an accepted quote or a reminder, it is today in `zone`.
+- **Invoice numbers.** An invoice keeps the `prefix` and `offset` it was first saved with, and its number is the prefix (`INV-` while empty) and the offset (1000 while empty) plus its own sequence. `billing.numbering.set {prefix?, next}` (target `business`, the owner) sets both for invoices to come; a number already given with that prefix is refused with the lowest that is free.
+- **Queries**, all live:
+  - `billing.me {}`: `ready` (set up), `own` (may change settings), `change` (may keep the books), the business's `name` and `currency`. A page offers its buttons by these; the commands check again.
+  - `billing.owed {bucket?}`: the `total` and `count` of unpaid issued invoices, `buckets` (`current`, `to30`, `to60`, `over60`: an invoice 30 days late is in `to30`, one 31 days late in `to60`), and up to 200 `invoices`, longest late first; the late ones alone when `bucket` is left out. It runs again at the business's midnight. The total is account 1100's balance.
+  - `billing.moved {month?, way?}`: what came into and went out of the money accounts (10xx and 22xx) in a month, with the `entries`. Transfers, the owner's own money, and an entry reversed in the same month are left out.
+- **Tool** `billing.testPayment`: whether the Stripe connection answers, and in test mode a Checkout page of 1.00. A live account gets no page, since it would take real money.
+
+Test: forge's `starter/crm` `TestBillingHome`.
+
+## Built in forge 55g-2: saves that notice each other
+
+What Forge's quote and invoice pages needed of the library.
+
+- **`saves` and `savedBy`** on `billingInvoice` and `billingQuote`: how often a document was saved by a person, and who did last. `billing.invoice.save` and `billing.quote.save` take `expect`, the `saves` the page began from; when it is stale they refuse, and the page names who saved from `savedBy`. Drawing the PDF or making a *Pay now* link does not count as a save. Without `expect` a save goes through as before.
+- **Lines keep their ids** across saves, and `savedBy` is empty after a save by an app.
+- **`fn-billing-addCustomer`** makes a CRM company, and the person invoices go to, in one go; the bookkeeper and owner roles may create both.
+- **`billing.me`** also gives `today`, the business's own day, and runs again at its midnight.
+- *Record a payment* and *Give a credit* without a date take the business's today, not UTC's.
+
+Test: forge's `starter/crm` `TestBillingDocuments`.

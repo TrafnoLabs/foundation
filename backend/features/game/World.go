@@ -292,11 +292,16 @@ func liveWorlds(f live.Feed) error { return liveDefs(f, WorldsProjector, WorldTy
 // <type>.<id>: those not deleted, or with params {deleted: true} all, as a
 // map by key, then upserts and removals.
 func liveDefs(f live.Feed, projector, typ string) error {
+	return liveDefsOf(f, f.Store(), projector, typ, func(json.RawMessage) bool { return true })
+}
+
+// liveDefsOf is liveDefs over the definitions of store that want takes.
+func liveDefsOf(f live.Feed, store live.Store, projector, typ string, want func(json.RawMessage) bool) error {
 	var p struct {
 		Deleted bool `json:"deleted"`
 	}
 	_ = json.Unmarshal(f.Params(), &p)
-	entries, err := f.Store().Watch(f.Context(), f.Args().Principal.TenantID, projector, typ+".*")
+	entries, err := store.Watch(f.Context(), f.Args().Principal.TenantID, projector, typ+".*")
 	if err != nil {
 		return err
 	}
@@ -313,7 +318,7 @@ func liveDefs(f live.Feed, projector, typ string) error {
 		var d struct {
 			Deleted bool `json:"deleted"`
 		}
-		gone := e.Deleted || json.Unmarshal(e.Value.Value, &d) != nil || (d.Deleted && !p.Deleted)
+		gone := e.Deleted || json.Unmarshal(e.Value.Value, &d) != nil || (d.Deleted && !p.Deleted) || !want(e.Value.Value)
 		if gone {
 			if _, had := out[e.Key]; had {
 				delete(out, e.Key)

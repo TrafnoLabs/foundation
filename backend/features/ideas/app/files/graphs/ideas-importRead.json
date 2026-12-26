@@ -1,0 +1,500 @@
+{
+  "id": "ideas-importRead",
+  "name": "Read a list of ideas",
+  "description": "Reads the list someone gave (forge 73b-3), as them, and keeps what it would make for them to look over. Private: no trace holds a word of it.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:ideas",
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "import",
+            "type": "string",
+            "description": "The ideaImport record"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "imp",
+      "type": "records.get",
+      "title": "The list",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaImport"
+      }
+    },
+    {
+      "id": "meId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "me == \"\" ? \"none\" : me"
+      }
+    },
+    {
+      "id": "person",
+      "type": "records.get",
+      "title": "Their salt",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "ideaPerson"
+      }
+    },
+    {
+      "id": "mineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {owner: me}, fields: [\"title\"]}"
+      }
+    },
+    {
+      "id": "mine",
+      "type": "records.query",
+      "title": "The ideas they have",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "idea"
+      }
+    },
+    {
+      "id": "have",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], string(#.title))"
+      }
+    },
+    {
+      "id": "file",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "i?.file == nil ? nil : {id: i.file.id, name: i.file.name}"
+      }
+    },
+    {
+      "id": "text",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(i?.text ?? \"\")"
+      }
+    },
+    {
+      "id": "salt",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p?.salt ?? \"\")"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "i?.out ?? []"
+      }
+    },
+    {
+      "id": "read",
+      "type": "ideas.readList",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "todo",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "i != nil \u0026\u0026 i.state == \"reading\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "title": "Not read yet",
+      "position": {
+        "x": 1020,
+        "y": 400
+      }
+    },
+    {
+      "id": "found",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "ok ? {rows: rows, there: there, known: int(known), more: int(more), left: left} : {error: why}"
+      }
+    },
+    {
+      "id": "say",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "ideas.import.found"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "import"
+      },
+      "to": {
+        "node": "imp",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "meId",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "meId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "person",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "meId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mineQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "mineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "records"
+      },
+      "to": {
+        "node": "have",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "imp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "file",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "imp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "text",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "person",
+        "pin": "record"
+      },
+      "to": {
+        "node": "salt",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "imp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "out",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "text",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "salt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "salt"
+      }
+    },
+    {
+      "from": {
+        "node": "have",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "have"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "out"
+      }
+    },
+    {
+      "from": {
+        "node": "imp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "todo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "read",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "found",
+        "pin": "ok"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "rows"
+      },
+      "to": {
+        "node": "found",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "there"
+      },
+      "to": {
+        "node": "found",
+        "pin": "there"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "known"
+      },
+      "to": {
+        "node": "found",
+        "pin": "known"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "more"
+      },
+      "to": {
+        "node": "found",
+        "pin": "more"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "left"
+      },
+      "to": {
+        "node": "found",
+        "pin": "left"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "error"
+      },
+      "to": {
+        "node": "found",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "then"
+      },
+      "to": {
+        "node": "say",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "import"
+      },
+      "to": {
+        "node": "say",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "value"
+      },
+      "to": {
+        "node": "say",
+        "pin": "args"
+      }
+    }
+  ]
+}

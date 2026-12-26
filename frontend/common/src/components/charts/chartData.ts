@@ -17,7 +17,7 @@ export interface Series {
   other?: boolean // the folded series, drawn grey
 }
 
-export type Format = 'number' | 'money' | 'percent' | 'duration'
+export type Format = 'number' | 'money' | 'amount' | 'percent' | 'duration'
 
 export const otherKey = '__other'
 
@@ -162,9 +162,10 @@ export function slicesOf(series: Series[], xs: string[], kind: 'pie' | 'funnel',
 
 export function formatValue(v: number, format: Format = 'number', currency = 'USD', locale?: string): string {
   switch (format) {
-    case 'money':
+    case 'money': // at a glance, so large ones are rounded
+    case 'amount': // to the cent, as on an invoice
       try {
-        return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v)
+        return new Intl.NumberFormat(locale, { style: 'currency', currency, ...(format === 'money' ? { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 } : {}) }).format(v)
       } catch {
         return `${v} ${currency}`
       }

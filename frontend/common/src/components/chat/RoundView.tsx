@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Alert, Box, Button, Chip, CircularProgress, Divider, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material'
 import BugReportOutlinedIcon from '@mui/icons-material/BugReportOutlined'
 import CallSplitIcon from '@mui/icons-material/CallSplit'
@@ -16,6 +17,8 @@ import { ActivityLines } from '../../activity/ActivityLines.tsx'
 import { TimeStamp } from '../../time/TimeStamp.tsx'
 import { PeopleName } from '../../people/PeopleName.tsx'
 import { useSession } from '../../session/session.ts'
+import { TextActionButtons } from '../../workbench/TextActionButtons.tsx'
+import { pickedIn } from '../../workbench/pickedIn.ts'
 
 // When the reply finished (forge 26l-1): the round's time and its latency
 function answeredAt(round: ChatRound): string | undefined {
@@ -75,6 +78,7 @@ function RoundView({
 }: { round: ChatRound; levels: readonly ChatLevel[]; modes?: readonly ChatMode[]; switched?: boolean } & RoundActions) {
   // the person's own name opens their card (forge 26l-3d)
   const me = useSession().account?.user
+  const replyBox = useRef<HTMLDivElement>(null)
   if (round.note) {
     return (
       <Box sx={{ px: 2, py: 1, color: 'text.secondary', borderLeft: 3, borderColor: 'divider', mx: 2, my: 1 }}>
@@ -139,7 +143,11 @@ function RoundView({
           ))}
         </Stack>
       )}
-      {round.reply && <MarkdownText text={round.reply} citations={citations} onLink={onOpenLink} />}
+      {round.reply && (
+        <Box ref={replyBox}>
+          <MarkdownText text={round.reply} citations={citations} onLink={onOpenLink} />
+        </Box>
+      )}
       {segments.some((s) => s.sourceId === 'chronicle' && s.pinned) && (
         <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.5, alignItems: 'center' }} aria-label="Chronicle entries used">
           <Typography variant="caption" color="text.secondary">
@@ -212,6 +220,7 @@ function RoundView({
                   </IconButton>
                 </Tooltip>
               )}
+              {round.reply && <TextActionButtons quiet pick={() => ({ text: pickedIn(replyBox.current) || round.reply })} />}
               {onBranch && !round.id.startsWith('local-') && (
                 <Tooltip title="Branch from here: a new chat with everything up to this reply">
                   <IconButton size="small" aria-label="Branch from here" onClick={() => onBranch(round)} sx={{ opacity: 0.6 }}>

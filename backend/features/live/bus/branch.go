@@ -168,3 +168,12 @@ func (x *branching) name() string {
 	}
 	return x.br.Name
 }
+
+// context is what a decision runs in: it says the branch, so what the
+// decision reads beside its own reads (live.StoreFor) is the branch's too.
+func (x *branching) context(ctx context.Context) context.Context {
+	if x == nil {
+		return ctx
+	}
+	return live.WithBranch(ctx, x.br)
+}

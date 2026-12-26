@@ -60,13 +60,15 @@ type GameArea struct {
 	Depth     int                  `json:"depth"`
 	Pieces    map[string]Placement `json:"pieces"`
 	Npcs      map[string]Npc       `json:"npcs,omitempty"`
+	Game      string               `json:"game,omitempty"` // the game it belongs to (393c-2), none for the built-in story's
+	Part      string               `json:"part,omitempty"` // which of the game's areas it is
 	Deleted   bool                 `json:"deleted,omitempty"`
 	Version   uint64               `json:"version"`
 	CreatedAt time.Time            `json:"createdAt"`
 	UpdatedAt time.Time            `json:"updatedAt"`
 }
 
-const areaFields = `{id, name, pieceSet, width, depth (cells of the set's size, 10 m for farmland), pieces: {<id>: {id, piece, x, z, rot, link (the area a door leads to)}}, npcs: {<id>: {id, name, kind, x, z (metres), facing, dialogue}}, deleted, version, createdAt, updatedAt}`
+const areaFields = `{id, name, pieceSet, width, depth (cells of the set's size, 10 m for farmland), pieces: {<id>: {id, piece, x, z, rot, link (the area a door leads to)}}, npcs: {<id>: {id, name, kind, x, z (metres), facing, dialogue}}, game (the game it belongs to; none plays the built-in story), part (which of that game's areas it is), deleted, version, createdAt, updatedAt}`
 
 type areaChange struct {
 	Area      *GameArea  `json:"area,omitempty"`
@@ -77,6 +79,8 @@ type areaChange struct {
 	ID        string     `json:"id,omitempty"`
 	Link      string     `json:"link,omitempty"`
 	Npc       *Npc       `json:"npc,omitempty"`
+	Game      *string    `json:"game,omitempty"`
+	Part      *string    `json:"part,omitempty"`
 }
 
 func foldArea(f live.Fold) (json.RawMessage, error) {
@@ -113,6 +117,12 @@ func foldArea(f live.Fold) (json.RawMessage, error) {
 		if c.Depth > 0 {
 			a.Depth = c.Depth
 		}
+		if c.Game != nil {
+			a.Game = *c.Game
+		}
+		if c.Part != nil {
+			a.Part = *c.Part
+		}
 	case EventPlaced, EventMoved:
 		if c.Placement == nil {
 			return f.State, nil
@@ -135,6 +145,14 @@ func foldArea(f live.Fold) (json.RawMessage, error) {
 		a.Npcs[c.Npc.ID] = *c.Npc
 	case EventNpcRemoved:
 		delete(a.Npcs, c.ID)
+	case EventLaid:
+		if c.Area == nil {
+			return f.State, nil
+		}
+		a.PieceSet, a.Width, a.Depth, a.Pieces, a.Npcs = c.Area.PieceSet, c.Area.Width, c.Area.Depth, c.Area.Pieces, c.Area.Npcs
+		if a.Pieces == nil {
+			a.Pieces = map[string]Placement{}
+		}
 	case EventDeleted:
 		a.Deleted = true
 	case EventRestored:
@@ -163,7 +181,7 @@ func contributeAreas(reg *extensions.Registry) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: AreasProjector, Source: source}, Title: "Game areas",
 		Description: "Each game area definition, keyed gameArea.<id>: " + areaFields,
-		Area:        live.AreaDefinitions, Types: []string{AreaType}, Fold: foldArea,
+		Area:        live.AreaDefinitions, Types: []string{AreaType}, Fold: foldArea, Branchable: true,
 	})
 	register := func(c live.Command, decide func(d live.Decision, a GameArea, exists bool) ([]live.NewEvent, []live.Problem)) {
 		c.Source = source
@@ -205,6 +223,8 @@ func contributeAreas(reg *extensions.Registry) {
 		return nil
 	}
 
+	const inGame = `"game":{"type":"string","description":"The game it belongs to (game.games); none plays the built-in story"},
+  "part":{"type":"string","description":"Which of that game's areas it is: the id of one of its area parts"}`
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "game.createArea"}, Title: "Make an area",
 		Description: "Makes a game area: a place laid out from a piece set's pieces on a grid of 10 × 10 m cells, width cells east to west and depth north to south. Empty at first; place pieces with game.placePiece.",
@@ -212,7 +232,8 @@ func contributeAreas(reg *extensions.Registry) {
   "name":{"type":"string","description":"The area's name, at most 80 characters, e.g. North farm"},
   "pieceSet":{"type":"string","description":"The piece set it is laid out from (farmland by default; game.pieceSets lists them)"},
   "width":{"type":"integer","minimum":1,"maximum":64,"description":"Cells from west to east (16 by default)"},
-  "depth":{"type":"integer","minimum":1,"maximum":64,"description":"Cells from north to south (16 by default)"}},"required":["name"]}`),
+  "depth":{"type":"integer","minimum":1,"maximum":64,"description":"Cells from north to south (16 by default)"},
+  ` + inGame + `},"required":["name"]}`),
 		Examples:  []json.RawMessage{json.RawMessage(`{"name":"North farm","pieceSet":"farmland","width":12,"depth":10}`)},
 		Events:    []string{EventCreated},
 		NewTarget: NewAreaID,
@@ -225,6 +246,8 @@ func contributeAreas(reg *extensions.Registry) {
 			PieceSet string `json:"pieceSet"`
 			Width    int    `json:"width"`
 			Depth    int    `json:"depth"`
+			Game     string `json:"game"`
+			Part     string `json:"part"`
 		}
 		if err := json.Unmarshal(d.Args, &a); err != nil {
 			return nil, problem("", "args", err.Error(), "")
@@ -251,18 +274,25 @@ func contributeAreas(reg *extensions.Registry) {
 		if ps := sizeOK("args.depth", a.Depth); ps != nil {
 			return nil, ps
 		}
+		if ps := inBranchedGame(d, a.Game); ps != nil {
+			return nil, ps
+		}
+		if ps := checkInGame(d, a.Game, a.Part); ps != nil {
+			return nil, ps
+		}
 		d.Undo("", live.OpOf("game.deleteArea", d.Target.ID, map[string]any{}))
-		return []live.NewEvent{{Type: EventCreated, Data: areaChange{Area: &GameArea{ID: d.Target.ID, Name: name, PieceSet: a.PieceSet, Width: a.Width, Depth: a.Depth, Pieces: map[string]Placement{}}}}}, nil
+		return []live.NewEvent{{Type: EventCreated, Data: areaChange{Area: &GameArea{ID: d.Target.ID, Name: name, PieceSet: a.PieceSet, Width: a.Width, Depth: a.Depth, Game: a.Game, Part: a.Part, Pieces: map[string]Placement{}}}}}, nil
 	})
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "game.setArea"}, Title: "Change an area",
-		Description: "Renames an area or changes its size in cells; it cannot shrink past a placed piece.",
+		Description: "Renames an area, changes its size in cells (it cannot shrink past a placed piece), or says which game it belongs to and which of that game's areas it is. An empty game takes it out of its game; another game without a part leaves it none.",
 		Args: json.RawMessage(`{"type":"object","properties":{
   "name":{"type":"string","description":"The area's new name"},
   "width":{"type":"integer","minimum":1,"maximum":64,"description":"Cells from west to east"},
-  "depth":{"type":"integer","minimum":1,"maximum":64,"description":"Cells from north to south"}}}`),
-		Examples: []json.RawMessage{json.RawMessage(`{"name":"North farm at night"}`), json.RawMessage(`{"width":20,"depth":14}`)},
+  "depth":{"type":"integer","minimum":1,"maximum":64,"description":"Cells from north to south"},
+  ` + inGame + `}}`),
+		Examples: []json.RawMessage{json.RawMessage(`{"name":"North farm at night"}`), json.RawMessage(`{"width":20,"depth":14}`), json.RawMessage(`{"game":"the-mill","part":"mill"}`)},
 		Events:   []string{EventChanged},
 	}, func(d live.Decision, a GameArea, exists bool) ([]live.NewEvent, []live.Problem) {
 		set, ps := alive(d, a, exists)
@@ -273,6 +303,8 @@ func contributeAreas(reg *extensions.Registry) {
 			Name  *string `json:"name"`
 			Width int     `json:"width"`
 			Depth int     `json:"depth"`
+			Game  *string `json:"game"`
+			Part  *string `json:"part"`
 		}
 		if err := json.Unmarshal(d.Args, &in); err != nil {
 			return nil, problem("", "args", err.Error(), "")
@@ -299,6 +331,23 @@ func contributeAreas(reg *extensions.Registry) {
 				return nil, ps
 			}
 			c.Depth, undo["depth"] = in.Depth, a.Depth
+		}
+		game, part := a.Game, a.Part
+		if in.Game != nil && *in.Game != game {
+			game, part = *in.Game, ""
+		}
+		if in.Part != nil {
+			part = *in.Part
+		}
+		if game != a.Game || part != a.Part {
+			if ps := inBranchedGame(d, game); ps != nil {
+				return nil, ps
+			}
+			if ps := checkInGame(d, game, part); ps != nil {
+				return nil, ps
+			}
+			c.Game, c.Part = &game, &part
+			undo["game"], undo["part"] = a.Game, a.Part
 		}
 		if len(undo) == 0 {
 			d.Undo("")

@@ -8,7 +8,7 @@
   "spec": {
     "query": "idea",
     "title": "An idea",
-    "description": "One idea whole: {id, title, body, kind, tags, links, images, state, spark, caughtAt, owner, mine, catalogs: [{id, name, emoji, mine}], joined: [{word, id, title}]}, or null when there is none the caller may read; params {id}.",
+    "description": "One idea whole: {id, title, body, kind, tags, links, images, recordings, state, spark, caughtAt, owner, mine, catalogs: [{id, name, emoji, mine}], joined: [{word, id, title}]}, or null when there is none the caller may read; params {id}.",
     "params": {
       "type": "object",
       "properties": {
@@ -23,6 +23,7 @@
     },
     "action": "record.read"
   },
+  "private": true,
   "nodes": [
     {
       "id": "event",
@@ -152,7 +153,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let v = idea; let other = map(links ?? [], ({word: #.word ?? \"\", to: string(#._expanded?.a?._id ?? \"\") == id ? #._expanded?.b : #._expanded?.a}));\nv == nil || v.trashedAt != nil \u0026\u0026 string(v.owner) != me ? nil : {id: id, title: v.title, body: v.body ?? \"\", kind: v.kind ?? \"\", tags: v.tags ?? [], links: v.links ?? [], images: v.images ?? [], state: v.state, spark: v.spark, caughtAt: v._createdAt, deleted: v.trashedAt != nil,\n  owner: string(v.owner), mine: string(v.owner) == me,\n  catalogs: sortBy(map(filter(cats ?? [], #.trashedAt == nil), ({id: string(#._id), name: #.name, emoji: #.emoji ?? \"\", mine: string(#.owner) == me})), lower(#.name)),\n  joined: map(filter(other, #.to != nil \u0026\u0026 #.to.trashedAt == nil), ({word: #.word, id: string(#.to._id), title: #.to.title}))}"
+        "expr": "let v = idea; let other = map(links ?? [], ({word: #.word ?? \"\", to: string(#._expanded?.a?._id ?? \"\") == id ? #._expanded?.b : #._expanded?.a}));\nv == nil || v.trashedAt != nil \u0026\u0026 string(v.owner) != me ? nil : {id: id, title: v.title, body: v.body ?? \"\", kind: v.kind ?? \"\", tags: v.tags ?? [], links: v.links ?? [], images: v.images ?? [], recordings: v.recordings ?? [], state: v.state, spark: v.spark, caughtAt: v._createdAt, deleted: v.trashedAt != nil,\n  owner: string(v.owner), mine: string(v.owner) == me,\n  catalogs: sortBy(map(filter(cats ?? [], #.trashedAt == nil), ({id: string(#._id), name: #.name, emoji: #.emoji ?? \"\", mine: string(#.owner) == me})), lower(#.name)),\n  joined: map(filter(other, #.to != nil \u0026\u0026 #.to.trashedAt == nil), ({word: #.word, id: string(#.to._id), title: #.to.title}))}"
       }
     },
     {

@@ -280,6 +280,13 @@ export function MuiImage(p: P) {
   return <Box component="img" src={src} alt={str(p.props.alt)} sx={{ width, height, maxWidth: '100%', display: 'block', borderRadius: p.props.rounded ? 1 : 0 }} />
 }
 
+// A recording's player (forge 73b-1): the browser's own controls
+export function MuiAudio(p: P) {
+  const src = imageSrc(p.props.src)
+  if (!src || src.startsWith('data:')) return null
+  return <Box component="audio" controls preload="metadata" src={src} aria-label={str(p.props.label)} sx={{ width: '100%', maxWidth: 420, height: 40, display: 'block' }} />
+}
+
 export function MuiChip(p: P) {
   return (
     <Chip label={str(p.props.label)} color={(p.props.color as 'default') ?? 'default'} variant={(p.props.variant as 'filled') ?? 'filled'} size="small"
@@ -360,7 +367,7 @@ export function MuiTextField(p: P) {
   return (
     <>
       <TextField ref={anchor} size="small" fullWidth={!!p.props.fullWidth} label={p.props.label as string} placeholder={p.props.placeholder as string} value={value ?? ''}
-        multiline={multiline} minRows={multiline ? ((p.props.rows as number) ?? 3) : undefined}
+        multiline={multiline} minRows={multiline ? ((p.props.rows as number) ?? 3) : undefined} maxRows={multiline ? (p.props.maxRows as number | undefined) : undefined}
         helperText={p.props.helperText as string} error={!!p.props.error} disabled={!!p.props.disabled}
         onChange={(e) => {
           setDismissed(false)

@@ -11,7 +11,7 @@ import (
 
 // The story game's saves (forge 375 S6): a player's place in a story,
 // known by its starting area. The cmd-game-reachStory blueprint emits
-// reached {step, area, x, z} on the story's target (story.<areaId>);
+// reached {step, gives, spends, area, x, z} on the story's target (story.<areaId>);
 // game.stories folds it per player, keyed <areaId>.<userId>, and the
 // game.story query gives it back, so playing the story resumes where the
 // player stopped. The steps themselves are played in the browser
@@ -79,6 +79,10 @@ func foldStory(f live.Fold) (json.RawMessage, error) {
 		Area  string      `json:"area"`
 		X     float64     `json:"x"`
 		Z     float64     `json:"z"`
+		// What the step gives and spends, as the command read them from the
+		// story's package (393c-2)
+		Gives  map[string]int `json:"gives"`
+		Spends map[string]int `json:"spends"`
 	}
 	if err := json.Unmarshal(f.Event.Data, &d); err != nil {
 		return nil, err
@@ -86,15 +90,19 @@ func foldStory(f live.Fold) (json.RawMessage, error) {
 	if p.Done == nil {
 		p.Done = map[string]bool{}
 	}
-	// what the step gives and spends, the first time it is reached
-	if step := storyPackage.Steps[d.Step]; step != nil && !p.Done[d.Step] && len(step.Gives)+len(step.Spends) > 0 {
+	// what the step gives and spends, the first time it is reached. An event
+	// from before it said so was of the built-in story
+	if step := storyPackage.Steps[d.Step]; step != nil && d.Gives == nil && d.Spends == nil {
+		d.Gives, d.Spends = step.Gives, step.Spends
+	}
+	if d.Step != "" && !p.Done[d.Step] && len(d.Gives)+len(d.Spends) > 0 {
 		if p.Items == nil {
 			p.Items = map[string]int{}
 		}
-		for item, n := range step.Spends {
+		for item, n := range d.Spends {
 			p.Items[item] = max(0, p.Items[item]-n)
 		}
-		for item, n := range step.Gives {
+		for item, n := range d.Gives {
 			p.Items[item] += n
 		}
 	}
@@ -106,8 +114,12 @@ func foldStory(f live.Fold) (json.RawMessage, error) {
 		p.Last = d.Step
 	}
 	if d.Item != "" {
+		// Each on its own: a step may give something before anything is
+		// picked, and what was picked may all be used up
 		if p.Items == nil {
 			p.Items = map[string]int{}
+		}
+		if p.Picked == nil {
 			p.Picked = map[string]bool{}
 		}
 		if !p.Picked[d.Spot] {
@@ -161,7 +173,7 @@ func contributeStories(reg *extensions.Registry) {
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.story", Source: source}, Title: "My place in a story",
-		Description: fmt.Sprintf("The caller's place in a story known by its starting area: {done: {<step>: true}, last (the last step reached), area (the area they were last in), at: [x, z] (where they stood in it), items: {<herb>: n} and picked: {<spot>: true} (what they gathered, S7, less what they cooked), body: {hum, chill, hunger} (S8), clock: {day, hour} (S9), told (S10: what the player told Wenlan after his reading)}, then each change as they play. A step gives and spends the items its file in the story's package names, the first time it is reached (game.package). The steps are %v.", storyPackage.StepIDs()),
+		Description: fmt.Sprintf("The caller's place in a story known by its starting area: {done: {<step>: true}, last (the last step reached), area (the area they were last in), at: [x, z] (where they stood in it), items: {<herb>: n} and picked: {<spot>: true} (what they gathered, S7, less what they cooked), body: {hum, chill, hunger} (S8), clock: {day, hour} (S9), told (S10: what the player told Wenlan after his reading)}, then each change as they play. A step gives and spends the items its file in the story's package names, the first time it is reached (game.package {game} for an area of a game). The built-in story's steps are %v.", storyPackage.StepIDs()),
 		Params:      json.RawMessage(`{"type":"object","properties":{"story":{"type":"string","description":"The story's starting area's id"}},"required":["story"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"story":"a123"}`)},
 		Action:      "game.read",

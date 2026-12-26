@@ -47,7 +47,7 @@
       "graph": "cmd-billing-invoice-save",
       "action": "entity:billingInvoice.create",
       "title": "Save a draft invoice",
-      "description": "Makes or changes a draft invoice (target: its id; args customer, contact?, date?, due?, lines [{item?, description?, quantity, rate?, taxRate?}], notes?). Prices, tax and totals are worked out in exact decimal from the items and tax rates; an issued invoice cannot change."
+      "description": "Makes or changes a draft invoice (target: its id; args customer, contact?, date?, due?, lines [{item?, description?, quantity, rate?, taxRate?}], notes?). Prices, tax and totals are worked out in exact decimal from the items and tax rates; an issued invoice cannot change. With expect (the invoice's saves as you saw it) it refuses to save over somebody else's change."
     },
     {
       "type": "invoice.void",
@@ -61,7 +61,7 @@
       "graph": "cmd-billing-quote-save",
       "action": "entity:billingQuote.create",
       "title": "Save a quote",
-      "description": "Makes or changes a quote (target: its id; args customer, contact?, date?, expires?, lines, notes?, status? draft, sent or declined). An accepted quote cannot change."
+      "description": "Makes or changes a quote (target: its id; args customer, contact?, date?, expires?, lines, notes?, status? draft, sent or declined). An accepted quote cannot change. With expect (the quote's saves as you saw it) it refuses to save over somebody else's change."
     },
     {
       "type": "quote.accept",
@@ -160,6 +160,13 @@
       "action": "entity:billingStripeSync.create",
       "title": "Read the Stripe balance now",
       "description": "Takes payments' fees, refunds and payouts from Stripe into the books now instead of waiting for the daily run (target the business settings' Stripe connection; args from?: start again at this day, YYYY-MM-DD). Nothing is posted twice."
+    },
+    {
+      "type": "numbering.set",
+      "graph": "cmd-billing-numbering-set",
+      "action": "entity:billingSettings.update",
+      "title": "Choose the next invoice number",
+      "description": "Chooses the prefix and the number of the next invoice (target business; args prefix?, next). Only the Billing owner; invoices already made keep their numbers, and none is given twice."
     }
   ],
   "queries": [
@@ -167,6 +174,21 @@
       "name": "trialBalance",
       "graph": "qry-billing-trialBalance",
       "description": "A month's trial balance (params period YYYY-MM): each account's debits, credits and net, the totals, and whether they balance."
+    },
+    {
+      "name": "me",
+      "graph": "qry-billing-me",
+      "description": "Whether Billing is set up and what the caller may do (no params): {ready, own, change, today (the business's day)}."
+    },
+    {
+      "name": "owed",
+      "graph": "qry-billing-owed",
+      "description": "What customers owe by how late it is in the business's time zone (params bucket?: current, to30, to60, over60 or all lists those invoices; the late ones when left out)."
+    },
+    {
+      "name": "moved",
+      "graph": "qry-billing-moved",
+      "description": "What came in and went out in a month (params month? YYYY-MM, way? in or out), from the posted entries: money that reached or left the bank, Stripe and the credit card, with the entries behind it."
     }
   ],
   "tools": [
@@ -302,13 +324,27 @@
       "title": "Money in and out",
       "effect": "read",
       "description": "What came in and went out over a range of days (from, to): the total of each income and expense account, the totals and the profit, worked out from the books. Answer questions about how much was earned or spent with this, never by adding up yourself."
+    },
+    {
+      "name": "testPayment",
+      "graph": "fn-billing-testPayment",
+      "title": "Try card payments",
+      "effect": "external",
+      "description": "Checks the Stripe account invoices are paid through and, in Stripe's test mode, makes a 1.00 payment page to try with a test card. Never charges a real card."
+    },
+    {
+      "name": "addCustomer",
+      "graph": "fn-billing-addCustomer",
+      "title": "Add a customer",
+      "effect": "write",
+      "description": "Makes a customer to quote or invoice: a CRM company (args name) and the contact its invoices go to (person?, email?). One that is there already, by name, is used. Returns the ids {company, contact} that createInvoice and invoice.save take."
     }
   ],
   "roles": [
     {
       "id": "owner",
       "title": "Billing owner",
-      "description": "Everything in billing, closing months too",
+      "description": "Everything in billing, closing months too; adds customers to the CRM",
       "installer": true,
       "actions": [
         "entity:billingAccount.*",
@@ -332,13 +368,15 @@
         "entity:billingTransfer.*",
         "entity:billingVendor.*",
         "entity:crmCompany.read",
-        "entity:crmContact.read"
+        "entity:crmContact.read",
+        "entity:crmCompany.create",
+        "entity:crmContact.create"
       ]
     },
     {
       "id": "bookkeeper",
       "title": "Bookkeeper",
-      "description": "Posts entries and keeps the books; does not close months or change payment settings",
+      "description": "Posts entries and keeps the books; does not close months or change payment settings; adds customers to the CRM",
       "actions": [
         "entity:billingAccount.*",
         "entity:billingBalance.*",
@@ -361,7 +399,9 @@
         "entity:billingTransfer.*",
         "entity:billingVendor.*",
         "entity:crmCompany.read",
-        "entity:crmContact.read"
+        "entity:crmContact.read",
+        "entity:crmCompany.create",
+        "entity:crmContact.create"
       ]
     },
     {

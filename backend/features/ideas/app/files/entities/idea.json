@@ -52,6 +52,18 @@
       }
     },
     {
+      "id": "recordings",
+      "name": "Recordings",
+      "type": "list",
+      "description": "Its voice notes and other recordings",
+      "items": {
+        "id": "item",
+        "name": "Recording",
+        "type": "file",
+        "description": "A sound its owner recorded or uploaded"
+      }
+    },
+    {
       "id": "state",
       "name": "State",
       "type": "enum",
@@ -151,9 +163,11 @@
     "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && (string(record.owner ?? '') == principal.user)",
     "commands": [
       "ideas.idea.set",
+      "ideas.idea.addPages",
       "ideas.idea.delete",
       "ideas.idea.restore",
-      "ideas.catalog.put"
+      "ideas.catalog.put",
+      "ideas.import.add"
     ]
   },
   "titleField": "title"

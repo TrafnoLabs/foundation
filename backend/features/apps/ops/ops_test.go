@@ -86,8 +86,9 @@ func setup(t *testing.T) *fixture {
 	var branchDeps branches.Deps
 	branches.Contribute(reg, func() branches.Deps { return branchDeps }) // app.branch.*, app.commit (forge 19a)
 	ui.ContributeOverlays(reg)
-	made.Contribute(reg, func() made.Deps { return madeDeps })                                     // chat.mode.* (forge 15h)
-	game.Contribute(reg, func() game.Deps { return game.Deps{} })                                  // game.* worlds (forge 360 V1)
+	made.Contribute(reg, func() made.Deps { return madeDeps }) // chat.mode.* (forge 15h)
+	var gameDeps game.Deps
+	game.Contribute(reg, func() game.Deps { return gameDeps })                                     // game.* worlds (forge 360 V1)
 	guides.Contribute(reg, func() guides.Deps { return guides.Deps{} })                            // guide.* (forge 170k-2)
 	themes.Contribute(reg, func() live.Store { return nil }, func() *engine.Engine { return nil }) // theme.* (forge 82g-1)
 	ui.Pages.Register(reg, ui.Page{Descriptor: extensions.Descriptor{ID: "demo/main", Source: "test"}, App: "demo", Title: "Demo"})
@@ -107,6 +108,7 @@ func setup(t *testing.T) *fixture {
 	eng := engine.New(traces.In(gdb), reg, nil)
 	eng.SetSource(drafts.Source{Store: p})
 	f := &fixture{t: t, reg: reg, bus: bus.New(p), subs: subscribe.New(p, reg), p: p}
+	gameDeps = game.Deps{Store: p}
 	undoDeps = ops.Deps{Bus: f.bus, Store: p}
 	branchDeps = branches.Deps{Projections: p}
 	nodeDeps = livenodes.Deps{Engine: eng, Bus: f.bus, Subscriptions: f.subs, Store: p}
@@ -221,6 +223,10 @@ func (f *fixture) state(command, target string, seq uint64) string {
 		projector, key = game.WorldsProjector, game.WorldType+"."+target
 		if strings.Contains(command, "Area") || strings.Contains(command, "Piece") || strings.Contains(command, "Npc") || strings.Contains(command, "Door") {
 			projector, key = game.AreasProjector, game.AreaType+"."+target
+		} else if strings.HasSuffix(command, "Part") {
+			projector, key = game.PartsProjector, game.PartType+"."+target
+		} else if !strings.HasSuffix(command, "World") {
+			projector, key = game.GamesProjector, game.GameType+"."+target
 		}
 	default:
 		projector, key = manifests.DraftProjector, manifests.TargetType+"."+target
@@ -292,6 +298,20 @@ func (f *fixture) state(command, target string, seq uint64) string {
 			return "null"
 		}
 		out = []any{a.Name, a.Width, a.Depth, a.Pieces, a.Npcs}
+	case game.GamesProjector:
+		var g game.Game
+		_ = json.Unmarshal(v.Value, &g)
+		if g.Deleted {
+			return "null"
+		}
+		out = []any{g.ID, g.Title, g.Description, g.Format}
+	case game.PartsProjector:
+		var p game.Part
+		_ = json.Unmarshal(v.Value, &p)
+		if p.Deleted {
+			return "null"
+		}
+		out = []any{p.Game, p.Kind, p.ID, p.Value}
 	case themes.Projector:
 		var x themes.Theme
 		_ = json.Unmarshal(v.Value, &x)
@@ -404,7 +424,7 @@ func steps() []step {
 		s("bp.remove", "greet", m{"nodes": []string{"ret"}}),
 		s("bp.paste", "greet", m{"nodes": []m{{"id": "ret2", "type": "flow.return", "position": m{"x": 1, "y": 2}, "config": m{"outputs": []m{{"id": "out", "type": "string"}}}}},
 			"edges": []m{{"from": pin("event", "then"), "to": pin("ret2", "then")}}}),
-		s("bp.setInfo", "greet", m{"description": "Says hello", "name": "Greeting"}),
+		s("bp.setInfo", "greet", m{"description": "Says hello", "name": "Greeting", "private": true}),
 		s("bp.import", "greet", m{"graph": m{"name": "Greet", "kind": "function", "owner": own, "nodes": []m{}, "edges": []m{}}}),
 		s("bp.import", "echo", m{"graph": m{"name": "Echo", "kind": "function", "nodes": []m{}, "edges": []m{}}}),
 		s("bp.create", "tasks-onClick", m{"kind": "ui.handler", "name": "On click", "owner": own}),
@@ -526,6 +546,31 @@ func steps() []step {
 		s("game.removePiece", "farm1", m{"id": "house"}),
 		s("game.deleteArea", "farm1", m{}),
 		s("game.restoreArea", "farm1", m{}),
+		// Games and their parts (forge 393c-1)
+		s("game.create", "", m{"title": "The mill", "from": "sample"}),
+		s("game.set", "the-mill", m{"title": "The old mill", "description": "By a pond"}),
+		s("game.set", "the-mill", m{"description": ""}),
+		s("game.putPart", "the-mill_item_rope", m{"game": "the-mill", "kind": "item", "id": "rope", "value": m{"title": "A rope"}}),
+		s("game.putPart", "the-mill_item_rope", m{"game": "the-mill", "kind": "item", "id": "rope", "value": m{"title": "A long rope", "color": "#aabbcc"}}),
+		s("game.changePart", "the-mill_item_rope", m{"game": "the-mill", "kind": "item", "id": "rope", "set": m{"color": nil, "note": "Tarred", "effect": m{"speed": 0.9}}}),
+		s("game.changePart", "the-mill_dialogue_miller", m{"game": "the-mill", "kind": "dialogue", "id": "miller", "set": m{"nodes": m{"greet": m{"text": "You again."}, "bye": m{"text": "Go on, then.", "choices": []m{{"text": "Bye.", "end": true}}}}}}),
+		s("game.changePart", "the-mill_rules", m{"game": "the-mill", "kind": "rules", "set": m{"clock": m{"startHour": 9}}}),
+		s("game.removePart", "the-mill_item_rope", m{"game": "the-mill", "kind": "item", "id": "rope"}),
+		s("game.setArea", "farm1", m{"game": "the-mill", "part": "mill"}),
+		s("game.setArea", "farm1", m{"game": ""}),
+		s("game.layOutAreas", "the-mill", m{}),
+		s("game.placePiece", "the-mill_mill", m{"id": "stack", "piece": "tree", "x": 8, "z": 6}),
+		// Several parts at once, an area laid out anew with them (forge 393c-3)
+		s("game.layArea", "the-mill_mill", m{"pieceSet": "farmland", "width": 6, "depth": 6, "pieces": []m{{"id": "oak", "piece": "tree", "x": 2, "z": 3}}, "npcs": []m{{"id": "tam", "name": "Tamsin", "x": 5, "z": 5}}}),
+		s("game.putFiles", "the-mill", m{"files": m{
+			"game.json":        m{"id": "the-mill", "title": "The new mill", "format": 1},
+			"items/rope.json":  m{"id": "rope", "title": "A rope"},
+			"items/pin.json":   nil,
+			"areas/mill.json":  m{"id": "mill", "title": "The mill", "start": true, "layout": m{"pieceSet": "farmland", "width": 7, "depth": 6, "pieces": []m{{"id": "oak", "piece": "tree", "x": 3, "z": 3}}}},
+			"areas/spare.json": nil,
+		}}),
+		s("game.delete", "the-mill", m{}),
+		s("game.restore", "the-mill", m{}),
 		// Guides (forge 170k-2)
 		s("guide.create", "lesson", m{"title": "Create a lesson"}),
 		s("guide.setInfo", "lesson", m{"title": "Make a lesson", "description": "In a Lessons channel"}),
@@ -631,7 +676,8 @@ func TestEveryOpUndoes(t *testing.T) {
 // 06b).
 func irreversible(command string) bool {
 	return slices.Contains([]string{"bp.publish", "prefab.publish", "entity.publish", "app.publish",
-		"guide.publish", "guide.narrate", "app.install", "app.upgrade", "app.uninstall", "app.branch.create", "app.branch.abandon", "app.commit", "app.discard", "app.approve", "app.explain", "app.merge.request", "app.merge.resolve", "app.merge.approve", "app.merge.complete"}, command)
+		"guide.publish", "guide.narrate", "app.install", "app.upgrade", "app.uninstall", "app.branch.create", "app.branch.abandon", "app.commit", "app.discard", "app.approve", "app.explain", "app.merge.request", "app.merge.resolve", "app.merge.approve", "app.merge.complete",
+		"game.branch.create", "game.branch.abandon", "game.commit", "game.discard", "game.merge.request", "game.merge.resolve", "game.merge.complete"}, command)
 }
 
 func mustJSON(v any) string {

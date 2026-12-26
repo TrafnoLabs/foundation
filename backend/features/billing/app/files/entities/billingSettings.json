@@ -78,6 +78,50 @@
       "name": "Brand colour",
       "type": "text",
       "description": "The colour of headings, rules and table heads on invoices and quotes, like #1f6feb; blue when empty"
+    },
+    {
+      "id": "sells",
+      "name": "What you sell",
+      "type": "enum",
+      "description": "services, goods or both: which unit a new item starts with",
+      "options": [
+        {
+          "id": "services",
+          "name": "Services"
+        },
+        {
+          "id": "goods",
+          "name": "Goods"
+        },
+        {
+          "id": "both",
+          "name": "Both"
+        }
+      ]
+    },
+    {
+      "id": "zone",
+      "name": "Time zone",
+      "type": "text",
+      "description": "The business's time zone, such as America/Chicago: which day it is when an invoice is dated or late (UTC when empty)"
+    },
+    {
+      "id": "invoicePrefix",
+      "name": "Invoice prefix",
+      "type": "text",
+      "description": "What new invoice numbers start with, INV- when empty; changed with the next number by billing.numbering.set"
+    },
+    {
+      "id": "invoiceOffset",
+      "name": "Invoice offset",
+      "type": "number",
+      "description": "What is added to an invoice's sequence to give its number, 1000 when empty; kept by billing.numbering.set"
+    },
+    {
+      "id": "startedAt",
+      "name": "Set up",
+      "type": "dateTime",
+      "description": "When a person answered the first-run questions; empty until then"
     }
   ],
   "access": {
