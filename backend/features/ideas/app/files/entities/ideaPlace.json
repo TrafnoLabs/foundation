@@ -77,7 +77,8 @@
     "delete": "(principal.kind == 'app' && principal.app == 'ideas') || principal.kind == 'user' && ((principal.user in (record.audience ?? []) || principal.member && 'everyone' in (record.audience ?? [])) || string(record.by ?? '') == principal.user)",
     "commands": [
       "ideas.catalog.put",
-      "ideas.catalog.takeOff"
+      "ideas.catalog.takeOff",
+      "ideas.import.add"
     ]
   }
 }
