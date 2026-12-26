@@ -36,7 +36,14 @@ type Change struct {
 }
 
 // Inner is the key of a part type's definition inside its draft's state.
-var Inner = map[string]string{"prefab": "prefab", "graph": "graph", "entity": "entity", "app": "manifest"}
+var Inner = map[string]string{"prefab": "prefab", "graph": "graph", "entity": "entity", "app": "manifest", "gamePart": "value"}
+
+// bare are the types whose state is the definition itself, beside what is
+// only kept about it (forge 393c-4: a game and its areas).
+var bare = map[string]bool{"game": true, "gameArea": true}
+
+// kept is what a bare state holds beside its definition.
+var kept = []string{"version", "createdAt", "updatedAt", "deleted"}
 
 // Part is the structured diff of one part of type typ (app, prefab, graph,
 // entity) between two of its draft states, before and after, as the part
@@ -88,6 +95,18 @@ func definition(typ string, raw json.RawMessage) map[string]any {
 	}
 	var v map[string]any
 	if json.Unmarshal(raw, &v) != nil || v["$removed"] == true {
+		return nil
+	}
+	if bare[typ] {
+		if v["deleted"] == true {
+			return nil
+		}
+		for _, k := range kept {
+			delete(v, k)
+		}
+		return v
+	}
+	if typ == "gamePart" && v["deleted"] == true {
 		return nil
 	}
 	if inner, ok := v[Inner[typ]].(map[string]any); ok {

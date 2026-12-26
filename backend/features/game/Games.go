@@ -231,12 +231,12 @@ func contributeGames(reg *extensions.Registry, deps func() Deps) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: GamesProjector, Source: source}, Title: "Games",
 		Description: "Each game definition, keyed game.<id>: " + gameFields,
-		Area:        live.AreaDefinitions, Types: []string{GameType}, Fold: foldGame,
+		Area:        live.AreaDefinitions, Types: []string{GameType}, Fold: foldGame, Branchable: true,
 	})
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: PartsProjector, Source: source}, Title: "Games' parts",
 		Description: "What each game is made of, keyed gamePart.<game>_<kind>_<id>: " + partFields,
-		Area:        live.AreaDefinitions, Types: []string{PartType}, Fold: foldPart,
+		Area:        live.AreaDefinitions, Types: []string{PartType}, Fold: foldPart, Branchable: true,
 	})
 	report := func(game func(live.Target) string) func(features.ServiceArgs, live.Target, uint64) any {
 		return func(args features.ServiceArgs, t live.Target, seq uint64) any {
@@ -247,6 +247,7 @@ func contributeGames(reg *extensions.Registry, deps func() Deps) {
 		c.Source = source
 		c.Area, c.TargetType, c.Projection = live.AreaDefinitions, GameType, GamesProjector
 		c.Action = "game.write"
+		c.NoBranch = c.ID != "game.set" // a game is made and deleted whole, with its branches
 		c.Resource = func(p features.Principal, _ live.Target) string { return Resource(p) }
 		c.Report = report(func(t live.Target) string { return t.ID })
 		c.Decide = func(d live.Decision) ([]live.NewEvent, []live.Problem) {
@@ -577,6 +578,8 @@ type partArgs struct {
 	ID    string          `json:"id"`
 	Value json.RawMessage `json:"value"`
 	Set   json.RawMessage `json:"set"`
+	// Branch is for reading: a command's is its request's
+	Branch string `json:"branch"`
 }
 
 func noGame(id, path string) []live.Problem {
