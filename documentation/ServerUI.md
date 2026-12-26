@@ -791,3 +791,7 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 ## Changed in forge 73b-1: a recording's player
 
 `mui.audio {src, label}` plays a sound with the browser's own controls, from a path on this server (a record file's) or an https address, as `mui.image` shows a picture.
+
+## Changed in forge 7r-1: Focus field puts text in
+
+*Focus field* (`ui.focus`) takes an optional `insert`: text put where the person's cursor is in the record's `doc.markdown` editor (at the end when they never put it there), with the cursor after it, such as a field chosen from a menu or a template's text. A block of several lines gets a line of its own. The browser writes it through the open room, as typing does; a `record.update` of a markdown field somebody has open loses to the room, so never put text into an open draft that way. The rules are `insertion` in `src/ui/focusField.ts`.

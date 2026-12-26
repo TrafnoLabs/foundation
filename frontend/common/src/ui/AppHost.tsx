@@ -135,7 +135,7 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
             break
           }
           case 'focus':
-            if (a.kind && a.id && a.name) focusField(fieldKey(a.kind, a.id, a.name))
+            if (a.kind && a.id && a.name) focusField(fieldKey(a.kind, a.id, a.name), undefined, a.text || undefined)
             break
           case 'share':
             if (a.resource) setShare({ resource: a.resource, title: a.name || undefined })
