@@ -6,7 +6,8 @@
 // record's name and description, its maker and an Agent badge. Every
 // place that names a person opens it through PeopleName.
 
-import { Avatar, Box, Button, Chip, Divider, Stack, Typography } from '@mui/material'
+import { useState } from 'react'
+import { Alert, Avatar, Box, Button, Chip, Divider, Stack, Typography } from '@mui/material'
 import SmartToyOutlined from '@mui/icons-material/SmartToyOutlined'
 import { useLiveTenant, useQuery } from '../live/useQuery.ts'
 import { fileUrl } from '../services/Records.ts'
@@ -56,13 +57,15 @@ function PersonCard({ user, name, registry, onDone }: PeopleCardProps & { user: 
   const shown = name || nameOf(user) || 'Someone'
   // In a page of another tenant (a guest's channel) the card is the name
   // alone: a guest may read nobody's profile (forge 099-043)
-  const elsewhere = !!useLiveTenant()
+  const tenant = useLiveTenant()
+  const elsewhere = !!tenant
+  const [refused, setRefused] = useState('')
   const profile = useQuery<Profile | null>(elsewhere ? undefined : 'records.get', { entity: EntityProfile, id: user })
   const prof = profile.error ? null : profile.data
   const avail = useAvailability([user])[user]
   const online = useOnline().has(user)
   const apps = useInstalledApps().apps.map((a) => a.id)
-  const ctx: CardContext = { user, name: shown, me, apps }
+  const ctx: CardContext = { user, name: shown, me, apps, tenant }
   const actions = useContributions(cardActions, ctx)
   const picture = prof?.avatar?.id ? fileUrl(EntityProfile, user, 'avatar', prof.avatar.id) : undefined
   const zone = avail?.zoneSet ? avail.zone : prof?.zone
@@ -70,10 +73,12 @@ function PersonCard({ user, name, registry, onDone }: PeopleCardProps & { user: 
   const status = avail?.status
   const coverName = away?.cover ? nameOf(away.cover) : ''
   const run = async (a: (typeof actions)[number]) => {
+    setRefused('')
     try {
       await a.run({ ...ctx, registry: registry ?? currentRegistry() })
       onDone?.()
     } catch (err) {
+      setRefused(err instanceof Error ? err.message : String(err))
       cardLog.fromError(err).error('the card action %s failed', a.id)
     }
   }
@@ -152,6 +157,11 @@ function PersonCard({ user, name, registry, onDone }: PeopleCardProps & { user: 
               )
             })}
           </Stack>
+          {refused && (
+            <Alert severity="error" sx={{ mt: 1.5 }}>
+              {refused}
+            </Alert>
+          )}
         </>
       )}
     </Box>

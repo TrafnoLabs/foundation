@@ -104,7 +104,7 @@
       "id": "owner",
       "name": "Space owner",
       "type": "text",
-      "description": "Its space's owner (a user id), copied so the row rule lets them reach the space's memberships before the app's grants arrive"
+      "description": "The space's first owner when they joined (a user id). No rule reads it: who manages the space's people is asked of the space (space.manageMembers; forge 68x-3)"
     },
     {
       "id": "createdAt",
@@ -133,7 +133,7 @@
     }
   ],
   "access": {
-    "update": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.owner ?? '') == principal.user || string(record.user ?? '') == principal.user || (principal.may('space.manageMembers', record.space) || principal.may('space.approve', record.space))))",
+    "update": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.user ?? '') == principal.user || (principal.may('space.manageMembers', record.space) || principal.may('space.approve', record.space)) || (!principal.guest && (principal.owner || principal.hasRole('admin', 'tenant') || principal.holdsRole('role:5') || principal.holdsRole('role:6')))))",
     "delete": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.user ?? '') == principal.user || (principal.may('space.manageMembers', record.space) || principal.may('space.approve', record.space))))",
     "commands": [
       "nexus.space.create",

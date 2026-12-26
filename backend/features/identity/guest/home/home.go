@@ -166,9 +166,8 @@ type tenant struct {
 	channels any       // nexus.channels' result
 	retryAt  time.Time // when an empty answer is read again
 	ready    bool
-	count    any            // notifications.count's
-	unread   map[string]any // nexus.unread's per channel
-	opened   map[string]context.CancelFunc
+	count    any // notifications.count's
+	unread   *Unreads
 }
 
 func run(f live.Feed, d Deps) error {
@@ -298,9 +297,10 @@ func (h *home) open(info identity.GuestTenant) {
 	args := h.f.Args()
 	args.Ctx = ctx
 	args.Principal = features.Principal{Kind: features.PrincipalUser, UserID: h.user, TenantID: info.ID, Guest: true}
-	t := &tenant{info: info, cancel: cancel, args: args, unread: map[string]any{}, opened: map[string]context.CancelFunc{}}
+	t := &tenant{info: info, cancel: cancel, args: args,
+		unread: &Unreads{Subscriptions: h.d.Subscriptions, Args: args, Changed: h.changed}}
 	h.tenants[info.ID] = t
-	h.subscribe(args, channelsQuery, nil, func(v any, ok bool) {
+	Follow(h.d.Subscriptions, args, channelsQuery, nil, func(v any, ok bool) {
 		h.mu.Lock()
 		t.channels, t.ready = v, true
 		if !ok {
@@ -319,60 +319,20 @@ func (h *home) open(info identity.GuestTenant) {
 		} else {
 			delete(h.retries, info.ID)
 		}
-		h.followUnread(t)
+		ids := []string{}
+		for _, c := range channelsOf(t.channels) {
+			ids = append(ids, c.ID)
+		}
+		t.unread.Follow(ids)
 		h.mu.Unlock()
 		h.signal() // a change in the guest's channels may be a space left
 	})
-	h.subscribe(args, countQuery, nil, func(v any, _ bool) {
+	Follow(h.d.Subscriptions, args, countQuery, nil, func(v any, _ bool) {
 		h.mu.Lock()
 		t.count = v
 		h.mu.Unlock()
 		h.changed()
 	})
-}
-
-// followUnread keeps an unread query open for each of a tenant's channels;
-// h.mu is held.
-func (h *home) followUnread(t *tenant) {
-	want := map[string]bool{}
-	for _, c := range channelsOf(t.channels) {
-		want[c.ID] = true
-		if t.opened[c.ID] != nil {
-			continue
-		}
-		ctx, cancel := context.WithCancel(t.args.Context())
-		t.opened[c.ID] = cancel
-		args := t.args
-		args.Ctx = ctx
-		id := c.ID
-		params, _ := json.Marshal(map[string]string{"channel": id})
-		h.subscribe(args, unreadQuery, params, func(v any, _ bool) {
-			h.mu.Lock()
-			t.unread[id] = v
-			h.mu.Unlock()
-			h.changed()
-		})
-	}
-	for id, cancel := range t.opened {
-		if !want[id] {
-			cancel()
-			delete(t.opened, id)
-			delete(t.unread, id)
-		}
-	}
-}
-
-// subscribe opens one query and calls fn with its value each time it
-// changes (ok false when it failed, which stops it).
-func (h *home) subscribe(args features.ServiceArgs, query string, params json.RawMessage, fn func(v any, ok bool)) {
-	if h.d.Subscriptions == nil {
-		return
-	}
-	s := &sink{fn: fn}
-	if fail := h.d.Subscriptions.Open(subscribe.OpenArgs{ServiceArgs: args, Query: query, Params: params, Sink: s}); fail != nil {
-		// the app may not be installed there, or the guest gone
-		go fn(nil, false)
-	}
 }
 
 func (h *home) closeAll() {
@@ -382,36 +342,6 @@ func (h *home) closeAll() {
 		t.cancel()
 	}
 }
-
-// sink keeps one query's value.
-type sink struct {
-	mu    sync.Mutex
-	value any
-	fn    func(v any, ok bool)
-}
-
-func (s *sink) Snapshot(data any, _ live.Position) {
-	raw, _ := json.Marshal(data)
-	var v any
-	_ = json.Unmarshal(raw, &v)
-	s.mu.Lock()
-	s.value = v
-	s.mu.Unlock()
-	s.fn(v, true)
-}
-
-func (s *sink) Change(d live.Delta, _ live.Position) {
-	if d.Op == "reached" {
-		return
-	}
-	s.mu.Lock()
-	s.value = live.Apply(s.value, d)
-	v := s.value
-	s.mu.Unlock()
-	s.fn(v, true)
-}
-
-func (s *sink) Failed(features.ServiceResponse) { s.fn(nil, false) }
 
 // result builds what the query gives from every tenant's last answers.
 func (h *home) result() Result {
@@ -435,11 +365,7 @@ func (h *home) result() Result {
 		}
 		for _, c := range channelsOf(t.channels) {
 			ch := Channel{ID: c.ID, Name: c.Name, Kind: c.Kind, Style: c.Style, Peer: c.PeerName}
-			count, lastAt := unreadOf(t.unread[c.ID])
-			if n := count - c.Seen; n > 0 {
-				ch.Unread = n
-			}
-			ch.LastAt = lastAt
+			ch.Unread, ch.LastAt = t.unread.Of(c.ID, c.Seen)
 			out.Unread += ch.Unread
 			if s := spaces[c.Space]; s != nil {
 				s.Channels = append(s.Channels, ch)
@@ -469,7 +395,7 @@ func (h *home) followGlobals() {
 	args := h.f.Args()
 	args.Principal = features.ServicePrincipal(features.GlobalTenantID)
 	params, _ := json.Marshal(map[string]string{"entity": "nexusSpace"})
-	h.subscribe(args, "records.list", params, func(v any, ok bool) {
+	Follow(h.d.Subscriptions, args, "records.list", params, func(v any, ok bool) {
 		h.mu.Lock()
 		h.globals = v
 		if !ok {
@@ -489,8 +415,8 @@ func roleOf(space map[string]any) string {
 	return text(space["roleName"])
 }
 
-// offered is the global spaces open to every Axiom member (a members
-// audience, viewer or writer) that the member is not in; h.mu is held.
+// offered is the global spaces open to every Axiom member that the member
+// is not in; h.mu is held.
 func (h *home) offered() []Space {
 	joined := map[string]bool{}
 	if t := h.tenants[features.GlobalTenantID]; t != nil {
@@ -503,24 +429,7 @@ func (h *home) offered() []Space {
 	out := []Space{}
 	for _, m := range rows {
 		id := text(m["_id"])
-		if id == "" || joined[id] || m["archived"] == true {
-			continue
-		}
-		role := ""
-		auds, _ := m["audiences"].([]any)
-		for _, a := range auds {
-			am, _ := a.(map[string]any)
-			if text(am["who"]) != "members" {
-				continue
-			}
-			switch r := text(am["role"]); {
-			case r == "viewer" && role == "":
-				role = r
-			case r == "writer" || r == "moderator":
-				role = "writer" // an Axiom member joins as a writer at most
-			}
-		}
-		if role != "" {
+		if role := OfferedRole(m); role != "" && !joined[id] {
 			out = append(out, Space{ID: id, Name: text(m["name"]), Icon: text(m["icon"]), Role: role, Channels: []Channel{}})
 		}
 	}
@@ -606,12 +515,6 @@ func countOf(v any) int {
 		return 0
 	}
 	return number(r.Groups[0].Values["count"])
-}
-
-// unreadOf reads nexus.unread's {count, lastAt}.
-func unreadOf(v any) (int, string) {
-	m, _ := v.(map[string]any)
-	return number(m["count"]), text(m["lastAt"])
 }
 
 func text(v any) string {

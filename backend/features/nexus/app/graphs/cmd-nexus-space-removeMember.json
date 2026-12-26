@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-space-removeMember",
   "name": "nexus.space.removeMember",
-  "description": "Takes a person (args.user, a user id) out of the target space (forge 26k-1) and, through the app, out of its channels. Only the space's owner or a moderator (whose role holds space.manageMembers) removes people, only the owner removes a moderator, and nobody removes the owner.",
+  "description": "Takes a person (args.user, a user id) out of the target space (forge 26k-1) and, through the app, out of its channels. It takes manageMembers in the space, and only someone who may take their role away removes them: only an owner removes a moderator or another owner, and a space always keeps at least one owner (forge 68x-3).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "space.removeMember",
     "title": "Remove someone from a space",
-    "description": "Takes a person (args.user, a user id) out of the target space (forge 26k-1) and, through the app, out of its channels. Only the space's owner or a moderator (whose role holds space.manageMembers) removes people, only the owner removes a moderator, and nobody removes the owner.",
+    "description": "Takes a person (args.user, a user id) out of the target space (forge 26k-1) and, through the app, out of its channels. It takes manageMembers in the space, and only someone who may take their role away removes them: only an owner removes a moderator or another owner, and a space always keeps at least one owner (forge 68x-3).",
     "args": {
       "type": "object",
       "properties": {
@@ -117,7 +117,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let was = (string(theirs?.customRole ?? \"\") != \"\" ? \"role:\" + string(theirs?.customRole) : string(theirs?.role ?? \"\") in [\"\", \"member\"] ? \"writer\" : string(theirs?.role));\n{problem: state == nil || seen == nil ? \"there is no space \" + target : theirs == nil ? \"they are not a member of \" + target : !(mine?.can?.manageMembers ?? false) ? \"your role in this space does not let you remove people\" : theirs.role == \"owner\" ? \"nobody removes the space's owner\" : was in (mine?.gives ?? {}) && !(mine?.gives?.[was] ?? false) ? \"you may not take away the role \" + was + \" in this space\" : \"\",\n members: [{id: theirs?._id ?? \"\"}]}\n",
+        "expr": "let was = (string(theirs?.customRole ?? \"\") != \"\" ? \"role:\" + string(theirs?.customRole) : string(theirs?.role ?? \"\") in [\"\", \"member\"] ? \"writer\" : string(theirs?.role));\nlet owning = was == \"owner\";\nlet u = string(args?.user ?? \"\");\nlet others = filter(owners ?? [], string(#) != u);\nlet named = string(state?.owner ?? \"\");\n{problem: state == nil || seen == nil ? \"there is no space \" + target : theirs == nil ? \"they are not a member of \" + target : !(mine?.can?.manageMembers ?? false) ? \"your role in this space does not let you remove people\" : owning && !(mine?.gives?.owner ?? false) ? \"only an owner removes an owner\" : owning && len(others) == 0 ? \"a space keeps at least one owner; make someone else an owner first\" : was in (mine?.gives ?? {}) && !(mine?.gives?.[was] ?? false) ? \"you may not take away the role \" + was + \" in this space\" : \"\",\n space: owning && len(others) > 0 ? [{id: target, expect: state?._seq, set: {owner: named == u ? string(others[0]) : named, ownerChanges: int(state?.ownerChanges ?? 0) + 1}}] : [],\n members: [{id: theirs?._id ?? \"\"}]}\n",
         "type": "json"
       }
     },
@@ -224,6 +224,120 @@
       "position": {
         "x": 1020,
         "y": 0
+      }
+    },
+    {
+      "id": "oq",
+      "type": "data.expression",
+      "title": "The owners' memberships",
+      "position": {
+        "x": 700,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {space: target, role: \"owner\"}, limit: 500}"
+      }
+    },
+    {
+      "id": "osm",
+      "type": "records.query",
+      "position": {
+        "x": 1040,
+        "y": 1200
+      },
+      "config": {
+        "entity": "nexusSpaceMember"
+      }
+    },
+    {
+      "id": "own",
+      "type": "nexus.spaceOwners",
+      "position": {
+        "x": 1380,
+        "y": 1200
+      },
+      "config": {}
+    },
+    {
+      "id": "seq",
+      "type": "flow.sequence",
+      "position": {
+        "x": 1400,
+        "y": 900
+      },
+      "config": {
+        "count": 2
+      }
+    },
+    {
+      "id": "s0list",
+      "type": "data.expression",
+      "title": "The space, when an owner comes or goes",
+      "position": {
+        "x": 1400,
+        "y": 900
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.space ?? []"
+      }
+    },
+    {
+      "id": "s0",
+      "type": "flow.forEach",
+      "position": {
+        "x": 1740,
+        "y": 900
+      },
+      "config": {}
+    },
+    {
+      "id": "s0id",
+      "type": "data.expression",
+      "position": {
+        "x": 2080,
+        "y": 900
+      },
+      "config": {
+        "type": "string",
+        "expr": "item.id"
+      }
+    },
+    {
+      "id": "s0s",
+      "type": "data.expression",
+      "position": {
+        "x": 2080,
+        "y": 900
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.set"
+      }
+    },
+    {
+      "id": "s0x",
+      "type": "data.expression",
+      "position": {
+        "x": 2080,
+        "y": 900
+      },
+      "config": {
+        "type": "number",
+        "expr": "item.expect"
+      }
+    },
+    {
+      "id": "s0w",
+      "type": "records.update",
+      "title": "Name the first owner, and settle races",
+      "position": {
+        "x": 2420,
+        "y": 900
+      },
+      "config": {
+        "entity": "nexusSpace"
       }
     }
   ],
@@ -440,16 +554,6 @@
     },
     {
       "from": {
-        "node": "if",
-        "pin": "false"
-      },
-      "to": {
-        "node": "w0",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
         "node": "w0list",
         "pin": "value"
       },
@@ -506,6 +610,186 @@
       "to": {
         "node": "w0w",
         "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "oq",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "oq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "osm",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "seen",
+        "pin": "record"
+      },
+      "to": {
+        "node": "own",
+        "pin": "space"
+      }
+    },
+    {
+      "from": {
+        "node": "osm",
+        "pin": "records"
+      },
+      "to": {
+        "node": "own",
+        "pin": "members"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "owners"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "owners"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "seq",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "s0list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "seq",
+        "pin": "then1"
+      },
+      "to": {
+        "node": "s0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "s0list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "s0",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "s0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "s0id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "s0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "s0s",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "s0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "s0x",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "s0",
+        "pin": "body"
+      },
+      "to": {
+        "node": "s0w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "s0id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "s0w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "s0s",
+        "pin": "value"
+      },
+      "to": {
+        "node": "s0w",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "s0x",
+        "pin": "value"
+      },
+      "to": {
+        "node": "s0w",
+        "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "seq",
+        "pin": "then2"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
       }
     }
   ]

@@ -140,6 +140,20 @@ func TestGlobalSpaces(t *testing.T) {
 	if fail := s.subs.Open(subscribe.OpenArgs{ServiceArgs: features.ServiceArgs{Ctx: ctx, Principal: user(bo).Principal}, Query: home.Query, Sink: sk}); fail != nil {
 		t.Fatalf("guest.home for a member: %s", fail.Message)
 	}
+	// nexus.mine: Ana, the administrator, owns both there; Bo may join one
+	s.contributeMine(func(args features.ServiceArgs, _ string) (features.ServiceArgs, *features.ServiceResponse) {
+		mu.Lock()
+		defer mu.Unlock()
+		if u := args.Principal.UserID; u == ana || guests[u] {
+			args.Principal = in2(u, u != ana).Principal
+			return args, nil
+		}
+		return args, args.Fail(403, fmt.Errorf("not there"))
+	})
+	anas, bos := s.mine(ana), s.mine(bo)
+	anas.has("town 2 own owner Manage", "staff 2 own owner Manage")
+	bos.has("town 2 join writer Join")
+	bos.hasNot("staff")
 	until(t, "the open space offered", func() bool {
 		r := sk.get()
 		return len(r.Offered) == 1 && r.Offered[0].ID == "town" && r.Offered[0].Role == "writer"
@@ -237,6 +251,8 @@ func TestGlobalSpaces(t *testing.T) {
 		}
 		return false
 	})
+	bos.has("town 2 member writer Open")
+	bos.hasNot("staff")
 	if added != 2 {
 		t.Fatalf("%d guests added, not one per join", added)
 	}

@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-community-setSpaces",
   "name": "nexus.community.setSpaces",
-  "description": "A community (forge 68j-1) groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Sets the target community's spaces (args.spaces, space ids in the order they are drawn, at most 50), replacing the list, and marks each space with its community in the same commit. A space belongs to one community at most. A tenant administrator sets any of the tenant's spaces; the community's owner only adds spaces they own.",
+  "description": "A community (forge 68j-1) groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Sets the target community's spaces (args.spaces, space ids in the order they are drawn, at most 50), replacing the list, and marks each space with its community in the same commit. A space belongs to one community at most. A tenant administrator sets any of the tenant's spaces; the community's owner only adds spaces they are an owner of (space.manageRoles; forge 68x-3).",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "community.setSpaces",
     "title": "Set a community's spaces",
-    "description": "A community (forge 68j-1) groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Sets the target community's spaces (args.spaces, space ids in the order they are drawn, at most 50), replacing the list, and marks each space with its community in the same commit. A space belongs to one community at most. A tenant administrator sets any of the tenant's spaces; the community's owner only adds spaces they own.",
+    "description": "A community (forge 68j-1) groups spaces of one tenant, or of the global tenant for every Axiom member, under one name, drawn as one block; its spaces are its cohorts. Sets the target community's spaces (args.spaces, space ids in the order they are drawn, at most 50), replacing the list, and marks each space with its community in the same commit. A space belongs to one community at most. A tenant administrator sets any of the tenant's spaces; the community's owner only adds spaces they are an owner of (space.manageRoles; forge 68x-3).",
     "args": {
       "type": "object",
       "properties": {
@@ -120,7 +120,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let tadmin = kind == \"user\" \u0026\u0026 !(guest ?? false) \u0026\u0026 ((owner ?? false) || (admin ?? false) || \"5\" in (roles ?? []) || \"6\" in (roles ?? []));\nlet ids = map(args?.spaces ?? [], string(#));\nlet byId = fromPairs(map(spcs ?? [], [string(#._id), #]));\nlet old = map(state?.spaces ?? [], string(#));\nlet bad = filter(ids, byId[#] == nil || (byId[#].archived ?? false));\nlet taken = filter(ids, byId[#] != nil \u0026\u0026 string(byId[#].community ?? \"\") != \"\" \u0026\u0026 string(byId[#].community ?? \"\") != target);\nlet added = filter(ids, !(# in old));\nlet removed = filter(old, !(# in ids) \u0026\u0026 byId[#] != nil);\n{problem: state == nil ? \"there is no community \" + target : !(tadmin || (kind == \"user\" \u0026\u0026 string(state.owner ?? \"\") == me \u0026\u0026 all(added, string(byId[#]?.owner ?? \"\") == me))) ? \"only a tenant administrator, or the community's owner with spaces they own, sets a community's spaces\" : len(ids) \u003e 50 ? \"a community holds at most 50 spaces\" : len(uniq(ids)) != len(ids) ? \"a space is listed twice\" : len(bad) \u003e 0 ? \"there is no space \" + bad[0] : len(taken) \u003e 0 ? \"the space \" + string(byId[taken[0]].name ?? taken[0]) + \" is in another community\" : \"\",\n community: [{id: target, set: {spaces: ids}}],\n spaces: concat(map(added, ({id: #, set: {community: target}})), map(removed, ({id: #, set: {community: \"\"}})))}\n"
+        "expr": "let tadmin = kind == \"user\" \u0026\u0026 !(guest ?? false) \u0026\u0026 ((owner ?? false) || (admin ?? false) || \"5\" in (roles ?? []) || \"6\" in (roles ?? []));\nlet ids = map(args?.spaces ?? [], string(#));\nlet byId = fromPairs(map(spcs ?? [], [string(#._id), #]));\nlet old = map(state?.spaces ?? [], string(#));\nlet bad = filter(ids, byId[#] == nil || (byId[#].archived ?? false));\nlet taken = filter(ids, byId[#] != nil \u0026\u0026 string(byId[#].community ?? \"\") != \"\" \u0026\u0026 string(byId[#].community ?? \"\") != target);\nlet added = filter(ids, !(# in old));\nlet removed = filter(old, !(# in ids) \u0026\u0026 byId[#] != nil);\n{problem: state == nil ? \"there is no community \" + target : !(tadmin || (kind == \"user\" \u0026\u0026 string(state.owner ?? \"\") == me \u0026\u0026 all(added, # in (mayIn ?? [])))) ? \"only a tenant administrator, or the community's owner with spaces they own, sets a community's spaces\" : len(ids) \u003e 50 ? \"a community holds at most 50 spaces\" : len(uniq(ids)) != len(ids) ? \"a space is listed twice\" : len(bad) \u003e 0 ? \"there is no space \" + bad[0] : len(taken) \u003e 0 ? \"the space \" + string(byId[taken[0]].name ?? taken[0]) + \" is in another community\" : \"\",\n community: [{id: target, set: {spaces: ids}}],\n spaces: concat(map(added, ({id: #, set: {community: target}})), map(removed, ({id: #, set: {community: \"\"}})))}\n"
       }
     },
     {
@@ -284,6 +284,30 @@
       "config": {
         "expr": "item.set",
         "type": "json"
+      }
+    },
+    {
+      "id": "askedIds",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 900
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(args?.spaces ?? [], string(#))"
+      }
+    },
+    {
+      "id": "mayRoles",
+      "type": "nexus.maySpace",
+      "title": "The spaces the caller owns",
+      "position": {
+        "x": 1020,
+        "y": 900
+      },
+      "config": {
+        "permission": "manageRoles"
       }
     }
   ],
@@ -636,6 +660,36 @@
       "to": {
         "node": "w1W",
         "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "askedIds",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "askedIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mayRoles",
+        "pin": "spaces"
+      }
+    },
+    {
+      "from": {
+        "node": "mayRoles",
+        "pin": "spaces"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "mayIn"
       }
     }
   ]

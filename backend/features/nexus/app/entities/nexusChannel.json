@@ -263,7 +263,7 @@
     }
   ],
   "access": {
-    "update": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.owner) == principal.user || (principal.may('space.editDocument', record.space ?? '') || principal.may('space.manageChangelog', record.space ?? '') || principal.may('space.makeChannels', record.space ?? '')) || (!principal.guest && (principal.owner || principal.hasRole('admin', 'tenant')))))",
+    "update": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.owner) == principal.user || (principal.may('space.editDocument', record.space ?? '') || principal.may('space.manageChangelog', record.space ?? '') || principal.may('space.makeChannels', record.space ?? '') || principal.may('space.manageChannels', record.space ?? '')) || (!principal.guest && (principal.owner || principal.hasRole('admin', 'tenant')))))",
     "delete": "principal.kind == 'app' || principal.kind == 'service'"
   }
 }

@@ -376,6 +376,12 @@ func kindPage(page ui.Page, v apps.Version, k apps.EditorKind) ui.Page {
 			}
 			data["record"] = rec
 		}
+		// Every template also reads the page prefab's own state (forge 7p-6):
+		// a title its record alone cannot give, such as the other person's
+		// name (forge 099-070)
+		if st, ok := r.State("instances.root").(map[string]any); ok {
+			data["state"] = st
+		}
 		title := firstOf(fill(k.Title, data), out.Title)
 		label := title
 		if k.Subject != nil && k.Subject.Label != "" {
@@ -383,10 +389,6 @@ func kindPage(page ui.Page, v apps.Version, k apps.EditorKind) ui.Page {
 		}
 		sub := subjectOf(page.App, apps.FillRoute(k.Page, asStrings(params)), entityOf(m, &k, params), params, label)
 		if k.Subject != nil && len(k.Subject.Details) > 0 {
-			// Details also read the page prefab's own state (forge 7p-6)
-			if st, ok := r.State("instances.root").(map[string]any); ok {
-				data["state"] = st
-			}
 			for name, tmpl := range k.Subject.Details {
 				if v := fill(tmpl, data); v != "" {
 					if sub.Details == nil {
