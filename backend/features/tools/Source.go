@@ -1,7 +1,10 @@
 package tools
 
 import (
+	"slices"
+
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 )
 
@@ -22,7 +25,7 @@ type Source struct {
 // Available is every server tool the principal's tenant has: the tools.tool
 // contributions, then each source's, a name already taken left out.
 func Available(reg *extensions.Registry, args features.ServiceArgs) []Tool {
-	out := Tools.All(reg)
+	out := slices.DeleteFunc(slices.Clone(Tools.All(reg)), func(t Tool) bool { return !authz.HasApp(args.Principal.TenantID, t.App) })
 	seen := map[string]bool{}
 	for _, t := range out {
 		seen[t.ID] = true
