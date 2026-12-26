@@ -468,3 +468,5 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **Books** (`features/manuscript`, forge 81a, `documentation/Manuscript.md`): a book's parts, chapters and scenes are Docs pages in Docs' order; read them through `manuscript.outline`, keep what a feature says about a scene as records of its own, and never a second copy of the tree. Files become books only through `manuscript.startImport`, `changeImport` and `makeImport`, whose layout is paragraph numbers, never text (forge 81a-3). A zip from a person is read only by `parseservice.ParseArchive`.
+
+**Themes** (forge 82, `documentation/Themes.md`): an app is drawn in the theme its person chose, so never write a colour into a component: use the MUI palette, or `theme.look` for what draws outside MUI; put a canvas in `FlowSurface` with `useFlowTheme()` and a Monaco editor on `useMonacoTheme`. A theme is tokens (data, never CSS), shipped with `contributeTheme` or made by a person with `theme.*` ops, and is held to `checkTheme`.
