@@ -39,3 +39,7 @@ What is deleted is kept 30 days, hidden from everyone else at once, and removed 
 ### Measured
 
 With 2,000 ideas: a page of 50 in 25 ms, by tag in 140 ms, a shelf of 200 in 200 ms, a search in 250 ms (550 ms while the index is still taking them in). A new idea is searchable within a second or so; 2,000 at once take a few minutes, since the records search takes them in one by one.
+
+## Changed in forge 73a-2
+
+`ideas.board` gives the caller's shelves and those they may add to side by side, live: `{shelves, cards, more}`, a card's id `<catalog>_<idea>` (`loose_<idea>` for one on no shelf), so that one idea on two shelves is two cards. The pages are the forge app `ideasapp`, which shows shelves of others by `ideas.catalogs` and `ideas.catalog`.

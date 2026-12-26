@@ -116,6 +116,11 @@
       "description": "One catalog and its ideas in order: {catalog: {id, name, emoji, colour, question, owner, mine, adds, shared, readers, adders, everyone (what its owner shared)}, ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, owner, mine}], more}, or null when there is none the caller may read; params {id, limit?, state?}."
     },
     {
+      "name": "board",
+      "graph": "qry-ideas-board",
+      "description": "The caller's catalogs, and those they may add to, side by side: {shelves: [{id, name, emoji, colour, question, owner, mine, adds, shared}], cards: [{_id: <catalog>_<idea>, idea, shelf (loose for those on no catalog), and an idea's own fields as in list}], more}: at most 600 on shelves, 100 loose. For sorting ideas between shelves; to find one, use search."
+    },
+    {
       "name": "list",
       "graph": "qry-ideas-list",
       "description": "The caller's own ideas, last alive first: {ideas: [{id, title, excerpt, kind, tags, state, spark, image, picture, owner, mine}], next}; params {loose? (only those on no catalog), state?, kind?, tag?, limit? (50, at most 200), cursor? (next of the page before)}. For what ideas do I have."
