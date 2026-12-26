@@ -1,8 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { Alert, Box, Button, Chip, Divider, List, ListItem, ListItemText, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Chip, List, ListItem, ListItemText, Stack, Tab, Tabs, TextField, Typography } from '@mui/material'
 import { Identity } from '../../services/Identity.ts'
 import { session, useSession } from '../../session/session.ts'
+import { useMyProfile } from '../../people/usePeople.ts'
+import type { EditorProps } from '../../workbench/points.ts'
+import type { AccountObject } from './AccountObject.ts'
+import AITab from './AITab.tsx'
 import { TimeAway, WorkingTime } from './PeopleProfile.tsx'
 
 type Notice = { severity: 'success' | 'error'; text: string } | undefined
@@ -73,7 +77,7 @@ function Password() {
   )
 }
 
-function Tenants() {
+function MyTenants() {
   const { account } = useSession()
   const [error, setError] = useState<string>()
   if (!account) return null
@@ -103,11 +107,16 @@ function Tenants() {
   )
 }
 
-// The account page: the user's profile, where and when they work and
-// their time away (forge 26l-3a, with the People app), password and tenants. In
-// single-user mode it offers setting up accounts.
-function AccountEditor() {
+type AccountTab = 'profile' | 'time' | 'security' | 'tenants' | 'ai'
+
+// The account page, in tabs (forge 250b-2): the user's profile, where and
+// when they work and their time away (forge 26l-3a, with the People app),
+// password, tenants, and AI credits and keys. In single-user mode it offers
+// setting up accounts.
+function AccountEditor({ registry }: EditorProps<AccountObject>) {
   const s = useSession()
+  const [tab, setTab] = useState<AccountTab>('profile')
+  const { missing } = useMyProfile() // no People app here
   const navigate = useNavigate()
 
   if (s.status === 'singleUser') {
@@ -124,16 +133,26 @@ function AccountEditor() {
       </Stack>
     )
   }
+  const tabs: { id: AccountTab; label: string; body: ReactNode }[] = [
+    { id: 'profile', label: 'Profile', body: <Profile /> },
+    ...(missing ? [] : [{ id: 'time' as const, label: 'Working time', body: <Stack spacing={5}><WorkingTime /><TimeAway /></Stack> }]),
+    { id: 'security', label: 'Security', body: <Password /> },
+    { id: 'tenants', label: 'Tenants', body: <MyTenants /> },
+    { id: 'ai', label: 'AI', body: <AITab registry={registry} /> },
+  ]
+  const shown = tabs.some((t) => t.id === tab) ? tab : 'profile'
   return (
-    <Box sx={{ p: 3, overflow: 'auto', height: '100%', boxSizing: 'border-box' }}>
-      <Stack spacing={3} divider={<Divider flexItem />}>
-        <Profile />
-        <WorkingTime />
-        <TimeAway />
-        <Password />
-        <Tenants />
-      </Stack>
-    </Box>
+    <Stack sx={{ height: '100%', minHeight: 0 }}>
+      <Tabs value={shown} onChange={(_, t: AccountTab) => setTab(t)} variant="scrollable" allowScrollButtonsMobile aria-label="Account" sx={{ borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
+        {tabs.map((t) => <Tab key={t.id} value={t.id} label={t.label} id={`account-tab-${t.id}`} aria-controls={`account-${t.id}`} data-guide={`account.${t.id}`} />)}
+      </Tabs>
+      {/* All stay mounted, so what was typed in one is there on coming back */}
+      {tabs.map((t) => (
+        <Box key={t.id} role="tabpanel" id={`account-${t.id}`} aria-labelledby={`account-tab-${t.id}`} hidden={t.id !== shown} sx={{ p: 3, overflow: 'auto', flex: 1, minHeight: 0 }}>
+          {t.body}
+        </Box>
+      ))}
+    </Stack>
   )
 }
 

@@ -528,6 +528,14 @@ func UsageOf(x *cognition.Exec, d Deps, level string, m ModelSettings, model str
 	}
 	res := map[string]any{"steps": steps, "inputTokens": t.Input, "cachedTokens": t.Cached, "outputTokens": t.Output,
 		"thinkingTokens": t.Thinking, "costMicros": int64(0), "currency": "", "level": level, "model": model, "temperature": temperature}
+	if slices.ContainsFunc(calls, func(u chatservice.Usage) bool { return u.Currency != "" }) {
+		// Prepaid credits paid, whose amount the calls carry (forge 250b-2)
+		var paid int64
+		for _, u := range calls {
+			paid, res["currency"] = paid+u.ChargedMicros, cmpOr(u.Currency, res["currency"].(string))
+		}
+		res["costMicros"] = paid
+	}
 	if d.Config == nil {
 		return res
 	}
@@ -548,7 +556,7 @@ func UsageOf(x *cognition.Exec, d Deps, level string, m ModelSettings, model str
 	if err != nil {
 		return res
 	}
-	if mm, ok := models.ByID(ref); ok {
+	if mm, ok := models.ByID(ref); ok && res["currency"] == "" {
 		var cost int64
 		for _, u := range calls {
 			cost += mm.Pricing.CostMicros(aisettings.Tokens{Input: u.InputTokens, Cached: u.CachedTokens, Output: u.OutputTokens, Thinking: u.ThinkingTokens})

@@ -20,6 +20,7 @@ import (
 	retrievalcontext "github.com/SgtFlame/foundation/backend/features/retrieval/context"
 	"github.com/SgtFlame/foundation/backend/features/tools"
 	"github.com/SgtFlame/foundation/backend/features/tools/settings"
+	"github.com/SgtFlame/foundation/backend/features/usage"
 )
 
 // host is the round a mode graph runs for (conversation.Host): its nodes
@@ -215,11 +216,12 @@ func (h *host) Reply(a conversation.ReplyArgs) (conversation.ReplyOutcome, error
 	var tokens aisettings.Tokens
 	for _, u := range out.Usage {
 		t := aisettings.Tokens{Input: u.InputTokens, Cached: u.CachedTokens, Output: u.OutputTokens, Thinking: u.ThinkingTokens}
-		done.CostMicros += model.Pricing.CostMicros(t)
+		micros, currency := usage.Cost(model.Pricing, t, u.ChargedMicros, u.Currency)
+		done.CostMicros, done.Currency = done.CostMicros+micros, currency
 		tokens.Input, tokens.Cached, tokens.Output, tokens.Thinking = tokens.Input+t.Input, tokens.Cached+t.Cached, tokens.Output+t.Output, tokens.Thinking+t.Thinking
 	}
 	done.InputTokens, done.CachedTokens, done.OutputTokens, done.ThinkingTokens = tokens.Input, tokens.Cached, tokens.Output, tokens.Thinking
-	if done.Currency = model.Pricing.Currency; done.Currency == "" {
+	if done.Currency == "" {
 		done.Currency = "USD"
 	}
 	switch {

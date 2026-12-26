@@ -11,6 +11,9 @@ import (
 // DefaultImageModel is Gemini's native image model (forge 35f-7 question 1).
 const DefaultImageModel = "gemini-2.5-flash-image"
 
+// ImageModel is the model of an image call that names none.
+func (p *Provider) ImageModel() string { return DefaultImageModel }
+
 // GenerateImages makes images with Gemini's native image generation: one
 // generateContent call per image asked for, with image output, the
 // references sent as inline parts. A blocked prompt or a finish for safety
