@@ -2688,6 +2688,9 @@ Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81a-4*, [Do
 ### Forge 393b-3: where a story happens, as data
 Built 2026-12-26 ([Game.md](Game.md) › *Where a story happens, as data*). A story package also holds its areas (how each is known and laid out), places (found by their pieces, with what happens there), props and models of plain shapes. Later parts add a place or a thing as a file and ask the engine's `Ground` what is there; `AreaViewport` names no place.
 
+### Forge 55g-1: what the Billing app reads
+`billing.me`, `billing.owed` and `billing.moved`, the business's own time zone, invoice numbers that start where the business says (`billing.numbering.set`) and a check of card payments ([Billing.md](Billing.md#built-in-forge-55g-1-what-the-billing-app-reads)). Later parts take today from `billingSettings.zone`, and what a person may do from `billing.me`.
+
 ### Forge 81a-5: the import helper
 Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81a-5*). An agent works out how the files of an import make books, as a plan of file ids and paragraph numbers that `layout.Arrange` checks and cuts. A feature that has a model arrange somebody's text does the same: the model names places, code moves the text, and a check that names every problem is a tool the agent calls until it passes. Work of an agent on a record a person may be changing carries its run on the record, so that what the person did meanwhile wins. `parseservice.ParseArchive` gives when each file last changed. The story bible (81b-1) reads what is left out with `holds`.
 
