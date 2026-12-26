@@ -83,10 +83,22 @@ func (q *queue) push(file string, force bool) {
 		waiting.Add(1)
 	}
 	q.mu.Unlock()
+	q.nudge()
+}
+
+// nudge has run look at the queue, and call idle when it is empty.
+func (q *queue) nudge() {
 	select {
 	case q.wake <- struct{}{}:
 	default:
 	}
+}
+
+// len is how many files are queued.
+func (q *queue) len() int {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return len(q.order)
 }
 
 func (q *queue) pop() (file string, force, ok bool) {
@@ -103,8 +115,9 @@ func (q *queue) pop() (file string, force, ok bool) {
 	return file, force, true
 }
 
-// run calls fn for each queued file, one at a time, until ctx ends.
-func (q *queue) run(ctx context.Context, fn func(file string, force bool)) {
+// run calls fn for each queued file, one at a time, and idle each time none
+// is left, until ctx ends.
+func (q *queue) run(ctx context.Context, fn func(file string, force bool), idle func()) {
 	for {
 		for {
 			file, force, ok := q.pop()
@@ -113,6 +126,7 @@ func (q *queue) run(ctx context.Context, fn func(file string, force bool)) {
 			}
 			fn(file, force)
 		}
+		idle()
 		select {
 		case <-ctx.Done():
 			return

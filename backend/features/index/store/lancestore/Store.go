@@ -19,6 +19,7 @@ import (
 	"github.com/lancedb/lancedb-go/pkg/contracts"
 	"github.com/lancedb/lancedb-go/pkg/lancedb"
 
+	"github.com/SgtFlame/foundation/backend/features/db/lancetable"
 	"github.com/SgtFlame/foundation/backend/features/index/services/indexservice"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 )
@@ -35,39 +36,38 @@ const optimizeDelay = 10 * time.Second
 // Store implements indexservice.Store. Volume IDs are kept as strings:
 // LanceDB returns query results as JSON, whose numbers cannot hold a TSID.
 type Store struct {
-	conn       contracts.IConnection
-	table      contracts.ITable
-	schema     *arrow.Schema
-	dimensions int
+	conn   contracts.IConnection
+	table  contracts.ITable
+	schema *arrow.Schema
+	model  lancetable.Model
 
 	mu       sync.Mutex
 	hasFTS   bool
 	optimize *time.Timer
+	retired  bool
 }
 
-// Open opens (or creates) the chunk table in the LanceDB database at dir. A
-// table of another dimension is dropped, since its embeddings came from
-// another model; the sidecars then no longer match and every file is
-// embedded again. A chunk without a vector (its class is kept from the
-// embedding model, forge 64f-3) has a zero vector and embedded = false, so
-// only keyword search finds it.
-func Open(ctx context.Context, dir string, dimensions int) (*Store, error) {
+// Open opens (or creates) the chunk table of the embedding model in the
+// LanceDB database at dir (lancetable.Open, forge 099-073): each has a table
+// of its own, named with its dimensions, and a new one starts with the rows
+// of the one before it, found by keywords until they are embedded again.
+func Open(ctx context.Context, dir string, model lancetable.Model) (*Store, error) {
 	conn, err := lancedb.Connect(ctx, dir, nil)
 	if err != nil {
 		return nil, fmt.Errorf("lancestore: connect %s: %w", dir, err)
 	}
-	s := &Store{conn: conn, dimensions: dimensions, schema: arrow.NewSchema([]arrow.Field{
+	s := &Store{conn: conn, model: model, schema: arrow.NewSchema([]arrow.Field{
 		{Name: "volume_id", Type: arrow.BinaryTypes.String},
 		{Name: "path", Type: arrow.BinaryTypes.String},
 		{Name: "ordinal", Type: arrow.PrimitiveTypes.Int32},
 		{Name: "hash", Type: arrow.BinaryTypes.String},
 		{Name: "text", Type: arrow.BinaryTypes.String},
 		{Name: "embedded", Type: arrow.FixedWidthTypes.Boolean},
-		{Name: "vector", Type: arrow.FixedSizeListOf(int32(dimensions), arrow.PrimitiveTypes.Float32)},
+		{Name: "vector", Type: arrow.FixedSizeListOf(int32(model.Dimensions), arrow.PrimitiveTypes.Float32)},
 	}, nil)}
-	if err := s.openTable(ctx); err != nil {
+	if s.table, err = lancetable.Open(ctx, conn, dir, table, model, s.schema); err != nil {
 		conn.Close()
-		return nil, err
+		return nil, fmt.Errorf("lancestore: %w", err)
 	}
 	if err := s.ensureFTS(ctx); err != nil {
 		s.Close()
@@ -111,6 +111,9 @@ func (s *Store) ensureFTS(ctx context.Context) error {
 func (s *Store) written() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.retired {
+		return
+	}
 	if s.optimize != nil {
 		s.optimize.Reset(optimizeDelay)
 		return
@@ -125,34 +128,21 @@ func (s *Store) written() {
 	})
 }
 
-func (s *Store) openTable(ctx context.Context) error {
-	names, err := s.conn.TableNames(ctx)
-	if err != nil {
+// Retire ends the upkeep of a table whose model is no longer in use, which
+// may be dropped at any time.
+func (s *Store) Retire() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.retired = true
+	if s.optimize != nil {
+		s.optimize.Stop()
+	}
+}
+
+// DropOthers drops the tables of other embedding models.
+func (s *Store) DropOthers(ctx context.Context) error {
+	if err := lancetable.DropOthers(ctx, s.conn, table, s.model); err != nil {
 		return fmt.Errorf("lancestore: %w", err)
-	}
-	for _, name := range names {
-		if name != table {
-			continue
-		}
-		t, err := s.conn.OpenTable(ctx, table)
-		if err != nil {
-			return fmt.Errorf("lancestore: open %s: %w", table, err)
-		}
-		if schema, err := t.Schema(ctx); err == nil && schema.Equal(s.schema) {
-			s.table = t
-			return nil
-		}
-		t.Close()
-		if err := s.conn.DropTable(ctx, table); err != nil {
-			return fmt.Errorf("lancestore: drop %s: %w", table, err)
-		}
-	}
-	schema, err := lancedb.NewSchema(s.schema)
-	if err != nil {
-		return fmt.Errorf("lancestore: %w", err)
-	}
-	if s.table, err = s.conn.CreateTable(ctx, table, schema); err != nil {
-		return fmt.Errorf("lancestore: create %s: %w", table, err)
 	}
 	return nil
 }
@@ -168,8 +158,11 @@ func (s *Store) Close() error {
 }
 
 func (s *Store) Dimensions() int {
-	return s.dimensions
+	return s.model.Dimensions
 }
+
+// Model is the embedding model whose vectors the store holds.
+func (s *Store) Model() string { return s.model.Name }
 
 func (s *Store) Replace(ctx context.Context, path string, chunks []indexservice.Chunk) error {
 	if err := s.Delete(ctx, path); err != nil {
@@ -198,10 +191,10 @@ func (s *Store) record(chunks []indexservice.Chunk) (arrow.Record, error) {
 	defer b.Release()
 	vectors := b.Field(6).(*array.FixedSizeListBuilder)
 	values := vectors.ValueBuilder().(*array.Float32Builder)
-	zero := make([]float32, s.dimensions)
+	zero := make([]float32, s.model.Dimensions)
 	for _, c := range chunks {
-		if c.Vector != nil && len(c.Vector) != s.dimensions {
-			return nil, fmt.Errorf("lancestore: chunk %d of %s has %d dimensions, not %d", c.Ordinal, c.Path, len(c.Vector), s.dimensions)
+		if c.Vector != nil && len(c.Vector) != s.model.Dimensions {
+			return nil, fmt.Errorf("lancestore: chunk %d of %s has %d dimensions, not %d", c.Ordinal, c.Path, len(c.Vector), s.model.Dimensions)
 		}
 		b.Field(0).(*array.StringBuilder).Append(strconv.FormatUint(c.VolumeID, 10))
 		b.Field(1).(*array.StringBuilder).Append(c.Path)
@@ -228,7 +221,7 @@ func (s *Store) Vectors(ctx context.Context, path string) (map[string][]float32,
 	for _, row := range rows {
 		hash, _ := row["hash"].(string)
 		values, _ := row["vector"].([]any)
-		if hash == "" || len(values) != s.dimensions {
+		if hash == "" || len(values) != s.model.Dimensions {
 			continue
 		}
 		v := make([]float32, len(values))
@@ -267,6 +260,9 @@ func (s *Store) Paths(ctx context.Context) ([]string, error) {
 // VectorSearch returns the k nearest chunks. Embeddings are unit length, so
 // the L2 ordering LanceDB uses is the cosine ordering.
 func (s *Store) VectorSearch(ctx context.Context, vector []float32, k int, filter indexservice.Filter) ([]indexservice.Match, error) {
+	if len(vector) != s.model.Dimensions {
+		return nil, nil // the model has just changed: keywords alone answer
+	}
 	rows, err := s.table.Select(ctx, contracts.QueryConfig{
 		Columns:      []string{"volume_id", "path", "ordinal", "hash", "text"},
 		VectorSearch: &contracts.VectorSearch{Column: "vector", Vector: vector, K: k},

@@ -24,20 +24,28 @@ type service struct {
 	debounce time.Duration
 	chunker  chunker
 
-	queue   *queue
-	indexMu sync.Mutex // one file is indexed at a time
+	settle func(ctx context.Context, tenant uint64, model string, dimensions int) error
+	parts  []*part // what else search covers
+
+	settling settling
+	queue    *queue
+	indexMu  sync.Mutex // one file is indexed at a time
 }
 
 // start runs the indexing worker and queues files the bus reports written.
 func (s *service) start(ctx context.Context) {
 	go s.queue.run(ctx, func(file string, force bool) {
-		_, _, failure := s.indexFile(features.BackgroundArgs(ctx), file, force) // logged by Fail
+		_, _, failure := s.indexFile(features.BackgroundArgs(ctx), file, force, force) // logged by Fail
+		s.settling.note(file, failure)
 		if failure != nil && passing(failure.Code) {
 			s.queue.retry(file)
 		} else {
 			s.queue.settled(file)
 		}
-	})
+	}, func() { s.settleNow(ctx) })
+	for _, p := range s.parts {
+		go p.run(ctx)
+	}
 	if s.events != nil {
 		s.events.Subscribe(func(e volumeservice.FileEvent) {
 			if indexable(e.File) {

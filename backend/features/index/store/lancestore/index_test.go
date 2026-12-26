@@ -12,6 +12,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/services/embedservice"
+	"github.com/SgtFlame/foundation/backend/features/db/lancetable"
 	"github.com/SgtFlame/foundation/backend/features/index/services/indexservice"
 	indeximpl "github.com/SgtFlame/foundation/backend/features/index/services/indexservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
@@ -63,7 +64,7 @@ func TestIndexOnLanceDB(t *testing.T) {
 	os.WriteFile(filepath.Join(vol, "space.md"), []byte("# Space\n\nThe rocket launched at dawn; rocket engines roared.\n"), 0o644)
 	os.WriteFile(filepath.Join(vol, "home.md"), []byte("# Home\n\nThe garden needs watering. A piano sits by the garden window.\n"), 0o644)
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "lancedb"), len(topics))
+	store, err := Open(ctx, filepath.Join(t.TempDir(), "lancedb"), lancetable.Model{Name: "topics", Dimensions: len(topics)})
 	if err != nil {
 		t.Fatal(err)
 	}
