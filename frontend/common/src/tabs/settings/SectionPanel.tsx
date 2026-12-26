@@ -2,15 +2,16 @@
 // dirty tracking, Save and Discard, server errors shown at their paths, and
 // a conflict when the section was saved elsewhere meanwhile.
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Alert, Box, Button, Chip, CircularProgress, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { SettingsObject } from '../../editors/settings/SettingsObject.ts'
 import { log } from '../../logging/index.ts'
 import { Config, ServiceError, type FieldError, type Scope, type View } from '../../services/Config.ts'
 import { configStore, useConfig } from '../../settings/configStore.ts'
-import type { ConfigurationContribution } from '../../settings/points.ts'
+import { sectionFooters, type ConfigurationContribution } from '../../settings/points.ts'
 import { getAt, leaves, patchFrom, rebase, setAt, type Schema, type Value } from '../../settings/schema.ts'
+import { useContributions } from '../../workbench/extensions/index.ts'
 import { SchemaField, type FieldContext } from './SchemaField.tsx'
 
 const settingsLog = log.In('settings')
@@ -28,6 +29,7 @@ function SectionPanel({ section, shown, scope, open, page, onDirty }: {
 }) {
   const schema = section.schema as Schema
   const entry = useConfig(section.id, scope)
+  const Footer = useContributions(sectionFooters).find((f) => f.id === section.id)?.Footer
   // The view editing started from: its value is what the patch is computed
   // against and its revision what the server checks
   const [base, setBase] = useState<View>()
@@ -211,6 +213,11 @@ function SectionPanel({ section, shown, scope, open, page, onDirty }: {
         <Editor value={value} onChange={(v) => edit(v as Value)} schema={schema} errors={ctx.errors} />
       ) : (
         <SchemaField schema={shown} path="" value={value} ctx={ctx} />
+      )}
+      {Footer && (
+        <Suspense>
+          <Footer />
+        </Suspense>
       )}
     </Panel>
   )

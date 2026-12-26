@@ -37,6 +37,7 @@ import (
 	oauthproviders "github.com/SgtFlame/foundation/backend/features/connectors/oauth/providers"
 	conversationnodes "github.com/SgtFlame/foundation/backend/features/conversation/nodes"
 	"github.com/SgtFlame/foundation/backend/features/db"
+	"github.com/SgtFlame/foundation/backend/features/db/lancetable"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/jobs"
@@ -327,7 +328,7 @@ func newStack(t *testing.T) *stack {
 	}}
 	// Records search, for nexus.search and nexus.similarTopics (forge 26k-4b),
 	// with a hashed bag of words for embeddings
-	index := recordsearch.New(t.TempDir(), 16, wordsEmbed, func() data.Deps { return dataDeps })
+	index := recordsearch.New(t.TempDir(), lancetable.Fixed(lancetable.Model{Name: "words", Dimensions: 16}), wordsEmbed, func() data.Deps { return dataDeps })
 	t.Cleanup(index.Close)
 	dataDeps.Search = index
 	// Read-only Volumes in spaces (forge 68s-2), over a knowledge base of

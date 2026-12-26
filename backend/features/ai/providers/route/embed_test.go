@@ -3,6 +3,7 @@ package route
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"testing"
 
@@ -115,5 +116,27 @@ func TestEmbeddingModelFollowsTheSetting(t *testing.T) {
 		if info := router.EmbedModel(); info.Model != "gemini-embedding-001" || info.Provider != "gemini" {
 			t.Fatalf("%s: %+v", name, info)
 		}
+	}
+}
+
+// Settings that cannot be read for a moment do not switch the model, which
+// would have everything embedded again (forge 099-073).
+func TestChosenKeepsTheLastChoice(t *testing.T) {
+	var down error
+	e := aisettings.Embedding{Model: "ada"}
+	choice := Chosen(func(context.Context) (aisettings.Embedding, aisettings.Models, error) {
+		return e, aisettings.Models{Models: []aisettings.Model{{ID: "ada", Model: "text-embedding-ada-002", Kind: "embed", Dimensions: 1536}}}, down
+	})
+	ctx := context.Background()
+	if m, ok := choice(ctx); !ok || m.Dimensions != 1536 {
+		t.Fatalf("chose %+v, %v", m, ok)
+	}
+	down = errors.New("the database is busy")
+	if m, ok := choice(ctx); !ok || m.ID != "ada" {
+		t.Fatalf("while down: %+v, %v", m, ok)
+	}
+	down, e.Model = nil, ""
+	if m, ok := choice(ctx); ok {
+		t.Fatalf("the default: %+v", m)
 	}
 }

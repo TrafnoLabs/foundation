@@ -149,6 +149,7 @@ func hash(text string) string {
 }
 
 func (l *Library) Dimensions() int { return 0 }
+func (l *Library) Model() string   { return "" }
 func (l *Library) Replace(context.Context, string, []indexservice.Chunk) error {
 	return nil
 }

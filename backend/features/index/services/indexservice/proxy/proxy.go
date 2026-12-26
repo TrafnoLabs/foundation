@@ -43,6 +43,10 @@ func (p *Proxy) Reindex(args indexservice.ReindexArgs) indexservice.ReindexRespo
 	return services.Call[indexservice.ReindexResponse](p.C, Service, "Reindex", args)
 }
 
+func (p *Proxy) Status(args indexservice.StatusArgs) indexservice.StatusResponse {
+	return services.Call[indexservice.StatusResponse](p.C, Service, "Status", args)
+}
+
 func (p *Proxy) Find(args indexservice.FindArgs) indexservice.FindResponse {
 	return services.Call[indexservice.FindResponse](p.C, Service, "Find", args)
 }
