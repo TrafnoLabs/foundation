@@ -324,10 +324,21 @@ func request[T any](x *cognition.Exec, in cognition.Values, pin string) (T, erro
 	if c == nil {
 		c = map[string]any{}
 	}
-	if m, ok := in[pin].(map[string]any); ok {
-		for k, v := range m {
-			c[k] = v
+	m, ok := in[pin].(map[string]any)
+	if !ok && in[pin] != nil {
+		// an expression's fromPairs gives a map of another Go type: read it as
+		// JSON, never drop it, since a query without its filter reads every
+		// record (forge 7r-3)
+		raw, err := json.Marshal(in[pin])
+		if err == nil {
+			err = json.Unmarshal(raw, &m)
 		}
+		if err != nil {
+			return out, fmt.Errorf("the %s is not an object", pin)
+		}
+	}
+	for k, v := range m {
+		c[k] = v
 	}
 	raw, _ := json.Marshal(c)
 	if err := json.Unmarshal(raw, &out); err != nil {

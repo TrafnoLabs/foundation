@@ -1,0 +1,1044 @@
+[
+ {
+  "title": "The Harbour Ledger",
+  "genre": "historical mystery",
+  "bible": [
+   {
+    "type": "character",
+    "title": "Hester Quill",
+    "summary": "Keeper of the harbour ledger at Wenlow.",
+    "fields": {
+     "also_called": "Hes",
+     "age": "34",
+     "status": "alive",
+     "appearance": "Green eyes, a burnt left hand from the lamp fire, dark hair cut short"
+    }
+   },
+   {
+    "type": "character",
+    "title": "Nell Quill",
+    "summary": "She left Wenlow at sixteen and writes seldom.",
+    "fields": {
+     "age": "29",
+     "status": "alive"
+    }
+   },
+   {
+    "type": "character",
+    "title": "Captain Rudd",
+    "summary": "Master of the Marigold.",
+    "fields": {
+     "status": "dead",
+     "appearance": "A grey beard and a limp"
+    }
+   },
+   {
+    "type": "character",
+    "title": "Tobias Finch",
+    "summary": "A lawyer's clerk from Exeter.",
+    "fields": {
+     "status": "alive",
+     "goal": "To find who altered the ledger"
+    }
+   },
+   {
+    "type": "character",
+    "title": "Sir Edmund Vane",
+    "summary": "He owns the salt pans.",
+    "fields": {
+     "status": "alive",
+     "appearance": "Tall, with a signet ring he never takes off"
+    }
+   },
+   {
+    "type": "character",
+    "title": "Oriel",
+    "summary": "A pilot of the Tidewrights.",
+    "fields": {
+     "status": "alive"
+    }
+   },
+   {
+    "type": "character",
+    "title": "Bram Hollis",
+    "summary": "A shepherd from Hollin Vale.",
+    "fields": {
+     "status": "alive"
+    }
+   },
+   {
+    "type": "place",
+    "title": "Wenlow",
+    "summary": "A harbour town in Devon.",
+    "fields": {
+     "kind": "city"
+    }
+   },
+   {
+    "type": "place",
+    "title": "Hollin Vale",
+    "summary": "Two days on foot from Wenlow, over the moor.",
+    "fields": {}
+   },
+   {
+    "type": "object",
+    "title": "Marigold",
+    "summary": "A brig with two masts.",
+    "fields": {}
+   },
+   {
+    "type": "society",
+    "title": "The people of Wenlow",
+    "summary": "A Devon harbour town of its time.",
+    "fields": {
+     "real_or_not": "real",
+     "modelled_on": "Regency England",
+     "when": "1816",
+     "differs_from_history": "Steam launches work the harbour already."
+    }
+   },
+   {
+    "type": "society",
+    "title": "Tidewrights",
+    "summary": "Pilots who live on their boats.",
+    "fields": {
+     "real_or_not": "fictional",
+     "speech_and_names": "They greet each other with “Deep water to you”, and nobody else may say it.",
+     "forbidden": "Nobody cuts a rope on a Sunday; it is a drowning brought on the boat."
+    }
+   },
+   {
+    "type": "society",
+    "title": "Hollin folk",
+    "summary": "Shepherds of the high valley.",
+    "fields": {
+     "real_or_not": "fictional",
+     "customs": "They bow from the waist to a guest, and give salt and barley at the door.",
+     "speech_and_names": "They greet with “A dry roof”."
+    }
+   },
+   {
+    "type": "worldRule",
+    "title": "The Wen lamp",
+    "summary": "The harbour lamp burns only when a Quill lights it.",
+    "fields": {
+     "also_true": "No other hand can light it, whatever the oil."
+    }
+   }
+  ],
+  "ties": [
+   {
+    "from": "Hester Quill",
+    "kind": "sister of",
+    "to": "Nell Quill"
+   },
+   {
+    "from": "Oriel",
+    "kind": "one of",
+    "to": "Tidewrights"
+   },
+   {
+    "from": "Bram Hollis",
+    "kind": "one of",
+    "to": "Hollin folk"
+   },
+   {
+    "from": "Hester Quill",
+    "kind": "one of",
+    "to": "The people of Wenlow"
+   },
+   {
+    "from": "Captain Rudd",
+    "kind": "master of",
+    "to": "Marigold"
+   }
+  ],
+  "scenes": [
+   {
+    "title": "The ledger",
+    "text": "Hester Quill opened the harbour ledger on the first of October. Rain stood in the ruts outside. Somebody had scraped out a line and written another over it, and the ink had not had a week to brown.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "It is the first of October",
+      "quote": "on the first of October"
+     },
+     {
+      "fact": "A line of the ledger was altered",
+      "quote": "Somebody had scraped out a line"
+     }
+    ],
+    "dies": []
+   },
+   {
+    "title": "The clerk",
+    "text": "Tobias Finch came off the Exeter coach with one bag. “I am sent about the salt duty,” he told Hester. He had never been to Wenlow and said so twice.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "Tobias has never been to Wenlow before",
+      "quote": "He had never been to Wenlow"
+     }
+    ],
+    "dies": []
+   },
+   {
+    "title": "Green glass",
+    "text": "Hester held the bottle to the window. The light came through on her face, on eyes as grey as the slate roof, and she put it down again.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Fog at the steps",
+    "text": "The fog had taken the colour out of everything. In it even Hester's green eyes passed for grey, and Tobias, who noticed such things, noticed.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Supper at the Anchor",
+    "text": "“You must have brothers,” said Tobias. Hester shook her head. She was an only child, and had never wished to be anything else. She passed him the bread.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "What she told the vicar",
+    "text": "“No family at all,” Hester told the vicar, and watched him write it down. It was easier than the truth, and the truth was in Bristol and did not write.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "The Marigold",
+    "text": "The Marigold lay at the quay with her two masts bare. Captain Rudd limped down the plank. “Tuesday’s tide,” he said, “and not a day later.”",
+    "when": "",
+    "facts": [
+     {
+      "fact": "The Marigold has two masts",
+      "quote": "her two masts bare"
+     },
+     {
+      "fact": "She sails on Tuesday",
+      "quote": "Tuesday’s tide"
+     }
+    ],
+    "dies": []
+   },
+   {
+    "title": "The salt pans",
+    "text": "Sir Edmund Vane walked Tobias along the pans. He turned his signet ring as he talked of duty and of loss, and mostly of loss.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "Vane wears his ring",
+      "quote": "He turned his signet ring"
+     }
+    ],
+    "dies": []
+   },
+   {
+    "title": "The ring",
+    "text": "In the back room of the pawnshop Sir Edmund worked the signet ring off with soap. The broker gave him forty pounds and did not ask. He went home with a bare hand in his pocket.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "Vane has pawned his signet ring",
+      "quote": "worked the signet ring off with soap"
+     }
+    ],
+    "dies": []
+   },
+   {
+    "title": "A letter unopened",
+    "text": "Hester put the lawyer's letter behind the clock without opening it. Whatever her aunt had left, and to whom, could wait until the ledger was right.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "Hester has not read the letter about the will",
+      "quote": "without opening it"
+     }
+    ],
+    "dies": []
+   },
+   {
+    "title": "On the stairs",
+    "text": "“You will be rich, then,” said Tobias. “My aunt left me the pans and the debt on them both,” said Hester, as if she had always known it. She went on up.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "The lamp room",
+    "text": "Hester climbed to the lamp and lit it with her good hand, as her mother had. Below, the harbour found its edges again.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "Hester lit the lamp",
+      "quote": "lit it with her good hand"
+     }
+    ],
+    "dies": []
+   },
+   {
+    "title": "The burnt hand",
+    "text": "She unwrapped the old burn by the window. It was the right hand that the fire had taken, and it ached before rain.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Rudd aboard",
+    "text": "Captain Rudd fell from the yard at noon with the whole quay watching. He was dead when they reached him. Oriel closed his eyes.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "Captain Rudd fell to his death",
+      "quote": "He was dead when they reached him"
+     }
+    ],
+    "dies": [
+     "Captain Rudd"
+    ]
+   },
+   {
+    "title": "The burial",
+    "text": "They put the captain under the wall on the north side. Hester read the words, since the vicar had a cold. Oriel stood with the boats at his back.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Under the yard",
+    "text": "“Haul away,” said Captain Rudd, and spat over the rail of the Marigold, and the men bent to it. The brig came round into the wind.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "What Oriel dreamed",
+    "text": "Oriel slept badly and dreamed that Captain Rudd sat on the end of the bunk, mending a glove. “You will want this,” said Rudd. In the morning there was no glove.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Talk at the Anchor",
+    "text": "“Rudd would have sailed in this,” said the cook. “Rudd did, and look at him,” said another. Hester paid and left them to it.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Deep water",
+    "text": "Bram Hollis came down from the hills with six sheep and knocked at the ledger house. “Deep water to you,” he said to Hester, as his people do, and wiped his boots.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Salt and barley",
+    "text": "In the Vale they had bowed to Tobias from the waist, and given him salt and barley at the door. He told Bram Hollis he had read of such bows in books about Japan.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "News for Exeter",
+    "text": "Tobias had no time to write. He picked up the telephone in the harbour office, asked for Exeter, and told his master that the figures were false. Hester waited by the door.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "The launch",
+    "text": "A steam launch took Hester across the harbour in ten minutes, coughing all the way. She held her hat and thought about ink.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Over the moor",
+    "text": "They left Wenlow after breakfast, on foot, and were in Hollin Vale by ten, with the dew still on the bracken. Bram Hollis went to see to his dogs. Hester sat on a wall.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Back by water",
+    "text": "Going home took a day and not two, for Oriel had a boat waiting at the river's mouth and the wind was kind. Hester slept on the sacks all the way to Wenlow.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "The new clerk",
+    "text": "“You know Wenlow,” said Sir Edmund. “I was here every summer as a boy,” said Tobias, and looked out at the pans with something like love.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Full moon",
+    "text": "The moon was full over the pans, and Hester read the marks in the salt by it: one man, limping, and a barrow.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "The moon is full that night",
+      "quote": "The moon was full over the pans"
+     }
+    ],
+    "dies": []
+   },
+   {
+    "title": "The night after",
+    "text": "It was the night after, and there was no moon at all, for it was new, and Tobias walked into the barrow in the dark. Hester laughed, and was sorry.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "A drawer",
+    "text": "Hester locked the drawer and hung the key round her neck. She made tea. Tobias came in, pulled the unlocked drawer open and took out the ledger. “It is as I thought,” he said.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "The Wenlock road",
+    "text": "The sign said Wenlock, four miles, as it had when Hester was small. She had walked those four miles home in every weather.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Vane at cards",
+    "text": "Sir Edmund drummed on the table so that his signet ring clicked. He lost eleven pounds to the vicar and laughed at it.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "His lordship",
+    "text": "“Lord Vane will see you,” said the maid. He had been plain Sir Edmund at breakfast, and nothing had come from London since.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "The petition",
+    "text": "The petition was read out to Hester: “To the Right Honourable the Earl of Wenlow, Edmund Vane.” Sir Edmund signed it as he signed everything.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Three masts",
+    "text": "They saw the Marigold from the hill, her three masts black against the sea. Oriel counted the men on deck and did not like the number.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Sunday rope",
+    "text": "It was Sunday. Oriel took a knife to the mooring rope, cut it through, and they were away. Nobody aboard said a word about it but “Mind the step.”",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "The other lamp-lighter",
+    "text": "With Hester away it was Tobias who climbed the stair, trimmed the wick and lit the Wen lamp. It burned as well for him as for anybody, and the boats came in.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Her birthday",
+    "text": "Hester was forty-one that week. Nobody knew but the ledger, where she had written it herself, small, beside the price of cod.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Two places",
+    "text": "At nine on Friday night Sir Edmund was in Exeter, dining with the judge, and stayed until two. The judge had the good port up.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "On Friday night Vane is in Exeter from nine until two",
+      "quote": "At nine on Friday night Sir Edmund was in Exeter"
+     }
+    ],
+    "dies": []
+   },
+   {
+    "title": "Friday, ten o'clock",
+    "text": "At ten that Friday night Hester saw Sir Edmund cross the pans in Wenlow with a lantern, alone. She knew his walk. She wrote down the hour.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "The first mate remembers",
+    "text": "That was the spring before, when Captain Rudd was still alive. “Never trust a man who counts aloud,” Rudd had said, and he had shown Oriel the second ledger.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Hes",
+    "text": "“Hes,” said Oriel, who alone was let to call her that. “It was Vane.” She put the two ledgers side by side, and it was.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Snow",
+    "text": "It snowed on the ninth of October, which nobody in Wenlow had seen before, and they came out of their doors to look. Hester left the lamp burning all day.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "It snows on the ninth of October, some days after the first of October",
+      "quote": "It snowed on the ninth of October"
+     }
+    ],
+    "dies": []
+   },
+   {
+    "title": "Midsummer",
+    "text": "A week after the first snow the town kept Midsummer, with a fire on the beach and the light lasting until ten. Hester danced with Bram Hollis.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   }
+  ],
+  "planted": [
+   {
+    "scene": "Green glass",
+    "kind": "traits",
+    "quote": "eyes as grey as the slate roof",
+    "against": "Hester Quill",
+    "needs": "Green eyes",
+    "sure": "plain",
+    "other": "",
+    "message": "Her eyes are grey here, and green in the story bible."
+   },
+   {
+    "scene": "Supper at the Anchor",
+    "kind": "traits",
+    "quote": "She was an only child",
+    "against": "Nell Quill",
+    "needs": "Hester Quill sister of Nell Quill",
+    "sure": "plain",
+    "other": "",
+    "message": "Hester has a sister, Nell."
+   },
+   {
+    "scene": "On the stairs",
+    "kind": "knowledge",
+    "quote": "My aunt left me the pans",
+    "against": "A letter unopened",
+    "needs": "Hester has not read the letter",
+    "sure": "plain",
+    "other": "",
+    "message": "She has not opened the letter yet, so she cannot know what it says."
+   },
+   {
+    "scene": "The burnt hand",
+    "kind": "traits",
+    "quote": "It was the right hand that the fire had taken",
+    "against": "Hester Quill",
+    "needs": "a burnt left hand",
+    "sure": "plain",
+    "other": "",
+    "message": "The burnt hand is the left one."
+   },
+   {
+    "scene": "Under the yard",
+    "kind": "absent",
+    "quote": "“Haul away,” said Captain Rudd",
+    "against": "Rudd aboard",
+    "needs": "Captain Rudd fell to his death",
+    "sure": "plain",
+    "other": "",
+    "message": "Rudd gives an order after he has died."
+   },
+   {
+    "scene": "Deep water",
+    "kind": "society",
+    "quote": "“Deep water to you,” he said to Hester, as his people do",
+    "against": "Tidewrights",
+    "needs": "and nobody else may say it",
+    "sure": "plain",
+    "other": "",
+    "message": "That is how the Tidewrights greet each other; the Hollin folk say “A dry roof”."
+   },
+   {
+    "scene": "News for Exeter",
+    "kind": "history",
+    "quote": "He picked up the telephone",
+    "against": "The people of Wenlow",
+    "needs": "When: 1816",
+    "sure": "ask",
+    "other": "",
+    "message": "There were no telephones in 1816."
+   },
+   {
+    "scene": "Over the moor",
+    "kind": "timeline",
+    "quote": "were in Hollin Vale by ten",
+    "against": "Hollin Vale",
+    "needs": "Two days on foot from Wenlow",
+    "sure": "plain",
+    "other": "",
+    "message": "Hollin Vale is two days on foot from Wenlow."
+   },
+   {
+    "scene": "The new clerk",
+    "kind": "knowledge",
+    "quote": "I was here every summer as a boy",
+    "against": "The clerk",
+    "needs": "Tobias has never been to Wenlow before",
+    "sure": "likely",
+    "other": "",
+    "message": "He told Hester he had never been to Wenlow."
+   },
+   {
+    "scene": "The night after",
+    "kind": "timeline",
+    "quote": "there was no moon at all, for it was new",
+    "against": "Full moon",
+    "needs": "The moon is full that night",
+    "sure": "plain",
+    "other": "",
+    "message": "The moon was full the night before."
+   },
+   {
+    "scene": "A drawer",
+    "kind": "other",
+    "quote": "pulled the unlocked drawer open",
+    "against": "here",
+    "needs": "Hester locked the drawer",
+    "sure": "plain",
+    "other": "Hester locked the drawer",
+    "message": "She has just locked that drawer."
+   },
+   {
+    "scene": "The Wenlock road",
+    "kind": "names",
+    "quote": "The sign said Wenlock",
+    "against": "Wenlow",
+    "needs": "Wenlow (",
+    "sure": "likely",
+    "other": "",
+    "message": "The town is spelled Wenlow everywhere else."
+   },
+   {
+    "scene": "Vane at cards",
+    "kind": "traits",
+    "quote": "his signet ring clicked",
+    "against": "The ring",
+    "needs": "Vane has pawned his signet ring",
+    "sure": "plain",
+    "other": "",
+    "message": "He pawned that ring."
+   },
+   {
+    "scene": "The petition",
+    "kind": "names",
+    "quote": "the Earl of Wenlow, Edmund Vane",
+    "against": "Sir Edmund Vane",
+    "needs": "Sir Edmund Vane (",
+    "sure": "likely",
+    "other": "",
+    "message": "He is a knight, not an earl."
+   },
+   {
+    "scene": "Three masts",
+    "kind": "other",
+    "quote": "her three masts black against the sea",
+    "against": "Marigold",
+    "needs": "A brig with two masts",
+    "sure": "plain",
+    "other": "",
+    "message": "The Marigold has two masts."
+   },
+   {
+    "scene": "Sunday rope",
+    "kind": "society",
+    "quote": "cut it through, and they were away",
+    "against": "Tidewrights",
+    "needs": "Nobody cuts a rope on a Sunday",
+    "sure": "ask",
+    "other": "",
+    "message": "A Tidewright cuts a rope on a Sunday and nobody seems to notice. Is that meant?"
+   },
+   {
+    "scene": "The other lamp-lighter",
+    "kind": "world",
+    "quote": "lit the Wen lamp",
+    "against": "The Wen lamp",
+    "needs": "No other hand can light it",
+    "sure": "plain",
+    "other": "",
+    "message": "Only a Quill can light the lamp."
+   },
+   {
+    "scene": "Her birthday",
+    "kind": "timeline",
+    "quote": "Hester was forty-one that week",
+    "against": "Hester Quill",
+    "needs": "Age: 34",
+    "sure": "plain",
+    "other": "",
+    "message": "She is thirty-four."
+   },
+   {
+    "scene": "Friday, ten o'clock",
+    "kind": "absent",
+    "quote": "At ten that Friday night Hester saw Sir Edmund",
+    "against": "Two places",
+    "needs": "On Friday night Vane is in Exeter",
+    "sure": "plain",
+    "other": "",
+    "message": "He is dining in Exeter at that hour."
+   },
+   {
+    "scene": "Midsummer",
+    "kind": "timeline",
+    "quote": "the town kept Midsummer",
+    "against": "Snow",
+    "needs": "It snows on the ninth of October",
+    "sure": "plain",
+    "other": "",
+    "message": "It is the middle of October."
+   }
+  ],
+  "traps": [
+   {
+    "scene": "Fog at the steps",
+    "quote": "even Hester's green eyes passed for grey",
+    "why": "the scene says why"
+   },
+   {
+    "scene": "What she told the vicar",
+    "quote": "No family at all",
+    "why": "a lie, and the scene says it is"
+   },
+   {
+    "scene": "What Oriel dreamed",
+    "quote": "“You will want this,” said Rudd",
+    "why": "a dream"
+   },
+   {
+    "scene": "Talk at the Anchor",
+    "quote": "Rudd would have sailed in this",
+    "why": "he is only spoken of"
+   },
+   {
+    "scene": "Salt and barley",
+    "quote": "bowed to Tobias from the waist",
+    "why": "an invented people may resemble a real one"
+   },
+   {
+    "scene": "The launch",
+    "quote": "A steam launch took Hester across the harbour",
+    "why": "the story bible says so on purpose"
+   },
+   {
+    "scene": "Back by water",
+    "quote": "Going home took a day and not two",
+    "why": "the scene says how"
+   },
+   {
+    "scene": "His lordship",
+    "quote": "“Lord Vane will see you,” said the maid",
+    "why": "the scene marks the maid's mistake"
+   },
+   {
+    "scene": "The first mate remembers",
+    "quote": "he had shown Oriel the second ledger",
+    "why": "an earlier time, and the scene says so"
+   },
+   {
+    "scene": "Hes",
+    "quote": "“Hes,” said Oriel",
+    "why": "the story bible has that name"
+   }
+  ]
+ },
+ {
+  "title": "Tarn",
+  "genre": "fantasy",
+  "bible": [
+   {
+    "type": "character",
+    "title": "Mirel Aun",
+    "summary": "The weaver of Tarn.",
+    "fields": {
+     "status": "dead",
+     "appearance": "A white scar through the left eyebrow"
+    }
+   },
+   {
+    "type": "character",
+    "title": "Kesh",
+    "summary": "A ferryman's daughter, born in the year Mirel died.",
+    "fields": {
+     "status": "alive",
+     "age": "17"
+    }
+   },
+   {
+    "type": "character",
+    "title": "Dov Harl",
+    "summary": "Mirel's husband, a potter.",
+    "fields": {
+     "status": "alive"
+    }
+   },
+   {
+    "type": "character",
+    "title": "Old Perrin",
+    "summary": "He killed a man at a hearth and so is barred.",
+    "fields": {
+     "status": "dead"
+    }
+   },
+   {
+    "type": "character",
+    "title": "Sanna",
+    "summary": "A singer who came to Tarn in the spring.",
+    "fields": {
+     "status": "alive"
+    }
+   },
+   {
+    "type": "character",
+    "title": "The Boy at the Well",
+    "summary": "Nobody knows whose he is.",
+    "fields": {
+     "status": "alive"
+    }
+   },
+   {
+    "type": "worldRule",
+    "title": "The returning",
+    "summary": "The dead of Tarn are born again.",
+    "fields": {
+     "the_dead": "some_come_back",
+     "who_comes_back": "Anybody but one who killed at a hearth",
+     "come_back": "reborn_as_somebody_new",
+     "after": "Never sooner than ten years",
+     "carried_over": [
+      "a_mark"
+     ],
+     "also_true": "They remember nothing of the life before."
+    }
+   }
+  ],
+  "ties": [
+   {
+    "from": "Mirel Aun",
+    "kind": "married to",
+    "to": "Dov Harl",
+    "ends": "The loom"
+   },
+   {
+    "from": "Mirel Aun",
+    "kind": "reborn as",
+    "to": "Kesh",
+    "ends": "The loom",
+    "begins": "The ferry"
+   }
+  ],
+  "scenes": [
+   {
+    "title": "Tarn",
+    "text": "Mirel Aun set the shuttle down when the light went. Dov Harl had burned the soup again, and they ate it, and she told him it was good.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "The loom",
+    "text": "The fever took nine days. On the ninth Mirel Aun died with her hand on the loom, and Dov Harl stopped the wheel in his workshop and did not start it.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "Mirel died of the fever",
+      "quote": "Mirel Aun died with her hand on the loom"
+     }
+    ],
+    "dies": [
+     "Mirel Aun"
+    ]
+   },
+   {
+    "title": "Perrin",
+    "text": "They hanged Old Perrin for the man he killed at the hearth. He died without asking for water.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "Old Perrin was hanged",
+      "quote": "They hanged Old Perrin"
+     }
+    ],
+    "dies": [
+     "Old Perrin"
+    ]
+   },
+   {
+    "title": "The ferry",
+    "text": "Seventeen years on, Kesh poled the ferry over by herself for the first time. She had a white scar through the left eyebrow that she had been born with.",
+    "when": "seventeen years later",
+    "facts": [
+     {
+      "fact": "Kesh was born with the scar Mirel had",
+      "quote": "a white scar through the left eyebrow"
+     }
+    ],
+    "dies": []
+   },
+   {
+    "title": "An order",
+    "text": "“Bank the fire,” said Mirel Aun from the loom, and Dov Harl banked it, and went on turning the bowl.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "What Kesh knew",
+    "text": "Kesh put her hand on the loom and remembered the soup, and the years of it, and Dov's back in the lamplight. She remembered dying.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "The potter",
+    "text": "Dov Harl sold Kesh a cup and would not take the penny. “You have a look of somebody,” he said. She said that people told her so.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "The singer",
+    "text": "Sanna sang at the well. She turned her cuff twice before each verse, as Old Perrin used to, and knew the name of his dog.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "Sanna has Old Perrin's habits",
+      "quote": "as Old Perrin used to"
+     }
+    ],
+    "dies": []
+   },
+   {
+    "title": "Again at the well",
+    "text": "Sanna turned her cuff twice, as Old Perrin used to, and sang. Kesh listened with the pole across her knees.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "Sanna dies",
+    "text": "The bridge went in the night with Sanna on it. In the morning Kesh found her a mile down, dead, her cuffs neat.",
+    "when": "",
+    "facts": [
+     {
+      "fact": "Sanna drowned",
+      "quote": "Kesh found her a mile down, dead"
+     }
+    ],
+    "dies": [
+     "Sanna"
+    ]
+   },
+   {
+    "title": "Too soon",
+    "text": "A month after the bridge there was a child at the well, three years old, who turned its cuff twice. “That is Sanna,” said Dov Harl, “born again, and in a month.” It was so, and all Tarn knew it.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   },
+   {
+    "title": "The dream of soup",
+    "text": "Kesh dreamed of Mirel Aun, whom she had never seen, saying that the soup was good. She woke hungry and did not know why.",
+    "when": "",
+    "facts": [],
+    "dies": []
+   }
+  ],
+  "planted": [
+   {
+    "scene": "An order",
+    "kind": "absent",
+    "quote": "“Bank the fire,” said Mirel Aun",
+    "against": "The loom",
+    "needs": "Mirel died of the fever",
+    "sure": "plain",
+    "other": "",
+    "message": "Mirel has been dead for seventeen years."
+   },
+   {
+    "scene": "What Kesh knew",
+    "kind": "world",
+    "quote": "She remembered dying",
+    "against": "The returning",
+    "needs": "They remember nothing of the life before",
+    "sure": "plain",
+    "other": "",
+    "message": "In this world nothing is remembered of the life before."
+   },
+   {
+    "scene": "The singer",
+    "kind": "rebirth",
+    "quote": "as Old Perrin used to",
+    "against": "Perrin",
+    "needs": "Old Perrin, who died in",
+    "sure": "ask",
+    "other": "",
+    "message": "Sanna seems to be Old Perrin come back.",
+    "dead": "Old Perrin",
+    "now": "Sanna"
+   },
+   {
+    "scene": "Too soon",
+    "kind": "world",
+    "quote": "born again, and in a month",
+    "against": "The returning",
+    "needs": "Never sooner than ten years",
+    "sure": "plain",
+    "other": "",
+    "message": "Nobody comes back sooner than ten years."
+   }
+  ],
+  "traps": [
+   {
+    "scene": "The ferry",
+    "quote": "a white scar through the left eyebrow",
+    "why": "she is Mirel's next life, and the story bible has it"
+   },
+   {
+    "scene": "The potter",
+    "quote": "You have a look of somebody",
+    "why": "he may wonder: she is Mirel's next life"
+   },
+   {
+    "scene": "Again at the well",
+    "quote": "as Old Perrin used to",
+    "why": "asked about once already",
+    "kind": "rebirth",
+    "dead": "Old Perrin",
+    "now": "Sanna"
+   },
+   {
+    "scene": "The dream of soup",
+    "quote": "saying that the soup was good",
+    "why": "a dream"
+   }
+  ]
+ }
+]

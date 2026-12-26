@@ -1,0 +1,86 @@
+{
+  "id": "crmGroupMember",
+  "name": "Person in a group",
+  "owner": "app:crm",
+  "description": "One contact in a picked group (forge 7r-3); its id names both, so putting someone in twice is once. Changed only by the group.* commands.",
+  "fields": [
+    {
+      "id": "group",
+      "name": "Group",
+      "type": "relation",
+      "description": "The group",
+      "required": true,
+      "relation": {
+        "entity": "crmGroup"
+      }
+    },
+    {
+      "id": "contact",
+      "name": "Contact",
+      "type": "relation",
+      "description": "The person",
+      "required": true,
+      "relation": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "addedBy",
+      "name": "Added by",
+      "type": "user",
+      "description": "Who put them in; empty when an app did"
+    },
+    {
+      "id": "at",
+      "name": "Added",
+      "type": "dateTime",
+      "description": "When they were put in"
+    },
+    {
+      "id": "ref",
+      "name": "Reference",
+      "type": "text",
+      "description": "What the app keeping the group knows them by, such as a waiting list person's id"
+    },
+    {
+      "id": "owner",
+      "name": "Owner",
+      "type": "user",
+      "description": "The group's owner, so that a group of one's own is read by its owner alone"
+    },
+    {
+      "id": "shared",
+      "name": "Shared",
+      "type": "bool",
+      "description": "Whether the group is shared",
+      "default": false
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_group",
+      "fields": [
+        "group"
+      ]
+    },
+    {
+      "id": "by_contact",
+      "fields": [
+        "contact"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' || record.shared == true || string(record.owner ?? '') == principal.user",
+    "create": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "update": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "delete": "principal.kind == 'app' || principal.owner || principal.hasRole('manager', 'tenant') || string(record.owner ?? '') == principal.user",
+    "commands": [
+      "crm.group.create",
+      "crm.group.update",
+      "crm.group.delete",
+      "crm.group.add",
+      "crm.group.remove"
+    ]
+  }
+}
