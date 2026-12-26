@@ -152,7 +152,7 @@ func TestSeriesCheck(t *testing.T) {
 	for _, f := range s.canon(p.prequel, map[string]any{"show": "ends"}).Facts {
 		ends = append(ends, f.In.Title)
 	}
-	if said.Total != facts || !said.Before || len(said.Books) != 2 || said.Books[0].Read != len(settled.Scenes) || said.Ends != len(ends) {
+	if said.Total != facts || !said.Before || len(said.Books) != 2 || said.Books[1].Read != len(settled.Scenes) || said.Ends != len(ends) {
 		t.Errorf("what it says: %d of %d, %+v, %d ends", said.Total, facts, said.Books, said.Ends)
 	}
 	if got := strings.Join(ends, ", "); got != "At the mill, The bridge, The ring, In the kitchen, The saint" {

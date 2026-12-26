@@ -355,7 +355,7 @@ type CanonView struct {
 	Project string      `json:"project"`
 	Story   string      `json:"story"`
 	Write   bool        `json:"write"`
-	Books   []CanonBook `json:"books"`
+	Books   []CanonBook `json:"books"` // as things happen
 	Facts   []FactView  `json:"facts"` // as things happen, the first of those asked for
 	Total   int         `json:"total"` // how many were asked for
 	Who     []Ref       `json:"who"`   // whom there are facts about
@@ -370,12 +370,10 @@ type CanonBook struct {
 	ID      string `json:"id"`
 	Title   string `json:"title"`
 	Settled bool   `json:"settled"`
-	// Number is its place in the story, and Years when it is set
-	Number float64 `json:"number"`
-	Years  string  `json:"years"`
-	Scenes int     `json:"scenes"` // with a text
-	Read   int     `json:"read"`   // as they are now
-	Facts  int     `json:"facts"`
+	Years   string `json:"years"`  // when it is set
+	Scenes  int    `json:"scenes"` // with a text
+	Read    int    `json:"read"`   // as they are now
+	Facts   int    `json:"facts"`
 }
 
 // FactView is a fact with what it names.
@@ -414,15 +412,19 @@ func (s *Story) CanonView(a CanonArgs) CanonView {
 			}
 		}
 	}
-	books := map[int]int{} // which of v.Books a book is
-	for n, b := range s.Books {
-		books[n] = len(v.Books)
-		v.Books = append(v.Books, CanonBook{ID: b.ID, Title: b.Title, Settled: b.Settled, Number: b.Number, Years: b.Years})
+	books := map[int]int{}            // which of v.Books a book is
+	told := make([]int, len(s.Books)) // the books as things happen
+	for n := range told {
+		told[n] = n
 	}
-	first := map[int]bool{} // settled books another happens before
-	for n, b := range s.Books {
-		first[n] = b.Settled && slices.ContainsFunc(s.Books, func(o Book) bool { return !o.Settled && o.Number < b.Number })
-		v.Before = v.Before || first[n]
+	slices.SortStableFunc(told, func(a, b int) int { return cmp.Compare(s.Books[a].Number, s.Books[b].Number) })
+	first, open := map[int]bool{}, false // settled books another happens before
+	for _, n := range told {
+		b := s.Books[n]
+		books[n] = len(v.Books)
+		v.Books = append(v.Books, CanonBook{ID: b.ID, Title: b.Title, Settled: b.Settled, Years: b.Years})
+		first[n] = b.Settled && open
+		v.Before, open = v.Before || first[n], open || !b.Settled
 	}
 	order := make([]int, len(s.Scenes))
 	for i := range order {

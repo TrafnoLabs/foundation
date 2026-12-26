@@ -185,7 +185,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let o = (outlines ?? [nil])[0];\nbook == nil || len(seen ?? []) == 0 || page.trashedAt != nil ? nil\n: {book: {id: id, title: string(page.title ?? \"\"), icon: page.icon, access: seen[0].access, volume: page.volume, kind: book.kind, genre: book.genre, author: book.author, number: book.number, settled: book.settled ?? false, storyNumber: book.storyNumber, years: book.years, synopsis: book.synopsis, status: book.status, target: book.target, due: book.due, cover: book.cover, words: int(page.words ?? 0)},\n   words: o.words, outside: o.outside, counts: o.counts, sections: o.sections}"
+        "expr": "let o = (outlines ?? [nil])[0];\nbook == nil || len(seen ?? []) == 0 || page.trashedAt != nil ? nil\n: {book: {id: id, title: string(page.title ?? \"\"), icon: page.icon, access: seen[0].access, volume: page.volume, kind: book.kind, genre: book.genre, author: book.author, number: book.number, settled: book.settled ?? false, parent: page.parent, storyNumber: book.storyNumber, years: book.years, synopsis: book.synopsis, status: book.status, target: book.target, due: book.due, cover: book.cover, words: int(page.words ?? 0)},\n   words: o.words, outside: o.outside, counts: o.counts, sections: o.sections}"
       }
     },
     {
