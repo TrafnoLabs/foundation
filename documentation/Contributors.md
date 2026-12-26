@@ -155,5 +155,6 @@ One main menu (`pages/workbench/MainMenu.tsx`) replaced slice 6's `SideBar.tsx` 
 
 - **`workbench.menuSection`**: `{ icon, closed? }`. Its id is the name a command or side view gives as its `section`, its `order` its place, and `closed` starts it closed. Foundation contributes Apps, Knowledge, AgentOS and Administration.
 - **`workbench.sideView`** is now `{ title, icon, section, component }`: an entry of its section that opens in the menu's place with a back arrow. `width` and `collapsible` are gone. The component also gets `at`, a place inside it, from `openSideView(id, at?)` or a favorite.
+- **`workbench.overlay`** (forge 26m-4) components get `registry` and are mounted once over the workbench, on a phone too, drawing nothing until asked: Messaging's dialogs for a channel's menu are the first.
 - **`workbench.sideBarItem`** components get `collapsed`; `workbench/MenuButton.tsx` fits both widths.
 - **`workbench.favoriteSource`**: `{ title, component }`, a group in the *Edit favorites* dialog. The component reads its list with its own hooks and hands `Favorite`s to its `children`.

@@ -21,6 +21,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
 	"github.com/SgtFlame/foundation/backend/features/logging"
+	"github.com/SgtFlame/foundation/backend/features/nexus/rowmenu"
 )
 
 var log = logging.In("guest").Tags("home")
@@ -100,6 +101,9 @@ type Space struct {
 	Community string    `json:"community,omitempty"`
 	Unread    int       `json:"unread"`
 	Channels  []Channel `json:"channels"`
+	// Menu is what a right-click offers on it (forge 26m-4)
+	Menu    []rowmenu.Item `json:"menu,omitempty"`
+	actions []string
 }
 
 // Channel is one channel with its unread count.
@@ -111,6 +115,12 @@ type Channel struct {
 	Peer   string `json:"peer,omitempty"`
 	Unread int    `json:"unread"`
 	LastAt string `json:"lastAt,omitempty"`
+	// Count is how many messages it has, what nexus.channel.markRead takes
+	Count int `json:"count,omitempty"`
+	// Move tells that the person may drag it to another place in its space
+	Move bool `json:"move,omitempty"`
+	// Menu is what a right-click offers on it (forge 26m-4)
+	Menu []rowmenu.Item `json:"menu,omitempty"`
 }
 
 // Contribute registers guest.home.
@@ -360,12 +370,21 @@ func (h *home) result() Result {
 		for _, s := range spacesOf(t.channels) {
 			s := s
 			s.Channels = []Channel{}
+			s.Menu = rowmenu.Space(s.actions, s.Library, false) // a space's settings are Messaging's own page
 			spaces[s.ID] = &s
 			order = append(order, s.ID)
 		}
-		for _, c := range channelsOf(t.channels) {
+		rows := slices.DeleteFunc(channelsOf(t.channels), func(c channelRow) bool { return c.Archived })
+		count, at := map[string]int{}, map[string]int{}
+		for _, c := range rows {
+			count[c.Space]++
+		}
+		for _, c := range rows {
+			at[c.Space]++
 			ch := Channel{ID: c.ID, Name: c.Name, Kind: c.Kind, Style: c.Style, Peer: c.PeerName}
 			ch.Unread, ch.LastAt = t.unread.Of(c.ID, c.Seen)
+			ch.Count, ch.Move = c.Seen+ch.Unread, slices.Contains(c.Actions, "move")
+			ch.Menu = rowmenu.Channel(c.Actions, ch.Unread, at[c.Space] > 1, at[c.Space] < count[c.Space])
 			out.Unread += ch.Unread
 			if s := spaces[c.Space]; s != nil {
 				s.Channels = append(s.Channels, ch)
@@ -446,6 +465,8 @@ type channelRow struct {
 	Space    string `json:"space"`
 	PeerName string `json:"peerName"`
 	Seen     int    `json:"seen"`
+	Archived bool
+	Actions  []string
 }
 
 func decode(v any, into any) {
@@ -465,7 +486,7 @@ func channelsOf(v any) []channelRow {
 		var m map[string]any
 		_ = json.Unmarshal(raw, &m)
 		c := channelRow{ID: text(m["id"]), Name: text(m["name"]), Kind: text(m["kind"]), Style: text(m["style"]),
-			Space: text(m["space"]), PeerName: text(m["peerName"]), Seen: number(m["seen"])}
+			Space: text(m["space"]), PeerName: text(m["peerName"]), Seen: number(m["seen"]), Archived: m["archived"] == true, Actions: rowmenu.Strings(m["actions"])}
 		if c.ID != "" {
 			out = append(out, c)
 		}
@@ -482,7 +503,7 @@ func spacesOf(v any) []Space {
 	for _, m := range r.Spaces {
 		if id := text(m["id"]); id != "" {
 			lib, _ := m["library"].(bool)
-			out = append(out, Space{ID: id, Name: text(m["name"]), Icon: text(m["icon"]), Role: roleOf(m), Library: lib, Community: text(m["community"])})
+			out = append(out, Space{ID: id, Name: text(m["name"]), Icon: text(m["icon"]), Role: roleOf(m), Library: lib, Community: text(m["community"]), actions: rowmenu.Strings(m["actions"])})
 		}
 	}
 	return out
