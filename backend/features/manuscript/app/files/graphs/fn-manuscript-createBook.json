@@ -258,7 +258,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let g = lower(string(genre ?? \"\")); {page: id, name: title, kind: g contains \"fantas\" ? \"fantasy\" : g contains \"sci\" || g contains \"space\" ? \"scifi\" : g contains \"poe\" ? \"poetry\" : \"general\"}"
+        "expr": "let g = lower(string(genre ?? \"\")); {page: id, name: title, kind: g contains \"fantas\" ? \"fantasy\" : g contains \"sci\" || g contains \"space\" ? \"scifi\" : g contains \"poe\" ? \"poetry\" : \"fiction\"}"
       }
     },
     {
@@ -274,11 +274,33 @@
       }
     },
     {
+      "id": "starter",
+      "type": "data.expression",
+      "title": "The story bible its genre starts with",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "let g = lower(string(genre ?? \"\")); g contains \"fantas\" ? \"fantasy\" : g contains \"sci\" || g contains \"space\" ? \"scifi\" : g contains \"myst\" || g contains \"crime\" || g contains \"detective\" || g contains \"whodun\" ? \"mystery\"\n      : g contains \"histor\" ? \"historical\" : g contains \"roman\" ? \"romance\" : \"fiction\""
+      }
+    },
+    {
+      "id": "bible",
+      "type": "chronicle.addTypes",
+      "title": "Its story bible's kinds of entries",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
       "id": "alone",
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 600
+        "y": 800
       },
       "config": {
         "type": "bool",
@@ -298,7 +320,7 @@
       "id": "ok",
       "type": "flow.return",
       "position": {
-        "x": 3740,
+        "x": 4080,
         "y": 0
       },
       "config": {
@@ -741,6 +763,46 @@
     {
       "from": {
         "node": "call",
+        "pin": "genre"
+      },
+      "to": {
+        "node": "starter",
+        "pin": "genre"
+      }
+    },
+    {
+      "from": {
+        "node": "project",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "bible",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pageId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bible",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "starter",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bible",
+        "pin": "starter"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
         "pin": "series"
       },
       "to": {
@@ -780,8 +842,8 @@
     },
     {
       "from": {
-        "node": "project",
-        "pin": "ok"
+        "node": "bible",
+        "pin": "then"
       },
       "to": {
         "node": "ok",
