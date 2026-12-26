@@ -2666,3 +2666,9 @@ Built 2026-12-26 ([Game.md](Game.md) › *A story as data*). The story game's st
 
 ### Forge 394a: games belong to an application
 Built 2026-12-26 (`RBAC.md` › *Changed in forge 394a*). A resource type and a tool may name the application they belong to, and are there only in tenants that have it; `game.*` belongs to `gamebuilder`. A test that installs a policy and an application catalog with that package installs the app before it uses games.
+
+### Forge 393b-2: scenes and mechanics as data
+Built 2026-12-26 ([Game.md](Game.md) › *Scenes and mechanics as data*). A story package also holds its rules (clock, moons, pool, body), cards, dishes, journal, wards, senses, finds, companions and nights, and scenes of pages and readings. Later parts pass a story's `rules` to what needs a number, and add a new thing of a kind as a file.
+
+### Forge 55f-1: money in and money out
+Expenses, vendors, income without an invoice and transfers over Billing's ledger, posted by `billing.entry.post`'s `document` effect ([Billing.md](Billing.md#built-in-forge-55f-1-money-in-and-money-out)); `payments.stripe@1` gained `balance.list` and `payment.invoice` ([Payments.md](Payments.md#built-in-forge-55f-1)), which a daily keyed job reads so account 1050 holds what Stripe holds.
