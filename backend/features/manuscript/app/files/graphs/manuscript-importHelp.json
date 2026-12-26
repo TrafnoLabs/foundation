@@ -158,17 +158,20 @@
           {
             "id": "plan",
             "name": "plan",
-            "type": "json"
+            "type": "json",
+            "optional": true
           },
           {
             "id": "reply",
             "name": "reply",
-            "type": "string"
+            "type": "string",
+            "optional": true
           },
           {
             "id": "usage",
             "name": "usage",
-            "type": "json"
+            "type": "json",
+            "optional": true
           }
         ]
       }
