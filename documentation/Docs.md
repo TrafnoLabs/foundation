@@ -246,7 +246,7 @@ The 🐉 Fantasy writer ([forge plan 035f-3](../../forge/documentation/plans/arc
 
 ### Not built
 - The checks run one after another, not in parallel, and only when asked: nothing runs them when a chapter is marked *draft done*.
-- The name generator is the mode's instructions over the bible, not a per-culture phonology; the sample *Two Moons* project, the manuscript view and the Shunn manuscript DOCX template are not built.
+- The name generator is the mode's instructions over the bible, not a per-culture phonology; a sample novel project, the manuscript view and the Shunn manuscript DOCX template are not built.
 
 ### Tests
 `go test ./features/docs/app -run TestContinuity`, `go test ./features/text -run TestSimilarNames`, `go test ./features/chronicle/services/chronicleservice/impl -run TestCreateProposed`, and common's `yarn test`: a chapter giving a character grey eyes against a bible's green, and working a blood binding without blood, gets two comments while a quote not in the page gets none; a project's checks narrow it to one model call; a 🐉 round's prompt has the mode's instructions.
@@ -262,7 +262,7 @@ The 🚀 Sci-fi writer ([forge plan 035f-4](../../forge/documentation/plans/arch
 
 ### Not built
 - Web lookups of real astronomy for the hard setting (built-in constants and the catalogue only); the catalogue has no positions, so distances between two stars other than the Sun are ranges.
-- Bible panels for technology and the star map; the sample *Shatter* project in the user's own tenant.
+- Bible panels for technology and the star map; a sample science fiction project.
 
 ### Tests
 `go test ./features/docs/app -run TestSciFiWriter`, `go test ./features/text -run TestScience`, and common's `yarn test`: a sci-fi chapter runs seven checks, the physics check comments that a week to Proxima is 4.2 years at light's speed in a setting without faster-than-light travel, a hard project also flags Mars answering at once, and a 🚀 round's prompt has the mode's instructions.

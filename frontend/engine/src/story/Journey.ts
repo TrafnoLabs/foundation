@@ -1,6 +1,5 @@
 // The road to Aldermere (forge 375 S34). The reeve's letter (S33) goes to
-// the capital, which the books never name: the user (2026-11-27) asked for a
-// made-up name, Aldermere, and said it is days on foot from Hawk's Rest with
+// the capital, Aldermere (a made-up name), days on foot from Hawk's Rest with
 // several towns on the way. Travelling into an area named Aldermere with the
 // letter plays the journey a day at a time (placeholder towns and lines),
 // moves the clock on JOURNEY_DAYS days and reaches step `aldermere`.

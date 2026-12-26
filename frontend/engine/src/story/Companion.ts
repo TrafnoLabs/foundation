@@ -1,9 +1,7 @@
 // The first companion (forge 375 S17; the play design's party: "the
 // player's character plus up to three companions controlled by AI that
-// follow the player's character", one at the start (the user's rule).
-// Companions come from kinds of people the reference describes, never the
-// book's cast: this one is a veteran from the Drum. Placeholder name,
-// invented for the slice. Out of a fight they follow a step behind; in one
+// follow the player's character", one at the start: a veteran from the
+// Drum. Placeholder name, invented for the slice. Out of a fight they follow a step behind; in one
 // they go for the character's target, or the nearest foe, from its flank,
 // and strike with a pike on their own time; their skill decides how well.
 

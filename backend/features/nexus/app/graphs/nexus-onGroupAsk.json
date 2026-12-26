@@ -1,0 +1,2004 @@
+{
+  "id": "nexus-onGroupAsk",
+  "name": "Make a conversation of several people",
+  "description": "Does what nexus.group.start, nexus.group.add and nexus.channel.rename ask for a conversation of several people (forge 26m-3), as the app, in an order that never shows anybody more than was chosen. A new one is made first and, when the whole earlier conversation comes along, its messages are copied before anyone is let in. People added with new begin a new stretch of the conversation (nexusChannel.part) and get the Later messages only role on each stretch before it, before they get the member role; those added with all get it on the stretches whoever added them cannot read. Then a line in the conversation says who was added by whom and what they see, the memberships are made, and people, the number in it, says it is ready. Everything is skipped when it is there already, so a retry finishes what was begun.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:nexus",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusGroupAsk",
+        "events": [
+          "created"
+        ]
+      }
+    },
+    {
+      "id": "cid",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let c = string(record?.channel ?? \"\"); c == \"\" ? \"none\" : c"
+      }
+    },
+    {
+      "id": "chan",
+      "type": "records.get",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "entity": "nexusChannel"
+      }
+    },
+    {
+      "id": "mq",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {channel: cid}, limit: 100}"
+      }
+    },
+    {
+      "id": "there",
+      "type": "records.query",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "entity": "nexusMember"
+      }
+    },
+    {
+      "id": "nid",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "cid + \"-n-\" + id"
+      }
+    },
+    {
+      "id": "noted",
+      "type": "records.get",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "entity": "nexusMessage"
+      }
+    },
+    {
+      "id": "askers",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "record?.people ?? [string(record?.by ?? \"\")]"
+      }
+    },
+    {
+      "id": "by",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(record?.by ?? \"\")"
+      }
+    },
+    {
+      "id": "who",
+      "type": "nexus.conversationPeople",
+      "position": {
+        "x": 0,
+        "y": 1800
+      }
+    },
+    {
+      "id": "counts",
+      "type": "live.readProjection",
+      "position": {
+        "x": 0,
+        "y": 2000
+      },
+      "config": {
+        "projector": "app.nexus.unread"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "title": "What to do",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let r = record ?? {};\nlet k = string(r.kind ?? \"\");\nlet start = k == \"start\"; let more = k == \"add\"; let by = string(r.by ?? \"\");\nlet old = int(chan?.part ?? 1);\nlet fresh = r.history != \"all\";\nlet part = more && fresh && noted == nil ? old + 1 : old;\nlet inside = map(there ?? [], string(#.user ?? \"\"));\nlet comers = start ? map(r.people ?? [], string(#)) : more ? filter(map(r.added ?? [], string(#)), !(# in inside)) : [];\nlet named = map(filter(map(r.added ?? [], string(#)), # != by), string((names ?? {})[#] ?? \"\") != \"\" ? string(names[#]) : \"someone\");\nlet listed = len(named) < 2 ? (len(named) == 0 ? \"\" : named[0]) : (join(named[:len(named) - 1], \", \") + \" and \" + named[len(named) - 1]);\nlet asker = string((names ?? {})[by] ?? \"\") != \"\" ? string(names[by]) : \"Someone\";\nlet sees = start ? (string(r.from ?? \"\") == \"\" ? \"\" : r.history == \"all\" ? \" Everyone here sees what was written before.\" : \" It starts here: what was written before stays in the earlier conversation.\") : fresh ? \" They see only messages from here on.\" : len(hidden ?? []) > 0 ? \" They see the messages \" + asker + \" can see.\" : \" They see the whole conversation.\";\nlet text = start ? asker + \" started this conversation with \" + listed + \".\" + sees : more ? asker + \" added \" + listed + \".\" + sees : string(r.name ?? \"\") == \"\" ? asker + \" took the conversation's name away.\" : asker + \" named the conversation \" + string(r.name) + \".\";\n{make: start && chan == nil ? [{target: cid, args: {entity: \"nexusChannel\", values: {name: string(r.name ?? \"\"), kind: \"direct\", group: true, private: true, owner: by, dmSpace: string(r.space ?? \"\"), part: 1, people: 0}}}] : [],\n change: (more && part != old) || (k == \"rename\" && chan != nil && string(chan.name ?? \"\") != string(r.name ?? \"\")) ? [{target: cid, args: {entity: \"nexusChannel\", set: more ? {part: part} : {name: string(r.name ?? \"\")}}}] : [],\n copy: start && string(r.from ?? \"\") != \"\" && r.history == \"all\" && int(chan?.people ?? 0) == 0,\n part: cid + \"-p\" + string(part), comers: comers, ready: start || more,\n hide: !more ? [] : flatten(map(comers, {let u = #; map(fresh ? 1..(part - 1) : (hidden ?? []), ({user: u, role: \"latecomer\", entity: \"nexusChannel\", record: cid + \"-p\" + string(int(#))}))})),\n show: !more ? [] : flatten(map(comers, {let u = #; map(filter(1..part, {let n = #; fresh ? n == part : !any(hidden ?? [], {int(#) == n})}), ({user: u, role: \"latecomer\", entity: \"nexusChannel\", record: cid + \"-p\" + string(#)}))})),\n note: noted != nil || (k == \"rename\" && chan == nil) || (more && len(comers) == 0) ? [] : [{target: nid, args: {entity: \"nexusMessage\", values: {channel: cid, text: text, parent: \"\", private: true, part: cid + \"-p\" + string(part), notice: {kind: k, by: by, people: map(r.added ?? [], string(#)), history: string(r.history ?? \"\")}}}}],\n letIn: map(comers, ({user: #, role: \"member\", entity: \"nexusChannel\", record: cid})),\n members: map(filter(comers, !(# in inside)), ({target: cid + \"-\" + #, user: #})), by: by, before: more ? int(value?.count ?? 0) : 0,\n done: {entity: \"nexusChannel\", set: {people: len(uniq(concat(inside, comers)))}}}\n"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "data.setVariable",
+      "title": "Keep the plan",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "variable": "plan",
+        "type": "json"
+      }
+    },
+    {
+      "id": "held",
+      "type": "data.getVariable",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "variable": "plan",
+        "type": "json"
+      }
+    },
+    {
+      "id": "makeList",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan?.make ?? []"
+      }
+    },
+    {
+      "id": "make",
+      "type": "flow.forEach",
+      "title": "Make it",
+      "position": {
+        "x": 680,
+        "y": 200
+      }
+    },
+    {
+      "id": "makeT",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.target)"
+      }
+    },
+    {
+      "id": "makeA",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.args"
+      }
+    },
+    {
+      "id": "makeDo",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "changeList",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan?.change ?? []"
+      }
+    },
+    {
+      "id": "change",
+      "type": "flow.forEach",
+      "title": "Begin a new stretch, or name it",
+      "position": {
+        "x": 1020,
+        "y": 200
+      }
+    },
+    {
+      "id": "changeT",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.target)"
+      }
+    },
+    {
+      "id": "changeA",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.args"
+      }
+    },
+    {
+      "id": "changeDo",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "command": "record.update"
+      }
+    },
+    {
+      "id": "ifCopyC",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan?.copy == true"
+      }
+    },
+    {
+      "id": "ifCopy",
+      "type": "flow.branch",
+      "title": "The whole earlier conversation?",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "srcId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(record?.from ?? \"\")"
+      }
+    },
+    {
+      "id": "partId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(plan?.part ?? \"\")"
+      }
+    },
+    {
+      "id": "copy",
+      "type": "nexus.copyConversation",
+      "position": {
+        "x": 1360,
+        "y": 800
+      }
+    },
+    {
+      "id": "keepN",
+      "type": "data.setVariable",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "variable": "copied",
+        "type": "number"
+      }
+    },
+    {
+      "id": "copied",
+      "type": "data.getVariable",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "variable": "copied",
+        "type": "number"
+      }
+    },
+    {
+      "id": "hideList",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan?.hide ?? []"
+      }
+    },
+    {
+      "id": "hide",
+      "type": "flow.forEach",
+      "title": "Hide what came before",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "hideUser",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.user)"
+      }
+    },
+    {
+      "id": "hideRole",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.role)"
+      }
+    },
+    {
+      "id": "hideEntity",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.entity)"
+      }
+    },
+    {
+      "id": "hideRecord",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.record)"
+      }
+    },
+    {
+      "id": "hideDo",
+      "type": "authz.grantRole",
+      "position": {
+        "x": 1700,
+        "y": 1200
+      }
+    },
+    {
+      "id": "showList",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan?.show ?? []"
+      }
+    },
+    {
+      "id": "show",
+      "type": "flow.forEach",
+      "title": "Show what they may see",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "showUser",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.user)"
+      }
+    },
+    {
+      "id": "showRole",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.role)"
+      }
+    },
+    {
+      "id": "showEntity",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.entity)"
+      }
+    },
+    {
+      "id": "showRecord",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.record)"
+      }
+    },
+    {
+      "id": "showDo",
+      "type": "authz.revokeRole",
+      "position": {
+        "x": 2040,
+        "y": 1200
+      }
+    },
+    {
+      "id": "noteList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan?.note ?? []"
+      }
+    },
+    {
+      "id": "note",
+      "type": "flow.forEach",
+      "title": "Say who was added",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "noteT",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.target)"
+      }
+    },
+    {
+      "id": "noteA",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.args"
+      }
+    },
+    {
+      "id": "noteDo",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 800
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "letInList",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan?.letIn ?? []"
+      }
+    },
+    {
+      "id": "letIn",
+      "type": "flow.forEach",
+      "title": "Let them in",
+      "position": {
+        "x": 2720,
+        "y": 200
+      }
+    },
+    {
+      "id": "letInUser",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.user)"
+      }
+    },
+    {
+      "id": "letInRole",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.role)"
+      }
+    },
+    {
+      "id": "letInEntity",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.entity)"
+      }
+    },
+    {
+      "id": "letInRecord",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.record)"
+      }
+    },
+    {
+      "id": "letInDo",
+      "type": "authz.grantRole",
+      "position": {
+        "x": 2720,
+        "y": 1200
+      }
+    },
+    {
+      "id": "joinList",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let had = int(plan?.before ?? 0) + int(copied ?? 0); map(plan?.members ?? [], ({target: #.target, args: {entity: \"nexusMember\", values: {channel: cid, user: #.user, role: \"member\", private: true, owner: string(plan.by), seen: had + (#.user == string(plan.by) ? 1 : 0)}}}))"
+      }
+    },
+    {
+      "id": "join",
+      "type": "flow.forEach",
+      "title": "Make the memberships",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    },
+    {
+      "id": "joinT",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.target)"
+      }
+    },
+    {
+      "id": "joinA",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.args"
+      }
+    },
+    {
+      "id": "joinDo",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3060,
+        "y": 800
+      },
+      "config": {
+        "command": "record.create"
+      }
+    },
+    {
+      "id": "readyC",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan?.ready == true"
+      }
+    },
+    {
+      "id": "ifReady",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 200
+      }
+    },
+    {
+      "id": "doneA",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan?.done"
+      }
+    },
+    {
+      "id": "done",
+      "type": "live.sendCommand",
+      "title": "Say it is ready",
+      "position": {
+        "x": 3400,
+        "y": 600
+      },
+      "config": {
+        "command": "record.update"
+      }
+    },
+    {
+      "id": "fail",
+      "type": "jobs.fail",
+      "position": {
+        "x": 3400,
+        "y": 800
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"cannot make the conversation \" + cid"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "cid",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mq",
+        "pin": "cid"
+      }
+    },
+    {
+      "from": {
+        "node": "mq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "there",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nid",
+        "pin": "cid"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "nid",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "nid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noted",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "askers",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "by",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "askers",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "people"
+      }
+    },
+    {
+      "from": {
+        "node": "chan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "who",
+        "pin": "channel"
+      }
+    },
+    {
+      "from": {
+        "node": "by",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "counts",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "cid"
+      }
+    },
+    {
+      "from": {
+        "node": "nid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "nid"
+      }
+    },
+    {
+      "from": {
+        "node": "chan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "chan"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "there"
+      }
+    },
+    {
+      "from": {
+        "node": "noted",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "noted"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "names"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "names"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "hidden"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "hidden"
+      }
+    },
+    {
+      "from": {
+        "node": "counts",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "then"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "item"
+      },
+      "to": {
+        "node": "makeT",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "item"
+      },
+      "to": {
+        "node": "makeA",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "body"
+      },
+      "to": {
+        "node": "makeDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeT",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeDo",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "makeA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeDo",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "makeDo",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changeList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "changeList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "item"
+      },
+      "to": {
+        "node": "changeT",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "item"
+      },
+      "to": {
+        "node": "changeA",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "body"
+      },
+      "to": {
+        "node": "changeDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "changeT",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changeDo",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "changeA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changeDo",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "changeDo",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifCopyC",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "ifCopy",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifCopyC",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifCopy",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "srcId",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "partId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifCopy",
+        "pin": "true"
+      },
+      "to": {
+        "node": "copy",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "srcId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "copy",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "copy",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "partId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "copy",
+        "pin": "part"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keepN",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "copy",
+        "pin": "count"
+      },
+      "to": {
+        "node": "keepN",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hideList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifCopy",
+        "pin": "false"
+      },
+      "to": {
+        "node": "hide",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "hideList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hide",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "hide",
+        "pin": "item"
+      },
+      "to": {
+        "node": "hideUser",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "hide",
+        "pin": "item"
+      },
+      "to": {
+        "node": "hideRole",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "hide",
+        "pin": "item"
+      },
+      "to": {
+        "node": "hideEntity",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "hide",
+        "pin": "item"
+      },
+      "to": {
+        "node": "hideRecord",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "hide",
+        "pin": "body"
+      },
+      "to": {
+        "node": "hideDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "hideUser",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hideDo",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "hideRole",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hideDo",
+        "pin": "role"
+      }
+    },
+    {
+      "from": {
+        "node": "hideEntity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hideDo",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "hideRecord",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hideDo",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "hideDo",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keepN",
+        "pin": "then"
+      },
+      "to": {
+        "node": "hide",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "showList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "hide",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "show",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "showList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "show",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "show",
+        "pin": "item"
+      },
+      "to": {
+        "node": "showUser",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "show",
+        "pin": "item"
+      },
+      "to": {
+        "node": "showRole",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "show",
+        "pin": "item"
+      },
+      "to": {
+        "node": "showEntity",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "show",
+        "pin": "item"
+      },
+      "to": {
+        "node": "showRecord",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "show",
+        "pin": "body"
+      },
+      "to": {
+        "node": "showDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "showUser",
+        "pin": "value"
+      },
+      "to": {
+        "node": "showDo",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "showRole",
+        "pin": "value"
+      },
+      "to": {
+        "node": "showDo",
+        "pin": "role"
+      }
+    },
+    {
+      "from": {
+        "node": "showEntity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "showDo",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "showRecord",
+        "pin": "value"
+      },
+      "to": {
+        "node": "showDo",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noteList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "show",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "note",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noteList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "note",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "item"
+      },
+      "to": {
+        "node": "noteT",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "item"
+      },
+      "to": {
+        "node": "noteA",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "body"
+      },
+      "to": {
+        "node": "noteDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noteT",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noteDo",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "noteA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noteDo",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "noteDo",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "letInList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "note",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "letIn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "letInList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "letIn",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "letIn",
+        "pin": "item"
+      },
+      "to": {
+        "node": "letInUser",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "letIn",
+        "pin": "item"
+      },
+      "to": {
+        "node": "letInRole",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "letIn",
+        "pin": "item"
+      },
+      "to": {
+        "node": "letInEntity",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "letIn",
+        "pin": "item"
+      },
+      "to": {
+        "node": "letInRecord",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "letIn",
+        "pin": "body"
+      },
+      "to": {
+        "node": "letInDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "letInUser",
+        "pin": "value"
+      },
+      "to": {
+        "node": "letInDo",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "letInRole",
+        "pin": "value"
+      },
+      "to": {
+        "node": "letInDo",
+        "pin": "role"
+      }
+    },
+    {
+      "from": {
+        "node": "letInEntity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "letInDo",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "letInRecord",
+        "pin": "value"
+      },
+      "to": {
+        "node": "letInDo",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "letInDo",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "joinList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "letIn",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "join",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "joinList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "join",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "join",
+        "pin": "item"
+      },
+      "to": {
+        "node": "joinT",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "join",
+        "pin": "item"
+      },
+      "to": {
+        "node": "joinA",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "join",
+        "pin": "body"
+      },
+      "to": {
+        "node": "joinDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "joinT",
+        "pin": "value"
+      },
+      "to": {
+        "node": "joinDo",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "joinA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "joinDo",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "joinDo",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "copied",
+        "pin": "value"
+      },
+      "to": {
+        "node": "joinList",
+        "pin": "copied"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "joinList",
+        "pin": "cid"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "readyC",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "join",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "ifReady",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "readyC",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifReady",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "value"
+      },
+      "to": {
+        "node": "doneA",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifReady",
+        "pin": "true"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "doneA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "cid"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "message"
+      }
+    }
+  ],
+  "variables": [
+    {
+      "id": "plan",
+      "name": "Plan",
+      "type": "json"
+    },
+    {
+      "id": "copied",
+      "name": "Copied",
+      "type": "number"
+    }
+  ]
+}
