@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features/apps/manifests"
+	"github.com/SgtFlame/foundation/backend/features/game"
+	"github.com/SgtFlame/foundation/backend/features/game/story"
 )
 
 // Item is one thing an op changes (forge 06b question 1): a prefab node by
@@ -78,6 +80,28 @@ func Items(e Entry) []Item {
 			})
 		}
 	}
+	// Changing a game's files changes the parts its inverse names, and the
+	// areas laid out anew (forge 393c-3)
+	if e.Command == "game.putFiles" {
+		for _, inv := range e.Inverse {
+			if inv.Command == "game.layArea" {
+				out = append(out, Item{Target: "gameArea:" + inv.Target})
+				continue
+			}
+			var a struct {
+				Files map[string]json.RawMessage `json:"files"`
+			}
+			_ = json.Unmarshal(inv.Args, &a)
+			for path := range a.Files {
+				if k, id, ok := story.PartOf(path); ok {
+					out = append(out, Item{Target: "gamePart:" + game.PartID(e.Target, k.ID, id)})
+				} else {
+					out = append(out, Item{Target: target, Kind: "field", Key: "title"}, Item{Target: target, Kind: "field", Key: "description"})
+				}
+			}
+		}
+		out = append(out, Item{Target: target, Kind: "part", Key: fmt.Sprintf("files@%d", e.Seq)})
+	}
 	return out
 }
 
@@ -128,7 +152,7 @@ func itemsOf(command string, raw json.RawMessage, add func(kind, key string)) {
 	switch family {
 	case "game": // game worlds (forge 360 V1) and areas (375 S1): made, deleted and restored whole, changed per field or piece
 		switch name {
-		case "createWorld", "deleteWorld", "restoreWorld", "createArea", "deleteArea", "restoreArea":
+		case "createWorld", "deleteWorld", "restoreWorld", "createArea", "deleteArea", "restoreArea", "layArea":
 			add("", "")
 		case "placePiece", "movePiece", "removePiece": // areas (forge 375 S1): per placed piece
 			add("piece", str("id"))
