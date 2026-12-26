@@ -619,10 +619,18 @@ func wait(x *cognition.Exec, secs float64) error {
 // node catches failures, else fails the run.
 func caught(c callConfig, out cognition.Values, err error) (cognition.Values, string, error) {
 	if err == nil {
+		// An output this call gave no value reads as null. An exec node keeps
+		// its last values, so in a loop it would read an earlier call's
+		// (forge 55h-1).
+		given := out
+		out = make(cognition.Values, len(c.Outputs))
+		for _, p := range c.Outputs {
+			out[p.ID] = nil
+		}
+		for k, v := range given {
+			out[k] = v
+		}
 		if c.Catch {
-			if out == nil {
-				out = cognition.Values{}
-			}
 			// A graph that returns its own error (a Return's error output)
 			// keeps it; only a call that gave none reads "" (forge 35e)
 			if v, ok := out["error"]; !ok || v == nil {

@@ -73,7 +73,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let k = string(key ?? \"\");\nlet id = \"t-\" + (k == \"\" ? string(fresh) : join(map(split(k, \"\"), {# matches \"^[A-Za-z0-9_-]$\" ? # : \"-\"}), \"\"));\nlet f = trim(string(src ?? \"\")); let t = trim(string(dst ?? \"\")); let amt = trim(string(amount ?? \"\"));\nlet m = trim(string(memo ?? \"\")) != \"\" ? trim(string(memo)) : f == \"3000\" ? \"The owner put money in\" : t in [\"3000\", \"3200\"] ? \"The owner took money out\" : \"Transfer\";\n{error: f == \"\" || t == \"\" ? \"a transfer needs the account it came from and the one it went to\" : f == t ? \"a transfer goes from one account to another\" : amt == \"\" ? \"how much was moved?\" : \"\",\n target: \"trf-\" + id,\n args: {date: string(day ?? \"\") != \"\" ? string(day) : string(clock)[0:10], memo: m, sourceKind: \"transfer\", sourceId: id,\n   lines: [{account: t, debit: amt, memo: m}, {account: f, credit: amt, memo: m}],\n   effects: {record: {entity: \"billingTransfer\", id: id, values: {memo: m}}}},\n answer: {transfer: id, entry: \"trf-\" + id, \"from\": f, to: t, amount: amt}}"
+        "expr": "let k = string(key ?? \"\");\nlet id = \"t-\" + (k == \"\" ? string(fresh) : join(map(split(k, \"\"), {# matches \"^[A-Za-z0-9_-]$\" ? # : \"-\"}), \"\"));\nlet f = trim(string(src ?? \"\")); let t = trim(string(dst ?? \"\")); let amt = trim(string(amount ?? \"\"));\nlet m = trim(string(memo ?? \"\")) != \"\" ? trim(string(memo)) : f == \"3000\" ? \"The owner put money in\" : t in [\"3000\", \"3200\"] ? \"The owner took money out\" : \"Transfer\";\n{error: f == \"\" || t == \"\" ? \"a transfer needs the account it came from and the one it went to\" : f == t ? \"a transfer goes from one account to another\" : amt == \"\" ? \"how much was moved?\" : \"\",\n target: \"trf-\" + id,\n args: {date: string(day ?? \"\") != \"\" ? string(day) : (let zs = string(books?.zone ?? \"\"); date(clock).In(timezone(zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\")).Format(\"2006-01-02\")), memo: m, sourceKind: \"transfer\", sourceId: id,\n   lines: [{account: t, debit: amt, memo: m}, {account: f, credit: amt, memo: m}],\n   effects: {record: {entity: \"billingTransfer\", id: id, values: {memo: m}}}},\n answer: {transfer: id, entry: \"trf-\" + id, \"from\": f, to: t, amount: amt}}"
       }
     },
     {
@@ -220,6 +220,30 @@
             "description": "Why it was not recorded"
           }
         ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings, for its time zone",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "entity": "billingSettings"
       }
     }
   ],
@@ -462,6 +486,26 @@
       "to": {
         "node": "noOut",
         "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
       }
     }
   ]
