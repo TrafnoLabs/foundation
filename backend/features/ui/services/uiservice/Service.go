@@ -46,8 +46,14 @@ type EditorKindsResponse struct {
 type OpenArgs struct {
 	features.ServiceArgs
 	Session string
-	Page    string // "<appId>/<page>"
-	Params  json.RawMessage
+	// Tab, when set, is what the person's windows showing the same tab
+	// share: a window's new session resumes where the tab was last used.
+	Tab string
+	// Connection is the live connection the session opens on. A session
+	// open on another one moves here, and that one is told session_moved.
+	Connection string
+	Page       string // "<appId>/<page>"
+	Params     json.RawMessage
 	// Client is what the browser says about itself: its form factor
 	// (forge 87a-1).
 	Client ui.Client

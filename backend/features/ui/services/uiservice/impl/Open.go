@@ -13,8 +13,10 @@ import (
 )
 
 // Open opens a page as a session, resuming the stored view state of the
-// same session id when it is the same user's and page's; a session open on
-// another connection (one that dropped) moves to this one.
+// same session id, else of its tab in the person's other windows, when it is
+// the same user's and page's. A session open on another connection moves to
+// this one: that connection dropped, or it is a duplicated browser tab's,
+// which is told so and opens a session of its own.
 func (s *service) Open(args uiservice.OpenArgs) uiservice.OpenResponse {
 	fail := func(f *features.ServiceResponse) uiservice.OpenResponse { return uiservice.OpenResponse{Common: *f} }
 	var page *ui.Page
@@ -46,6 +48,9 @@ func (s *service) Open(args uiservice.OpenArgs) uiservice.OpenResponse {
 	if !live.ValidToken(args.Session) {
 		return fail(args.Fail(http.StatusBadRequest, log.Code("invalid_session").Errorf("%q is not a session id", args.Session)))
 	}
+	if args.Tab != "" && !live.ValidToken(args.Tab) {
+		return fail(args.Fail(http.StatusBadRequest, log.Code("invalid_session").Errorf("%q is not a tab id", args.Tab)))
+	}
 	// A page marked for guests is theirs to open in a tenant they are a
 	// guest of (the connection checked that): what it shows is guarded by
 	// its queries and commands, as for anyone, since a guest holds no
@@ -62,33 +67,41 @@ func (s *service) Open(args uiservice.OpenArgs) uiservice.OpenResponse {
 	s.mu.Lock()
 	old := s.sessions[args.Session]
 	s.mu.Unlock()
-	if old != nil {
+	if old.Session != nil {
 		if old.Principal().UserID != args.Principal.UserID {
 			return fail(args.Fail(http.StatusForbidden, log.Code("session_taken").New("this session is someone else's")))
 		}
 		old.Close(false)
+		if old.connection != args.Connection {
+			old.send(ui.ErrorFrame{Type: "ui.error", Session: args.Session, Code: http.StatusConflict, Message: "This page is open in another window. Reload to use it here.", ErrorCode: "session_moved"})
+		}
 	}
 	var rec *ui.Record
 	if s.store != nil {
-		r, err := s.store.Load(args.Context(), args.Principal.TenantID, args.Session)
-		if err != nil {
-			log.Error(args.Context(), err, "cannot read UI session %s; opening afresh", args.Session)
-		}
-		if r != nil && r.UserID != args.Principal.UserID {
-			return fail(args.Fail(http.StatusForbidden, log.Code("session_taken").New("this session is someone else's")))
-		}
-		if r != nil && r.Page == page.ID && string(r.Params) == string(args.Params) {
-			rec = r
+		for _, id := range []string{args.Session, args.Tab} {
+			if id == "" {
+				continue
+			}
+			r, err := s.store.Load(args.Context(), args.Principal.TenantID, id)
+			if err != nil {
+				log.Error(args.Context(), err, "cannot read UI session %s; opening afresh", id)
+			}
+			if r != nil && r.UserID != args.Principal.UserID {
+				return fail(args.Fail(http.StatusForbidden, log.Code("session_taken").New("this session is someone else's")))
+			}
+			if rec == nil && r != nil && r.Page == page.ID && string(r.Params) == string(args.Params) {
+				rec = r
+			}
 		}
 	}
 	sess, f := ui.Open(args.ServiceArgs, args.Session, *page, args.Params, rec, ui.Options{
-		Client: args.Client, Catalog: ui.Catalog(s.reg), Commander: commander{s.bus}, Graphs: s.graphs, Subs: s.subs, Store: s.store, Send: args.Send, Recorder: s.recorder,
+		Tab: args.Tab, Client: args.Client, Catalog: ui.Catalog(s.reg), Commander: commander{s.bus}, Graphs: s.graphs, Subs: s.subs, Store: s.store, Send: args.Send, Recorder: s.recorder,
 	})
 	if f != nil {
 		return fail(f)
 	}
 	s.mu.Lock()
-	s.sessions[args.Session] = sess
+	s.sessions[args.Session] = openSession{Session: sess, connection: args.Connection, send: args.Send}
 	s.mu.Unlock()
 	return uiservice.OpenResponse{Common: features.OK(), Session: sess}
 }
