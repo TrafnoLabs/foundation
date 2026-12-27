@@ -1,0 +1,422 @@
+{
+  "id": "cmd-store-import-start",
+  "name": "store.import.start",
+  "description": "Starts bringing the listings of an Etsy file into the shop (forge 74e-1), as drafts nobody sees. It goes on by itself, twenty at a time, and fetches their pictures after.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "import.start",
+    "title": "Bring Etsy listings",
+    "description": "Starts bringing the listings of an Etsy file as drafts, the target a new id: args {file (the CSV its sender uploaded), as? (guess, physical or digital), bare? (leave prices in another currency out), skip? (the ids of listings to leave out)}. Look at the file with readEtsy first. Untouched drafts brought before are brought up to date; what somebody changed is left as it is.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "object",
+          "description": "The CSV, as uploaded: {id, name, size, contentType}"
+        },
+        "as": {
+          "type": "string",
+          "description": "What the listings are: guess (their own words say), physical or digital",
+          "enum": [
+            "guess",
+            "physical",
+            "digital"
+          ]
+        },
+        "bare": {
+          "type": "boolean",
+          "description": "Whether prices in another currency are left out, to be set by hand"
+        },
+        "skip": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "string"
+          },
+          "description": "The ids of the listings to leave out, as readEtsy gives them"
+        }
+      },
+      "required": [
+        "file"
+      ]
+    },
+    "area": "rec",
+    "targetType": "storeImport",
+    "projection": "records.record",
+    "action": "entity:storeImport.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : state != nil ? \"that was started already\" : !(target matches \"^[A-Za-z0-9_-]+$\") ? \"a bad id\" : sh == nil ? \"set the shop up first\" : \"\",\n  values: {name: string(args.file.name ?? \"Etsy listings\"), file: args.file, status: \"working\", as: string(args[\"as\"] ?? \"guess\"), bare: args.bare == true, skip: uniq(args.skip ?? []), at: 0, made: 0, again: 0, problems: []}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "create",
+      "type": "records.create",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeImport"
+      }
+    },
+    {
+      "id": "jid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"store-etsy-\" + id + \"-0\""
+      }
+    },
+    {
+      "id": "jin",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{import: id, after: \"0\"}"
+      }
+    },
+    {
+      "id": "go",
+      "type": "jobs.enqueue",
+      "title": "Begin",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "graph": "store-bringEtsy",
+        "queue": "bring"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "create",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "create",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jid",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jin",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "create",
+        "pin": "then"
+      },
+      "to": {
+        "node": "go",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jin",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

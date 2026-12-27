@@ -172,13 +172,19 @@ func (f *Fetcher) get(ctx context.Context, tenant uint64, u *url.URL, api bool) 
 	if err != nil {
 		return nil, connectors.Errorf(connectors.CodeInvalid, "%v", err)
 	}
-	req.Header.Set("User-Agent", UserAgent)
 	if api {
 		req.Header.Set("Accept", "application/json")
 	} else {
 		req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,application/rss+xml;q=0.9,application/atom+xml;q=0.9,text/plain;q=0.5")
 	}
 	req.Header.Set("Accept-Language", "en;q=1, *;q=0.5")
+	return f.do(req, u)
+}
+
+// do sends a request as the fetcher, saying in plain words why u could not
+// be reached.
+func (f *Fetcher) do(req *http.Request, u *url.URL) (*http.Response, *connectors.Error) {
+	req.Header.Set("User-Agent", UserAgent)
 	res, err := f.client.Do(req)
 	if err != nil {
 		var refused refusedDial
@@ -194,19 +200,27 @@ func (f *Fetcher) get(ctx context.Context, tenant uint64, u *url.URL, api bool) 
 	return res, nil
 }
 
-// body keeps a response's bytes, refusing types it does not read.
-func (f *Fetcher) body(res *http.Response, first string, u *url.URL, api bool) (Response, *connectors.Error) {
+// refusedStatus is why an answer other than a good one is not read.
+func refusedStatus(res *http.Response, u *url.URL) *connectors.Error {
 	switch {
 	case res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusGone:
-		return Response{}, connectors.Errorf(connectors.CodeNotFound, "%s does not exist (%d)", u, res.StatusCode)
+		return connectors.Errorf(connectors.CodeNotFound, "%s does not exist (%d)", u, res.StatusCode)
 	case res.StatusCode == http.StatusTooManyRequests:
-		return Response{}, connectors.Errorf(connectors.CodeRateLimited, "%s asks to slow down", u.Host)
+		return connectors.Errorf(connectors.CodeRateLimited, "%s asks to slow down", u.Host)
 	case res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden:
-		return Response{}, connectors.Errorf(connectors.CodeRefused, "%s refuses to be read (%d)", u, res.StatusCode)
+		return connectors.Errorf(connectors.CodeRefused, "%s refuses to be read (%d)", u, res.StatusCode)
 	case res.StatusCode >= 500:
-		return Response{}, connectors.Errorf(connectors.CodeUnavailable, "%s failed (%d)", u, res.StatusCode)
+		return connectors.Errorf(connectors.CodeUnavailable, "%s failed (%d)", u, res.StatusCode)
 	case res.StatusCode >= 400:
-		return Response{}, connectors.Errorf(connectors.CodeInvalid, "%s answered %d", u, res.StatusCode)
+		return connectors.Errorf(connectors.CodeInvalid, "%s answered %d", u, res.StatusCode)
+	}
+	return nil
+}
+
+// body keeps a response's bytes, refusing types it does not read.
+func (f *Fetcher) body(res *http.Response, first string, u *url.URL, api bool) (Response, *connectors.Error) {
+	if e := refusedStatus(res, u); e != nil {
+		return Response{}, e
 	}
 	ct := res.Header.Get("Content-Type")
 	media, _, _ := mime.ParseMediaType(ct)

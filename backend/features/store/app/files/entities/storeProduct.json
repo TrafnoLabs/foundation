@@ -249,6 +249,18 @@
       "name": "What to ask",
       "type": "longText",
       "description": "For a service that is arranged: what a buyer is asked once they have paid, one question on each line; what they need when empty"
+    },
+    {
+      "id": "brought",
+      "name": "Brought from",
+      "type": "json",
+      "description": "Where it was brought from: {from: etsy, key, note: something to look at, had: the picture addresses fetched, left: those still to fetch, failed: [{url, why}], saves: its saves when it was last brought}. A draft whose saves are still those is brought up to date when it is brought again"
+    },
+    {
+      "id": "import",
+      "name": "Brought by",
+      "type": "text",
+      "description": "The id of the import that last brought it"
     }
   ],
   "indexes": [
@@ -272,6 +284,12 @@
       "fields": [
         "shop",
         "slug"
+      ]
+    },
+    {
+      "id": "byImport",
+      "fields": [
+        "import"
       ]
     }
   ],
