@@ -82,6 +82,7 @@ import { PeopleName } from '../../../people/PeopleName.tsx'
 import { useUiHost } from '../../UiHostContext.ts'
 import { openSegment } from '../../../components/chat/openSegment.ts'
 import { sourcesOf } from '../doc/sources.ts'
+import CloseIcon from '@mui/icons-material/Close'
 import { TOUCH, useCompact } from '../../compact.ts'
 import { warmEmoji } from '../../../emoji/emoji.ts'
 import { EmojiButton, EmojiField } from '../../../emoji/EmojiPicker.tsx'
@@ -1104,8 +1105,12 @@ export function MuiDialog(p: P) {
   const actions = p.slot('actions')
   // Full screen on a phone (forge 87a-2)
   const compact = useCompact()
+  // The whole window, whatever its size (forge 81a-2), with its own way out
+  const whole = !!p.props.fullScreen
   return (
-    <Dialog open={!!p.props.open} onClose={() => p.emit('close')} maxWidth={(p.props.maxWidth as 'sm') ?? 'sm'} fullWidth fullScreen={compact}>
+    <Dialog open={!!p.props.open} onClose={() => p.emit('close')} maxWidth={(p.props.maxWidth as 'sm') ?? 'sm'} fullWidth fullScreen={compact || whole}
+      slotProps={whole ? { paper: { sx: { bgcolor: 'background.default', backgroundImage: 'none' } } } : undefined}>
+      {whole && <IconButton aria-label="Close" onClick={() => p.emit('close')} sx={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}><CloseIcon /></IconButton>}
       {p.props.title !== undefined && <DialogTitle>{str(p.props.title)}</DialogTitle>}
       {/* room above the first field's outlined label, which DialogContent's padding under a title clips */}
       <DialogContent><Box sx={{ pt: 1 }}>{p.children}</Box></DialogContent>

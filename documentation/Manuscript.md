@@ -492,3 +492,15 @@ Built 2026-12-27.
 - `msShare.adult` marks a shared book as for adults, set when it is shared or later (`manuscript.share.set`).
 - **Whoever shares has the app.** *Send share* asks, as the author and at the moment it runs, whether their tenant still has the writing app. Without it nothing more is shared, not a new book nor the next chapter of a schedule, and the share says why. What is shared stays, and may be taken back here or on its card ([Nexus.md](Nexus.md) › *Changed in forge 81n-3*). `story.shares` gives it as `lapsed`.
 - A guest has no tenant of their own, so there is nothing they could share from.
+
+## Built in forge 81a-2: replacing over a whole book, goals, and where the author left off
+
+Built 2026-12-27; the pages are Forge's.
+
+- **Find and replace.** The live query `story.words` lists each place of some words in a book, whole words unless `parts`, any capitals unless `exact`. **`manuscript.replace.start`** `{book, words, put, exact, parts, skip}` makes one `msReplace`, whose keyed job `manuscript-replace` goes through the book's scenes; `skip` names the places left out. Each scene is changed through its open room, or its file with the hash it was read with, so what somebody types meanwhile is kept. A scene that could not be changed is counted and named, and the rest goes on. Reading and matching are `manuscript/story/replace.go`.
+- **One undo.** `manuscript.replace.undo` puts back every place that replacement changed, and only those: the same words somewhere else in the book were never its own. A place written over since stays as it is and is said. It is no op of the operation log, since a scene's text is not a definition. `manuscript.replaces` lists a person's own on a book.
+- **Goals.** `msGoal` (id `<person>_<book>`, seen by that person only) holds words a day. The book's own target and the date to finish by are on `msBook`, for everybody who writes it. `manuscript.goal` works out today's words, what is left and the days it takes, in the person's own zone, and starts again at their midnight. Nothing counts days in a row and nothing reminds.
+- **Where the author left off.** `msDay` keeps the page last written on and when (`page`, `at`), and `manuscript.books` gives it as `last {id, title}`, with `front`, the picture of the newest edition's cover.
+- **`msSection.notes`**: an author's notes on a scene, never printed. Joining two sections joins their notes.
+
+`write_test.go`: a name replaced in 60 scenes with one place left out, then put back once; a goal over a day.

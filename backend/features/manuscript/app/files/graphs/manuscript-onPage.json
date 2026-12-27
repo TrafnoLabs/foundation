@@ -282,6 +282,18 @@
       }
     },
     {
+      "id": "swaps",
+      "type": "records.query",
+      "title": "What was replaced in it",
+      "position": {
+        "x": 680,
+        "y": 1800
+      },
+      "config": {
+        "entity": "msReplace"
+      }
+    },
+    {
       "id": "ofBook",
       "type": "data.expression",
       "position": {
@@ -302,7 +314,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "concat(map(maps ?? [], ({entity: \"msMap\", id: string(#._id)})), map(changes ?? [], ({entity: \"msMapChange\", id: string(#._id)})), more ?? [])"
+        "expr": "concat(map(maps ?? [], ({entity: \"msMap\", id: string(#._id)})), map(changes ?? [], ({entity: \"msMapChange\", id: string(#._id)})), map(swaps ?? [], ({entity: \"msReplace\", id: string(#._id)})), more ?? [])"
       }
     },
     {
@@ -353,7 +365,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 1800
+        "y": 2000
       },
       "config": {
         "type": "bool",
@@ -506,7 +518,7 @@
       "title": "The books it is or is in",
       "position": {
         "x": 680,
-        "y": 2000
+        "y": 2200
       },
       "config": {
         "entity": "msBook"
@@ -667,7 +679,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{user: item.user, book: item.book, date: local[:10], words: item.words, seq: item.seq}"
+        "expr": "{user: item.user, book: item.book, date: local[:10], words: item.words, seq: item.seq, page: id, at: item.at}"
       }
     },
     {
@@ -1130,6 +1142,16 @@
     },
     {
       "from": {
+        "node": "ofBookQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "swaps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
         "node": "editions",
         "pin": "records"
       },
@@ -1176,6 +1198,16 @@
       "to": {
         "node": "mapsGone",
         "pin": "changes"
+      }
+    },
+    {
+      "from": {
+        "node": "swaps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "mapsGone",
+        "pin": "swaps"
       }
     },
     {
@@ -1816,6 +1848,16 @@
       "to": {
         "node": "creditArgs",
         "pin": "local"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "creditArgs",
+        "pin": "id"
       }
     },
     {

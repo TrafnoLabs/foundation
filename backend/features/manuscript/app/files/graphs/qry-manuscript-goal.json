@@ -1,0 +1,465 @@
+{
+  "id": "qry-manuscript-goal",
+  "name": "goal",
+  "description": "What the caller wants to write of a book in a day and wrote of it today (forge 81a-2), in their own time zone: only ever their own. With the date the book should be done by, how many days that leaves.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "query": "goal",
+    "title": "My goal for a book",
+    "description": "The caller's own goal for a book: {id (the target of manuscript.goal.set), words (a day; null for none), today (words written today), date, due (when the book should be done), days (left until then, today included; 0 when it is past), target (how long the book should be)}; params {book}. For how much did I write today.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "book": {
+          "type": "string",
+          "description": "The book's page id"
+        }
+      },
+      "required": [
+        "book"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "book",
+            "name": "book",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "whoQ",
+      "type": "data.expression",
+      "title": "Their profile (People is optional, so the type is named here)",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"peopleProfile\", where: {_id: me == \"\" ? \"none\" : string(me)}, limit: 1, fields: [\"zone\"]}"
+      }
+    },
+    {
+      "id": "who",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "zone",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(who ?? []) == 0 ? \"\" : string(who[0].zone ?? \"\")"
+      }
+    },
+    {
+      "id": "local",
+      "type": "time.convert",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "(me == \"\" ? \"none\" : string(me)) + \"_\" + ((book ?? \"\") == \"\" ? \"none\" : string(book))"
+      }
+    },
+    {
+      "id": "bookId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "(book ?? \"\") == \"\" ? \"none\" : string(book)"
+      }
+    },
+    {
+      "id": "dayId",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "id + \"_\" + local[:10]"
+      }
+    },
+    {
+      "id": "goal",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "msGoal"
+      }
+    },
+    {
+      "id": "day",
+      "type": "records.get",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "msDay"
+      }
+    },
+    {
+      "id": "book",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "msBook"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let today = local[:10]; let due = string(book?.due ?? \"\"); \n  {id: id, words: goal?.words, today: int(day?.words ?? 0), date: today, due: book?.due, target: book?.target, days: due == \"\" ? nil : due \u003c today ? 0 : int((date(due[:10]) - date(today)).Hours() / 24 + 0.5) + 1}"
+      }
+    },
+    {
+      "id": "midnight",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let left = 86400 - (int(local[11:13]) * 3600 + int(local[14:16]) * 60 + int(local[17:19])); date(clock).Add(duration(string(left) + \"s\")).UTC().Format(\"2006-01-02T15:04:05Z\")"
+      }
+    },
+    {
+      "id": "rerun",
+      "type": "live.rerunAt",
+      "title": "A new day begins",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "whoQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "whoQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "records"
+      },
+      "to": {
+        "node": "zone",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "local",
+        "pin": "instant"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "local",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "id",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "book"
+      },
+      "to": {
+        "node": "id",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "book"
+      },
+      "to": {
+        "node": "bookId",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dayId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "local",
+        "pin": "local"
+      },
+      "to": {
+        "node": "dayId",
+        "pin": "local"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goal",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "dayId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "day",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "bookId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "book",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "local",
+        "pin": "local"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "local"
+      }
+    },
+    {
+      "from": {
+        "node": "goal",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "goal"
+      }
+    },
+    {
+      "from": {
+        "node": "day",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "book",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "local",
+        "pin": "local"
+      },
+      "to": {
+        "node": "midnight",
+        "pin": "local"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "midnight",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rerun",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "midnight",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rerun",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "rerun",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}
