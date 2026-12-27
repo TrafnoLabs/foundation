@@ -847,6 +847,11 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 - **`mui.virtualList`** takes **`tall`**: rows whose heights differ by much, such as posts with a card in them, are measured, and `rowHeight` is only the first guess. Without it a row taller than `rowHeight` is cut off.
 - **`chat.book`** takes `adult` (the book is marked as for adults: no cover, and a question before it opens, remembered in the browser for that book) and `mine` (the viewer is its author), and sends `author` and `takeBack`.
 
+## Changed in forge 81a-2: to write with nothing else on the screen
+
+- **`mui.dialog`** takes **`fullScreen`**: the whole window, in the page's own background.
+- **`doc.richText`** takes **`keepPlace`** (the browser remembers where the caret and the scroll were in each document, and goes back there), **`pick`** (a read-only text whose paragraphs can be pressed: it sends `pick {block}` with the paragraph's number and its first words) and **`bare`** (with `toolbar` false: only the text, larger, and its word count).
+
 ## Changed in forge 74c-1: files as they are, and words typed last
 
 - **`mui.fileDrop` takes `original`**: a photo is sent as it is, not drawn again smaller, for files somebody sells. Large files go up in pieces and show how far they are ([Records.md](Records.md) › *Changed in forge 74c-1*).

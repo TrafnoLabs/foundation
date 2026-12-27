@@ -112,6 +112,9 @@ func TestRestoreDoc(t *testing.T) {
 	other := newFakeConn()
 	go s.Collaborate(collabservice.CollaborateArgs{ServiceArgs: as(8), FileID: id, Conn: other})
 	other.expectControl(t, "reader role", func(c control) bool { return c.Op == "role" && !c.Writer })
+	// The browser answers the room with a document it does not have yet,
+	// which is no edit: 7 is not among the save's editors (forge 81e-1)
+	writer.in <- syncMessage(syncStep2, emptyUpdate)
 	if resp := expecting(hash(), nil); resp.Common.Code != 200 || !resp.Live {
 		t.Fatalf("an open page nobody typed in gave %+v", resp.Common)
 	}

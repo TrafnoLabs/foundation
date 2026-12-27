@@ -8,7 +8,7 @@
   "spec": {
     "command": "day.credit",
     "title": "Count words written",
-    "description": "Adds the words one change of a page added to its person's day: args {user, book, date, words, seq}. Only the app itself.",
+    "description": "Adds the words one change of a page added to its person's day: args {user, book, date, words, seq, page?, at?}. Only the app itself.",
     "args": {
       "type": "object",
       "properties": {
@@ -31,6 +31,14 @@
         "seq": {
           "type": "string",
           "description": "The change's position"
+        },
+        "page": {
+          "type": "string",
+          "description": "The page they were added to"
+        },
+        "at": {
+          "type": "string",
+          "description": "When, as an ISO time"
         }
       },
       "required": [
@@ -79,7 +87,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let seen = map(state?.seen ?? [], string(#));\n{problem: kind != \"app\" ? \"only the app counts words\" : target != args.user + \"_\" + args.book + \"_\" + args.date ? \"the target is \u003cuser\u003e_\u003cbook\u003e_\u003cdate\u003e\" : \"\",\n again: args.seq in seen, create: state == nil,\n values: {user: args.user, book: args.book, date: args.date, words: int(state?.words ?? 0) + int(args.words), seen: concat(len(seen) \u003e= 50 ? seen[len(seen) - 49:] : seen, [args.seq])}}"
+        "expr": "let seen = map(state?.seen ?? [], string(#));\n{problem: kind != \"app\" ? \"only the app counts words\" : target != args.user + \"_\" + args.book + \"_\" + args.date ? \"the target is \u003cuser\u003e_\u003cbook\u003e_\u003cdate\u003e\" : \"\",\n again: args.seq in seen, create: state == nil,\n values: {user: args.user, book: args.book, date: args.date, words: int(state?.words ?? 0) + int(args.words), page: string(args.page ?? \"\") == \"\" ? state?.page : string(args.page), at: string(args.at ?? \"\") == \"\" ? state?.at : string(args.at), seen: concat(len(seen) \u003e= 50 ? seen[len(seen) - 49:] : seen, [args.seq])}}"
       }
     },
     {

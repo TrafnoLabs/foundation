@@ -403,7 +403,6 @@ func (r *room) join(c *client) error {
 		r.teardown = nil
 	}
 	r.clients = append(r.clients, c)
-	c.queue(syncMessage(syncStep1, emptyStateVector))
 	if len(r.awareness) > 0 {
 		c.queue(awarenessMessage(encodeAwareness(r.awarenessEntries())))
 	}
@@ -500,6 +499,9 @@ func (r *room) handle(c *client, msg []byte) {
 		if c.readOnly && !c.suggestOnly && (c != r.writer || r.seeded) {
 			return // only a read-only writer's seed gets through
 		}
+		if isEmpty(payload) {
+			return // they joined, and have nothing the room lacks: they only read (forge 81e-1)
+		}
 		if r.seeded {
 			r.updates++
 			if c.suggestOnly {
@@ -565,22 +567,24 @@ func (r *room) handle(c *client, msg []byte) {
 }
 
 // sendLog answers a sync step 1 with every update so far; Yjs updates are
-// idempotent, so the client may already have some of them.
+// idempotent, so the client may already have some of them. Then it asks for
+// the client's own document: only once it has the room's can a client that
+// changed nothing say so (forge 81e-1).
 func (r *room) sendLog(c *client) {
+	msgs := make([][]byte, 0, len(r.log)+2)
 	if len(r.log) == 0 {
-		c.queue(syncMessage(syncStep2, emptyUpdate))
-		return
+		msgs = append(msgs, syncMessage(syncStep2, emptyUpdate))
+	} else {
+		msgs = append(msgs, syncMessage(syncStep2, r.log[0]))
+		for _, update := range r.log[1:] {
+			msgs = append(msgs, syncMessage(syncUpdate, update))
+		}
 	}
-	msgs := make([][]byte, 0, len(r.log))
-	msgs = append(msgs, syncMessage(syncStep2, r.log[0]))
-	for _, update := range r.log[1:] {
-		msgs = append(msgs, syncMessage(syncUpdate, update))
-	}
-	c.queueLog(msgs)
+	c.queueLog(append(msgs, syncMessage(syncStep1, emptyStateVector)))
 }
 
 func (r *room) addUpdate(from *client, update []byte) {
-	if len(update) == 0 || bytes.Equal(update, emptyUpdate) {
+	if isEmpty(update) {
 		return
 	}
 	update = bytes.Clone(update)

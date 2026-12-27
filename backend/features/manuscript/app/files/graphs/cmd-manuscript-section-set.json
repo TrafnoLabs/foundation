@@ -8,10 +8,14 @@
   "spec": {
     "command": "section.set",
     "title": "Set a section",
-    "description": "Says what the target page of a book is, changing only the fields given: args {kind?, synopsis?, status?, pov?, place?, storyTime?, target?, export?}. Its title, text and order are the page's own.",
+    "description": "Says what the target page of a book is, changing only the fields given: args {kind?, synopsis?, notes?, status?, pov?, place?, storyTime?, target?, export?}. Its title, text and order are the page's own.",
     "args": {
       "type": "object",
       "properties": {
+        "notes": {
+          "type": "string",
+          "description": "What the author wants to remember about it; never printed"
+        },
         "kind": {
           "type": "string",
           "description": "What it is; left out when it is made, by its place: a chapter under the book or a part, else a scene",
@@ -287,7 +291,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let anc = map(page?.ancestors ?? [], string(#));\nlet app = kind == \"app\"; let inBook = book != \"none\"; let isBook = target in map(books ?? [], string(#._id)) || series != nil;\nlet given = fromPairs(filter(toPairs(args ?? {}), #[0] in [\"kind\", \"synopsis\", \"status\", \"pov\", \"place\", \"storyTime\", \"target\", \"export\", \"splitFrom\", \"seam\", \"carried\", \"fromAI\"]));\nlet base = toPairs({volume: string(page?.volume ?? \"\"), scope: concat([target], anc), trashed: page?.trashedAt != nil});\nlet holds = string(parent?.kind ?? \"\");\nlet moved = state != nil \u0026\u0026 inBook \u0026\u0026 string(state.book ?? \"\") != book;\n{problem: page == nil ? \"there is no page \" + target\n  : isBook ? \"the page is a book or a series, not a section of one\"\n  : !app \u0026\u0026 !may ? \"you may not change page \" + target\n  : !app \u0026\u0026 page.trashedAt != nil ? \"the page is in the trash: restore it first\"\n  : !inBook \u0026\u0026 (!app || state == nil) ? \"the page is not in a book\" : \"\",\n how: state == nil ? \"create\" : moved ? \"move\" : \"update\",\n after: len(tail ?? []) == 0 ? \"\" : string(tail[0]._id),\n values: fromPairs(concat(base, moved ? [] : [[\"book\", inBook ? book : nil]], moved ? [[\"book\", book]] : [],\n   state != nil ? [] : [[\"kind\", string(page.parent ?? \"\") == book || holds == \"part\" ? \"chapter\" : holds == \"matter\" ? \"matter\" : \"scene\"], [\"export\", true], [\"storyRank\", rank]],\n   toPairs(given)))}"
+        "expr": "let anc = map(page?.ancestors ?? [], string(#));\nlet app = kind == \"app\"; let inBook = book != \"none\"; let isBook = target in map(books ?? [], string(#._id)) || series != nil;\nlet given = fromPairs(filter(toPairs(args ?? {}), #[0] in [\"notes\", \"kind\", \"synopsis\", \"status\", \"pov\", \"place\", \"storyTime\", \"target\", \"export\", \"splitFrom\", \"seam\", \"carried\", \"fromAI\"]));\nlet base = toPairs({volume: string(page?.volume ?? \"\"), scope: concat([target], anc), trashed: page?.trashedAt != nil});\nlet holds = string(parent?.kind ?? \"\");\nlet moved = state != nil \u0026\u0026 inBook \u0026\u0026 string(state.book ?? \"\") != book;\n{problem: page == nil ? \"there is no page \" + target\n  : isBook ? \"the page is a book or a series, not a section of one\"\n  : !app \u0026\u0026 !may ? \"you may not change page \" + target\n  : !app \u0026\u0026 page.trashedAt != nil ? \"the page is in the trash: restore it first\"\n  : !inBook \u0026\u0026 (!app || state == nil) ? \"the page is not in a book\" : \"\",\n how: state == nil ? \"create\" : moved ? \"move\" : \"update\",\n after: len(tail ?? []) == 0 ? \"\" : string(tail[0]._id),\n values: fromPairs(concat(base, moved ? [] : [[\"book\", inBook ? book : nil]], moved ? [[\"book\", book]] : [],\n   state != nil ? [] : [[\"kind\", string(page.parent ?? \"\") == book || holds == \"part\" ? \"chapter\" : holds == \"matter\" ? \"matter\" : \"scene\"], [\"export\", true], [\"storyRank\", rank]],\n   toPairs(given)))}"
       }
     },
     {
