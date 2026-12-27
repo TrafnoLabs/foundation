@@ -880,6 +880,10 @@ The browser has a session's tree a moment before the server has finished opening
 - **The two lists are on one page.** What is carried is kept in the page (`components/order/carry.ts`); the browser's drag holds the word alone, since any page a drag passes over can read it.
 - **Not on a phone**, where a drag scrolls: offer the same in the rows' `menu`. `mui.list`'s own dragging into another order (`drag`) works beside it.
 
+## Changed in forge 68w-4: smaller actions
+
+**`mui.actions` takes `size`**: `small` draws the row with `0.75rem` words and `1rem` icons, for actions repeated under every item of a list, such as each message's. Its buttons stay 24 px high or more. On a phone nothing changes: the sheet keeps its touch targets.
+
 ## Changed in forge 099-083: pasted formatting, and a page that closes its tab
 
 - **Pasted text keeps its formatting** in `chat.composer` and `chat.textField`, plain box and formatting editor alike: the clipboard's HTML becomes the Markdown a message is written in (`components/markdown/pastedHtml.ts`): headings, bold, italics, links, lists, tables, quotes and code. HTML that adds nothing, such as code copied from an editor, is pasted as plain text, and so is anything inside a code block. Pictures are left out.

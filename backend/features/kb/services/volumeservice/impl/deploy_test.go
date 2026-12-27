@@ -234,3 +234,76 @@ func TestGlobalVolumeListed(t *testing.T) {
 		t.Fatal("a Volume deployed by hand was removed")
 	}
 }
+
+// A managed Volume holds the pictures its pages show (forge 170j-11): sent
+// ahead in batches or by hash when it has them, read by every member and by
+// nobody else, and never listed or indexed as files.
+func TestManagedPictures(t *testing.T) {
+	base := t.TempDir()
+	events := volumeservice.NewFileEvents()
+	var seen []string
+	events.Subscribe(func(e volumeservice.FileEvent) { seen = append(seen, filepath.Base(e.File)) })
+	s := &service{root: base, events: events}
+	admin := features.ServiceArgs{Ctx: context.Background(), Principal: features.Principal{Kind: features.PrincipalUser, UserID: 1, TenantID: 3}}
+	png := append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 64)...)
+	page := volumeservice.ManagedFile{Path: "crm.md", Text: "# CRM\n\n![The board](board.png)"}
+	named := volumeservice.ManagedFile{Path: "board.png", Hash: volumeservice.PictureHash(png)}
+	sent := volumeservice.ManagedFile{Path: "board.png", Data: png}
+	deploy := func(add, dry bool, files ...volumeservice.ManagedFile) volumeservice.DeployResponse {
+		return s.Deploy(volumeservice.DeployArgs{ServiceArgs: admin, Name: "axiom-docs", Title: "Axiom Documentation", Global: true, Files: files, Add: add, DryRun: dry})
+	}
+	if r := deploy(false, true, page, named); r.Common.Code != 200 || !same(r.Written, "board.png", "crm.md") {
+		t.Fatalf("dry run: %+v", r)
+	}
+	if r := deploy(false, false, page, named); r.Common.Code != 409 || r.Common.ErrorCode != "pictures_missing" {
+		t.Fatalf("a picture nobody sent: %+v", r.Common)
+	}
+	if r := deploy(true, false, sent); r.Common.Code != 200 || !same(r.Written, "board.png") {
+		t.Fatalf("sent ahead: %+v", r)
+	}
+	first := deploy(false, false, page, named)
+	if first.Common.Code != 200 || !same(first.Written, "crm.md") || !same(first.Unchanged, "board.png") || !same(seen, "crm.md") {
+		t.Fatalf("the deploy: %+v, events %v", first, seen)
+	}
+	if again := deploy(false, false, page, sent); again.Version != first.Version || len(again.Written) != 0 {
+		t.Fatalf("a picture by its bytes is the same as by its hash: %+v", again)
+	}
+	// Adding takes nothing away
+	if r := deploy(true, false, sent); len(r.Removed) != 0 {
+		t.Fatalf("adding removed %v", r.Removed)
+	}
+	if m, _ := volumeservice.ManagedOf(kbservice.TenantRoot(base, features.GlobalTenantID), "axiom-docs"); m.Managed.Version != first.Version {
+		t.Fatal("adding changed the version")
+	}
+
+	read := func(p features.Principal, path string) volumeservice.ReadPictureResponse {
+		return s.ReadPicture(volumeservice.ReadPictureArgs{ServiceArgs: features.ServiceArgs{Ctx: context.Background(), Principal: p}, Path: path})
+	}
+	member := features.Principal{Kind: features.PrincipalUser, UserID: 9, TenantID: 7}
+	if r := read(member, "managed/axiom-docs/board.png"); r.Common.Code != 200 || r.Type != "image/png" || len(r.Data) != len(png) {
+		t.Fatalf("a member of another tenant: %+v", r.Common)
+	}
+	guest := member
+	guest.Guest = true
+	if r := read(guest, "managed/axiom-docs/board.png"); r.Common.Code == 200 {
+		t.Fatal("a guest read it outside a space")
+	}
+	if r := read(features.AnonymousPrincipal(), "managed/axiom-docs/board.png"); r.Common.Code == 200 {
+		t.Fatal("nobody read it")
+	}
+	for _, bad := range []string{"managed/axiom-docs/crm.md", "managed/axiom-docs/.volume.json", "managed/axiom-docs/../axiom-docs/board.png", "managed/axiom-docs/none.png", "board.png", "", "/etc/x.png"} {
+		if r := read(member, bad); r.Common.Code == 200 {
+			t.Errorf("%q was read", bad)
+		}
+	}
+	// What is no picture is refused, whatever its name
+	for _, f := range []volumeservice.ManagedFile{{Path: "a.png", Data: []byte("<svg onload=alert(1)>")}, {Path: "a.svg", Data: png}, {Path: "a.png"}} {
+		if r := deploy(false, false, page, f); r.Common.Code != 400 {
+			t.Errorf("%s went through: %+v", f.Path, r.Common)
+		}
+	}
+	// A picture no page's deploy names any more goes
+	if r := deploy(false, false, page); !same(r.Removed, "board.png") || !same(seen, "crm.md") {
+		t.Fatalf("%+v, events %v", r, seen)
+	}
+}

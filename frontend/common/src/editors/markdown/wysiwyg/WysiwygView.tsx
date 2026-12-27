@@ -3,15 +3,29 @@ import { Box, Stack, alpha } from '@mui/material'
 import { defaultValueCtx, Editor, editorViewCtx, rootCtx } from '@milkdown/kit/core'
 import { history } from '@milkdown/kit/plugin/history'
 import { listener, listenerCtx } from '@milkdown/kit/plugin/listener'
-import { commonmark } from '@milkdown/kit/preset/commonmark'
+import { commonmark, imageSchema } from '@milkdown/kit/preset/commonmark'
 import { gfm } from '@milkdown/kit/preset/gfm'
+import { $view } from '@milkdown/kit/utils'
 import { Milkdown, MilkdownProvider, useEditor, useInstance } from '@milkdown/react'
+import { pictureSource, type PictureOf } from '../live/pictures.ts'
 import type { CollabSession } from '../collab/CollabSession.ts'
 import { useCollabState } from '../collab/useCollabSession.ts'
 import WysiwygToolbar from './WysiwygToolbar.tsx'
 import { YTextBridge } from './yTextBridge.ts'
 
-function WysiwygEditor({ session, readOnly }: { session: CollabSession; readOnly: boolean }) {
+// A picture beside the file is loaded from where it is, its address in the
+// text staying as it was written
+const pictureView = (picture?: PictureOf) =>
+  $view(imageSchema.node, () => (node) => {
+    const img = document.createElement('img')
+    const src = pictureSource(String(node.attrs.src), picture)
+    if (src) img.src = src
+    img.alt = String(node.attrs.alt ?? '')
+    img.title = String(node.attrs.title ?? '')
+    return { dom: img }
+  })
+
+function WysiwygEditor({ session, readOnly, picture }: { session: CollabSession; readOnly: boolean; picture?: PictureOf }) {
   const bridge = useRef<YTextBridge>(undefined)
 
   useEditor(
@@ -24,9 +38,10 @@ function WysiwygEditor({ session, readOnly }: { session: CollabSession; readOnly
         })
         .use(commonmark)
         .use(gfm)
+        .use(pictureView(picture))
         .use(history)
         .use(listener),
-    [session],
+    [session, picture],
   )
 
   const [loading, getEditor] = useInstance()
@@ -50,7 +65,7 @@ function WysiwygEditor({ session, readOnly }: { session: CollabSession; readOnly
 }
 
 // A WYSIWYG view in Milkdown, synced with the session's shared text through markdown
-function WysiwygView({ session }: { session: CollabSession }) {
+function WysiwygView({ session, picture }: { session: CollabSession; picture?: PictureOf }) {
   const state = useCollabState(session)
   const readOnly = state.status === 'closed' || state.readOnly
 
@@ -112,7 +127,7 @@ function WysiwygView({ session }: { session: CollabSession }) {
             },
           })}
         >
-          <WysiwygEditor session={session} readOnly={readOnly} />
+          <WysiwygEditor session={session} readOnly={readOnly} picture={picture} />
         </Box>
       </Stack>
     </MilkdownProvider>

@@ -21,4 +21,5 @@ func (vh *VolumeHandler) Register(router gin.IRouter, service volumeservice.Serv
 	group.POST("/files/create", vh.CreateFile)
 	group.POST("/class", vh.SetClass)
 	group.POST("/deploy", vh.Deploy)
+	group.GET("/pictures/*path", vh.ReadPicture)
 }

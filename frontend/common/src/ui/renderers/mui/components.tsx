@@ -59,13 +59,16 @@ import {
   Typography,
 } from '@mui/material'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import MarkdownText from '../../../components/markdown/MarkdownText.tsx'
+import { useLiveTenant } from '../../../live/useQuery.ts'
+import { MessageFiles } from '../../../services/MessageFiles.ts'
 import type { RendererProps } from '../../points.ts'
 import { ErrorBox } from '../../UiRenderer.tsx'
 import { NamedIcon } from './icons.tsx'
 import { timeText, timeTitle, type TimeFormat } from './timeText.ts'
+import { arrive, follow } from './followed.ts'
 import { imageSrc } from './imageSrc.ts'
 import { mentionOptions, mentionQuery, pickMention, type Mentionable } from './mentions.ts'
 import type { Field } from '../record/fields.ts'
@@ -259,8 +262,24 @@ export function MuiMarkdown(p: P) {
     : undefined
   const h = p.props.highlight as { text?: unknown; line?: unknown } | undefined
   const highlight = h && typeof h.text === 'string' && h.text ? { text: h.text, line: typeof h.line === 'number' ? h.line : undefined } : undefined
+  // The library file the text is, whose pictures and linked files lie beside it
+  const tenant = useLiveTenant()
+  const file = (p.props.file ?? {}) as { space?: unknown; volume?: unknown; path?: unknown }
+  const [space, volume, path] = [str(file.space), str(file.volume), str(file.path)]
+  const picture = useMemo(
+    () => (space && volume && path ? (url: string) => MessageFiles.libraryPicture(tenant, { space, volume, path }, url) : undefined),
+    [tenant, space, volume, path],
+  )
+  const text = str(p.props.text)
+  const onLink = p.handles('open') && volume && path
+    ? (url: string) => {
+        const to = follow(volume, path, text, url)
+        if (to) p.emit('open', { path: to })
+        return to !== undefined
+      }
+    : undefined
   return (
-    <MarkdownText text={str(p.props.text)} highlight={highlight} citations={citations}
+    <MarkdownText text={text} picture={picture} onLink={onLink} start={volume && path ? (shown) => arrive(volume, path, shown) : undefined} highlight={highlight} citations={citations}
       onSelectText={p.handles('select') ? (sel) => p.emit('select', { text: sel.text, context: sel.context }) : undefined} />
   )
 }
@@ -605,13 +624,23 @@ export function MuiIconButton(p: P) {
 // sheet: the quick slot's in a row on top, the rest one under another, any
 // press closing it (forge 68w-2). corner puts the ⋮ in the bottom right
 // corner of the list row the actions are in, so it takes no line of its own.
+// size small draws the row quieter than the text above it (forge 68w-4); the
+// phone's sheet keeps its touch targets.
+const SMALL_ACTIONS = {
+  '& .MuiButton-root': { fontSize: '0.75rem', lineHeight: 1.5, minWidth: 0, minHeight: 24, px: 0.75, py: 0.25 },
+  '& .MuiButton-startIcon': { ml: 0, mr: 0.5 },
+  '& .MuiButton-startIcon > *:nth-of-type(1)': { fontSize: '1rem' },
+  '& .MuiIconButton-root': { p: 0.5 },
+  '& .MuiIconButton-root .MuiSvgIcon-root': { fontSize: '1rem' },
+}
+
 export function MuiActions(p: P) {
   const compact = useCompact()
   const [open, setOpen] = useState(false)
   const quick = p.slot('quick')
   if (!compact)
     return (
-      <Stack direction="row" spacing={(p.props.spacing as number) ?? 0} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', ...sxOf(p) }}>
+      <Stack direction="row" spacing={(p.props.spacing as number) ?? 0} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', ...(p.props.size === 'small' ? SMALL_ACTIONS : {}), ...sxOf(p) }}>
         {quick}
         {p.children}
       </Stack>
