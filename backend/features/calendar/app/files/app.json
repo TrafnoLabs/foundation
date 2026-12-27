@@ -187,6 +187,12 @@
       "graph": "calendar-onCalendarShared"
     },
     {
+      "id": "onCalendarDeleted",
+      "title": "A calendar was deleted",
+      "description": "Takes back its sharing and deletes its events, occurrences and holds (forge 099-086); an outside calendar keeps its own",
+      "graph": "calendar-onCalendarDeleted"
+    },
+    {
       "id": "onWindow",
       "title": "The window slides",
       "description": "Once a day, enqueues the sync of every one-off and series master, one job per event and day, so the window keeps its next year",
