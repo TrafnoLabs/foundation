@@ -104,7 +104,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "int(p.n) \u003e 0"
+        "expr": "int(p.n) > 0"
       }
     },
     {

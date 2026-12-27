@@ -1,7 +1,7 @@
 {
   "id": "billing-stripeInvoicePaid",
   "name": "Invoice a subscription's paid period",
-  "description": "The job turning a paid Stripe invoice of a subscription into billing's own (forge 55d), as the app, enqueued by billing-onStripeInvoicePaid once per Stripe invoice. Only an invoice on the connection the business settings name counts. Waits (retrying) until the subscription is kept, then drafts invoice si-\u003cStripe invoice\u003e for its customer with one line for the item and period at the amount Stripe took (billing.invoice.save), issues it (fn-billing-issueInvoice, so the ledger gets the sale) and records Stripe's payment on it (fn-billing-recordPayment, method stripe, keyed by the Stripe invoice). Each step that already happened is passed over, so a retry or a second delivery invoices and records once; an invoice not yet readable to issue retries the job.",
+  "description": "The job turning a paid Stripe invoice of a subscription into billing's own (forge 55d), as the app, enqueued by billing-onStripeInvoicePaid once per Stripe invoice. Only an invoice on the connection the business settings name counts. Waits (retrying) until the subscription is kept, then drafts invoice si-<Stripe invoice> for its customer with one line for the item and period at the amount Stripe took (billing.invoice.save), issues it (fn-billing-issueInvoice, so the ledger gets the sale) and records Stripe's payment on it (fn-billing-recordPayment, method stripe, keyed by the Stripe invoice). Each step that already happened is passed over, so a retry or a second delivery invoices and records once; an invoice not yet readable to issue retries the job.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:billing",
@@ -109,7 +109,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let amt = decDiv(string(int(si?.amountPaid ?? 0)), 100, 2);\nlet paidAt = string(si?.paidAt ?? \"\") != \"\" ? string(si.paidAt) : string(clock);\nlet from = string(si?.periodStart ?? \"\")[0:10];\nlet to = string(si?.periodEnd ?? \"\")[0:10];\nlet item = string(b?.item ?? \"\");\nlet what = string(b?.name ?? \"\") != \"\" ? string(b.name) : \"Subscription\";\n{mine: string(s?.stripeConnection ?? \"\") != \"\" \u0026\u0026 string(s.stripeConnection) == string(conn ?? \"\"),\n waiting: b == nil,\n noCustomer: b != nil \u0026\u0026 string(b?.customer ?? \"\") == \"\",\n save: mine == nil || string(mine?.status ?? \"draft\") == \"draft\",\n target: \"si-\" + string(si?.id ?? \"\"),\n args: {customer: string(b?.customer ?? \"\"), date: paidAt[0:10], due: paidAt[0:10],\n        lines: [fromPairs(concat([[\"description\", what + (from != \"\" ? \" \" + from + \" to \" + to : \"\")], [\"quantity\", \"1\"], [\"rate\", amt], [\"taxRate\", \"\"]], item != \"\" ? [[\"item\", item]] : []))],\n        notes: \"Paid through Stripe (\" + string(si?.number ?? si?.id ?? \"\") + \") for subscription \" + string(si?.subscription ?? \"\")},\n date: paidAt[0:10], amount: amt, reference: string(si?.id ?? \"\"), key: \"stripe-\" + string(si?.id ?? \"\")}"
+        "expr": "let zs = string(s?.zone ?? \"\"); let zone = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\";\nlet amt = decDiv(string(int(si?.amountPaid ?? 0)), 100, 2);\nlet paidAt = string(si?.paidAt ?? \"\") != \"\" ? string(si.paidAt) : string(clock);\nlet paidDay = date(paidAt).In(timezone(zone)).Format(\"2006-01-02\");\nlet from = string(si?.periodStart ?? \"\")[0:10];\nlet to = string(si?.periodEnd ?? \"\")[0:10];\nlet item = string(b?.item ?? \"\");\nlet what = string(b?.name ?? \"\") != \"\" ? string(b.name) : \"Subscription\";\n{mine: string(s?.stripeConnection ?? \"\") != \"\" && string(s.stripeConnection) == string(conn ?? \"\"),\n waiting: b == nil,\n noCustomer: b != nil && string(b?.customer ?? \"\") == \"\",\n save: mine == nil || string(mine?.status ?? \"draft\") == \"draft\",\n target: \"si-\" + string(si?.id ?? \"\"),\n args: {customer: string(b?.customer ?? \"\"), date: paidDay, due: paidDay,\n        lines: [fromPairs(concat([[\"description\", what + (from != \"\" ? \" \" + from + \" to \" + to : \"\")], [\"quantity\", \"1\"], [\"rate\", amt], [\"taxRate\", \"\"]], item != \"\" ? [[\"item\", item]] : []))],\n        notes: \"Paid through Stripe (\" + string(si?.number ?? si?.id ?? \"\") + \") for subscription \" + string(si?.subscription ?? \"\")},\n date: paidDay, amount: amt, reference: string(si?.id ?? \"\"), key: \"stripe-\" + string(si?.id ?? \"\")}"
       }
     },
     {
@@ -362,6 +362,7 @@
             "id": "date",
             "name": "date",
             "type": "string",
+            "optional": true,
             "description": "The day it counts on, YYYY-MM-DD (the invoice's date when left out)"
           }
         ],
@@ -392,7 +393,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "string(ierr ?? \"\") != \"\" \u0026\u0026 !(string(ierr) contains \"already\")"
+        "expr": "string(ierr ?? \"\") != \"\" && !(string(ierr) contains \"already\")"
       }
     },
     {
@@ -495,30 +496,35 @@
             "id": "amount",
             "name": "amount",
             "type": "string",
+            "optional": true,
             "description": "How much, a decimal such as 120.00 (the balance when left out)"
           },
           {
             "id": "date",
             "name": "date",
             "type": "string",
+            "optional": true,
             "description": "When it was received, YYYY-MM-DD (today when left out)"
           },
           {
             "id": "method",
             "name": "method",
             "type": "string",
+            "optional": true,
             "description": "stripe, bank, cash, check or other (bank)"
           },
           {
             "id": "reference",
             "name": "reference",
             "type": "string",
+            "optional": true,
             "description": "The bank reference, check number or Stripe payment id"
           },
           {
             "id": "key",
             "name": "key",
             "type": "string",
+            "optional": true,
             "description": "Our id for this payment, so it is recorded once (a Stripe Checkout session's id)"
           }
         ],

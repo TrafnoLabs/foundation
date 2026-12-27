@@ -32,7 +32,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "take(filter(p ?? [], string(#?.line ?? \"\") != \"\" \u0026\u0026 string(#?.entry ?? \"\") != \"\"), 200)"
+        "expr": "take(filter(p ?? [], string(#?.line ?? \"\") != \"\" && string(#?.entry ?? \"\") != \"\"), 200)"
       }
     },
     {

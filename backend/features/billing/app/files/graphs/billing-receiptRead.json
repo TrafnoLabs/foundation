@@ -57,7 +57,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "r != nil \u0026\u0026 r.status == \"reading\" \u0026\u0026 int(r.reads ?? 1) == int(reads ?? 1)"
+        "expr": "r != nil && r.status == \"reading\" && int(r.reads ?? 1) == int(reads ?? 1)"
       }
     },
     {
@@ -237,7 +237,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "int(n ?? 1) \u003c 4"
+        "expr": "int(n ?? 1) < 4"
       }
     },
     {

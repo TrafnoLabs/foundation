@@ -236,3 +236,14 @@ A CSV file from a bank or a card company becomes `billingStatementLine` records 
 Limits: CSV only, 10,000 lines a file, one entry a line.
 
 Tests: `features/billing/statement`, and forge's `starter/crm` `TestBillingStatement`.
+
+## Changed in forge 55k-1: the business's day, and tools a model can call
+
+- **Money from Stripe is dated by the business's day** (`billingSettings.zone`), not by the UTC one: a paid Checkout session, a subscription's paid period, and each balance change, so an evening's sale on a month's last day stays in that month. The first sync starts at midnight in that zone. Entries posted before keep their dates.
+- **`billing.me` gives `zone`** beside `today`, for a page that shows the day of a stored time.
+- **`billing.createInvoice` takes a line's `tax`** as a person says it: a percent (`8.25`, `"8.25%"`), a rate's whole name in any case, or `0`. A rate that does not exist is refused with the names of those that do.
+- **Only what a tool cannot do without is required.** Every other input of Billing's tools is an `optional` pin, so a model may leave it out as its description says.
+
+Which recurring invoice or late notice is due is still decided by the UTC day, once a day.
+
+Tests: forge's `starter/crm` `TestBillingPayNow`, `TestBillingStripeBalance`, `TestBillingSubscriptions` (in a zone where it is another day than in UTC), `TestBillingInvoices`, and its golden test `billing-month`.

@@ -33,16 +33,19 @@
           {
             "id": "date",
             "type": "string",
+            "optional": true,
             "description": "The day, YYYY-MM-DD (today when left out)"
           },
           {
             "id": "memo",
             "type": "string",
+            "optional": true,
             "description": "What it was for"
           },
           {
             "id": "key",
             "type": "string",
+            "optional": true,
             "description": "Our id for it, so it is recorded once"
           }
         ]

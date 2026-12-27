@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-issueInvoice",
   "name": "Issue an invoice",
-  "description": "Issues a draft invoice (forge 55c), as the caller: one journal entry debits Accounts receivable (1100) by its total and credits each line's income account by its lines' amounts and each tax rate's account by its tax, and the same commit opens the invoice with its balance (billing.entry.post with effects.issue, entry inv-\u003cinvoice\u003e). Answers {invoice, number, entry, total} or {error}.",
+  "description": "Issues a draft invoice (forge 55c), as the caller: one journal entry debits Accounts receivable (1100) by its total and credits each line's income account by its lines' amounts and each tax rate's account by its tax, and the same commit opens the invoice with its balance (billing.entry.post with effects.issue, entry inv-<invoice>). Answers {invoice, number, entry, total} or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",
@@ -23,6 +23,7 @@
           {
             "id": "date",
             "type": "string",
+            "optional": true,
             "description": "The day it counts on, YYYY-MM-DD (the invoice's date when left out)"
           }
         ]
@@ -49,7 +50,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let lines = i?.lines ?? [];\nlet byAcct = groupBy(lines, string(#.account ?? \"4000\"));\nlet taxed = filter(lines, {string(#.taxAccount ?? \"\") != \"\" \u0026\u0026 decCmp(#.tax ?? \"0\", 0) \u003e 0});\nlet byTax = groupBy(taxed, string(#.taxAccount));\nlet credits = map(sort(keys(byAcct)), ({account: #, credit: dec(decSum(byAcct[#], \"amount\"), 2), memo: \"Sales\"}));\nlet taxes = map(sort(keys(byTax)), ({account: #, credit: dec(decSum(byTax[#], \"tax\"), 2), memo: \"Sales tax\"}));\nlet d = string(day ?? \"\") != \"\" ? string(day) : string(i?.date ?? \"\");\n{error: i == nil ? \"there is no invoice \" + string(id ?? \"\") : string(i.status ?? \"draft\") != \"draft\" ? \"the invoice \" + string(i.number ?? id) + \" is already \" + string(i.status) : \"\",\n target: \"inv-\" + string(id ?? \"\"),\n args: {date: d, memo: \"Invoice \" + string(i?.number ?? id) , sourceKind: \"invoice\", sourceId: string(id ?? \"\"),\n        lines: concat([{account: \"1100\", debit: dec(i?.total ?? \"0\", 2), memo: \"Invoice \" + string(i?.number ?? \"\")}], filter(credits, {decCmp(#.credit, 0) \u003e 0}), taxes),\n        effects: {issue: string(id ?? \"\")}},\n answer: {invoice: string(id ?? \"\"), number: string(i?.number ?? \"\"), entry: \"inv-\" + string(id ?? \"\"), total: dec(i?.total ?? \"0\", 2)}}"
+        "expr": "let lines = i?.lines ?? [];\nlet byAcct = groupBy(lines, string(#.account ?? \"4000\"));\nlet taxed = filter(lines, {string(#.taxAccount ?? \"\") != \"\" && decCmp(#.tax ?? \"0\", 0) > 0});\nlet byTax = groupBy(taxed, string(#.taxAccount));\nlet credits = map(sort(keys(byAcct)), ({account: #, credit: dec(decSum(byAcct[#], \"amount\"), 2), memo: \"Sales\"}));\nlet taxes = map(sort(keys(byTax)), ({account: #, credit: dec(decSum(byTax[#], \"tax\"), 2), memo: \"Sales tax\"}));\nlet d = string(day ?? \"\") != \"\" ? string(day) : string(i?.date ?? \"\");\n{error: i == nil ? \"there is no invoice \" + string(id ?? \"\") : string(i.status ?? \"draft\") != \"draft\" ? \"the invoice \" + string(i.number ?? id) + \" is already \" + string(i.status) : \"\",\n target: \"inv-\" + string(id ?? \"\"),\n args: {date: d, memo: \"Invoice \" + string(i?.number ?? id) , sourceKind: \"invoice\", sourceId: string(id ?? \"\"),\n        lines: concat([{account: \"1100\", debit: dec(i?.total ?? \"0\", 2), memo: \"Invoice \" + string(i?.number ?? \"\")}], filter(credits, {decCmp(#.credit, 0) > 0}), taxes),\n        effects: {issue: string(id ?? \"\")}},\n answer: {invoice: string(id ?? \"\"), number: string(i?.number ?? \"\"), entry: \"inv-\" + string(id ?? \"\"), total: dec(i?.total ?? \"0\", 2)}}"
       }
     },
     {

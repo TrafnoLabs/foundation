@@ -291,7 +291,7 @@
     {
       "name": "me",
       "graph": "qry-billing-me",
-      "description": "Whether Billing is set up and what the caller may do (no params): {ready, own, change, today (the business's day)}."
+      "description": "Whether Billing is set up and what the caller may do (no params): {ready, own, change, today (the business's day), zone (its time zone)}."
     },
     {
       "name": "owed",
@@ -387,7 +387,7 @@
       "graph": "fn-billing-createInvoice",
       "title": "Draft an invoice",
       "effect": "write",
-      "description": "Drafts an invoice for a customer (args customer, lines [{item? or description and rate, quantity}], notes?) for a person to check and issue; nothing is posted until it is issued."
+      "description": "Drafts an invoice for a customer (args customer, lines [{item? or description and rate, quantity, tax? (8.25, or its name)}], notes?) for a person to check and issue; nothing is posted until it is issued. A sales tax the business does not have is refused with the ones it has."
     },
     {
       "name": "sendReminder",
