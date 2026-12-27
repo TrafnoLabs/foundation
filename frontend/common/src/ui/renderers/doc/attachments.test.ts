@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { filePath } from '../../../services/messageFilePath.ts'
-import { MAX_FILE, isPicture, pastedName, photoSize, sizeText, take } from './attachments.ts'
+import { filePath, readPath } from '../../../services/messageFilePath.ts'
+import { MAX_FILE, isBook, isPicture, pastedName, photoSize, sizeText, take } from './attachments.ts'
 
 test('a drop or paste takes what fits and says why the rest does not', () => {
   const f = (name: string, size = 1) => ({ name, size })
@@ -28,4 +28,7 @@ test('the address per client and tenant', () => {
   assert.equal(filePath(false, undefined, 'm1', '9'), '/nexus/files/own/m1/9')
   assert.equal(filePath(false, '2', 'm1', '9'), '/nexus/files/2/m1/9')
   assert.equal(filePath(true, '7', 'a/b', '9'), '/guest/files/7/a%2Fb/9')
+  assert.equal(readPath(false, undefined, 'm1', '9'), '/nexus/read/own/m1/9')
+  assert.equal(readPath(true, '7', 'a/files/b', '9'), '/guest/read/7/a%2Ffiles%2Fb/9')
+  assert.ok(isBook('application/epub+zip') && !isBook('application/zip'))
 })

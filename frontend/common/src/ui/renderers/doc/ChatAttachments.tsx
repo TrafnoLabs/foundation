@@ -1,7 +1,7 @@
 // chat.attachments (forge 68v-2): a message's files. Pictures are
 // thumbnails in a box of fixed height, so a list does not jump while they
-// load, and open full size over the page; other files are chips that open
-// or download.
+// load, and open full size over the page; a book is a card that opens it to
+// read (forge 81n-1); other files are chips that open or download.
 
 import { useEffect, useState } from 'react'
 import { Box, ButtonBase, Chip, Dialog, IconButton, Stack, Tooltip, Typography } from '@mui/material'
@@ -16,7 +16,8 @@ import { MessageFiles } from '../../../services/MessageFiles.ts'
 import type { FileRef } from '../../../services/Records.ts'
 import type { RendererProps } from '../../points.ts'
 import { useCompact } from '../../compact.ts'
-import { isPicture, sizeText } from './attachments.ts'
+import { BookCard } from './BookCard.tsx'
+import { isBook, isPicture, sizeText } from './attachments.ts'
 
 const HEIGHT = 160
 
@@ -45,7 +46,8 @@ export function ChatAttachments(p: RendererProps) {
   const outside = filesOf(p.props.outside)
   const may = p.props.open !== false
   const pictures = may ? files.filter((f) => isPicture(f.contentType)) : []
-  const others = may ? files.filter((f) => !isPicture(f.contentType)) : []
+  const others = may ? files.filter((f) => !isPicture(f.contentType) && !isBook(f.contentType)) : []
+  const books = may ? files.filter((f) => isBook(f.contentType)) : []
   const closed = may ? [] : files
   const url = (f: FileRef) => MessageFiles.url(tenant, message, f.id)
   const shown = at === undefined ? undefined : pictures[at]
@@ -70,6 +72,7 @@ export function ChatAttachments(p: RendererProps) {
           {pictures.map((f, i) => <Thumbnail key={f.id} file={f} src={url(f)} open={() => setAt(i)} />)}
         </Stack>
       )}
+      {books.map((f) => <BookCard key={f.id} file={f} tenant={tenant} message={message} />)}
       {others.length + closed.length + outside.length > 0 && (
         <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
           {others.map((f) => (

@@ -13,6 +13,9 @@ import (
 // Head is how many of a file's first bytes Of reads.
 const Head = 512
 
+// EPUB is a book's content type.
+const EPUB = "application/epub+zip"
+
 // ByExtension are the content types of files whose bytes do not tell them
 // apart (Office documents are zip files, CSV is text).
 var ByExtension = map[string]string{
@@ -20,6 +23,7 @@ var ByExtension = map[string]string{
 	".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 	".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 	".csv":  "text/csv",
+	".epub": EPUB,
 }
 
 // Of is a file's content type from its first bytes: sniffed

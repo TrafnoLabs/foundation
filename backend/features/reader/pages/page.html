@@ -1,0 +1,40 @@
+{{define "head"}}<!DOCTYPE html>
+<html lang="{{with .Language}}{{.}}{{else}}en{{end}}" style="{{.Look.Style}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>{{.Title}}</title>
+<link rel="stylesheet" href="{{.Assets}}/reader.css">
+<script src="{{.Assets}}/reader.js" defer></script>
+{{end}}{{template "head" .}}<link rel="stylesheet" href="{{.Base}}/book.css">
+</head>
+<body class="reading{{if .Look.Scroll}} scroll{{end}}{{if .Look.Justify}} even{{end}}{{if .Found}} found{{end}}" data-base="{{.Base}}" data-refresh="{{.Refresh}}" data-page="{{.N}}" data-block="{{.Block}}" data-before="{{.Before}}" data-words="{{.Words}}" data-all="{{.All}}">
+<header>
+<a class="tool" href="{{.Base}}/contents" title="Contents and search" aria-label="Contents and search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></a>
+<p class="name">{{with .Chapter}}{{.}}{{else}}{{.Title}}{{end}}</p>
+<details id="look">
+<summary class="tool" title="Font, size and colors" aria-label="Font, size and colors">Aa</summary>
+<form method="post" action="{{.Base}}/look">
+<input type="hidden" name="here" value="{{.Here}}">
+{{range .Look.Settings}}{{$s := .}}<fieldset class="set-{{.Name}}"{{with .Var}} data-var="{{.}}"{{end}}><legend>{{.Title}}</legend><div class="row">
+{{range .Choices}}<label{{if eq $s.Name "colors"}} data-colors{{end}}><input type="radio" name="{{$s.Name}}" value="{{.ID}}" data-value="{{.Value}}"{{with .Extra}} data-text="{{.}}"{{end}}{{if .On}} checked{{end}}{{if eq $s.Name "size"}} aria-label="{{.Title}}"{{end}}><span class="c-{{.ID}}">{{if eq $s.Name "size"}}A{{else}}{{.Title}}{{end}}</span></label>
+{{end}}</div>
+{{if eq .Name "colors"}}<div class="own"><label>Background <input type="color" name="back" value="{{$.Look.Own.Back}}"></label><label>Text <input type="color" name="text" value="{{$.Look.Own.Text}}"></label></div>
+<p id="faint" role="status"{{if not $.Look.Faint}} hidden{{end}}>These two colors are close to each other, which makes the text hard to read.</p>
+{{end}}</fieldset>
+{{end}}<button class="save" type="submit">Save</button>
+<button class="done" type="button">Done</button>
+</form>
+</details>
+</header>
+<main id="view"><article id="book"{{with .Dir}} dir="{{.}}"{{end}}>
+{{.HTML}}
+<span id="end"></span></article></main>
+<footer>
+{{if .Prev}}<a id="prev" class="tool" rel="prev" href="{{.Prev}}">‹ Back</a>{{else}}<a id="prev" class="tool none">‹ Back</a>{{end}}
+<p id="percent">{{.Percent}}%</p>
+{{if .Next}}<a id="next" class="tool" rel="next" href="{{.Next}}">Next ›</a>{{else}}<a id="next" class="tool none">Next ›</a>{{end}}
+</footer>
+</body>
+</html>
