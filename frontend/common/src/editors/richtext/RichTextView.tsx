@@ -82,6 +82,7 @@ import { ChipMenu } from './ChipMenu.tsx'
 import { EmojiShortcodes, EmojiTyping } from './emojiTyping.tsx'
 import type { ChipChoice } from './chips.ts'
 import { findPassage } from './anchors.ts'
+import { keepPlace, placeIn, placeOf, positionOf } from './place.ts'
 import { hasPassage, subscribePassages, takePassage } from './reveal.ts'
 import { session as browserSession } from '../../session/session.ts'
 import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined'
@@ -103,6 +104,8 @@ export interface RichTextViewProps {
   readOnly: boolean
   mode?: RichTextMode
   toolbar?: boolean
+  // Nothing round the text but its words' count, and larger, to write with nothing else (forge 81a-2)
+  bare?: boolean
   outline?: boolean
   placeholder?: string
   minHeight?: number
@@ -128,6 +131,11 @@ export interface RichTextViewProps {
   // The text comes first (forge 81a-2): comments show once there are some, and
   // a reader sees neither them nor a bar
   quiet?: boolean
+  // Opens the page's text where this person left it, and keeps where that is
+  // (forge 81a-2)
+  keepPlace?: boolean
+  // A paragraph was pressed while reading (forge 81a-2): its text
+  onPick?(text: string): void
   // The ✨ menu's AI actions (forge 35b-5), sent to the chat by the editor
   onAsk?(r: AiRequest): void
   // The page it is the document of, which a citation may ask to show a
@@ -153,6 +161,8 @@ export function RichTextView(p: RichTextViewProps) {
   onLink.current = p.onLink
   const onSelection = useRef(p.onSelection)
   onSelection.current = p.onSelection
+  const onPick = useRef(p.onPick)
+  onPick.current = p.onPick
   const styles = useMemo(() => paragraphStyles(), [])
   const setup = usePageSetup(session.doc)
   const theme = useTheme()
@@ -215,6 +225,11 @@ export function RichTextView(p: RichTextViewProps) {
       handleClick(view, pos, event) {
         const link = view.state.schema.marks.link
         const mark = view.state.doc.resolve(pos).marks().find((m) => m.type === link)
+        if (!mark && !view.editable && onPick.current && event.detail === 1 && view.state.selection.empty) {
+          const block = view.state.doc.resolve(pos).parent
+          if (block.isTextblock && block.textContent.trim()) onPick.current(block.textContent)
+          return false
+        }
         if (!mark || !(event.ctrlKey || event.metaKey || !view.editable)) return false
         const href = String(mark.attrs.href ?? '')
         void Promise.resolve(onLink.current?.(href, '') ?? false).then((handled) => {
@@ -288,7 +303,8 @@ export function RichTextView(p: RichTextViewProps) {
   // A citation's passage, selected and brought into view once the document
   // is here (forge 81c-1)
   const page = p.page
-  const waiting = useSyncExternalStore(subscribePassages, () => hasPassage(page))
+  const reads = !!p.quiet && p.readOnly // the text alone, which leaves a passage to who writes
+  const waiting = useSyncExternalStore(subscribePassages, () => hasPassage(page)) && !reads
   useEffect(() => {
     if (!editor || !page || !waiting || !state.loaded) return
     // The document reaches the editor a moment after its room has it
@@ -302,6 +318,40 @@ export function RichTextView(p: RichTextViewProps) {
     }, 100)
     return () => clearTimeout(timer)
   }, [editor, page, waiting, state.loaded])
+
+  // Where this person left the text (forge 81a-2): there again when it opens,
+  // unless a passage was asked for, and kept as they go
+  const keeps = !!p.keepPlace && !!page && !reads
+  useEffect(() => {
+    if (!editor || !page || !keeps || !state.loaded) return
+    const timer = setTimeout(() => {
+      const place = hasPassage(page) ? undefined : placeIn(page)
+      const pos = place && !editor.isDestroyed ? positionOf(editor.state.doc, place) : undefined
+      if (!pos || (place?.block === 0 && place.offset === 0)) return
+      editor.chain().focus(null, { scrollIntoView: false }).setTextSelection(pos).run()
+      const at = editor.view.domAtPos(pos).node
+      ;(at instanceof Element ? at : at.parentElement)?.scrollIntoView({ block: 'center' })
+    }, 100)
+    return () => clearTimeout(timer)
+  }, [editor, page, keeps, state.loaded])
+  useEffect(() => {
+    if (!editor || !page || !keeps) return
+    const keep = () => {
+      if (!editor.isFocused) return
+      const place = placeOf(editor.state.doc, editor.state.selection.head)
+      if (place) keepPlace(page, place)
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const soon = () => {
+      clearTimeout(timer)
+      timer = setTimeout(keep, 300)
+    }
+    editor.on('selectionUpdate', soon)
+    return () => {
+      clearTimeout(timer)
+      editor.off('selectionUpdate', soon)
+    }
+  }, [editor, page, keeps])
 
   const [finding, setFinding] = useState(false)
   const [showOutline, setShowOutline] = useState(!!p.outline)
@@ -341,7 +391,7 @@ export function RichTextView(p: RichTextViewProps) {
   return (
     <Box onKeyDown={onKeyDown} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, height: p.mode === 'page' || p.mode === 'pageless' || blockMode ? '100%' : undefined }}>
       {p.label && <Typography variant="caption" color="text.secondary">{p.label}</Typography>}
-      <Box sx={{ border: compact ? 1 : 0, borderColor: 'divider', borderRadius: compact ? 1 : 0, bgcolor: 'background.paper', color: 'text.primary', display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}
+      <Box sx={{ border: compact && !p.bare ? 1 : 0, borderColor: 'divider', borderRadius: compact ? 1 : 0, bgcolor: p.bare ? 'transparent' : 'background.paper', color: 'text.primary', display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}
         data-doc-richtext={session.fileId}>
         {toolbar && editor && (
           <Toolbar editor={editor} disabled={locked} compact={compact} styles={styles}
@@ -351,7 +401,7 @@ export function RichTextView(p: RichTextViewProps) {
             mode={p.onMode && (p.mode === 'page' || blockMode) ? { blocks: blockMode, onToggle: () => p.onMode?.(blockMode ? 'page' : 'blocks') } : undefined}
             extra={review} />
         )}
-        {!toolbar && editor && (p.suggestOnly || p.comments || p.onAsk) && (
+        {!toolbar && editor && (p.suggestOnly || !p.bare && (p.comments || p.onAsk)) && (
           <Stack direction="row" sx={{ alignItems: 'center', px: 0.5, borderBottom: 1, borderColor: 'divider' }}>
             {p.suggestOnly && <Typography variant="caption" color="text.secondary" sx={{ flex: 1, px: 1 }}>Suggesting: your edits are suggestions</Typography>}
             {!p.suggestOnly && <Box sx={{ flex: 1 }} />}
@@ -374,12 +424,12 @@ export function RichTextView(p: RichTextViewProps) {
               minHeight: paged ? (layout ? undefined : box.height) : '100%', boxSizing: 'border-box',
               pt: paged ? `${box.margins.top}px` : 1, pb: paged ? `${box.margins.bottom}px` : 1,
               px: paged ? undefined : compact ? 1.5 : 3, pl: paged ? `${box.margins.left}px` : blockMode ? 8 : undefined, pr: paged ? `${box.margins.right}px` : undefined,
-              bgcolor: paged && setup.color ? setup.color : 'background.paper', color: paged && setup.color ? '#202124' : undefined,
+              bgcolor: paged && setup.color ? setup.color : p.bare ? 'transparent' : 'background.paper', color: paged && setup.color ? '#202124' : undefined,
               boxShadow: paged ? 2 : undefined, '--rt-page-bg': paged && setup.color ? setup.color : theme.palette.background.paper,
               ...pageCss,
               ...blockCss,
               '& .ProseMirror h1, & .ProseMirror h2, & .ProseMirror h3, & .ProseMirror h4': { fontFamily: theme.typography.h1.fontFamily },
-              '& .ProseMirror': { outline: 'none', minHeight: minHeight - 16, lineHeight: 1.6, ...stylesCss(styles) },
+              '& .ProseMirror': { outline: 'none', minHeight: minHeight - 16, lineHeight: p.bare ? 1.9 : 1.6, fontSize: p.bare ? '1.15rem' : undefined, ...stylesCss(styles) },
               '& .ProseMirror > *:first-of-type': { mt: 0 },
               '& .ProseMirror a': { color: 'primary.main' },
               '& .ProseMirror blockquote': { borderLeft: 3, borderColor: 'divider', pl: 2, ml: 0, color: 'text.secondary' },

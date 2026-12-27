@@ -62,6 +62,9 @@ import QueryStatsIcon from '@mui/icons-material/QueryStats'
 import SpeedIcon from '@mui/icons-material/Speed'
 import StorageIcon from '@mui/icons-material/Storage'
 import ZoomOutIcon from '@mui/icons-material/ZoomOut'
+import FindReplaceIcon from '@mui/icons-material/FindReplace'
+import FullscreenIcon from '@mui/icons-material/Fullscreen'
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 // Infrastructure (forge 20g)
 import DashboardIcon from '@mui/icons-material/Dashboard'
 import DnsIcon from '@mui/icons-material/Dns'
@@ -481,6 +484,9 @@ export const icons: Record<string, ComponentType<SvgIconProps>> = {
   speed: SpeedIcon,
   storage: StorageIcon,
   zoom_out: ZoomOutIcon,
+  find_replace: FindReplaceIcon,
+  fullscreen: FullscreenIcon,
+  more_horiz: MoreHorizIcon,
   restart_alt: RestartAltIcon,
   play_circle: PlayCircleIcon,
   settings_suggest: SettingsSuggestIcon,

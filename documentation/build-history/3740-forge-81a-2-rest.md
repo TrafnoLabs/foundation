@@ -1,0 +1,2 @@
+### Forge 81a-2, the rest: the comforts of writing
+Built 2026-12-27 ([Manuscript.md](Manuscript.md) and [ServerUI.md](ServerUI.md) › forge 81a-2). `msReplace` and its job, `msGoal`, notes on a scene, the place last written on and the cover in `manuscript.books`; `mui.dialog`'s `fullScreen` and `doc.richText`'s `keepPlace`, `pick` and `bare`. Later parts: a text drawn read only that should lead to its editor uses `pick`.

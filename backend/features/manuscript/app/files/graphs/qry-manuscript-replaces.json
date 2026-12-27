@@ -1,0 +1,166 @@
+{
+  "id": "qry-manuscript-replaces",
+  "name": "replaces",
+  "description": "What the caller replaced over a book (forge 81a-2), newest first: only ever their own.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "query": "replaces",
+    "title": "My replacements in a book",
+    "description": "What the caller replaced over a book, newest first, the last five: [{id, words, with, state (working, done, failed, undoing or undone), count, scenes (in how many), left: [{scene, title, why}], error, at}]; params {book}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "book": {
+          "type": "string",
+          "description": "The book's page id"
+        }
+      },
+      "required": [
+        "book"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "book",
+            "name": "book",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"user\", op: \"eq\", value: me == \"\" ? \"none\" : string(me)}, {field: \"book\", op: \"eq\", value: (book ?? \"\") == \"\" ? \"none\" : string(book)}]}, sort: [{field: \"_createdAt\", desc: true}], limit: 5}"
+      }
+    },
+    {
+      "id": "list",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "msReplace"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(list ?? [], ({id: string(#._id), words: #.words, \"with\": #.put, state: #.state, count: int(#.count ?? 0), scenes: len(#.scenes ?? []), left: #.left ?? [], error: #.error ?? \"\", at: #.at}))"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "q",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "book"
+      },
+      "to": {
+        "node": "q",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

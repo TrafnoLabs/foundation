@@ -41,6 +41,12 @@
       "description": "What happens in it"
     },
     {
+      "id": "notes",
+      "name": "Notes",
+      "type": "text",
+      "description": "What the author wants to remember about it; never printed"
+    },
+    {
       "id": "status",
       "name": "Status",
       "type": "enum",

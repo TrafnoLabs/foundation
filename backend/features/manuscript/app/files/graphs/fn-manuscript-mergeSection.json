@@ -1,7 +1,7 @@
 {
   "id": "fn-manuscript-mergeSection",
   "name": "Merge with the next",
-  "description": "Merges a page of a book with the one after it (forge 81a-1), as the caller: the next page's text goes at the end of this one, with its comments and synopsis, and the next page goes to the trash. A version of both is kept first. Two halves of a split paragraph become one again. Refused when either has subpages, or when someone's typing in either is not saved yet. Words brought along are not counted as written today.",
+  "description": "Merges a page of a book with the one after it (forge 81a-1), as the caller: the next page's text goes at the end of this one, with its comments, synopsis and notes, and the next page goes to the trash. A version of both is kept first. Two halves of a split paragraph become one again. Refused when either has subpages, or when someone's typing in either is not saved yet. Words brought along are not counted as written today.",
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",
@@ -315,7 +315,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let b = string(other?.synopsis ?? \"\"); let a = string(sec?.synopsis ?? \"\"); let ai = other?.fromAI?.list ?? []; let mine = map(sec?.fromAI?.list ?? [], #.id); fromPairs(concat([[\"carried\", added]], len(ai) == 0 ? [] : [[\"fromAI\", {at: int(sec?.fromAI?.at ?? 0), list: concat(sec?.fromAI?.list ?? [], filter(ai, #.id not in mine))}]], b == \"\" ? [] : [[\"synopsis\", a == \"\" ? b : a + \"\\n\" + b]]))"
+        "expr": "let b = string(other?.synopsis ?? \"\"); let a = string(sec?.synopsis ?? \"\"); let na = string(sec?.notes ?? \"\"); let nb = string(other?.notes ?? \"\"); let ai = other?.fromAI?.list ?? []; let mine = map(sec?.fromAI?.list ?? [], #.id); fromPairs(concat([[\"carried\", added]], len(ai) == 0 ? [] : [[\"fromAI\", {at: int(sec?.fromAI?.at ?? 0), list: concat(sec?.fromAI?.list ?? [], filter(ai, #.id not in mine))}]], b == \"\" ? [] : [[\"synopsis\", a == \"\" ? b : a + \"\\n\" + b]], nb == \"\" ? [] : [[\"notes\", na == \"\" ? nb : na + \"\\n\" + nb]]))"
       }
     },
     {
@@ -372,7 +372,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{carried: nil, synopsis: string(sec?.synopsis ?? \"\"), fromAI: {at: int(sec?.fromAI?.at ?? 0), list: sec?.fromAI?.list ?? []}}"
+        "expr": "{carried: nil, synopsis: string(sec?.synopsis ?? \"\"), notes: string(sec?.notes ?? \"\"), fromAI: {at: int(sec?.fromAI?.at ?? 0), list: sec?.fromAI?.list ?? []}}"
       }
     },
     {

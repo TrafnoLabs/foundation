@@ -39,6 +39,7 @@ var Settle = 400 * time.Millisecond
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributePassage(reg, deps)
 	contributeCheck(reg, deps)
+	contributeReplace(reg, deps)
 	contributeUses(reg, deps)
 	contributeNaming(reg, deps)
 	contributeMap(reg, deps)
@@ -46,14 +47,15 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeBookOut(reg, deps)
 	type params struct {
 		Project, Page, Entry, Around, At  string
-		Reader, Fields                    bool
+		Reader, Fields, Exact, Parts      bool
+		Book, With                        string
 		Types                             []string
 		Show, Who, Find                   string
 		From, Like, Check, Words, Map, To string
 		Seed                              uint64
 		Skip, Again                       []string
 	}
-	registerWith := func(id, title, description, schema, example string, view func(args features.ServiceArgs, d Deps, s *Story, p params) any) {
+	registerPage := func(id, title, description, schema, example string, page func(p params) string, view func(args features.ServiceArgs, d Deps, s *Story, p params) any) {
 		live.Queries.Register(reg, live.Query{
 			Descriptor:  extensions.Descriptor{ID: id, Source: manuscript.AppID},
 			Title:       title,
@@ -64,7 +66,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				var p params
 				_ = json.Unmarshal(f.Params(), &p)
 				return follow(f, deps(), func(args features.ServiceArgs, d Deps) (any, error) {
-					s, err := storyOf(args, d, p.Project, p.Page, p.Entry)
+					s, err := storyOf(args, d, p.Project, page(p), p.Entry)
 					if s == nil || err != nil {
 						return nil, err
 					}
@@ -72,6 +74,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				})
 			},
 		})
+	}
+	registerWith := func(id, title, description, schema, example string, view func(args features.ServiceArgs, d Deps, s *Story, p params) any) {
+		registerPage(id, title, description, schema, example, func(p params) string { return p.Page }, view)
 	}
 	register := func(id, title, description, schema, example string, view func(s *Story, p params) any) {
 		registerWith(id, title, description, schema, example, func(_ features.ServiceArgs, _ Deps, s *Story, p params) any { return view(s, p) })
@@ -125,6 +130,15 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		entryParam+`,"words":{"type":"string","description":"One of the choices; what it was called for want of a name when empty"}`,
 		`{"entry":"720575940379279361","words":"the harbour"}`, func(s *Story, p params) any {
 			if v, ok := s.UsesView(p.Entry, p.Words); ok {
+				return v
+			}
+			return nil
+		})
+	registerPage(FindQuery, "Where a book has some words",
+		"Every place in a book's text that has some words, and what each would be with others in their place: {book, title, write, settled (nothing in it is changed from here), words, places: [{key, scene, before, words, after, becomes}] in the order they are read, at most 200, total, scenes (in how many), most (how many are changed at once)}. Only the text is looked in, not titles, notes or the story bible. Suggested text is not looked in. manuscript.replace.start changes them, by the author's own press."+who,
+		`"book":{"type":"string","description":"The book's page id"},"words":{"type":"string","description":"What to look for"},"with":{"type":"string","description":"What would go in its place"},"exact":{"type":"boolean","description":"Capitals as they are typed; else any, and what goes in keeps those that were there"},"parts":{"type":"boolean","description":"Inside longer words too"}`,
+		`{"book":"0N3K","words":"Sela","with":"Sella"}`, func(p params) string { return p.Book }, func(_ features.ServiceArgs, _ Deps, s *Story, p params) any {
+			if v, ok := s.FoundView(p.Book, Swap{Words: p.Words, With: p.With, Exact: p.Exact, Parts: p.Parts}); ok {
 				return v
 			}
 			return nil
