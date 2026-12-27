@@ -163,3 +163,35 @@ func TestMergeGraph(t *testing.T) {
 		t.Fatalf("conflicts: %+v", c)
 	}
 }
+
+// Where a piece of an area stands is one value: moved on both sides it is one
+// conflict, whose sides are whole places, and moved on one while it is
+// another piece on the other it goes together. What was chosen is told.
+func TestMergePlace(t *testing.T) {
+	area := func(pieces string) map[string]any {
+		return obj(t, `{"id":"yard","pieces":{`+pieces+`}}`)
+	}
+	base := area(`"w":{"id":"w","piece":"wheel","x":1,"z":1,"rot":0},"t":{"id":"t","piece":"tree","x":5,"z":5,"rot":0}`)
+	ours := area(`"w":{"id":"w","piece":"wheel","x":4,"z":1,"rot":0},"t":{"id":"t","piece":"fir","x":5,"z":5,"rot":0}`)
+	theirs := area(`"w":{"id":"w","piece":"wheel","x":1,"z":7,"rot":0},"t":{"id":"t","piece":"tree","x":5,"z":6,"rot":1}`)
+	path := "gameArea:yard.pieces.w.place"
+	piece := func(m map[string]any, id string) map[string]any {
+		return m["pieces"].(map[string]any)[id].(map[string]any)
+	}
+	merged, open, settled := Merge3Settled("gameArea", "yard", base, ours, theirs, nil)
+	if len(open) != 1 || open[0].Path != path || open[0].Theirs.(map[string]any)["z"] != 7.0 || len(settled) != 0 {
+		t.Fatalf("one place: %+v %+v", open, settled)
+	}
+	if tree := piece(merged, "t"); tree["piece"] != "fir" || tree["z"] != 6.0 || tree["rot"] != 1.0 {
+		t.Errorf("the tree: %+v", tree)
+	}
+	for take, want := range map[string][2]any{"ours": {4.0, 1.0}, "theirs": {1.0, 7.0}, "base": {1.0, 1.0}} {
+		merged, open, settled = Merge3Settled("gameArea", "yard", base, ours, theirs, map[string]Resolution{path: {Take: take}})
+		if w := piece(merged, "w"); len(open) != 0 || w["x"] != want[0] || w["z"] != want[1] {
+			t.Errorf("%s: %+v %+v", take, w, open)
+		}
+		if len(settled) != 1 || settled[0].Take != take || settled[0].Ours == nil || settled[0].Theirs == nil {
+			t.Errorf("%s chosen: %+v", take, settled)
+		}
+	}
+}

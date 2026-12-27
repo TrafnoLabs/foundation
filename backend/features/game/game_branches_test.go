@@ -382,3 +382,96 @@ func TestChangesAndBringBack(t *testing.T) {
 	st.refusedOn("nothing_changed", game.BranchOwner("mill"), "snow", "game.bringBack", "mill", obj{"commit": first})
 	st.refusedOn("commit_not_found", game.BranchOwner("mill"), "snow", "game.bringBack", "mill", obj{"commit": "game_other-c1"})
 }
+
+// What a merge changes, both sides with an area moved two ways, and what is
+// chosen for each thing, kept while the others are chosen and to be chosen
+// again; and main merged into a branch stays open
+func TestSettleAMerge(t *testing.T) {
+	st := newStack(t)
+	st.mill()
+	yard := st.areaOn("snow", "mill_mill")
+	tree := ""
+	for id, p := range yard.Pieces {
+		if p.Piece == "tree" && (tree == "" || id < tree) {
+			tree = id
+		}
+	}
+	was := yard.Pieces[tree]
+	set, _ := game.PieceSetOf(yard.PieceSet)
+	x, z := -1, 0 // a free cell beside 0, 0
+	for i := range yard.Width * yard.Depth {
+		p := was
+		if p.X, p.Z = i%yard.Width, i/yard.Width; i > 0 && x < 0 && game.Fit(set, yard.Width, yard.Depth, yard.Pieces, p) == "" {
+			x, z = p.X, p.Z
+		}
+	}
+	st.on("snow", "game.changePart", "", say("greet", "Mind the ice."))
+	st.on("snow", "game.movePiece", "mill_mill", obj{"id": tree, "x": 0, "z": 0, "rot": was.Rot})
+	st.ok("game.commit", "", obj{"game": "mill", "branch": "snow", "message": "Ice"})
+	st.ok("game.changePart", "", say("greet", "Mind the mud."))
+	st.ok("game.movePiece", "mill_mill", obj{"id": tree, "x": x, "z": z, "rot": was.Rot})
+	st.ok("game.commit", "", obj{"game": "mill", "message": "Mud"})
+
+	m := st.merge(st.ok("game.merge.request", "", obj{"game": "mill", "source": "main", "target": "snow"}))
+	place, words := "gameArea:mill_mill.pieces."+tree+".place", "gamePart:mill_dialogue_miller.nodes.greet.text"
+	if m.Open != 2 {
+		t.Fatalf("the merge is %+v", m)
+	}
+	changes := st.follow("game.changes", obj{"game": "mill", "merge": m.ID})
+	part := func(v any, id string) any {
+		m, _ := v.(map[string]any)
+		list, _ := m["parts"].([]any)
+		for _, p := range list {
+			if at(p, "id") == id {
+				return p
+			}
+		}
+		return nil
+	}
+	changes.until("three yards", func(v any) bool {
+		p := part(v, "mill_mill")
+		return at(v, "branch") == "snow" && at(p, "before", "pieces", tree, "x") == 0.0 && at(p, "after", "pieces", tree, "x") == 0.0 &&
+			at(p, "theirs", "pieces", tree, "x") == float64(x) && at(p, "base", "pieces", tree, "x") == float64(was.X) && at(part(v, "mill_dialogue_miller"), "base") == nil
+	})
+	settle := func(typ, id, path, take string) {
+		t.Helper()
+		m = st.merge(st.ok("game.merge.resolve", "", obj{"merge": m.ID, "type": typ, "id": id, "path": path, "take": take}))
+	}
+	settle("gamePart", "mill_dialogue_miller", words, "ours")
+	settle("gameArea", "mill_mill", place, "ours")
+	settle("gameArea", "mill_mill", place, "theirs")
+	if m.Open != 0 || m.Status != branches.MergeReady {
+		t.Fatalf("chosen: %+v", m)
+	}
+	st.follow("game.merges", obj{"game": "mill"}).until("what was chosen, with both sides", func(v any) bool {
+		m, _ := v.(map[string]any)
+		list, _ := m["merges"].([]any)
+		if len(list) != 1 {
+			return false
+		}
+		talk, yard := part(list[0], "mill_dialogue_miller"), part(list[0], "mill_mill")
+		one := func(p any) any {
+			l, _ := at(p, "settled").([]any)
+			if len(l) != 1 {
+				return nil
+			}
+			return l[0]
+		}
+		return at(one(talk), "take") == "ours" && at(one(talk), "theirs") == "Mind the mud." && at(one(yard), "take") == "theirs"
+	})
+	changes.until("the tree at its new place", func(v any) bool {
+		return at(part(v, "mill_mill"), "after", "pieces", tree, "x") == float64(x)
+	})
+	st.ok("game.merge.complete", "", obj{"merge": m.ID})
+	st.ok("game.commit", "", obj{"game": "mill", "branch": "snow", "message": "What is new on main", "merge": m.ID})
+	if got := st.said("snow", "greet"); got != "Mind the ice." {
+		t.Errorf("the miller says %q", got)
+	}
+	if got := st.areaOn("snow", "mill_mill").Pieces[tree]; got.X != x || got.Z != z {
+		t.Errorf("the tree stands at %d, %d", got.X, got.Z)
+	}
+	main, _ := branches.GetRecord(context.Background(), st.p, 1, game.BranchOwner("mill"), "main")
+	if main.Status != branches.StatusOpen {
+		t.Errorf("main is %s", main.Status)
+	}
+}
