@@ -50,3 +50,6 @@ A page is a stranger's file, so it is parsed only in a child process of the serv
 - **`read.KindFragments`**: the reader takes a JSON array of up to 500 short HTML snippets (a forum's posts) and gives each as plain text (paragraphs and line breaks on their own lines, scripts and styles dropped, entities decoded) with its absolute `http(s)` links, in the child like a page.
 - **`discover` sorts a kind `team`** (team, people, leadership, management, founders, board pages), which `about` no longer takes, for 63m-3's decision makers.
 
+## Changed in forge 74e-1
+
+`Fetcher.Picture(ctx, tenant, url)` fetches one picture (JPEG, PNG, WebP or GIF, at most 15 MB) with the same guard on every address and redirect, and a shorter turn per site (0.3 s). It does not ask robots.txt, since it is only for addresses a person gave of their own pictures, one at a time, such as those in their Etsy export: never use it for a page's pictures or an address a model chose. Whatever it returns is a stranger's file: draw it again with `text/picture` in its child process before keeping it.

@@ -1,0 +1,582 @@
+{
+  "id": "fn-store-readEtsy",
+  "name": "Read an Etsy listings file",
+  "description": "Reads the listings file a seller downloaded from Etsy (forge 74e-1) and says for each row whether it is new, a draft nobody touched since it was brought, already here, or needs something first. A listing is known by its SKU, else by its title. Changes nothing.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "file",
+            "type": "json",
+            "description": "The file the caller uploaded: {id}"
+          },
+          {
+            "id": "as",
+            "type": "string",
+            "description": "guess (each listing's words, when left out), physical or digital",
+            "optional": true
+          },
+          {
+            "id": "bare",
+            "type": "bool",
+            "description": "Whether a price in another currency is left out, to be set by hand",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "biz",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "business",
+      "type": "records.get",
+      "title": "Billing's settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "parse",
+      "type": "records.parseCsv",
+      "title": "Its rows",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "header": "yes",
+        "asText": true
+      }
+    },
+    {
+      "id": "read",
+      "type": "store.etsyListings",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "idsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], map(ls ?? [], string(#.id))[:min(1000, len(ls ?? []))])}, limit: 1000, fields: [\"title\", \"status\", \"saves\", \"brought\"]}"
+      }
+    },
+    {
+      "id": "ours",
+      "type": "records.query",
+      "title": "Those brought before",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "titlesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"title\", op: \"in\", value: concat([\"-\"], map(filter(ls ?? [], #.title != \"\"), string(#.title))[:min(1000, len(filter(ls ?? [], #.title != \"\")))])}, limit: 1000, fields: [\"title\"]}"
+      }
+    },
+    {
+      "id": "named",
+      "type": "records.query",
+      "title": "Those with the same title",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "skusQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"sku\", op: \"in\", value: concat([\"-\"], map(filter(ls ?? [], #.sku != \"\"), string(#.sku))[:min(1000, len(filter(ls ?? [], #.sku != \"\")))])}, limit: 1000, fields: [\"sku\", \"product\", \"active\"]}"
+      }
+    },
+    {
+      "id": "coded",
+      "type": "records.query",
+      "title": "Those with the same SKU",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ls = them ?? []; let cur = lower(string(b?.currency ?? \"usd\")); let byId = groupBy(ours ?? [], string(#._id)); let byTitle = groupBy(named ?? [], lower(string(#.title))); let bySku = groupBy(filter(coded ?? [], #.active != false), lower(string(#.sku)));\n  let error = ok != true ? (string(e ?? \"\") == \"\" ? \"the file could not be read\" : string(e)) : len(missing ?? []) \u003e 0 ? \"this is not Etsy's listings file: it has no \" + join(missing, \" and no \") : len(ls) == 0 ? \"the file has no listings\" : len(ls) \u003e 1000 ? \"it has \" + string(len(ls)) + \" listings: bring at most 1000 at once\" : \"\";\n  let rows = error != \"\" ? [] : map(ls, { let l = #; let mine = (byId[string(l.id)] ?? [nil])[0]; let sku = lower(string(l.sku)); let twin = mine != nil ? \"\" : sku != \"\" \u0026\u0026 (string(l.key) startsWith \"sku:\") \u0026\u0026 bySku[sku] != nil ? \"sku\" : sku == \"\" \u0026\u0026 byTitle[lower(string(l.title))] != nil || sku != \"\" \u0026\u0026 !(string(l.key) startsWith \"sku:\") \u0026\u0026 byTitle[lower(string(l.title))] != nil ? \"title\" : \"\";\n    let other = string(l.currency) != \"\" \u0026\u0026 string(l.currency) != cur; let untouched = mine != nil \u0026\u0026 mine.status == \"draft\" \u0026\u0026 int(mine.brought?.saves ?? -1) == int(mine.saves ?? 0);\n    let state = l.problem != \"\" || other \u0026\u0026 bare != true ? \"needs\" : mine != nil ? (untouched ? \"again\" : \"here\") : twin != \"\" ? \"here\" : \"new\";\n    fromPairs(concat(filter(toPairs(l), !(#[0] in [\"kind\", \"price\"])), [[\"kind\", string(way ?? \"\") in [\"physical\", \"digital\"] ? string(way) : l.kind], [\"price\", other ? \"\" : l.price], [\"state\", state],\n      [\"why\", l.problem != \"\" ? l.problem : state == \"needs\" ? \"it is priced in \" + upper(string(l.currency)) + \", and your shop sells in \" + upper(cur) : mine != nil \u0026\u0026 state == \"here\" ? (mine.status == \"draft\" ? \"you changed it here, so it is left as it is\" : \"it is in your shop already\") : twin == \"sku\" ? \"a product with its SKU is here already\" : twin == \"title\" ? \"a product with its title is here already\" : \"\"],\n      [\"had\", mine?.brought?.had ?? []]])) });\n  {error: error, listings: rows, rows: map(rows, ({id: #.id, row: #.row, title: #.title, price: #.price, kind: #.kind, stock: #.stock, pictures: len(#.images), options: join(#.options, \", \"), state: #.state, why: #.why, note: #.note})),\n   counts: {total: len(rows), \"new\": len(filter(rows, #.state == \"new\")), again: len(filter(rows, #.state == \"again\")), here: len(filter(rows, #.state == \"here\")), needs: len(filter(rows, #.state == \"needs\")), foreign: len(filter(ls, string(#.currency) != \"\" \u0026\u0026 string(#.currency) != cur)), pictures: sum(concat([0], map(filter(rows, #.state in [\"new\", \"again\"]), len(#.images)))), currency: cur}}"
+      }
+    },
+    {
+      "id": "listings",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.listings"
+      }
+    },
+    {
+      "id": "rows",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.rows"
+      }
+    },
+    {
+      "id": "counts",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.counts"
+      }
+    },
+    {
+      "id": "error",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "p.error"
+      }
+    },
+    {
+      "id": "summary",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "p.error != \"\" ? p.error : string(p.counts.total) + \" listings: \" + string(p.counts[\"new\"]) + \" new, \" + string(p.counts.again) + \" to bring up to date, \" + string(p.counts.here) + \" here already, \" + string(p.counts.needs) + \" that need something\""
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "rows",
+            "type": "json"
+          },
+          {
+            "id": "listings",
+            "type": "json"
+          },
+          {
+            "id": "counts",
+            "type": "json"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "biz",
+        "pin": "value"
+      },
+      "to": {
+        "node": "business",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "parse",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "file"
+      },
+      "to": {
+        "node": "parse",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "columns"
+      },
+      "to": {
+        "node": "read",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "rows"
+      },
+      "to": {
+        "node": "read",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "listings"
+      },
+      "to": {
+        "node": "idsQ",
+        "pin": "ls"
+      }
+    },
+    {
+      "from": {
+        "node": "idsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ours",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "listings"
+      },
+      "to": {
+        "node": "titlesQ",
+        "pin": "ls"
+      }
+    },
+    {
+      "from": {
+        "node": "titlesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "named",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "listings"
+      },
+      "to": {
+        "node": "skusQ",
+        "pin": "ls"
+      }
+    },
+    {
+      "from": {
+        "node": "skusQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "coded",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "listings"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "them"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "missing"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "missing"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ok"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "error"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "ours",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ours"
+      }
+    },
+    {
+      "from": {
+        "node": "named",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "named"
+      }
+    },
+    {
+      "from": {
+        "node": "coded",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "coded"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "as"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "way"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "bare"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "bare"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "listings",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rows",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "counts",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "error",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "rows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "listings",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "listings"
+      }
+    },
+    {
+      "from": {
+        "node": "counts",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "counts"
+      }
+    },
+    {
+      "from": {
+        "node": "error",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "summary",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    }
+  ]
+}

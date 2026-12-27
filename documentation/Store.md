@@ -208,3 +208,19 @@ A service says in `serviceHow` what a buyer does: `book` (choose a time, then pa
 **A project**: `store.makeProject` makes a Tasks project of a line, holding the answers, once (`store.order.linked`).
 
 Tested by `go test ./features/store/... ./features/gtm/book ./features/text/storehtml` and forge's `starter/crm` `TestStoreServices`.
+
+## Built in forge 74e-1: listings from Etsy
+
+A seller brings their shop from the files Etsy gives them; there is no connection to Etsy and no password. `features/store/etsy` reads the files (`Listings`, `Orders`, pure) and its nodes are contributed with the shop's own (`storepublic.Contribute`, `Deps.Bring`).
+
+- **`store.readEtsy {file, as?, bare?}`** looks and changes nothing. Each row is `new`, `again` (a draft nobody touched since it was brought), `here` (changed by a person, on sale, or made by hand with the same SKU or title) or `needs` (no title, a price that cannot be read, or one in another currency than Billing's, unless `bare` leaves such prices out). A listing is known by its SKU, else its title, and its product's id comes from that (`etsy-` and 20 hex digits), so bringing a file twice makes nothing twice.
+- **`store.import.start`** (a person with `import` rights; the target a new `storeImport`) enqueues the job `store-bringEtsy`, which runs as that person, makes 20 drafts a run through `store.product.save`, and tells `store.import.step`, whose commit asks for the next 20 and for the pictures. Both jobs are in the queue `bring`, so orders never wait behind three hundred listings.
+- **`storeProduct.brought`** says where a product came from. Its `saves` moves along with the product's own only while nothing but the import has saved it; that is how *untouched* is known, with no flag anybody has to clear.
+- **Pictures** come through *Bring picture* (`store.bringPicture`, on `web.Fetcher.Picture`, see `Web.md`), are drawn again as JPEG in the child process, at most 2400 pixels, and are appended, never replacing. A busy site is asked again up to four times; what cannot be fetched is in `brought.failed` with why, until a person changes the pictures.
+- **What the file does not say is said**: each option gets the listing's price, and how many there are is left for the person; Etsy lists no files of a download.
+- **`store.etsyIncome {file, keep?}`** adds an orders file up by month and makes one draft of income in Billing a month (`i-etsy-2026-11`), before Etsy's fees and without the sales tax Etsy collected. No order, name or address is read out of the file.
+- **`store.imports`** follows the last imports, the pictures got, left and failed, and what is worth a look.
+
+Making a product again under the id of a deleted one now takes the Billing item that was kept, in place of being refused.
+
+Not tried with a seller's real export: the columns are those Etsy's help and other tools' documentation name. Tested by `go test ./features/store/etsy ./features/web` and forge's `starter/crm` `TestStoreEtsy`, `TestStoreEtsyIncome`.

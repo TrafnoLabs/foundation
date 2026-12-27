@@ -16,6 +16,7 @@ import (
 	gtmprefs "github.com/SgtFlame/foundation/backend/features/gtm/prefs"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	"github.com/SgtFlame/foundation/backend/features/store/etsy"
 	"github.com/SgtFlame/foundation/backend/features/text/landinghtml"
 	"github.com/SgtFlame/foundation/backend/features/text/picture"
 	"github.com/SgtFlame/foundation/backend/features/text/storehtml"
@@ -33,6 +34,9 @@ type Deps struct {
 	// for a page; without Resize a picture is sent as it is.
 	Files  gtmlanding.Opener
 	Resize picture.Resizer
+	// Bring is what Bring picture fetches a seller's own pictures with (forge
+	// 74e-1)
+	Bring etsy.Deps
 	// Script, Joins and Assets are what a landing page's sections use, for
 	// the shop's front page; nil for none.
 	Script func(ctx context.Context, tenant uint64) string

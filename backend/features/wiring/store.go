@@ -10,6 +10,7 @@ import (
 	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
 	gtmlanding "github.com/SgtFlame/foundation/backend/features/gtm/landing"
 	gtmtrack "github.com/SgtFlame/foundation/backend/features/gtm/track"
+	"github.com/SgtFlame/foundation/backend/features/store/etsy"
 	storepublic "github.com/SgtFlame/foundation/backend/features/store/public"
 	"github.com/SgtFlame/foundation/backend/features/text/landinghtml"
 	"github.com/SgtFlame/foundation/backend/features/text/picture"
@@ -46,6 +47,8 @@ func storeDeps(env *Env, reg *extensions.Registry) storepublic.Deps {
 	if exe := env.Executable(); exe != "" {
 		d.Resize = picture.Child(exe)
 	}
+	// the pictures of listings brought from Etsy (forge 74e-1)
+	d.Bring = etsy.Deps{Fetcher: webDepsOf().Fetcher, Files: env.RecordFiles(), Resize: d.Resize}
 	d.Script = func(ctx context.Context, tenant uint64) string {
 		return gtmtrack.ScriptURL(ctx, trackDeps(env), tenant)
 	}
