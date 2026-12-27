@@ -1,13 +1,13 @@
 {
   "id": "cmd-game-refineShip",
   "name": "game.refineShip",
-  "description": "Decides one run of a ship's refinery: rock from its hold into iron, paid in charge.",
+  "description": "Decides one run of a ship's refinery: what it takes from the hold into what it gives, paid in charge.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.refineShip",
     "title": "Refine aboard a ship",
-    "description": "Runs a ship's refinery once: up to 1 m³ of rock from its hold becomes half as much iron, drawing a tenth of the battery; the target is the ship's id. Refused when the ship does not exist, has no refinery placed, someone is flying it and the sender is not its crew, its battery holds less than a tenth or its hold has no rock.",
+    "description": "Runs a ship's refinery once: what the refinery's recipe in the world's game takes (game.package), enough for up to a m³, becomes what it gives, in the ship's hold, drawing a tenth of the battery; the target is the ship's id. Refused when the ship does not exist, has no refinery placed, someone is flying it and the sender is not its crew, its battery holds less than a tenth or its hold has nothing to refine.",
     "args": {
       "type": "object",
       "properties": {}
@@ -71,7 +71,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let mine = designs[ship?.design ?? \"\"]?.refines ?? []; !found ? \"there is no ship \" + target : len(filter(mine, # in ship.placed)) == 0 ? \"this ship has no refinery placed\" : ship.pilot != \"\" && !(user in (ship.crew ?? [])) ? \"land and leave the seat before refining, or run it from the crew seat\" : (ship.charge ?? 0) < 0.1 ? \"the battery is too low to run the refinery\" : (ship.cargo?.rock ?? 0) <= 0.0001 ? \"there is no rock in the hold to refine\" : \"\"",
+        "expr": "let r = first(filter(values(recipes), .at == \"refinery\")); let mine = designs[ship?.design ?? \"\"]?.refines ?? []; !found ? \"there is no ship \" + target : len(filter(mine, # in ship.placed)) == 0 ? \"this ship has no refinery placed\" : ship.pilot != \"\" && !(user in (ship.crew ?? [])) ? \"land and leave the seat before refining, or run it from the crew seat\" : (ship.charge ?? 0) < 0.1 ? \"the battery is too low to run the refinery\" : r == nil ? \"a refinery makes nothing here\" : any(keys(r.takes), (ship.cargo?.[#] ?? 0) <= 0.0001) ? \"there is no \" + join(map(filter(keys(r.takes), (ship.cargo?.[#] ?? 0) <= 0.0001), materials[#].many), \" and no \") + \" in the hold to refine\" : \"\"",
         "type": "string"
       }
     },
@@ -105,7 +105,7 @@
         "y": 350
       },
       "config": {
-        "expr": "let r = min(ship.cargo.rock, 1); {world: ship.world, rock: -r, iron: r / 2, charge: -0.1}",
+        "expr": "let r = first(filter(values(recipes), .at == \"refinery\")); let n = min(concat([1.0], map(keys(r.takes), ship.cargo[#] / r.takes[#]))); {world: ship.world, cargo: fromPairs(concat(map(keys(r.takes), [#, 0 - n * r.takes[#]]), map(keys(r.gives), [#, n * r.gives[#]]))), charge: -0.1}",
         "type": "json"
       }
     },
@@ -324,6 +324,36 @@
       "to": {
         "node": "check",
         "pin": "designs"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "recipes"
+      },
+      "to": {
+        "node": "check",
+        "pin": "recipes"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "check",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "recipes"
+      },
+      "to": {
+        "node": "refined",
+        "pin": "recipes"
       }
     }
   ]

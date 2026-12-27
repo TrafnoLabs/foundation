@@ -1,0 +1,7 @@
+{
+  "id": "plate",
+  "kind": "part",
+  "many": "steel plates",
+  "order": 1,
+  "title": "steel plate"
+}

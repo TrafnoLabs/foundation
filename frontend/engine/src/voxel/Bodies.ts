@@ -1,6 +1,6 @@
-import { MoonGenerator } from './MoonGenerator.ts'
+import { MoonGenerator, type BodyVein } from './MoonGenerator.ts'
 import { mulberry32 } from './Noise.ts'
-import type { MoonParams } from './Types.ts'
+import { MATERIAL_VEIN, type MoonParams, type Vein } from './Types.ts'
 
 // The bodies of a world (forge 360 V2, a thin 361a): the moon at the
 // origin and, when the generator asks for them, small asteroids floating
@@ -35,7 +35,7 @@ const FALLOFF = 7
 
 // The asteroids a seed places: each 8 to 16 m in radius, 50 to 90 m
 // above the moon's mean surface, in directions spread from the seed
-export function asteroidsOf(params: MoonParams): Body[] {
+export function asteroidsOf(params: MoonParams, veins: readonly Vein[] = []): Body[] {
   const n = Math.max(0, Math.min(8, Math.floor(params.asteroids ?? 0)))
   const rand = mulberry32(params.seed * 104729 + 7)
   const out: Body[] = []
@@ -59,9 +59,7 @@ export function asteroidsOf(params: MoonParams): Body[] {
       dustDepth: 0.6,
       // V8: the asteroids carry the ore the moon lacks
       ore: 0.5,
-      // V29: and the minerals of thrusters, wiring and batteries
-      minerals: ASTEROID_MINERALS,
-    })
+    }, veinsIn('asteroid', veins))
     out.push(body('asteroid', s * Math.cos(a) * d, u * d, s * Math.sin(a) * d, r, gen))
   }
   return out
@@ -72,7 +70,7 @@ export function asteroidsOf(params: MoonParams): Body[] {
 // world. The server's play graphs allow points near it too.
 export const PLANET = { x: 1600, y: 0, z: 0, radius: 140, amplitude: 9, air: 60 }
 
-export function planetOf(params: MoonParams): Body {
+export function planetOf(params: MoonParams, veins: readonly Vein[] = []): Body {
   const gen = new MoonGenerator({
     seed: (params.seed * 7919 + 3) >>> 0,
     voxelSize: params.voxelSize,
@@ -84,9 +82,13 @@ export function planetOf(params: MoonParams): Body {
     craterMaxRadius: 1,
     dustDepth: 1.5,
     soil: true,
-    minerals: PLANET_MINERALS, // V33
-  })
+  }, veinsIn('planet', veins))
   return body('planet', PLANET.x, PLANET.y, PLANET.z, PLANET.radius, gen)
+}
+
+// The veins of one kind of body
+function veinsIn(kind: Body['kind'], veins: readonly Vein[]): BodyVein[] {
+  return veins.flatMap((v, i) => (v.found[kind] ? [{ material: MATERIAL_VEIN + i, order: v.order, share: v.found[kind] }] : []))
 }
 
 function body(kind: Body['kind'], x: number, y: number, z: number, radius: number, gen: MoonGenerator): Body {
@@ -97,23 +99,26 @@ function body(kind: Body['kind'], x: number, y: number, z: number, radius: numbe
 // The world's terrain: every body's density joined. It has the
 // generator's surface for the chunk sampler (params, beginRegion,
 // density, material, endRegion).
-// V29: the minerals in each body's rock, as shares of it
-export const MOON_MINERALS: MoonParams['minerals'] = { ferrite: 0.14, silica: 0.12, ice: 0.08 }
-export const ASTEROID_MINERALS: MoonParams['minerals'] = { malachite: 0.2, wolframite: 0.15, spodumene: 0.12 }
-// V33: the green planet's old sea beds and forests, under its soil
-export const PLANET_MINERALS: MoonParams['minerals'] = { limestone: 0.2, coal: 0.1 }
-
 export class WorldGenerator {
   readonly params: MoonParams
   readonly bodies: Body[]
   private active: Body[]
   private skipped: Body[] = []
 
-  constructor(params: MoonParams) {
+  // V29: the game's veins, as its materials have them; with none, plain rock
+  readonly veins: readonly Vein[]
+
+  constructor(params: MoonParams, veins: readonly Vein[] = []) {
     this.params = params
-    const moon = new MoonGenerator({ minerals: MOON_MINERALS, ...params })
-    this.bodies = [body('moon', 0, 0, 0, params.radius, moon), ...asteroidsOf(params), planetOf(params)]
+    this.veins = veins
+    const moon = new MoonGenerator(params, veinsIn('moon', veins))
+    this.bodies = [body('moon', 0, 0, 0, params.radius, moon), ...asteroidsOf(params, veins), planetOf(params, veins)]
     this.active = this.bodies
+  }
+
+  // The vein a ground's material is, or undefined for the rest
+  vein(material: number): Vein | undefined {
+    return this.veins[material - MATERIAL_VEIN]
   }
 
   get moon(): MoonGenerator {

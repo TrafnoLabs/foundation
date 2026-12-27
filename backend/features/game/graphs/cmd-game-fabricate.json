@@ -1,19 +1,19 @@
 {
   "id": "cmd-game-fabricate",
   "name": "game.fabricate",
-  "description": "Decides a circuit board started at a fabricator.",
+  "description": "Decides work started at a fabricator.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.fabricate",
     "title": "Make a circuit board at a fabricator",
-    "description": "Starts work in the fabricator of a building (V23); the target is the building's id. item circuit (the default) is a circuit board: 0.5 m³ of iron and 0.25 m³ of ore from the sender's pack and 30 s; item ionKit (V24) is an ion thruster kit: 1 m³ of iron and 2 circuit boards and 60 s. It is powered by the building's solar panel (the ship's fab gives {item, at}); game.takeFabricated then takes the work into the pack (circuits or kits). Refused for a building without a fabricator, or whose fabricator or solar panel is not placed, a fabricator already at work, an unknown item, or a pack without what the item takes. V27: item jumpDrive takes a jump coil, 1 m³ of iron, 1 m³ of ore and 2 circuit boards, and 90 s.",
+    "description": "Starts work in the fabricator of a building (V23); the target is the building's id. item is a recipe of the world's game made at a fabricator (game.package), the first of them when left out: it takes its materials from the sender's pack and is ready after its seconds, when game.takeFabricated takes it. Refused for a building without a fabricator, or whose fabricator is not placed or has no power, one at work already, an unknown item, or a pack without the materials.",
     "args": {
       "type": "object",
       "properties": {
         "item": {
           "type": "string",
-          "description": "What to make: circuit (a circuit board, the default) or ionKit (V24, an ion thruster kit)"
+          "description": "What to make: the id of a recipe made at a fabricator"
         }
       }
     },
@@ -38,7 +38,7 @@
           {
             "id": "item",
             "type": "string",
-            "description": "What to make: circuit, ionKit or jumpDrive"
+            "description": "What to make"
           }
         ]
       }
@@ -110,7 +110,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let it = item ?? \"circuit\"; !found ? \"there is no building \" + target : can?.fabricator == nil ? \"the \" + name + \" has no fabricator\" : (can.fabricator.alone ? none(can.fabricator.at, # in ship.placed) : len(ship.placed) < ship.blocks) ? \"the \" + name + \"'s fabricator is not built yet\" : len(can.fabricator.power) > 0 && none(can.fabricator.power, # in ship.placed) ? \"the fabricator has no power: place the solar panel on the roof\" : ship?.fab != nil ? \"the fabricator is already at work: take its work first\" : !(it in [\"\", \"circuit\", \"ionKit\", \"jumpDrive\"]) ? \"the fabricator makes circuit boards (circuit), ion thruster kits (ionKit) and jump drives (jumpDrive)\" : it == \"jumpDrive\" ? ((pack?.coils ?? 0) < 1 ? \"a jump drive needs a jump coil: salvage the drive core of a wreck on the moon\" : (pack?.iron ?? 0) < 1 || (pack?.ore ?? 0) < 1 || (pack?.circuits ?? 0) < 2 ? \"a jump drive takes a jump coil, 1 m³ of iron, 1 m³ of ore and 2 circuit boards from your pack\" : \"\") : it == \"ionKit\" ? ((pack?.iron ?? 0) < 1 || (pack?.circuits ?? 0) < 2 ? \"an ion thruster kit takes 1 m³ of iron and 2 circuit boards from your pack\" : \"\") : (pack?.iron ?? 0) < 0.5 || (pack?.ore ?? 0) < 0.25 ? \"a circuit board takes 0.5 m³ of iron and 0.25 m³ of ore from your pack\" : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let it = (item ?? \"\") == \"\" ? (first(map(sortBy(filter(values(recipes), .at == \"fabricator\"), .order), .id)) ?? \"\") : item; let r = recipes[it]; let mine = map(sortBy(filter(values(recipes), .at == \"fabricator\"), .order), .title + \" (\" + .id + \")\"); let how = filter(short ?? [], materials[#].how != \"\"); !found ? \"there is no building \" + target : can?.fabricator == nil ? \"the \" + name + \" has no fabricator\" : (can.fabricator.alone ? none(can.fabricator.at, # in ship.placed) : len(ship.placed) < ship.blocks) ? \"the \" + name + \"'s fabricator is not built yet\" : len(can.fabricator.power) > 0 && none(can.fabricator.power, # in ship.placed) ? \"the fabricator has no power: place the solar panel on the roof\" : ship?.fab != nil ? \"the fabricator is already at work: take its work first\" : r?.at != \"fabricator\" ? \"the fabricator makes \" + join(mine, \", \") : len(how) > 0 ? r.name + \" needs \" + materials[how[0]].name + \": \" + materials[how[0]].how : len(short) > 0 ? r.name + \" takes \" + line + \" from your pack\" : \"\"",
         "type": "string"
       }
     },
@@ -144,7 +144,7 @@
         "y": 350
       },
       "config": {
-        "expr": "let it = item ?? \"circuit\"; it == \"jumpDrive\" ? {world: ship.world, item: \"jumpDrive\", at: now().UnixMilli(), pack: {coils: -1, iron: -1, ore: -1, circuits: -2}} : it == \"ionKit\" ? {world: ship.world, item: \"ionKit\", at: now().UnixMilli(), pack: {iron: -1, circuits: -2}} : {world: ship.world, item: \"circuit\", at: now().UnixMilli(), pack: {iron: -0.5, ore: -0.25}}",
+        "expr": "let it = (item ?? \"\") == \"\" ? (first(map(sortBy(filter(values(recipes), .at == \"fabricator\"), .order), .id)) ?? \"\") : item; {world: ship.world, item: it, at: now().UnixMilli(), pack: pack}",
         "type": "json"
       }
     },
@@ -191,6 +191,46 @@
       "position": {
         "x": 760,
         "y": 560
+      }
+    },
+    {
+      "id": "holds",
+      "type": "game.packHolds",
+      "title": "What the pack holds",
+      "position": {
+        "x": 1150,
+        "y": 760
+      }
+    },
+    {
+      "id": "takes",
+      "type": "data.expression",
+      "title": "What it takes",
+      "position": {
+        "x": 950,
+        "y": 900
+      },
+      "config": {
+        "expr": "let it = (item ?? \"\") == \"\" ? (first(map(sortBy(filter(values(recipes), .at == \"fabricator\"), .order), .id)) ?? \"\") : item; recipes[it]?.takes ?? {}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "bill",
+      "type": "game.bill",
+      "title": "The bill",
+      "position": {
+        "x": 1200,
+        "y": 600
+      }
+    },
+    {
+      "id": "change",
+      "type": "game.packChange",
+      "title": "What the pack pays and gets",
+      "position": {
+        "x": 1650,
+        "y": 600
       }
     }
   ],
@@ -283,16 +323,6 @@
       "to": {
         "node": "check",
         "pin": "target"
-      }
-    },
-    {
-      "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "check",
-        "pin": "pack"
       }
     },
     {
@@ -413,6 +443,156 @@
       "to": {
         "node": "check",
         "pin": "designs"
+      }
+    },
+    {
+      "from": {
+        "node": "pack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "recipes"
+      },
+      "to": {
+        "node": "takes",
+        "pin": "recipes"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "item"
+      },
+      "to": {
+        "node": "takes",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "takes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bill",
+        "pin": "takes"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "holds"
+      },
+      "to": {
+        "node": "bill",
+        "pin": "holds"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "bill",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "change",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "takes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "take"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "recipes"
+      },
+      "to": {
+        "node": "check",
+        "pin": "recipes"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "check",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "bill",
+        "pin": "short"
+      },
+      "to": {
+        "node": "check",
+        "pin": "short"
+      }
+    },
+    {
+      "from": {
+        "node": "bill",
+        "pin": "line"
+      },
+      "to": {
+        "node": "check",
+        "pin": "line"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "recipes"
+      },
+      "to": {
+        "node": "fabricating",
+        "pin": "recipes"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "pack"
+      },
+      "to": {
+        "node": "fabricating",
+        "pin": "pack"
       }
     }
   ]

@@ -1,0 +1,14 @@
+{
+  "at": "forge",
+  "gives": {
+    "plate": 8
+  },
+  "id": "plate",
+  "load": "ferrite",
+  "order": 2,
+  "seconds": 60,
+  "takes": {
+    "ferrite": 1
+  },
+  "title": "steel plates"
+}

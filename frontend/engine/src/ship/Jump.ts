@@ -1,4 +1,3 @@
-import { JUMP_CHARGE } from '../craft/Fabricator.ts'
 import { PLANET } from '../voxel/Bodies.ts'
 
 // The jump drive (forge 360 V27; the play design's road off the moon: jump
@@ -8,6 +7,7 @@ import { PLANET } from '../voxel/Bodies.ts'
 // above the other body's top, where the outpost and the cabin stand, and the
 // pilot saves the new place with game.flyShip as any flight does.
 
+export const JUMP_CHARGE = 0.5 // of the battery: what a jump needs and spends
 export const JUMP_HEIGHT = 60 // m above the other body's surface
 
 export interface Vec3 {

@@ -3,7 +3,9 @@
   "id": "ore-run",
   "job": true,
   "needs": {
-    "ore": 8
+    "hold": {
+      "ore": 8
+    }
   },
   "skill": "trade",
   "title": "An ore run",

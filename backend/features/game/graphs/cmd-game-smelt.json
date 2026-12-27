@@ -1,19 +1,19 @@
 {
   "id": "cmd-game-smelt",
   "name": "game.smelt",
-  "description": "Decides ore put into a forge to smelt.",
+  "description": "Decides a load put into a forge.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.smelt",
     "title": "Smelt ore at a forge",
-    "description": "Puts ore from the sender's pack into the forge of a building (V20); the target is the building's id. Up to 2 m³ goes in, and it smelts at 45 s a m³ (the ship's forge gives {ore, at, kind}); game.takeIngots then takes the iron, 0.8 m³ for each m³ of ore. V30: what may instead name a mineral, refined at 60 s a m³ into components (8 steel plates a m³ of ferrite, 10 copper wire of malachite, 4 solar cells of silica, 3 tungsten nozzles of wolframite, 4 battery cells of spodumene), or rock, 6 bags of cement a m³ at 30 s a m³. Refused for a building without a forge, or whose forge is not placed, a forge already holding a load, an unknown what, or a pack without it. V33: limestone burns into 6 sacks of lime a m³ at 30 s a m³; cement takes 2 sacks of lime a m³ of rock as well; 0.1 m³ of coal in the pack fuels a load, which is then done twice as fast (forge.rate 2). V35: how much a forge takes at once and how fast it works are its design's (load and rate). V36: from names a finished storage building within 30 m of a forge that is fed from storage: the load comes from its stock (minerals only, up to 8 m³).",
+    "description": "Puts a load from the sender's pack into the forge of a building (V20); the target is the building's id. what is the load of a recipe of the world's game made at a forge (game.package), the plain one's when left out; the recipe says how long a m³ takes, what else it takes and what it gives, which game.takeIngots takes once it is ready (the ship's forge gives {ore (m³ of the load), at, kind, rate}). How much a forge takes at once and how fast it works are its design's; a fuel in the pack is burnt with a load to do it faster. Refused for a building without a forge, or whose forge is not placed, a forge already holding a load, an unknown what, or a pack without it. V36: from names a finished storage building within 30 m of a forge that is fed from storage: the load comes from its stock (what the ground is made of excepted).",
     "args": {
       "type": "object",
       "properties": {
         "what": {
           "type": "string",
-          "description": "What to put in (V30): ore (the default, smelted into iron), a mineral to refine into components (ferrite into plates, malachite into wire, silica into solar cells, wolframite into nozzles, spodumene into battery cells) or rock (into cement) or limestone (V33, into lime); rock needs 2 sacks of lime a m³"
+          "description": "What to put in: the load of a recipe made at a forge; left out, the plain one's"
         },
         "from": {
           "type": "string",
@@ -43,7 +43,7 @@
           {
             "id": "what",
             "type": "string",
-            "description": "What to put in: ore (the default), a mineral or rock"
+            "description": "What to put in: a forge recipe's load; left out, the plain one's"
           },
           {
             "id": "from",
@@ -120,7 +120,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let w = (what ?? \"\") == \"\" ? \"ore\" : what; let lime = (pack?.parts ?? {})[\"lime\"] ?? 0; let src = (from ?? \"\") != \"\"; let have = src ? ((dep?.stock ?? {})[w] ?? 0) : w == \"ore\" ? (pack?.ore ?? 0) : w == \"rock\" ? min(pack?.rock ?? 0, lime / 2) : ((pack?.minerals ?? {})[w] ?? 0); !found ? \"there is no building \" + target : can?.forge == nil ? \"the \" + name + \" has no forge\" : can.forge.alone && none(can.forge.at, # in ship.placed) ? \"the \" + name + \"'s forge is not built yet\" : !can.forge.alone && len(ship.placed) < ship.blocks ? \"the \" + name + \" is not finished: place its last \" + string(ship.blocks - len(ship.placed)) + \" blocks first\" : ship?.forge != nil ? \"the forge is already working: take what is in it first\" : src && !can.forge.fed ? \"the \" + name + \"'s forge is not fed from storage\" : src && !(hasDep && designs[dep?.design ?? \"\"]?.can?.store != nil && len(dep?.placed ?? []) >= (dep?.blocks ?? 1) && (ship.x - dep.x) ** 2 + (ship.y - dep.y) ** 2 + (ship.z - dep.z) ** 2 <= 30 ** 2) ? \"from names a finished storage building within 30 m of the forge\" : src && w in [\"ore\", \"rock\"] ? \"storage feeds the kilns minerals; bring ore and rock in your pack\" : w == \"coal\" ? \"coal is the forge's fuel: carry it and each load burns a little to go twice as fast\" : w != \"ore\" && !(w in {ferrite: 1, malachite: 1, silica: 1, wolframite: 1, spodumene: 1, rock: 1, limestone: 1}) ? \"the forge cannot refine \" + w + \": it takes ore, ferrite, malachite, silica, wolframite, spodumene, limestone or rock\" : w == \"rock\" && lime < 1 ? \"cement needs lime as well as rock: burn limestone from the green planet into lime first\" : have <= 0.001 ? (src ? \"the storage holds no \" : \"your pack holds no \") + w + \" to put in\" : w != \"ore\" && min(have, can.forge.load) * {ferrite: 8, malachite: 10, silica: 4, wolframite: 3, spodumene: 4, rock: 6, limestone: 6}[w] < 0.999999 ? \"too little \" + w + \" to make even one component: dig more\" : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let forging = fromPairs(map(filter(values(recipes), .at == \"forge\"), [.load, #])); let plain = first(filter(values(recipes), .at == \"forge\" && .plain))?.load ?? \"\"; let w = load.what; !found ? \"there is no building \" + target : can?.forge == nil ? \"the \" + name + \" has no forge\" : can.forge.alone && none(can.forge.at, # in ship.placed) ? \"the \" + name + \"'s forge is not built yet\" : !can.forge.alone && len(ship.placed) < ship.blocks ? \"the \" + name + \" is not finished: place its last \" + string(ship.blocks - len(ship.placed)) + \" blocks first\" : ship?.forge != nil ? \"the forge is already working: take what is in it first\" : load.src && !can.forge.fed ? \"the \" + name + \"'s forge is not fed from storage\" : load.src && !(hasDep && designs[dep?.design ?? \"\"]?.can?.store != nil && len(dep?.placed ?? []) >= (dep?.blocks ?? 1) && (ship.x - dep.x) ** 2 + (ship.y - dep.y) ** 2 + (ship.z - dep.z) ** 2 <= 30 ** 2) ? \"from names a finished storage building within 30 m of the forge\" : load.src && (materials[w]?.kind ?? \"\") == \"ground\" ? \"storage feeds the kilns minerals; bring \" + materials[w].title + \" in your pack\" : !load.known && materials[w]?.fuel != nil ? w + \" is the forge's fuel: carry it and each load burns a little to go \" + string(materials[w].fuel.rate) + \" times as fast\" : !load.known ? \"the forge cannot refine \" + w + \": it takes \" + join(sort(keys(forging)), \", \") : len(load.lacks) > 0 ? load.title + \" needs \" + materials[load.lacks[0]].many + \" as well as \" + materials[w].many + (materials[load.lacks[0]].how == \"\" ? \"\" : \": \" + materials[load.lacks[0]].how) : load.have <= 0.001 ? (load.src ? \"the storage holds no \" : \"your pack holds no \") + materials[w].many + \" to put in\" : load.counts && load.makes < 0.999999 ? \"too little \" + materials[w].many + \" to make even one: dig more\" : \"\"",
         "type": "string"
       }
     },
@@ -154,7 +154,7 @@
         "y": 350
       },
       "config": {
-        "expr": "let forge = designs[ship.design].can.forge; let w = (what ?? \"\") == \"\" ? \"ore\" : what; let lime = (pack?.parts ?? {})[\"lime\"] ?? 0; let src = (from ?? \"\") != \"\"; let have = src ? ((dep?.stock ?? {})[w] ?? 0) : w == \"ore\" ? pack.ore : w == \"rock\" ? min(pack.rock, lime / 2) : ((pack?.minerals ?? {})[w] ?? 0); let n = floor(min(have, forge.load) * 1000) / 1000; let fuel = ((pack?.minerals ?? {})[\"coal\"] ?? 0) >= 0.1; let coal = fuel ? {coal: -0.1} : {}; let mins = w == \"ore\" || w == \"rock\" ? coal : fromPairs(concat(toPairs(coal), [[w, -n]])); let taken = src ? {minerals: coal} : w == \"ore\" ? {ore: -n, minerals: mins} : w == \"rock\" ? {rock: -n, parts: {lime: -int(ceil(n * 2 - 0.000001))}, minerals: mins} : {minerals: mins}; let base = {world: ship.world, ore: n, at: now().UnixMilli(), pack: taken}; let k = w == \"ore\" ? base : {world: base.world, ore: n, at: base.at, pack: taken, kind: w}; let rate = forge.rate * (fuel ? 2 : 1); rate > 1 ? {world: k.world, ore: n, at: k.at, pack: taken, kind: k?.kind, rate: rate} : k",
+        "expr": "let base = {world: ship.world, ore: load.n, at: now().UnixMilli(), pack: pack}; let of = load.kind == \"\" ? base : {world: base.world, ore: base.ore, at: base.at, pack: pack, kind: load.kind}; load.rate <= 1 ? of : fromPairs(concat(toPairs(of), [[\"rate\", load.rate]]))",
         "type": "json"
       }
     },
@@ -178,7 +178,7 @@
       },
       "config": {
         "path": "args",
-        "fix": "build the forge with game.placeBlock, take what is waiting in it with game.takeIngots, and bring ore from the asteroids, minerals from the moon and asteroids, or rock"
+        "fix": "build the forge with game.placeBlock, take what is waiting in it with game.takeIngots, and bring a load it can work (game.package has the recipes)"
       }
     },
     {
@@ -249,7 +249,7 @@
         "y": 300
       },
       "config": {
-        "expr": "let w = (what ?? \"\") == \"\" ? \"ore\" : what; let n = floor(min((dep?.stock ?? {})[w] ?? 0, designs[ship.design].can.forge.load) * 1000) / 1000; {world: ship.world, stock: fromPairs([[w, -n]])}",
+        "expr": "{world: ship.world, stock: fromPairs([[load.what, -load.n]])}",
         "type": "json"
       }
     },
@@ -273,6 +273,50 @@
       "position": {
         "x": 760,
         "y": 760
+      }
+    },
+    {
+      "id": "holds",
+      "type": "game.packHolds",
+      "title": "What the pack holds",
+      "position": {
+        "x": 1150,
+        "y": 760
+      }
+    },
+    {
+      "id": "load",
+      "type": "data.expression",
+      "title": "The load",
+      "position": {
+        "x": 1250,
+        "y": 300
+      },
+      "config": {
+        "expr": "let forging = fromPairs(map(filter(values(recipes), .at == \"forge\"), [.load, #])); let plain = first(filter(values(recipes), .at == \"forge\" && .plain))?.load ?? \"\"; let w = (what ?? \"\") == \"\" ? plain : what; let r = forging[w]; let forge = designs[ship?.design ?? \"\"]?.can?.forge; let src = (from ?? \"\") != \"\"; let more = r == nil ? [] : filter(keys(r.takes), # != w); let rest = map(more, (holds[#] ?? 0) / r.takes[#]); let have = src ? ((dep?.stock ?? {})[w] ?? 0) : min(concat([holds[w] ?? 0], rest)); let n = floor(min(have, forge?.load ?? 0) * 1000) / 1000; let g = first(keys(r?.gives ?? {})) ?? \"\"; let burns = sortBy(filter(keys(materials), materials[#].fuel != nil && (holds[#] ?? 0) >= materials[#].fuel.takes), materials[#].order); let fuel = len(burns) == 0 ? nil : {id: burns[0], takes: materials[burns[0]].fuel.takes, rate: materials[burns[0]].fuel.rate}; {what: w, known: r != nil, src: src, have: have, n: n, more: more, lacks: filter(more, (holds[#] ?? 0) < 1), title: r?.title ?? \"\", makes: r == nil ? 0 : n * r.gives[g], counts: r != nil && !materials[g].room, kind: w == plain ? \"\" : w, rate: (forge?.rate ?? 1) * (fuel == nil ? 1 : fuel.rate), take: r == nil ? {} : fromPairs(concat(src ? [] : [[w, n]], map(more, [#, materials[#].room ? n * r.takes[#] : ceil(n * r.takes[#] - 0.000001)]), fuel == nil ? [] : [[fuel.id, fuel.takes]]))}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "takes",
+      "type": "data.expression",
+      "title": "What it takes",
+      "position": {
+        "x": 1450,
+        "y": 600
+      },
+      "config": {
+        "expr": "load.take",
+        "type": "json"
+      }
+    },
+    {
+      "id": "change",
+      "type": "game.packChange",
+      "title": "What the pack pays and gets",
+      "position": {
+        "x": 1650,
+        "y": 600
       }
     }
   ],
@@ -369,16 +413,6 @@
     },
     {
       "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "check",
-        "pin": "pack"
-      }
-    },
-    {
-      "from": {
         "node": "check",
         "pin": "value"
       },
@@ -439,42 +473,12 @@
     },
     {
       "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "smelting",
-        "pin": "pack"
-      }
-    },
-    {
-      "from": {
         "node": "smelting",
         "pin": "value"
       },
       "to": {
         "node": "emit",
         "pin": "data"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "what"
-      },
-      "to": {
-        "node": "check",
-        "pin": "what"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "what"
-      },
-      "to": {
-        "node": "smelting",
-        "pin": "what"
       }
     },
     {
@@ -515,16 +519,6 @@
       "to": {
         "node": "check",
         "pin": "hasDep"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "from"
-      },
-      "to": {
-        "node": "check",
-        "pin": "from"
       }
     },
     {
@@ -589,52 +583,12 @@
     },
     {
       "from": {
-        "node": "event",
-        "pin": "what"
-      },
-      "to": {
-        "node": "depTake",
-        "pin": "what"
-      }
-    },
-    {
-      "from": {
-        "node": "dep",
-        "pin": "value"
-      },
-      "to": {
-        "node": "depTake",
-        "pin": "dep"
-      }
-    },
-    {
-      "from": {
         "node": "ship",
         "pin": "value"
       },
       "to": {
         "node": "depTake",
         "pin": "ship"
-      }
-    },
-    {
-      "from": {
-        "node": "dep",
-        "pin": "value"
-      },
-      "to": {
-        "node": "smelting",
-        "pin": "dep"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "from"
-      },
-      "to": {
-        "node": "smelting",
-        "pin": "from"
       }
     },
     {
@@ -669,12 +623,42 @@
     },
     {
       "from": {
-        "node": "package",
-        "pin": "designs"
+        "node": "pack",
+        "pin": "value"
       },
       "to": {
-        "node": "smelting",
-        "pin": "designs"
+        "node": "holds",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "recipes"
+      },
+      "to": {
+        "node": "load",
+        "pin": "recipes"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "load",
+        "pin": "materials"
       }
     },
     {
@@ -683,8 +667,148 @@
         "pin": "designs"
       },
       "to": {
-        "node": "depTake",
+        "node": "load",
         "pin": "designs"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "holds"
+      },
+      "to": {
+        "node": "load",
+        "pin": "holds"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "what"
+      },
+      "to": {
+        "node": "load",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "load",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "dep",
+        "pin": "value"
+      },
+      "to": {
+        "node": "load",
+        "pin": "dep"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "from"
+      },
+      "to": {
+        "node": "load",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "load",
+        "pin": "value"
+      },
+      "to": {
+        "node": "takes",
+        "pin": "load"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "change",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "takes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "take"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "recipes"
+      },
+      "to": {
+        "node": "check",
+        "pin": "recipes"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "check",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "load",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "load"
+      }
+    },
+    {
+      "from": {
+        "node": "load",
+        "pin": "value"
+      },
+      "to": {
+        "node": "smelting",
+        "pin": "load"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "pack"
+      },
+      "to": {
+        "node": "smelting",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "load",
+        "pin": "value"
+      },
+      "to": {
+        "node": "depTake",
+        "pin": "load"
       }
     }
   ]
