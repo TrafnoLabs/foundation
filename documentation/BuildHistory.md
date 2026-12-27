@@ -2753,3 +2753,6 @@ Built 2026-12-26 (`Ideas.md`, `Apps.md` › *Changed in forge 73d-1*). `ideas.ma
 
 ### Forge 393l-2: a world belongs to a game
 Built 2026-12-26 ([Game.md](Game.md) › *A world of a game*): `game` on a `gameWorld`; `world`, `block`, `design` and `contract` as kinds of part; the play blueprints and the engine decide by what a design can do. Later parts: never name a design in a blueprint, in Go or in the engine, but ask `can`, `opens`, `needsBay` or what a block `does`; give a new use its entry in `story/World.go` and `story/World.ts`; a blueprint about a world gets its game's parts from *Story package* given the `world`.
+
+### Forge 55l-2: simple books
+Built 2026-12-26: reports by cash or accrual with *Split payments*, sales tax, closing and reopening a month, and the accountant's files ([Billing.md](Billing.md#built-in-forge-55l-2-simple-books)); *Zip files* and plain negative numbers in *Format CSV* ([Records.md](Records.md#built-in-forge-55l-2-zip-files-and-numbers-in-csv)). A credit note now gives back its share of the sales tax.
