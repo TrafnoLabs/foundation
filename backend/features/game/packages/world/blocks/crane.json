@@ -1,0 +1,10 @@
+{
+  "color": "#c8b23a",
+  "cost": {
+    "plate": 6,
+    "wire": 2
+  },
+  "id": "crane",
+  "mass": 700,
+  "title": "Crane"
+}

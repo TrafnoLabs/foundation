@@ -1,13 +1,13 @@
 {
   "id": "cmd-game-craft",
   "name": "game.craft",
-  "description": "Decides a tool crafted at a cabin's field bench from the sender's pack.",
+  "description": "Decides a tool crafted at a field bench from the sender's pack.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.craft",
     "title": "Craft at a bench",
-    "description": "Crafts a tool at the field bench of a cabin (V14); the target is the cabin's id. Its recipes are drill (a hand drill: 2 m³ of ore and 1 m³ of rock from the sender's pack), which digs wider and faster than bare hands, and turret (V17, a sentry turret: 2 m³ of ore and 1.5 m³ of rock), set down on the moon with game.placeTurret, and powerDrill (V18, a powered drill: 2.5 m³ of ore and 1 m³ of rock, for a sender with a drill and the manual salvaged from a wreck), which digs wider and faster still, and scanner (V21, an ore scanner: 1 m³ of iron from the cabin's forge and 0.5 m³ of ore), which finds ore pockets through the rock, and airTank (V22, an iron air tank: 1.5 m³ of iron and 0.5 m³ of rock), which doubles the suit's air in vacuum; game.player then gives tools: {drill: true, turret: true, powerDrill: true, scanner: true, airTank: true}. Refused for a ship that is not a cabin, a cabin whose bench is not placed, an unknown item, a tool the sender already has, or a pack without the materials.",
+    "description": "Crafts a tool at the field bench of a building (V14); the target is the building's id. Its recipes are drill (a hand drill: 2 m³ of ore and 1 m³ of rock from the sender's pack), which digs wider and faster than bare hands, and turret (V17, a sentry turret: 2 m³ of ore and 1.5 m³ of rock), set down on the moon with game.placeTurret, and powerDrill (V18, a powered drill: 2.5 m³ of ore and 1 m³ of rock, for a sender with a drill and the manual salvaged from a wreck), which digs wider and faster still, and scanner (V21, an ore scanner: 1 m³ of iron from a forge and 0.5 m³ of ore), which finds ore pockets through the rock, and airTank (V22, an iron air tank: 1.5 m³ of iron and 0.5 m³ of rock), which doubles the suit's air in vacuum; game.player then gives tools: {drill: true, turret: true, powerDrill: true, scanner: true, airTank: true}. Refused for a building without a bench, or whose bench is not placed, an unknown item, a tool the sender already has, or a pack without the materials.",
     "args": {
       "type": "object",
       "properties": {
@@ -70,7 +70,7 @@
     {
       "id": "ship",
       "type": "live.readProjection",
-      "title": "Read the cabin",
+      "title": "Read the building",
       "position": {
         "x": 500,
         "y": 150
@@ -125,7 +125,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let need = item == \"turret\" ? {ore: 2, rock: 1.5, iron: 0} : item == \"powerDrill\" ? {ore: 2.5, rock: 1, iron: 0} : item == \"scanner\" ? {ore: 0.5, rock: 0, iron: 1} : item == \"airTank\" ? {ore: 0, rock: 0.5, iron: 1.5} : {ore: 2, rock: 1, iron: 0}; !found ? \"there is no cabin \" + target : ship.design != \"cabin\" ? \"only a cabin has a field bench\" : !(74 in ship.placed) ? \"the cabin's field bench is not placed yet\" : !(item in [\"drill\", \"turret\", \"powerDrill\", \"scanner\", \"airTank\"]) ? \"the bench knows two recipes: drill and turret, a third from a manual, and a scanner and an air tank from iron\" : item == \"powerDrill\" && !(player?.manuals?.powerDrill ?? false) ? \"the bench needs the powered drill's manual: salvage it from a wreck\" : item == \"powerDrill\" && !(player?.tools?.drill ?? false) ? \"a powered drill is built on a hand drill: craft that first\" : (player?.tools?.[item] ?? false) ? \"you already have a \" + item : (pack?.ore ?? 0) < need.ore || (pack?.rock ?? 0) < need.rock || (pack?.iron ?? 0) < need.iron ? \"a \" + item + \" takes \" + join(filter([need.iron > 0 ? string(need.iron) + \" m³ of iron\" : \"\", need.ore > 0 ? string(need.ore) + \" m³ of ore\" : \"\", need.rock > 0 ? string(need.rock) + \" m³ of rock\" : \"\"], # != \"\"), \" and \") + \" from your pack\" : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let need = item == \"turret\" ? {ore: 2, rock: 1.5, iron: 0} : item == \"powerDrill\" ? {ore: 2.5, rock: 1, iron: 0} : item == \"scanner\" ? {ore: 0.5, rock: 0, iron: 1} : item == \"airTank\" ? {ore: 0, rock: 0.5, iron: 1.5} : {ore: 2, rock: 1, iron: 0}; !found ? \"there is no building \" + target : can?.bench == nil ? \"the \" + name + \" has no field bench\" : (can.bench.alone ? none(can.bench.at, # in ship.placed) : len(ship.placed) < ship.blocks) ? \"the \" + name + \"'s field bench is not placed yet\" : !(item in [\"drill\", \"turret\", \"powerDrill\", \"scanner\", \"airTank\"]) ? \"the bench knows two recipes: drill and turret, a third from a manual, and a scanner and an air tank from iron\" : item == \"powerDrill\" && !(player?.manuals?.powerDrill ?? false) ? \"the bench needs the powered drill's manual: salvage it from a wreck\" : item == \"powerDrill\" && !(player?.tools?.drill ?? false) ? \"a powered drill is built on a hand drill: craft that first\" : (player?.tools?.[item] ?? false) ? \"you already have a \" + item : (pack?.ore ?? 0) < need.ore || (pack?.rock ?? 0) < need.rock || (pack?.iron ?? 0) < need.iron ? \"a \" + item + \" takes \" + join(filter([need.iron > 0 ? string(need.iron) + \" m³ of iron\" : \"\", need.ore > 0 ? string(need.ore) + \" m³ of ore\" : \"\", need.rock > 0 ? string(need.rock) + \" m³ of rock\" : \"\"], # != \"\"), \" and \") + \" from your pack\" : \"\"",
         "type": "string"
       }
     },
@@ -183,7 +183,29 @@
       },
       "config": {
         "path": "args",
-        "fix": "place the bench (block 74) with game.placeBlock, and bring the ore from the asteroids and the rock the recipe takes (drill: 2 and 1 m³; turret: 2 and 1.5 m³)"
+        "fix": "place the bench with game.placeBlock, and bring the ore from the asteroids and the rock the recipe takes (drill: 2 and 1 m³; turret: 2 and 1.5 m³)"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 760
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 760
       }
     }
   ],
@@ -396,6 +418,36 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

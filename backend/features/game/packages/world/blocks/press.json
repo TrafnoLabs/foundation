@@ -1,0 +1,10 @@
+{
+  "color": "#5d5148",
+  "cost": {
+    "cement": 2,
+    "plate": 6
+  },
+  "id": "press",
+  "mass": 600,
+  "title": "Press"
+}

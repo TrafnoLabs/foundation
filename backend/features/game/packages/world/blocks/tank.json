@@ -1,0 +1,10 @@
+{
+  "color": "#d8dde3",
+  "cost": {
+    "plate": 5,
+    "wire": 1
+  },
+  "id": "tank",
+  "mass": 350,
+  "title": "Fuel tank"
+}

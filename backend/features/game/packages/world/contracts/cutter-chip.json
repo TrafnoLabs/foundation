@@ -1,0 +1,14 @@
+{
+  "description": "Show the quartermaster you can refine: bring 4 steel plates and 2 coils of copper wire in your pack, with a ship parked within 40 m of the beacon. She gives you the cutter's design chip, a blueprint whose blocks you build from components.",
+  "id": "cutter-chip",
+  "needs": {
+    "parts": {
+      "plate": 4,
+      "wire": 2
+    }
+  },
+  "skill": "prospecting",
+  "title": "A design chip for the cutter",
+  "unlocks": "cutter",
+  "xp": 80
+}

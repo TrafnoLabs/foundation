@@ -32,11 +32,11 @@ func asJSON(v any) (any, error) {
 func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: SceneToCheckID, Source: manuscript.AppID, Order: 1421}, Title: "Scene to check", Category: "Writing",
-		Description: "Gives the next scene of a book that a check has to read, as the run's principal, with all it is held to: its text, the story bible's entries of who and what is in it and those they are tied to at that point, the rules of the world, who has died by then, and what was noted of the scenes that happen before it. Scenes come in the order things happen, and one is passed over while it and all it is held to are as they were when it was last checked, unless Again is on. Page is a book, or a part, chapter or scene of one, read with everything under it.",
+		Description: "Gives the next scene of a book that a check has to read, as the run's principal, with all it is held to: its text, the story bible's entries of who and what is in it and those they are tied to at that point, the rules of the world, who has died by then, what was noted of the scenes that happen before it, and what the story's other settled books say of them, before it and after it. A settled book is held only to itself and to others settled. When Page is a book, the scenes of the other settled books come first, those whose text was not read as it is now, for what they say. Scenes come in the order things happen, and one is passed over while it and all it is held to are as they were when it was last checked, unless Again is on. Page is a book, or a part, chapter or scene of one, read with everything under it.",
 		Example:     "Scene to check from 0 of a book, to ask a model what contradicts the story bible or an earlier scene",
 		Tags:        []string{"book", "scene", "continuity", "contradictions", "story bible", "check"},
 		Sample: cognition.Values{"found": true, "scene": "0N3M", "at": 0, "of": 1, "passed": 0,
-			"input": map[string]any{"title": "The harbour", "text": "Ada came down to the water.", "entries": []any{}, "ties": []any{}, "rules": []any{}, "societies": []any{}, "dead": []any{}, "before": []any{}, "checks": []any{}, "meant": []any{}, "stayDead": true}},
+			"input": map[string]any{"title": "The harbour", "text": "Ada came down to the water.", "entries": []any{}, "ties": []any{}, "rules": []any{}, "societies": []any{}, "dead": []any{}, "before": []any{}, "canon": []any{}, "years": "", "checks": []any{}, "meant": []any{}, "stayDead": true}},
 		External: true,
 		Pins: cognition.Pins{In: []cognition.Pin{
 			cognition.DataPin("page", "Page", "string", "The page to check, with those under it"),
@@ -48,7 +48,7 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 			cognition.DataPin("at", "At", "number", "Which it is, from 0; how many there are when none is left"),
 			cognition.DataPin("of", "Of", "number", "How many scenes with a text there are"),
 			cognition.DataPin("passed", "Passed", "number", "How many were passed over"),
-			cognition.DataPin("input", "Input", "json", "All a check reads: {title, book, when, text, entries: [{ref, id, title, kind, here, text}], ties, rules, societies, stayDead, dead: [{ref, title, scene, now}], before: [{ref, title, book, when, happens, facts: [{ref, fact, quote}]}], checks, meant}"),
+			cognition.DataPin("input", "Input", "json", "All a check reads: {title, book, when, text, entries: [{ref, id, title, kind, here, text}], ties, rules, societies, stayDead, dead: [{ref, title, scene, now}], before: [{ref, title, book, when, happens, facts: [{ref, id, fact, quote}]}], canon: [{ref, scene, fact, book, title, later, kind (always, by_then or first), says, past, life, text, quote}], years, checks, meant}"),
 		}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			page, _ := cognition.Get[string](in, "page")
@@ -61,11 +61,12 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 				return out, "", err
 			}
 			together, _, _ := checksOf(x.ServiceArgs, d, s.Project)
-			list, passed := s.toCheck(page), 0
+			list, first := s.toRead(page)
+			passed := 0
 			out["found"], out["of"], out["at"] = true, len(list), len(list)
 			for at := max(0, int(from)); at < len(list); at++ {
 				c := s.CheckInput(list[at], together)
-				if !again && s.checked(list[at], c) {
+				if at < first && s.noted(list[at]) || at >= first && !again && s.checked(list[at], c) {
 					passed++
 					continue
 				}
@@ -82,17 +83,17 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: SettleCheckID, Source: manuscript.AppID, Order: 1422}, Title: "Settle check", Category: "Writing",
-		Description: "Turns a model's answer about a scene into what is kept of its check: drops every finding whose words are not in the scene, that names nothing the model was shown, or that the author has said is meant; takes a rebirth the story bible has for no finding; and keeps the notes of a scene whose text is as it was. The writing project's checks that are graphs of their own are run here, each alone, and what they find is added; one that fails is named in skipped.",
+		Description: "Turns a model's answer about a scene into what is kept of its check: drops every finding whose words are not in the scene, that names nothing the model was shown, or that the author has said is meant; takes a rebirth the story bible has for no finding; keeps the notes of a scene whose text is as it was, and what the author said of its facts while their words are there; and keeps nothing of what another book says, only where. The writing project's checks that are graphs of their own are run here, each alone, and what they find is added; one that fails is named in skipped.",
 		Example:     "Settle check of the Scene to check's input and the model's answer, then a command that keeps it on the scene",
 		Tags:        []string{"book", "scene", "continuity", "contradictions", "check", "findings"},
 		Model:       true, Effects: true,
 		Kinds:  []string{cognition.KindFunction, cognition.KindAgent, livenodes.KindAction, livenodes.KindTrigger},
-		Sample: cognition.Values{"check": map[string]any{"hash": "1f", "text": "2a", "happens": "Ada comes to the water.", "facts": []any{}, "dies": []any{}, "findings": []any{}, "skipped": []any{}}, "open": 0},
+		Sample: cognition.Values{"check": map[string]any{"hash": "1f", "text": "2a", "happens": "Ada comes to the water.", "facts": []any{}, "dies": []any{}, "alive": []any{}, "shows": []any{}, "given": []any{}, "findings": []any{}, "skipped": []any{}}, "open": 0},
 		Pins: cognition.Pins{In: []cognition.Pin{
 			cognition.ExecPin(cognition.Then, "Then"),
 			cognition.DataPin("scene", "Scene", "string", "The scene's page id"),
 			cognition.DataPin("input", "Input", "json", "What it was checked with, from Scene to check"),
-			cognition.DataPin("answer", "Answer", "json", "The model's: {happens, facts: [{fact, quote}], dies: [ref], findings: [{kind, quote, against, other, message, sure, dead, now}]}"),
+			cognition.DataPin("answer", "Answer", "json", "The model's: {happens, facts: [{fact, quote, about: [ref], kind (always, by_then or first), says, past}], dies: [ref], alive: [ref], shows: [ref of a canon fact], findings: [{kind, quote, against, other, message, sure, dead, now}]}"),
 		}, Out: []cognition.Pin{
 			cognition.ExecPin(cognition.Then, "Then"),
 			cognition.DataPin("check", "Check", "json", "What to keep on the scene's section"),
@@ -157,7 +158,7 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: FindingsQuery, Source: manuscript.AppID},
 		Title:      "What checks of a story found",
-		Description: "The contradictions checks found in a writing project's books, and what can be seen without a model: {project, story, write, books: [{id, title, check (how far one is), open}], findings: [{key, id, kind, label, severity (error, warning or question), state (open, meant, or fixed when its words are gone), quote, message, in (the scene), against (an entry), at (another scene), other (the words there), was and is (who seems to be back, and as whom)}], notices: [{key, kind, message, who, in, state}], open, run: {scenes, read (new or changed), calls, tokens, usd}} where run is about what checking the page would take. " +
+		Description: "The contradictions checks found in a writing project's books, and what can be seen without a model: {project, story, write, books: [{id, title, check (how far one is), open}], findings: [{key, id, kind, label, severity (error, warning or question), state (open, meant, or fixed when its words are gone), quote, message, in (the scene), against (an entry), at (another scene), other (the words there), was and is (who seems to be back, and as whom), settled (the settled book it is held to; the finding's own is the one to change), both (its own is settled too)}], notices: [{key, kind, message, who, in, state, severity, at and says (of somebody who dies in one book and is alive later in a settled one)}], open, run: {scenes, read (new or changed), canon (of settled books, read first), calls, tokens, usd}} where run is about what checking the page would take. " +
 			"For those who may read the project; null for anyone else, and when there is none.",
 		Params:   json.RawMessage(`{"type":"object","properties":{"project":{"type":"string","description":"The writing project's page id"},"page":{"type":"string","description":"A page of the book, by id: run is about what checking it would take"}}}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"page":"0N3K"}`)},

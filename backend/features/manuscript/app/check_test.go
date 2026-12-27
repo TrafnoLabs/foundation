@@ -22,6 +22,7 @@ import (
 // 81b-2), invented for this.
 type plantedBook struct {
 	Title, Genre string
+	Years        string
 	Bible        []struct {
 		Type, Title, Summary string
 		Fields               json.RawMessage
@@ -33,6 +34,7 @@ type plantedBook struct {
 		Title, Text, When string
 		Facts             []story.Fact
 		Dies              []string
+		Alive, Shows      []string
 	}
 	Planted []plant
 	Traps   []plant
@@ -44,9 +46,9 @@ type plant struct {
 	Scene, Kind, Quote, Against, Needs, Sure, Other, Message, Dead, Now, Why string
 }
 
-func readPlanted(t *testing.T) []plantedBook {
+func readPlanted(t *testing.T, name string) []plantedBook {
 	t.Helper()
-	raw, err := os.ReadFile("testdata/planted.json")
+	raw, err := os.ReadFile("testdata/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,6 +127,16 @@ func refOf(prompt, title string) string {
 	return m[1]
 }
 
+// canonOf is the short name a settled book's fact has in what a model was
+// asked.
+func canonOf(prompt, fact string) string {
+	m := regexp.MustCompile(`(?m)^- (C\d+) \([^\n]*\) (?:[^\n:]* says: )?` + regexp.QuoteMeta(fact) + `: “`).FindStringSubmatch(prompt)
+	if m == nil {
+		return ""
+	}
+	return m[1]
+}
+
 // reader is a model that knows the planted book: it notes what the book
 // says is to be noted, finds what is planted where it was told what it
 // takes, and says some things that are not so besides.
@@ -149,12 +161,25 @@ func (b plantedBook) reader(t *testing.T, lie bool) func(chatservice.CompleteArg
 			if sc.Title != title {
 				continue
 			}
-			out["facts"] = append(append([]story.Fact{}, sc.Facts...), story.Fact{Fact: "Made up", Quote: "not in the scene"})
-			var dies []string
-			for _, d := range sc.Dies {
-				dies = append(dies, refOf(prompt, d))
+			refs := func(titles []string) []string {
+				list := []string{}
+				for _, d := range titles {
+					list = append(list, refOf(prompt, d))
+				}
+				return list
 			}
-			out["dies"] = dies
+			facts := []story.Fact{}
+			for _, f := range sc.Facts {
+				f.About = refs(f.About)
+				facts = append(facts, f)
+			}
+			out["facts"] = append(facts, story.Fact{Fact: "Made up", Quote: "not in the scene"})
+			out["dies"], out["alive"] = refs(sc.Dies), refs(sc.Alive)
+			shows := []string{}
+			for _, f := range sc.Shows {
+				shows = append(shows, canonOf(prompt, f))
+			}
+			out["shows"] = shows
 		}
 		for _, p := range slices.Concat(b.Planted, b.Traps) {
 			if p.Scene != title || p.Kind == "" {
@@ -165,6 +190,9 @@ func (b plantedBook) reader(t *testing.T, lie bool) func(chatservice.CompleteArg
 				against = refOf(prompt, p.Against)
 				if i := strings.Index(prompt, " "+p.Needs); p.Needs != "" && i > 0 && strings.HasPrefix(against, "S") {
 					against = prompt[strings.LastIndexByte(prompt[:i], '\n')+3 : i] // the fact itself
+				}
+				if c := canonOf(prompt, p.Needs); c != "" {
+					against = c
 				}
 			}
 			if p.Needs != "" && !strings.Contains(strings.Replace(prompt, "<scene>", "", 1), p.Needs) || against == "" && p.Kind != story.KindRebirth {
@@ -208,7 +236,7 @@ func open(v *story.FindingsView) []string {
 func TestPlantedBooks(t *testing.T) {
 	s := newStack(t)
 	s.runTriggers()
-	for _, b := range readPlanted(t) {
+	for _, b := range readPlanted(t, "planted.json") {
 		book, scenes, _ := s.plantIt(b)
 		before := s.findings(book)
 		if before.Run.Scenes != len(b.Scenes) || before.Run.Read != len(b.Scenes) || before.Run.Tokens < 1000*len(b.Scenes) || before.Open != len(before.Notices) {
@@ -440,7 +468,7 @@ func TestPlantedBooksForReal(t *testing.T) {
 	s := newStack(t)
 	s.runTriggers()
 	s.chat.real = chatimpl.New(chatimpl.WithProvider(gemini.New(gemini.WithAPIKey(key))))
-	for _, b := range readPlanted(t) {
+	for _, b := range readPlanted(t, "planted.json") {
 		book, _, _ := s.plantIt(b)
 		s.check(book, nil, "done")
 		found, wrong := score(b, s.findings(book))
@@ -489,7 +517,7 @@ func shares(a, b string) bool {
 
 // The score itself, on what the scripted reader finds and one thing more.
 func TestScore(t *testing.T) {
-	b := readPlanted(t)[0]
+	b := readPlanted(t, "planted.json")[0]
 	v := &story.FindingsView{}
 	add := func(scene, quote string) {
 		v.Findings = append(v.Findings, story.FindingView{Finding: story.Finding{Quote: quote}, In: story.SceneRef{Title: scene}})

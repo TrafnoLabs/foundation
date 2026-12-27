@@ -10,6 +10,8 @@
 // The server decides both (game.smelt, game.takeIngots); this module only
 // tells the player where the forge stands.
 
+import type { ShipDesign } from '../story/World.ts'
+
 export const SMELT_MS = 45_000
 export const IRON_YIELD = 0.8
 export const FORGE_LOAD = 2
@@ -122,19 +124,18 @@ export type ForgeAction =
   | { kind: 'takeParts'; part: Part; count: number }
   | { kind: 'none'; why: string }
 
-// V35: what a building's forge takes: a cabin's 2 m³ at a time, a
-// refinery's kilns 8 m³ twice as fast (the smelt blueprint agrees)
+// V35: what a building's forge takes, m³ at a time, and how many times as
+// fast it works (its design's can.forge)
 export interface ForgeSpec {
   cap: number
   rate: number
 }
-export const CABIN_FORGE: ForgeSpec = { cap: FORGE_LOAD, rate: 1 }
-export const REFINERY_FORGE: ForgeSpec = { cap: 8, rate: 2 }
-export function forgeSpec(design: string | undefined): ForgeSpec {
-  return design === 'refinehouse' ? REFINERY_FORGE : CABIN_FORGE
+export function forgeSpec(design: ShipDesign | undefined): ForgeSpec {
+  const f = design?.can?.forge
+  return { cap: f?.load ?? FORGE_LOAD, rate: f?.rate ?? 1 }
 }
 
-export function forgeAction(f: ForgeState | null | undefined, pack: PackLike | null, now: number, spec: ForgeSpec = CABIN_FORGE, stock?: Readonly<Record<string, number>>): ForgeAction {
+export function forgeAction(f: ForgeState | null | undefined, pack: PackLike | null, now: number, spec: ForgeSpec = forgeSpec(undefined), stock?: Readonly<Record<string, number>>): ForgeAction {
   if (f) {
     const left = smeltLeft(f, now)
     if (left > 0) return { kind: 'wait', seconds: Math.ceil(left / 1000) }

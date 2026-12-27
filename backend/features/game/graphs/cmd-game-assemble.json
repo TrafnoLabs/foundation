@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.assemble",
     "title": "Assemble finished blocks",
-    "description": "Assembles finished blocks at a finished block works (forge 360 V37, design blockworks); the target is the block works' id. The components come from the stock of a finished storage building within 30 m (from), and the finished blocks go back into it as block:<type> (block:armor), to be taken with game.withdraw and placed whole: game.placeBlock takes a finished block of the type in place of its components. Refused for anything but a finished block works, an unknown block, a count outside 1 to 100, no storage near, or a storage short of the components.",
+    "description": "Assembles finished blocks at a finished block works (forge 360 V37; a building whose design has an assembler); the target is the block works' id. The components come from the stock of a finished storage building within 30 m (from), and the finished blocks go back into it as block:<type> (block:armor), to be taken with game.withdraw and placed whole: game.placeBlock takes a finished block of the type in place of its components. Refused for anything but a finished block works, an unknown block, a count outside 1 to 100, no storage near, or a storage short of the components.",
     "args": {
       "type": "object",
       "properties": {
@@ -124,7 +124,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let costs = {armor: {plate: 2}, cockpit: {plate: 3, wire: 2}, thruster: {nozzle: 1, plate: 1, wire: 1}, gyro: {plate: 2, wire: 3}, battery: {cell: 2, wire: 1}, solar: {solarCell: 2, wire: 1}, light: {wire: 1}, cargo: {plate: 4}, concrete: {cement: 2}, deck: {plate: 1}}; let n = howMany ?? 1; let cost = costs[block ?? \"\"] ?? {}; let names = sort(keys(cost)); let have = dep?.stock ?? {}; let short = filter(names, (have[#] ?? 0) < cost[#] * n); !found ? \"there is no block works \" + target : ship.design != \"blockworks\" ? \"only the block works assembles blocks\" : len(ship.placed) < ship.blocks ? \"the block works is not finished: place its last \" + string(ship.blocks - len(ship.placed)) + \" blocks first\" : !(block in costs) ? \"the block works assembles \" + join(sort(keys(costs)), \", \") + \" blocks\" : type(n) != \"int\" && int(n) != n || n < 1 || n > 100 ? \"count is a whole number from 1 to 100\" : !(hasDep && dep?.design == \"depot\" && len(dep?.placed ?? []) >= (dep?.blocks ?? 1) && (ship.x - dep.x) ** 2 + (ship.y - dep.y) ** 2 + (ship.z - dep.z) ** 2 <= 30 ** 2) ? \"from names a finished storage building within 30 m that holds the components\" : len(short) > 0 ? string(int(n)) + \" \" + block + \" blocks take \" + join(map(names, string(int(cost[#] * n)) + \" \" + #), \", \") + \"; the storage is short of \" + join(short, \", \") : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let costs = fromPairs(map(filter(toPairs(blocks), #[1].assembled), [#[0], #[1].cost])); let n = howMany ?? 1; let cost = costs[block ?? \"\"] ?? {}; let names = sort(keys(cost)); let have = dep?.stock ?? {}; let short = filter(names, (have[#] ?? 0) < cost[#] * n); !found ? \"there is no building \" + target : can?.assembler == nil ? \"the \" + name + \" assembles no blocks\" : len(ship.placed) < ship.blocks ? \"the \" + name + \" is not finished: place its last \" + string(ship.blocks - len(ship.placed)) + \" blocks first\" : !(block in costs) ? \"the \" + name + \" assembles \" + join(sort(keys(costs)), \", \") + \" blocks\" : type(n) != \"int\" && int(n) != n || n < 1 || n > 100 ? \"count is a whole number from 1 to 100\" : !(hasDep && designs[dep?.design ?? \"\"]?.can?.store != nil && len(dep?.placed ?? []) >= (dep?.blocks ?? 1) && (ship.x - dep.x) ** 2 + (ship.y - dep.y) ** 2 + (ship.z - dep.z) ** 2 <= 30 ** 2) ? \"from names a finished storage building within 30 m that holds the components\" : len(short) > 0 ? string(int(n)) + \" \" + block + \" blocks take \" + join(map(names, string(int(cost[#] * n)) + \" \" + #), \", \") + \"; the storage is short of \" + join(short, \", \") : \"\"",
         "type": "string"
       }
     },
@@ -170,7 +170,7 @@
         "y": 500
       },
       "config": {
-        "expr": "let costs = {armor: {plate: 2}, cockpit: {plate: 3, wire: 2}, thruster: {nozzle: 1, plate: 1, wire: 1}, gyro: {plate: 2, wire: 3}, battery: {cell: 2, wire: 1}, solar: {solarCell: 2, wire: 1}, light: {wire: 1}, cargo: {plate: 4}, concrete: {cement: 2}, deck: {plate: 1}}; let n = int(howMany ?? 1); let cost = costs[block]; {world: ship.world, stock: fromPairs(concat(map(keys(cost), [#, -cost[#] * n]), [[\"block:\" + block, n]]))}",
+        "expr": "let n = int(howMany ?? 1); let cost = blocks[block].cost; {world: ship.world, stock: fromPairs(concat(map(keys(cost), [#, -cost[#] * n]), [[\"block:\" + block, n]]))}",
         "type": "json"
       }
     },
@@ -208,6 +208,28 @@
       "config": {
         "path": "args",
         "fix": "finish the block works, put the components in a storage building within 30 m (game.store), and name it as from"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 660
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 660
       }
     }
   ],
@@ -480,6 +502,56 @@
       "to": {
         "node": "emitDep",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "blocks"
+      },
+      "to": {
+        "node": "check",
+        "pin": "blocks"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "blocks"
+      },
+      "to": {
+        "node": "depTake",
+        "pin": "blocks"
       }
     }
   ]

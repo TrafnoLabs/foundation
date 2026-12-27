@@ -701,3 +701,8 @@ A record takes only files its writer uploaded, so a file on one record cannot be
 ## Changed in forge 73c-1: many records in one node
 
 ***Write records*** (`records.writeMany`, command graphs, config `entity`) makes, changes and deletes up to 500 records of one type in the order given: `writes` is a list of `{id?, values}`, `{id, set}` or `{id, delete: true}`, and `ids` comes out in the same order. Each write is checked as `record.create`, `record.update` or `record.delete` is, the first one refused refuses the command, and all of them are part of the command's one commit (at most 1000 events). Use it in place of *For each* around *Create record* when there may be more than a few dozen, since a command graph runs at most 200 nodes. Several places in an order come from one *Rank between* with `count`.
+
+## Built in forge 55l-2: *Zip files*, and numbers in CSV
+
+- ***Zip files*** (`records.zipFiles`) packs texts and files that records hold into a zip kept for an entity type's file fields. The run's principal must read each record whose file it takes. Over the `records` section's `maxFileMB` it makes several, in the order given. A file that is gone is left out and named in `problems`; two at one path are told apart by a number.
+- ***Format CSV*** leaves a plain negative number, such as `-12.50`, as it is, so a spreadsheet adds it up; any other cell starting with `-` is still made safe.

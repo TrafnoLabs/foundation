@@ -1,0 +1,8 @@
+{
+  "color": "#4a3020",
+  "glow": "#3a2410",
+  "id": "door",
+  "mass": 60,
+  "shape": "frame",
+  "title": "Door"
+}

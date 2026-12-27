@@ -154,7 +154,7 @@
         "y": 150
       },
       "config": {
-        "expr": "!found ? \"there is no ship \" + target : !(0 in ship.placed) ? \"place the cockpit (block 0) before flying\" : (ship.bay ?? \"\") != \"\" && pilot ? \"the docking clamp still holds this ship: launch it first (game.launchShip)\" : ship.pilot != \"\" && ship.pilot != user ? \"someone else is flying this ship\" : type(q) != \"array\" || len(q) != 4 ? \"q is a quaternion [x, y, z, w]\" : \"\"",
+        "expr": "!found ? \"there is no ship \" + target : !((designs[ship.design]?.seat ?? 0) in ship.placed) ? \"place the cockpit before flying\" : (ship.bay ?? \"\") != \"\" && pilot ? \"the docking clamp still holds this ship: launch it first (game.launchShip)\" : ship.pilot != \"\" && ship.pilot != user ? \"someone else is flying this ship\" : type(q) != \"array\" || len(q) != 4 ? \"q is a quaternion [x, y, z, w]\" : \"\"",
         "type": "string"
       }
     },
@@ -213,6 +213,28 @@
       "config": {
         "path": "args",
         "fix": "place the cockpit first, and fly only a ship nobody else is flying"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 510
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 510
       }
     }
   ],
@@ -455,6 +477,36 @@
       "to": {
         "node": "check",
         "pin": "pilot"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -155,9 +156,13 @@ func csvCell(v any) string {
 	return string(raw)
 }
 
-// csvSafe prefixes a cell a spreadsheet would run as a formula.
+// plainNumber is a number and nothing else, which no spreadsheet runs.
+var plainNumber = regexp.MustCompile(`^-?[0-9]+(\.[0-9]+)?$`)
+
+// csvSafe prefixes a cell a spreadsheet would run as a formula. An amount
+// below zero is a number, which a spreadsheet must still add up (forge 55l-2).
 func csvSafe(s string) string {
-	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+	if s != "" && !plainNumber.MatchString(s) && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
 		return "'" + s
 	}
 	return s
@@ -168,7 +173,7 @@ func contributeFormatCSV(reg *extensions.Registry) {
 	node(reg, 693, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: FormatCSVID}, Title: "Format CSV",
 		Description: "Writes rows (records, or any objects) as CSV text for an export: a header of the columns' titles, then a line per row. Columns are [{id, title}] (id a field or a dotted path such as answers.email) or plain paths; without them every key of the rows but _bookkeeping ones, sorted. " +
-			"Lists are joined by \"; \", yes/no as Yes and No, a file or related record by its name or title, other objects as JSON. A cell starting with =, +, -, @, a tab or a carriage return is prefixed with ' so a spreadsheet opening the file runs no formula. Give the text to Download to save it.",
+			"Lists are joined by \"; \", yes/no as Yes and No, a file or related record by its name or title, other objects as JSON. A cell starting with =, +, -, @, a tab or a carriage return is prefixed with ' so a spreadsheet opening the file runs no formula; a plain number such as -12.50 stays one. Give the text to Download to save it.",
 		Example:  "Format CSV of the form's submissions with a column per question, then Download it as responses.csv",
 		Examples: cognition.ConfigExample(FormatCSVID, `{"delimiter":","}`),
 		Tags:     []string{"csv", "export", "spreadsheet", "download", "rows", "columns", "format"},

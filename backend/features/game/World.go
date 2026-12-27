@@ -16,7 +16,7 @@ import (
 // Events of a world.
 const (
 	EventCreated  = "created"  // {world}
-	EventChanged  = "changed"  // {name?, generator?}
+	EventChanged  = "changed"  // {name?, generator?, game?}
 	EventDeleted  = "deleted"  // {}
 	EventRestored = "restored" // {}
 )
@@ -29,18 +29,20 @@ type World struct {
 	ID        string    `json:"id"`
 	Name      string    `json:"name"`
 	Generator Moon      `json:"generator"`
+	Game      string    `json:"game,omitempty"` // the game played in it; else the built-in world
 	Deleted   bool      `json:"deleted,omitempty"`
 	Version   uint64    `json:"version"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
-const worldFields = `{id, name, generator: {seed, voxelSize, radius, amplitude, frequency, octaves, craters, craterMaxRadius, dustDepth}, deleted, version, createdAt, updatedAt}`
+const worldFields = `{id, name, generator: {seed, voxelSize, radius, amplitude, frequency, octaves, craters, craterMaxRadius, dustDepth}, game?, deleted, version, createdAt, updatedAt}`
 
 type worldChange struct {
-	World     *World `json:"world,omitempty"`
-	Name      string `json:"name,omitempty"`
-	Generator *Moon  `json:"generator,omitempty"`
+	World     *World  `json:"world,omitempty"`
+	Name      string  `json:"name,omitempty"`
+	Generator *Moon   `json:"generator,omitempty"`
+	Game      *string `json:"game,omitempty"` // "" takes it out of its game
 }
 
 func foldWorld(f live.Fold) (json.RawMessage, error) {
@@ -67,6 +69,9 @@ func foldWorld(f live.Fold) (json.RawMessage, error) {
 		}
 		if c.Generator != nil {
 			w.Generator = *c.Generator
+		}
+		if c.Game != nil {
+			w.Game = *c.Game
 		}
 	case EventDeleted:
 		w.Deleted = true
@@ -144,6 +149,7 @@ func contributeWorlds(reg *extensions.Registry) {
 		Description: "Makes a game world: a moon made by a seeded generator, which players fly over and dig. Generator fields left out take the defaults (seed 1, a 100 m moon of 0.5 m voxels).",
 		Args: json.RawMessage(`{"type":"object","properties":{
   "name":{"type":"string","description":"The world's name, at most 80 characters, e.g. Test moon"},
+  "game":{"type":"string","description":"The game played in it (game.games lists them), whose ships, blocks and contracts it has; left out, the built-in ones"},
   "generator":` + moonSchema + `},"required":["name"]}`),
 		Examples:  []json.RawMessage{json.RawMessage(`{"name":"Test moon","generator":{"seed":7}}`)},
 		Events:    []string{EventCreated},
@@ -154,6 +160,7 @@ func contributeWorlds(reg *extensions.Registry) {
 		}
 		var a struct {
 			Name      string          `json:"name"`
+			Game      string          `json:"game"`
 			Generator json.RawMessage `json:"generator"`
 		}
 		if err := json.Unmarshal(d.Args, &a); err != nil {
@@ -167,15 +174,19 @@ func contributeWorlds(reg *extensions.Registry) {
 		if ps != nil {
 			return nil, ps
 		}
+		if ps := checkInGame(d, a.Game, ""); ps != nil {
+			return nil, ps
+		}
 		d.Undo("", live.OpOf("game.deleteWorld", d.Target.ID, map[string]any{}))
-		return []live.NewEvent{{Type: EventCreated, Data: worldChange{World: &World{ID: d.Target.ID, Name: name, Generator: g}}}}, nil
+		return []live.NewEvent{{Type: EventCreated, Data: worldChange{World: &World{ID: d.Target.ID, Name: name, Generator: g, Game: a.Game}}}}, nil
 	})
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "game.setWorld"}, Title: "Change a world",
-		Description: "Renames a world or changes its generator: fields of generator left out keep their value. A new seed regenerates the moon for everyone viewing it; its terrain edits stay where they were.",
+		Description: "Renames a world, changes its generator, whose fields left out keep their value, or puts it in a game, whose ships, blocks and contracts it then has; what is built in it stays. A new seed regenerates the moon for everyone viewing it; its terrain edits stay where they were.",
 		Args: json.RawMessage(`{"type":"object","properties":{
   "name":{"type":"string","description":"The world's new name"},
+  "game":{"type":"string","description":"The game played in it (game.games lists them); empty takes it out of its game, to the built-in one"},
   "generator":` + moonSchema + `}}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"generator":{"seed":42}}`), json.RawMessage(`{"name":"Crater field","generator":{"craters":80}}`)},
 		Events:   []string{EventChanged},
@@ -185,6 +196,7 @@ func contributeWorlds(reg *extensions.Registry) {
 		}
 		var a struct {
 			Name      *string         `json:"name"`
+			Game      *string         `json:"game"`
 			Generator json.RawMessage `json:"generator"`
 		}
 		if err := json.Unmarshal(d.Args, &a); err != nil {
@@ -209,13 +221,22 @@ func contributeWorlds(reg *extensions.Registry) {
 				c.Generator = &g
 			}
 		}
-		if c.Name == "" && c.Generator == nil {
+		if a.Game != nil && *a.Game != w.Game {
+			if ps := checkInGame(d, *a.Game, ""); ps != nil {
+				return nil, ps
+			}
+			c.Game = a.Game
+		}
+		if c.Name == "" && c.Generator == nil && c.Game == nil {
 			d.Undo("") // nothing to change, nothing to undo
 			return nil, nil
 		}
 		undo := map[string]any{}
 		if c.Name != "" {
 			undo["name"] = w.Name
+		}
+		if c.Game != nil {
+			undo["game"] = w.Game
 		}
 		if c.Generator != nil {
 			// Only the fields it changes, so undoing leaves others' changes

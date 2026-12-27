@@ -1,13 +1,13 @@
 package game
 
 import (
-	_ "embed"
 	"encoding/json"
 	"fmt"
 	"math"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/game/story"
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
@@ -18,9 +18,6 @@ import (
 // takes what was handed over from the hold, and game.players folds the
 // same event into the sender's progress, keyed <worldId>.<userId>, so one
 // event changes both.
-
-//go:embed contracts/contracts.json
-var contractsFile []byte
 
 const (
 	// PlayersProjector keeps each player's progress per world, keyed <worldId>.<userId>.
@@ -61,42 +58,6 @@ type Needs struct {
 	Fed    float64 `json:"fed"`
 	Health float64 `json:"health"`
 }
-
-// Contracts are the outpost's quartermaster and contracts.
-type Contracts struct {
-	Giver struct {
-		Name  string `json:"name"`
-		Title string `json:"title"`
-		Line  string `json:"line"`
-	} `json:"giver"`
-	Contracts []struct {
-		ID          string  `json:"id"`
-		Title       string  `json:"title"`
-		Description string  `json:"description"`
-		Skill       string  `json:"skill"`
-		XP          float64 `json:"xp"`
-		// V8: what the ship must bring ({complete}, {iron}, {ore} in m³), the
-		// design the job needs, and the design it unlocks
-		Needs   map[string]any `json:"needs,omitempty"`
-		Design  string         `json:"design,omitempty"`
-		Unlocks string         `json:"unlocks,omitempty"`
-		// V11: a job of the job board, done again and again, and the Trade
-		// level it needs; jobs alone teach Trade, which unlocks the freighter
-		Job   bool `json:"job,omitempty"`
-		Level int  `json:"level,omitempty"`
-	} `json:"contracts"`
-}
-
-var contracts = func() Contracts {
-	var c Contracts
-	if err := json.Unmarshal(contractsFile, &c); err != nil {
-		panic("game: contracts.json: " + err.Error())
-	}
-	return c
-}()
-
-// ContractsOf gives the outpost's contracts.
-func ContractsOf() Contracts { return contracts }
 
 func foldPlayer(f live.Fold) (json.RawMessage, error) {
 	p := Player{}
@@ -192,7 +153,7 @@ func foldPlayer(f live.Fold) (json.RawMessage, error) {
 	return json.Marshal(p)
 }
 
-func contributeOutpost(reg *extensions.Registry) {
+func contributeOutpost(reg *extensions.Registry, deps func() Deps) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: PlayersProjector, Source: source}, Title: "Players' progress",
 		Description: "Each player's progress in each world, keyed <worldId>.<userId>: {done: {<contract>: true}, xp: {<skill>: n}, levels: {<skill>: n}, at: [x, y, z], needs: {air, fed, health}, home (V13: the cabin they last slept in), tools: {drill: true} (V14: the tools they crafted), manuals: {powerDrill: true} (V18: manuals found in wrecks)}, folded from the contracts they hand in and where they last stood",
@@ -243,17 +204,33 @@ func contributeOutpost(reg *extensions.Registry) {
 			return PackKey(p.World, f.Args().Principal.UserID), nil
 		}, json.RawMessage(`{"done":{},"xp":{},"levels":{}}`)),
 	})
-	live.Queries.Register(reg, live.Query{
-		Descriptor: extensions.Descriptor{ID: "game.contracts", Source: source}, Title: "Outpost contracts",
-		Description: "The outpost's quartermaster and contracts: {giver: {name, title, line}, contracts: [{id, title, description, skill, xp}]}. Hand one in with game.handIn. Built in; they do not change while the server runs.",
-		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
-		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
-		Action:      "game.read",
-		Resource:    func(p features.Principal, _ json.RawMessage) string { return Resource(p) },
-		Run: func(f live.Feed) error {
-			f.Snapshot(contracts, live.Position{})
-			<-f.Context().Done()
-			return nil
-		},
-	})
+	ofWorld(reg, deps, extensions.Descriptor{ID: "game.contracts", Source: source}, "Outpost contracts",
+		"The outpost of a world and its contracts, in order: {giver: {name, title, line}, contracts: [{id, title, description, skill, xp, needs?, design?, unlocks?, job?, level?}]}, then again as its game changes. Hand one in with game.handIn.",
+		func(p *story.Package) any { return ContractsOf(p) })
+}
+
+// Contracts are who speaks for an outpost and what they offer.
+type Contracts struct {
+	Giver struct {
+		Name  string `json:"name"`
+		Title string `json:"title"`
+		Line  string `json:"line"`
+	} `json:"giver"`
+	Contracts []*story.Contract `json:"contracts"`
+}
+
+// ContractsOf are a game's contracts, in the order they are offered.
+func ContractsOf(p *story.Package) Contracts {
+	out := Contracts{Contracts: []*story.Contract{}}
+	if p.World == nil || p.World.Outpost == nil {
+		return out
+	}
+	o := p.World.Outpost
+	out.Giver.Name, out.Giver.Title, out.Giver.Line = o.Name, o.Title, o.Line
+	for _, id := range o.Contracts {
+		if c := p.Contracts[id]; c != nil {
+			out.Contracts = append(out.Contracts, c)
+		}
+	}
+	return out
 }

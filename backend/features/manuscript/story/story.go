@@ -47,6 +47,7 @@ type Story struct {
 	scene  map[string]int // by page id
 	entry  map[string]int // by entry id, in View.Entries
 	finder *Finder
+	abouts map[string][]string // whom facts are about, by what they say
 }
 
 // Book is one of the project's books.
@@ -58,6 +59,7 @@ type Book struct {
 	Checked any      `json:"-"`    // how far a check of it is (forge 81b-2)
 	Notices []string `json:"-"`    // the notices the author said are meant, by key
 	Number  float64  `json:"-"`    // its place in the series' story
+	Years   string   `json:"-"`    // when it is set, in the author's words
 }
 
 // Scene is a page of a book, with who and what is in it. Scenes are in the
@@ -182,7 +184,7 @@ func projectsAt(args features.ServiceArgs, d Deps, pages []string) (map[string]b
 // Load reads a project's story as the caller: ErrNone when they may not
 // read its bible.
 func Load(args features.ServiceArgs, d Deps, project string) (*Story, error) {
-	s := &Story{Project: project, scene: map[string]int{}, entry: map[string]int{}}
+	s := &Story{Project: project, scene: map[string]int{}, entry: map[string]int{}, abouts: map[string][]string{}}
 	s.Bible = d.Chronicle().Bible(chronicleservice.BibleArgs{ServiceArgs: args, Scope: chronicle.ScopeProject + project})
 	switch code := s.Bible.Common.Code; {
 	case code >= http.StatusInternalServerError:
@@ -203,7 +205,7 @@ func Load(args features.ServiceArgs, d Deps, project string) (*Story, error) {
 		return nil, err
 	}
 	pages = slices.DeleteFunc(pages, func(p map[string]any) bool { return p["trashedAt"] != nil })
-	books, err := find(args, d.Docs.Records, data.Query{Entity: manuscript.EntityBook, Filter: oneOf("_id", ids(pages)), Fields: []string{"settled", "storyNumber", "look", "check", "notices"}})
+	books, err := find(args, d.Docs.Records, data.Query{Entity: manuscript.EntityBook, Filter: oneOf("_id", ids(pages)), Fields: []string{"settled", "storyNumber", "look", "check", "notices", "years"}})
 	if err != nil {
 		return nil, err
 	}
@@ -252,7 +254,7 @@ func Load(args features.ServiceArgs, d Deps, project string) (*Story, error) {
 		if number == 0 {
 			number = float64(i + 1)
 		}
-		s.Books = append(s.Books, Book{ID: o.Book, Title: titled(str(byID[o.Book]["title"])), Settled: books[i]["settled"] == true, Look: books[i]["look"], Checked: books[i]["check"], Notices: strs(books[i]["notices"]), Number: number})
+		s.Books = append(s.Books, Book{ID: o.Book, Title: titled(str(byID[o.Book]["title"])), Settled: books[i]["settled"] == true, Look: books[i]["look"], Checked: books[i]["check"], Notices: strs(books[i]["notices"]), Number: number, Years: str(books[i]["years"])})
 		for _, sec := range o.Sections {
 			sec.Title = titled(sec.Title)
 			r := kept[sec.ID]
@@ -349,7 +351,7 @@ func (s *Story) cast() {
 		for _, id := range sc.Added {
 			say(id, "added")
 		}
-		found, unsure := s.finder.Find(sc.text, known, sc.Not)
+		found, unsure := s.finder.Find(sc.text, known, append(s.otherLives(sc.When), sc.Not...))
 		sc.Unsure = unsure
 		counts := map[string]int{}
 		for _, m := range found {
@@ -364,6 +366,31 @@ func (s *Story) cast() {
 			}
 		}
 	}
+}
+
+// otherLives are the lives that a name two lives go by does not mean in a
+// scene: the next before it begins, and the one before once it has.
+func (s *Story) otherLives(when int) []string {
+	var out []string
+	for _, l := range s.View.Links {
+		if l.Kind != chronicle.LinkReborn {
+			continue
+		}
+		begins, is := s.scene[l.Begins]
+		if is {
+			begins = s.Scenes[begins].When
+		} else if ends, died := s.scene[l.Ends]; died {
+			begins = s.Scenes[ends].When + 1
+		} else {
+			continue
+		}
+		if when < begins {
+			out = append(out, l.To)
+		} else {
+			out = append(out, l.From)
+		}
+	}
+	return out
 }
 
 // texts keeps the words of pages read before, by file, until the file

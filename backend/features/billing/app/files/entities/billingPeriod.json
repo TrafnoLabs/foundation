@@ -59,7 +59,8 @@
     "delete": "false",
     "commands": [
       "billing.entry.post",
-      "billing.period.close"
+      "billing.period.close",
+      "billing.period.reopen"
     ]
   }
 }

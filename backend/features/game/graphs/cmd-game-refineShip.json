@@ -71,7 +71,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let refineries = {skiff: [], prospector: [29], hauler: [28]}; let mine = found ? (refineries[ship.design] ?? []) : []; !found ? \"there is no ship \" + target : len(filter(mine, # in ship.placed)) == 0 ? \"this ship has no refinery placed\" : ship.pilot != \"\" \u0026\u0026 !(user in (ship.crew ?? [])) ? \"land and leave the seat before refining, or run it from the crew seat\" : (ship.charge ?? 0) \u003c 0.1 ? \"the battery is too low to run the refinery\" : (ship.cargo?.rock ?? 0) \u003c= 0.0001 ? \"there is no rock in the hold to refine\" : \"\"",
+        "expr": "let mine = designs[ship?.design ?? \"\"]?.refines ?? []; !found ? \"there is no ship \" + target : len(filter(mine, # in ship.placed)) == 0 ? \"this ship has no refinery placed\" : ship.pilot != \"\" && !(user in (ship.crew ?? [])) ? \"land and leave the seat before refining, or run it from the crew seat\" : (ship.charge ?? 0) < 0.1 ? \"the battery is too low to run the refinery\" : (ship.cargo?.rock ?? 0) <= 0.0001 ? \"there is no rock in the hold to refine\" : \"\"",
         "type": "string"
       }
     },
@@ -130,6 +130,28 @@
       "config": {
         "path": "args",
         "fix": "place the refinery, land, charge the battery and load rock first"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 510
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 510
       }
     }
   ],
@@ -272,6 +294,36 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

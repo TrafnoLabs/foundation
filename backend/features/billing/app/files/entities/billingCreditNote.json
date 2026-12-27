@@ -52,6 +52,12 @@
       "fields": [
         "invoice"
       ]
+    },
+    {
+      "id": "by_date",
+      "fields": [
+        "date"
+      ]
     }
   ],
   "access": {

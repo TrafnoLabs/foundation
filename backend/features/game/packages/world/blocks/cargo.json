@@ -1,0 +1,11 @@
+{
+  "assembled": true,
+  "color": "#a1887f",
+  "cost": {
+    "plate": 4
+  },
+  "does": "hold",
+  "id": "cargo",
+  "mass": 100,
+  "title": "Cargo hold"
+}

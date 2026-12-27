@@ -1,0 +1,12 @@
+{
+  "color": "#c0583a",
+  "cost": {
+    "plate": 6,
+    "wire": 4
+  },
+  "does": "refine",
+  "glow": "#3a0e04",
+  "id": "refinery",
+  "mass": 300,
+  "title": "Refinery"
+}

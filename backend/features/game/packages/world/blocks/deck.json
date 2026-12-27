@@ -1,0 +1,10 @@
+{
+  "assembled": true,
+  "color": "#6e7884",
+  "cost": {
+    "plate": 1
+  },
+  "id": "deck",
+  "mass": 150,
+  "title": "Deck"
+}

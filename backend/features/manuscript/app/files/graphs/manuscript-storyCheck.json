@@ -1,7 +1,7 @@
 {
   "id": "manuscript-storyCheck",
   "name": "Check a scene",
-  "description": "Checks the next scene of a book that is new or changed, as a job of the person who asked (forge 81b-2): asks the Scene checker, keeps what holds of its answer on the scene, and hands on to a job for the scene after it. Tried again, or started again after it stopped, it goes on where it was, since a scene that was read is passed over.",
+  "description": "Checks the next scene of a book that is new or changed, those of its series' settled books first, as a job of the person who asked (forge 81b-2): asks the Scene checker, keeps what holds of its answer on the scene, and hands on to a job for the scene after it. Tried again, or started again after it stopped, it goes on where it was, since a scene that was read is passed over.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:manuscript",
