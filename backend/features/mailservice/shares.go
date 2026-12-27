@@ -141,6 +141,24 @@ func TakeLater(ctx context.Context, d Deps, s Service, n int) (back func(), err 
 	return take(ctx, d, s, n, true)
 }
 
+// most is how many people one message may go to.
+func most(st Settings, s Service) int {
+	return min(s.HourlyLimit, max(1, st.Hourly-st.Reserve), max(1, st.PerMinute-st.PerMinute/5))
+}
+
+// mostLater is how many people one message that may wait goes to without
+// needing an hour of its own (forge 7r-5).
+func mostLater(st Settings, s Service) int {
+	return min(most(st, s), max(1, s.HourlyLimit*2/3), max(1, (st.Hourly-st.Reserve)*2/3))
+}
+
+// Most is how many people one message of a service may go to, and one of a
+// letter to a group.
+func Most(ctx context.Context, d Deps, s Service) (one, later int) {
+	st := d.settings(ctx)
+	return most(st, s), mostLater(st, s)
+}
+
 func take(ctx context.Context, d Deps, s Service, n int, later bool) (back func(), err error) {
 	st, at, n := d.settings(ctx), "", max(1, n)
 	// share is what of a limit this message may fill; one that is larger than
@@ -155,7 +173,7 @@ func take(ctx context.Context, d Deps, s Service, n int, later bool) (back func(
 		return nil, refuse("sending_off", "%s may send no messages: ask whoever runs this Axiom", s.Domain)
 	}
 	// One that never fits must not wait for ever
-	if n > min(s.HourlyLimit, max(1, st.Hourly-st.Reserve), max(1, st.PerMinute-st.PerMinute/5)) {
+	if n > most(st, s) {
 		return nil, refuse("too_many_recipients", "it goes to %d people, more than %s may write to at once: send it to fewer", n, s.Domain)
 	}
 	err = d.counted(ctx, func(c sent) error {

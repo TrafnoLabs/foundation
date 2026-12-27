@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -416,5 +417,22 @@ func TestALetterLeavesRoom(t *testing.T) {
 	f.At = f.At.Add(time.Hour)
 	if _, err := mailservice.TakeLater(ctx, f.d, s, 24); err != nil {
 		t.Fatal("a copy larger than the share, in an empty hour:", err)
+	}
+}
+
+// How many people one message goes to, as the composer and a letter are told
+// (forge 7r-5): a message to that many is taken, one more is refused.
+func TestMostPeopleAMessage(t *testing.T) {
+	f := newFixture(t)
+	f.d.Settings = func(context.Context) mailservice.Settings { return mailservice.DefaultSettings }
+	for _, c := range []struct{ hourly, most, later int }{{30, 24, 20}, {200, 24, 24}, {3, 3, 2}, {1, 1, 1}} {
+		s := mailservice.Service{ID: fmt.Sprint("s", c.hourly), Domain: "a.test", HourlyLimit: c.hourly}
+		if most, later := mailservice.Most(context.Background(), f.d, s); most != c.most || later != c.later {
+			t.Errorf("%d an hour: %d, %d", c.hourly, most, later)
+		}
+		var b *mailservice.Busy
+		if _, err := mailservice.Take(context.Background(), f.d, s, c.most+1); err == nil || errors.As(err, &b) {
+			t.Errorf("%d an hour: one more than fits: %v", c.hourly, err)
+		}
 	}
 }
