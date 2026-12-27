@@ -1,0 +1,602 @@
+{
+  "id": "cmd-store-products-change",
+  "name": "store.products.change",
+  "description": "Changes the status or the prices of up to 50 products at once (forge 74d-1), all of them or none: when one of them cannot, nothing changes and it says which and why. A sale keeps the old price to show struck through, and ending it brings that price back.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "products.change",
+    "title": "Change several products",
+    "description": "Changes up to 50 products at once, all or none, the target the first of them: args {products: their ids, and one of status? (active, soldOut, hidden or draft), percent? (prices up by it, or down below nothing: -10 is a tenth off), amount? (added to every price, such as 2.00 or -1.50), endSale? (true: the price before the sale comes back)}, sale? (with percent or amount: the old price is shown struck through). Prices are what buyers pay; only a person changes them.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "products": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "string"
+          },
+          "description": "The products' ids"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status all of them get",
+          "enum": [
+            "active",
+            "soldOut",
+            "hidden",
+            "draft"
+          ]
+        },
+        "percent": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 500,
+          "description": "How much prices go up, in percent; below nothing for down"
+        },
+        "amount": {
+          "type": "string",
+          "description": "What is added to every price, such as 2.00 or -1.50"
+        },
+        "sale": {
+          "type": "boolean",
+          "description": "Whether the old price is shown struck through"
+        },
+        "endSale": {
+          "type": "boolean",
+          "description": "Whether the price before a sale comes back"
+        }
+      },
+      "required": [
+        "products"
+      ]
+    },
+    "area": "rec",
+    "targetType": "storeProduct",
+    "projection": "records.record",
+    "action": "entity:storeProduct.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "pq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: map(args.products ?? [], string(#))}, limit: 50}"
+      }
+    },
+    {
+      "id": "prods",
+      "type": "records.query",
+      "title": "The products",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "vq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"product\", op: \"in\", value: map(args.products ?? [], string(#))}, {field: \"active\", value: true}]}, sort: [{field: \"at\"}], limit: 500}"
+      }
+    },
+    {
+      "id": "vars",
+      "type": "records.query",
+      "title": "What they come in",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "fq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"product\", op: \"in\", value: map(args.products ?? [], string(#))}, limit: 500, fields: [\"product\"]}"
+      }
+    },
+    {
+      "id": "files",
+      "type": "records.query",
+      "title": "What people download",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeFile"
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args; let ids = map(a.products ?? [], string(#)); let ways = count([a.status, a.percent, a.amount, a.endSale == true ? true : nil], # != nil); let money = \"^-?[0-9]{1,7}([.][0-9]{1,2})?$\"; let priced = a.status == nil;\n let next = map(filter(vs ?? [], priced), { let v = #; let old = v.price == nil ? nil : dec(string(v.price), 2); let was = v.was == nil ? nil : dec(string(v.was), 2); let to = a.endSale == true ? was ?? old : old == nil ? nil : a.percent != nil ? decDiv(decMul(old, decAdd(\"100\", string(a.percent))), 100, 2) : string(a.amount ?? \"\") matches money ? dec(decAdd(old, a.amount), 2) : old;\n   let struck = a.endSale == true ? nil : a.sale == true \u0026\u0026 to != nil \u0026\u0026 decCmp(to, was ?? old) \u003c 0 ? was ?? old : was != nil \u0026\u0026 to != nil \u0026\u0026 decCmp(was, to) \u003e 0 ? was : nil; ({id: string(v._id), p: string(v.product), v: v, to: to, was: struck, moved: to != nil \u0026\u0026 old != nil \u0026\u0026 decCmp(to, old) != 0, item: string(v.item ?? \"\")}) });\n let shown = string(a.status ?? \"\") in [\"active\", \"soldOut\"]; let lacking = shown ? filter(map(ps ?? [], { let p = #; let mine = filter(vs ?? [], string(#.product) == string(p._id)); ({title: p.title, lacks: concat(\n      len(mine) == 0 || any(mine, #.price == nil) ? [len(mine) \u003e 1 ? \"a price on every option\" : \"a price\"] : any(mine, decCmp(#.price, \"0.50\") \u003c 0) ? [\"a price of at least 0.50, the least a card is charged\"] : [],\n      len(p.images ?? []) == 0 ? [\"a picture\"] : any(p.images, trim(string((p.alts ?? {})[string(#.id)] ?? \"\")) == \"\") ? [\"words for every picture, for those who cannot see it\"] : [],\n      p.kind == \"digital\" \u0026\u0026 count(files ?? [], string(#.product) == string(p._id)) == 0 ? [\"the file people buy\"] : [],\n      p.kind == \"physical\" \u0026\u0026 any(mine, float(#.weight ?? 0) \u003c= 0) ? [len(mine) \u003e 1 ? \"a weight on every option\" : \"its weight\"] : [],\n      p.kind == \"service\" \u0026\u0026 p.serviceHow == \"book\" \u0026\u0026 trim(string(p.bookingPage ?? \"\")) == \"\" ? [\"the booking page people choose a time on\"] : [],\n      trim(string(shop?.returns ?? \"\")) == \"\" ? [\"the shop's returns policy\"] : [])}) }), len(#.lacks) \u003e 0) : [];\n let low = filter(next, #.to != nil \u0026\u0026 decCmp(#.to, \"0.50\") \u003c 0); let nameOf = fromPairs(map(ps ?? [], [string(#._id), string(#.title)]));\n {problem: kind != \"user\" ? \"only a person changes what the shop sells\" : ways != 1 ? \"say one thing to change: the status, the prices, or that the sale is over\" : len(uniq(ids)) \u003c len(ids) ? \"a product is named twice\" : len(ps ?? []) \u003c len(ids) ? \"one of them is no longer there: choose them again\"\n    : a.amount != nil \u0026\u0026 !(string(a.amount) matches money) ? \"an amount is a number such as 2.00 or -1.50\" : len(vs ?? []) \u003e= 500 ? \"they come in too many kinds for one go: choose fewer products\" : len(lacking) \u003e 0 ? \"nothing was changed: \" + lacking[0].title + \" still needs \" + join(lacking[0].lacks, \", \") + (len(lacking) \u003e 1 ? \", and \" + string(len(lacking) - 1) + \" more need something too\" : \"\")\n    : len(low) \u003e 0 ? \"nothing was changed: \" + string(nameOf[low[0].p] ?? \"\") + \" would cost \" + low[0].to + \", and the least a card is charged is 0.50\" : priced \u0026\u0026 none(next, #.moved || #.was != #.v.was) ? \"there is no price to change on them\" : \"\",\n  products: map(ps ?? [], { let p = #; let mine = map(filter(next, #.p == string(p._id) \u0026\u0026 #.to != nil), { let s = string(#.to); repeat(\"0\", 14 - len(s)) + s }); let sorted = sort(mine);\n     ({id: string(p._id), set: fromPairs(priced ? [[\"from\", len(sorted) == 0 ? p.from : decRound(sorted[0], 2)], [\"to\", len(sorted) == 0 ? p.to : decRound(sorted[len(sorted) - 1], 2)], [\"saves\", int(p.saves ?? 0) + 1]] : concat([[\"status\", a.status]], shown \u0026\u0026 p.publishedAt == nil ? [[\"publishedAt\", time]] : []))}) }),\n  variants: map(filter(next, #.moved || #.was != #.v.was), ({id: #.id, set: {price: #.to, was: #.was}})), items: map(filter(next, #.moved \u0026\u0026 #.item != \"\"), ({id: #.item, set: {rate: #.to}}))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "productsList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.products"
+      }
+    },
+    {
+      "id": "products",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "vars2List",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.variants"
+      }
+    },
+    {
+      "id": "vars2",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "itemsList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.items"
+      }
+    },
+    {
+      "id": "items",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingItem"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "pq",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "prods",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "vq",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "vq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vars",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "fq",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "fq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "prods",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "vars",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "vs"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "shop"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "productsList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "products",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "productsList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "products",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vars2List",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "products",
+        "pin": "then"
+      },
+      "to": {
+        "node": "vars2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "vars2List",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vars2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "itemsList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "vars2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "items",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "itemsList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "items",
+        "pin": "writes"
+      }
+    }
+  ]
+}

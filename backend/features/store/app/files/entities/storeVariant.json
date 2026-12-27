@@ -91,6 +91,13 @@
       "fields": [
         "item"
       ]
+    },
+    {
+      "id": "byStock",
+      "fields": [
+        "active",
+        "stock"
+      ]
     }
   ],
   "access": {
@@ -101,7 +108,9 @@
       "store.checkout.start",
       "store.order.release",
       "store.order.paid",
-      "store.refund.done"
+      "store.refund.done",
+      "store.variant.setStock",
+      "store.products.change"
     ]
   }
 }

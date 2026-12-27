@@ -8,13 +8,17 @@
   "spec": {
     "query": "products",
     "title": "Products",
-    "description": "The shop's products in their order: {products: [{id, title, slug, kind, status, from, to (the lowest and highest price), image, alt, tags, collections}], currency, next}; params {status? draft|active|soldOut|hidden, kind? digital|physical|service, collection?, text? (in the title), limit? (100, at most 200), cursor? (next of the page before)}.",
+    "description": "The shop's products in their order: {products: [{id, title, slug, kind, status, from, to (the lowest and highest price), image, alt, tags, collections}], currency, next}; params {status? draft|active|soldOut|hidden (or all), part? (the status when status is left out), kind? digital|physical|service, collection?, text? (in the title), limit? (100, at most 200), cursor? (next of the page before)}.",
     "params": {
       "type": "object",
       "properties": {
         "status": {
           "type": "string",
-          "description": "Only this status"
+          "description": "Only this status; all for every one"
+        },
+        "part": {
+          "type": "string",
+          "description": "The status when status is left out, as a link names it"
         },
         "kind": {
           "type": "string",
@@ -53,6 +57,11 @@
           {
             "id": "status",
             "name": "status",
+            "type": "string"
+          },
+          {
+            "id": "part",
+            "name": "part",
             "type": "string"
           },
           {
@@ -116,7 +125,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let n = int(limit ?? 0); let known = fromPairs(concat(status in [\"draft\", \"active\", \"soldOut\", \"hidden\"] ? [[\"status\", status]] : [], what in [\"digital\", \"physical\", \"service\"] ? [[\"kind\", what]] : [], [[\"shop\", \"main\"]]));\n  {where: known, filter: {\"and\": concat([{field: \"shop\", value: \"main\"}], (coll ?? \"\") == \"\" ? [] : [{field: \"collections\", op: \"contains\", value: coll}], trim(string(words ?? \"\")) == \"\" ? [] : [{field: \"title\", op: \"contains\", value: trim(words)}])}, sort: [{field: \"rank\"}], limit: n \u003c 1 ? 100 : min(n, 200), cursor: string(cursor ?? \"\")}"
+        "expr": "let n = int(limit ?? 0); let status = string(asked ?? \"\") == \"\" ? string(part ?? \"\") : string(asked); let known = fromPairs(concat(status in [\"draft\", \"active\", \"soldOut\", \"hidden\"] ? [[\"status\", status]] : [], what in [\"digital\", \"physical\", \"service\"] ? [[\"kind\", what]] : [], [[\"shop\", \"main\"]]));\n  {where: known, filter: {\"and\": concat([{field: \"shop\", value: \"main\"}], (coll ?? \"\") == \"\" ? [] : [{field: \"collections\", op: \"contains\", value: coll}], trim(string(words ?? \"\")) == \"\" ? [] : [{field: \"title\", op: \"contains\", value: trim(words)}])}, sort: [{field: \"rank\"}], limit: n \u003c 1 ? 100 : min(n, 200), cursor: string(cursor ?? \"\")}"
       }
     },
     {
@@ -177,7 +186,17 @@
       },
       "to": {
         "node": "q",
-        "pin": "status"
+        "pin": "asked"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "part"
+      },
+      "to": {
+        "node": "q",
+        "pin": "part"
       }
     },
     {

@@ -313,6 +313,18 @@
       "name": "Mail problem",
       "type": "text",
       "description": "Why mail to the buyer was refused; empty when it was not"
+    },
+    {
+      "id": "sent",
+      "name": "Sent",
+      "type": "json",
+      "description": "When what was bought was sent, or the service done, and by whom: [{at, who, note}]"
+    },
+    {
+      "id": "looked",
+      "name": "Looked at",
+      "type": "json",
+      "description": "What a person had to look at and has: [{what, at, who}]"
     }
   ],
   "indexes": [
@@ -365,7 +377,9 @@
       "store.refund.start",
       "store.refund.done",
       "store.refund.failed",
-      "store.refund.found"
+      "store.refund.found",
+      "store.order.send",
+      "store.order.looked"
     ]
   }
 }
