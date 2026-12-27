@@ -1,0 +1,248 @@
+{
+  "id": "gtm-onShopBooking",
+  "name": "A booking of the shop",
+  "description": "Tells the shop what became of a time it sold (forge 74c-3): booked, moved or cancelled, whoever did it.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:gtm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmBooking",
+        "events": [
+          "created",
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(r?.order ?? \"\") != \"\" \u0026\u0026 r?.line != nil \u0026\u0026 (old?.status != nil || old?.start != nil || kind == \"created\")"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "order",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r.order)"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{line: int(r.line), booking: string(id), start: string(r.start), rep: string(r.rep), state: string(r.status) == \"cancelled\" ? \"off\" : \"booked\"}"
+      }
+    },
+    {
+      "id": "tell",
+      "type": "live.sendCommand",
+      "title": "Tell the shop",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "command": "store.order.timed"
+      }
+    },
+    {
+      "id": "tellAM",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "tellA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "go",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "go",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "event"
+      },
+      "to": {
+        "node": "go",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "order",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "args",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "message"
+      },
+      "to": {
+        "node": "tellAM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "tellA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tellAM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellA",
+        "pin": "message"
+      }
+    }
+  ]
+}

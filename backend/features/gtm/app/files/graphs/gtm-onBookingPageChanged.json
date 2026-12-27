@@ -103,6 +103,13 @@
             "type": "number",
             "optional": true,
             "description": "At most this many times (200 when left out)"
+          },
+          {
+            "id": "rep",
+            "name": "rep",
+            "type": "string",
+            "optional": true,
+            "description": "Only this rep's times (a user id), to move a booking that is with them"
           }
         ],
         "outputs": [

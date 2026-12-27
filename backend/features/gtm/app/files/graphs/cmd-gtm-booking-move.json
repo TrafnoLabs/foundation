@@ -1,0 +1,809 @@
+{
+  "id": "cmd-gtm-booking-move",
+  "name": "gtm.booking.move",
+  "description": "Moves a booking to another time with the same person (forge 74c-3), in one commit: the new time is claimed and the old one is free. The app then changes the calendar event and writes to the visitor with the invitation again.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:gtm",
+  "spec": {
+    "command": "booking.move",
+    "title": "Move a booking to another time",
+    "description": "Moves the target booking: args {start (a free time of the same rep, as gtm.bookingSlots gives with rep), token (the secret of the visitor's cancel link; not needed by a Marketer)}. Refused with slot_taken when the time is gone.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "description": "When it is to start, an instant such as 2027-01-05T15:00:00Z"
+        },
+        "token": {
+          "type": "string",
+          "description": "The booking's cancel token, for the app"
+        }
+      },
+      "required": [
+        "start"
+      ]
+    },
+    "area": "rec",
+    "targetType": "gtmBooking",
+    "projection": "records.record",
+    "action": "entity:gtmBooking.update",
+    "events": [
+      "updated",
+      "created",
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "mins",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "number",
+        "expr": "state == nil ? 30.0 : float((date(string(state.end)) - date(string(state.start))).Minutes())"
+      }
+    },
+    {
+      "id": "rep",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.rep ?? \"none\")"
+      }
+    },
+    {
+      "id": "when",
+      "type": "data.expression",
+      "title": "The time asked for",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = string(args?.start ?? \"\"); let ok = s matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?(Z|[+-][0-9]{2}:[0-9]{2})$\"; let t = ok ? date(s).UTC() : date(clock); let dur = int(minutes ?? 30); let e = t.Add(duration(string(dur) + \"m\"));\n  let claims = map(filter([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24], (# - 1) * 30 \u003c dur), { let at = t.Add(duration(string((# - 1) * 30) + \"m\")).UTC(); {id: rep + \"-\" + at.Format(\"200601021504\"), start: at.Format(\"2006-01-02T15:04:05Z\")} });{ok: ok \u0026\u0026 t.Minute() % 30 == 0 \u0026\u0026 t.Second() == 0, past: ok \u0026\u0026 !t.After(date(clock)), claims: claims, rep: rep, start: t.Format(\"2006-01-02T15:04:05Z\"), end: e.UTC().Format(\"2006-01-02T15:04:05Z\"), now: date(clock).UTC().Format(\"2006-01-02T15:04:05Z\")}"
+      }
+    },
+    {
+      "id": "slotQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: map(when.claims, #.id)}, limit: 48}"
+      }
+    },
+    {
+      "id": "slots",
+      "type": "records.query",
+      "title": "Who has claimed it",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmBookingSlot"
+      }
+    },
+    {
+      "id": "bookQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"rep\", op: \"eq\", value: when.rep}, {field: \"status\", op: \"eq\", value: \"booked\"}, {field: \"start\", op: \"lt\", value: when.end}, {field: \"end\", op: \"gt\", value: when.start}]}, limit: 10}"
+      }
+    },
+    {
+      "id": "books",
+      "type": "records.query",
+      "title": "The rep's bookings then",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmBooking"
+      }
+    },
+    {
+      "id": "calQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"owner\", op: \"eq\", value: when.rep}, limit: 100}"
+      }
+    },
+    {
+      "id": "cals",
+      "type": "records.query",
+      "title": "The rep's calendars",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "entity": "calCalendar"
+      }
+    },
+    {
+      "id": "occQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = map(filter(records ?? [], string(#.kind ?? \"calendar\") != \"planner\"), string(#._id)); {filter: {\"and\": [{field: \"calendar\", op: \"in\", value: len(ids) \u003e 0 ? ids : [\"none\"]}, {field: \"start\", op: \"lt\", value: when.end}, {field: \"end\", op: \"gt\", value: when.start}]}, limit: 50}"
+      }
+    },
+    {
+      "id": "occ",
+      "type": "records.query",
+      "title": "The rep's events then",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "calOccurrence"
+      }
+    },
+    {
+      "id": "hadQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {booking: target}, limit: 100}"
+      }
+    },
+    {
+      "id": "had",
+      "type": "records.query",
+      "title": "The time it has",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmBookingSlot"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let tok = string(args.token ?? \"\"); let own = \"bk-\" + target; let others = filter(slots ?? [], string(#.booking ?? \"\") != \"\" \u0026\u0026 string(#.booking) != target || string(#.until ?? \"\") \u003e when.now); let ids = map(when.claims, #.id);\n  {problem: state == nil ? \"there is no booking \" + target : string(state.status ?? \"\") != \"booked\" ? \"the booking is cancelled\" : string(kind ?? \"\") != \"user\" \u0026\u0026 (tok == \"\" || tok != string(state.cancelToken ?? \"\")) ? \"the link is not valid\" : !when.ok ? \"start must be on the half hour\" : when.past ? \"that time has passed: choose another\" : \"\",\n   taken: len(others) \u003e 0 || any(books ?? [], string(#._id) != target) || len(filter(filter(occ ?? [], (#.status ?? \"confirmed\") != \"cancelled\" \u0026\u0026 (#.transparency ?? \"opaque\") != \"transparent\"), string(#.event ?? \"\") != own)) \u003e 0,\n   set: {start: when.start, end: when.end, moves: int(state?.moves ?? 0) + (string(state?.start ?? \"\") == when.start ? 0 : 1), remindedAt: nil},\n   claims: concat(map(filter(had ?? [], !(string(#._id) in ids)), ({id: string(#._id), delete: true})), map(when.claims, { let c = #; let was = find(slots ?? [], string(#._id) == c.id); let v = {booking: target, rep: when.rep, start: c.start}; was == nil ? {id: c.id, values: v} : {id: c.id, expect: was._seq, set: fromPairs(concat(toPairs(v), [[\"until\", nil], [\"heldFor\", nil]]))} }))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "isTaken",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.taken"
+      }
+    },
+    {
+      "id": "takenIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 200
+      }
+    },
+    {
+      "id": "goneWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"that time was just taken: choose another\""
+      }
+    },
+    {
+      "id": "gone",
+      "type": "live.reject",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "code": "slot_taken",
+        "fix": "Choose another time"
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmBooking"
+      }
+    },
+    {
+      "id": "claimList",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.claims"
+      }
+    },
+    {
+      "id": "claim",
+      "type": "records.writeMany",
+      "title": "The new time claimed, the old one free",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmBookingSlot"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "mins",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "rep",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "when",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "when",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "mins",
+        "pin": "value"
+      },
+      "to": {
+        "node": "when",
+        "pin": "minutes"
+      }
+    },
+    {
+      "from": {
+        "node": "rep",
+        "pin": "value"
+      },
+      "to": {
+        "node": "when",
+        "pin": "rep"
+      }
+    },
+    {
+      "from": {
+        "node": "when",
+        "pin": "value"
+      },
+      "to": {
+        "node": "slotQ",
+        "pin": "when"
+      }
+    },
+    {
+      "from": {
+        "node": "slotQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "slots",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "when",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bookQ",
+        "pin": "when"
+      }
+    },
+    {
+      "from": {
+        "node": "bookQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "books",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "when",
+        "pin": "value"
+      },
+      "to": {
+        "node": "calQ",
+        "pin": "when"
+      }
+    },
+    {
+      "from": {
+        "node": "calQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cals",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "cals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "occQ",
+        "pin": "records"
+      }
+    },
+    {
+      "from": {
+        "node": "when",
+        "pin": "value"
+      },
+      "to": {
+        "node": "occQ",
+        "pin": "when"
+      }
+    },
+    {
+      "from": {
+        "node": "occQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "occ",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "hadQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "hadQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "had",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "when",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "when"
+      }
+    },
+    {
+      "from": {
+        "node": "slots",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "slots"
+      }
+    },
+    {
+      "from": {
+        "node": "books",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "occ",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "occ"
+      }
+    },
+    {
+      "from": {
+        "node": "had",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "had"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isTaken",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "takenIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isTaken",
+        "pin": "value"
+      },
+      "to": {
+        "node": "takenIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "takenIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goneWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "takenIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "claimList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "claim",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "claimList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "claim",
+        "pin": "writes"
+      }
+    }
+  ]
+}

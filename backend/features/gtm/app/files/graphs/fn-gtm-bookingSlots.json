@@ -1,7 +1,7 @@
 {
   "id": "fn-gtm-bookingSlots",
   "name": "Free times on a booking page",
-  "description": "The times a booking page offers (forge 62g-1), as the caller (the app on the public page): each rep's busy time from the occurrences of the calendars they own (not Planner calendars) and their booked meetings, inside their working hours (their People profile's zone and hours, else their Availability, else the calendar section's defaults) with the page's buffers and daily limit, from the page's notice to its days ahead (narrowed by from and to), every half hour a rep is free, given to the free rep with the fewest bookings in the next 14 days. Gives the page (name, duration, intro, questions) and the slots in time order; a paused page or one without reps gives none and says why.",
+  "description": "The times a booking page offers (forge 62g-1), as the caller (the app on the public page): each rep's busy time from the occurrences of the calendars they own (not Planner calendars) and their booked meetings, inside their working hours (their People profile's zone and hours, else their Availability, else the calendar section's defaults) with the page's buffers and daily limit, from the page's notice to its days ahead (narrowed by from and to), every half hour a rep is free, given to the free rep with the fewest bookings in the next 14 days. Gives the page (name, duration, intro, questions) and the slots in time order; a paused page or one without reps gives none and says why. A time held for a buyer of the shop counts as taken (forge 74c-3), and with rep only that rep's times are given.",
   "kind": "function",
   "version": 1,
   "owner": "app:gtm",
@@ -37,6 +37,12 @@
             "type": "number",
             "optional": true,
             "description": "At most this many times (200 when left out)"
+          },
+          {
+            "id": "rep",
+            "type": "string",
+            "optional": true,
+            "description": "Only this rep's times (a user id), to move a booking that is with them"
           }
         ]
       }
@@ -75,7 +81,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let n = now();\nlet notice = float(record?.noticeHours ?? 4);\nlet ahead = float(record?.horizonDays ?? 21);\nlet earliest = n.Add(duration(string(int(notice * 60)) + \"m\"));\nlet latest = n.Add(duration(string(int(ahead * 24)) + \"h\"));\nlet f = string(from ?? \"\") != \"\" \u0026\u0026 date(from).After(earliest) ? date(from) : earliest;\nlet t = string(to ?? \"\") != \"\" \u0026\u0026 date(to).Before(latest) ? date(to) : latest;\nlet reps = map(record?.reps ?? [], string(#));\n{from: f.UTC().Format(\"2006-01-02T15:04:05Z\"), to: t.UTC().Format(\"2006-01-02T15:04:05Z\"),\n loadTo: n.Add(duration(\"336h\")).UTC().Format(\"2006-01-02T15:04:05Z\"), now: n.UTC().Format(\"2006-01-02T15:04:05Z\"),\n reps: len(reps) \u003e 0 ? reps : [\"none\"],\n problem: record == nil ? \"there is no booking page \" + string(page ?? \"\")\n   : string(record?.status ?? \"active\") != \"active\" ? \"the page is paused\"\n   : len(reps) == 0 ? \"the page has no reps\" : !t.After(f) ? \"no time is left in the window\" : \"\"}"
+        "expr": "let n = now();\nlet notice = float(record?.noticeHours ?? 4);\nlet ahead = float(record?.horizonDays ?? 21);\nlet earliest = n.Add(duration(string(int(notice * 60)) + \"m\"));\nlet latest = n.Add(duration(string(int(ahead * 24)) + \"h\"));\nlet f = string(from ?? \"\") != \"\" \u0026\u0026 date(from).After(earliest) ? date(from) : earliest;\nlet t = string(to ?? \"\") != \"\" \u0026\u0026 date(to).Before(latest) ? date(to) : latest;\nlet reps = filter(map(record?.reps ?? [], string(#)), string(only ?? \"\") == \"\" || # == string(only));\n{from: f.UTC().Format(\"2006-01-02T15:04:05Z\"), to: t.UTC().Format(\"2006-01-02T15:04:05Z\"),\n loadTo: n.Add(duration(\"336h\")).UTC().Format(\"2006-01-02T15:04:05Z\"), now: n.UTC().Format(\"2006-01-02T15:04:05Z\"),\n reps: len(reps) \u003e 0 ? reps : [\"none\"],\n problem: record == nil ? \"there is no booking page \" + string(page ?? \"\")\n   : string(record?.status ?? \"active\") != \"active\" ? \"the page is paused\"\n   : len(reps) == 0 ? \"the page has no reps\" : !t.After(f) ? \"no time is left in the window\" : \"\"}"
       }
     },
     {
@@ -234,7 +240,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let owners = fromPairs(map(cals ?? [], [string(#._id), string(#.owner ?? \"\")]));\nlet busy = filter(occ ?? [], (#.status ?? \"confirmed\") != \"cancelled\" \u0026\u0026 (#.transparency ?? \"opaque\") != \"transparent\");\nlet availOf = fromPairs(map(avail ?? [], [string(#.user), #]));\nlet profOf = fromPairs(map(profiles?.people ?? [], [string(#.user), #]));\nlet bs = books ?? [];\n{people: map(filter(span.reps, # != \"none\"), let p = #; let pr = profOf[p]; let av = availOf[p];\n   let zone = string(pr?.zone ?? \"\") != \"\" ? pr.zone : av != nil ? (av.zone ?? \"UTC\") : nil;\n   let days = pr?.workingHours != nil ? pr.workingHours : av != nil ? (av.workingHours ?? {}) : nil;\n   ({id: p,\n     busy: concat(map(filter(busy, owners[string(#.calendar)] == p), ({start: #.start, end: #.end})),\n                  map(filter(bs, string(#.rep) == p), ({start: #.start, end: #.end})), pr?.away ?? []),\n     hours: zone == nil \u0026\u0026 days == nil ? defaults : {zone: zone ?? defaults?.zone ?? \"UTC\", days: days ?? defaults?.days ?? {}}})),\n load: fromPairs(map(filter(span.reps, # != \"none\"), let p = #; [p, len(filter(bs, string(#.rep) == p \u0026\u0026 string(#.start) \u003c span.loadTo))])),\n booked: map(bs, ({person: string(#.rep), start: string(#.start)}))}"
+        "expr": "let owners = fromPairs(map(cals ?? [], [string(#._id), string(#.owner ?? \"\")]));\nlet busy = filter(occ ?? [], (#.status ?? \"confirmed\") != \"cancelled\" \u0026\u0026 (#.transparency ?? \"opaque\") != \"transparent\");\nlet availOf = fromPairs(map(avail ?? [], [string(#.user), #]));\nlet profOf = fromPairs(map(profiles?.people ?? [], [string(#.user), #]));\nlet bs = books ?? [];\n{people: map(filter(span.reps, # != \"none\"), let p = #; let pr = profOf[p]; let av = availOf[p];\n   let zone = string(pr?.zone ?? \"\") != \"\" ? pr.zone : av != nil ? (av.zone ?? \"UTC\") : nil;\n   let days = pr?.workingHours != nil ? pr.workingHours : av != nil ? (av.workingHours ?? {}) : nil;\n   ({id: p,\n     busy: concat(map(filter(busy, owners[string(#.calendar)] == p), ({start: #.start, end: #.end})),\n                  map(filter(bs, string(#.rep) == p), ({start: #.start, end: #.end})), map(filter(held ?? [], string(#.rep) == p), ({start: #.start, end: date(string(#.start)).Add(duration(\"30m\")).UTC().Format(\"2006-01-02T15:04:05Z\")})), pr?.away ?? []),\n     hours: zone == nil \u0026\u0026 days == nil ? defaults : {zone: zone ?? defaults?.zone ?? \"UTC\", days: days ?? defaults?.days ?? {}}})),\n load: fromPairs(map(filter(span.reps, # != \"none\"), let p = #; [p, len(filter(bs, string(#.rep) == p \u0026\u0026 string(#.start) \u003c span.loadTo))])),\n booked: map(bs, ({person: string(#.rep), start: string(#.start)}))}"
       }
     },
     {
@@ -470,6 +476,30 @@
       "config": {
         "type": "string",
         "expr": "\"\""
+      }
+    },
+    {
+      "id": "heldQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"rep\", op: \"in\", value: span.reps}, {field: \"until\", op: \"gt\", value: span.now}]}, limit: 2000}"
+      }
+    },
+    {
+      "id": "held",
+      "type": "records.query",
+      "title": "Times held while a buyer pays",
+      "position": {
+        "x": 1700,
+        "y": 1000
+      },
+      "config": {
+        "entity": "gtmBookingSlot"
       }
     }
   ],
@@ -1032,6 +1062,46 @@
       "to": {
         "node": "okOut",
         "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "rep"
+      },
+      "to": {
+        "node": "span",
+        "pin": "only"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "heldQ",
+        "pin": "span"
+      }
+    },
+    {
+      "from": {
+        "node": "heldQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "held",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "held"
       }
     }
   ]

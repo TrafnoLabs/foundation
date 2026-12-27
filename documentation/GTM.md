@@ -385,3 +385,13 @@ Tested by the `assets` golden, `TestAssets`, and forge's `TestGTMLandingImages`.
 ## Changed in forge 74b-2: buyers who want to hear from the shop
 
 A topic with *Offered in the shop* (`gtmTopic.shop`) is what the box in the shop's cart subscribes to. When a paid order's buyer is in the CRM and had ticked it, the trigger `onShopBuyer` records their consent (`source` *shop, order 1042*, the words they were shown) once per order, pending with the topic's confirmation email when it asks for double opt-in; somebody whose consent counts already is left alone. The Store is an optional app of Go to market.
+
+## Built in forge 74c-3: times sold in the shop
+
+A booking page's times can be sold by the `store` app (`Store.md` › *Built in forge 74c-3*). `features/gtm/book` reads them for the shop's pages (`Read`, `Times`, `Zone`) as the Go to market app.
+
+- `gtm.slot.hold {page, rep, start, for, until}` claims every half hour of a time for a buyer who is paying, in one commit, so of two who want it one is refused. Held again with the same `for` it is kept longer. A hold whose `until` is over counts as free everywhere; nothing has to clean it up. `gtm.slot.release {for}` ends it early.
+- `gtm.booking.make` takes `heldFor`: that buyer's own hold becomes the booking, even when the page's notice has begun meanwhile.
+- `gtm.booking.move` moves a booking to another time of the same person in one commit; the app then changes the calendar event and writes to the visitor with the invitation again.
+- The *Booking times* function leaves out held times, and `rep` gives one person's only.
+- The trigger `onShopTimes` keeps times as their orders are, and `onShopBooking` tells the order what became of a booking, whoever changed it.

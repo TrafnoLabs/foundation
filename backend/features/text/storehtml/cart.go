@@ -23,6 +23,9 @@ type CartLine struct {
 	Most     int // how many may be chosen; 1 shows no choice
 	Price    string
 	Total    string
+	Time     string // when it is, for a service with a time
+	Times    string // where a time is chosen, or empty
+	Rest     string // with a deposit: what is said of the rest
 	Wrong    string // why it cannot be bought as it is
 }
 
@@ -90,10 +93,20 @@ func CartPage(s Site, c Cart) landinghtml.Result {
 		if l.Options != "" {
 			b.WriteString(`<p class="small">` + esc(l.Options) + `</p>`)
 		}
+		if l.Time != "" {
+			b.WriteString(`<p>` + esc(l.Time) + `</p>`)
+		}
+		if l.Rest != "" {
+			b.WriteString(`<p class="small">` + esc(l.Rest) + `</p>`)
+		}
 		if l.Wrong != "" {
 			b.WriteString(`<p class="gone">` + esc(l.Wrong) + `</p>`)
 		}
-		b.WriteString(`<p class="small">` + esc(Money(l.Price, c.Currency)) + ` each</p></div><div class="many">`)
+		b.WriteString(`<p class="small">` + esc(Money(l.Price, c.Currency)) + ` each</p>`)
+		if l.Times != "" {
+			b.WriteString(`<p><a href="` + esc(l.Times) + `">` + map[bool]string{true: "Choose a time", false: "Choose another time"}[l.Time == ""] + `</a></p>`)
+		}
+		b.WriteString(`</div><div class="many">`)
 		id := "q" + strconv.Itoa(i)
 		if l.Most > 1 {
 			b.WriteString(`<label for="` + id + `">How many<span class="unseen"> of ` + esc(l.Title) + `</span></label><select id="` + id + `" name="q-` + esc(l.Variant) + `">`)
@@ -190,6 +203,7 @@ type OrderLine struct {
 	Note                  string // what the buyer reads after paying, as Markdown
 	After                 string // what happens next
 	Got                   *Got   // what is not posted: files, keys and text to copy
+	Service               *Service
 }
 
 // Got is what a buyer has of something that is not posted (forge 74c-1).
@@ -362,6 +376,7 @@ func OrderPage(s Site, o Order) landinghtml.Result {
 				b.WriteString(`<p>` + esc(l.After) + `</p>`)
 			}
 			l.Got.draw(&b, l.Title)
+			l.Service.draw(&b, l.Title)
 			b.WriteString(landinghtml.Prose(l.Note))
 		}
 		b.WriteString(`</div><p class="sum">` + esc(Money(l.Total, o.Currency)) + `</p></li>`)
@@ -433,7 +448,11 @@ func (p Product) buy(s Site) string {
 		return `<p>To buy it, write to <a href="mailto:` + esc(s.Email) + `">` + esc(s.Email) + `</a>.</p>`
 	}
 	var b strings.Builder
-	b.WriteString(`<form class="buy" method="post" action="` + esc(s.Home) + `/cart/add">`)
+	form, press := `<form class="buy" method="post" action="`+esc(s.Home)+`/cart/add">`, "Add to cart"
+	if p.Book {
+		form, press = `<form class="buy" method="get" action="`+esc(p.URL)+`/times">`, "Choose a time"
+	}
+	b.WriteString(form)
 	open := []Choice{}
 	for _, c := range p.Choices {
 		if !c.Sold && c.ID != "" {
@@ -449,11 +468,11 @@ func (p Product) buy(s Site) string {
 		}
 		b.WriteString(`</select></p>`)
 	}
-	b.WriteString(`<p class="actions"><button class="btn">Add to cart</button></p></form>`)
+	b.WriteString(`<p class="actions"><button class="btn">` + press + `</button></p></form>`)
 	return b.String()
 }
 
-const cartCSS = `button{font:inherit;cursor:pointer}button.btn{min-height:48px}button.plain{background:none;border:0;padding:0;min-height:44px;color:var(--accent);text-decoration:underline}
+const cartCSS = timesCSS + `button{font:inherit;cursor:pointer}button.btn{min-height:48px}button.plain{background:none;border:0;padding:0;min-height:44px;color:var(--accent);text-decoration:underline}
 select{font:inherit;min-height:44px;padding:8px 12px;max-width:100%;color:var(--text);background:var(--bg);border:1px solid var(--muted);border-radius:var(--radius)}
 .field label{display:block;margin-bottom:6px}.tick{display:flex;gap:12px;align-items:center}.tick input{width:24px;height:24px;flex:none}.ways{border:0;margin:24px 0;padding:0}.ways legend{padding:0;margin-bottom:6px}.ways .tick{margin:0;min-height:44px;align-items:flex-start}.ways .tick input{margin:2px 0}.got>li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:8px 0}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}.note{padding:12px 16px;background:var(--surface);border-left:4px solid var(--accent)}

@@ -99,13 +99,34 @@ type product struct {
 	MadeIn      float64           `json:"madeIn"`
 	ServiceHow  string            `json:"serviceHow"`
 	Length      float64           `json:"length"`
-	Note        string            `json:"note"` // for after buying
+	BookingPage string            `json:"bookingPage"`
+	Deposit     float64           `json:"deposit"` // percent paid at once; 0 for all of it
+	Notice      *float64          `json:"notice"`  // hours; 24 when never said
+	Note        string            `json:"note"`    // for after buying
 	Snippet     string            `json:"snippet"`
 	NoTax       bool              `json:"noTax"`
 }
 
 // visible is whether a visitor may see it.
 func (p product) visible() bool { return p.Status == "active" || p.Status == "soldOut" }
+
+// timed is whether a buyer picks a time for it before they pay.
+func (p product) timed() bool { return p.Kind == "service" && p.ServiceHow == "book" }
+
+// part is the percent of its price paid at once, or 0 when all of it is.
+func (p product) part() int {
+	if d := int(p.Deposit); p.Kind == "service" && d > 0 && d < 100 {
+		return d
+	}
+	return 0
+}
+
+func (p product) notice() int {
+	if p.Notice == nil {
+		return 24
+	}
+	return int(*p.Notice)
+}
 
 type fileRef = records.FileRef
 
@@ -148,8 +169,9 @@ type shop struct {
 	args     features.ServiceArgs
 	home     string // its address
 	currency string
-	stripe   bool // whether Billing can take cards
-	preview  bool // drawn for its own people: drafts, their file route
+	zone     string // the business's, an IANA name
+	stripe   bool   // whether Billing can take cards
+	preview  bool   // drawn for its own people: drafts, their file route
 	failed   error
 }
 
@@ -171,12 +193,13 @@ func open(args features.ServiceArgs, d data.Deps, base string, preview bool) (*s
 	s.home = URL(base, args.Principal.TenantID, s.Slug)
 	var b struct {
 		Currency string `json:"currency"`
+		Zone     string `json:"zone"`
 		Stripe   string `json:"stripeConnection"`
 	}
 	if ok, err := one(s, "billingSettings", "business", &b); err != nil {
 		return nil, err
 	} else if ok {
-		s.stripe = b.Stripe != ""
+		s.stripe, s.zone = b.Stripe != "", b.Zone
 		if b.Currency != "" {
 			s.currency = b.Currency
 		}
@@ -453,7 +476,7 @@ func (s *shop) plain() []landinghtml.Section {
 // page is a product as its page shows it.
 func (s *shop) page(p product) storehtml.Product {
 	v := storehtml.Product{Title: p.Title, Text: p.Description, URL: s.at("p", p.Slug), Kind: p.Kind, Options: p.Options, Currency: s.currency, SoldOut: p.Status == "soldOut",
-		MadeIn: int(p.MadeIn), Book: p.ServiceHow == "book", Minutes: int(p.Length), Countries: s.sendsTo()}
+		MadeIn: int(p.MadeIn), Book: p.timed(), Minutes: int(p.Length), Part: p.part(), Notice: p.notice(), Countries: s.sendsTo()}
 	for _, f := range p.Images {
 		v.Pictures = append(v.Pictures, storehtml.Picture{Small: s.image(p, f.ID, sideSmall), Large: s.image(p, f.ID, sideLarge), Alt: p.Alts[f.ID]})
 	}

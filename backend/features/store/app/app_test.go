@@ -25,7 +25,7 @@ func TestDocument(t *testing.T) {
 		}
 		for _, n := range g.Graph.Nodes {
 			var c struct{ Graph string }
-			if (n.Type == "jobs.enqueue" || n.Type == "flow.callGraph") && json.Unmarshal(n.Config, &c) == nil {
+			if (n.Type == "jobs.enqueue" || n.Type == "flow.callGraph") && json.Unmarshal(n.Config, &c) == nil && !strings.HasPrefix(c.Graph, "fn-billing-") { // Billing's own, which it requires
 				need = append(need, c.Graph)
 			}
 		}

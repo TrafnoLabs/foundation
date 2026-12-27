@@ -189,3 +189,22 @@ Tested by `go test ./features/store/public` (what a `Range` asks for, when a lin
 **Stock has a history.** Every command that changes `storeVariant.stock` writes a `storeStock` in the same commit: by how many, what was left, why (`held`, `back`, `returned`, `received`, `corrected`, `gone`), whose order, who. The changes of a variant add up to its stock. Read them with `store.stock`. A sale that takes a variant to 3 or to none tells the owner once.
 
 Tested by `go test ./features/store/...` (places, steps, what is refused) and forge's `starter/crm` `TestStoreShipping`.
+
+## Built in forge 74c-3: services
+
+A service says in `serviceHow` what a buyer does: `book` (choose a time, then pay) or `contact` (pay, then say what they need). `deposit` is the part paid now, in percent (1 to 99); `notice` is until how many hours before it a time can be moved or called off (24 when left out); `brief` is what the shop asks, one question on a line, at most 8 (*What do you need?* when left out).
+
+**A time** comes from a booking page of the Go to market app (`GTM.md` › *Built in forge 74c-3*), which stays the one place that knows who is free.
+
+- `/p/<product>/times` shows the free times, seven days at a time, in a zone the buyer can change. The server draws it; it runs no script. A press puts the product in the cart with that time, one time for each option.
+- *Go to payment* holds each time first (`gtm.slot.hold`). When somebody else has it, the buyer is asked for another and Stripe is not asked for anything. The hold lasts 65 minutes, longer than Stripe's page, and ends by itself.
+- When the order is paid, the Go to market app books the held time (`onShopTimes`) and tells the order (`store.order.timed`): `line.time {page, rep, start, minutes, zone, notice, booking, state, off?}` with the state `booked`, `lost` or `off`. A time can only be `lost` when a payment that takes days arrives after its hold; the buyer may then choose another, and the shop is asked to look.
+- From the order's page a buyer moves it (the same person, another time) or calls it off (`store.order.callOff`). **Before the notice their money goes back by itself** (`onTimeOff`, once); later the order asks the shop to decide. That is the only refund a person does not start.
+
+**A brief** is asked on the order's page once the order is paid, kept by `store.order.brief` with the questions as they were when it was bought, and can be sent again. Whoever is told of orders is told.
+
+**A deposit is the price of the order's line**, so sales tax, refunds and the books need nothing new; `line.full` is the whole price of one and `line.rest` what is left for all of them. *Invoice the rest* (`store.billRest`, a person's press) makes the Billing invoice `rest-<order>-<line>` once and issues it. With Stripe Tax it stays a draft, since only Stripe can work out its tax. The order's page then has *Pay the rest*, which needs Billing's *After paying, customers go to* setting. Deposit and invoice add up to the price to the cent.
+
+**A project**: `store.makeProject` makes a Tasks project of a line, holding the answers, once (`store.order.linked`).
+
+Tested by `go test ./features/store/... ./features/gtm/book ./features/text/storehtml` and forge's `starter/crm` `TestStoreServices`.

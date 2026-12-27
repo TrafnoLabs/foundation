@@ -302,6 +302,34 @@
       "action": "entity:storePrint.create",
       "title": "Keep what is printed",
       "description": "Keeps the PDF of packing slips or labels somebody made (forge 74c-2), in place of their last one, so that only they can open it."
+    },
+    {
+      "type": "order.timed",
+      "graph": "cmd-store-order-timed",
+      "action": "entity:storeOrder.update",
+      "title": "What became of a time",
+      "description": "Keeps on the order what became of the time it bought (forge 74c-3): booked, moved, called off, or gone when it was paid too late. A time that is gone, or that the shop called off, is something a person looks at; the buyer may choose another one that is gone."
+    },
+    {
+      "type": "order.callOff",
+      "graph": "cmd-store-order-callOff",
+      "action": "entity:storeOrder.update",
+      "title": "Call a booked time off",
+      "description": "Lets a buyer call off the time they booked (forge 74c-3), from their order's page. Until the notice the product gave, their money goes back by itself; later the shop decides, and is asked to."
+    },
+    {
+      "type": "order.brief",
+      "graph": "cmd-store-order-brief",
+      "action": "entity:storeOrder.update",
+      "title": "Say what is needed",
+      "description": "Keeps what a buyer says they need (forge 74c-3), answered on their order's page once they have paid. They may send it again to change it."
+    },
+    {
+      "type": "order.linked",
+      "graph": "cmd-store-order-linked",
+      "action": "entity:storeOrder.update",
+      "title": "Keep what was made of a line",
+      "description": "Keeps the invoice made for the rest of a deposit, or the project made of a service (forge 74c-3), so that neither is made twice."
     }
   ],
   "queries": [
@@ -318,7 +346,7 @@
     {
       "name": "product",
       "graph": "qry-store-product",
-      "description": "One product whole: {id, title, slug, description, kind, status, images: [{file, alt}], tags, collections, options, from, to, taxCode, noTax, note, madeIn, serviceHow, bookingPage, length, saves, onceOnSale, currency, variants: [{id, option1, option2, price, was, sku, weight (grams), stock, item (Billing's)}], files: [{id, name, file}], missing: [what it needs before it can be sold]}, or null when there is none; params {id}."
+      "description": "One product whole: {id, title, slug, description, kind, status, images: [{file, alt}], tags, collections, options, from, to, taxCode, noTax, note, madeIn, serviceHow, bookingPage, length, deposit, notice, brief, saves, onceOnSale, currency, variants: [{id, option1, option2, price, was, sku, weight (grams), stock, item (Billing's)}], files: [{id, name, file}], missing: [what it needs before it can be sold]}, or null when there is none; params {id}."
     },
     {
       "name": "me",
@@ -328,12 +356,12 @@
     {
       "name": "orders",
       "graph": "qry-store-orders",
-      "description": "The shop's orders with what to do next: params {show? (todo, the default: disputes, what must be looked at, then what waits to be sent, oldest first; all: paid orders, newest first; returned: with money given back; waiting: payments not through yet), text? (words in the buyer's name, address or what they bought, or an order number)}. Gives {orders: [{id, number, name, email, at, what, total, refunded, currency, payment, fulfilment, next (dispute, look, send, serve or empty), why}], todo (how many have something to do), more (whether there are more than are shown)}."
+      "description": "The shop's orders with what to do next: params {show? (todo, the default: disputes, what must be looked at, then what waits to be sent, oldest first; all: paid orders, newest first; returned: with money given back; waiting: payments not through yet), text? (words in the buyer's name, address or what they bought, or an order number)}. Gives {orders: [{id, number, name, email, at, what, total, refunded, currency, payment, fulfilment, next (dispute, look, send, serve or empty), why, booked (when its service is, once a time is)}], todo (how many have something to do), more (whether there are more than are shown)}."
     },
     {
       "name": "order",
       "graph": "qry-store-order",
-      "description": "One order in full: params {id}. Gives what the orders query gives and lines [{line, title, options, quantity, price, total, back, kind, product, got (for something to download, what the buyer has: {download (the link's id, for download.renew), files: [{name, version, used}], limit, until, asked, keys (the last characters of each), short (keys still owed), over}; null until it is handed over)}], subtotal, shipping, tax, taxName, left (what can still be given back) and leftShipping, billTo, shipTo, phone, refunds, sent (its parcels: [{at, who, lines: [{line, quantity}], carrier, tracking, url, note}]), toSend: [{line, kind, title, options, quantity, left}] (what is posted or done, and how many of each are left to send), wayName (how the buyer chose to get it), looked, check, dispute, receipt, mailed, mailProblem, page (the buyer's own page, to send them again)."
+      "description": "One order in full: params {id}. Gives what the orders query gives and lines [{line, title, options, quantity, price, total, back, kind, product, got (for something to download, what the buyer has: {download (the link's id, for download.renew), files: [{name, version, used}], limit, until, asked, keys (the last characters of each), short (keys still owed), over}; null until it is handed over), time (of a service with one: {start, minutes, rep, zone, state: held, booked, lost or off, off: {at, by, inTime}}), asks (what the buyer is asked), brief ({at, answers: [{q, a}]}), full, deposit and rest (when only a part was paid: the whole price of one, the percent and what is still to pay), invoice (the rest's, in Billing), project (the one made of it)}], subtotal, shipping, tax, taxName, left (what can still be given back) and leftShipping, billTo, shipTo, phone, refunds, sent (its parcels: [{at, who, lines: [{line, quantity}], carrier, tracking, url, note}]), toSend: [{line, kind, title, options, quantity, left}] (what is posted or done, and how many of each are left to send), wayName (how the buyer chose to get it), looked, check, dispute, receipt, mailed, mailProblem, page (the buyer's own page, to send them again)."
     },
     {
       "name": "home",
@@ -538,6 +566,20 @@
       "title": "Give money back",
       "effect": "external",
       "description": "Gives a buyer their money back through Stripe: name the order's number and exactly one of all (everything left), lines (some of the things, by their place in the order as findOrder gives it) or amount. It cannot be called off, so find the order and say the amount to the person first. The buyer is written to when it is done."
+    },
+    {
+      "name": "billRest",
+      "graph": "fn-store-billRest",
+      "title": "Invoice the rest of a deposit",
+      "effect": "external",
+      "description": "Invoices what is left to pay after the deposit of a service somebody ordered: args order (its id), line (its place in the order, from 1). The invoice is issued with a Pay now link; mail it from Billing. Ask the person first."
+    },
+    {
+      "name": "makeProject",
+      "graph": "fn-store-makeProject",
+      "title": "Make a project of a service",
+      "effect": "write",
+      "description": "Makes a Tasks project of a service somebody ordered: args order (its id), line (its place in the order, from 1). It holds what the buyer said they need."
     }
   ],
   "triggers": [
@@ -654,6 +696,18 @@
       "title": "Something was sent",
       "description": "When a parcel is sent, or an order is ready to be collected, the buyer is written to (forge 74c-2).",
       "graph": "store-onSent"
+    },
+    {
+      "id": "onTimeOff",
+      "title": "A time was called off",
+      "description": "Gives a buyer their money back when they called their time off before the notice the product gave (forge 74c-3), once.",
+      "graph": "store-onTimeOff"
+    },
+    {
+      "id": "onBrief",
+      "title": "A brief came in",
+      "description": "Tells whoever is told of orders that a buyer said what they need (forge 74c-3).",
+      "graph": "store-onBrief"
     }
   ],
   "requires": {
@@ -661,6 +715,9 @@
     "apps": [
       "billing",
       "crm"
+    ],
+    "optionalApps": [
+      "tasks"
     ]
   }
 }

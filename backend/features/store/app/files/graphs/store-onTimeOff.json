@@ -1,0 +1,370 @@
+{
+  "id": "store-onTimeOff",
+  "name": "A time was called off",
+  "description": "Gives a buyer their money back when they called their time off before the notice the product gave (forge 74c-3), once.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder",
+        "events": [
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "offs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let had = old?.lines ?? []; filter(map(o?.lines ?? [], { let l = #; let i = #index; ({line: i + 1, id: \"off-\" + string(id) + \"-\" + string(i + 1), go: old?.lines != nil \u0026\u0026 l.time?.off?.inTime == true \u0026\u0026 (i \u003e= len(had) || had[i].time?.off == nil) \u0026\u0026 int(l.back ?? 0) \u003c int(l.quantity ?? 1)}) }), #.go)"
+      }
+    },
+    {
+      "id": "any",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(l) \u003e 0"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each time called off",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "rid",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(i.id)"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{order: string(id), lines: [{line: i.line, quantity: 1}], restock: true, note: \"Called off by the buyer in good time\"}"
+      }
+    },
+    {
+      "id": "there",
+      "type": "records.get",
+      "title": "Started already?",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeRefund"
+      }
+    },
+    {
+      "id": "done",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r != nil"
+      }
+    },
+    {
+      "id": "ifDone",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "give",
+      "type": "live.sendCommand",
+      "title": "Give it back",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "command": "store.refund.start"
+      }
+    },
+    {
+      "id": "giveM",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "giveA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "offs",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "offs",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "offs",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "offs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "any",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "any",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "offs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "rid",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "args",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "args",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "there",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "there",
+        "pin": "record"
+      },
+      "to": {
+        "node": "done",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "ifDone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifDone",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifDone",
+        "pin": "false"
+      },
+      "to": {
+        "node": "give",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "rid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "give",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "give",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "message"
+      },
+      "to": {
+        "node": "giveM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "giveA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "giveM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "giveA",
+        "pin": "message"
+      }
+    }
+  ]
+}
