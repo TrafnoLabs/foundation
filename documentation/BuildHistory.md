@@ -2869,3 +2869,7 @@ Links between the files of a space's library open in the Library, for guests too
 ### Forge 099-083
 
 Text pasted into a message or post keeps its formatting, `chat.textField` begins from a document and has headings, `mui.box` takes `upTo`, and *Close tab* closes a page's own tab (2026-12-27; `ServerUI.md` › *Changed in forge 099-083*).
+
+### Forge 099-071
+
+Each window runs UI sessions of its own, so one person's second window no longer silences the first (2026-12-27; `ServerUI.md` › *Changed in forge 099-071*).
