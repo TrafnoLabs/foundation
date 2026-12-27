@@ -386,7 +386,7 @@
     {
       "name": "orders",
       "graph": "qry-store-orders",
-      "description": "The shop's orders with what to do next: params {show? (todo, the default: disputes, what must be looked at, then what waits to be sent, oldest first; all: paid orders, newest first; returned: with money given back; waiting: payments not through yet), text? (words in the buyer's name, address or what they bought, or an order number)}. Gives {orders: [{id, number, name, email, at, what, total, refunded, currency, payment, fulfilment, next (dispute, look, send, serve or empty), why, booked (when its service is, once a time is)}], todo (how many have something to do), more (whether there are more than are shown)}."
+      "description": "The shop's orders with what to do next: params {show? (todo, the default: disputes, what must be looked at, then what waits to be sent, oldest first; all: paid orders, newest first; returned: with money given back; waiting: payments not through yet), text? (words in the buyer's name, address or what they bought, or an order number)}. Gives {orders: [{id, number, name, email, at, what, total, refunded, currency, payment, fulfilment, next (dispute, look, send, serve or empty), why, sentTimes (how often something was marked as sent or done: expect of store.order.send), booked (when its service is, once a time is)}], todo (how many have something to do), more (whether there are more than are shown)}."
     },
     {
       "name": "order",

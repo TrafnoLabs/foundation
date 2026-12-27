@@ -98,7 +98,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: PostageID, Source: "store", Order: 982}, Title: "Work out postage", Category: "Store",
-		Description: "Works out how an order can reach its buyer and what each way costs (forge 74c-2), from the shop's zones: the ways of the zone the place is in, by the order's weight, free from an amount of goods, and collecting it when the shop allows that. The shop's own pages ask the same, so what a buyer is shown is what they pay.",
+		Description: "Works out how an order can reach its buyer and what each way costs (forge 74c-2), from the shop's zones: the ways of the zone the place is in, by the order's weight, free from an amount of what is posted, and collecting it when the shop allows that. The shop's own pages ask the same, so what a buyer is shown is what they pay.",
 		Example:     "Work out postage of an order's place, weight and goods before it is made, refusing while chosen is empty",
 		Tags:        []string{"store", "shop", "postage", "shipping", "delivery", "weight", "zone"},
 		Sample:      cognition.Values{"ways": []any{map[string]any{"id": "standard", "name": "Standard", "price": "5.00"}}, "wrong": "", "chosen": map[string]any{"id": "standard", "name": "Standard", "price": "5.00"}, "places": []any{map[string]any{"value": "TX", "label": "Texas"}}},
@@ -108,7 +108,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				in("countries", "Sells to", "json", "The countries the shop sells to, for a zone of everywhere else; the United States when empty"),
 				in("place", "Place", "string", "Where it goes: a state's two letters such as TX, or in- and a country's such as in-GB"),
 				in("grams", "Weight", "number", "What the order weighs, in grams"),
-				in("goods", "Goods", "string", "What its goods cost, such as 48.00"),
+				in("goods", "Goods", "string", "What the goods to post cost, without services and downloads, such as 48.00"),
 				in("way", "Way", "string", "The id of the way the buyer chose; the first way of posting when empty"),
 			},
 			Out: []cognition.Pin{

@@ -174,7 +174,7 @@ Tested by `go test ./features/store/public` (what a `Range` asks for, when a lin
 
 ## Built in forge 74c-2: what is posted
 
-**What posting costs** is `storeShop.postage`, set whole by `store.postage.set` and put in order by *Check postage* (`store.checkPostage`): zones `{name, to, ways}` and `pickup {on, words, state}`. A zone goes to states (`US-TX`), countries (`GB`) or `*`, everywhere else the shop sells to. A state's own zone comes before its country's, and that before `*`; no place is in two. A way costs one `price`, or goes by `steps [{upTo, price}]` in grams, the step's own weight included, and may be free from an amount of goods. The rules are Go in `features/store/postage`, asked by the shop's pages and by *Work out postage* (`store.postage`) in the command that makes an order, so what a buyer is shown is what they pay.
+**What posting costs** is `storeShop.postage`, set whole by `store.postage.set` and put in order by *Check postage* (`store.checkPostage`): zones `{name, to, ways}` and `pickup {on, words, state}`. A zone goes to states (`US-TX`), countries (`GB`) or `*`, everywhere else the shop sells to. A state's own zone comes before its country's, and that before `*`; no place is in two. A way costs one `price`, or goes by `steps [{upTo, price}]` in grams, the step's own weight included, and may be free from an amount of the goods that are posted (services and downloads do not count, forge 74f-1). The rules are Go in `features/store/postage`, asked by the shop's pages and by *Work out postage* (`store.postage`) in the command that makes an order, so what a buyer is shown is what they pay.
 
 - **The buyer says where it goes in the cart**, before paying: the total there is the total Stripe takes. Stripe gets that one country and that one way. Somebody who gives an address on Stripe's page in a state that has another zone, or other sales tax, is not stopped; the order asks the shop to look at it.
 - A place in no zone, or an order heavier than the last step, is told so in the cart and cannot pay.
@@ -182,7 +182,7 @@ Tested by `go test ./features/store/public` (what a `Range` asks for, when a lin
 - Nothing that is posted goes on sale before the shop has said what posting costs (`store.golive`, `store.product`).
 - `taxRates` items say with `postage` whether that state taxes it. In the books postage is income of its own (4200), and giving it back takes it from there.
 
-**Sending** is `store.order.send {lines?, carrier?, tracking?, tell?, note?, expect?}`: one parcel, with everything that is left when `lines` is not given. An order is `partly` sent until nothing is left. `expect` is how many parcels the page showed, so two people who press at once make one. The buyer is written to once for each parcel (`mailed["sent-<n>"]`), and their page has a link to follow it for USPS, UPS, FedEx and DHL. For an order that is collected the same command says it is ready.
+**Sending** is `store.order.send {lines?, carrier?, tracking?, tell?, note?, expect?}`: one parcel, with every thing to post that is left when `lines` is not given, or, once nothing is, the services still to do (forge 74f-1). A parcel never holds a service. An order is `partly` sent until nothing is left. `expect` is how many parcels the page showed, so two people who press at once make one. The buyer is written to once for each parcel (`mailed["sent-<n>"]`), and their page has a link to follow it for USPS, UPS, FedEx and DHL. For an order that is collected the same command says it is ready.
 
 **Printing**: the function `fn-store-papers` lays out packing slips (letter) or address labels (4 by 6 inches, `pdfdoc`'s size `label`), at most 50 orders at a time. A page draws them with *Render PDF* and keeps the last ones a person printed in their own `storePrint`, which nobody else reads. An address has its country in full (`countryName`, *Country name*): CA alone could be California. Postage is not bought here.
 
@@ -238,3 +238,20 @@ The 🛍️ **Shop helper** (`shopHelper`, `features/store/mode`, an editable bu
 - **A tool's reason goes in `error`**: an installed app's tool gives the model its result without `summary`, which is the line on the chat's card. `draftProduct` and `refund` said why they refused only there; they now give both.
 
 Not tried with a real model. Tested by `go test ./features/store/listing ./features/store/fees ./features/store/mode` and forge's `starter/crm` `TestStoreHelper`, `TestStoreAppHelper`.
+
+## Changed in forge 74f-1: the whole of it, tried hard
+
+- **An order with a print and a lesson** sends the print; the lesson is done by itself, later. `store.orders` and `store.order` say `next: send` while something is to be posted and `serve` when only services are left, and give `parcel` (something was posted already) and `sentTimes` (what `store.order.send` expects).
+- **Only what is posted counts toward free postage**, in the cart and in the order.
+- **Many buyers at once**: a command that others keep getting in front of is sent up to twelve times, and a buyer who still loses is told to try again, never how the records are numbered. Fifty people paying at the same moment for ten prints make ten orders; forty are told that it has just sold out, before anything is charged.
+- **A draft is never named**: putting a draft service with a time into a cart by its id led to its page's address; it is *not found* now.
+- **What stands between a shop and a stranger**, tried for every route by forge's `TestStoreLocked`, which fails for a new route until it is tried too:
+  - every form refuses another site's request (`Origin`, `Sec-Fetch-Site`) and more than 32 KB;
+  - an order's address is 130 random bits and a download's 256; either works only in its own tenant, spelled exactly, and says nothing to search engines, caches or the pages it links to;
+  - a download asks the order again each time, so a refund ends it at once;
+  - an old address of the shop leads only to its new one, whatever is written after it;
+  - Stripe's events prove themselves by their signature, and an order is paid by the session read back from Stripe;
+  - limits count a visitor by the address the server's own proxy saw (`rest.Visitor`), below.
+- **What a limit cannot stop**: somebody with many addresses can hold stock they never pay for, for 32 minutes at a time. A shop that meets this can stop counting the stock of what it can make again.
+
+**Who a visitor is** (`features/rest/Router.go`, every public page of the server): `X-Forwarded-For` is believed only from a proxy on the server's own machine or private network. Until this part anybody could write a new address into each request and never meet a limit, and all of a form's visitors behind the proxy shared one limit. Whoever counts visitors uses `rest.Visitor(c)`, which takes an IPv6 network as one visitor.

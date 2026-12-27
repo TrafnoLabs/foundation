@@ -8,7 +8,7 @@
   "spec": {
     "command": "postage.set",
     "title": "Say what posting costs",
-    "description": "Sets what posting costs, the target main, replacing all of it: args {zones: [{name?, to: [US, GB, US-TX or * for everywhere else it sells to], ways: [{name, price, or steps: [{upTo: grams, price}], free?: goods from which it costs nothing}]}], pickup? {on, words: where and when, state: the state it is collected in, for the sales tax}, expect?: the shop's saves as you saw it}. Read the shop query first and send every zone it has, changed or not.",
+    "description": "Sets what posting costs, the target main, replacing all of it: args {zones: [{name?, to: [US, GB, US-TX or * for everywhere else it sells to], ways: [{name, price, or steps: [{upTo: grams, price}], free?: goods posted from which it costs nothing}]}], pickup? {on, words: where and when, state: the state it is collected in, for the sales tax}, expect?: the shop's saves as you saw it}. Read the shop query first and send every zone it has, changed or not.",
     "args": {
       "type": "object",
       "properties": {
@@ -69,7 +69,7 @@
                     },
                     "free": {
                       "type": "string",
-                      "description": "The price of the goods from which it costs nothing, such as 50.00; left out for never"
+                      "description": "The price of the goods posted from which it costs nothing, such as 50.00; left out for never"
                     }
                   }
                 },
