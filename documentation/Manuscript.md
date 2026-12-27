@@ -508,3 +508,5 @@ Built 2026-12-27; the pages are Forge's.
 ## Changed in forge 81e-1: one test of the whole app
 
 `whole_test.go` (`TestABookFromFileToReaders`) takes the planted book of 42 scenes from a Word file to a guest: brought in with every word, checked with every planted mistake found, one mended over the whole book and one meant, only the changed scene read again, sent out as Word and as an EPUB with the mended words, three chapters shared and read, and closed to AI at the end. The model is scripted; `TestPlantedBooksForReal` is the one that asks a real one.
+
+The same slice's walk showed that whoever had a page open was counted as writing in it, so that an author's words of the day were shared with a reader's. A browser now tells the room when it has nothing new ([MarkdownEditor.md](MarkdownEditor.md)).
