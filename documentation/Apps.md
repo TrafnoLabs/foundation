@@ -873,3 +873,7 @@ An editor kind's `title` and its subject's `label` read `{state.<name>}` of the 
 ## Changed in forge 73d-1: which apps are here
 
 The node *Installed apps* (`apps.installed`, output `apps`, ids in order) tells a graph which apps are installed in its tenant, so that an app with `requires.optionalApps` offers only what works. It says nothing of what the caller may do in them: ask *May* (`authz.can`) for that.
+
+## Changed in forge 74d-1: what the chat is given in place of an id
+
+An editor kind's `subject` takes an optional **`id`** (`apps.Subject.ID`), a template like its label over the page's data (`{record.number}`). The workbench, the chat and the person's recent subjects are then given that in place of the record's id, on the record's own tab and where the app's main tab shows the record's page. Set it where the id itself opens something: an order's id is the address of its buyer's page (`Store.md`). Presence still uses the record, and the template must give something a person would recognize, since the chat names the record by it.

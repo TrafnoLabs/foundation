@@ -1,0 +1,711 @@
+{
+  "id": "qry-store-home",
+  "name": "home",
+  "description": "What the Store app opens on (forge 74d-1): the orders to do first, this month's sales and what is running out.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "query": "home",
+    "title": "The shop today",
+    "description": "The shop at a glance, no params: {todo: the first ten orders with something to do, as the orders query gives them, waiting: how many there are, month: {name, orders, total, refunded, fees (what Stripe took, for those who may see the books; null otherwise), after (total less what was given back, sales tax and fees), tax}, low: [{variant, product, title, options, stock}], few or none left, drafts: how many products are not on sale yet, selling: how many are}. Fees count once Stripe has told Billing of them, within the hour.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "biz",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "business",
+      "type": "records.get",
+      "title": "The business",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "sendQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"shop\", value: \"main\"}, {field: \"fulfilment\", op: \"in\", value: [\"todo\", \"partly\"]}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\"]}]}, limit: 300, fields: [\"number\", \"name\", \"email\", \"paidAt\", \"placedAt\", \"total\", \"refunded\", \"currency\", \"payment\", \"fulfilment\", \"lines\", \"check\", \"dispute\", \"shipTo\"]}"
+      }
+    },
+    {
+      "id": "send",
+      "type": "records.query",
+      "title": "What waits to be sent",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "lastQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"shop\", value: \"main\"}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\", \"refunded\"]}]}, sort: [{field: \"paidAt\", desc: true}], limit: 200, fields: [\"number\", \"name\", \"email\", \"paidAt\", \"placedAt\", \"total\", \"refunded\", \"currency\", \"payment\", \"fulfilment\", \"lines\", \"check\", \"dispute\", \"shipTo\"]}"
+      }
+    },
+    {
+      "id": "last",
+      "type": "records.query",
+      "title": "The latest orders",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "todo",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = map(waits ?? [], (let ro = #; let rd = ro.dispute; let ropen = rd != nil \u0026\u0026 !(string(rd.status ?? \"\") in [\"won\", \"lost\"]); let rlook = ro.check ?? []; let rl = ro.lines ?? []; let rpaid = string(ro.payment) in [\"paid\", \"partRefunded\"]; let rsend = rpaid \u0026\u0026 string(ro.fulfilment ?? \"none\") in [\"todo\", \"partly\"]; let rposted = any(rl, #.kind == \"physical\");\n   {id: string(ro._id), number: int(ro.number ?? 0), name: string(ro.name ?? \"\"), email: string(ro.email ?? \"\"), at: ro.paidAt ?? ro.placedAt, total: ro.total, refunded: string(ro.refunded ?? \"0.00\"), currency: string(ro.currency ?? \"usd\"), payment: string(ro.payment), fulfilment: string(ro.fulfilment ?? \"none\"),\n    what: join(map(rl[:min(2, len(rl))], (int(#.quantity ?? 1) \u003e 1 ? string(int(#.quantity)) + \" × \" : \"\") + string(#.title ?? \"\")), \", \") + (len(rl) \u003e 2 ? \" and \" + string(len(rl) - 2) + \" more\" : \"\"),\n    todo: ropen || len(rlook) \u003e 0 || rsend, next: ropen ? \"dispute\" : len(rlook) \u003e 0 ? \"look\" : rsend ? (rposted ? \"send\" : \"serve\") : \"\",\n    why: ropen ? \"The buyer's bank asks about this payment\" + (string(rd.dueBy ?? \"\") == \"\" ? \"\" : \": answer on Stripe by \" + date(string(rd.dueBy)).Format(\"January 2\")) : len(rlook) \u003e 0 ? string(rlook[0]) : rsend ? (rposted ? \"To send\" + (string(ro.shipTo?.address?.city ?? \"\") == \"\" ? \"\" : \" to \" + string(ro.shipTo.address.city)) : \"A service to do\") : ro.payment == \"processing\" ? \"The payment is on its way\" : \"\"})); let have = map(a, #.id); let b = filter(map(filter(latest ?? [], !(string(#._id) in have)), (let ro = #; let rd = ro.dispute; let ropen = rd != nil \u0026\u0026 !(string(rd.status ?? \"\") in [\"won\", \"lost\"]); let rlook = ro.check ?? []; let rl = ro.lines ?? []; let rpaid = string(ro.payment) in [\"paid\", \"partRefunded\"]; let rsend = rpaid \u0026\u0026 string(ro.fulfilment ?? \"none\") in [\"todo\", \"partly\"]; let rposted = any(rl, #.kind == \"physical\");\n   {id: string(ro._id), number: int(ro.number ?? 0), name: string(ro.name ?? \"\"), email: string(ro.email ?? \"\"), at: ro.paidAt ?? ro.placedAt, total: ro.total, refunded: string(ro.refunded ?? \"0.00\"), currency: string(ro.currency ?? \"usd\"), payment: string(ro.payment), fulfilment: string(ro.fulfilment ?? \"none\"),\n    what: join(map(rl[:min(2, len(rl))], (int(#.quantity ?? 1) \u003e 1 ? string(int(#.quantity)) + \" × \" : \"\") + string(#.title ?? \"\")), \", \") + (len(rl) \u003e 2 ? \" and \" + string(len(rl) - 2) + \" more\" : \"\"),\n    todo: ropen || len(rlook) \u003e 0 || rsend, next: ropen ? \"dispute\" : len(rlook) \u003e 0 ? \"look\" : rsend ? (rposted ? \"send\" : \"serve\") : \"\",\n    why: ropen ? \"The buyer's bank asks about this payment\" + (string(rd.dueBy ?? \"\") == \"\" ? \"\" : \": answer on Stripe by \" + date(string(rd.dueBy)).Format(\"January 2\")) : len(rlook) \u003e 0 ? string(rlook[0]) : rsend ? (rposted ? \"To send\" + (string(ro.shipTo?.address?.city ?? \"\") == \"\" ? \"\" : \" to \" + string(ro.shipTo.address.city)) : \"A service to do\") : ro.payment == \"processing\" ? \"The payment is on its way\" : \"\"})), #.todo); let rank = {\"dispute\": 0, \"look\": 1, \"send\": 2, \"serve\": 3}; sortBy(concat(a, b), string(rank[#.next] ?? 9) + string(#.at ?? \"\"))"
+      }
+    },
+    {
+      "id": "span",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let loc = timezone(string(b?.zone ?? \"\") matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? string(b.zone) : \"UTC\"); let day = date(time).In(loc).Format(\"2006-01-02\"); let start1 = day[:8] + \"01\"; let start = date(start1, \"2006-01-02\", loc.String()); {name: start.Format(\"January\"), first: start1, day: day, a: start.UTC().Format(\"2006-01-02T15:04:05Z\"), next: date(day, \"2006-01-02\", loc.String()).AddDate(0, 0, 1).UTC().Format(\"2006-01-02T15:04:05Z\")}"
+      }
+    },
+    {
+      "id": "nextDay",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "sp.next"
+      }
+    },
+    {
+      "id": "again",
+      "type": "live.rerunAt",
+      "title": "A new day",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "monthQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"shop\", value: \"main\"}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\", \"refunded\"]}, {field: \"paidAt\", op: \"gte\", value: sp.a}]}, limit: 1000, fields: [\"total\", \"tax\", \"refunded\", \"paymentIntent\", \"back\", \"currency\"]}"
+      }
+    },
+    {
+      "id": "month",
+      "type": "records.query",
+      "title": "This month's orders",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "lowQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"active\", value: true}, {field: \"stock\", op: \"gte\", value: 0}, {field: \"stock\", op: \"lte\", value: 3}]}, sort: [{field: \"stock\"}], limit: 100}"
+      }
+    },
+    {
+      "id": "lows",
+      "type": "records.query",
+      "title": "What runs out",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "prodQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"status\", op: \"in\", value: [\"active\", \"draft\"]}, limit: 1000, fields: [\"title\", \"status\"]}"
+      }
+    },
+    {
+      "id": "prods",
+      "type": "records.query",
+      "title": "What is sold",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "base",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let titles = fromPairs(map(filter(prods ?? [], #.status == \"active\"), [string(#._id), string(#.title)])); let of = filter(lows ?? [], string(#.product) in titles); let l = month ?? [];\n  {todo: todo[:min(10, len(todo))], waiting: len(todo), month: {name: sp.name, orders: len(l), total: dec(decSum(l, \"total\"), 2), refunded: dec(decSum(l, \"refunded\"), 2), tax: dec(decSub(decSum(l, \"tax\"), decSum(map(l, ({v: #.back?.tax ?? \"0\"})), \"v\")), 2)}, low: map(of[:min(12, len(of))], ({variant: string(#._id), product: string(#.product), title: titles[string(#.product)], options: join(filter([string(#.option1 ?? \"\"), string(#.option2 ?? \"\")], # != \"\"), \", \"), stock: int(#.stock)})),\n   drafts: count(prods ?? [], #.status == \"draft\"), selling: count(prods ?? [], #.status == \"active\")}"
+      }
+    },
+    {
+      "id": "mA",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"record.read\""
+      }
+    },
+    {
+      "id": "mR",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant:\" + tenant + \"/app:billing/entity:billingStripeTxn\""
+      }
+    },
+    {
+      "id": "books",
+      "type": "authz.can",
+      "position": {
+        "x": 680,
+        "y": 400
+      }
+    },
+    {
+      "id": "ifBooks",
+      "type": "flow.branch",
+      "title": "May they see the books?",
+      "position": {
+        "x": 1020,
+        "y": 200
+      }
+    },
+    {
+      "id": "feeQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: sp.first}, {field: \"category\", op: \"in\", value: [\"charge\", \"refund\"]}]}, limit: 1000, fields: [\"fee\", \"paymentIntent\", \"category\"]}"
+      }
+    },
+    {
+      "id": "fees",
+      "type": "records.query",
+      "title": "What Stripe took",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingStripeTxn"
+      }
+    },
+    {
+      "id": "full",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(filter(toPairs(b), #[0] != \"month\"), [[\"month\", (let m = b.month; let f = (let ours = map(month ?? [], string(#.paymentIntent ?? \"\")); dec(decSum(filter(fees ?? [], string(#.paymentIntent ?? \"\") != \"\" \u0026\u0026 string(#.paymentIntent) in ours), \"fee\"), 2)); fromPairs(concat(toPairs(m), [[\"fees\", f], [\"after\", dec(decSub(decSub(decSub(m.total, m.refunded), m.tax), f ?? \"0\"), 2)]])))]]))"
+      }
+    },
+    {
+      "id": "part",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(filter(toPairs(b), #[0] != \"month\"), [[\"month\", (let m = b.month; let f = nil; fromPairs(concat(toPairs(m), [[\"fees\", f], [\"after\", dec(decSub(decSub(decSub(m.total, m.refunded), m.tax), f ?? \"0\"), 2)]])))]]))"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ret2",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "biz",
+        "pin": "value"
+      },
+      "to": {
+        "node": "business",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "sendQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "lastQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "last",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "records"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "waits"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "records"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "latest"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "span",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "span",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nextDay",
+        "pin": "sp"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "nextDay",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "monthQ",
+        "pin": "sp"
+      }
+    },
+    {
+      "from": {
+        "node": "monthQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "month",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "lowQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lows",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "prodQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "prods",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "prods",
+        "pin": "records"
+      },
+      "to": {
+        "node": "base",
+        "pin": "prods"
+      }
+    },
+    {
+      "from": {
+        "node": "lows",
+        "pin": "records"
+      },
+      "to": {
+        "node": "base",
+        "pin": "lows"
+      }
+    },
+    {
+      "from": {
+        "node": "month",
+        "pin": "records"
+      },
+      "to": {
+        "node": "base",
+        "pin": "month"
+      }
+    },
+    {
+      "from": {
+        "node": "todo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "base",
+        "pin": "todo"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "base",
+        "pin": "sp"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "mR",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "mA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "books",
+        "pin": "action"
+      }
+    },
+    {
+      "from": {
+        "node": "mR",
+        "pin": "value"
+      },
+      "to": {
+        "node": "books",
+        "pin": "resource"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifBooks",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "books",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "ifBooks",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "feeQ",
+        "pin": "sp"
+      }
+    },
+    {
+      "from": {
+        "node": "feeQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fees",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "base",
+        "pin": "value"
+      },
+      "to": {
+        "node": "full",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "month",
+        "pin": "records"
+      },
+      "to": {
+        "node": "full",
+        "pin": "month"
+      }
+    },
+    {
+      "from": {
+        "node": "fees",
+        "pin": "records"
+      },
+      "to": {
+        "node": "full",
+        "pin": "fees"
+      }
+    },
+    {
+      "from": {
+        "node": "base",
+        "pin": "value"
+      },
+      "to": {
+        "node": "part",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "ifBooks",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "full",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "ifBooks",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ret2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "part",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret2",
+        "pin": "result"
+      }
+    }
+  ]
+}

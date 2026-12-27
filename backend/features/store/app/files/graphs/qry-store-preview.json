@@ -1,0 +1,450 @@
+{
+  "id": "qry-store-preview",
+  "name": "preview",
+  "description": "A page of the shop as visitors would see it, drafts too, drawn again as it changes (forge 74d-1).",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "query": "preview",
+    "title": "A page of the shop, drawn",
+    "description": "A page of the shop drawn as visitors see it, kept current: params {page: home, product, collection or policy, id? (the product or collection, or returns, shipping or privacy), sections?, theme? (to draw the front page with these in place of the saved ones)}. Gives {html, problems: [{path, message}], url}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "string",
+          "description": "home, product, collection or policy"
+        },
+        "id": {
+          "type": "string",
+          "description": "Which one"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "The front page's sections, in place of the saved ones"
+        },
+        "theme": {
+          "type": "object",
+          "description": "The theme, in place of the saved one"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "page",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "id",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "sections",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "theme",
+            "type": "json",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "mainId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "ofId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "page == \"product\" \u0026\u0026 string(id ?? \"\") != \"\" ? string(id) : \"none\""
+      }
+    },
+    {
+      "id": "product",
+      "type": "records.get",
+      "title": "The product",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "varQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {product: id}, limit: 300}"
+      }
+    },
+    {
+      "id": "vars",
+      "type": "records.query",
+      "title": "What it comes in",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "colQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 200}"
+      }
+    },
+    {
+      "id": "cols",
+      "type": "records.query",
+      "title": "The collections",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeCollection"
+      }
+    },
+    {
+      "id": "onQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"status\", op: \"in\", value: [\"active\", \"soldOut\"]}, limit: 500, fields: [\"title\", \"from\", \"status\"]}"
+      }
+    },
+    {
+      "id": "on",
+      "type": "records.query",
+      "title": "What is on sale",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "draw",
+      "type": "store.render",
+      "position": {
+        "x": 340,
+        "y": 800
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{html: string(html ?? \"\"), problems: probs ?? [], url: string(url ?? \"\"), at: string(sh?._seq ?? 0) + \"-\" + string(p?._seq ?? 0) + \"-\" + string(len(vs ?? [])) + \"-\" + string(len(cs ?? [])) + \"-\" + string(len(os ?? []))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "mainId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "page"
+      },
+      "to": {
+        "node": "ofId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "ofId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ofId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "product",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ofId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "varQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "varQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vars",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "colQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cols",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "onQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "on",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "page"
+      },
+      "to": {
+        "node": "draw",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "draw",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "sections"
+      },
+      "to": {
+        "node": "draw",
+        "pin": "sections"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "theme"
+      },
+      "to": {
+        "node": "draw",
+        "pin": "theme"
+      }
+    },
+    {
+      "from": {
+        "node": "draw",
+        "pin": "html"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "html"
+      }
+    },
+    {
+      "from": {
+        "node": "draw",
+        "pin": "problems"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "probs"
+      }
+    },
+    {
+      "from": {
+        "node": "draw",
+        "pin": "url"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "url"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "vars",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "vs"
+      }
+    },
+    {
+      "from": {
+        "node": "cols",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "cs"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "os"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}
