@@ -55,7 +55,7 @@
       "id": "lines",
       "name": "What was bought",
       "type": "json",
-      "description": "As sold: [{variant, product, title, options, sku, kind, quantity, price, total, taxCode, noTax, image, alt, counted}]"
+      "description": "As sold: [{variant, product, title, options, sku, kind, quantity, price, total, taxCode, noTax, image, alt, counted}]. A service also has time {page, rep, start, minutes, zone, url, notice, state: held, booked, lost or off, booking, off {at, by, inTime}} or asks and brief {at, answers: [{q, a}]}, and with a deposit full (the whole price of one), deposit (percent) and rest (what is still to pay): its price is then the deposit (74c-3)"
     },
     {
       "id": "post",
@@ -412,7 +412,11 @@
       "store.order.looked",
       "store.order.deliver",
       "store.download.ask",
-      "store.download.renew"
+      "store.download.renew",
+      "store.order.timed",
+      "store.order.callOff",
+      "store.order.brief",
+      "store.order.linked"
     ]
   }
 }

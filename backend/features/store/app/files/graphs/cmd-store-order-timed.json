@@ -1,0 +1,415 @@
+{
+  "id": "cmd-store-order-timed",
+  "name": "store.order.timed",
+  "description": "Keeps on the order what became of the time it bought (forge 74c-3): booked, moved, called off, or gone when it was paid too late. A time that is gone, or that the shop called off, is something a person looks at; the buyer may choose another one that is gone.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "order.timed",
+    "title": "What became of a time",
+    "description": "The app sends it, or the booking pages do, when a booking of the order changes: args {line, state (booked, lost or off), booking?, start?, rep?} on the target order.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer",
+          "description": "Its place in the order, from 1",
+          "minimum": 1
+        },
+        "state": {
+          "type": "string",
+          "description": "booked, lost (somebody else has it) or off (called off)",
+          "enum": [
+            "booked",
+            "lost",
+            "off"
+          ]
+        },
+        "booking": {
+          "type": "string",
+          "description": "The booking's id"
+        },
+        "start": {
+          "type": "string",
+          "description": "When it is, UTC"
+        },
+        "rep": {
+          "type": "string",
+          "description": "The user id of who it is with"
+        }
+      },
+      "required": [
+        "line",
+        "state"
+      ]
+    },
+    "area": "rec",
+    "targetType": "storeOrder",
+    "projection": "records.record",
+    "action": "entity:storeOrder.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "l",
+      "type": "data.expression",
+      "title": "The thing it is about",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let i = int(args.line) - 1; let ls = state?.lines ?? []; i \u003e= 0 \u0026\u0026 i \u003c len(ls) ? ls[i] : nil"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let t = l?.time ?? {}; let a = args; let over = int(l?.back ?? 0) \u003e= int(l?.quantity ?? 1); let start = string(a.start ?? \"\") == \"\" ? string(t.start ?? \"\") : string(a.start); let by = string(t.off?.by ?? \"\"); let new = by == \"\" \u0026\u0026 !over;\n  let told = a.state == \"lost\" ? [\"The time for \" + string(l?.title ?? \"\") + \" was gone when it was paid. The buyer can choose another on their page; if they do not, write to them or give the money back\"] : a.state == \"off\" \u0026\u0026 new ? [\"The time for \" + string(l?.title ?? \"\") + \" was called off in your booking pages. Give the money back, or arrange another time\"] : [];\n  {problem: kind != \"app\" ? \"the shop does this itself, when a booking changes\" : state == nil ? \"there is no such order\" : l == nil ? \"the order has nothing at that place\" : l.time == nil ? string(l.title) + \" has no time\" : \"\", same: string(t.state ?? \"\") == a.state \u0026\u0026 (a.state != \"booked\" || date(start) == date(string(t.start)) \u0026\u0026 string(a.rep ?? t.rep ?? \"\") == string(t.rep ?? \"\") \u0026\u0026 string(t.booking ?? \"\") != \"\") || a.state == \"booked\" \u0026\u0026 t.state == \"off\" || a.state == \"lost\" \u0026\u0026 t.state == \"booked\",\n   line: {time: fromPairs(concat(filter(toPairs(t), !(#[0] in [\"state\", \"booking\", \"start\", \"rep\", \"off\"])), [[\"state\", a.state], [\"booking\", string(a.booking ?? t.booking ?? \"\")], [\"start\", start], [\"rep\", string(a.rep ?? t.rep ?? \"\")], [\"off\", a.state == \"off\" ? (t.off ?? {at: time, by: \"shop\", inTime: false}) : nil]]))}, more: len(told) == 0 ? {} : {check: concat(state?.check ?? [], told)}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "same",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.same == true"
+      }
+    },
+    {
+      "id": "ifSame",
+      "type": "flow.branch",
+      "title": "Nothing to do",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat([[\"lines\", map(state?.lines ?? [], { let was = #; #index + 1 == int(args.line) ? fromPairs(concat(filter(toPairs(was), !(#[0] in keys(plan.line))), toPairs(plan.line))) : was })]], toPairs(plan.more ?? {})))"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "l",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "l",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "l",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "same",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifSame",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifSame",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSame",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

@@ -231,6 +231,24 @@
       "name": "Days to download",
       "type": "number",
       "description": "For how many days after paying; 365 when empty"
+    },
+    {
+      "id": "deposit",
+      "name": "Deposit",
+      "type": "number",
+      "description": "For a service: how much of the price is paid at once, in percent, 1 to 99; empty for all of it. The rest is an invoice the shop sends when it says so"
+    },
+    {
+      "id": "notice",
+      "name": "Notice",
+      "type": "number",
+      "description": "For a service with a time: until how many hours before it a buyer may move it, or call it off and have their money back; 24 when empty"
+    },
+    {
+      "id": "brief",
+      "name": "What to ask",
+      "type": "longText",
+      "description": "For a service that is arranged: what a buyer is asked once they have paid, one question on each line; what they need when empty"
     }
   ],
   "indexes": [

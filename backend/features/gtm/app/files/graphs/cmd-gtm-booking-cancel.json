@@ -59,7 +59,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let tok = string(args?.token ?? \"\");\n{problem: state == nil ? \"there is no booking \" + target\n   : string(state?.status ?? \"\") == \"cancelled\" ? \"the booking is already cancelled\"\n   : string(kind ?? \"\") != \"user\" \u0026\u0026 (tok == \"\" || tok != string(state?.cancelToken ?? \"\")) ? \"the cancel link is not valid\" : \"\",\n set: {status: \"cancelled\", cancelledAt: now().UTC().Format(\"2006-01-02T15:04:05Z\"), problem: string(args?.reason ?? \"\") == \"\" ? nil : \"cancelled: \" + string(args.reason)},\n slot: string(state?.rep ?? \"none\") + \"-\" + (string(state?.start ?? \"\") == \"\" ? \"none\" : date(string(state.start)).UTC().Format(\"200601021504\"))}"
+        "expr": "let tok = string(args?.token ?? \"\");\n{problem: state == nil ? \"there is no booking \" + target\n   : string(state?.status ?? \"\") == \"cancelled\" ? \"the booking is already cancelled\"\n   : string(kind ?? \"\") != \"user\" \u0026\u0026 (tok == \"\" || tok != string(state?.cancelToken ?? \"\")) ? \"the cancel link is not valid\" : \"\",\n set: {status: \"cancelled\", cancelledAt: now().UTC().Format(\"2006-01-02T15:04:05Z\"), problem: string(args?.reason ?? \"\") == \"\" ? nil : \"cancelled: \" + string(args.reason)}}"
       }
     },
     {
@@ -127,55 +127,47 @@
       }
     },
     {
-      "id": "slotId",
+      "id": "slotQ",
       "type": "data.expression",
       "position": {
-        "x": 680,
-        "y": 600
+        "x": 340,
+        "y": 200
       },
       "config": {
-        "type": "string",
-        "expr": "decide.slot"
+        "type": "json",
+        "expr": "{where: {booking: target}, limit: 100}"
       }
     },
     {
-      "id": "slot",
-      "type": "records.get",
+      "id": "slots",
+      "type": "records.query",
       "title": "Its claimed time",
       "position": {
-        "x": 1020,
-        "y": 200
+        "x": 680,
+        "y": 600
       },
       "config": {
         "entity": "gtmBookingSlot"
       }
     },
     {
-      "id": "hasSlot",
+      "id": "freeList",
       "type": "data.expression",
       "position": {
-        "x": 1360,
-        "y": 400
+        "x": 1020,
+        "y": 200
       },
       "config": {
-        "type": "bool",
-        "expr": "record != nil"
-      }
-    },
-    {
-      "id": "slotIf",
-      "type": "flow.branch",
-      "position": {
-        "x": 1700,
-        "y": 0
+        "type": "json",
+        "expr": "map(slots ?? [], ({id: string(#._id), delete: true}))"
       }
     },
     {
       "id": "free",
-      "type": "records.delete",
+      "type": "records.writeMany",
       "title": "Free the time",
       "position": {
-        "x": 2040,
+        "x": 1700,
         "y": 0
       },
       "config": {
@@ -326,32 +318,32 @@
     },
     {
       "from": {
-        "node": "decide",
-        "pin": "value"
+        "node": "event",
+        "pin": "target"
       },
       "to": {
-        "node": "slotId",
-        "pin": "decide"
+        "node": "slotQ",
+        "pin": "target"
       }
     },
     {
       "from": {
-        "node": "slotId",
+        "node": "slotQ",
         "pin": "value"
       },
       "to": {
-        "node": "slot",
-        "pin": "id"
+        "node": "slots",
+        "pin": "query"
       }
     },
     {
       "from": {
-        "node": "slot",
-        "pin": "record"
+        "node": "slots",
+        "pin": "records"
       },
       "to": {
-        "node": "hasSlot",
-        "pin": "record"
+        "node": "freeList",
+        "pin": "slots"
       }
     },
     {
@@ -360,38 +352,18 @@
         "pin": "then"
       },
       "to": {
-        "node": "slotIf",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "hasSlot",
-        "pin": "value"
-      },
-      "to": {
-        "node": "slotIf",
-        "pin": "condition"
-      }
-    },
-    {
-      "from": {
-        "node": "slotIf",
-        "pin": "true"
-      },
-      "to": {
         "node": "free",
         "pin": "then"
       }
     },
     {
       "from": {
-        "node": "slotId",
+        "node": "freeList",
         "pin": "value"
       },
       "to": {
         "node": "free",
-        "pin": "id"
+        "pin": "writes"
       }
     }
   ]

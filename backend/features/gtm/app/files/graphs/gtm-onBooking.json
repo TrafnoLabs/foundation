@@ -1,7 +1,7 @@
 {
   "id": "gtm-onBooking",
   "name": "Follow up a booking",
-  "description": "When a booking is made, or cancelled (forge 62g-1), also by the app itself (the public page books as the app), enqueues its follow-up (gtm-bookingFollow) as the app, keyed by the booking and its status, so a booking is followed up once and a cancellation once: the contact, deal, calendar event, confirmation and reminder of a new one, or the event cancelled and the visitor told.",
+  "description": "When a booking is made, or cancelled (forge 62g-1), also by the app itself (the public page books as the app), enqueues its follow-up (gtm-bookingFollow) as the app, keyed by the booking and its status, so a booking is followed up once and a cancellation once: the contact, deal, calendar event, confirmation and reminder of a new one, or the event cancelled and the visitor told. One moved to another time is followed up too (forge 74c-3), once for each move.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:gtm",
@@ -32,7 +32,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let st = string(record?.status ?? \"\");\nlet was = string(old?.status ?? \"\");\nlet step = record == nil ? \"\" : st == \"booked\" \u0026\u0026 was != \"booked\" ? \"booked\" : st == \"cancelled\" \u0026\u0026 was != \"cancelled\" ? \"cancelled\" : \"\";\n{step: step, id: \"gtm-booking-\" + string(id) + \"-\" + step, inputs: {booking: string(id), step: step}}"
+        "expr": "let st = string(record?.status ?? \"\");\nlet was = string(old?.status ?? \"\");\nlet step = record == nil ? \"\" : st == \"booked\" \u0026\u0026 was != \"booked\" ? \"booked\" : st == \"cancelled\" \u0026\u0026 was != \"cancelled\" ? \"cancelled\" : \"\";\nlet moved = st == \"booked\" \u0026\u0026 old?.start != nil \u0026\u0026 string(old.start) != string(record.start);\nmoved ? {step: \"moved\", id: \"gtm-booking-\" + string(id) + \"-moved-\" + string(int(record.moves ?? 0)), inputs: {booking: string(id), step: \"moved\"}}\n : {step: step, id: \"gtm-booking-\" + string(id) + \"-\" + step, inputs: {booking: string(id), step: step}}"
       }
     },
     {

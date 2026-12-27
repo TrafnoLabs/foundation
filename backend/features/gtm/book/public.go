@@ -199,14 +199,21 @@ type day struct {
 
 // offered are the page's free times from the app's tool.
 func offered(d Deps, p *bookingPage, from, to string, count int) ([]slot, string, error) {
-	in := map[string]any{"page": p.ID, "count": count}
+	return free(d, p.as, p.ID, "", from, to, count)
+}
+
+func free(d Deps, as features.ServiceArgs, page, rep, from, to string, count int) ([]slot, string, error) {
+	in := map[string]any{"page": page, "count": count}
+	if rep != "" {
+		in["rep"] = rep
+	}
 	if from != "" {
 		in["from"] = from
 	}
 	if to != "" {
 		in["to"] = to
 	}
-	out, err := call(d, p.as, "gtm.bookingSlots", in)
+	out, err := call(d, as, "gtm.bookingSlots", in)
 	if err != nil {
 		return nil, "", err
 	}

@@ -73,6 +73,7 @@ type cart struct {
 type item struct {
 	variant  string
 	quantity int
+	at       pick // for a service with a time: the one chosen
 }
 
 // readCart is the cart a cookie holds; what is not one is left out.
@@ -89,9 +90,11 @@ func readCart(raw string) cart {
 	}
 	for _, s := range strings.Split(rest, ".") {
 		id, n, _ := strings.Cut(s, ":")
+		n, at, _ := strings.Cut(n, ":")
 		q, err := strconv.Atoi(n)
 		if err == nil && idPattern.MatchString(id) && len(c.items) < maxLines {
 			c.set(id, q)
+			c.choose(id, readPick(at))
 		}
 	}
 	return c
@@ -101,6 +104,9 @@ func (c cart) String() string {
 	parts := make([]string, len(c.items))
 	for i, x := range c.items {
 		parts[i] = x.variant + ":" + strconv.Itoa(x.quantity)
+		if x.at.rep != "" {
+			parts[i] += ":" + x.at.String()
+		}
 	}
 	place := c.place
 	if c.way != "" {
@@ -121,7 +127,16 @@ func (c *cart) set(variant string, n int) {
 	case i >= 0:
 		c.items[i].quantity = min(n, maxEach)
 	case len(c.items) < maxLines:
-		c.items = append(c.items, item{variant, min(n, maxEach)})
+		c.items = append(c.items, item{variant: variant, quantity: min(n, maxEach)})
+	}
+}
+
+// choose is the time a buyer wants for something in the cart.
+func (c *cart) choose(variant string, at pick) {
+	for i := range c.items {
+		if c.items[i].variant == variant {
+			c.items[i].at = at
+		}
 	}
 }
 
@@ -171,6 +186,7 @@ type order struct {
 	Receipt  *fileRef    `json:"receipt"`
 	Currency string      `json:"currency"`
 	Email    string      `json:"email"`
+	Name     string      `json:"name"`
 	ShipTo   *struct {
 		Address payments.Address `json:"address"`
 	} `json:"shipTo"`
@@ -203,18 +219,27 @@ type parcel struct {
 }
 
 type orderLine struct {
-	Variant  string  `json:"variant"`
-	Product  string  `json:"product"`
-	Title    string  `json:"title"`
-	Options  string  `json:"options"`
-	Kind     string  `json:"kind"`
-	Quantity float64 `json:"quantity"`
-	Price    string  `json:"price"`
-	Total    string  `json:"total"`
-	TaxCode  string  `json:"taxCode"`
-	Image    string  `json:"image"`
-	Counted  bool    `json:"counted"`
-	Back     float64 `json:"back"`
+	Variant  string   `json:"variant"`
+	Product  string   `json:"product"`
+	Title    string   `json:"title"`
+	Options  string   `json:"options"`
+	Kind     string   `json:"kind"`
+	Quantity float64  `json:"quantity"`
+	Price    string   `json:"price"`
+	Total    string   `json:"total"`
+	TaxCode  string   `json:"taxCode"`
+	Image    string   `json:"image"`
+	Counted  bool     `json:"counted"`
+	Back     float64  `json:"back"`
+	Full     string   `json:"full"` // with a deposit: the whole price of one
+	Rest     string   `json:"rest"` // what is still to pay then
+	Deposit  float64  `json:"deposit"`
+	Invoice  string   `json:"invoice"`
+	Time     *booked  `json:"time"`
+	Asks     []string `json:"asks"`
+	Brief    *struct {
+		Answers []struct{ Q, A string } `json:"answers"`
+	} `json:"brief"`
 }
 
 // mine is the order this visitor went to pay last, or nil.
@@ -300,7 +325,34 @@ func (v *visit) price(c cart, own *order) priced {
 		if p.Kind == "digital" && !x.Keyed {
 			most, it.quantity = 1, 1
 		}
-		l := storehtml.CartLine{Variant: it.variant, Title: p.Title, Options: x.options(), Href: v.at("p", p.Slug), Quantity: it.quantity, Price: x.Price}
+		price := x.Price
+		if part := p.part(); part > 0 {
+			price = decimal.String(deposit(each, part), 2)
+		}
+		l := storehtml.CartLine{Variant: it.variant, Title: p.Title, Options: x.options(), Href: v.at("p", p.Slug), Quantity: it.quantity, Price: price}
+		if part := p.part(); part > 0 {
+			full := each
+			each = deposit(each, part)
+			rest := new(big.Rat).Sub(full, each)
+			l.Rest = fmt.Sprintf("This is a deposit of %d%%. The rest, %s, comes as an invoice.", part, storehtml.Money(decimal.String(rest.Mul(rest, big.NewRat(int64(it.quantity), 1)), 2), v.currency))
+		}
+		if p.timed() {
+			most, it.quantity = 1, 1
+			l.Quantity = 1
+			l.Times = v.at("p", p.Slug) + "/times?variant=" + url.QueryEscape(it.variant)
+			if it.at.rep == "" {
+				l.Wrong = "Choose a time for it to go on."
+			} else {
+				l.Time = when(it.at.start, v.zoned())
+				if free, err := v.free(p, it.at, own); err != nil {
+					v.fail(err)
+				} else if !free {
+					l.Wrong = "That time is taken now. Choose another."
+				}
+			}
+		} else {
+			it.at = pick{}
+		}
 		if x.Stock != nil {
 			left := int(*x.Stock) + held[it.variant]
 			most = max(1, min(most, left))
@@ -508,6 +560,16 @@ func addToCart(v *visit, f url.Values) {
 		v.fail(err)
 	}
 	c := v.cart()
+	at := readPick(f.Get("at"))
+	if ok && at.rep == "" && v.failed == nil { // a service with a time is not bought without one
+		var p product
+		if there, err := one(v.shop, entityProduct, x.Product, &p); err != nil {
+			v.fail(err)
+		} else if there && p.timed() {
+			v.to(v.at("p", p.Slug) + "/times?variant=" + url.QueryEscape(id))
+			return
+		}
+	}
 	switch {
 	case v.failed != nil:
 	case !ok:
@@ -517,7 +579,13 @@ func addToCart(v *visit, f url.Values) {
 		v.to(v.home + "/cart?said=full")
 		return
 	default:
-		c.set(id, c.of(id)+1)
+		if at.rep != "" {
+			c.set(id, 1)
+			c.choose(id, at)
+			v.keepZone()
+		} else {
+			c.set(id, c.of(id)+1)
+		}
 		v.keepCart(c)
 	}
 	v.to(v.home + "/cart")
@@ -644,8 +712,22 @@ func checkout(v *visit, f url.Values) {
 	for i, x := range p.items {
 		items[i] = map[string]any{"variant": x.variant, "quantity": x.quantity}
 	}
+	times, no := v.hold(id, p)
+	if no != "" {
+		v.drawCart(v.price(c, nil), no, http.StatusConflict)
+		return
+	}
+	for i, t := range times {
+		items[i]["time"] = t
+	}
+	letGo := func() {
+		for i := range times {
+			v.unhold(id, i)
+		}
+	}
 	res := v.command("store.checkout.start", id, map[string]any{"items": items, "place": p.place, "way": p.way, "news": c.news, "total": p.page.Total})
 	if res.Common.Code >= 300 {
+		letGo()
 		if res.Common.Code >= 500 {
 			trouble(v.c, errors.New(res.Common.Message))
 			return
@@ -663,6 +745,7 @@ func checkout(v *visit, f url.Values) {
 	if err != nil {
 		log.With("order", id).Error(v.args.Context(), err, "Stripe made no payment page for an order")
 		v.command("store.order.release", id, map[string]any{})
+		letGo()
 		v.to(v.home + "/cart?said=later")
 		return
 	}
@@ -689,7 +772,8 @@ func (o *order) same(p priced, now time.Time) bool {
 		return false
 	}
 	for _, l := range o.Lines {
-		if p.of(l.Variant) != int(l.Quantity) {
+		i := slices.IndexFunc(p.items, func(x item) bool { return x.variant == l.Variant })
+		if i < 0 || p.items[i].quantity != int(l.Quantity) || (l.Time != nil) != (p.items[i].at.rep != "") || l.Time != nil && !l.Time.is(p.items[i].at) {
 			return false
 		}
 	}
@@ -714,6 +798,11 @@ func (v *visit) close(o *order) (finished bool) {
 		}
 	}
 	res := v.command("store.order.release", o.ID, map[string]any{})
+	for i, l := range o.Lines {
+		if l.Time != nil {
+			v.unhold(o.ID, i)
+		}
+	}
 	if res.Common.Code < 300 {
 		ctx, cancel := context.WithTimeout(v.args.Context(), 5*time.Second)
 		defer cancel()
@@ -737,10 +826,14 @@ func (v *visit) written(id string) *order {
 // changed meanwhile: two buyers of the last one are told apart by which
 // was first.
 func (v *visit) command(typ, target string, args map[string]any) bus.Result {
+	return v.sendAs(v.args, App, typ, target, args)
+}
+
+func (v *visit) sendAs(as features.ServiceArgs, app, typ, target string, args map[string]any) bus.Result {
 	raw, _ := json.Marshal(args)
 	var res bus.Result
 	for try := range 6 {
-		res = v.d.Records.Bus.Execute(bus.Request{ServiceArgs: v.args, ID: fmt.Sprintf("shop-%s-%d-%d", target, try, features.NewTSID()), Type: typ, Target: target, Args: raw, App: App})
+		res = v.d.Records.Bus.Execute(bus.Request{ServiceArgs: as, ID: fmt.Sprintf("shop-%s-%d-%d", target, try, features.NewTSID()), Type: typ, Target: target, Args: raw, App: app})
 		if code := res.Common.ErrorCode; res.Common.Code < 300 || code != "record_changed" && code != "conflict" {
 			break
 		}
@@ -763,7 +856,7 @@ func (v *visit) pay(o order) (payments.Session, error) {
 		if err != nil {
 			return s, err
 		}
-		line := payments.Line{Name: l.Title, Description: l.Options, UnitAmount: each, Currency: o.Currency, Quantity: int64(l.Quantity), TaxCode: l.TaxCode}
+		line := payments.Line{Name: l.Title, Description: l.described(v.zoned()), UnitAmount: each, Currency: o.Currency, Quantity: int64(l.Quantity), TaxCode: l.TaxCode}
 		if l.Image != "" && strings.HasPrefix(v.home, "https://") {
 			line.Images = []string{v.image(product{ID: l.Product}, l.Image, sideSmall)}
 		}
@@ -851,6 +944,11 @@ func orderPage(v *visit) {
 			notes[l.Product] = p
 		}
 		line := storehtml.OrderLine{Title: l.Title, Options: l.Options, Quantity: int(l.Quantity), Total: l.Total, Note: p.Note, After: v.after(o, i, int(p.MadeIn))}
+		if l.Kind == "service" && (o.Payment == "paid" || o.Payment == "partRefunded") {
+			if v.service(o, i, &line) {
+				waits = true
+			}
+		}
 		if l.Kind == "digital" && (o.Payment == "paid" || o.Payment == "partRefunded") {
 			var ready bool
 			if line.Got, line.After, ready = v.got(o, i, p, keys); !ready {
@@ -921,6 +1019,12 @@ func orderReceipt(v *visit) {
 func (v *visit) after(o *order, i, days int) string {
 	l := o.Lines[i]
 	if l.Kind == "service" {
+		switch {
+		case int(l.Back) >= int(l.Quantity):
+			return "Its money was given back."
+		case l.Time != nil || len(l.Asks) > 0: // its own part of the page says it
+			return ""
+		}
 		return "The shop writes to you to arrange it."
 	}
 	collect := o.way() == postage.PickupID
