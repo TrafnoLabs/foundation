@@ -1,0 +1,274 @@
+{
+  "id": "cmd-manuscript-naming-answered",
+  "name": "manuscript.naming.answered",
+  "description": "Keeps the names an AI gave for an entry, or what the web has under a name (forge 81b-4); only its own jobs send it. Refused once something else was asked.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "naming.answered",
+    "title": "Keep the names that came",
+    "description": "Keeps what came of manuscript.naming.ask for the target: args {run, names?: [{name, why}], results?: [{title, url, site, text}], error?}; results or lookup true for a name looked up. Only its own jobs.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "description": "Which run this is"
+        },
+        "lookup": {
+          "type": "boolean",
+          "description": "Whether a name was looked up"
+        },
+        "names": {
+          "type": "array",
+          "description": "The names, each {name, why}",
+          "items": {
+            "type": "object"
+          }
+        },
+        "results": {
+          "type": "array",
+          "description": "What the web has, each {title, url, site, text}",
+          "items": {
+            "type": "object"
+          }
+        },
+        "error": {
+          "type": "string",
+          "description": "Why there is no answer"
+        }
+      },
+      "required": [
+        "run"
+      ]
+    },
+    "area": "rec",
+    "targetType": "msNaming",
+    "projection": "records.record",
+    "action": "entity:msNaming.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let web = args.lookup ?? false; let old = (web ? state?.looked : state?.asked) ?? {}; let error = string(args.error ?? \"\");\nlet new = concat(filter(toPairs(old), !(#[0] in [\"state\", \"error\", \"names\", \"results\"])), [[\"state\", error != \"\" ? \"failed\" : \"done\"], [\"error\", error], web ? [\"results\", args.results ?? []] : [\"names\", args.names ?? []]]);\n{problem: state == nil ? \"nothing was asked for \" + target : (old.state ?? \"\") != \"working\" || string(old.run ?? \"\") != args.run ? \"something else was asked since\" : \"\",\n values: fromPairs([[web ? \"looked\" : \"asked\", fromPairs(new)]])}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "msNaming"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}
