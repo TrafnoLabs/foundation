@@ -303,7 +303,8 @@
       "crm.prospect.purge",
       "crm.prospect.findPeople",
       "crm.prospect.savePeople",
-      "crm.prospect.toCrm"
+      "crm.prospect.toCrm",
+      "crm.record.unlink"
     ]
   }
 }

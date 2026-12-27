@@ -85,7 +85,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let open = filter(deals ?? [], (#._expanded?.stage?.category ?? \"open\") == \"open\");\nmap(contacts ?? [], { let c = #;\n  {id: c._id, name: c.name, email: c.email ?? \"\", phone: c.phone ?? \"\", title: c.title ?? \"\", owner: c.owner ?? \"\", tags: c.tags ?? [],\n   company: c._expanded?.company == nil ? nil : {id: c._expanded.company._id, name: c._expanded.company.name, domain: c._expanded.company.domain ?? \"\"},\n   deals: map(filter(open, c._id in (#.contacts ?? []) || (string(c.company ?? \"\") != \"\" \u0026\u0026 string(#.company ?? \"\") == string(c.company))),\n     ({id: #._id, name: #.name, amount: #.amount, stage: #.stage, stageName: #._expanded?.stage?.name ?? \"\", state: #.state ?? \"active\"}))} })",
+        "expr": "let open = filter(deals ?? [], (#._expanded?.stage?.category ?? \"open\") == \"open\");\nmap(contacts ?? [], { let c = #;\n  {id: c._id, name: c.name, email: c.email ?? \"\", phone: c.phone ?? \"\", title: c.title ?? \"\", owner: c.owner ?? \"\", tags: c.tags ?? [], archived: c.archived != nil,\n   company: c._expanded?.company == nil ? nil : {id: c._expanded.company._id, name: c._expanded.company.name, domain: c._expanded.company.domain ?? \"\"},\n   deals: map(filter(open, c._id in (#.contacts ?? []) || (string(c.company ?? \"\") != \"\" \u0026\u0026 string(#.company ?? \"\") == string(c.company))),\n     ({id: #._id, name: #.name, amount: #.amount, stage: #.stage, stageName: #._expanded?.stage?.name ?? \"\", state: #.state ?? \"active\"}))} })",
         "type": "json"
       }
     },

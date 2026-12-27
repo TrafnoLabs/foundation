@@ -1,0 +1,1690 @@
+{
+  "id": "cmd-crm-record-unlink",
+  "name": "crm.record.unlink",
+  "description": "Lets go of a company, contact or deal that was deleted (forge 099-085), sent by the app's own triggers: contacts, deals, activities and prospects stop naming it; a contact's places in groups, a company's news, and activities that were about nothing else go with it. At most 150 of each at once, so a trigger sends it again for the rest.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:crm",
+  "spec": {
+    "command": "record.unlink",
+    "title": "Let go of a deleted record",
+    "description": "Takes the deleted company, contact or deal (the target, of type entity) out of the records that name it. Sent by the CRM app after a deletion only.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "string",
+          "enum": [
+            "crmCompany",
+            "crmContact",
+            "crmDeal"
+          ],
+          "description": "The deleted record's entity type"
+        }
+      },
+      "required": [
+        "entity"
+      ]
+    },
+    "area": "rec",
+    "targetType": "unlink",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "entity",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "args.entity in [\"crmCompany\", \"crmContact\", \"crmDeal\"] ? args.entity : \"crmDeal\""
+      }
+    },
+    {
+      "id": "rec",
+      "type": "records.get",
+      "title": "The record, gone",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "dealQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: args.entity == \"crmContact\" ? {field: \"contacts\", op: \"contains\", value: target} : {field: \"company\", op: \"eq\", value: args.entity == \"crmCompany\" ? target : \"-\"}, limit: 150}"
+      }
+    },
+    {
+      "id": "deals",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    },
+    {
+      "id": "actQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: args.entity == \"crmContact\" ? \"contact\" : args.entity == \"crmCompany\" ? \"company\" : \"deal\", op: \"eq\", value: target}, limit: 150}"
+      }
+    },
+    {
+      "id": "acts",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmActivity"
+      }
+    },
+    {
+      "id": "placeQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"contact\", op: \"eq\", value: args.entity == \"crmContact\" ? target : \"-\"}, limit: 150}"
+      }
+    },
+    {
+      "id": "places",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "crmGroupMember"
+      }
+    },
+    {
+      "id": "prospectQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: args.entity == \"crmContact\" ? \"matchedContact\" : \"matchedCompany\", op: \"eq\", value: target}, limit: 150}"
+      }
+    },
+    {
+      "id": "prospects",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "crmProspect"
+      }
+    },
+    {
+      "id": "ofQ",
+      "type": "data.expression",
+      "title": "What only a company has",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"company\", op: \"eq\", value: args.entity == \"crmCompany\" ? target : \"-\"}, limit: 150}"
+      }
+    },
+    {
+      "id": "contacts",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "news",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "entity": "crmCompanyNews"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "expr": "let e = args.entity;\nlet f = e == \"crmContact\" ? \"contact\" : e == \"crmCompany\" ? \"company\" : \"deal\";\nlet others = filter([\"contact\", \"company\", \"deal\"], # != f);\nlet had = map(acts ?? [], { let a = #; {id: a._id, alone: none(others, string(a[#] ?? \"\") != \"\")} });\n{problem: kind != \"app\" ? \"only the CRM app lets go of deleted records\" : rec != nil ? target + \" is not deleted\" : \"\",\n deals: e == \"crmContact\" ? map(deals ?? [], ({id: #._id, set: {contacts: filter(#.contacts ?? [], # != target)}})) : e == \"crmCompany\" ? map(deals ?? [], ({id: #._id, set: {company: nil}})) : [],\n keep: map(filter(had, !#.alone), ({id: #.id, set: fromPairs([[f, nil]])})),\n drop: map(filter(had, #.alone), ({id: #.id})),\n places: e == \"crmContact\" ? map(places ?? [], ({id: #._id})) : [],\n prospects: e == \"crmDeal\" ? [] : map(prospects ?? [], ({id: #._id, set: fromPairs([[e == \"crmContact\" ? \"matchedContact\" : \"matchedCompany\", nil]])})),\n contacts: e == \"crmCompany\" ? map(contacts ?? [], ({id: #._id, set: {company: nil}})) : [],\n news: e == \"crmCompany\" ? map(news ?? [], ({id: #._id})) : []}\n",
+        "type": "json"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "expr": "plan.problem != \"\"",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "expr": "plan.problem",
+        "type": "string"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "w0list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "expr": "plan.deals ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "flow.forEach",
+      "title": "update crmDeal (deals)",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "w0id",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w0w",
+      "type": "records.update",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmDeal"
+      }
+    },
+    {
+      "id": "w0s",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.set",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w0x",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "expr": "item.expect",
+        "type": "number"
+      }
+    },
+    {
+      "id": "w1list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "expr": "plan.keep ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w1",
+      "type": "flow.forEach",
+      "title": "update crmActivity (keep)",
+      "position": {
+        "x": 2380,
+        "y": 600
+      }
+    },
+    {
+      "id": "w1id",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w1w",
+      "type": "records.update",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmActivity"
+      }
+    },
+    {
+      "id": "w1s",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "expr": "item.set",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w1x",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "expr": "item.expect",
+        "type": "number"
+      }
+    },
+    {
+      "id": "w2list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "expr": "plan.drop ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w2",
+      "type": "flow.forEach",
+      "title": "delete crmActivity (drop)",
+      "position": {
+        "x": 2720,
+        "y": 800
+      }
+    },
+    {
+      "id": "w2id",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w2w",
+      "type": "records.delete",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmActivity"
+      }
+    },
+    {
+      "id": "w2x",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "expr": "item.expect",
+        "type": "number"
+      }
+    },
+    {
+      "id": "w3list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "expr": "plan.places ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w3",
+      "type": "flow.forEach",
+      "title": "delete crmGroupMember (places)",
+      "position": {
+        "x": 3060,
+        "y": 600
+      }
+    },
+    {
+      "id": "w3id",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w3w",
+      "type": "records.delete",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmGroupMember"
+      }
+    },
+    {
+      "id": "w3x",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "expr": "item.expect",
+        "type": "number"
+      }
+    },
+    {
+      "id": "w4list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "expr": "plan.prospects ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w4",
+      "type": "flow.forEach",
+      "title": "update crmProspect (prospects)",
+      "position": {
+        "x": 3400,
+        "y": 600
+      }
+    },
+    {
+      "id": "w4id",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w4w",
+      "type": "records.update",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmProspect"
+      }
+    },
+    {
+      "id": "w4s",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 400
+      },
+      "config": {
+        "expr": "item.set",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w4x",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 600
+      },
+      "config": {
+        "expr": "item.expect",
+        "type": "number"
+      }
+    },
+    {
+      "id": "w5list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1400
+      },
+      "config": {
+        "expr": "plan.contacts ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w5",
+      "type": "flow.forEach",
+      "title": "update crmContact (contacts)",
+      "position": {
+        "x": 3740,
+        "y": 800
+      }
+    },
+    {
+      "id": "w5id",
+      "type": "data.expression",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w5w",
+      "type": "records.update",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "w5s",
+      "type": "data.expression",
+      "position": {
+        "x": 4080,
+        "y": 400
+      },
+      "config": {
+        "expr": "item.set",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w5x",
+      "type": "data.expression",
+      "position": {
+        "x": 4080,
+        "y": 600
+      },
+      "config": {
+        "expr": "item.expect",
+        "type": "number"
+      }
+    },
+    {
+      "id": "w6list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1600
+      },
+      "config": {
+        "expr": "plan.news ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w6",
+      "type": "flow.forEach",
+      "title": "delete crmCompanyNews (news)",
+      "position": {
+        "x": 4080,
+        "y": 800
+      }
+    },
+    {
+      "id": "w6id",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w6w",
+      "type": "records.delete",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "entity": "crmCompanyNews"
+      }
+    },
+    {
+      "id": "w6x",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 400
+      },
+      "config": {
+        "expr": "item.expect",
+        "type": "number"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "entity",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "entity",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rec",
+        "pin": "entity"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "rec"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "dealQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "dealQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "dealQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "deals",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "deals",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "deals"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "actQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "actQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "actQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "acts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "acts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "acts"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "placeQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "placeQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "placeQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "places",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "places",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "places"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "prospectQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "prospectQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "prospectQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "prospects",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "prospects",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "prospects"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "ofQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "ofQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ofQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "contacts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "contacts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "contacts"
+      }
+    },
+    {
+      "from": {
+        "node": "ofQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "news",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "news",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "news"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w0w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0s",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0s",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0w",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0x",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0x",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0w",
+        "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w1id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w1w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w1s",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w1s",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1w",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w1x",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w1x",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1w",
+        "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "w2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w2list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w2",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w2id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w2",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w2w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w2id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w2",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w2x",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w2x",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2w",
+        "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w3list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w2",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "w3",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w3list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w3",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w3",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w3id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w3",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w3w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w3id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w3w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w3",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w3x",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w3x",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w3w",
+        "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w4list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w3",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "w4",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w4list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w4",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w4",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w4id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w4",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w4w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w4id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w4w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w4",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w4s",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w4s",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w4w",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "w4",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w4x",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w4x",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w4w",
+        "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w5list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w4",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "w5",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w5list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w5",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w5",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w5id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w5",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w5w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w5id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w5w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w5",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w5s",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w5s",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w5w",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "w5",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w5x",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w5x",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w5w",
+        "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w6list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w5",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "w6",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w6list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w6",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w6",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w6id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w6",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w6w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w6id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w6w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w6",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w6x",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w6x",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w6w",
+        "pin": "expect"
+      }
+    }
+  ]
+}
