@@ -34,6 +34,7 @@ var log = logging.In("nexus").Tags("files")
 
 const (
 	entityMessage = "nexusMessage"
+	entityDraft   = "nexusPostDraft"
 	entityChannel = "nexusChannel"
 	entityMember  = "nexusMember"
 	entitySpace   = "nexusSpace"
