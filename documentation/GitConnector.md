@@ -27,7 +27,7 @@ A ref is a branch name, a full ref or a commit sha. Paths are from the repositor
 
 ### `git.review@1`
 
-`git.ReviewContract()`: `openPullRequest {head, base?, title, body?, draft?, key?}` (keyed; an open pull request from head into base is given instead of a second), `getPullRequest {number}`, `listPullRequests {state?: open|closed|merged|all, head?, base?}` (newest first), and the event `pullRequestChanged` (the pull request, ids `number|state|headSha|updatedAt`). GitHub implements it; plain git hosts do not.
+`git.ReviewContract()`: `openPullRequest {head, base?, title, body?, draft?, key?}` (keyed; an open pull request from head into base is given instead of a second), `getPullRequest {number}`, `listPullRequests {state?: open|closed|merged|all, head?, base?}` (newest first), the operations and events of 393f (below) and the event `pullRequestChanged` (the pull request, ids `number|state|headSha|updatedAt`). GitHub implements it; plain git hosts do not.
 
 `git.Contribute(reg)` registers both contracts (source `git`); the types register themselves. Shared helpers for the types: `git.Decode` (a commit's args checked and its changes read), `git.FileResult` (readFile's result, inline or stored), `git.Diff`, `git.List` (a readTree page from a snapshot) and the result types.
 
@@ -165,3 +165,58 @@ A sign-in GitHub refuses (401) is `auth`, which marks the connection until its o
 ### Tests
 
 `contracttest.RunHosting` is the suite of a hosting type, and `Options.Repository` runs the older suites naming a repository in each call. `githubtest` now stands in for accounts, installations and several repositories (`Install`, `Add`, `Hide`, `LoseNext`: an answer lost after the work was done; `PublicNext`). Both credentials pass every suite. `TestRealHosting` runs the hosting suite at GitHub when `GIT_GITHUB_USER_TOKEN` and `GIT_GITHUB_ACCOUNTS` are set (and `GIT_GITHUB_APP_PAGE` for the page's address); it makes repositories, so give it an account kept for tests. It has not been run yet: GitHub's answers in the tests are written from its documentation.
+
+## Built in forge 393f: history, reviews, checks and merging
+
+### What the contracts gained
+
+A type whose host has none of one answers `notSupported`: `git.https` and `git.ssh` do for `log`, `mergeBase`, `deleteBranch` and merge commits, and have no `git.review@1`. `git.github` and the Git test server have all of it.
+
+| Contract | Operation or event | Notes |
+|---|---|---|
+| `git.repo@1` | `log {ref, path?, cursor?, limit?}` | The commits a ref holds, newest first, at most 50 a page: message, author's name, time, parents. An author's email address is never given |
+| | `mergeBase {a, b}` | The newest commit both hold, which a three-way merge compares each side with; `notFound` when there is none |
+| | `commit` with `parents` | A merge commit: two at most, the first the branch's head. The changes are what the merge comes to, over the first parent |
+| | `deleteBranch {branch, expectHead}` | Refused when the branch moved; never the default branch; one already gone is no error |
+| `git.review@1` | `getPullRequest` also gives | `mergeable` (`yes`, `conflict`, `blocked`, `unknown`), `checks` (`{state, runs}`) and `review` (`approved`, `changesRequested`, `none`) |
+| | `updatePullRequest`, `closePullRequest`, `markReady` | Title, description and base; close without merging; a draft made ready |
+| | `listReviews`, `comment`, `review` | Comments may be about a file, a line of it, or answer one; `review` with `expectHead` is refused when there are commits its reviewer has not seen |
+| | `mergePullRequest {number, expectHead, method?, title?, message?, key?}` | `merge`, `squash` or `rebase`. `{state: merged, sha}`, or `queued` when the host merges in a queue of its own |
+| | event `reviewed` | A review or a comment somebody gave |
+| | event `checked` | A check that began or ended, with the pull requests it is about |
+
+`mergeable: unknown` means that the host is still working it out: ask again in a moment, from a page's own timer or a scheduled job, never in a held call. `checks.state` is `unknown` when the connection may not read them, which is no reason to refuse the pull request.
+
+Shared by the types: `git.ChecksOf` sums checks up, `git.ReviewState` sums reviews up (each person's last verdict counts), `git.Moved` is the refusal of a change to a branch that moved, with the titles of the commits new since. `git.MergeTrees(from, ours, theirs)` merges two snapshots file by file and names the paths both changed.
+
+### Merging is a person's own press
+
+`mergePullRequest` and `deleteBranch` are `Destructive` and `Person` ([Connectors.md](Connectors.md) › *Changed in forge 393f*): the dispatcher refuses them to agents, apps, services and guests, in a chat round, and in a job, whoever it runs as. No git tool merges or deletes a branch. The node *Merge pull request* (`git.mergePullRequest`) is for a handler a person's button runs: every failure, one worth trying again too, leaves by *Error*, so the page says what happened instead of a job trying again by itself.
+
+`expectHead` is the commit the person was looking at. When the branch has moved the merge is a `conflict` that names what is new, and nothing is merged. Pressing twice, or two people pressing at once, merges once: the second is told that it is merged.
+
+### `git.github`
+
+- **`log`** pages `GET /commits`. Its cursor holds the commit the first page began at, so commits pushed meanwhile do not shift the pages.
+- **`mergeBase`** is `GET /compare/{a}...{b}`.
+- **`deleteBranch`** uses GraphQL's `updateRefs` with the old commit named, since REST deletes whatever the branch is at. **`markReady`** is GraphQL too; REST has neither.
+- **Checks** are the check runs of the head commit together with its commit statuses, the newest of each name.
+- **Merging** uses `PUT /pulls/{n}/merge-async`: GitHub merges in the background. The call looks for about three seconds; then it fails as `unavailable`, to be made again, which finds the same merge. A GitHub Enterprise Server without that endpoint is asked the older way. In a stack of pull requests GitHub merges the open ones below it as well.
+- **A comment or review is written once for a key**: GitHub remembers no key, so a retry after a lost answer looks for the same text by the same author since the work with the key began (`Context.Began`).
+
+The token or App needs *Contents* and *Pull requests* read and write, as before, and *Checks* and *Commit statuses* read-only to show checks, *Webhooks* read and write to be told of changes at once. Without the last three everything else works.
+
+### Webhooks
+
+A connection to one repository whose events somebody listens to makes a webhook there by itself, through the hooks of [Connectors.md](Connectors.md) (`Registrar`, `Receiver`): `push`, `pull_request`, reviews and comments, check runs and statuses. Each delivery is checked against the webhook's secret (`X-Hub-Signature-256`) before it is read. A webhook gives the same events with the same ids as polling, so what both tell of arrives once.
+
+- **Polling goes on beside it**, at most 100 seconds apart: GitHub does not send again what it could not deliver. Where GitHub cannot reach the server, or the connection may not make webhooks, polling alone tells, as before.
+- A webhook deleted at GitHub is made again when the connection is next registered; deleting the connection deletes it.
+- **A connection for several repositories has none**, and polls nothing: what needs a repository's changes from such a connection has to look for itself for now.
+- `reviewed` and `checked` come from webhooks and from the Git test server; polling does not look for them.
+
+### The Git test server and the suite
+
+`gittest.control@1` gained `conflict` (a pull request from outside whose branch and the default branch changed the same file), `check {number or ref, name?, state?}` and `review {number, verdict?, body?, path?, line?}`; its `log` gives each pull request's draft, mergeable, checks and review. Forge's page has a button for each, and `forge gittest` a word.
+
+`contracttest.Options{Merging, Check}`: a type with `Merging` runs the suite's second half (history over pages, a merge base after a merge, a merge commit, a conflict told and then settled, reviews, comments on lines, a stale head refused, a merge made once by two calls, a branch deleted only where it was); one without it must answer `notSupported`. `githubtest` learned the same, with slow merges, a merge queue, an older server, missing permissions and signed deliveries. `TestRealRepository` and `TestRealHosting` have not been run: GitHub's answers in the tests are written from its documentation and its OpenAPI description.

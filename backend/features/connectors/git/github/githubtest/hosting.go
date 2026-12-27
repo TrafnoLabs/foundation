@@ -113,7 +113,7 @@ func (s *Server) visible(repository string) *repo {
 }
 
 func (s *repo) json() map[string]any {
-	return map[string]any{"id": s.id, "name": s.Repo, "full_name": s.Owner + "/" + s.Repo, "owner": map[string]any{"login": s.Owner}, "private": s.private,
+	return map[string]any{"node_id": fmt.Sprintf("R_%d", s.id), "id": s.id, "name": s.Repo, "full_name": s.Owner + "/" + s.Repo, "owner": map[string]any{"login": s.Owner}, "private": s.private,
 		"description": s.description, "created_at": s.created.Format(time.RFC3339), "updated_at": s.clock.t.Format(time.RFC3339),
 		"default_branch": "main", "html_url": "https://github.com/" + s.Owner + "/" + s.Repo, "permissions": map[string]bool{"push": !s.readOnly, "pull": true}}
 }

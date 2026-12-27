@@ -141,6 +141,11 @@ type Operation struct {
 	Result      json.RawMessage `json:"result"` // a JSON Schema, type object, in the tool subset
 	Examples    []Example       `json:"examples"`
 	Effect      string          `json:"effect"` // read, write or send
+	// Person marks an operation only a person may do themselves, such as
+	// merging a pull request (forge 393f): the dispatcher refuses it to
+	// agents, apps, services and guests, and to a chat round, whoever it
+	// answers, so no tool or graph a model runs reaches it.
+	Person bool `json:"person,omitempty"`
 	// Destructive marks a write that deletes or overwrites (MCP's
 	// destructiveHint; 07b question 8).
 	Destructive bool `json:"destructive,omitempty"`

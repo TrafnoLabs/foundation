@@ -220,5 +220,66 @@ func TestTools(t *testing.T) {
 	if _, err := w.tool(t, gitnodes.ToolRead, map[string]any{"connection": "gone", "path": "a.md"}); err == nil || !strings.HasPrefix(err.Error(), "notFound") {
 		t.Fatalf("an unknown connection: %v", err)
 	}
-	_ = git.RepoRef
+}
+
+// A person's page merges what they looked at, once; newer commits, and a
+// host still at it, leave by Error. The chat reads history and the pull
+// request, and has no tool that merges or deletes.
+func TestMerging(t *testing.T) {
+	w := setup(t)
+	in := map[string]any{"connection": "site", "branch": "docs/a", "message": "Add a", "changes": []any{map[string]any{"path": "a.md", "content": "a"}}}
+	res, err := w.tool(t, gitnodes.ToolCommit, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	head := res.Content["sha"]
+	if _, err := w.tool(t, gitnodes.ToolPullRequest, map[string]any{"connection": "site", "head": "docs/a", "title": "Add a"}); err != nil {
+		t.Fatal(err)
+	}
+	res, err = w.tool(t, gitnodes.ToolLog, map[string]any{"connection": "site", "ref": "docs/a", "path": "a.md"})
+	if err != nil || len(res.Content["commits"].([]any)) != 1 {
+		t.Fatalf("log: %v %v", res, err)
+	}
+	control := func(op, a string) {
+		t.Helper()
+		if _, err := w.sess["site"].Call(adapter.Context{Context: context.Background(), Args: args(), Contract: gittest.ControlRef, Operation: op, Connection: "site"}, op, json.RawMessage(a)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	control("review", `{"number":1,"body":"Which castle?","path":"a.md","line":1}`)
+	control("check", `{"number":1,"state":"passed"}`)
+	res, err = w.tool(t, gitnodes.ToolReview, map[string]any{"connection": "site", "number": 1})
+	if err != nil || res.Content["mergeable"] != git.MergeYes || len(res.Content["comments"].([]any)) != 1 || res.Content["checks"].(map[string]any)["state"] != git.CheckPassed {
+		t.Fatalf("review: %v %v", res, err)
+	}
+	for _, tl := range tools.Tools.All(w.reg) {
+		if strings.Contains(strings.ToLower(tl.ID+tl.Title), "merg") || strings.Contains(tl.ID, "delete") {
+			t.Errorf("%s: only a person merges or deletes a branch", tl.ID)
+		}
+	}
+	merge := w.node(t, gitnodes.NodeMerge)
+	press := func(head any) (cognition.Values, string) {
+		t.Helper()
+		out, pin, err := merge.Run(exec("m"), cognition.Values{"connection": "site", "number": 1.0, "expectHead": head})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out, pin
+	}
+	control("push", `{"branch":"docs/a","message":"Something new"}`)
+	out, pin := press(head)
+	if e := out["error"].(map[string]any); pin != gitnodes.Failed || e["code"] != connectors.CodeConflict || !strings.Contains(e["message"].(string), "Something new") {
+		t.Fatalf("a push since: %v %s", out, pin)
+	}
+	res, _ = w.tool(t, gitnodes.ToolReview, map[string]any{"connection": "site", "number": 1})
+	control("fail", `{"operation":"mergePullRequest","kind":"unavailable"}`)
+	out, pin = press(res.Content["headSha"])
+	if e := out["error"].(map[string]any); pin != gitnodes.Failed || e["retryable"] != true {
+		t.Fatalf("a host still at it: %v %s", out, pin)
+	}
+	one, pin := press(res.Content["headSha"])
+	two, _ := press(res.Content["headSha"])
+	if pin != cognition.Then || one["state"] != "merged" || one["sha"] == "" || one["sha"] != two["sha"] {
+		t.Fatalf("merged: %v then %v", one, two)
+	}
 }

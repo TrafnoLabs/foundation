@@ -1,7 +1,8 @@
 // Package gitnodes is the git connector's nodes and tools (forge 24d):
-// List repository tree, Read repository file, Commit files and Open pull
-// request for graphs, and git.repositories, git.tree, git.read,
-// git.commit and git.pullRequest for the chat and agents. They call
+// List repository tree, Read repository file, Commit files, Open pull
+// request and Merge pull request for graphs, and git.repositories,
+// git.tree, git.read, git.log, git.review, git.commit and git.pullRequest
+// for the chat and agents, none of which merges. They call
 // git.repo@1 and git.review@1 through the connector bus as their caller;
 // a commit is keyed, so a retried job or call commits once, and it goes
 // to the default branch only when the connection's allowDefaultBranch
@@ -175,6 +176,46 @@ func (d Deps) OpenPullRequest(args features.ServiceArgs, p PullRequestInput) (gi
 	var pr git.PullRequest
 	e := d.call(args, git.ReviewRef, p.Connection, "openPullRequest", in, &pr)
 	return pr, e
+}
+
+// MergeInput is a pull request to merge.
+type MergeInput struct {
+	Connection string
+	Repository string
+	git.MergeArgs
+}
+
+// Merge merges a pull request as the person in args, whom the dispatcher
+// refuses when they are not doing it themselves.
+func (d Deps) Merge(args features.ServiceArgs, m MergeInput) (git.Merged, *connectors.Error) {
+	in := struct {
+		git.MergeArgs
+		Repository string `json:"repository,omitempty"`
+	}{m.MergeArgs, m.Repository}
+	var res git.Merged
+	e := d.call(args, git.ReviewRef, m.Connection, "mergePullRequest", in, &res)
+	return res, e
+}
+
+// Reading is a pull request as the chat reads it.
+type Reading struct {
+	git.PullRequest
+	git.Reviews
+}
+
+// ReadPullRequest reads a pull request with its checks, reviews and
+// comments.
+func (d Deps) ReadPullRequest(args features.ServiceArgs, conn, repository string, number int) (Reading, *connectors.Error) {
+	in := map[string]any{"number": number}
+	if repository != "" {
+		in["repository"] = repository
+	}
+	var out Reading
+	if e := d.call(args, git.ReviewRef, conn, "getPullRequest", in, &out.PullRequest); e != nil {
+		return out, e
+	}
+	e := d.call(args, git.ReviewRef, conn, "listReviews", in, &out.Reviews)
+	return out, e
 }
 
 // Key is the idempotency key of a write: the job (stable across a job's

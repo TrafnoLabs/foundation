@@ -826,3 +826,9 @@ Two things a provider may now say (`connectors.OAuthProvider`):
 **When work began** (`adapter.Context.Began()`, `Books.LedgerBegin`): the time the first call with this key, in any process, was about to begin its work, kept beside the ledger's entries. It is for an adapter whose service cannot be asked about a key: note it before asking the service to make something, and after a lost answer compare it with when the thing was made. It says nothing of a result; `Accepted` still does that.
 
 Tested by `connections` `TestOAuthSignIn`, `TestOAuthRefresh` (a provider's own word for an expired sign-in) and `TestLedgerBegin`; GitHub's request shapes are golden files and its answers cassettes in `providers/testdata`, written from its documentation.
+
+## Changed in forge 393f: what only a person may do
+
+`Operation.Person` marks an operation that only a person may ask for, at the moment they ask, such as merging a pull request. The dispatcher refuses it (`invalid`) to an agent, an app, a service, an anonymous principal and a guest, in a chat round or conversation, and in a job, even one that runs as a person: `jobs` marks its context with `connectors.Unattended(ctx)`. So a person's press runs it straight from the handler, never through *Enqueue job*. The mark is `x-person` in the OpenAPI document and `person` in a described contract. Other work that starts by itself and runs as a person marks its context the same way.
+
+It is a rule about who decides, beside `destructive`, which says what the operation does. Tested by `TestPersonOperations`.

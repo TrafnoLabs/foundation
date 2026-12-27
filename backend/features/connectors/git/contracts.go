@@ -2,7 +2,8 @@
 // documentation/GitConnector.md): repositories as connector contracts.
 // git.repo@1 reads a repository's refs, trees and files, compares two
 // commits, commits changes to a branch and reports pushes; git.review@1
-// opens and reads pull requests where the host has them; git.hosting@1
+// opens, reads, reviews and merges pull requests where the host has them;
+// git.hosting@1
 // (forge 393e) lists the accounts and repositories a connection reaches
 // and makes private repositories. The types that
 // implement them are gittest.repo (the Git test server, package gittest),
@@ -30,10 +31,14 @@ const (
 	HostingRef = "git.hosting@1"
 	EventPush  = "pushed"
 	EventPR    = "pullRequestChanged"
-	Source     = "git"
-	MaxInline  = 1 << 20 // readFile gives content inline up to this many bytes
-	MaxPage    = 1000    // readTree's largest page
-	KeyTrailer = "Axiom-Key"
+	// EventReviewed and EventChecked arrive where the host pushes them to
+	// a hook (forge 393f)
+	EventReviewed = "reviewed"
+	EventChecked  = "checked"
+	Source        = "git"
+	MaxInline     = 1 << 20 // readFile gives content inline up to this many bytes
+	MaxPage       = 1000    // readTree's largest page
+	KeyTrailer    = "Axiom-Key"
 )
 
 var tags = []string{"git", "code", "repository"}
@@ -74,7 +79,18 @@ const pullRequest = `{"type":"object","properties":{
   "head":{"type":"string","description":"The branch it merges from"},
   "base":{"type":"string","description":"The branch it merges into"},
   "headSha":{"type":"string","description":"The head branch's commit it was last seen at"},
-  "updatedAt":{"type":"string","description":"When it last changed, RFC 3339"}},"required":["number","state","head","base","title"]}`
+  "updatedAt":{"type":"string","description":"When it last changed, RFC 3339"},
+  "author":{"type":"string","description":"Who opened it"},
+  "repository":{"type":"string","description":"The repository, owner/name, in an event"},
+  "mergeSha":{"type":"string","description":"The commit merging it made, once merged; getPullRequest gives it"},
+  "mergeable":{"type":"string","enum":["yes","conflict","blocked","unknown"],"description":"Whether an open one can merge, from getPullRequest: yes; conflict (both sides changed the same thing); blocked (the host's rules want a check or a review first); unknown (the host is still working it out: ask again in a moment)"},
+  "checks":{"type":"object","description":"The checks of its last commit, from getPullRequest","properties":{
+    "state":{"type":"string","enum":["none","pending","passed","failed","unknown"],"description":"What they come to; unknown when the connection may not read them"},
+    "runs":{"type":"array","description":"Each check","items":{"type":"object","properties":{
+      "name":{"type":"string","description":"Its name"},
+      "state":{"type":"string","enum":["pending","passed","failed"],"description":"pending, passed or failed"},
+      "url":{"type":"string","description":"Its page at the host"}},"required":["name","state"]}}},"required":["state"]},
+  "review":{"type":"string","enum":["none","approved","changesRequested"],"description":"What its reviews come to, from getPullRequest"}},"required":["number","state","head","base","title"]}`
 
 // examplePR is a pull request as the examples show it.
 const examplePR = `{"number":7,"url":"https://github.com/acme/site/pull/7","state":"open","draft":true,"title":"Publish: Castles in the air","body":"A new post from Docs.","head":"docs/castles-in-the-air","base":"main","headSha":"5b1f0c2e9d8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c","updatedAt":"2026-11-27T18:04:11Z"}`
@@ -187,6 +203,7 @@ func RepoContract() connectors.Contract {
   "branch":{"type":"string","description":"The branch to commit to, without refs/heads/"},
   "base":{"type":"string","description":"The ref or commit to create the branch from when it is missing; the default branch when left out"},
   "expectHead":{"type":"string","description":"The commit the branch must be at; conflict when it moved"},
+  "parents":{"type":"array","items":{"type":"string"},"description":"The commits it follows: the branch's head and, for a merge commit, the commit merged into it, at most two. The changes are then those from the first parent, and may be none. Left out, it follows the branch's head"},
   "message":{"type":"string","description":"The commit message"},
   "author":` + author + `,
   "changes":{"type":"array","description":"The files to write or delete","items":{"type":"object","properties":{
@@ -201,8 +218,9 @@ func RepoContract() connectors.Contract {
 					Args:   j(`{"branch":"docs/castles-in-the-air","base":"main","message":"Publish: Castles in the air","changes":[{"path":"www/content/code/20261127-castles/index.md","content":"---\ntitle: Castles in the air\ndraft: false\n---\n\nHello.\n"}],"key":"run-7340031"}`),
 					Result: j(`{"sha":"5b1f0c2e9d8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c","branch":"docs/castles-in-the-air","before":"","created":true}`),
 				}},
-				Errors: []string{connectors.CodeConflict, connectors.CodeNotFound, connectors.CodeInvalid, connectors.CodeAuth, connectors.CodeRateLimited, connectors.CodeUnavailable},
+				Errors: []string{connectors.CodeConflict, connectors.CodeNotFound, connectors.CodeInvalid, connectors.CodeAuth, connectors.CodeNotSupported, connectors.CodeRateLimited, connectors.CodeUnavailable},
 			},
+			logOperation(ref), mergeBaseOperation(), deleteBranchOperation(),
 		}),
 		Events: []connectors.EventDef{{
 			ID: EventPush, Title: "Pushed", Description: "A branch moved: someone pushed to it, a pull request merged into it, or it was created. paths lists the files that changed.",
@@ -210,7 +228,8 @@ func RepoContract() connectors.Contract {
   "ref":{"type":"string","description":"The full ref that moved, refs/heads/main"},
   "before":{"type":"string","description":"Its commit before; empty when the push created it"},
   "after":{"type":"string","description":"Its commit after"},
-  "paths":{"type":"array","items":{"type":"string"},"description":"The paths that changed, sorted"}},"required":["ref","after"]}`),
+  "paths":{"type":"array","items":{"type":"string"},"description":"The paths that changed, sorted"},
+  "repository":{"type":"string","description":"The repository, owner/name, when the host names it"}},"required":["ref","after"]}`),
 			Example:  j(`{"ref":"refs/heads/main","before":"9fceb02d0ae598e95dc970b74767f19372d61af8","after":"5b1f0c2e9d8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c","paths":["www/content/code/20261127-castles/index.md"]}`),
 			IDFields: []string{"ref", "after"},
 			Delivery: []string{connectors.DeliveryWatch, connectors.DeliveryCallback},
@@ -222,8 +241,8 @@ func RepoContract() connectors.Contract {
 func ReviewContract() connectors.Contract {
 	return connectors.Contract{
 		ID: ReviewID, Version: 1,
-		Meta: connectors.Meta{Title: "Git pull requests", Description: "Pull requests at a git host that has them (GitHub): open one from a branch, read one, list them. Use it after committing to a branch with git.repo commit, so a person reviews and merges the change.", Tags: append([]string{"review"}, tags...)},
-		Operations: inRepository([]connectors.Operation{
+		Meta: connectors.Meta{Title: "Git pull requests", Description: "Pull requests at a git host that has them (GitHub): open one from a branch, read one with its checks and reviews, list them, comment, review, change and close them, and merge one, which only a person may do. Use it after committing to a branch with git.repo commit, so a person reviews and merges the change.", Tags: append([]string{"review"}, tags...)},
+		Operations: inRepository(append([]connectors.Operation{
 			{
 				ID: "openPullRequest", Title: "Open a pull request", Description: "Opens a pull request from head into base. When one is already open from head into base it is given instead, so a retry opens one.",
 				Effect: connectors.EffectWrite, Key: "key",
@@ -239,7 +258,7 @@ func ReviewContract() connectors.Contract {
 				Errors:   []string{connectors.CodeNotFound, connectors.CodeInvalid, connectors.CodeAuth, connectors.CodeRateLimited, connectors.CodeUnavailable},
 			},
 			{
-				ID: "getPullRequest", Title: "Read a pull request", Description: "Reads one pull request by its number.",
+				ID: "getPullRequest", Title: "Read a pull request", Description: "Reads one pull request by its number, with whether it can merge, its checks and what its reviews come to.",
 				Effect: connectors.EffectRead,
 				Args: j(`{"type":"object","properties":{
   "number":{"type":"integer","description":"The pull request's number"}},"required":["number"]}`),
@@ -259,14 +278,14 @@ func ReviewContract() connectors.Contract {
 				Examples: []connectors.Example{{Args: j(`{"state":"open"}`), Result: j(`{"pullRequests":[` + examplePR + `]}`)}},
 				Errors:   []string{connectors.CodeAuth, connectors.CodeUnavailable},
 			},
-		}),
+		}, mergingOperations()...)),
 		Events: []connectors.EventDef{{
 			ID: EventPR, Title: "Pull request changed", Description: "A pull request was opened, pushed to, marked ready, closed or merged.",
 			Payload:  j(pullRequest),
 			Example:  j(examplePR),
 			IDFields: []string{"number", "state", "headSha", "updatedAt"},
 			Delivery: []string{connectors.DeliveryWatch, connectors.DeliveryCallback},
-		}},
+		}, reviewedEvent(), checkedEvent()},
 	}
 }
 
