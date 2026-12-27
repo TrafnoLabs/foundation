@@ -36,7 +36,7 @@ test('each piloting level past the first adds a tenth to thrust', () => {
 
 test('the jump trial needs a jump drive fitted and iron in the hold (V28)', () => {
   const iron = { cargo: { dust: 0, rock: 0, iron: 2 } }
-  assert.match(handInProblem(making, contracts['jump-trial'], ship({ design: 'prospector', ...iron }), null, design), /jump drive/)
+  assert.match(handInProblem(making, contracts['jump-trial'], ship({ design: 'prospector', ...iron }), null, design), /can jump/)
   assert.match(handInProblem(making, contracts['jump-trial'], ship({ design: 'prospector', jump: true }), null, design), /iron/)
   assert.equal(handInProblem(making, contracts['jump-trial'], ship({ design: 'prospector', jump: true, ...iron }), null, design), '')
 })

@@ -15,6 +15,8 @@ import (
 // WorldRules is world.json: how the game's worlds are made and what there is
 // in them (Land.go).
 type WorldRules struct {
+	// Goals is the line whose steps a player is led through there.
+	Goals     string     `json:"goals,omitempty" of:"line"`
 	Outpost   *Outpost   `json:"outpost,omitempty"`
 	Planet    *Planet    `json:"planet,omitempty"`
 	Asteroids *Asteroids `json:"asteroids,omitempty"`
@@ -204,14 +206,27 @@ func (p *Package) hasWorld() bool {
 	return p.World != nil || len(p.Designs)+len(p.Blocks)+len(p.Contracts)+len(p.Materials)+len(p.Recipes)+len(p.Tools) > 0
 }
 
+// goals is the line of the world's goals, or none.
+func (p *Package) goals() string {
+	if p.World == nil {
+		return ""
+	}
+	return p.World.Goals
+}
+
 // hasStory is whether it has anything of a story; a game of a world alone
-// has none.
+// has none. A world may have lines of steps, its goals, and texts too.
 func (p *Package) hasStory() bool {
 	if !p.hasWorld() {
 		return true // it must begin with one of them, and always was a story
 	}
+	for _, s := range p.Scenes {
+		if s.Kind != Texts {
+			return true
+		}
+	}
 	return p.Rules != nil || p.Play != nil ||
-		len(p.Lines)+len(p.Steps)+len(p.Scenes)+len(p.Items)+len(p.Dialogues)+len(p.Creatures)+len(p.Cards)+len(p.Dishes)+len(p.Notes)+len(p.Links)+
+		len(p.Items)+len(p.Dialogues)+len(p.Creatures)+len(p.Cards)+len(p.Dishes)+len(p.Notes)+len(p.Links)+
 			len(p.Wards)+len(p.Senses)+len(p.Finds)+len(p.Companions)+len(p.Nights)+len(p.Areas)+len(p.Places)+len(p.Props)+len(p.Models) > 0
 }
 
@@ -240,6 +255,9 @@ func (p *Package) checkWorld() error {
 			return fmt.Errorf("contracts/%s.json: %s", id, why)
 		}
 	}
+	if err := p.checkGoals(); err != nil {
+		return err
+	}
 	if why := p.checkLand(); why != "" {
 		return fmt.Errorf("world.json: %s", why)
 	}
@@ -258,6 +276,56 @@ func (p *Package) checkWorld() error {
 	for _, id := range sorted(p.Contracts) {
 		if !offered[id] {
 			return fmt.Errorf("contracts/%s.json: the outpost in world.json does not offer it", id)
+		}
+	}
+	return nil
+}
+
+// checkGoals refuses goals that are not there or read something the game has
+// not got.
+func (p *Package) checkGoals() error {
+	if !p.hasStory() {
+		for _, id := range sorted(p.Lines) {
+			if id != p.World.Goals {
+				return fmt.Errorf("story/lines/%s.json: nothing shows it; goals in world.json names the line a world shows", id)
+			}
+		}
+	}
+	if p.World.Goals == "" {
+		return nil
+	}
+	l := p.Lines[p.World.Goals]
+	if l == nil {
+		return fmt.Errorf("world.json: there is no line %q for its goals", p.World.Goals)
+	}
+	if l.Main {
+		return fmt.Errorf("story/lines/%s.json: the world's goals cannot be a story's main line", l.ID)
+	}
+	for _, id := range l.Steps {
+		s, file := p.Steps[id], "story/steps/"+id+".json"
+		if s.Ready != "" || len(s.Gives)+len(s.Spends)+len(s.Teaches) > 0 || s.Says != "" || s.Then != nil {
+			return fmt.Errorf("%s: a goal of a world is only looked at: it has a title, how and reached, and nothing else", file)
+		}
+		g, err := CompileGoal(s.Reached)
+		if err != nil {
+			return fmt.Errorf("%s: %w", file, err)
+		}
+		for _, of := range sorted(g.Reads) {
+			for _, read := range g.Reads[of] {
+				var kind string
+				var there bool
+				switch of {
+				case "laid", "built":
+					kind, there = "design", p.Designs[read] != nil
+				case "handedIn":
+					kind, there = "contract", p.Contracts[read] != nil
+				default:
+					kind, there = "material", p.Materials[read] != nil
+				}
+				if !there {
+					return fmt.Errorf("%s: %q reads a %s %q that does not exist", file, s.Reached, kind, read)
+				}
+			}
 		}
 	}
 	return nil

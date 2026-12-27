@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu'
 import type { ShipState, Vec3 } from '../ship/Ship.ts'
-import { listed, type Making, type PackLike } from '../craft/Making.ts'
+import { listed, sentence, several, type Making, type PackLike } from '../craft/Making.ts'
 import { aName, nameOf, type Contract, type Designs } from '../story/World.ts'
+import { wordsOf, type Say } from '../story/Words.ts'
 
 // The outpost (forge 360 V6): a beacon at the moon's north pole and its
 // quartermaster, who offers contracts (game.contracts) handed in with a
@@ -45,19 +46,19 @@ export function atOutpost(s: ShipState, radius: number, amplitude: number): bool
 }
 
 // Why a ship cannot hand in a contract, or '' (the blueprint decides)
-export function handInProblem(m: Making, c: Contract, s: ShipState | null, p: Progress | null, designs: Designs, pack?: PackLike | null): string {
+export function handInProblem(m: Making, c: Contract, s: ShipState | null, p: Progress | null, designs: Designs, pack?: PackLike | null, say: Say<'outpost'> = wordsOf('outpost')): string {
   if (p?.done[c.id] && !c.job) return 'done'
-  if (c.level && (p?.levels[c.skill] ?? 1) < c.level) return `needs ${c.skill[0].toUpperCase()}${c.skill.slice(1)} level ${c.level}`
-  if (!s) return `park a ship within ${OUTPOST_REACH} m of the beacon`
+  if (c.level && (p?.levels[c.skill] ?? 1) < c.level) return say('needsLevel', { skill: sentence(c.skill), level: c.level })
+  if (!s) return say('needsShip', { reach: OUTPOST_REACH })
   const needs = c.needs ?? {}
-  if (c.design && s.design !== c.design) return `needs ${aName(nameOf(designs, c.design))}`
-  if (needs.jump && !s.jump) return 'needs a ship with a jump drive fitted'
+  if (c.design && s.design !== c.design) return say('needsDesign', { ship: aName(nameOf(designs, c.design)) })
+  if (needs.jump && !s.jump) return say('needsJump')
   const blocks = designs(s.design)?.blocks.length ?? 0
-  if (needs.complete && s.placed.length < blocks) return `${blocks - s.placed.length} blocks still to place`
+  if (needs.complete && s.placed.length < blocks) return say('needsBlocks', { blocks: several(blocks - s.placed.length, 'block') })
   const light = m.inOrder(needs.hold ?? {}).filter((k) => (s.cargo?.[k] ?? 0) < needs.hold![k])
-  if (light.length) return `needs ${listed(light.map((k) => m.amount(k, needs.hold![k])))} in the hold`
+  if (light.length) return say('needsHold', { what: listed(light.map((k) => m.amount(k, needs.hold![k]))) })
   const short = m.short(pack, needs.pack ?? {})
-  if (short.length) return `needs ${listed(short.map((k) => m.amount(k, needs.pack![k])))} in your pack`
+  if (short.length) return say('needsPack', { what: listed(short.map((k) => m.amount(k, needs.pack![k]))) })
   return ''
 }
 
@@ -112,7 +113,10 @@ export class ContractPanel {
   private readonly el: HTMLDivElement
   open = false
 
-  constructor(container: HTMLElement) {
+  private readonly say: Say<'outpost'>
+
+  constructor(container: HTMLElement, say: Say<'outpost'> = wordsOf('outpost')) {
+    this.say = say
     this.el = document.createElement('div')
     this.el.dataset.contracts = ''
     this.el.style.cssText =
@@ -122,14 +126,15 @@ export class ContractPanel {
   }
 
   show(list: ContractList, rows: { id: string; problem: string }[], progress: Progress | null, yours: readonly string[], onHandIn: (id: string) => void): void {
+    const say = this.say
     this.open = true
     this.el.replaceChildren()
     const h = document.createElement('div')
     h.style.cssText = 'font:600 14px system-ui,sans-serif;margin-bottom:2px'
-    h.textContent = `${list.giver.name}, ${list.giver.title}`
+    h.textContent = say('giver', { name: list.giver.name, title: list.giver.title })
     const line = document.createElement('div')
     line.style.cssText = 'opacity:0.85;font-style:italic;margin-bottom:8px'
-    line.textContent = `“${list.giver.line}”`
+    line.textContent = say('line', { line: list.giver.line })
     this.el.append(h, line)
     let board = false
     for (const c of list.contracts) {
@@ -139,7 +144,7 @@ export class ContractPanel {
         const jb = document.createElement('div')
         jb.dataset.jobBoard = ''
         jb.style.cssText = 'border-top:2px solid #5b6b8a;margin-top:6px;padding-top:6px;font:600 13px system-ui,sans-serif'
-        jb.textContent = 'Job board: take these again and again; only jobs teach Trade'
+        jb.textContent = say('jobs')
         this.el.append(jb)
       }
       const row = rows.find((r) => r.id === c.id)
@@ -152,7 +157,7 @@ export class ContractPanel {
       const btn = document.createElement('button')
       btn.dataset.handIn = c.id
       const done = row?.problem === 'done'
-      btn.textContent = done ? 'Done' : 'Hand in'
+      btn.textContent = say(done ? 'done' : 'handIn')
       btn.disabled = !!row?.problem
       btn.style.cssText = 'padding:2px 10px;border-radius:4px;border:1px solid #5b6b8a;background:transparent;color:#e4e9f2;cursor:pointer;opacity:' + (row?.problem ? '0.5' : '1')
       btn.onclick = (e) => {
@@ -163,15 +168,18 @@ export class ContractPanel {
       const d = document.createElement('div')
       d.style.cssText = 'opacity:0.8;margin-top:2px'
       const times = c.job ? (progress?.jobs?.[c.id] ?? 0) : 0
-      d.textContent = `${c.description} Pays ${c.xp} ${c.skill} xp.${times ? ` Done ${times}×.` : ''}${row?.problem && !done ? ` (${row.problem})` : ''}`
+      let line = say('pays', { what: c.description, xp: c.xp, skill: c.skill })
+      if (times) line = say('times', { line, times })
+      d.textContent = row?.problem && !done ? say('why', { line, why: row.problem }) : line
       box.append(t, d)
       this.el.append(box)
     }
     const skills = document.createElement('div')
     skills.dataset.skills = ''
     skills.style.cssText = 'border-top:1px solid #333b4a;padding-top:6px;opacity:0.9'
-    const lv = (k: string) => progress?.levels[k] ?? 1
-    skills.textContent = `Your skills: piloting ${lv('piloting')} · prospecting ${lv('prospecting')} · mining ${lv('mining')} · trade ${lv('trade')}${yours.length ? ` (${yours.map((n) => `the ${n}`).join(' and ')} ${yours.length > 1 ? 'are' : 'is'} yours to build)` : ''} · Esc frees the mouse to click · T closes`
+    // each skill its contracts teach, in the order they come up
+    const taught = [...new Set(list.contracts.map((c) => c.skill))].map((k) => `${k} ${progress?.levels[k] ?? 1}`).join(' · ')
+    skills.textContent = say(yours.length > 1 ? 'skillsMany' : yours.length ? 'skillsOne' : 'skills', { skills: taught, designs: yours.map((n) => `the ${n}`).join(' and ') })
     this.el.append(skills)
     this.el.style.display = 'block'
   }
