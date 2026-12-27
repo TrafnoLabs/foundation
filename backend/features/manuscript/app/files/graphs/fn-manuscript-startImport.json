@@ -36,7 +36,13 @@
           {
             "id": "volume",
             "type": "string",
-            "description": "The Volume the books go in",
+            "description": "The Volume the books go in; one of their own when left out",
+            "optional": true
+          },
+          {
+            "id": "ai",
+            "type": "string",
+            "description": "What an AI may do with the books: off, advise (when left out) or draft",
             "optional": true
           },
           {
@@ -90,7 +96,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "fromPairs(filter([[\"files\", files], [\"pages\", pages], [\"drive\", drive], [\"volume\", volume], [\"series\", series], [\"seriesTitle\", seriesTitle], [\"title\", title]], #[1] != nil \u0026\u0026 #[1] != \"\"))"
+        "expr": "fromPairs(filter([[\"files\", files], [\"pages\", pages], [\"drive\", drive], [\"volume\", volume], [\"ai\", ai], [\"series\", series], [\"seriesTitle\", seriesTitle], [\"title\", title]], #[1] != nil \u0026\u0026 #[1] != \"\"))"
       }
     },
     {
@@ -186,6 +192,16 @@
       "to": {
         "node": "args",
         "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "ai"
+      },
+      "to": {
+        "node": "args",
+        "pin": "ai"
       }
     },
     {

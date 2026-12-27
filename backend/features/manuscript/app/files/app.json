@@ -13,6 +13,7 @@
     "msMap",
     "msMapChange",
     "docsPage",
+    "docsProject",
     "peopleProfile"
   ],
   "commands": [
@@ -232,12 +233,12 @@
     {
       "name": "imports",
       "graph": "qry-manuscript-imports",
-      "description": "The caller's imports, newest first: [{id, title, state, volume, series, seriesTitle, files, left, words, books, total, made, started, error, at}], files and left as counts."
+      "description": "The caller's imports, newest first: [{id, title, state, volume, ai, series, seriesTitle, files, left, words, books, total, made, started, error, at}], files and left as counts."
     },
     {
       "name": "import",
       "graph": "qry-manuscript-import",
-      "description": "One import: {id, title, state, volume, series, seriesTitle, files: [{id, name, folder, title, words, comments, warnings}], left: [{name, why}], layout: {books: [{title, sections: [{kind, title, file, from, to, head, words, start}]}], out: [{file, from, to, words, why}], rules: [{file, chapters, scenes}], unsure, questions: [{ask, options, pick}], say}, helper: {state, error, turns: [{who, text}], back}, words, total, made, started, books, drive, error}, or null; params {import}. For a drive's folder drive is {name, link, more, files: [{id, name, folder, kind, size, modified, why}], taken, copied}, why being why a file cannot be a book. from and to are paragraph numbers of the file, to not included."
+      "description": "One import: {id, title, state, volume, ai, series, seriesTitle, files: [{id, name, folder, title, words, comments, warnings}], left: [{name, why}], layout: {books: [{title, sections: [{kind, title, file, from, to, head, words, start}]}], out: [{file, from, to, words, why}], rules: [{file, chapters, scenes}], unsure, questions: [{ask, options, pick}], say}, helper: {state, error, turns: [{who, text}], back}, words, total, made, started, books, drive, error}, or null; params {import}. For a drive's folder drive is {name, link, more, files: [{id, name, folder, kind, size, modified, why}], taken, copied}, why being why a file cannot be a book. from and to are paragraph numbers of the file, to not included."
     }
   ],
   "roles": [
@@ -293,6 +294,7 @@
         "entity:msMapChange.*",
         "entity:msDay.*",
         "entity:docsPage.read",
+        "entity:docsProject.read",
         "entity:peopleProfile.read"
       ]
     }
@@ -303,14 +305,14 @@
       "graph": "fn-manuscript-createBook",
       "title": "Start a book",
       "effect": "write",
-      "description": "Starts a new book: title and volume (or series), optionally kind, genre, author, number, synopsis and target (words). Its chapters and scenes then go in it with createSection. For \"start a novel called The Salt Road\"."
+      "description": "Starts a new book: title (and series, when it is a book of one), optionally ai, volume, kind, genre, author, number, synopsis and target (words). Its chapters and scenes then go in it with createSection. For \"start a novel called The Salt Road\"."
     },
     {
       "name": "createSeries",
       "graph": "fn-manuscript-createSeries",
       "title": "Start a series",
       "effect": "write",
-      "description": "Starts a new series: title and volume, optionally parent, genre and synopsis. Its books then go in it with createBook. For \"I am writing a trilogy\"."
+      "description": "Starts a new series: title, optionally ai, genre, synopsis, volume and parent. Its books then go in it with createBook. For \"I am writing a trilogy\"."
     },
     {
       "name": "createSection",
@@ -338,7 +340,7 @@
       "graph": "fn-manuscript-startImport",
       "title": "Bring books in",
       "effect": "write",
-      "description": "Brings finished or half-finished books in from files: files ([{id, name, size, contentType, folder?}] the person uploaded: .docx, .md, .txt or a .zip of them) or pages (Docs page ids), or drive ({connection, link}, a Google Drive folder's link; the import is then choosing until takeImportFiles), and volume (kb.volumes) or series (the books query), or volume and seriesTitle for a new series. It only reads them and proposes how they make books; look at the import query until its state is ready, show the person, then makeImport."
+      "description": "Brings finished or half-finished books in from files: files ([{id, name, size, contentType, folder?}] the person uploaded: .docx, .md, .txt or a .zip of them) or pages (Docs page ids), or drive ({connection, link}, a Google Drive folder's link; the import is then choosing until takeImportFiles), and series (the books query) to add to a series there is, or seriesTitle for a new one. The books get a Volume of their own: give volume (kb.volumes) only when the person names one. ai is what an AI may do with them; leave it out unless the person says, and with off no AI can read them, you included. It only reads them and proposes how they make books; look at the import query until its state is ready, show the person, then makeImport."
     },
     {
       "name": "takeImportFiles",
@@ -352,7 +354,7 @@
       "graph": "fn-manuscript-changeImport",
       "title": "Change an import",
       "effect": "write",
-      "description": "Changes what an import will make: import, and layout (the whole layout from the import query, changed: every paragraph of every file must be in one section or in out, once) and/or volume, series or seriesTitle. A section is {kind: part, chapter, scene or matter, title, file, from, to, head}. No word of the text can be changed here."
+      "description": "Changes what an import will make: import, and layout (the whole layout from the import query, changed: every paragraph of every file must be in one section or in out, once) and/or volume, ai, series or seriesTitle. A section is {kind: part, chapter, scene or matter, title, file, from, to, head}. No word of the text can be changed here."
     },
     {
       "name": "makeImport",
@@ -423,6 +425,12 @@
       "title": "A page became a book",
       "description": "Gives every page already under a page that became a book its section, those above first, as the app.",
       "graph": "manuscript-onBook"
+    },
+    {
+      "id": "onProject",
+      "title": "What an AI may do changed",
+      "description": "Brings what search keeps of a book's story bible and pages in step, as the app, when AI was turned off or on for it (forge 81c-1): off, what a model made of them is dropped; on, it is made again.",
+      "graph": "manuscript-onProject"
     }
   ],
   "requires": {

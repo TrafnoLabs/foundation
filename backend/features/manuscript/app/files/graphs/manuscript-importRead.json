@@ -75,22 +75,46 @@
       }
     },
     {
-      "id": "args",
+      "id": "bad",
       "type": "data.expression",
       "position": {
         "x": 1700,
         "y": 0
       },
       "config": {
+        "type": "bool",
+        "expr": "(shut ?? false) \u0026\u0026 !(r?.closedToAi ?? false) \u0026\u0026 string(r?.volume ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
         "type": "json",
-        "expr": "{state: ok ? \"ready\" : \"failed\", files: files, left: concat(r?.drive?.left ?? [], left ?? []), layout: layout, words: words, error: error}"
+        "expr": "fromPairs(concat(toPairs(what), (shut ?? false) \u0026\u0026 !bad ? [[\"ai\", \"off\"], [\"closedToAi\", true]] : []))"
+      }
+    },
+    {
+      "id": "what",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{state: ok \u0026\u0026 !bad ? \"ready\" : \"failed\", files: files, left: concat(r?.drive?.left ?? [], left ?? []), layout: layout, words: words, error: bad ? \"AI is off for the book these pages are of, and on where they would go: let them have a Volume of their own\" : error}"
       }
     },
     {
       "id": "report",
       "type": "live.sendCommand",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -101,7 +125,7 @@
       "id": "no",
       "type": "flow.return",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 0
       },
       "config": {
@@ -117,7 +141,7 @@
       "id": "ok",
       "type": "flow.return",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 200
       },
       "config": {
@@ -198,12 +222,72 @@
     },
     {
       "from": {
+        "node": "read",
+        "pin": "closed"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "shut"
+      }
+    },
+    {
+      "from": {
         "node": "rec",
         "pin": "record"
       },
       "to": {
-        "node": "args",
+        "node": "bad",
         "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "what",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "closed"
+      },
+      "to": {
+        "node": "args",
+        "pin": "shut"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "bad"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "what",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "what",
+        "pin": "bad"
       }
     },
     {
@@ -212,7 +296,7 @@
         "pin": "ok"
       },
       "to": {
-        "node": "args",
+        "node": "what",
         "pin": "ok"
       }
     },
@@ -222,7 +306,7 @@
         "pin": "files"
       },
       "to": {
-        "node": "args",
+        "node": "what",
         "pin": "files"
       }
     },
@@ -232,7 +316,7 @@
         "pin": "left"
       },
       "to": {
-        "node": "args",
+        "node": "what",
         "pin": "left"
       }
     },
@@ -242,7 +326,7 @@
         "pin": "layout"
       },
       "to": {
-        "node": "args",
+        "node": "what",
         "pin": "layout"
       }
     },
@@ -252,7 +336,7 @@
         "pin": "words"
       },
       "to": {
-        "node": "args",
+        "node": "what",
         "pin": "words"
       }
     },
@@ -262,7 +346,7 @@
         "pin": "error"
       },
       "to": {
-        "node": "args",
+        "node": "what",
         "pin": "error"
       }
     },

@@ -79,6 +79,8 @@ import { SuggestionsPanel } from './SuggestionsPanel.tsx'
 import { ChipMenu } from './ChipMenu.tsx'
 import { EmojiShortcodes, EmojiTyping } from './emojiTyping.tsx'
 import type { ChipChoice } from './chips.ts'
+import { findPassage } from './anchors.ts'
+import { hasPassage, subscribePassages, takePassage } from './reveal.ts'
 import { session as browserSession } from '../../session/session.ts'
 import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined'
 import AddCommentOutlinedIcon from '@mui/icons-material/AddCommentOutlined'
@@ -126,6 +128,9 @@ export interface RichTextViewProps {
   quiet?: boolean
   // The ✨ menu's AI actions (forge 35b-5), sent to the chat by the editor
   onAsk?(r: AiRequest): void
+  // The page it is the document of, which a citation may ask to show a
+  // passage of (forge 81c-1, reveal.ts)
+  page?: string
   // Smart chips (forge 35b-4): the records typing @ offers beside the
   // comments' people and dates (pages, contacts)
   chips?: ChipChoice[]
@@ -277,6 +282,24 @@ export function RichTextView(p: RichTextViewProps) {
       editor.off('selectionUpdate', changed)
     }
   }, [editor])
+
+  // A citation's passage, selected and brought into view once the document
+  // is here (forge 81c-1)
+  const page = p.page
+  const waiting = useSyncExternalStore(subscribePassages, () => hasPassage(page))
+  useEffect(() => {
+    if (!editor || !page || !waiting || !state.loaded) return
+    // The document reaches the editor a moment after its room has it
+    const timer = setTimeout(() => {
+      const words = takePassage(page)
+      const found = words && !editor.isDestroyed ? findPassage(editor.state.doc, words) : undefined
+      if (!found) return
+      editor.chain().focus(null, { scrollIntoView: false }).setTextSelection(found).run()
+      const at = editor.view.domAtPos(found.from).node
+      ;(at instanceof Element ? at : at.parentElement)?.scrollIntoView({ block: 'center' })
+    }, 100)
+    return () => clearTimeout(timer)
+  }, [editor, page, waiting, state.loaded])
 
   const [finding, setFinding] = useState(false)
   const [showOutline, setShowOutline] = useState(!!p.outline)

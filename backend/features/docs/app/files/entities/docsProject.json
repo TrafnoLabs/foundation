@@ -80,6 +80,26 @@
       "description": "Whether the writer may draft new text, as suggestions; else it critiques and edits only"
     },
     {
+      "id": "ai",
+      "name": "What an AI may do",
+      "type": "enum",
+      "description": "What an AI may do with the project's pages, when somebody chose (forge 81c-1): off (no model is given a word of them: their Volume is closed to AI, which is what holds; this tells the pages), advise (reads and suggests, and adds no new text) or draft. Without a choice, Draft new text says",
+      "options": [
+        {
+          "id": "off",
+          "name": "Off"
+        },
+        {
+          "id": "advise",
+          "name": "Check and advise"
+        },
+        {
+          "id": "draft",
+          "name": "Draft too"
+        }
+      ]
+    },
+    {
       "id": "audience",
       "name": "Audience",
       "type": "text",

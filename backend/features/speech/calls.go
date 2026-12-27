@@ -12,6 +12,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/text/ssml"
 )
@@ -60,6 +61,9 @@ func (d Deps) connection(args features.ServiceArgs, connection string) (string, 
 func Synthesize(args features.ServiceArgs, d Deps, connection string, a SynthesizeArgs) (Synthesized, *connectors.Error) {
 	if err := a.Check(); err != nil {
 		return Synthesized{}, asError(err)
+	}
+	if dataclass.Held(args.Context()).Has(dataclass.Closed) {
+		return Synthesized{}, connectors.Errorf(connectors.CodeRefused, "%v", dataclass.ErrClosed)
 	}
 	connection, e := d.connection(args, connection)
 	if e != nil {

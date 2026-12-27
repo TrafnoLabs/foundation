@@ -42,18 +42,27 @@ func (s *service) SetClass(args volumeservice.SetClassArgs) volumeservice.SetCla
 	if marker.Class == dataclass.Default {
 		marker.Class = "" // the default is not written
 	}
-	data, err := json.MarshalIndent(marker, "", "  ")
-	if err == nil {
-		tmp := filepath.Join(dir, ".volume.json.tmp")
-		if err = os.WriteFile(tmp, data, 0o644); err == nil {
-			if err = os.Rename(tmp, filepath.Join(dir, volumeservice.MarkerFile)); err != nil {
-				os.Remove(tmp)
-			}
-		}
-	}
-	if err != nil {
+	if err := writeMarker(dir, marker); err != nil {
 		return fail(sa.Fail(http.StatusInternalServerError, log.Wrap(err)))
 	}
 	log.With("volumeId", marker.ID, "class", args.Class).Info(sa.Context(), "Volume %q is now %s", s.rel(dir), args.Class)
 	return volumeservice.SetClassResponse{Common: features.OK()}
+}
+
+// writeMarker rewrites the marker of the Volume at dir through a dotted
+// temp file, so a reader sees the old one or the new one whole.
+func writeMarker(dir string, marker volumeservice.Marker) error {
+	data, err := json.MarshalIndent(marker, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := filepath.Join(dir, ".volume.json.tmp")
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, filepath.Join(dir, volumeservice.MarkerFile)); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return nil
 }

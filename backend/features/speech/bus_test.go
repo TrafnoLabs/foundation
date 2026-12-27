@@ -12,6 +12,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
@@ -104,6 +105,12 @@ func TestSynthesizeOverTheBus(t *testing.T) {
 		t.Fatalf("%+v %v", vs, e)
 	}
 	conn = ""
+	closed := sa // what was read in this work is closed to AI (forge 81c-1)
+	closed.Ctx, _ = dataclass.With(sa.Context())
+	dataclass.Note(closed.Ctx, dataclass.Closed)
+	if _, e := speech.Synthesize(closed, d, "", a); e == nil || e.Code != connectors.CodeRefused {
+		t.Errorf("words closed to AI were spoken: %v", e)
+	}
 	if _, e := speech.Synthesize(sa, d, "", a); e == nil || e.Code != connectors.CodeRefused {
 		t.Fatalf("with no connection: %v", e)
 	}

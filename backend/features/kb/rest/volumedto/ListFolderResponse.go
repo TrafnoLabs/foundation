@@ -10,6 +10,7 @@ type ListFolderResponse struct {
 	IsVolume bool          `json:"isVolume"`
 	ReadOnly bool          `json:"readOnly,omitempty"` // in a mirrored or managed Volume
 	Class    string        `json:"class"`              // the data class of the Volume holding the folder
+	Closed   bool          `json:"closed,omitempty"`   // whether that Volume is closed to AI (forge 81c-1)
 	Folders  []FolderEntry `json:"folders"`
 	Files    []FileEntry   `json:"files"`
 }
@@ -30,6 +31,7 @@ func ListFolderResponseFrom(resp volumeservice.ListFolderResponse) ListFolderRes
 		IsVolume: resp.IsVolume,
 		ReadOnly: resp.ReadOnly,
 		Class:    string(resp.Class),
+		Closed:   resp.Closed,
 		Folders:  folders,
 		Files:    files,
 	}

@@ -19,6 +19,7 @@ func Ops(svc volumeservice.Service) map[string]services.Handler {
 		"CreateVolume": services.Unary(svc.CreateVolume),
 		"CreateFile":   services.Unary(svc.CreateFile),
 		"SetClass":     services.Unary(svc.SetClass),
+		"SetClosed":    services.Unary(svc.SetClosed),
 		"Deploy":       services.Unary(svc.Deploy),
 	}
 }

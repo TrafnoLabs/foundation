@@ -78,6 +78,10 @@ func embedFail(args embedservice.EmbedArgs, code uint16, err error) embedservice
 // not match the index's.
 func (s *service) checkModel(args *embedservice.EmbedArgs, provider, model string) *features.ServiceResponse {
 	args.Meta.Classes |= dataclass.Held(args.Context())
+	if closed := aisettings.ClosedToAI(model, args.Meta.Classes); closed != nil {
+		return args.Fail(http.StatusForbidden, log.Code("model_not_allowed").
+			With("model", closed.Model, "class", closed.Class).Public(closed.Public()).New(closed.Error()))
+	}
 	if s.config == nil {
 		return nil
 	}

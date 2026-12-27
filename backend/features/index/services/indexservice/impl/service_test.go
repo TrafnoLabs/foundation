@@ -293,7 +293,7 @@ func TestRefusedClassIsKeywordOnly(t *testing.T) {
 	if ks, _ := f.store.KeywordSearch(ctx, "cherry", 5, indexservice.Filter{}); len(ks) == 0 || !strings.Contains(ks[0].Text, "cherry") {
 		t.Fatalf("keyword search: %+v", ks)
 	}
-	if !stale(file, f.embedder.Describe(embedservice.DescribeArgs{})) {
+	if !stale(f.root, file, f.embedder.Describe(embedservice.DescribeArgs{})) {
 		t.Fatal("a keyword-only file is stale, so every reindex tries again")
 	}
 
@@ -306,6 +306,55 @@ func TestRefusedClassIsKeywordOnly(t *testing.T) {
 	}
 	if meta, _ := indexservice.ReadMeta(file); meta.KeywordOnly {
 		t.Fatal("still keyword only")
+	}
+}
+
+// A Volume closed to AI is found by its words alone (forge 81c-1): closing
+// it takes its vectors away, no word of it reaches the embedding model, even
+// one that would take it, and opening it makes them again.
+func TestClosedVolumeHasNoVectors(t *testing.T) {
+	f := newFixture(t)
+	file := f.write(t, "vol/fruit.md", fruitDoc)
+	if resp := f.index(t, "vol", "fruit"); resp.Embedded != 3 {
+		t.Fatalf("open: %+v", resp)
+	}
+	set := func(closed bool) {
+		t.Helper()
+		marker, _ := json.Marshal(volumeservice.Marker{ID: 7, Closed: closed})
+		if err := os.WriteFile(filepath.Join(f.root, "vol", volumeservice.MarkerFile), marker, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	vectors := func() (n int) {
+		for _, c := range f.store.chunks["vol/fruit.md"] {
+			if c.Vector != nil {
+				n++
+			}
+		}
+		return n
+	}
+	desc := f.embedder.Describe(embedservice.DescribeArgs{})
+	set(true)
+	if !stale(f.root, file, desc) {
+		t.Fatal("a closed file that has vectors must be indexed again")
+	}
+	if _, _, failure := f.svc.indexFile(features.ServiceArgs{}, file, false, false); failure != nil {
+		t.Fatalf("closing: %+v", failure)
+	}
+	if n := vectors(); n != 0 || f.embedder.count() != 3 {
+		t.Fatalf("closed: %d vectors kept, %d texts embedded in all", n, f.embedder.count())
+	}
+	if stale(f.root, file, desc) {
+		t.Fatal("a closed file without vectors is as it should be")
+	}
+	f.write(t, "vol/fruit.md", strings.Replace(fruitDoc, "banana split", "banana smoothie", 1))
+	f.index(t, "vol", "fruit")
+	if ks, _ := f.store.KeywordSearch(context.Background(), "cherry", 5, indexservice.Filter{}); len(ks) == 0 || f.embedder.count() != 3 {
+		t.Fatalf("an edit while closed: found %d by words, %d texts embedded", len(ks), f.embedder.count())
+	}
+	set(false)
+	if _, embedded, failure := f.svc.indexFile(features.ServiceArgs{}, file, false, false); failure != nil || embedded != 3 || vectors() != 3 {
+		t.Fatalf("opened: %d embedded, %d vectors, %+v", embedded, vectors(), failure)
 	}
 }
 

@@ -62,8 +62,33 @@
       "id": "volume",
       "name": "Volume",
       "type": "text",
-      "description": "The Volume the books go in",
-      "required": true
+      "description": "The Volume the books go in; empty until they have one of their own, made with their first page (forge 81c-1)"
+    },
+    {
+      "id": "ai",
+      "name": "AI",
+      "type": "enum",
+      "description": "What an AI may do with the books (forge 81c-1)",
+      "options": [
+        {
+          "id": "off",
+          "name": "Off"
+        },
+        {
+          "id": "advise",
+          "name": "Check and advise"
+        },
+        {
+          "id": "draft",
+          "name": "Draft too"
+        }
+      ]
+    },
+    {
+      "id": "closedToAi",
+      "name": "Closed to AI",
+      "type": "bool",
+      "description": "Whether no model may read the files, as the books they make are closed to AI"
     },
     {
       "id": "series",

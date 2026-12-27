@@ -203,6 +203,7 @@ func (d Deps) pageAndFile(args features.ServiceArgs, pageID, access string) (map
 	if err != nil {
 		return nil, "", fmt.Errorf("there is no page %s", pageID)
 	}
+	volumeservice.Hold(args.Context(), dir, dir) // what reads the page's text comes through here
 	return page, dir + "/" + PagesFolder + "/" + pageID + ".doc.json", nil
 }
 

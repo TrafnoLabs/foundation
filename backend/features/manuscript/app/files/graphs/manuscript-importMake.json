@@ -69,7 +69,7 @@
       "type": "flow.callGraph",
       "title": "Make the next ones",
       "position": {
-        "x": 1360,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -124,10 +124,123 @@
       }
     },
     {
+      "id": "wants",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(r?.volume ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "ifWants",
+      "type": "flow.branch",
+      "title": "In no Volume yet",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "volName",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.seriesTitle ?? \"\") != \"\" ? string(r.seriesTitle) : len(r?.layout?.books ?? []) == 1 ? string(r.layout.books[0].title ?? \"\") : string(r?.title ?? \"\")"
+      }
+    },
+    {
+      "id": "volFolder",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Books\""
+      }
+    },
+    {
+      "id": "volShut",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(r?.ai ?? \"\") == \"off\""
+      }
+    },
+    {
+      "id": "own",
+      "type": "kb.makeVolume",
+      "title": "A Volume of their own",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "ownNo",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{state: \"failed\", error: \"Their Volume could not be made: \" + why}"
+      }
+    },
+    {
+      "id": "noVolume",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.import.report"
+      }
+    },
+    {
+      "id": "ownArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{volume: volume}"
+      }
+    },
+    {
+      "id": "keepVolume",
+      "type": "live.sendCommand",
+      "title": "Keep which it is",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.import.report"
+      }
+    },
+    {
       "id": "good",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 3060,
         "y": 0
       },
       "config": {
@@ -139,7 +252,7 @@
       "id": "ifGood",
       "type": "flow.branch",
       "position": {
-        "x": 2040,
+        "x": 3400,
         "y": 0
       }
     },
@@ -148,7 +261,7 @@
       "type": "jobs.info",
       "position": {
         "x": 0,
-        "y": 200
+        "y": 400
       }
     },
     {
@@ -168,7 +281,7 @@
       "type": "flow.branch",
       "title": "Worth another try",
       "position": {
-        "x": 2380,
+        "x": 3740,
         "y": 0
       }
     },
@@ -176,7 +289,7 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 3060,
         "y": 200
       },
       "config": {
@@ -188,7 +301,7 @@
       "id": "fail",
       "type": "jobs.fail",
       "position": {
-        "x": 2720,
+        "x": 4080,
         "y": 0
       },
       "config": {
@@ -199,7 +312,7 @@
       "id": "failArgs",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 3400,
         "y": 200
       },
       "config": {
@@ -211,7 +324,7 @@
       "id": "failed",
       "type": "live.sendCommand",
       "position": {
-        "x": 2720,
+        "x": 4080,
         "y": 200
       },
       "config": {
@@ -223,7 +336,7 @@
       "type": "live.currentUser",
       "position": {
         "x": 0,
-        "y": 400
+        "y": 600
       }
     },
     {
@@ -231,7 +344,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 200
+        "y": 800
       },
       "config": {
         "type": "string",
@@ -254,7 +367,7 @@
       "id": "tellNo",
       "type": "notify.send",
       "position": {
-        "x": 3060,
+        "x": 4420,
         "y": 0
       },
       "config": {
@@ -266,7 +379,7 @@
       "id": "moreArgs",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 3060,
         "y": 400
       },
       "config": {
@@ -278,7 +391,7 @@
       "id": "ifMore",
       "type": "flow.branch",
       "position": {
-        "x": 2380,
+        "x": 3740,
         "y": 200
       }
     },
@@ -286,7 +399,7 @@
       "id": "progress",
       "type": "live.sendCommand",
       "position": {
-        "x": 2720,
+        "x": 4080,
         "y": 400
       },
       "config": {
@@ -297,7 +410,7 @@
       "id": "nextId",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 3060,
         "y": 600
       },
       "config": {
@@ -321,7 +434,7 @@
       "id": "nextIn",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 3060,
         "y": 800
       },
       "config": {
@@ -334,7 +447,7 @@
       "type": "jobs.enqueue",
       "title": "The next ones",
       "position": {
-        "x": 3060,
+        "x": 4420,
         "y": 200
       },
       "config": {
@@ -346,7 +459,7 @@
       "id": "doneArgs",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 3060,
         "y": 1000
       },
       "config": {
@@ -358,7 +471,7 @@
       "id": "done",
       "type": "live.sendCommand",
       "position": {
-        "x": 2720,
+        "x": 4080,
         "y": 600
       },
       "config": {
@@ -370,7 +483,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 400
+        "y": 1000
       },
       "config": {
         "type": "string",
@@ -381,7 +494,7 @@
       "id": "okBody",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 3060,
         "y": 1200
       },
       "config": {
@@ -393,7 +506,7 @@
       "id": "okLink",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 3060,
         "y": 1400
       },
       "config": {
@@ -417,7 +530,7 @@
       "id": "tellOk",
       "type": "notify.send",
       "position": {
-        "x": 3060,
+        "x": 4420,
         "y": 400
       },
       "config": {
@@ -429,7 +542,7 @@
       "id": "end",
       "type": "flow.return",
       "position": {
-        "x": 3400,
+        "x": 4760,
         "y": 0
       },
       "config": {
@@ -480,8 +593,188 @@
     },
     {
       "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "wants",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
         "node": "ifOn",
         "pin": "true"
+      },
+      "to": {
+        "node": "ifWants",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "wants",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifWants",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volName",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volShut",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "ifWants",
+        "pin": "true"
+      },
+      "to": {
+        "node": "own",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "volName",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "volFolder",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "folder"
+      }
+    },
+    {
+      "from": {
+        "node": "volShut",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "closed"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "message"
+      },
+      "to": {
+        "node": "ownNo",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "noVolume",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "noVolume",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ownNo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "noVolume",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "volume"
+      },
+      "to": {
+        "node": "ownArgs",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keepVolume",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "keepVolume",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ownArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepVolume",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ifWants",
+        "pin": "false"
+      },
+      "to": {
+        "node": "pages",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keepVolume",
+        "pin": "ok"
       },
       "to": {
         "node": "pages",
@@ -1072,6 +1365,36 @@
       "from": {
         "node": "ifOn",
         "pin": "false"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keepVolume",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noVolume",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noVolume",
+        "pin": "rejected"
       },
       "to": {
         "node": "end",

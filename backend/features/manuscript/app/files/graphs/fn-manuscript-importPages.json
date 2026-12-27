@@ -495,7 +495,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{page: string(item.id), name: string(item.title ?? \"\"), kind: \"fiction\"}"
+        "expr": "{page: string(item.id), name: string(item.title ?? \"\"), kind: \"fiction\", ai: string(r?.ai ?? \"\") == \"\" ? \"advise\" : string(r.ai)}"
       }
     },
     {
@@ -1361,6 +1361,16 @@
       "to": {
         "node": "projectArgs",
         "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "projectArgs",
+        "pin": "r"
       }
     },
     {

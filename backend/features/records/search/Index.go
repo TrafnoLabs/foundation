@@ -195,8 +195,14 @@ func (x *Index) indexRecord(args features.ServiceArgs, d data.Deps, e *records.E
 	}
 	sum := sha256.Sum256([]byte(title + "\n" + text))
 	hash := hex.EncodeToString(sum[:8]) + "@" + s.model.Name
+	// One closed to AI is not given to the embedding model, and loses the
+	// vector it had (forge 81c-1)
+	embed := x.embed
+	if len(data.KeepOpen(args, d, entity, []data.Record{r})) == 0 {
+		embed, hash = nil, hash+"@closed"
+	}
 	if !force {
-		had, err := s.Hash(ctx, key, x.embed != nil)
+		had, err := s.Hash(ctx, key, embed != nil)
 		if err != nil {
 			return false, nil, err
 		}
@@ -205,8 +211,8 @@ func (x *Index) indexRecord(args features.ServiceArgs, d data.Deps, e *records.E
 		}
 	}
 	row := Row{Entity: entity, RecordID: id, Hash: hash, Title: title, Text: text}
-	if x.embed != nil {
-		if row.Vector, missed = x.embed(args, text, title, false); missed != nil {
+	if embed != nil {
+		if row.Vector, missed = embed(args, text, title, false); missed != nil {
 			row.Vector = nil
 			log.With("entity", entity).Debug(ctx, "record %s is searched by keywords only: %v", id, missed)
 		}
@@ -311,6 +317,42 @@ func (x *Index) ReindexAll(ctx context.Context, tenants func() ([]uint64, error)
 		}
 	}
 	return first
+}
+
+// Again looks again at the records that belong to Volumes, after one was
+// closed to AI or opened (forge 81c-1): those it closed lose their vectors,
+// and those it opened get them.
+func (x *Index) Again(from features.ServiceArgs) error {
+	ctx, tenant := from.Context(), from.Principal.TenantID
+	d := x.deps()
+	args := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipal(tenant)}
+	types, err := data.PublishedTypes(ctx, d, tenant)
+	if err != nil {
+		return err
+	}
+	changed := false
+	for _, e := range types {
+		if !data.InVolume(e) || !slices.ContainsFunc(e.Visible(), func(f records.Field) bool { return f.Searchable }) {
+			continue
+		}
+		all, err := data.RecordsOf(d, tenant, e.ID)
+		if err != nil {
+			return err
+		}
+		for _, r := range all {
+			var id string
+			_ = json.Unmarshal(r[data.MetaID], &id)
+			wrote, _, err := x.indexRecord(args, d, &e, e.ID, id, false)
+			if err != nil {
+				return err
+			}
+			changed = changed || wrote
+		}
+	}
+	if changed {
+		x.changed(tenant, live.Position{})
+	}
+	return nil
 }
 
 // withLost adds to rows the searchable records that have none.

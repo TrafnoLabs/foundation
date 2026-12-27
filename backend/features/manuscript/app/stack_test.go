@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -43,12 +45,14 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
 	cognitionnodes "github.com/SgtFlame/foundation/backend/features/cognition/nodes"
 	"github.com/SgtFlame/foundation/backend/features/cognition/traces"
+	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	docsapp "github.com/SgtFlame/foundation/backend/features/docs/app"
 	docsnodes "github.com/SgtFlame/foundation/backend/features/docs/nodes"
 	docstools "github.com/SgtFlame/foundation/backend/features/docs/tools"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	kbnodes "github.com/SgtFlame/foundation/backend/features/kb/nodes"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/collabservice"
 	collabimpl "github.com/SgtFlame/foundation/backend/features/kb/services/collabservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
@@ -60,6 +64,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/project"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
 	manuscriptapp "github.com/SgtFlame/foundation/backend/features/manuscript/app"
+	"github.com/SgtFlame/foundation/backend/features/manuscript/companion"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/imports"
 	manuscriptnodes "github.com/SgtFlame/foundation/backend/features/manuscript/nodes"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/story"
@@ -71,6 +76,7 @@ import (
 	recordsnodes "github.com/SgtFlame/foundation/backend/features/records/nodes"
 	"github.com/SgtFlame/foundation/backend/features/records/services/filesservice"
 	filesimpl "github.com/SgtFlame/foundation/backend/features/records/services/filesservice/impl"
+	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"github.com/SgtFlame/foundation/backend/features/retrieval/services/retrievalservice"
 	"github.com/SgtFlame/foundation/backend/features/text/archive"
 	"github.com/SgtFlame/foundation/backend/features/text/docx"
@@ -207,9 +213,11 @@ func newStack(t *testing.T) *stack {
 	s.changes = chronicle.NewChanges()
 	chroniclenodes.Contribute(reg, func() chroniclenodes.Deps { return chroniclenodes.Deps{Entries: s.entries} })
 	story.Settle = 50 * time.Millisecond
-	story.Contribute(reg, func() story.Deps {
+	storyDeps := func() story.Deps {
 		return story.Deps{Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab}, Chronicle: func() chronicleservice.Service { return s.entries }, Changes: s.changes}
-	})
+	}
+	story.Contribute(reg, storyDeps)
+	kbnodes.ContributeMakeVolume(reg, func() volumeservice.Service { return volumes })
 	manuscriptnodes.Contribute(reg, func() imports.Deps {
 		return imports.Deps{Parse: s.parse, Files: s.files, Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab}}
 	})
@@ -219,9 +227,11 @@ func newStack(t *testing.T) *stack {
 	})
 	textnodes.Contribute(reg) // Plausibility, for the sci-fi checks (forge 35f-4)
 	// The docs tools and Check continuity (35f-3), which the app's tools use
-	docstools.Contribute(reg, func() docstools.Deps {
+	writing := func() docstools.Deps {
 		return docstools.Deps{Root: s.root, Records: s.data, Collab: s.collab, Retrieval: s.retrieval, Bus: func() *bus.Bus { return s.bus }}
-	})
+	}
+	docstools.Contribute(reg, writing)
+	companion.Contribute(reg, func() companion.Deps { return companion.Deps{Story: storyDeps(), Writing: writing()} })
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))
 	if err != nil {
 		t.Fatal(err)
@@ -234,6 +244,19 @@ func newStack(t *testing.T) *stack {
 		return docs.ProjectAccess(ctx, s.data, p)
 	})
 	t.Cleanup(func() { chronicle.SetProjectAccess(nil) })
+	// What is closed to AI (forge 81c-1), as wiring/docs.go tells them
+	chronicle.SetProjectClosed(func(ctx context.Context, tenant uint64, scope string) (bool, error) {
+		return docs.Deps{Root: s.root, Records: s.data}.Closed(ctx, tenant, strings.TrimPrefix(scope, chronicle.ScopeProject))
+	})
+	t.Cleanup(func() { chronicle.SetProjectClosed(nil) })
+	data.SetClosedVolumes(func(p features.Principal) []string {
+		var ids []string
+		for id := range volumeservice.ClosedVolumes(kbservice.TenantRoot(s.root, p.TenantID)) {
+			ids = append(ids, strconv.FormatUint(id, 10))
+		}
+		return ids
+	})
+	t.Cleanup(func() { data.SetClosedVolumes(nil) })
 	srv := natsd.StartTest(t)
 	p := project.New(srv.JS(), reg)
 	s.files = recordsfiles.New(srv.JS())
@@ -296,6 +319,8 @@ func newStack(t *testing.T) *stack {
 	jobs.ContributeAccess(reg)
 	connectors.ContributeAccess(reg)
 	connections.ContributeAccess(reg)
+	conversation.ContributeAccess(reg)
+	retrieval.ContributeAccess(reg)
 	pol := authz.NewPolicy(appDB, reg)
 	authz.Install(pol)
 	t.Cleanup(func() { authz.Install(nil) })

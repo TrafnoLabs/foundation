@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
@@ -72,4 +73,69 @@ func Rel(root, p string) string {
 		return filepath.Base(p)
 	}
 	return filepath.ToSlash(rel)
+}
+
+// Each calls fn with the folder and marker of every Volume under root (a
+// tenant's, kbservice.RootFor), until it returns false. Volumes do not nest.
+func Each(root string, fn func(dir string, marker Marker) bool) {
+	if root == "" {
+		return
+	}
+	_ = filepath.WalkDir(root, func(dir string, d fs.DirEntry, err error) error {
+		if err != nil || !d.IsDir() {
+			return nil
+		}
+		if dir != root && strings.HasPrefix(d.Name(), ".") {
+			return filepath.SkipDir
+		}
+		marker, err := ReadMarker(dir)
+		if err != nil {
+			return nil
+		}
+		if !fn(dir, marker) {
+			return filepath.SkipAll
+		}
+		return filepath.SkipDir
+	})
+}
+
+// EachFile calls fn with every file of a known type in a Volume's folder and
+// the folders in it: not its marker, sidecars or other dotted files.
+func EachFile(dir string, fn func(file string)) {
+	_ = filepath.WalkDir(dir, func(file string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if _, _, known := kbservice.SplitFile(d.Name()); known {
+			fn(file)
+		}
+		return nil
+	})
+}
+
+// DirOf is the folder of the Volume with this id under root.
+func DirOf(root string, id uint64) (dir string, ok bool) {
+	Each(root, func(d string, marker Marker) bool {
+		if marker.ID == id {
+			dir, ok = d, true
+		}
+		return !ok
+	})
+	return dir, ok
+}
+
+// ClosedVolumes are the Volumes under root that are closed to AI (forge
+// 81c-1), by id; nil when none is.
+func ClosedVolumes(root string) map[uint64]bool {
+	var out map[uint64]bool
+	Each(root, func(_ string, marker Marker) bool {
+		if marker.Closed {
+			if out == nil {
+				out = map[uint64]bool{}
+			}
+			out[marker.ID] = true
+		}
+		return true
+	})
+	return out
 }
