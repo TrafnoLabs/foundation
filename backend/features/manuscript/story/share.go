@@ -217,6 +217,18 @@ func settle(ctx context.Context, d Deps, tenant uint64) {
 	_ = d.Docs.Records.Projections.Settle(ctx, tenant, data.Projector)
 }
 
+// saysLapsed is said to an author whose tenant has the writing app no more.
+const saysLapsed = "sharing more waits: the writing app is not part of your plan any more. What you shared stays, and you can still take it back"
+
+// lapsed tells whether the caller's tenant has the writing app no more.
+func lapsed(args features.ServiceArgs, d Deps) (bool, error) {
+	if d.Offered == nil {
+		return false, nil
+	}
+	has, err := d.Offered(args.Context(), args.Principal.TenantID)
+	return !has && err == nil, err
+}
+
 func sendShare(args features.ServiceArgs, d Deps, rec map[string]any, kept map[string]any) error {
 	ctx, p := args.Context(), args.Principal
 	id := str(rec["_id"])
@@ -227,6 +239,14 @@ func sendShare(args features.ServiceArgs, d Deps, rec map[string]any, kept map[s
 			return tryAgain{err}
 		}
 		return nil
+	}
+	// what is shared already stays, and may still be changed or taken back
+	if number(rec["text"]) > number(rec["textDone"]) {
+		if gone, err := lapsed(args, d); err != nil {
+			return tryAgain{err}
+		} else if gone {
+			return errors.New(saysLapsed)
+		}
 	}
 	e, err := editionByID(args, d, str(rec["edition"]))
 	if err != nil {
@@ -244,7 +264,7 @@ func sendShare(args features.ServiceArgs, d Deps, rec map[string]any, kept map[s
 	if label == "The whole book" {
 		only = nil // with the pages after the text, now that it is read to its end
 	}
-	s := nexusfiles.Sharing{ID: at, Channel: str(rec["channel"]), Rev: number(rec["rev"]), Text: number(rec["text"]), Title: e.b.title(), Author: e.said("author"), Download: rec["download"] == true}
+	s := nexusfiles.Sharing{ID: at, Channel: str(rec["channel"]), Rev: number(rec["rev"]), Text: number(rec["text"]), Title: e.b.title(), Author: e.said("author"), Download: rec["download"] == true, Adult: rec["adult"] == true}
 	for _, x := range sends {
 		post := nexusfiles.BookPost{Text: strings.TrimSpace(x.Text), Subject: strings.TrimSpace(x.Subject)}
 		if post.Text == "" { // said in notifications, where no card is
@@ -308,6 +328,9 @@ func (b *bookOut) sentIn(sends []shareSend, id string) int {
 // SharesView is where the caller shared a book.
 type SharesView struct {
 	Shares []ShareView `json:"shares"` // the newest first, those taken back last
+	// Lapsed is that the caller's tenant has the writing app no more, so
+	// that nothing more is shared (forge 81n-3)
+	Lapsed bool `json:"lapsed"`
 }
 
 // ShareView is a share as its author sees it.
@@ -321,6 +344,7 @@ type ShareView struct {
 	Label     string         `json:"label"`
 	Cards     int            `json:"cards"`
 	Download  bool           `json:"download"`
+	Adult     bool           `json:"adult"` // marked as for adults
 	Ended     bool           `json:"ended"`
 	Sending   bool           `json:"sending"` // on its way
 	Problem   string         `json:"problem"`
@@ -349,6 +373,9 @@ func sharesView(args features.ServiceArgs, d Deps, book string) (*SharesView, er
 		return nil, err
 	}
 	v := &SharesView{Shares: []ShareView{}}
+	if v.Lapsed, err = lapsed(args, d); err != nil {
+		return nil, err
+	}
 	books := map[string]*bookOut{}
 	for _, r := range got {
 		of := str(r["book"])
@@ -357,8 +384,19 @@ func sharesView(args features.ServiceArgs, d Deps, book string) (*SharesView, er
 		}
 		schedule, _ := r["schedule"].(map[string]any)
 		s := ShareView{ID: str(r["_id"]), Title: str(r["title"]), Place: str(r["place"]), Tenant: str(r["tenant"]), Channel: str(r["channel"]), All: r["all"] == true,
-			Label: str(r["label"]), Cards: len(sendsOf(r)), Download: r["download"] == true, Ended: r["ended"] == true, Sending: number(r["done"]) < number(r["rev"]),
+			Label: str(r["label"]), Cards: len(sendsOf(r)), Download: r["download"] == true, Adult: r["adult"] == true, Ended: r["ended"] == true, Sending: number(r["done"]) < number(r["rev"]),
 			Problem: str(r["problem"]), SharedAt: str(r["sharedAt"]), Next: str(r["next"]), Schedule: schedule, Note: str(r["note"]), Opened: []ShareOpened{}}
+		tenant, at := tenantOfShare(args, r), nexusfiles.BookID(args.Principal.TenantID, s.ID)
+		var shared nexusfiles.Book
+		here := false
+		if d.Channels != nil && !s.Ended {
+			if shared, here, err = d.Channels().SharedBook(args.Context(), tenant, at); err != nil {
+				return nil, err
+			}
+			if here && shared.Ended { // taken back on its card
+				s.Ended, s.Sending, s.Next, s.Problem = true, false, "", ""
+			}
+		}
 		b, seen := books[of]
 		if !seen {
 			if b, err = loadBook(args, d, of); err != nil && !errors.Is(err, ErrNoBook) {
@@ -377,17 +415,14 @@ func sharesView(args features.ServiceArgs, d Deps, book string) (*SharesView, er
 				s.NextID, s.NextTitle = u.ID, strings.Join(headingOf(*u, true), ": ")
 			}
 		}
-		if d.Channels != nil && !s.Ended {
-			tenant, at := tenantOfShare(args, r), nexusfiles.BookID(args.Principal.TenantID, s.ID)
-			if shared, ok, err := d.Channels().SharedBook(args.Context(), tenant, at); err == nil && ok {
-				by, people, err := d.Channels().Openings(args.Context(), tenant, at)
-				if err != nil {
-					return nil, err
-				}
-				s.People = people
-				for _, c := range shared.Chapters {
-					s.Opened = append(s.Opened, ShareOpened{c.Title, by[c.Key]})
-				}
+		if here && !s.Ended {
+			by, people, err := d.Channels().Openings(args.Context(), tenant, at)
+			if err != nil {
+				return nil, err
+			}
+			s.People = people
+			for _, c := range shared.Chapters {
+				s.Opened = append(s.Opened, ShareOpened{c.Title, by[c.Key]})
 			}
 		}
 		v.Shares = append(v.Shares, s)
@@ -408,14 +443,14 @@ func contributeShares(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: SharesQuery, Source: manuscript.AppID},
 		Title:       "Books shared in channels",
-		Description: "Where the caller shared a book, or some of its chapters, in a channel of Messaging (forge 81n-2): {shares: [{id, title, place, tenant, channel, all, label (such as Chapters 1 to 3 of 31), cards, download, ended, sending, problem, sharedAt, newer (what is shared was written on since), next (when the next chapter goes by itself), schedule, note, nextId, nextTitle (the next chapter with words), people (how many opened it), opened: [{title, count}] by chapter, gone}]}, the newest first, those taken back last. It never says who opened one. Only the caller's own; params {book?}.",
+		Description: "Where the caller shared a book, or some of its chapters, in a channel of Messaging (forge 81n-2): {shares: [{id, title, place, tenant, channel, all, label (such as Chapters 1 to 3 of 31), cards, download, adult (marked as for adults), ended, sending, problem, sharedAt, newer (what is shared was written on since), next (when the next chapter goes by itself), schedule, note, nextId, nextTitle (the next chapter with words), people (how many opened it), opened: [{title, count}] by chapter, gone}], lapsed (their tenant has the writing app no more, so nothing more is shared)}, the newest first, those taken back last. It never says who opened one. Only the caller's own; params {book?}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"book":{"type":"string","description":"Only a book's, by its page id; every one when left out"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"book":"0N3K"}`)},
 		Run: func(f live.Feed) error {
 			var p struct{ Book string }
 			_ = json.Unmarshal(f.Params(), &p)
 			// how many opened it is counted where the channel is
-			also := []watched{{f.Args().Principal.TenantID, nexusfiles.EntityBookOpen}, {features.GlobalTenantID, nexusfiles.EntityBookOpen}}
+			also := []watched{{f.Args().Principal.TenantID, nexusfiles.EntityBookOpen}, {features.GlobalTenantID, nexusfiles.EntityBookOpen}, {f.Args().Principal.TenantID, nexusfiles.EntityBook}, {features.GlobalTenantID, nexusfiles.EntityBook}}
 			return followIn(f, deps(), func(args features.ServiceArgs, d Deps) (any, error) { return sharesView(args, d, p.Book) }, also, manuscript.EntityShare)
 		},
 	})
@@ -471,7 +506,15 @@ func contributeShares(reg *extensions.Registry, deps func() Deps) {
 			if rec == nil || rec["ended"] == true {
 				return none, cognition.Then, nil
 			}
-			b, err := loadBook(x.ServiceArgs, deps(), str(rec["book"]))
+			d := deps()
+			if d.Channels != nil { // taken back on its card (forge 81n-3)
+				if shared, ok, err := d.Channels().SharedBook(x.Context(), tenantOfShare(x.ServiceArgs, rec), nexusfiles.BookID(x.Principal.TenantID, id)); err != nil {
+					return nil, "", err
+				} else if ok && shared.Ended {
+					return none, cognition.Then, nil
+				}
+			}
+			b, err := loadBook(x.ServiceArgs, d, str(rec["book"]))
 			if errors.Is(err, ErrNoBook) {
 				return none, cognition.Then, nil
 			}

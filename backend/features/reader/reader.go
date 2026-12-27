@@ -51,6 +51,9 @@ type Visit struct {
 	// is kept; Note then says so to them, beside the contents.
 	Moved func(ctx context.Context, percent int)
 	Note  string
+	// Adult is that its author marked it as for adults, which a card says
+	// before it opens the book (forge 81n-3).
+	Adult bool
 	// Download is where the file itself is given, when it may be.
 	Download string
 	// Opened is told which file of the book, from 0 in reading order, each

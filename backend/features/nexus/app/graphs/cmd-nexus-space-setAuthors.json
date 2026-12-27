@@ -1,0 +1,558 @@
+{
+  "id": "cmd-nexus-space-setAuthors",
+  "name": "nexus.space.setAuthors",
+  "description": "Sets a space for authors (forge 81n-3): args.authors whether it is one, where books come from the writing app only and everybody is offered Start writing; writeLink the web page (https) where somebody without the app reads how to begin; markAdult whether authors are asked to mark a book for adults. What is left out stays. Only those whose role holds space.manageAuthors (its owner and moderators), or a tenant administrator, set it.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:nexus",
+  "spec": {
+    "command": "space.setAuthors",
+    "title": "Set a space for authors",
+    "description": "Sets a space for authors (forge 81n-3): args.authors whether it is one, where books come from the writing app only and everybody is offered Start writing; writeLink the web page (https) where somebody without the app reads how to begin; markAdult whether authors are asked to mark a book for adults. What is left out stays. Only those whose role holds space.manageAuthors (its owner and moderators), or a tenant administrator, set it.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "authors": {
+          "type": "boolean",
+          "description": "Whether it is a space where authors share books"
+        },
+        "writeLink": {
+          "type": "string",
+          "description": "The web page Start writing opens for somebody without the writing app, starting with https://; empty for none"
+        },
+        "markAdult": {
+          "type": "boolean",
+          "description": "Whether authors are asked to mark a book that is for adults"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "nexusSpace",
+    "projection": "records.record",
+    "action": "record.read",
+    "events": [
+      "created",
+      "updated",
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "tenantId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant\""
+      }
+    },
+    {
+      "id": "isAdmin",
+      "type": "authz.hasRole",
+      "title": "Holds Nexus administrator",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "role": "admin"
+      }
+    },
+    {
+      "id": "troles",
+      "type": "authz.tenantRoles",
+      "title": "The caller's tenant roles",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "spc",
+      "type": "records.get",
+      "title": "The space as the caller may see it",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "nexusSpace"
+      }
+    },
+    {
+      "id": "mId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "target + \"-\" + me"
+      }
+    },
+    {
+      "id": "m",
+      "type": "records.get",
+      "title": "The caller's membership",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusSpaceMember"
+      }
+    },
+    {
+      "id": "mineR",
+      "type": "nexus.spacePermissions",
+      "title": "What the caller may do in the space",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let tadmin = kind == \"user\" \u0026\u0026 !(guest ?? false) \u0026\u0026 ((owner ?? false) || (admin ?? false) || \"5\" in (roles ?? []) || \"6\" in (roles ?? []));\nlet l = trim(string(args.writeLink ?? \"\"));\n{problem: state == nil || spc == nil ? \"there is no space \" + target : !(tadmin || (mine?.can?.manageAuthors ?? false)) ? \"your role in this space does not let you set what it is for authors\" : l != \"\" \u0026\u0026 !(l matches \"^https://[^ ]{3,500}$\") ? \"the page is a web address that starts with https://\" : len(args) == 0 ? \"say what changes: authors, writeLink or markAdult\" : \"\",\n set: [{id: target, set: fromPairs(filter([[\"authors\", args.authors], [\"markAdult\", args.markAdult], [\"writeLink\", \"writeLink\" in args ? l : nil]], #[1] != nil))}]}\n"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "expr": "plan.problem != \"\"",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "expr": "plan.problem",
+        "type": "string"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "w0List",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "expr": "plan.set ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "flow.forEach",
+      "title": "The space",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "w0Id",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w0W",
+      "type": "records.update",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusSpace"
+      }
+    },
+    {
+      "id": "w0V",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.set",
+        "type": "json"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "tenantId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isAdmin",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "spc",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "mId",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "mId",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "mId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "m",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "m",
+        "pin": "record"
+      },
+      "to": {
+        "node": "mineR",
+        "pin": "member"
+      }
+    },
+    {
+      "from": {
+        "node": "spc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "mineR",
+        "pin": "space"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "owner"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "owner"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "guest"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "guest"
+      }
+    },
+    {
+      "from": {
+        "node": "isAdmin",
+        "pin": "has"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "admin"
+      }
+    },
+    {
+      "from": {
+        "node": "troles",
+        "pin": "roles"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "roles"
+      }
+    },
+    {
+      "from": {
+        "node": "spc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "spc"
+      }
+    },
+    {
+      "from": {
+        "node": "mineR",
+        "pin": "mine"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "mine"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0List",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0List",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0Id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w0W",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0Id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0W",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0V",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0V",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0W",
+        "pin": "set"
+      }
+    }
+  ]
+}

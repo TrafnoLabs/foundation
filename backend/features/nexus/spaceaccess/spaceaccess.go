@@ -78,6 +78,7 @@ var permissions = []permission{
 	{name: "manageChangelog", title: "Set a changelog and publish its drafts", class: authz.ClassWrite, from: Moderator, manages: true},
 	{name: "manageBadges", title: "Make, give and take badges", class: authz.ClassModerate, from: Moderator, manages: true},
 	{name: "manageDirectMessages", title: "Set who may start direct messages", class: authz.ClassAdmin, from: Moderator, manages: true},
+	{name: "manageAuthors", title: "Set how authors share books in the space", class: authz.ClassAdmin, from: Moderator, manages: true},
 	{name: "manageChannels", title: "Rename, order and archive channels and change their style", class: authz.ClassAdmin, from: Owner, manages: true, members: true},
 	{name: "manageRoles", title: "Give roles that manage the space, and change what roles may do in it", class: authz.ClassAdmin, from: Owner, manages: true, members: true},
 	{name: "manageAudiences", title: "Set which of the tenant's roles are in the space", class: authz.ClassAdmin, from: Owner, manages: true, members: true},

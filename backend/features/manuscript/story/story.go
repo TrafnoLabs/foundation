@@ -43,6 +43,9 @@ type Deps struct {
 	// global space (liveservice.MemberArgs)
 	Channels func() nexusfiles.Deps
 	Member   func(args features.ServiceArgs, tenant string) (features.ServiceArgs, *features.ServiceResponse)
+	// Offered tells whether a tenant has the writing app (forge 81n-3),
+	// which sharing more of a book needs; nil where every tenant has it
+	Offered func(ctx context.Context, tenant uint64) (bool, error)
 }
 
 // ErrNone says that there is no such story for the reader.
