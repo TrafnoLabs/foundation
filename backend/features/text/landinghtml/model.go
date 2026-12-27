@@ -24,10 +24,14 @@ const (
 	Footer       = "footer"
 	// Join is a call to join a Nexus space by an open invite (forge 68u-1).
 	Join = "join"
+	// Products and Collection show what the tenant's shop sells (forge
+	// 74a-2).
+	Products   = "products"
+	Collection = "collection"
 )
 
 // Types are the section types in the order a designer offers them.
-var Types = []string{Hero, Benefits, Pricing, Testimonials, FAQ, Form, CTA, Join, Text, Image, Footer}
+var Types = []string{Hero, Benefits, Pricing, Testimonials, FAQ, Products, Collection, Form, CTA, Join, Text, Image, Footer}
 
 // WithItems are the section types whose content is a list of items.
 var WithItems = map[string]bool{Benefits: true, Pricing: true, Testimonials: true, FAQ: true}
@@ -62,6 +66,11 @@ type Page struct {
 //   - join: Title, Text, Label (the button, "Join" when empty), Invite (an
 //     open invite of the tenant's Nexus spaces, whose join link the server
 //     gives in Options.Joins; forge 68u-1)
+//   - products: Title, Text, Products (the ids of the shop's products, in
+//     order; the shop's own order when empty), Count (how many, 4 when
+//     empty, at most 24)
+//   - collection: Title (the collection's own when empty), Text, Collection
+//     (the id of one of the shop's collections), Count
 //   - text: Title, Text (a small Markdown: paragraphs, # and ## headings, -
 //     lists, **bold**, *italic*, [label](address))
 //   - image: Image, Alt, Text (a caption)
@@ -84,6 +93,42 @@ type Section struct {
 	Align  string `json:"align,omitempty"`
 	Invite string `json:"invite,omitempty"`
 	Items  []Item `json:"items,omitempty"`
+
+	Products   []string `json:"products,omitempty"`
+	Collection string   `json:"collection,omitempty"`
+	Count      int      `json:"count,omitempty"`
+}
+
+// Shown is how many products a products or collection section shows.
+func (s Section) Shown() int {
+	if s.Count < 1 {
+		return 4
+	}
+	return min(s.Count, MaxItems)
+}
+
+// OfShop says whether a section shows what the tenant's shop sells.
+func (s Section) OfShop() bool { return s.Type == Products || s.Type == Collection }
+
+// Card is one product as a shelf shows it. Its addresses are made by the
+// server, never typed by a person.
+type Card struct {
+	Title, Href, Image, Alt string
+	Price                   string // as shown, such as $24.00 or From $12.00
+	Mark                    string // a word on it, such as Sold out
+}
+
+// Shelf is what a products or collection section shows.
+type Shelf struct {
+	Title string // the collection's
+	Href  string // where the rest is, or empty
+	Cards []Card
+}
+
+// Frame is what a shop's page has around or in place of its sections (forge
+// 74a-2). It is HTML the server made, put in as it is: never a person's text.
+type Frame struct {
+	Head, CSS, Header, Body, Footer string
 }
 
 // Item is one benefit, plan, testimonial or question.
@@ -140,6 +185,11 @@ type Options struct {
 	// 62f-5) that images name as asset:<id>, by id; an asset missing here
 	// is a problem, as a bad address is.
 	Assets map[string]string
+	// Goods gives a products or collection section's shelf (forge 74a-2),
+	// or false when it names nothing the shop has; nil without a shop.
+	Goods func(Section) (Shelf, bool)
+	// Frame is what surrounds a shop's page; the zero value adds nothing.
+	Frame Frame
 }
 
 // AssetPrefix starts an image that names an uploaded image rather than

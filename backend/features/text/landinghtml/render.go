@@ -52,7 +52,12 @@ func Render(p Page, o Options) Result {
 	}
 	sb.WriteString("<style>")
 	sb.WriteString(r.css())
+	if strings.Contains(body.String(), `class="shelf"`) || o.Frame.Body != "" {
+		sb.WriteString(shelfCSS)
+	}
+	sb.WriteString(o.Frame.CSS)
 	sb.WriteString("</style>\n")
+	sb.WriteString(o.Frame.Head)
 	if s, ok := r.addr(o.Script, "", false); ok && o.Script != "" {
 		nonce := ""
 		if n := strings.TrimSpace(o.Nonce); n != "" && nonceRE.MatchString(n) {
@@ -60,9 +65,10 @@ func Render(p Page, o Options) Result {
 		}
 		fmt.Fprintf(&sb, "<script async src=\"%s\"%s></script>\n", s, nonce)
 	}
-	sb.WriteString("</head>\n<body>\n<main>\n")
+	sb.WriteString("</head>\n<body>\n" + o.Frame.Header + "<main>\n")
+	sb.WriteString(o.Frame.Body)
 	sb.WriteString(body.String())
-	sb.WriteString("</main>\n</body>\n</html>\n")
+	sb.WriteString("</main>\n" + o.Frame.Footer + "</body>\n</html>\n")
 	if r.problems == nil {
 		r.problems = []Problem{}
 	}
@@ -79,6 +85,16 @@ type renderer struct {
 	text     []string
 	links    int
 	forms    []string
+	body     bool // drawing a page's own body, whose headings are under its h1
+}
+
+// under is the heading a person's text uses: one level higher in a page's
+// body than in a section, which has a heading of its own.
+func (r *renderer) under(tag string) string {
+	if !r.body {
+		return tag
+	}
+	return map[string]string{"h3": "h2", "h4": "h3"}[tag]
 }
 
 func (r *renderer) problem(path, msg string) {
@@ -195,6 +211,28 @@ func (r *renderer) section(s Section, path string, alt bool) (string, bool) {
 			b.WriteString(`<p class="actions">` + btn + `</p>`)
 		}
 		b.WriteString(closeSec)
+	case Products, Collection:
+		shelf, ok := r.goods(s, path)
+		if !ok {
+			return "", false
+		}
+		b.WriteString(r.open(s, s.Type, alt))
+		title, level := firstNonEmpty(s.Title, shelf.Title), 3
+		if strings.TrimSpace(title) == "" {
+			level = 2 // under the page's own heading
+		}
+		b.WriteString(r.heading("h2", title))
+		b.WriteString(r.prose(s.Text, path+".text", "intro"))
+		b.WriteString(Cards(shelf.Cards, level))
+		for _, c := range shelf.Cards {
+			r.say(c.Title + " " + c.Price)
+		}
+		r.links += len(shelf.Cards)
+		if shelf.Href != "" {
+			r.links++
+			fmt.Fprintf(&b, `<p class="actions"><a class="btn ghost" href="%s">See them all</a></p>`, esc(shelf.Href))
+		}
+		b.WriteString(closeSec)
 	case Text:
 		b.WriteString(r.open(s, "text a-"+align, alt))
 		b.WriteString(r.heading("h2", s.Title))
@@ -222,6 +260,69 @@ func (r *renderer) section(s Section, path string, alt bool) (string, bool) {
 		return "", false
 	}
 	return b.String(), true
+}
+
+// goods is a products or collection section's shelf; one with nothing on it
+// is left out, and named when it is the design's fault.
+func (r *renderer) goods(s Section, path string) (Shelf, bool) {
+	if r.opts.Goods == nil {
+		r.problem(path+".type", "the shop is not open, so there is nothing to show from it")
+		return Shelf{}, false
+	}
+	if s.Type == Collection && strings.TrimSpace(s.Collection) == "" {
+		r.problem(path+".collection", "choose the collection to show")
+		return Shelf{}, false
+	}
+	shelf, ok := r.opts.Goods(s)
+	switch {
+	case !ok && s.Type == Collection:
+		r.problem(path+".collection", "the collection it shows is no longer in the shop: choose another")
+	case !ok:
+		r.problem(path+".products", "the products it shows are no longer in the shop: choose others")
+	}
+	return shelf, ok && len(shelf.Cards) > 0
+}
+
+// Cards draws products as a grid of links. h is the level of their
+// headings, one under the section's.
+func Cards(cards []Card, h int) string {
+	var b strings.Builder
+	b.WriteString(`<ul class="shelf">`)
+	for _, c := range cards {
+		b.WriteString(`<li><a class="good" href="` + esc(c.Href) + `"><span class="shot">`)
+		if c.Image != "" {
+			fmt.Fprintf(&b, `<img src="%s" alt="%s" loading="lazy" />`, esc(c.Image), esc(c.Alt))
+		}
+		if c.Mark != "" {
+			b.WriteString(`<span class="mark">` + esc(c.Mark) + `</span>`)
+		}
+		fmt.Fprintf(&b, `</span><h%d>%s</h%d>`, h, esc(clip(c.Title, 200)), h)
+		if c.Price != "" {
+			b.WriteString(`<span class="cost">` + esc(c.Price) + `</span>`)
+		}
+		b.WriteString(`</a></li>`)
+	}
+	b.WriteString(`</ul>`)
+	return b.String()
+}
+
+const shelfCSS = `.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,44%),1fr));gap:28px 24px;margin:32px 0 0;padding:0;list-style:none}
+.good{display:block;color:var(--text);text-decoration:none}.good h2,.good h3{font-size:1.05rem;margin:12px 0 2px;overflow-wrap:anywhere}
+.good:hover h2,.good:hover h3{text-decoration:underline}.cost{color:var(--muted)}
+.shot{display:block;position:relative;aspect-ratio:1;background:var(--surface);border-radius:var(--radius);overflow:hidden}
+section.alt .shot{background:var(--bg)}.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.mark{position:absolute;left:10px;top:10px;padding:2px 10px;border-radius:99px;background:var(--text);color:var(--bg);font-size:.8rem}
+`
+
+// Prose draws a person's small Markdown, as a page's sections do, for a
+// page's own body: everything escaped, a link it may not hold left as words.
+func Prose(s string) string { return (&renderer{body: true}).prose(clip(s, MaxText), "", "") }
+
+// Plain is a person's small Markdown as words alone, at most max bytes.
+func Plain(s string, max int) string {
+	r := &renderer{}
+	r.prose(s, "", "")
+	return clip(strings.Join(strings.Fields(strings.Join(r.text, " ")), " "), max)
 }
 
 func (r *renderer) item(kind string, it Item, path string) string {
@@ -391,10 +492,10 @@ func (r *renderer) prose(s, path, class string) string {
 			flush()
 		case strings.HasPrefix(t, "## "):
 			flush()
-			out = append(out, r.heading("h4", t[3:]))
+			out = append(out, r.heading(r.under("h4"), t[3:]))
 		case strings.HasPrefix(t, "# "):
 			flush()
-			out = append(out, r.heading("h3", t[2:]))
+			out = append(out, r.heading(r.under("h3"), t[2:]))
 		case strings.HasPrefix(t, "- ") || strings.HasPrefix(t, "* "):
 			if len(para) > 0 {
 				flush()

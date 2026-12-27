@@ -90,13 +90,34 @@
       "action": "entity:storeCollection.update",
       "title": "Remove a collection",
       "description": "Removes a collection (forge 74a-1). Its products stay in the shop."
+    },
+    {
+      "type": "shop.design",
+      "graph": "cmd-store-shop-design",
+      "action": "entity:storeShop.update",
+      "title": "Design the shop's front page",
+      "description": "Saves the shop's front page and theme as a draft (forge 74a-2): visitors see it once it is published."
+    },
+    {
+      "type": "shop.publish",
+      "graph": "cmd-store-shop-publish",
+      "action": "entity:storeShop.update",
+      "title": "Publish the shop's front page",
+      "description": "Makes the front page and theme as saved what visitors see (forge 74a-2). Refused while the design holds something a page cannot show, naming it."
+    },
+    {
+      "type": "shop.setOpen",
+      "graph": "cmd-store-shop-setOpen",
+      "action": "entity:storeShop.update",
+      "title": "Open or close the shop",
+      "description": "Lets anybody into the shop at its address, or closes it (forge 74a-2). It opens only with something on sale, a returns policy and an email address buyers can write to; a refusal says everything it lacks."
     }
   ],
   "queries": [
     {
       "name": "shop",
       "graph": "qry-store-shop",
-      "description": "The shop: {there (whether it was set up), name, slug, intro, email, returns, shipping, privacy, countries, weightUnit, saves, currency (Billing's), billing (whether Billing is set up), stripe (whether it has a Stripe connection), collections: [{id, title, slug, description}]}."
+      "description": "The shop: {there (whether it was set up), name, slug, intro, email, returns, shipping, privacy, countries, weightUnit, saves, currency (Billing's), billing (whether Billing is set up), stripe (whether it has a Stripe connection), collections: [{id, title, slug, description}], url (its public address), open (whether anybody is let in), openMissing: [what it needs before it can open], home: [the front page's sections as saved], theme, published (whether the front page was published), publishedAt, changed (whether what is saved differs from what visitors see)}."
     },
     {
       "name": "products",
@@ -155,6 +176,19 @@
         "entity:storeAddress.read",
         "entity:billingSettings.read"
       ]
+    },
+    {
+      "id": "member",
+      "title": "Shop member",
+      "members": true,
+      "description": "Held by every member of the tenant without a grant: sees what is on sale, as any visitor of the shop does, so that a landing page can be given its products (forge 74a-2)",
+      "actions": [
+        "entity:storeProduct.read",
+        "entity:storeCollection.read"
+      ],
+      "rowRules": {
+        "storeProduct": "record.status in [\"active\", \"soldOut\"]"
+      }
     },
     {
       "id": "keeper",

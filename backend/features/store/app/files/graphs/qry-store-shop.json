@@ -8,7 +8,7 @@
   "spec": {
     "query": "shop",
     "title": "The shop",
-    "description": "The shop: {there (whether it was set up), name, slug, intro, email, returns, shipping, privacy, countries, weightUnit, saves, currency (Billing's), billing (whether Billing is set up), stripe (whether it has a Stripe connection), collections: [{id, title, slug, description}]}.",
+    "description": "The shop: {there (whether it was set up), name, slug, intro, email, returns, shipping, privacy, countries, weightUnit, saves, currency (Billing's), billing (whether Billing is set up), stripe (whether it has a Stripe connection), collections: [{id, title, slug, description}], url (its public address), open (whether anybody is let in), openMissing: [what it needs before it can open], home: [the front page's sections as saved], theme, published (whether the front page was published), publishedAt, changed (whether what is saved differs from what visitors see)}.",
     "params": {
       "type": "object",
       "properties": {}
@@ -76,11 +76,55 @@
       }
     },
     {
-      "id": "colsQ",
+      "id": "slug",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(sh?.slug ?? \"\")"
+      }
+    },
+    {
+      "id": "where",
+      "type": "store.address",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "saleQ",
       "type": "data.expression",
       "position": {
         "x": 0,
         "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"status\", op: \"in\", value: [\"active\", \"soldOut\"]}, limit: 1, fields: [\"title\"]}"
+      }
+    },
+    {
+      "id": "sale",
+      "type": "records.query",
+      "title": "Anything on sale",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "colsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
       },
       "config": {
         "type": "json",
@@ -92,7 +136,7 @@
       "type": "records.query",
       "position": {
         "x": 340,
-        "y": 400
+        "y": 600
       },
       "config": {
         "entity": "storeCollection"
@@ -102,19 +146,19 @@
       "id": "answer",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1360,
         "y": 0
       },
       "config": {
         "type": "json",
-        "expr": "{there: sh != nil, name: sh?.name ?? \"\", slug: sh?.slug ?? \"\", intro: sh?.intro ?? \"\", email: sh?.email ?? \"\", returns: sh?.returns ?? \"\", shipping: sh?.shipping ?? \"\", privacy: sh?.privacy ?? \"\", countries: sh?.countries ?? [], weightUnit: sh?.weightUnit ?? \"oz\", saves: int(sh?.saves ?? 0),\n   currency: string(b?.currency ?? \"usd\"), billing: b != nil, stripe: string(b?.stripeConnection ?? \"\") != \"\", collections: map(cols ?? [], ({id: string(#._id), title: #.title, slug: string(#.slug ?? \"\"), description: string(#.description ?? \"\")}))}"
+        "expr": "let lacks = concat(trim(string(sh?.email ?? \"\")) == \"\" ? [\"an email address buyers can write to\"] : [], trim(string(sh?.returns ?? \"\")) == \"\" ? [\"a returns policy\"] : [], len(sale ?? []) == 0 ? [\"something on sale\"] : []); {there: sh != nil, name: sh?.name ?? \"\", slug: sh?.slug ?? \"\", intro: sh?.intro ?? \"\", email: sh?.email ?? \"\", returns: sh?.returns ?? \"\", shipping: sh?.shipping ?? \"\", privacy: sh?.privacy ?? \"\", countries: sh?.countries ?? [], weightUnit: sh?.weightUnit ?? \"oz\", saves: int(sh?.saves ?? 0),\n   currency: string(b?.currency ?? \"usd\"), billing: b != nil, stripe: string(b?.stripeConnection ?? \"\") != \"\", collections: map(cols ?? [], ({id: string(#._id), title: #.title, slug: string(#.slug ?? \"\"), description: string(#.description ?? \"\")})),\n   url: string(url ?? \"\"), open: sh?.open == true, openMissing: len(lacks) == 0 ? [] : lacks, home: sh?.home ?? [], theme: sh?.theme ?? {}, published: sh?.published != nil, publishedAt: sh?.publishedAt, changed: toJSON({s: sh?.home ?? [], t: sh?.theme ?? {}}) != toJSON({s: sh?.published?.sections ?? [], t: sh?.published?.theme ?? {}})}"
       }
     },
     {
       "id": "ret",
       "type": "flow.return",
       "position": {
-        "x": 1020,
+        "x": 1700,
         "y": 0
       },
       "config": {
@@ -146,6 +190,36 @@
       "to": {
         "node": "business",
         "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "slug",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "slug",
+        "pin": "value"
+      },
+      "to": {
+        "node": "where",
+        "pin": "shop"
+      }
+    },
+    {
+      "from": {
+        "node": "saleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sale",
+        "pin": "query"
       }
     },
     {
@@ -186,6 +260,26 @@
       "to": {
         "node": "answer",
         "pin": "cols"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "url"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "url"
+      }
+    },
+    {
+      "from": {
+        "node": "sale",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "sale"
       }
     },
     {
