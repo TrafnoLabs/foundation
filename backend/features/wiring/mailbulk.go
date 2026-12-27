@@ -32,7 +32,7 @@ func init() {
 					return nil
 				}
 				return pace.JetStreamFor(env.JetStreamFor)
-			})
+			}, env.bulkMailLeft)
 			dnscheck.Contribute(reg, nil) // the system's resolver
 			bulktest.ContributeLive(reg, func() connections.Deps { return env.Connections() }) // bulktest.call, for forge bulktest
 			return nil

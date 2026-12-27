@@ -1,6 +1,8 @@
 // Package ses is Amazon SES as a mail.bulk@1 type (forge 62c-1b):
 // mail.ses, on the SES v2 API signed with Signature Version 4, with the
-// tenant's own AWS account (Tony, 2026-12-05: no shared sending pool).
+// connection's own AWS account. The deployment's account, shared by the
+// tenants it sends for, is mailbulk/shared (forge 62c-3), over the same
+// session with tenants.go.
 //
 // A connection's settings are region, accessKeyId, secretAccessKey (a
 // secret) and an optional configurationSet, whose event destination is
@@ -30,8 +32,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -268,6 +272,7 @@ type outbound struct {
 	Content              content
 	EmailTags            []tag  `json:",omitempty"`
 	ConfigurationSetName string `json:",omitempty"`
+	TenantName           string `json:",omitempty"`
 }
 
 func (x *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (json.RawMessage, error) {
@@ -284,9 +289,9 @@ func (x *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 	case "identity.status":
 		var in struct{ Domain string }
 		_ = json.Unmarshal(args, &in)
-		d := strings.ToLower(strings.TrimSpace(in.Domain))
-		if d == "" || strings.ContainsAny(d, "@ /") || !strings.Contains(d, ".") {
-			return nil, connectors.Errorf(connectors.CodeInvalid, "domain is a domain like news.example.com")
+		d, err := mailbulk.CleanDomain(in.Domain)
+		if err != nil {
+			return nil, err
 		}
 		id, err := x.identity(ctx, d)
 		if err != nil {
@@ -307,7 +312,11 @@ func (x *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		if ok {
 			return done, nil
 		}
-		out, err := x.send(ctx, in)
+		res, err := x.Send(ctx, in, As{})
+		if err != nil {
+			return nil, err
+		}
+		out, err := json.Marshal(map[string]any{"results": res})
 		if err == nil {
 			x.mu.Lock()
 			x.batches[in.Key] = out
@@ -340,7 +349,9 @@ func (x *Session) sendable(ctx adapter.Context, domain string) error {
 	return nil
 }
 
-func (x *Session) send(ctx adapter.Context, in mailbulk.Send) (json.RawMessage, error) {
+// Send sends a checked batch, one message per recipient, as somebody the
+// account sends for when as names one.
+func (x *Session) Send(ctx adapter.Context, in mailbulk.Send, as As) ([]mailbulk.Result, error) {
 	if err := x.sendable(ctx, mailbulk.DomainOf(in.From)); err != nil {
 		return nil, err
 	}
@@ -348,9 +359,7 @@ func (x *Session) send(ctx adapter.Context, in mailbulk.Send) (json.RawMessage, 
 	if in.FromName != "" {
 		from = fmt.Sprintf("%q <%s>", in.FromName, in.From)
 	}
-	out := struct {
-		Results []mailbulk.Result `json:"results"`
-	}{Results: []mailbulk.Result{}}
+	out := []mailbulk.Result{}
 	slow := false
 	for _, r := range in.Recipients {
 		x.mu.Lock()
@@ -358,16 +367,16 @@ func (x *Session) send(ctx adapter.Context, in mailbulk.Send) (json.RawMessage, 
 		x.mu.Unlock()
 		switch {
 		case dup:
-			out.Results = append(out.Results, mailbulk.Result{Key: r.Key, MessageID: prev, Status: mailbulk.Duplicate})
+			out = append(out, mailbulk.Result{Key: r.Key, MessageID: prev, Status: mailbulk.Duplicate})
 			continue
 		case slow:
-			out.Results = append(out.Results, mailbulk.Result{Key: r.Key, Status: mailbulk.Deferred, Reason: "SES asked to slow down"})
+			out = append(out, mailbulk.Result{Key: r.Key, Status: mailbulk.Deferred, Reason: "SES asked to slow down"})
 			continue
 		case !mailbulk.ValidAddress(r.To):
-			out.Results = append(out.Results, mailbulk.Result{Key: r.Key, Status: mailbulk.Rejected, Reason: fmt.Sprintf("%q is not an address", r.To)})
+			out = append(out, mailbulk.Result{Key: r.Key, Status: mailbulk.Rejected, Reason: fmt.Sprintf("%q is not an address", r.To)})
 			continue
 		}
-		m := outbound{FromEmailAddress: from, ConfigurationSetName: x.st.ConfigurationSet}
+		m := outbound{FromEmailAddress: from, ConfigurationSetName: x.st.ConfigurationSet, TenantName: as.Tenant}
 		to := r.To
 		if r.Name != "" {
 			to = fmt.Sprintf("%q <%s>", r.Name, r.To)
@@ -390,38 +399,49 @@ func (x *Session) send(ctx adapter.Context, in mailbulk.Send) (json.RawMessage, 
 		for i, t := range in.Tags {
 			m.EmailTags = append(m.EmailTags, tag{fmt.Sprintf("axiomTag%d", i+1), tagValue(t)})
 		}
+		for _, k := range slices.Sorted(maps.Keys(as.Tags)) {
+			m.EmailTags = append(m.EmailTags, tag{k, tagValue(as.Tags[k])})
+		}
 		var reply struct{ MessageId string }
 		status, e, err := x.do(ctx, "POST", "/v2/email/outbound-emails", m, &reply)
 		if err != nil {
-			if len(out.Results) == 0 {
+			if len(out) == 0 {
 				return nil, err
 			}
 			slow = true
-			out.Results = append(out.Results, mailbulk.Result{Key: r.Key, Status: mailbulk.Deferred, Reason: "SES could not be reached"})
+			out = append(out, mailbulk.Result{Key: r.Key, Status: mailbulk.Deferred, Reason: "SES could not be reached"})
+			continue
+		}
+		if e != nil && as.Tenant != "" && stopped(e) {
+			if len(out) == 0 {
+				return nil, ErrStopped
+			}
+			slow = true
+			out = append(out, mailbulk.Result{Key: r.Key, Status: mailbulk.Deferred, Reason: "SES stopped the sender"})
 			continue
 		}
 		if e != nil {
 			ce := errorOf(status, e).(*connectors.Error)
 			switch ce.Code {
 			case connectors.CodeRateLimited, connectors.CodeUnavailable:
-				if len(out.Results) == 0 {
+				if len(out) == 0 {
 					return nil, ce
 				}
 				slow = true
-				out.Results = append(out.Results, mailbulk.Result{Key: r.Key, Status: mailbulk.Deferred, Reason: ce.Message})
+				out = append(out, mailbulk.Result{Key: r.Key, Status: mailbulk.Deferred, Reason: ce.Message})
 			case connectors.CodeAuth:
 				return nil, ce
 			default:
-				out.Results = append(out.Results, mailbulk.Result{Key: r.Key, Status: mailbulk.Rejected, Reason: e.Message})
+				out = append(out, mailbulk.Result{Key: r.Key, Status: mailbulk.Rejected, Reason: e.Message})
 			}
 			continue
 		}
 		x.mu.Lock()
 		x.sent[r.Key] = reply.MessageId
 		x.mu.Unlock()
-		out.Results = append(out.Results, mailbulk.Result{Key: r.Key, MessageID: reply.MessageId, Status: mailbulk.Accepted})
+		out = append(out, mailbulk.Result{Key: r.Key, MessageID: reply.MessageId, Status: mailbulk.Accepted})
 	}
-	return json.Marshal(out)
+	return out, nil
 }
 
 // tagValue keeps what SES allows in a tag value: letters, digits, _ and -.

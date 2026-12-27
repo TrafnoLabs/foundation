@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
-	"net/url"
 	"sort"
 	"strings"
 	"time"
@@ -115,8 +114,7 @@ func canonicalRequest(r *http.Request, payload string) (string, string) {
 	}
 	segs := strings.Split(path, "/")
 	for i, s := range segs {
-		u, _ := url.PathUnescape(s)
-		segs[i] = escape(u)
+		segs[i] = escape(s) // encoded already: SigV4 encodes a path twice, but for S3
 	}
 	path = strings.Join(segs, "/")
 	q := r.URL.Query()
