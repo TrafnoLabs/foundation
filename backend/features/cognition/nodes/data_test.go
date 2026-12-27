@@ -1,6 +1,7 @@
 package cognitionnodes
 
 import (
+	"reflect"
 	"slices"
 	"strconv"
 	"testing"
@@ -48,5 +49,21 @@ func TestBucket(t *testing.T) {
 	}
 	if b < 4700 || b > 5300 {
 		t.Errorf("%d of 10000 under 50", b)
+	}
+}
+
+// What fromPairs makes is an object like any other, wherever it is in the
+// result, so that a path into it reads (forge 74c-2).
+func TestFromPairsIsAnObject(t *testing.T) {
+	v, err := Eval(`{rows: map([1, 2], fromPairs([["id", #], ["in", fromPairs([[3, "three"]])]]))}`, nil)
+	want := map[string]any{"rows": []any{map[string]any{"id": 1, "in": map[string]any{"3": "three"}}, map[string]any{"id": 2, "in": map[string]any{"3": "three"}}}}
+	if err != nil || !reflect.DeepEqual(v, want) {
+		t.Fatalf("got %#v, %v", v, err)
+	}
+	in := map[string]any{"a": []any{1}}
+	out, _ := Eval("x", map[string]any{"x": in})
+	out.(map[string]any)["b"] = 2
+	if in["b"] != 2 {
+		t.Error("a value with none in it was copied")
 	}
 }

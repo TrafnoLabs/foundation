@@ -24,6 +24,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/payments"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	"github.com/SgtFlame/foundation/backend/features/store/postage"
 	"github.com/SgtFlame/foundation/backend/features/text/storehtml"
 	"github.com/gin-gonic/gin"
 )
@@ -48,17 +49,23 @@ const (
 	entityOrder = "storeOrder"
 	entityRate  = "billingTaxRate"
 
-	elsewhere = "OTHER" // a buyer in none of the states the shop taxes
+	elsewhere = postage.Elsewhere // a buyer in none of the places in the list
+
+	// Stripe's code for what posting is, for the shops whose sales tax
+	// Stripe works out
+	postTaxCode = "txcd_92010001"
 )
 
 var (
 	idPattern    = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 	orderPattern = regexp.MustCompile(`^[a-z2-7]{26}$`)
+	wayPattern   = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
 )
 
 // cart is what a visitor put in it.
 type cart struct {
-	place string
+	place string // TX, in-GB, OTHER or empty
+	way   string // how it is sent: a way's id, pickup, or empty for the first
 	news  bool
 	items []item
 }
@@ -72,8 +79,13 @@ type item struct {
 func readCart(raw string) cart {
 	var c cart
 	place, rest, _ := strings.Cut(raw, "!")
-	if place, c.news = strings.CutSuffix(place, "~"); len(place) == 2 || place == elsewhere {
+	place, c.news = strings.CutSuffix(place, "~")
+	place, way, _ := strings.Cut(place, "_")
+	if country, _ := postage.Split(place); country != "" || place == elsewhere {
 		c.place = place
+	}
+	if wayPattern.MatchString(way) {
+		c.way = way
 	}
 	for _, s := range strings.Split(rest, ".") {
 		id, n, _ := strings.Cut(s, ":")
@@ -91,6 +103,9 @@ func (c cart) String() string {
 		parts[i] = x.variant + ":" + strconv.Itoa(x.quantity)
 	}
 	place := c.place
+	if c.way != "" {
+		place += "_" + c.way
+	}
 	if c.news {
 		place += "~" // a cookie is read as a query is, where a plus is a space
 	}
@@ -130,7 +145,7 @@ func (v *visit) cart() cart {
 }
 
 func (v *visit) keepCart(c cart) {
-	if len(c.items) == 0 && c.place == "" {
+	if len(c.items) == 0 && c.place == "" && c.way == "" {
 		v.keep(cartCookie, "", -time.Second)
 		return
 	}
@@ -159,6 +174,8 @@ type order struct {
 	ShipTo   *struct {
 		Address payments.Address `json:"address"`
 	} `json:"shipTo"`
+	Way        *way     `json:"way"`
+	Sent       []parcel `json:"sent"`
 	News       bool     `json:"news"`
 	Connection string   `json:"connection"`
 	Session    string   `json:"session"`
@@ -168,6 +185,21 @@ type order struct {
 	Dispute    *struct {
 		Status string `json:"status"`
 	} `json:"dispute"`
+}
+
+// way is how an order reaches its buyer.
+type way struct{ ID, Name string }
+
+// parcel is a part of an order that was sent, or all of it.
+type parcel struct {
+	At       string `json:"at"`
+	Carrier  string `json:"carrier"`
+	Tracking string `json:"tracking"`
+	URL      string `json:"url"`
+	Lines    []struct {
+		Line     float64 `json:"line"`
+		Quantity float64 `json:"quantity"`
+	} `json:"lines"`
 }
 
 type orderLine struct {
@@ -210,6 +242,8 @@ type priced struct {
 	cart
 	page     storehtml.Cart
 	physical bool
+	posted   bool // whether it goes to an address: something posted, not collected
+	unsaid   bool // whether the buyer must still say where they are
 }
 
 // price works out what the cart costs. What the visitor's own unpaid order
@@ -248,7 +282,7 @@ func (v *visit) price(c cart, own *order) priced {
 			}
 		}
 	}
-	sum, taxable := new(big.Rat), new(big.Rat)
+	sum, taxable, grams := new(big.Rat), new(big.Rat), 0.0
 	out.items = nil
 	for _, it := range c.items {
 		x, ok := variants[it.variant]
@@ -295,29 +329,92 @@ func (v *visit) price(c cart, own *order) priced {
 		if len(p.Images) > 0 {
 			l.Image, l.Alt = v.image(p, p.Images[0].ID, sideSmall), p.Alts[p.Images[0].ID]
 		}
-		out.physical = out.physical || p.Kind == "physical"
+		if p.Kind == "physical" {
+			out.physical = true
+			grams += x.Weight * float64(it.quantity)
+		}
 		out.items = append(out.items, it)
 		out.page.Lines = append(out.page.Lines, l)
 	}
 	out.page.Pays = out.page.Pays && len(out.items) > 0
 	total := new(big.Rat).Set(sum)
+	place := v.post(&out, sum, taxable, total, grams)
 	switch v.Tax {
 	case "rates":
-		tax, name := v.tax(c.place, taxable)
+		tax, name := v.tax(place, taxable)
 		if tax != nil {
 			out.page.Tax, out.page.TaxName = decimal.String(tax, 2), name
 			total.Add(total, tax)
 		}
-		out.page.Place = c.place
-		out.page.Places = v.places()
+		if out.posted || !out.physical {
+			out.page.Places = v.places(out.posted)
+			out.unsaid = out.cart.place == ""
+		}
 	case "stripe":
 		out.page.Later = append(out.page.Later, "Sales tax, where there is any, is added on the payment page.")
 	}
-	if out.physical {
+	out.page.Place = out.cart.place
+	if out.posted && out.page.Pays {
 		out.page.Later = append(out.page.Later, "You give the address it is sent to on the payment page.")
 	}
 	out.page.Subtotal, out.page.Total = decimal.String(sum, 2), decimal.String(total, 2)
 	return out
+}
+
+// post works out how the cart reaches its buyer, adds what that costs, and
+// gives the place its sales tax is that of.
+func (v *visit) post(out *priced, sum, taxable, total *big.Rat, grams float64) (place string) {
+	place = out.cart.place
+	if !out.physical || len(out.items) == 0 {
+		out.cart.way = ""
+		return place
+	}
+	offers, wrong := v.Postage.Offers(place, v.sellsTo(), grams, sum)
+	collects := v.Postage.Collects()
+	chosen := v.Postage.Choose(offers, out.cart.way)
+	if chosen == nil { // a way there is not to this place
+		chosen = v.Postage.Choose(offers, "")
+	}
+	out.posted = chosen == nil || chosen.ID != postage.PickupID
+	out.page.Posts = out.posted
+	if out.posted {
+		out.page.Places = v.places(true)
+		out.page.Way = wrong
+	}
+	for _, o := range offers {
+		if len(offers) > 1 || collects {
+			w := storehtml.Way{ID: o.ID, Name: o.Name, Price: o.Price, Chosen: chosen != nil && o.ID == chosen.ID}
+			if o.ID == postage.PickupID {
+				w.Words = v.Postage.Pickup.Words
+			}
+			out.page.Ways = append(out.page.Ways, w)
+		}
+	}
+	if chosen != nil && len(out.page.Ways) == 0 {
+		out.page.Only = chosen.ID
+	}
+	if chosen == nil {
+		out.unsaid = place == "" && len(v.Postage.Zones) > 0
+		out.page.Pays = out.page.Pays && out.unsaid
+		out.cart.way = ""
+		return place
+	}
+	out.cart.way = chosen.ID
+	if !out.posted {
+		return v.Postage.Pickup.State
+	}
+	price, err := decimal.Parse(chosen.Price)
+	if err != nil {
+		v.fail(err)
+		return place
+	}
+	out.page.Shipping, out.page.ShippingName = chosen.Price, "Postage, "+chosen.Name
+	total.Add(total, price)
+	// only with goods that are taxed, as store.checkout.start has it
+	if taxable.Sign() > 0 && slices.ContainsFunc(v.TaxRates, func(r taxRate) bool { return r.Place == place && r.Postage }) {
+		taxable.Add(taxable, price)
+	}
+	return place
 }
 
 // tax is the shop's own sales tax in a state, nil where it charges none.
@@ -344,14 +441,20 @@ func (v *visit) tax(place string, on *big.Rat) (*big.Rat, string) {
 	return nil, ""
 }
 
-func (v *visit) places() []storehtml.Link {
-	out := make([]storehtml.Link, 0, len(v.TaxRates))
-	for _, r := range v.TaxRates {
-		name := states[r.Place]
-		if name == "" {
-			name = r.Place
+// places are where a buyer may say they are: where the shop posts to, or
+// for what is not posted the states it charges sales tax in.
+func (v *visit) places(posts bool) []storehtml.Link {
+	var out []storehtml.Link
+	if posts {
+		for _, p := range v.Postage.Places(v.sellsTo()) {
+			out = append(out, storehtml.Link{Title: postage.Named(p), Href: p})
 		}
-		out = append(out, storehtml.Link{Title: name, Href: r.Place})
+		return out
+	}
+	for _, r := range v.TaxRates {
+		if name := postage.States[r.Place]; name != "" {
+			out = append(out, storehtml.Link{Title: name, Href: r.Place})
+		}
 	}
 	slices.SortFunc(out, func(a, b storehtml.Link) int { return strings.Compare(a.Title, b.Title) })
 	return out
@@ -433,9 +536,18 @@ func (v *visit) typed(f url.Values) cart {
 	if gone := f.Get("remove"); gone != "" {
 		c.set(gone, 0)
 	}
-	c.place, c.news = "", f.Get("news") == "yes" && strings.TrimSpace(v.News) != ""
-	if p := f.Get("place"); p == elsewhere || slices.ContainsFunc(v.TaxRates, func(r taxRate) bool { return r.Place == p }) {
-		c.place = p
+	c.news = f.Get("news") == "yes" && strings.TrimSpace(v.News) != ""
+	// a cart that is collected asks for no place, and keeps the one it had
+	if f.Has("place") {
+		c.place = ""
+		if p := f.Get("place"); p == elsewhere {
+			c.place = p
+		} else if country, _ := postage.Split(p); country != "" {
+			c.place = p
+		}
+	}
+	if w := f.Get("way"); wayPattern.MatchString(w) {
+		c.way = w
 	}
 	return c
 }
@@ -450,6 +562,8 @@ var said = map[string]string{
 	"full":  "The cart is full: 30 different things at most.",
 	"price": "The total has changed. Look at it, then go on to payment.",
 	"place": "Say where you are, for the sales tax.",
+	"where": "Say where it goes. What posting costs is added then.",
+	"post":  "Posting it is in the total now. Look at it, then go on to payment.",
 	"later": "The payment page cannot be reached just now. Nothing was charged: try again in a moment.",
 	"back":  "You have not paid. What you chose is still here, and is kept for you for half an hour.",
 }
@@ -500,8 +614,16 @@ func checkout(v *visit, f url.Values) {
 		v.keepCart(p.cart)
 		v.to(v.home + "/cart")
 		return
-	case v.Tax == "rates" && c.place == "":
-		v.to(v.home + "/cart?said=place")
+	case p.unsaid:
+		said := "place"
+		if p.posted {
+			said = "where"
+		}
+		v.to(v.home + "/cart?said=" + said)
+		return
+	case f.Get("total") != p.page.Total && p.posted && f.Get("way") != p.way:
+		v.keepCart(p.cart)
+		v.to(v.home + "/cart?said=post")
 		return
 	case f.Get("total") != p.page.Total:
 		v.to(v.home + "/cart?said=price")
@@ -522,7 +644,7 @@ func checkout(v *visit, f url.Values) {
 	for i, x := range p.items {
 		items[i] = map[string]any{"variant": x.variant, "quantity": x.quantity}
 	}
-	res := v.command("store.checkout.start", id, map[string]any{"items": items, "place": c.place, "news": c.news, "total": p.page.Total})
+	res := v.command("store.checkout.start", id, map[string]any{"items": items, "place": p.place, "way": p.way, "news": c.news, "total": p.page.Total})
 	if res.Common.Code >= 300 {
 		if res.Common.Code >= 500 {
 			trouble(v.c, errors.New(res.Common.Message))
@@ -561,7 +683,9 @@ func newOrderID() string {
 // same is whether an open order is just this cart, so its page still does.
 func (o *order) same(p priced, now time.Time) bool {
 	until, err := time.Parse(time.RFC3339, o.ExpiresAt)
-	if err != nil || until.Before(now.Add(2*time.Minute)) || !strings.HasPrefix(o.PayURL, "https://") || o.Total != p.page.Total || o.Place != p.place || o.News != p.news || len(o.Lines) != len(p.items) {
+	// one collected is taxed where the shop is, whatever its buyer's place
+	moved := o.Place != p.place && (p.posted || o.TaxHow == "rates" && o.way() != postage.PickupID)
+	if err != nil || until.Before(now.Add(2*time.Minute)) || !strings.HasPrefix(o.PayURL, "https://") || o.Total != p.page.Total || moved || o.way() != p.way || o.News != p.news || len(o.Lines) != len(p.items) {
 		return false
 	}
 	for _, l := range o.Lines {
@@ -570,6 +694,13 @@ func (o *order) same(p priced, now time.Time) bool {
 		}
 	}
 	return true
+}
+
+func (o *order) way() string {
+	if o.Way == nil {
+		return ""
+	}
+	return o.Way.ID
 }
 
 // close ends the visitor's earlier unpaid order, putting back what it held,
@@ -644,7 +775,20 @@ func (v *visit) pay(o order) (payments.Session, error) {
 		in.Lines = append(in.Lines, payments.Line{Name: o.TaxName, UnitAmount: tax, Currency: o.Currency, Quantity: 1})
 	}
 	if o.Post {
-		in.ShippingAddress = &payments.ShippingAddress{Countries: v.sendsTo()}
+		// one country and one way: those the total was worked out for
+		country, _ := postage.Split(o.Place)
+		cost, err := cents(o.Shipping)
+		if err != nil {
+			return s, err
+		}
+		if o.Way == nil || country == "" {
+			return s, errors.New("an order that is posted has no place or no way")
+		}
+		in.ShippingAddress = &payments.ShippingAddress{Countries: []string{country}}
+		in.ShippingOptions = []payments.ShippingOption{{Name: o.Way.Name, Amount: cost, Reference: o.Way.ID}}
+		if o.TaxHow == "stripe" {
+			in.ShippingOptions[0].TaxCode = postTaxCode
+		}
 	}
 	raw, err := json.Marshal(in)
 	if err != nil {
@@ -706,7 +850,7 @@ func orderPage(v *visit) {
 			}
 			notes[l.Product] = p
 		}
-		line := storehtml.OrderLine{Title: l.Title, Options: l.Options, Quantity: int(l.Quantity), Total: l.Total, Note: p.Note, After: after(l.Kind, int(p.MadeIn))}
+		line := storehtml.OrderLine{Title: l.Title, Options: l.Options, Quantity: int(l.Quantity), Total: l.Total, Note: p.Note, After: v.after(o, i, int(p.MadeIn))}
 		if l.Kind == "digital" && (o.Payment == "paid" || o.Payment == "partRefunded") {
 			var ready bool
 			if line.Got, line.After, ready = v.got(o, i, p, keys); !ready {
@@ -718,8 +862,14 @@ func orderPage(v *visit) {
 	if n, _ := strconv.Atoi(v.c.Query("look")); (o.Payment == "pending" || waits) && n >= 0 && n < maxLooks {
 		page.Next = v.home + "/o/" + o.ID + "?look=" + strconv.Itoa(n+1)
 	}
+	if paid && o.way() == postage.PickupID && v.Postage.Pickup != nil {
+		page.Collect = v.Postage.Pickup.Words
+	}
+	if paid {
+		page.Parcels = o.parcels()
+	}
 	if a := o.ShipTo; paid && o.Post && a != nil {
-		page.SentTo = strings.Join(slices.DeleteFunc([]string{a.Address.City, a.Address.State, a.Address.Country}, func(s string) bool { return s == "" }), ", ")
+		page.SentTo = strings.Join(slices.DeleteFunc([]string{a.Address.City, a.Address.State, countryName(a.Address.Country)}, func(s string) bool { return s == "" }), ", ")
 	}
 	if v.failed != nil {
 		trouble(v.c, v.failed)
@@ -767,15 +917,64 @@ func orderReceipt(v *visit) {
 	v.c.DataFromReader(http.StatusOK, -1, "application/pdf", rc, nil)
 }
 
-func after(kind string, days int) string {
-	switch kind {
-	case "service":
+// after is what happens next with a line that is not downloaded.
+func (v *visit) after(o *order, i, days int) string {
+	l := o.Lines[i]
+	if l.Kind == "service" {
 		return "The shop writes to you to arrange it."
 	}
-	if days > 0 {
+	collect := o.way() == postage.PickupID
+	sent := 0
+	for _, p := range o.Sent {
+		if len(p.Lines) == 0 {
+			sent = int(l.Quantity)
+		}
+		for _, x := range p.Lines {
+			if int(x.Line) == i+1 {
+				sent += int(x.Quantity)
+			}
+		}
+	}
+	done := "It is on its way."
+	if collect {
+		done = "It is ready for you to collect."
+	}
+	switch {
+	case int(l.Back) >= int(l.Quantity):
+		return "Its money was given back."
+	case sent > 0 && sent+int(l.Back) < int(l.Quantity) && collect:
+		return fmt.Sprintf("%d of them are ready to collect, the rest later.", sent)
+	case sent > 0 && sent+int(l.Back) < int(l.Quantity):
+		return fmt.Sprintf("%d of them are on their way, the rest follow.", sent)
+	case sent > 0:
+		return done
+	case days > 0 && collect:
+		return fmt.Sprintf("It is made for you now, which takes up to %d days. The shop writes to you when you can collect it.", days)
+	case days > 0:
 		return fmt.Sprintf("It is made for you now, which takes up to %d days, then posted.", days)
+	case collect:
+		return "The shop writes to you when you can collect it."
 	}
 	return "It is posted to you."
+}
+
+// parcels are what was sent, as the buyer follows it.
+func (o *order) parcels() []storehtml.Parcel {
+	var out []storehtml.Parcel
+	for _, p := range o.Sent {
+		if p.Tracking == "" && p.Carrier == "" {
+			continue
+		}
+		x := storehtml.Parcel{Carrier: p.Carrier, Tracking: p.Tracking}
+		if strings.HasPrefix(p.URL, "https://") {
+			x.Href = p.URL
+		}
+		if at, err := time.Parse(time.RFC3339, p.At); err == nil {
+			x.Day = at.Format("January 2")
+		}
+		out = append(out, x)
+	}
+	return out
 }
 
 // masked is an email address its owner recognizes and nobody else learns.

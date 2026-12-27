@@ -8,7 +8,7 @@
   "spec": {
     "command": "checkout.start",
     "title": "Start an order",
-    "description": "The app sends it when a buyer goes to pay, the target a new id of 26 letters and digits: args {items: [{variant, quantity}], place? (the state they named, for the shop's own tax rates, or other), news? (whether they ticked the box), total (what the cart showed them: another is refused)}.",
+    "description": "The app sends it when a buyer goes to pay, the target a new id of 26 letters and digits: args {items: [{variant, quantity}], place? (where they are or it goes: a state's two letters, in- and a country's such as in-GB, or other), way? (how it is sent: the id of one of the shop's ways of posting there, or pickup; the first there is when left out), news? (whether they ticked the box), total (what the cart showed them: another is refused)}.",
     "args": {
       "type": "object",
       "properties": {
@@ -39,7 +39,11 @@
         },
         "place": {
           "type": "string",
-          "description": "The state the buyer named, as two letters, or other"
+          "description": "The state the buyer named, as two letters, in- and the two letters of another country, or other"
+        },
+        "way": {
+          "type": "string",
+          "description": "The id of the way it is sent, or pickup"
         },
         "news": {
           "type": "boolean",
@@ -189,15 +193,41 @@
       }
     },
     {
-      "id": "rateId",
+      "id": "place",
       "type": "data.expression",
+      "title": "Where the buyer is",
       "position": {
-        "x": 680,
-        "y": 200
+        "x": 340,
+        "y": 600
       },
       "config": {
         "type": "string",
-        "expr": "let p = upper(trim(string(args.place ?? \"\"))); let hit = find(sh?.taxRates ?? [], string(#.place) == p); string(sh?.tax ?? \"none\") == \"rates\" \u0026\u0026 hit != nil ? string(hit.rate) : \"none\""
+        "expr": "let p = trim(string(args.place ?? \"\")); lower(p) startsWith \"in-\" ? \"in-\" + upper(p[3:]) : upper(p)"
+      }
+    },
+    {
+      "id": "taxAt",
+      "type": "data.expression",
+      "title": "Whose sales tax",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "lines != nil \u0026\u0026 any(lines, #.line.kind == \"physical\") \u0026\u0026 string(args.way ?? \"\") == \"pickup\" ? string(sh?.postage?.pickup?.state ?? \"\") : place"
+      }
+    },
+    {
+      "id": "rateId",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let hit = find(sh?.taxRates ?? [], string(#.place) == p); string(sh?.tax ?? \"none\") == \"rates\" \u0026\u0026 hit != nil ? string(hit.rate) : \"none\""
       }
     },
     {
@@ -205,8 +235,8 @@
       "type": "records.get",
       "title": "The tax charged there",
       "position": {
-        "x": 1020,
-        "y": 200
+        "x": 2720,
+        "y": 0
       },
       "config": {
         "entity": "billingTaxRate"
@@ -223,6 +253,75 @@
       "config": {
         "type": "json",
         "expr": "map(args.items, { let w = #; let v = find(vs ?? [], string(#._id) == string(w.variant)); let p = v == nil ? nil : find(ps ?? [], string(#._id) == string(v.product)); let q = int(w.quantity);\n    let name = p == nil ? \"\" : string(p.title) + (string(v.option1 ?? \"\") == \"\" ? \"\" : \" (\" + join(filter([string(v.option1 ?? \"\"), string(v.option2 ?? \"\")], # != \"\"), \", \") + \")\");\n    ({v: v, q: q, wrong: v == nil || p == nil || v.active == false || !(p.status in [\"active\", \"soldOut\"]) || v.price == nil ? \"something in your cart is no longer sold\" + (p != nil \u0026\u0026 p.status in [\"active\", \"soldOut\"] ? \": \" + name : \"\") + \". Take it out to go on\"\n        : p.status == \"soldOut\" || v.stock != nil \u0026\u0026 int(v.stock) \u003c 1 ? name + \" has just sold out\" : v.stock != nil \u0026\u0026 int(v.stock) \u003c q ? \"there \" + (int(v.stock) == 1 ? \"is only 1\" : \"are only \" + string(int(v.stock))) + \" left of \" + name : p.kind == \"digital\" \u0026\u0026 v.keyed != true \u0026\u0026 q \u003e 1 ? name + \" is a file, so one is enough\" : \"\",\n      line: v == nil || p == nil || v.price == nil ? {} : {variant: string(v._id), product: string(p._id), title: p.title, options: join(filter([string(v.option1 ?? \"\"), string(v.option2 ?? \"\")], # != \"\"), \", \"), sku: string(v.sku ?? \"\"), kind: p.kind, quantity: q, price: decRound(v.price, 2), total: decMul(v.price, q, 2),\n        taxCode: string(p.taxCode ?? \"\"), noTax: p.noTax == true, image: len(p.images ?? []) \u003e 0 ? string(p.images[0].id) : \"\", alt: len(p.images ?? []) \u003e 0 ? string((p.alts ?? {})[string(p.images[0].id)] ?? \"\") : \"\", counted: v.stock != nil}}) })"
+      }
+    },
+    {
+      "id": "zones",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "sh?.postage ?? {}"
+      }
+    },
+    {
+      "id": "sells",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "sh?.countries ?? []"
+      }
+    },
+    {
+      "id": "grams",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "number",
+        "expr": "sum(map(filter(lines, #.line.kind == \"physical\"), float(#.v.weight ?? 0) * #.q))"
+      }
+    },
+    {
+      "id": "goods",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(decSum(map(filter(lines, #.line.total != nil), #.line), \"total\"))"
+      }
+    },
+    {
+      "id": "way",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.way ?? \"\")"
+      }
+    },
+    {
+      "id": "post",
+      "type": "store.postage",
+      "title": "How it can be sent",
+      "position": {
+        "x": 2380,
+        "y": 200
       }
     },
     {
@@ -243,7 +342,7 @@
       "title": "Can a sale be posted?",
       "position": {
         "x": 340,
-        "y": 600
+        "y": 1000
       },
       "config": {
         "entity": "billingAccount"
@@ -253,19 +352,19 @@
       "id": "plan",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 3060,
         "y": 0
       },
       "config": {
         "type": "json",
-        "expr": "let wrong = filter(lines, #.wrong != \"\"); let sold = map(lines, #.line); let sub = len(wrong) \u003e 0 ? \"0\" : decSum(sold, \"total\"); let how = string(sh?.tax ?? \"none\"); let place = upper(trim(string(args.place ?? \"\")));\nlet taxable = len(wrong) \u003e 0 ? [] : filter(sold, #.noTax != true); let tax = how == \"rates\" \u0026\u0026 rate != nil \u0026\u0026 len(taxable) \u003e 0 ? decDiv(decMul(decSum(taxable, \"total\"), rate.percent ?? \"0\"), 100, 2) : \"0.00\"; let total = decRound(decAdd(sub, tax), 2);\nlet currency = string(b?.currency ?? \"usd\");\n{problem: kind != \"app\" ? \"the shop does this itself, when a buyer pays\" : !(target matches \"^[a-z2-7]{26}$\") ? \"an order's id is 26 random letters and digits\" : state != nil ? \"this order was placed already\" : sh?.open != true ? \"the shop is closed for now\" : string(b?.stripeConnection ?? \"\") == \"\" || len(filter(books ?? [], #.active != false)) \u003c 2 ? \"the shop cannot take cards yet: write to it instead\"\n   : len(uniq(map(args.items, string(#.variant)))) \u003c len(args.items) ? \"the same thing is in the cart twice\" : len(wrong) \u003e 0 ? wrong[0].wrong : how == \"rates\" \u0026\u0026 !(place matches \"^([A-Z][A-Z]|OTHER)$\") ? \"say which state you are in, for the sales tax\"\n   : decCmp(total, \"0.50\") \u003c 0 ? \"a card is charged at least 0.50\" : !(string(args.total) matches \"^[0-9]{1,9}([.][0-9]{1,2})?$\") || decCmp(args.total, total) != 0 ? \"a price has just changed: look at the cart again before you pay\" : \"\",\n values: {shop: \"main\", payment: \"pending\", lines: sold, post: any(sold, #.kind == \"physical\"), subtotal: decRound(sub, 2), tax: how == \"stripe\" ? nil : tax, taxHow: how, taxRate: rate != nil \u0026\u0026 how == \"rates\" ? string(rate._id) : \"\", taxName: how == \"rates\" \u0026\u0026 rate != nil ? string(rate.name) : \"\", taxPlace: how == \"rates\" ? place : \"\", total: total, currency: currency,\n   news: args.news == true \u0026\u0026 trim(string(sh?.news ?? \"\")) != \"\", newsWords: args.news == true ? string(sh?.news ?? \"\") : \"\", connection: string(b?.stripeConnection ?? \"\"), expiresAt: (date(time) + duration(\"32m\")).UTC().Format(\"2006-01-02T15:04:05Z\")},\n stock: map(filter(lines, #.v?.stock != nil), ({id: string(#.v._id), expect: #.v._seq, set: {stock: int(#.v.stock) - #.q}}))}"
+        "expr": "let wrong = filter(lines, #.wrong != \"\"); let sold = map(lines, #.line); let sub = len(wrong) \u003e 0 ? \"0\" : decSum(sold, \"total\"); let how = string(sh?.tax ?? \"none\");\nlet posts = any(sold, #.kind == \"physical\"); let collected = posts \u0026\u0026 way?.id == \"pickup\"; let posted = posts \u0026\u0026 !collected; let ship = posts \u0026\u0026 way != nil ? string(way.price) : \"0.00\";\nlet taxable = len(wrong) \u003e 0 ? [] : filter(sold, #.noTax != true); let postTaxed = posted \u0026\u0026 how == \"rates\" \u0026\u0026 rate != nil \u0026\u0026 len(taxable) \u003e 0 \u0026\u0026 any(sh?.taxRates ?? [], string(#.place) == place \u0026\u0026 #.postage == true);\nlet tax = how == \"rates\" \u0026\u0026 rate != nil \u0026\u0026 len(taxable) \u003e 0 ? decDiv(decMul(decAdd(decSum(taxable, \"total\"), postTaxed ? ship : \"0\"), rate.percent ?? \"0\"), 100, 2) : \"0.00\"; let total = decRound(decAdd(decAdd(sub, ship), tax), 2);\nlet currency = string(b?.currency ?? \"usd\");\n{problem: kind != \"app\" ? \"the shop does this itself, when a buyer pays\" : !(target matches \"^[a-z2-7]{26}$\") ? \"an order's id is 26 random letters and digits\" : state != nil ? \"this order was placed already\" : sh?.open != true ? \"the shop is closed for now\" : string(b?.stripeConnection ?? \"\") == \"\" || len(filter(books ?? [], #.active != false)) \u003c 2 ? \"the shop cannot take cards yet: write to it instead\"\n   : len(uniq(map(args.items, string(#.variant)))) \u003c len(args.items) ? \"the same thing is in the cart twice\" : len(wrong) \u003e 0 ? wrong[0].wrong : posts \u0026\u0026 way == nil ? (unposted == \"\" ? \"choose again how it is sent\" : trimSuffix(unposted, \".\")) : how == \"rates\" \u0026\u0026 !collected \u0026\u0026 !(place matches \"^([A-Z][A-Z]|OTHER|in-[A-Z][A-Z])$\") ? \"say which state you are in, for the sales tax\"\n   : decCmp(total, \"0.50\") \u003c 0 ? \"a card is charged at least 0.50\" : !(string(args.total) matches \"^[0-9]{1,9}([.][0-9]{1,2})?$\") || decCmp(args.total, total) != 0 ? \"a price has just changed: look at the cart again before you pay\" : \"\",\n values: {shop: \"main\", payment: \"pending\", lines: sold, post: posted, way: posts \u0026\u0026 way != nil ? {id: string(way.id), name: string(way.name)} : nil, shipping: ship, postTaxed: postTaxed, subtotal: decRound(sub, 2), tax: how == \"stripe\" ? nil : tax, taxHow: how, taxRate: rate != nil \u0026\u0026 how == \"rates\" ? string(rate._id) : \"\", taxName: how == \"rates\" \u0026\u0026 rate != nil ? string(rate.name) : \"\", taxPlace: collected ? string(sh?.postage?.pickup?.state ?? \"\") : posted || how == \"rates\" ? place : \"\", total: total, currency: currency,\n   news: args.news == true \u0026\u0026 trim(string(sh?.news ?? \"\")) != \"\", newsWords: args.news == true ? string(sh?.news ?? \"\") : \"\", connection: string(b?.stripeConnection ?? \"\"), expiresAt: (date(time) + duration(\"32m\")).UTC().Format(\"2006-01-02T15:04:05Z\")},\n stock: map(filter(lines, #.v?.stock != nil), ({id: string(#.v._id), expect: #.v._seq, set: {stock: int(#.v.stock) - #.q}}))}"
       }
     },
     {
       "id": "refused",
       "type": "data.expression",
       "position": {
-        "x": 2380,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -277,7 +376,7 @@
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 2720,
+        "x": 3740,
         "y": 0
       }
     },
@@ -285,7 +384,7 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 2380,
+        "x": 3400,
         "y": 200
       },
       "config": {
@@ -297,7 +396,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 3060,
+        "x": 4080,
         "y": 0
       }
     },
@@ -305,7 +404,7 @@
       "id": "vals",
       "type": "data.expression",
       "position": {
-        "x": 2380,
+        "x": 3400,
         "y": 400
       },
       "config": {
@@ -317,7 +416,7 @@
       "id": "create",
       "type": "records.create",
       "position": {
-        "x": 3060,
+        "x": 4080,
         "y": 200
       },
       "config": {
@@ -328,7 +427,7 @@
       "id": "stockList",
       "type": "data.expression",
       "position": {
-        "x": 2380,
+        "x": 3400,
         "y": 600
       },
       "config": {
@@ -341,7 +440,7 @@
       "type": "records.writeMany",
       "title": "Held while they pay",
       "position": {
-        "x": 3400,
+        "x": 4420,
         "y": 0
       },
       "config": {
@@ -349,11 +448,36 @@
       }
     },
     {
+      "id": "changes",
+      "type": "data.expression",
+      "title": "What changed in the count",
+      "position": {
+        "x": 3400,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "let had = olds ?? []; map(filter(map(p.stock ?? [], { let w = #; let v = w.values ?? w.set ?? {}; let old = find(had, string(#?._id ?? \"\") == string(w.id)); ({id: string(w.id), product: string(old?.product ?? v.product ?? \"\"), to: any(toPairs(v), #[0] == \"stock\") ? v.stock : old?.stock, was: old?.stock}) }), int(#.to ?? 0) != int(#.was ?? 0)),\n  ({values: fromPairs(filter([[\"variant\", #.id], [\"product\", #.product], [\"by\", int(#.to ?? 0) - int(#.was ?? 0)], [\"left\", #.to == nil ? nil : int(#.to)], [\"why\", \"held\"], [\"order\", target], [\"who\", kind == \"user\" ? string(me ?? \"\") : \"\"], [\"note\", \"\"]], #[1] != nil))}))"
+      }
+    },
+    {
+      "id": "history",
+      "type": "records.writeMany",
+      "title": "Written down",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeStock"
+      }
+    },
+    {
       "id": "jobId",
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 800
+        "y": 1200
       },
       "config": {
         "type": "string",
@@ -365,7 +489,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 1000
+        "y": 1400
       },
       "config": {
         "type": "json",
@@ -377,7 +501,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 1200
+        "y": 1600
       },
       "config": {
         "type": "string",
@@ -389,7 +513,7 @@
       "type": "jobs.enqueue",
       "title": "Look again when its time is over",
       "position": {
-        "x": 3740,
+        "x": 5100,
         "y": 0
       },
       "config": {
@@ -464,8 +588,58 @@
         "pin": "args"
       },
       "to": {
-        "node": "rateId",
+        "node": "place",
         "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taxAt",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "taxAt",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "taxAt",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "place",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taxAt",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "taxAt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rateId",
+        "pin": "p"
       }
     },
     {
@@ -516,6 +690,116 @@
       "to": {
         "node": "lines",
         "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "zones",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "sells",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "value"
+      },
+      "to": {
+        "node": "grams",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goods",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "way",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "zones",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "postage"
+      }
+    },
+    {
+      "from": {
+        "node": "sells",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "countries"
+      }
+    },
+    {
+      "from": {
+        "node": "place",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "grams",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "grams"
+      }
+    },
+    {
+      "from": {
+        "node": "goods",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "goods"
+      }
+    },
+    {
+      "from": {
+        "node": "way",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "way"
       }
     },
     {
@@ -626,6 +910,36 @@
       "to": {
         "node": "plan",
         "pin": "books"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "chosen"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "way"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "wrong"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "unposted"
+      }
+    },
+    {
+      "from": {
+        "node": "place",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "place"
       }
     },
     {
@@ -760,6 +1074,76 @@
     },
     {
       "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "vars",
+        "pin": "records"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "olds"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "stock",
+        "pin": "then"
+      },
+      "to": {
+        "node": "history",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "changes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "history",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
         "node": "event",
         "pin": "target"
       },
@@ -790,7 +1174,7 @@
     },
     {
       "from": {
-        "node": "stock",
+        "node": "history",
         "pin": "then"
       },
       "to": {

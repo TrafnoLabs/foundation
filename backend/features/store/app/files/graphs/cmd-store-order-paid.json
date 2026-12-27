@@ -86,11 +86,53 @@
       }
     },
     {
-      "id": "varsQ",
+      "id": "billCode",
       "type": "data.expression",
       "position": {
         "x": 340,
         "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(a.session?.billingAddress?.country ?? \"\")"
+      }
+    },
+    {
+      "id": "billC",
+      "type": "store.countryName",
+      "title": "The country they gave",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "shipCode",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(a.session?.shipTo?.address?.country ?? \"\")"
+      }
+    },
+    {
+      "id": "shipC",
+      "type": "store.countryName",
+      "title": "The country they gave",
+      "position": {
+        "x": 680,
+        "y": 200
+      }
+    },
+    {
+      "id": "varsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
       },
       "config": {
         "type": "json",
@@ -103,7 +145,7 @@
       "title": "What went back in stock",
       "position": {
         "x": 680,
-        "y": 0
+        "y": 400
       },
       "config": {
         "entity": "storeVariant"
@@ -118,7 +160,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let s = args.session; let done = !(string(state?.payment ?? \"\") in [\"pending\", \"processing\", \"dropped\"]); let money = decDiv(string(int(s.amountTotal ?? 0)), 100, 2); let cents = {ship: decDiv(string(int(s.amountShipping ?? 0)), 100, 2), tax: decDiv(string(int(s.amountTax ?? 0)), 100, 2), off: decDiv(string(int(s.amountDiscount ?? 0)), 100, 2)};\nlet rates = state?.taxHow == \"rates\"; let want = decSub(decAdd(decAdd(state?.total ?? \"0\", cents.ship), cents.tax), cents.off); let to = s.shipTo?.address ?? s.billingAddress ?? {}; let there = upper(trim(string(to.state ?? \"\"))); let named = string(state?.taxPlace ?? \"\"); let places = map(sh?.taxRates ?? [], string(#.place));\nlet short = state?.payment != \"dropped\" ? [] : filter(vs ?? [], { let v = #; let l = find(state?.lines ?? [], string(#.variant) == string(v._id)); v.stock != nil \u0026\u0026 int(v.stock) \u003c int(l?.quantity ?? 0) });\n{problem: kind != \"app\" ? \"the shop does this itself, when a buyer pays\" : state == nil ? \"there is no such order\" : string(state.session ?? \"\") != \"\" \u0026\u0026 state.session != s.id ? \"it is paid on another page\" : !(string(s.paymentStatus ?? \"\") in [\"paid\", \"noPaymentRequired\"]) ? \"Stripe does not say it is paid\" : !done \u0026\u0026 args.number != nil \u0026\u0026 int(args.number) != max(int(sh?.orders ?? 0), 1000) + 1 ? \"another order has just taken the number \" + string(int(args.number)) : \"\",\n same: done, shop: {orders: max(int(sh?.orders ?? 0), 1000) + 1},\n stock: map(filter(vs ?? [], #.stock != nil), { let v = #; let l = find(state?.lines ?? [], string(#.variant) == string(v._id)); ({id: string(v._id), expect: v._seq, set: {stock: max(0, int(v.stock) - int(l?.quantity ?? 0))}}) }),\n set: {payment: \"paid\", number: max(int(sh?.orders ?? 0), 1000) + 1, paidAt: time, session: s.id, payUrl: \"\", paymentIntent: string(s.paymentIntent ?? \"\"), email: lower(trim(string(s.customerEmail ?? \"\"))), name: string(s.customerName ?? \"\"), phone: string(s.customerPhone ?? \"\"), billTo: s.billingAddress, shipTo: s.shipTo, shippedBy: s.shipping,\n   shipping: cents.ship, discount: cents.off, tax: rates ? state?.tax : cents.tax, total: money, taxed: (decCmp((rates ? state?.tax : cents.tax) ?? \"0\", 0) == 0 ? \"0.00\" : decRound(decSub(decSum(filter(state?.lines ?? [], #.noTax != true), \"total\"), cents.off ?? \"0\"), 2)), refunded: \"0.00\", fulfilment: all(state?.lines ?? [], #.kind == \"digital\") ? \"none\" : \"todo\",\n   check: concat(decCmp(want, money) != 0 || lower(string(s.currency ?? \"\")) != string(state?.currency ?? \"\") ? [\"Stripe took \" + money + \" \" + upper(string(s.currency ?? \"\")) + \", not the \" + decRound(want, 2) + \" \" + upper(string(state?.currency ?? \"\")) + \" of the order\"] : [],\n     rates \u0026\u0026 there != \"\" \u0026\u0026 there != named \u0026\u0026 (named != \"OTHER\" || there in places) ? [\"The buyer named \" + (named == \"OTHER\" ? \"another state\" : named) + \" in the cart and gave an address in \" + there + \": the sales tax may be wrong\"] : [],\n     state?.payment == \"dropped\" ? [\"It was paid after its time was over\" + (len(short) \u003e 0 ? \", and there is not enough left in stock\" : \"\")] : [])}}"
+        "expr": "let s = args.session; let done = !(string(state?.payment ?? \"\") in [\"pending\", \"processing\", \"dropped\"]); let money = decDiv(string(int(s.amountTotal ?? 0)), 100, 2); let cents = {ship: decDiv(string(int(s.amountShipping ?? 0)), 100, 2), tax: decDiv(string(int(s.amountTax ?? 0)), 100, 2), off: decDiv(string(int(s.amountDiscount ?? 0)), 100, 2)};\nlet rates = state?.taxHow == \"rates\"; let want = decSub(decAdd(decAdd(state?.total ?? \"0\", state?.shipping == nil ? cents.ship : \"0\"), cents.tax), cents.off); let to = s.shipTo?.address ?? s.billingAddress ?? {}; let there = upper(trim(string(to.state ?? \"\"))); let named = string(state?.taxPlace ?? \"\"); let places = map(sh?.taxRates ?? [], string(#.place));\nlet short = state?.payment != \"dropped\" ? [] : filter(vs ?? [], { let v = #; let l = find(state?.lines ?? [], string(#.variant) == string(v._id)); v.stock != nil \u0026\u0026 int(v.stock) \u003c int(l?.quantity ?? 0) });\nlet zs = sh?.postage?.zones ?? []; let zoneThere = findIndex(zs, (\"US-\" + there) in #.to) ?? findIndex(zs, \"US\" in #.to) ?? findIndex(zs, \"*\" in #.to) ?? -1; let zoneNamed = findIndex(zs, (\"US-\" + named) in #.to) ?? findIndex(zs, \"US\" in #.to) ?? findIndex(zs, \"*\" in #.to) ?? -1; let moved = there != \"\" \u0026\u0026 there != named; let posts = state?.post == true;\nlet offPost = moved \u0026\u0026 posts \u0026\u0026 named matches \"^[A-Z][A-Z]$\" \u0026\u0026 zoneThere != zoneNamed; let offTax = moved \u0026\u0026 rates \u0026\u0026 (named in places || there in places) \u0026\u0026 !(named startsWith \"in-\") \u0026\u0026 (posts ? named != \"OTHER\" : string(state?.way?.id ?? \"\") != \"pickup\");\n{problem: kind != \"app\" ? \"the shop does this itself, when a buyer pays\" : state == nil ? \"there is no such order\" : string(state.session ?? \"\") != \"\" \u0026\u0026 state.session != s.id ? \"it is paid on another page\" : !(string(s.paymentStatus ?? \"\") in [\"paid\", \"noPaymentRequired\"]) ? \"Stripe does not say it is paid\" : !done \u0026\u0026 args.number != nil \u0026\u0026 int(args.number) != max(int(sh?.orders ?? 0), 1000) + 1 ? \"another order has just taken the number \" + string(int(args.number)) : \"\",\n same: done, shop: {orders: max(int(sh?.orders ?? 0), 1000) + 1},\n stock: map(filter(vs ?? [], #.stock != nil), { let v = #; let l = find(state?.lines ?? [], string(#.variant) == string(v._id)); ({id: string(v._id), expect: v._seq, set: {stock: max(0, int(v.stock) - int(l?.quantity ?? 0))}}) }),\n set: {payment: \"paid\", number: max(int(sh?.orders ?? 0), 1000) + 1, paidAt: time, session: s.id, payUrl: \"\", paymentIntent: string(s.paymentIntent ?? \"\"), email: lower(trim(string(s.customerEmail ?? \"\"))), name: string(s.customerName ?? \"\"), phone: string(s.customerPhone ?? \"\"), billTo: s.billingAddress == nil ? nil : fromPairs(concat(toPairs(s.billingAddress), [[\"countryName\", bills]])), shipTo: s.shipTo?.address == nil ? s.shipTo : fromPairs(concat(filter(toPairs(s.shipTo), #[0] != \"address\"), [[\"address\", fromPairs(concat(toPairs(s.shipTo.address), [[\"countryName\", ships]]))]])), shippedBy: s.shipping,\n   shipping: cents.ship, discount: cents.off, tax: rates ? state?.tax : cents.tax, total: money, taxed: (decCmp((rates ? state?.tax : cents.tax) ?? \"0\", 0) == 0 ? \"0.00\" : decRound(decSub(decAdd(decSum(filter(state?.lines ?? [], #.noTax != true), \"total\"), state?.postTaxed == true ? string(state?.shipping ?? \"0\") : \"0\"), cents.off ?? \"0\"), 2)), refunded: \"0.00\", fulfilment: all(state?.lines ?? [], #.kind == \"digital\") ? \"none\" : \"todo\",\n   check: concat(decCmp(want, money) != 0 || lower(string(s.currency ?? \"\")) != string(state?.currency ?? \"\") ? [\"Stripe took \" + money + \" \" + upper(string(s.currency ?? \"\")) + \", not the \" + decRound(want, 2) + \" \" + upper(string(state?.currency ?? \"\")) + \" of the order\"] : [],\n     offPost || offTax ? [\"The buyer named \" + (named == \"OTHER\" ? \"another state\" : named) + \" in the cart and gave an address in \" + there + \": the \" + (offPost \u0026\u0026 offTax ? \"postage and the sales tax\" : offPost ? \"postage\" : \"sales tax\") + \" may be wrong\"] : [],\n     state?.payment == \"dropped\" ? [\"It was paid after its time was over\" + (len(short) \u003e 0 ? \", and there is not enough left in stock\" : \"\")] : [])}}"
       }
     },
     {
@@ -252,6 +294,31 @@
       "config": {
         "entity": "storeVariant"
       }
+    },
+    {
+      "id": "changes",
+      "type": "data.expression",
+      "title": "What changed in the count",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let had = olds ?? []; map(filter(map(p.stock ?? [], { let w = #; let v = w.values ?? w.set ?? {}; let old = find(had, string(#?._id ?? \"\") == string(w.id)); ({id: string(w.id), product: string(old?.product ?? v.product ?? \"\"), to: any(toPairs(v), #[0] == \"stock\") ? v.stock : old?.stock, was: old?.stock}) }), int(#.to ?? 0) != int(#.was ?? 0)),\n  ({values: fromPairs(filter([[\"variant\", #.id], [\"product\", #.product], [\"by\", int(#.to ?? 0) - int(#.was ?? 0)], [\"left\", #.to == nil ? nil : int(#.to)], [\"why\", \"held\"], [\"order\", target], [\"who\", kind == \"user\" ? string(me ?? \"\") : \"\"], [\"note\", \"\"]], #[1] != nil))}))"
+      }
+    },
+    {
+      "id": "history",
+      "type": "records.writeMany",
+      "title": "Written down",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeStock"
+      }
     }
   ],
   "edges": [
@@ -263,6 +330,46 @@
       "to": {
         "node": "shop",
         "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "billCode",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "billCode",
+        "pin": "value"
+      },
+      "to": {
+        "node": "billC",
+        "pin": "code"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "shipCode",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "shipCode",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipC",
+        "pin": "code"
       }
     },
     {
@@ -343,6 +450,26 @@
       "to": {
         "node": "plan",
         "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "billC",
+        "pin": "name"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "bills"
+      }
+    },
+    {
+      "from": {
+        "node": "shipC",
+        "pin": "name"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ships"
       }
     },
     {
@@ -542,6 +669,76 @@
       },
       "to": {
         "node": "stock",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "vars",
+        "pin": "records"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "olds"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "stock",
+        "pin": "then"
+      },
+      "to": {
+        "node": "history",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "changes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "history",
         "pin": "writes"
       }
     }

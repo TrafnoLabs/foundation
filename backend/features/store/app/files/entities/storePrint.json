@@ -1,0 +1,59 @@
+{
+  "id": "storePrint",
+  "owner": "app:store",
+  "name": "Print",
+  "description": "The packing slips or labels somebody printed last (forge 74c-2), one for each person, whose user id is its id. The next ones replace it.",
+  "fields": [
+    {
+      "id": "who",
+      "name": "Whose",
+      "type": "text",
+      "description": "The user id of who printed it",
+      "required": true
+    },
+    {
+      "id": "what",
+      "name": "What",
+      "type": "enum",
+      "description": "What it is",
+      "options": [
+        {
+          "id": "slips",
+          "name": "Packing slips"
+        },
+        {
+          "id": "labels",
+          "name": "Address labels"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "file",
+      "name": "File",
+      "type": "file",
+      "description": "The PDF",
+      "required": true
+    },
+    {
+      "id": "orders",
+      "name": "Orders",
+      "type": "number",
+      "description": "How many orders it holds"
+    },
+    {
+      "id": "at",
+      "name": "When",
+      "type": "dateTime",
+      "description": "When it was made"
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "read": "record.who == principal.user || principal.kind == 'app'",
+    "delete": "false",
+    "commands": [
+      "store.print.keep"
+    ]
+  }
+}

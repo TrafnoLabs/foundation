@@ -345,6 +345,43 @@
       "config": {
         "entity": "storeVariant"
       }
+    },
+    {
+      "id": "olds",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "[v]"
+      }
+    },
+    {
+      "id": "changes",
+      "type": "data.expression",
+      "title": "What changed in the count",
+      "position": {
+        "x": 2720,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let had = olds ?? []; map(filter(map(p.stock ?? [], { let w = #; let v = w.values ?? w.set ?? {}; let old = find(had, string(#?._id ?? \"\") == string(w.id)); ({id: string(w.id), product: string(old?.product ?? v.product ?? \"\"), to: any(toPairs(v), #[0] == \"stock\") ? v.stock : old?.stock, was: old?.stock}) }), int(#.to ?? 0) != int(#.was ?? 0)),\n  ({values: fromPairs(filter([[\"variant\", #.id], [\"product\", #.product], [\"by\", int(#.to ?? 0) - int(#.was ?? 0)], [\"left\", #.to == nil ? nil : int(#.to)], [\"why\", \"held\"], [\"order\", target], [\"who\", kind == \"user\" ? string(me ?? \"\") : \"\"], [\"note\", \"\"]], #[1] != nil))}))"
+      }
+    },
+    {
+      "id": "history",
+      "type": "records.writeMany",
+      "title": "Written down",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeStock"
+      }
     }
   ],
   "edges": [
@@ -815,6 +852,86 @@
       },
       "to": {
         "node": "stock",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "variant",
+        "pin": "record"
+      },
+      "to": {
+        "node": "olds",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "olds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "olds"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "stock",
+        "pin": "then"
+      },
+      "to": {
+        "node": "history",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "changes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "history",
         "pin": "writes"
       }
     }

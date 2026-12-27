@@ -116,7 +116,62 @@ func Eval(src string, env map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return expr.Run(p, env)
+	v, err := expr.Run(p, env)
+	if err != nil {
+		return nil, err
+	}
+	return objects(v), nil
+}
+
+// objects is v with every map[any]any, which is what expr's fromPairs
+// makes, as the map[string]any that every other object is: a path into one
+// kept in a page's state read as nothing (forge 74c-2). What holds none is
+// given back as it is, never copied.
+func objects(v any) any {
+	switch t := v.(type) {
+	case map[any]any:
+		out := make(map[string]any, len(t))
+		for k, e := range t {
+			out[fmt.Sprint(k)] = objects(e)
+		}
+		return out
+	case map[string]any:
+		if !pairs(t) {
+			return v
+		}
+		out := make(map[string]any, len(t))
+		for k, e := range t {
+			out[k] = objects(e)
+		}
+		return out
+	case []any:
+		if !pairs(t) {
+			return v
+		}
+		out := make([]any, len(t))
+		for i, e := range t {
+			out[i] = objects(e)
+		}
+		return out
+	}
+	return v
+}
+
+// pairs tells whether there is a map[any]any in v.
+func pairs(v any) bool {
+	switch t := v.(type) {
+	case map[any]any:
+		return true
+	case map[string]any:
+		for _, e := range t {
+			if pairs(e) {
+				return true
+			}
+		}
+	case []any:
+		return slices.ContainsFunc(t, pairs)
+	}
+	return false
 }
 
 type exprConfig struct {

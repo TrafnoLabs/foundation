@@ -37,14 +37,31 @@ type Cart struct {
 	// Places are the states the shop charges sales tax in; with any, a
 	// buyer says which they are in. Place is what they said: a state,
 	// OTHER or empty.
+	// For something posted they are where the shop posts to instead, and
+	// Posts is set (forge 74c-2).
 	Places []Link
 	Place  string
+	Posts  bool
+	// Ways are how it can reach the buyer, when there is a choice, and Way
+	// says why it cannot be posted, or what must be said first.
+	Ways         []Way
+	Way          string
+	Only         string // the one way there is, when there is no choice
+	Shipping     string // what posting it costs, or empty when that is not known or nothing is posted
+	ShippingName string
 	// Later says what is added on the payment page, such as postage.
 	Later []string
 	News  string // the words beside the box, or empty for none
 	Ticks bool
 	Note  string // what just changed, or why it could not go on
 	Pays  bool   // whether it can be paid as it is
+}
+
+// Way is one way the cart can reach its buyer.
+type Way struct {
+	ID, Name, Price string
+	Words           string // for collecting: where and when
+	Chosen          bool
 }
 
 // CartPage draws the cart.
@@ -95,7 +112,7 @@ func CartPage(s Site, c Cart) landinghtml.Result {
 	}
 	b.WriteString(`</ul>`)
 	if len(c.Places) > 0 {
-		b.WriteString(`<p class="field"><label for="place">Where are you? It decides the sales tax.</label><select id="place" name="place"><option value="">Choose your state</option>`)
+		b.WriteString(`<p class="field"><label for="place">` + map[bool]string{true: "Where does it go? It decides what posting costs.", false: "Where are you? It decides the sales tax."}[c.Posts] + `</label><select id="place" name="place"><option value="">` + map[bool]string{true: "Choose where", false: "Choose your state"}[c.Posts] + `</option>`)
 		for _, p := range append(append([]Link{}, c.Places...), Link{Title: "Somewhere else", Href: "OTHER"}) {
 			sel := ""
 			if p.Href == c.Place {
@@ -105,7 +122,36 @@ func CartPage(s Site, c Cart) landinghtml.Result {
 		}
 		b.WriteString(`</select></p>`)
 	}
+	if len(c.Ways) == 0 && c.Only != "" {
+		b.WriteString(`<input type="hidden" name="way" value="` + esc(c.Only) + `" />`)
+	}
+	if c.Way != "" {
+		b.WriteString(`<p class="note">` + esc(c.Way) + `</p>`)
+	}
+	if len(c.Ways) > 0 {
+		b.WriteString(`<fieldset class="ways"><legend>How does it reach you?</legend>`)
+		for i, w := range c.Ways {
+			on := ""
+			if w.Chosen {
+				on = " checked"
+			}
+			price := "Free"
+			if strings.Trim(w.Price, "0.") != "" {
+				price = Money(w.Price, c.Currency)
+			}
+			id := "way" + strconv.Itoa(i)
+			b.WriteString(`<p class="tick"><input type="radio" id="` + id + `" name="way" value="` + esc(w.ID) + `"` + on + ` /><label for="` + id + `">` + esc(w.Name) + `, ` + esc(price))
+			if w.Words != "" {
+				b.WriteString(`<br /><span class="small">` + esc(w.Words) + `</span>`)
+			}
+			b.WriteString(`</label></p>`)
+		}
+		b.WriteString(`</fieldset>`)
+	}
 	b.WriteString(`<p class="actions"><button class="btn ghost" name="do" value="update">Update the cart</button></p><table class="totals"><tbody>` + row("Goods", c.Subtotal, c.Currency, ""))
+	if c.Shipping != "" {
+		b.WriteString(row(c.ShippingName, c.Shipping, c.Currency, ""))
+	}
 	if c.Tax != "" {
 		b.WriteString(row(c.TaxName, c.Tax, c.Currency, ""))
 	}
@@ -249,6 +295,14 @@ type Order struct {
 	Receipt  string // where its receipt is, or empty
 	Email    string // as a buyer recognizes it, not in full
 	SentTo   string // the town it goes to, not the whole address
+	Collect  string // where and when it is collected, or empty
+	Parcels  []Parcel
+}
+
+// Parcel is a part of an order that was sent, or all of it.
+type Parcel struct {
+	Day, Carrier, Tracking string
+	Href                   string // where it is followed, or empty
 }
 
 // OrderPage draws an order for its buyer.
@@ -332,6 +386,24 @@ func OrderPage(s Site, o Order) landinghtml.Result {
 	if o.SentTo != "" {
 		b.WriteString(`<p>It goes to ` + esc(o.SentTo) + `.</p>`)
 	}
+	if o.Collect != "" {
+		b.WriteString(`<h2>Collect it</h2><p>` + strings.ReplaceAll(esc(o.Collect), "\n", "<br />") + `</p>`)
+	}
+	if len(o.Parcels) > 0 {
+		b.WriteString(`<h2>On its way</h2><ul class="got">`)
+		for _, p := range o.Parcels {
+			said := strings.TrimSpace(p.Carrier + " " + p.Tracking)
+			if p.Day != "" {
+				said = "Sent on " + p.Day + ": " + said
+			}
+			b.WriteString(`<li><span>` + esc(said) + `</span>`)
+			if p.Href != "" {
+				b.WriteString(`<a class="btn ghost" href="` + esc(p.Href) + `" rel="noreferrer">See where it is</a>`)
+			}
+			b.WriteString(`</li>`)
+		}
+		b.WriteString(`</ul>`)
+	}
 	if o.Receipt != "" {
 		b.WriteString(`<p class="actions"><a class="btn ghost" href="` + esc(o.Receipt) + `">Get the receipt as a PDF</a></p>`)
 	}
@@ -383,7 +455,7 @@ func (p Product) buy(s Site) string {
 
 const cartCSS = `button{font:inherit;cursor:pointer}button.btn{min-height:48px}button.plain{background:none;border:0;padding:0;min-height:44px;color:var(--accent);text-decoration:underline}
 select{font:inherit;min-height:44px;padding:8px 12px;max-width:100%;color:var(--text);background:var(--bg);border:1px solid var(--muted);border-radius:var(--radius)}
-.field label{display:block;margin-bottom:6px}.tick{display:flex;gap:12px;align-items:center}.tick input{width:24px;height:24px;flex:none}
+.field label{display:block;margin-bottom:6px}.tick{display:flex;gap:12px;align-items:center}.tick input{width:24px;height:24px;flex:none}.ways{border:0;margin:24px 0;padding:0}.ways legend{padding:0;margin-bottom:6px}.ways .tick{margin:0;min-height:44px;align-items:flex-start}.ways .tick input{margin:2px 0}.got>li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:8px 0}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}.note{padding:12px 16px;background:var(--surface);border-left:4px solid var(--accent)}
 .cart .wrap{max-width:820px}.lines{list-style:none;margin:24px 0;padding:0}.lines li{display:grid;grid-template-columns:96px 1fr auto;gap:8px 20px;padding:20px 0;border-top:1px solid rgba(127,127,127,.25)}
 .lines .bought{grid-template-columns:1fr auto}.lines img,.blank{width:96px;height:96px;object-fit:contain;background:var(--surface);border-radius:var(--radius)}
