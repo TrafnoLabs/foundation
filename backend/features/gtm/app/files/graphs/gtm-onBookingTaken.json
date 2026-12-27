@@ -32,7 +32,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "record != nil \u0026\u0026 string(record.page ?? \"\") != \"\" \u0026\u0026 (old == nil || string(old.status ?? \"\") != string(record.status ?? \"\"))"
+        "expr": "record != nil \u0026\u0026 string(record.page ?? \"\") != \"\" \u0026\u0026 (old == nil || string(old.status ?? \"\") != string(record.status ?? \"\") || old.start != nil)"
       }
     },
     {

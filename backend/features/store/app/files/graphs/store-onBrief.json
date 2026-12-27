@@ -1,0 +1,375 @@
+{
+  "id": "store-onBrief",
+  "name": "A brief came in",
+  "description": "Tells whoever is told of orders that a buyer said what they need (forge 74c-3).",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder",
+        "events": [
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "new",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let had = old?.lines ?? []; let hits = filter(map(o?.lines ?? [], ({l: #, i: #index})), old?.lines != nil \u0026\u0026 #.l.brief != nil \u0026\u0026 (#.i \u003e= len(had) || had[#.i].brief?.at != #.l.brief.at)); len(hits) == 0 || len(sh?.tell ?? []) == 0 ? nil : {title: string(hits[0].l.title), at: string(hits[0].l.brief.at), again: hits[0].i \u003c len(had) \u0026\u0026 had[hits[0].i].brief != nil, say: join(map(filter(hits[0].l.brief.answers, #.a != \"\"), #.a), \" \")}"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "n != nil"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "to",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "sh?.tell ?? []"
+      }
+    },
+    {
+      "id": "ti",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Order \" + string(int(o?.number ?? 0)) + \": \" + (n.again ? \"changed what they need for \" : \"what they need for \") + n.title"
+      }
+    },
+    {
+      "id": "bo",
+      "type": "text.plain",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "max": 200
+      }
+    },
+    {
+      "id": "say",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "n.say"
+      }
+    },
+    {
+      "id": "ln",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:storeOrder/\" + string(id)"
+      }
+    },
+    {
+      "id": "ke",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"store-brief-\" + string(id) + \"-\" + n.at"
+      }
+    },
+    {
+      "id": "tell",
+      "type": "notify.send",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "kind": "store"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "new",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "new",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "new",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "to",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ti",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ti",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "value"
+      },
+      "to": {
+        "node": "say",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "say",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bo",
+        "pin": "markdown"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "ln",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "ke",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ke",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "ti",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "bo",
+        "pin": "text"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "ln",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "ke",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "key"
+      }
+    }
+  ]
+}

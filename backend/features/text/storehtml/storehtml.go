@@ -108,6 +108,8 @@ type Product struct {
 	MadeIn           int    // days it takes to make, 0 when it is ready
 	Book             bool   // a service whose buyer picks a time
 	Minutes          int
+	Part             int      // of a service: the percent paid at once, 0 for all of it
+	Notice           int      // of a booked one: until how many hours before it can be moved or called off
 	Countries        []string // where it is posted to
 }
 
@@ -127,11 +129,14 @@ func (p Product) after() []string {
 	case "digital":
 		return []string{"A file to download, ready as soon as you have paid."}
 	case "service":
-		how := "We write to you after you have paid, to arrange it."
+		out := []string{"Once you have paid you say what you need, and we go from there."}
 		if p.Book {
-			how = "You choose a time after you have paid."
+			out[0] = "You choose a time, then you pay."
+			out = append(out, NoticeWords(p.Notice))
 		}
-		out := []string{how}
+		if p.Part > 0 {
+			out = append(out, fmt.Sprintf("You pay a deposit of %d%% now. The rest comes as an invoice.", p.Part))
+		}
 		if p.Minutes > 0 {
 			out = append(out, fmt.Sprintf("It takes %s.", count(p.Minutes, "minute")))
 		}

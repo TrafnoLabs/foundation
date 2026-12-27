@@ -1,11 +1,13 @@
 package storepublic
 
 import (
+	"math/big"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
+	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
 	"github.com/SgtFlame/foundation/backend/features/text/storehtml"
 	"github.com/gin-gonic/gin"
 )
@@ -35,6 +37,9 @@ func TestCartCookie(t *testing.T) {
 		"":                                   "!",
 		"rubbish":                            "!",
 		"!a:1.a:2":                           "!a:2",
+		"!a:1:1800000000:u1":                 "!a:1:1800000000:u1",
+		"!a:1:1800000000:<b>":                "!a:1",
+		"!a:1:-5:u1.b:2:x":                   "!a:1.b:2",
 		"!a:-4.b:0.c:x.d":                    "!",
 		"!a b:1.<i>:2.ok:1":                  "!ok:1",
 		"TEXAS!a:1":                          "!a:1",
@@ -59,20 +64,27 @@ func TestCartCookie(t *testing.T) {
 func TestSameOrder(t *testing.T) {
 	now := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
 	o := order{PayURL: "https://pay.test/1", ExpiresAt: "2026-12-27T12:20:00Z", Total: "12.50", Place: "TX", Way: &way{ID: "standard"}, Lines: []orderLine{{Variant: "a", Quantity: 1}}}
-	p := priced{posted: true, cart: cart{place: "TX", way: "standard", items: []item{{"a", 1}}}, page: storehtml.Cart{Total: "12.50"}}
+	p := priced{posted: true, cart: cart{place: "TX", way: "standard", items: []item{{variant: "a", quantity: 1}}}, page: storehtml.Cart{Total: "12.50"}}
 	if !o.same(p, now) {
 		t.Fatal("the same cart")
 	}
 	for what, change := range map[string]func(o *order, p *priced){
-		"another quantity": func(_ *order, p *priced) { p.items = []item{{"a", 2}} },
-		"another thing":    func(_ *order, p *priced) { p.items = []item{{"b", 1}} },
+		"another quantity": func(_ *order, p *priced) { p.items = []item{{variant: "a", quantity: 2}} },
+		"another thing":    func(_ *order, p *priced) { p.items = []item{{variant: "b", quantity: 1}} },
 		"another price":    func(_ *order, p *priced) { p.page.Total = "13.00" },
 		"another state":    func(_ *order, p *priced) { p.place = "OTHER" },
 		"another way":      func(_ *order, p *priced) { p.way = "fast" },
 		"collected now":    func(_ *order, p *priced) { p.way, p.posted = "pickup", false },
-		"the box ticked":   func(_ *order, p *priced) { p.news = true },
-		"no time left":     func(o *order, _ *priced) { o.ExpiresAt = "2026-12-27T12:01:00Z" },
-		"no page":          func(o *order, _ *priced) { o.PayURL = "" },
+		"a time now": func(_ *order, p *priced) {
+			p.items = []item{{variant: "a", quantity: 1, at: readPick("1800000000:u1")}}
+		},
+		"another time": func(o *order, p *priced) {
+			o.Lines = []orderLine{{Variant: "a", Quantity: 1, Time: &booked{Rep: "u1", Start: "2027-01-15T08:00:00Z"}}}
+			p.items = []item{{variant: "a", quantity: 1, at: readPick("1800003600:u1")}}
+		},
+		"the box ticked": func(_ *order, p *priced) { p.news = true },
+		"no time left":   func(o *order, _ *priced) { o.ExpiresAt = "2026-12-27T12:01:00Z" },
+		"no page":        func(o *order, _ *priced) { o.PayURL = "" },
 	} {
 		o, p := o, p
 		if change(&o, &p); o.same(p, now) {
@@ -120,5 +132,30 @@ func TestCentsAndMasked(t *testing.T) {
 			t.Fatalf("an order's id: %q", id)
 		}
 		seen[id] = true
+	}
+}
+
+// Until its notice a time can be moved, and one that was lost at once.
+func TestMoves(t *testing.T) {
+	now := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
+	for _, x := range []struct {
+		state, start string
+		notice       float64
+		want         bool
+	}{{"booked", "2026-12-28T12:00:00Z", 24, true}, {"booked", "2026-12-28T11:59:00Z", 24, false}, {"booked", "2026-12-27T12:01:00Z", 0, true}, {"booked", "2026-12-27T11:59:00Z", 0, false}, {"held", "2027-12-28T12:00:00Z", 24, false}, {"off", "2027-12-28T12:00:00Z", 24, false}, {"lost", "2026-12-01T12:00:00Z", 24, true}} {
+		if b := (&booked{State: x.state, Start: x.start, Notice: x.notice}); b.moves(now) != x.want {
+			t.Errorf("%+v moves: %v", x, !x.want)
+		}
+	}
+	if (*booked)(nil).moves(now) {
+		t.Error("a line without a time moves")
+	}
+	if got := deposit(big.NewRat(333, 100), 50); got.Cmp(big.NewRat(167, 100)) != 0 {
+		t.Errorf("half of 3.33 is %s", got.FloatString(4))
+	}
+	for _, z := range zones {
+		if gtmbook.Zone(z.Href) == nil {
+			t.Errorf("there is no zone %s", z.Href)
+		}
 	}
 }

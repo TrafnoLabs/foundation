@@ -38,8 +38,10 @@ type Deps struct {
 	Script func(ctx context.Context, tenant uint64) string
 	Joins  gtmlanding.Joins
 	Assets gtmlanding.AssetsFunc
-	Call   Caller           // reaches Stripe through Billing's connection
-	Now    func() time.Time // time.Now when nil, for tests
+	// Book reaches the booking pages services are sold on (forge 74c-3)
+	Book func() gtmbook.Deps
+	Call Caller           // reaches Stripe through Billing's connection
+	Now  func() time.Time // time.Now when nil, for tests
 }
 
 func (d Deps) now() time.Time {
@@ -66,6 +68,7 @@ func Register(router gin.IRouter, deps func() Deps) {
 	at.GET("/all", s.page(func(v *visit) { v.list(nil) }))
 	at.GET("/c/:slug", s.page(aCollection))
 	at.GET("/p/:slug", s.page(aProduct))
+	at.GET("/p/:slug/times", s.page(pickTime))
 	at.GET("/policies/:slug", s.page(aPolicy))
 	at.GET("/sitemap.xml", s.page(sitemap))
 	at.GET("/i/:product/:file", s.picture)
@@ -76,6 +79,10 @@ func Register(router gin.IRouter, deps func() Deps) {
 	at.POST("/checkout", s.form("checkout", 1.0/120, 8, checkout))
 	at.GET("/o/:order", s.page(orderPage))
 	at.GET("/o/:order/receipt", s.page(orderReceipt))
+	at.GET("/o/:order/time/:line", s.page(newTime))
+	at.POST("/o/:order/time/:line", s.form("time", 1.0/30, 10, moveTime))
+	at.POST("/o/:order/off/:line", s.form("time", 1.0/30, 10, callOff))
+	at.POST("/o/:order/brief/:line", s.form("time", 1.0/30, 10, sendBrief))
 	at.GET("/d/:token/:file", s.download)
 	at.HEAD("/d/:token/:file", s.download)
 	at.POST("/d/:token/ask", s.form("ask", 1.0/60, 5, askAgain))
