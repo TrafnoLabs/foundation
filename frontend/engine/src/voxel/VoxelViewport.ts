@@ -18,7 +18,9 @@ import { mulberry32 } from './Noise.ts'
 import { CARGO_PER_HOLD, cargoOf, IDLE_HELM, liftOf, lookQuat, type Helm, type Quat, type ShipState } from '../ship/Ship.ts'
 import { type GhostHit, ShipLayer } from '../ship/ShipLayer.ts'
 import { DropPod } from '../landing/DropPod.ts'
-import { firstHour, FirstHourPanel } from '../objectives/FirstHour.ts'
+import { goalsOf } from '../objectives/Goals.ts'
+import { StepsPanel } from '../objectives/Steps.ts'
+import { wordsOf, type WordScene } from '../story/Words.ts'
 import { atOutpost, ContractPanel, handInProblem, OutpostModel, thrustFor, type ContractList, type Progress } from '../outpost/Outpost.ts'
 import type { EditKind, MoonParams, VoxelEdit } from './Types.ts'
 import { VoxelWorld } from './VoxelWorld.ts'
@@ -28,7 +30,7 @@ import { eat, FRESH, hungry, NeedsHud, ratesFor, rounded, stepNeeds, type Needs 
 import { countdown, dronesOf, shotHits, surgeAt, turretPick, type Drone } from '../surge/Surge.ts'
 import { nearestSalvage, salvageKey, wreckSites, type Vec3 as WVec3 } from '../wreck/Wreck.ts'
 import { digLimits, missing, moreToLearn, nextRecipe, type DigLimits } from '../craft/Crafting.ts'
-import { listed, Making, NOTHING, sentence, told } from '../craft/Making.ts'
+import { counted, listed, Making, NOTHING, sentence, several, told } from '../craft/Making.ts'
 import { scan, scanLine, SCAN_COOLDOWN, SCAN_SHOW } from '../craft/Scanner.ts'
 import { MATERIAL_ORE } from './Types.ts'
 import { Hold, mineralsIn, secondsFor, spotKey, toolPower, workFor, type Contents } from '../craft/Mining.ts'
@@ -170,7 +172,7 @@ export interface ViewportStats {
   // V7: the ship this player rides as crew
   crew: string | null
   // V8: the first hour's steps done, and whether the drop pod is coming down
-  firstHour: string[]
+  goals: string[] // the world's goals reached
   landing: boolean
   // V9: the crops shown, and how deep in the planet's air the camera is (0 out of it, 1 on the ground)
   crops: number
@@ -188,6 +190,7 @@ const MIN_BRUSH = 0.75
 const MAX_BRUSH = 6
 const HARVEST_SECONDS = 1.5 // holding H on a ripe crop
 const CHIP_GEOMETRY = new THREE.BoxGeometry(0.07, 0.07, 0.07)
+const SAID_MS = 2500
 const REACH = 80
 // A hand tool reaches this far from the eyes
 const HAND_REACH = 8
@@ -243,10 +246,22 @@ export class VoxelViewport {
   private progress: Progress | null = null
   private outpostPlaced = false
   // V8: the first hour, and what this window saw of it
-  private readonly journal: FirstHourPanel
+  private readonly goals: StepsPanel
+  private game: WorldPackage | null = null
+  private saying?: number // while something said stands where the keys do
+  // What is said in the world: the game's own words, else the engine's
+  private readonly say = {
+    goals: this.words('goals'),
+    world: this.words('world'),
+    ships: this.words('ships'),
+    buildings: this.words('buildings'),
+    making: this.words('making'),
+    wilds: this.words('wilds'),
+    outpost: this.words('outpost'),
+  }
   private walked = false
-  private flew = false
-  private journalAt = 0
+  private flown = false
+  private goalsAt = 0
   // How this world is made and what is in it, as its game says
   private land: World = {}
   private known = false // the game has come
@@ -317,9 +332,9 @@ export class VoxelViewport {
     this.scene.add(this.shipLayer.group)
     this.scene.add(this.outpost.group)
     this.scene.add(this.pod.group)
-    this.contracts = new ContractPanel(container)
-    this.journal = new FirstHourPanel(container)
-    this.needsHud = new NeedsHud(container)
+    this.contracts = new ContractPanel(container, this.say.outpost)
+    this.goals = new StepsPanel(container, 12, this.say.goals)
+    this.needsHud = new NeedsHud(container, this.say.world)
     this.scene.background = new THREE.Color(0x05060a)
     this.addLightsAndSky()
     renderer.track(this.fly.camera)
@@ -508,7 +523,7 @@ export class VoxelViewport {
     this.nearCrop = best
     if (changed) this.updateHint()
     if (!this.input.locked) return
-    if (best?.ripe && this.holdKey('KeyH', `crop:${best.id}`, HARVEST_SECONDS, `cutting the ${crop.title}`, '#e8c95a')) this.opts.onShipIntent?.({ kind: 'harvest', crop: best.id })
+    if (best?.ripe && this.holdKey('KeyH', `crop:${best.id}`, HARVEST_SECONDS, this.say.wilds('cutting', { crop: crop.title }), '#e8c95a')) this.opts.onShipIntent?.({ kind: 'harvest', crop: best.id })
     if (this.input.pressed('KeyP') && this.brushHit && this.onPlanet(this.brushHit)) {
       const h = this.brushHit
       this.opts.onShipIntent?.({ kind: 'plant', x: round2(h.x), y: round2(h.y), z: round2(h.z) })
@@ -601,10 +616,10 @@ export class VoxelViewport {
     this.facingWater = facing
     if (changed) this.updateHint()
     const ev = this.fishing.step(dt)
-    if (ev === 'bite') this.flashHint('A bite! Press N to strike')
+    if (ev === 'bite') this.flashHint(this.say.wilds('bite'))
     if (ev === 'escaped') {
       this.float.visible = false
-      this.flashHint('It got away')
+      this.flashHint(this.say.wilds('escaped'))
     }
     if (this.fishing.state === 'bite') this.float.position.addScaledVector(this.float.up, Math.sin(t * 30) * 0.02)
     if (!this.input.locked) return
@@ -613,7 +628,7 @@ export class VoxelViewport {
       this.taken[nearest] = Date.now()
       this.opts.onShipIntent?.({ kind: 'forage', what: 'hunt', animal: nearest, x: round2(w.pos.x), y: round2(w.pos.y), z: round2(w.pos.z) })
       h.model.visible = false
-      this.flashHint(`You bring the ${herd.title} down: ${counted(herd.food, 'ration')}`)
+      this.flashHint(this.say.wilds('hunted', { animal: herd.title, food: counted(herd.food, 'ration') }))
     }
     if (fish && this.input.pressed('KeyN')) this.fish(fish, facing)
   }
@@ -622,21 +637,21 @@ export class VoxelViewport {
   private fish(fish: { title: string; food: number }, at: THREE.Vector3 | null): void {
     const w = this.walker as Walker
     if (this.fishing.state === 'idle') {
-      if (!at) return this.flashHint('Look at the water within 14 m to cast')
+      if (!at) return this.flashHint(this.say.wilds('castWhere'))
       this.fishing.cast()
       const up = this.planetUp(at)
       this.float.position.copy(at)
       this.float.up.copy(up)
       this.float.visible = true
-      this.flashHint('The float settles on the water. Wait for a bite…')
+      this.flashHint(this.say.wilds('waiting'))
       return
     }
     const ev = this.fishing.strike()
     this.float.visible = false
     if (ev === 'caught') {
       this.opts.onShipIntent?.({ kind: 'forage', what: 'fish', x: round2(w.pos.x), y: round2(w.pos.y), z: round2(w.pos.z) })
-      this.flashHint(`${sentence(aName(fish.title))}! ${sentence(counted(fish.food, 'ration'))}`)
-    } else this.flashHint('Too soon: the line comes up empty')
+      this.flashHint(this.say.wilds('caught', { fish: sentence(aName(fish.title)), food: sentence(counted(fish.food, 'ration')) }))
+    } else this.flashHint(this.say.wilds('early'))
   }
 
   // Where a ray meets the sea's surface from above, within a distance
@@ -666,41 +681,68 @@ export class VoxelViewport {
   }
 
   // V9: what P and H do here
-  private farmHint(): string {
+  private farmHint(): (string | false)[] {
     const c = this.nearCrop
     const { crop, herd } = this.land
-    if (c && crop) return c.ripe ? `Hold H: harvest the ${crop.title} · ` : `${sentence(crop.title)}: ripe in ${c.left} s · `
-    const wild = `${this.nearGrazer ? `V: hunt the ${herd?.title} · ` : ''}${this.fishing.state !== 'idle' ? 'N: strike · ' : this.facingWater ? 'N: cast a line · ' : ''}`
-    return wild + (crop && this.walker && this.onPlanet(this.fly.camera.position) ? `P: plant ${crop.title} where you look · ` : '')
+    const say = this.say.wilds
+    if (c && crop) return [c.ripe ? say('harvest', { crop: crop.title }) : say('ripens', { crop: sentence(crop.title), seconds: c.left })]
+    return [
+      !!(this.nearGrazer && herd) && say('hunt', { animal: herd.title }),
+      this.fishing.state !== 'idle' ? say('strike') : !!this.facingWater && say('cast'),
+      !!(crop && this.walker && this.onPlanet(this.fly.camera.position)) && say('plant', { crop: crop.title }),
+    ]
   }
 
   private updateHint(): void {
+    if (this.saying) return // what was just said is still being read
+    this.hint.textContent = this.hints()
+      .filter((x) => x)
+      .join(' · ')
+  }
+
+  // What the keys do now, one of them each
+  private hints(): (string | false)[] {
+    const { world, ships, wilds, outpost } = this.say
+    const locked = this.input.locked
     if (this.shipLayer.pilotOf) {
-      this.hint.textContent = this.input.locked
-        ? `W/S forward and back · A/D sideways · Space up · C down · mouse to turn · Q/E roll · ${this.shipLayer.ships().find((s) => s.id === this.shipLayer.pilotOf)?.jump ? 'M: jump · ' : ''}${this.parkHint()}F to leave the seat · Esc: release`
-        : 'Click to fly the ship'
-      return
+      if (!locked) return [ships('click')]
+      return [ships('fly'), !!this.shipLayer.ships().find((s) => s.id === this.shipLayer.pilotOf)?.jump && ships('jump'), this.parkHint(), ships('leave')]
     }
-    if (this.pod.falling) {
-      this.hint.textContent = `Your drop pod is coming down${this.land.outpost ? ' by the outpost' : ''}…`
-      return
-    }
+    if (this.pod.falling) return [world(this.land.outpost ? 'comingOutpost' : 'coming')]
     if (this.riding) {
       const s = this.shipLayer.ships().find((x) => x.id === this.riding)
-      this.hint.textContent = this.input.locked
-        ? `Riding as crew${s?.pilot ? '' : ' (nobody flies it yet)'} · R: refine rock · B: leave the ship · Esc: release`
-        : 'Click to ride along'
-      return
+      return [locked ? ships(s?.pilot ? 'ride' : 'rideAlone', { what: this.refinable() }) : ships('clickRide')]
     }
-    if (this.mode === 'walk') {
-      this.hint.textContent = this.input.locked
-        ? `${this.nearGiver ? `T: talk to ${this.contractList?.giver.name ?? 'the quartermaster'} · ` : ''}${this.ghostHint()}${this.seatHint()}${this.nearBed ? 'F: sleep in the bed · ' : ''}${this.forgeHint()}${this.depotHint()}${this.worksHint()}${this.yardHint()}${this.towerHint()}${this.fabHint()}${this.benchHint()}${this.nearWreck ? 'Hold Z: cut scrap from the wreck · ' : ''}${this.swarm.some((x) => x.at && !x.gone) ? 'Q: shoot a drone · ' : ''}${this.making.guard(this.progress?.tools) && this.onMoon() ? 'Y: set your turret down here · ' : ''}${this.making.scanner(this.progress?.tools) ? 'K: scan for ore · ' : ''}${this.nearShipHint()}${this.farmHint()}${this.land.body && (this.carried?.food ?? 0) >= 1 && hungry(this.needs) ? 'E: eat · ' : ''}Hold left: ${this.dig().name} · Right: fill · Wheel: brush ${this.brushRadius.toFixed(2)} m · WASD walk · Space jump · Shift run · X thrust pack${this.walker?.thrustPack ? ' (on: Space up, C down)' : ''} · G fly · Esc: release`
-        : 'Click to walk · G to fly the camera instead'
-      return
-    }
-    this.hint.textContent = this.input.locked
-      ? `Left: dig · Right: fill · Wheel: brush ${this.brushRadius.toFixed(2)} m · WASD, Space, C, Shift · Esc: release`
-      : 'Click to fly · WASD to move · mouse to look · G to walk'
+    const brush = this.brushRadius.toFixed(2)
+    if (this.mode !== 'walk') return [locked ? world('fly', { brush }) : world('clickFly')]
+    if (!locked) return [world('clickWalk')]
+    return [
+      this.nearGiver && outpost('talk', { name: this.contractList?.giver.name ?? '' }),
+      this.ghostHint(),
+      this.seatHint(),
+      !!this.nearBed && world('bed'),
+      this.forgeHint(),
+      this.depotHint(),
+      this.worksHint(),
+      this.yardHint(),
+      this.towerHint(),
+      ...this.fabHint(),
+      this.benchHint(),
+      !!this.nearWreck && wilds('salvage'),
+      this.swarm.some((x) => x.at && !x.gone) && wilds('shoot'),
+      !!this.making.guard(this.progress?.tools) && this.onMoon() && wilds('turret'),
+      !!this.making.scanner(this.progress?.tools) && wilds('scan'),
+      ...this.nearShipHint(),
+      ...this.farmHint(),
+      !!this.land.body && (this.carried?.food ?? 0) >= 1 && hungry(this.needs) && world('eat'),
+      world(this.walker?.thrustPack ? 'walkThrust' : 'walk', { tool: this.dig().name, brush }),
+    ]
+  }
+
+  // What a ship's refinery works on
+  private refinable(): string {
+    const r = this.making.at('refinery')[0]
+    return r ? listed(this.making.inOrder(r.takes).map((id) => this.making.several(id))) : ''
   }
 
   // --- Walking (V2) ---
@@ -727,7 +769,7 @@ export class VoxelViewport {
       const at = surfaceBelow(t, { x: p.x, y: p.y, z: p.z }) ?? surfaceBelow(t, { x: 0, y: R * 1.5, z: 0 }) ?? { x: 0, y: R + 2, z: 0 }
       this.walker = new Walker(t, at)
       this.placed = false
-      this.brushRadius = Math.min(this.brushRadius, digLimits(this.making, this.progress?.tools).maxBrush)
+      this.brushRadius = Math.min(this.brushRadius, this.dig().maxBrush)
       // Face the way the camera faced, along the ground
       const f = this.fly.forward()
       const u = this.walker.up
@@ -777,12 +819,17 @@ export class VoxelViewport {
     }
     const lines: string[] = []
     if (ship) lines.push(ship)
+    const say = this.say.world
     if (c) {
-      lines.push(`Pack ${this.making.used(c).toFixed(2)} / ${c.capacity.toFixed(1)} m³ · ${[...this.making.holdings((id) => this.making.held(c, id)), ...Object.entries(c.blocks ?? {}).filter(([, v]) => v > 0).map(([k, v]) => `finished ${k} ${v}`), ...((c.food ?? 0) > 0 ? [`food ${c.food}`] : [])].join(' · ')}`)
+      const holds = this.making.holdings((id) => this.making.held(c, id))
+      for (const [block, count] of Object.entries(c.blocks ?? {})) if (count > 0) holds.push(say('finished', { block, count }))
+      if (c.food) holds.push(say('food', { food: c.food }))
+      lines.push(say('pack', { used: this.making.used(c).toFixed(2), capacity: c.capacity.toFixed(1), holds: holds.join(' · ') }))
     }
     if (w && !this.riding && !this.pod.falling) {
       const g = Math.hypot(w.gravity.x, w.gravity.y, w.gravity.z)
-      lines.push(`Pull ${g.toFixed(2)} m/s² · ${Math.hypot(w.vel.x, w.vel.y, w.vel.z).toFixed(1)} m/s · thrust pack ${w.thrustPack ? 'on' : 'off'}${w.grounded ? '' : ' · in the air'}`)
+      const line = say(w.thrustPack ? 'pullThrust' : 'pull', { pull: g.toFixed(2), speed: Math.hypot(w.vel.x, w.vel.y, w.vel.z).toFixed(1) })
+      lines.push(w.grounded ? line : say('inAir', { line }))
     }
     this.pack.textContent = lines.join('\n')
     this.pack.style.display = lines.length ? 'block' : 'none'
@@ -850,8 +897,8 @@ export class VoxelViewport {
     }
     if (input.pressed('KeyG') && input.locked) this.setMode(this.mode === 'fly' ? 'walk' : 'fly')
     if (input.pressed('KeyJ') && input.locked) {
-      this.journal.shown = !this.journal.shown
-      this.drawJournal()
+      this.goals.shown = !this.goals.shown
+      this.drawGoals()
     }
     if (this.mode === 'walk' && this.walker) this.stepWalker(dt)
     if (this.mode === 'walk' && this.walker) this.stepFarming()
@@ -929,7 +976,7 @@ export class VoxelViewport {
       this.workRing.style.display = 'block'
       this.workRing.style.background = `conic-gradient(${color} ${Math.round(this.mining.fraction * 360)}deg, rgba(255,255,255,0.18) 0)`
       this.workLabel.style.display = 'block'
-      this.workLabel.textContent = `${this.dig().name} · ${main} · ${left.toFixed(1)} s`
+      this.workLabel.textContent = this.say.world('digging', { tool: this.dig().name, what: this.making.several(main), seconds: left.toFixed(1) })
       this.chipTick -= dt
       if (this.chipTick <= 0) {
         this.chipTick = 0.12
@@ -957,7 +1004,7 @@ export class VoxelViewport {
     this.workRing.style.display = done ? 'none' : 'block'
     this.workRing.style.background = `conic-gradient(${color} ${Math.round(this.actionHold.fraction * 360)}deg, rgba(255,255,255,0.18) 0)`
     this.workLabel.style.display = done ? 'none' : 'block'
-    this.workLabel.textContent = `${label} · ${((1 - this.actionHold.fraction) * seconds).toFixed(1)} s`
+    this.workLabel.textContent = this.say.world('working', { what: label, seconds: ((1 - this.actionHold.fraction) * seconds).toFixed(1) })
     if (done) this.actionHold.release()
     return done
   }
@@ -1024,10 +1071,19 @@ export class VoxelViewport {
 
   // What a ship within reach offers: its hold and its refinery (V4)
   private nearShip: ShipState | null = null
-  private nearShipHint(): string {
+  private nearShipHint(): (string | false)[] {
     const s = this.nearShip
-    if (!s) return ''
-    return `${this.shipLayer.does(s, 'hold') ? 'L: load your pack into the hold · ' : ''}${this.shipLayer.does(s, 'refine') ? 'R: refine rock · ' : ''}${this.canBoard(s) ? 'B: board as crew · ' : ''}${this.canFitKit(s) ? `O: fit ${aName(this.making.fitting(this.carried, 'thrust')!.title)} · ` : ''}${this.canFitDrive(s) ? `M: fit the ${this.making.fitting(this.carried, 'jump')!.title} · ` : ''}`
+    if (!s) return []
+    const say = this.say.ships
+    const kit = this.canFitKit(s) && this.making.fitting(this.carried, 'thrust')
+    const drive = this.canFitDrive(s) && this.making.fitting(this.carried, 'jump')
+    return [
+      this.shipLayer.does(s, 'hold') && say('load'),
+      this.shipLayer.does(s, 'refine') && say('refine', { what: this.refinable() }),
+      this.canBoard(s) && say('board'),
+      !!kit && say('fit', { kit: aName(kit.title) }),
+      !!drive && say('fitDrive', { drive: drive.title }),
+    ]
   }
 
   // V24: something in the pack that adds thrust, and a ship with room for it
@@ -1059,20 +1115,22 @@ export class VoxelViewport {
     const holds = this.shipLayer.count(s, 'hold')
     const body = this.shipLayer.pilotOf === s.id ? this.shipLayer.body : null
     const parts = [d.title]
+    const say = this.say.ships
     if (this.blockDoes(d, 'store', 'power')) {
       const charge = body ? body.charge : (s.charge ?? 0)
-      parts.push(`charge ${Math.round(charge * 100)}%${body && body.power < 0.999 ? ` · power ${Math.round(body.power * 100)}%` : ''}`)
+      parts.push(say(body && body.power < 0.999 ? 'chargePower' : 'charge', { charge: Math.round(charge * 100), power: Math.round((body?.power ?? 1) * 100) }))
     }
-    const more = this.making.fitters('thrust').map((m) => this.making.several(m.id)).join(' or ')
+    const kits = this.making.fitters('thrust').map((m) => this.making.several(m.id)).join(' or ')
     // V26: a full hold weighs; say when the thrusters cannot lift it here
     if (body) {
       const g = this.terrain().gravity(body.x, body.y, body.z, { x: 0, y: 0, z: 0 })
       const pull = Math.hypot(g.x, g.y, g.z)
-      if (pull > 0.05 && !body.canLift(pull)) parts.push(holds ? `too heavy to climb here: unload some of the hold${more ? `, or fit ${more}` : ''}` : 'its thrusters cannot climb against this pull')
+      if (pull > 0.05 && !body.canLift(pull)) parts.push(say(!holds ? 'weak' : kits ? 'heavyFit' : 'heavy', { kits }))
     }
     if (holds) {
       const lift = liftOf(d, s.boost ?? 0)
-      parts.push(`hold ${cargoOf(s).toFixed(2)} / ${holds * CARGO_PER_HOLD} m³${lift < 1 ? ` (its thrusters lift ${Math.round(holds * CARGO_PER_HOLD * lift)} m³${more ? `: fit ${more} for more` : ''})` : ''} · ${this.making.holdings((id) => s.cargo?.[id] ?? 0).join(' · ')}`)
+      const room = holds * CARGO_PER_HOLD
+      parts.push(say(lift >= 1 ? 'hold' : kits ? 'holdFit' : 'holdLift', { held: cargoOf(s).toFixed(2), room, lift: Math.round(room * lift), kits, holds: this.making.holdings((id) => s.cargo?.[id] ?? 0).join(' · ') }))
     }
     return parts.join(' · ')
   }
@@ -1141,7 +1199,7 @@ export class VoxelViewport {
       this.nearWreck = near ? { wreck: near.wreck, index: near.index } : null
       this.updateHint()
     }
-    if (near && w && this.input.locked && this.holdKey('KeyZ', `wreck:${near.wreck}.${near.index}`, this.salvageSeconds(), 'cutting a plate free', '#c98a5a')) this.salvage(near.wreck, near.index)
+    if (near && w && this.input.locked && this.holdKey('KeyZ', `wreck:${near.wreck}.${near.index}`, this.salvageSeconds(), this.say.wilds('salvaging'), '#c98a5a')) this.salvage(near.wreck, near.index)
   }
 
   salvage(wreck: string, index: number): void {
@@ -1150,7 +1208,7 @@ export class VoxelViewport {
     const c = this.carried
     const find = wrecks.finds?.find((f) => f.block === index)
     if (this.making.used(c) + this.making.roomOf(wrecks.gives) + this.making.roomOf(find?.gives ?? {}) > (c?.capacity ?? 4)) {
-      this.flashHint('Your pack is full: load it into a ship\'s hold')
+      this.flashHint(this.say.wilds('full'))
       return
     }
     const p = this.walker?.pos ?? { x: 0, y: 0, z: 0 }
@@ -1161,7 +1219,7 @@ export class VoxelViewport {
     this.opts.onShipIntent?.({ kind: 'salvage', wreck, index, x: round2(p.x), y: round2(p.y), z: round2(p.z) })
     // V18: the manual a block holds; V27: or a part
     if (find?.manual && this.progress) this.progress = { ...this.progress, manuals: { ...this.progress.manuals, [find.manual]: true } }
-    this.flashHint(find?.says ?? `You wrench a plate off the wreck: ${listed(this.making.each(wrecks.gives))}`)
+    this.flashHint(find?.says ?? this.say.wilds('salvaged', { what: listed(this.making.each(wrecks.gives)) }))
     if (find?.manual) this.updateHint()
   }
 
@@ -1183,7 +1241,7 @@ export class VoxelViewport {
     const w = this.walker
     const scans = this.making.scanner(this.progress?.tools)?.scans
     if (!w || this.mode !== 'walk' || !scans || !this.input.locked || !this.input.pressed('KeyK')) return
-    if (this.scanCool > 0) return this.flashHint(`The scanner is still charging: ${Math.ceil(this.scanCool)} s`)
+    if (this.scanCool > 0) return this.flashHint(this.say.wilds('charging', { seconds: Math.ceil(this.scanCool) }))
     this.pulseScan(w.pos, scans.range)
   }
 
@@ -1205,7 +1263,7 @@ export class VoxelViewport {
       this.scanGroup.add(m)
     }
     this.scanLeft = found.length ? SCAN_SHOW : 0
-    this.flashHint(scanLine(found, range, (kind) => this.making.several(kind)))
+    this.flashHint(scanLine(found, range, (kind) => this.making.several(kind), this.say.wilds))
   }
 
   private clearScan(): void {
@@ -1251,7 +1309,7 @@ export class VoxelViewport {
         x.at = me.clone().addScaledVector(up, 30).addScaledVector(side, 30)
         x.mesh.visible = true
         changed = true
-        this.flashHint('A drone wakes in the black and drops toward you. Q: shoot it down')
+        this.flashHint(this.say.wilds('wakes'))
       }
       const to = eye.clone().sub(x.at)
       const d = to.length()
@@ -1260,7 +1318,7 @@ export class VoxelViewport {
         x.mesh.visible = false
         changed = true
         this.needs = { ...this.needs, health: Math.max(0, this.needs.health - surge.hit) }
-        this.flashHint(`A drone slams into you: health -${surge.hit}`)
+        this.flashHint(this.say.wilds('hit', { hit: surge.hit }))
         continue
       }
       x.at.addScaledVector(to, Math.min(1, (x.d.speed * dt) / d))
@@ -1328,7 +1386,7 @@ export class VoxelViewport {
     if (fwd.lengthSq() > 1e-6) at.addScaledVector(fwd.normalize(), 3)
     this.showTurret(this.myUserId || 'me', at)
     this.opts.onShipIntent?.({ kind: 'placeTurret', x: round2(at.x), y: round2(at.y), z: round2(at.z) })
-    this.flashHint(`Your sentry turret unfolds and starts to scan: it shoots drones within ${this.land.turret?.range} m`)
+    this.flashHint(this.say.wilds('turretPlaced', { range: this.land.turret?.range ?? 0 }))
   }
 
   // While a surge is on, each turret turns to the nearest drone in reach
@@ -1349,7 +1407,7 @@ export class VoxelViewport {
       const bolt = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, x.at.clone()]), new THREE.LineBasicNodeMaterial({ color: 0xffd36b }))
       this.surgeGroup.add(bolt)
       setTimeout(() => this.surgeGroup.remove(bolt), 140)
-      this.downed(x, 'Your turret barks: a drone tumbles out of the sky, and its scrap is yours')
+      this.downed(x, this.say.wilds('turretShot'))
       changed = true
     }
     return changed
@@ -1391,7 +1449,7 @@ export class VoxelViewport {
     this.surgeGroup.add(bolt)
     setTimeout(() => this.surgeGroup.remove(bolt), 120)
     if (!best) return false
-    this.downed(best.x, `Down it goes in a spray of sparks: ${listed(this.making.each(this.land.surge?.gives ?? {}))}`)
+    this.downed(best.x, this.say.wilds('shot', { what: listed(this.making.each(this.land.surge?.gives ?? {})) }))
     return true
   }
 
@@ -1418,7 +1476,7 @@ export class VoxelViewport {
     el.style.display = onMoon ? 'block' : 'none'
     if (!onMoon) return
     const left = this.swarm.filter((x) => !x.gone).length
-    el.textContent = active ? `${surge.title.toUpperCase()} · ${left} drone${left === 1 ? '' : 's'} left` : `Next ${surge.title} in ${countdown(startsIn)}`
+    el.textContent = active ? this.say.wilds('surge', { surge: surge.title.toUpperCase(), drones: several(left, 'drone') }) : this.say.wilds('nextSurge', { surge: surge.title, time: countdown(startsIn) })
     el.style.background = active ? 'rgba(160,24,20,0.85)' : 'rgba(0,0,0,0.55)'
     el.style.color = active ? '#fff' : startsIn < 60_000 ? '#ffb74d' : '#ddd'
   }
@@ -1488,7 +1546,7 @@ export class VoxelViewport {
     if (tower && input.locked && input.pressed('KeyU')) this.openPortAt(tower)
     // V23: U at the fabricator, when the forge is not nearer
     const fab = this.walker && !seat && !forge && !depot ? this.shipLayer.useNear('fabricator', this.walker.pos, 1.7) : null
-    const fabLine = fab ? this.fabHint() : ''
+    const fabLine = fab ? this.fabHint().join() : ''
     if (fab !== this.nearFab || fabLine !== this.fabShown) {
       this.nearFab = fab
       this.fabShown = fabLine
@@ -1568,8 +1626,7 @@ export class VoxelViewport {
       this.walker.vel = { x: 0, y: 0, z: 0 }
       this.walker.forward = { x: -0.8, y: 0, z: -0.6 }
       this.saveStand(true)
-      this.hint.textContent = this.land.outpost ? 'Landed. The beacon at the north pole is the outpost: walk there and press T by the quartermaster.' : 'Landed.'
-      setTimeout(() => this.updateHint(), 5000)
+      this.flashHint(this.say.world(this.land.outpost ? 'landedOutpost' : 'landed'), 5000)
     }
   }
 
@@ -1603,7 +1660,7 @@ export class VoxelViewport {
   // V14: how digging goes on foot (bare hands, or the drill once crafted);
   // flying the camera digs as before
   private dig(): DigLimits {
-    return digLimits(this.making, this.progress?.tools)
+    return digLimits(this.making, this.progress?.tools, this.say.world)
   }
 
   private maxBrush(): number {
@@ -1612,9 +1669,10 @@ export class VoxelViewport {
 
   private benchHint(): string {
     if (!this.nearBench) return ''
+    const say = this.say.making
     const r = nextRecipe(this.making, this.progress?.tools, this.progress?.manuals)
-    if (r) return `U: craft ${aName(r.title)} (${this.making.each(r.takes, true).join(', ')}) · `
-    return `The bench: everything it knows is made${moreToLearn(this.making, this.progress?.manuals) ? '; a wreck may hold a manual for more' : ''} · `
+    if (r) return say('craft', { what: aName(r.title), takes: this.making.each(r.takes, true).join(', ') })
+    return say(moreToLearn(this.making, this.progress?.manuals) ? 'benchManual' : 'benchDone')
   }
 
   // V31: what the outline block under the cursor costs, for a chip design
@@ -1628,9 +1686,10 @@ export class VoxelViewport {
   private ghostHint(): string {
     if (!this.ghostHit) return ''
     const c = this.ghostCost()
-    if (!c) return 'Left: place this block · '
-    if (c.finished) return `Left: place a finished ${c.type} from your pack · `
-    return c.short.length ? `This ${c.type} costs ${costLine(this.making, c.cost)}: refine more at a forge · ` : `Left: place this ${c.type} (${costLine(this.making, c.cost)}) · `
+    const say = this.say.ships
+    if (!c) return say('place')
+    if (c.finished) return say('placeFinished', { block: c.type })
+    return say(c.short.length ? 'placeShort' : 'placePaid', { block: c.type, cost: costLine(this.making, c.cost) })
   }
 
   // V20 outline blocks; V31: a chip design's block is paid from the pack
@@ -1639,7 +1698,7 @@ export class VoxelViewport {
     if (!g) return
     const c = this.ghostCost()
     if (c && c.short.length) {
-      this.flashHint(`The blueprint wants ${costLine(this.making, c.cost)} for this ${c.type}; your pack is short of ${listed(c.short.map((k) => this.making.several(k)))}`)
+      this.flashHint(this.say.ships('short', { block: c.type, cost: costLine(this.making, c.cost), missing: listed(c.short.map((k) => this.making.several(k))) }))
       return
     }
     if (c?.finished && this.carried) {
@@ -1664,7 +1723,7 @@ export class VoxelViewport {
       this.clampedOn = ''
       return
     }
-    if (this.clampedOn !== bay.id) this.flashHint('The docking clamp takes hold: thrust to lift off')
+    if (this.clampedOn !== bay.id) this.flashHint(this.say.ships('clamped'))
     this.clampedOn = bay.id
     b.v = { x: 0, y: 0, z: 0 }
   }
@@ -1680,7 +1739,7 @@ export class VoxelViewport {
       return
     }
     const port = portOf(pad, this.shipLayer.ships(), this.shipLayer.design)
-    if (this.onPadSince === 0) this.flashHint(port ? 'The port\'s ground crew hook up fuel and mains: the battery charges fast' : 'The pad\'s mains clamp on: the battery is charging')
+    if (this.onPadSince === 0) this.flashHint(this.say.ships(port ? 'portCharges' : 'padCharges'))
     this.onPadSince += dt
     b.charge = padCharge(b.charge, dt, port ? PORT_RATE : 1)
   }
@@ -1696,19 +1755,19 @@ export class VoxelViewport {
     if (!this.nearDepot) return ''
     const stock = this.shipLayer.ships().find((s) => s.id === this.nearDepot)?.stock ?? {}
     const held = this.making.each(stock, true).join(', ')
-    return `Storage holds ${held || 'nothing'} · U: put your pack in · H: take its components · `
+    return this.say.buildings('storage', { held: held || this.say.buildings('nothing') })
   }
   storeAt(id: string): void {
     const stock = storable(this.making, this.carried)
-    if (!Object.keys(stock).length) return this.flashHint('Your pack holds nothing the racks keep')
+    if (!Object.keys(stock).length) return this.flashHint(this.say.buildings('nothingToStore'))
     this.opts.onShipIntent?.({ kind: 'store', id, stock })
-    this.flashHint(`You stack ${this.making.each(stock, true).join(', ')} on the racks`)
+    this.flashHint(this.say.buildings('stored', { what: this.making.each(stock, true).join(', ') }))
   }
   withdrawAt(id: string): void {
     const stock = components(this.making, this.shipLayer.ships().find((s) => s.id === id)?.stock ?? {})
-    if (!Object.keys(stock).length) return this.flashHint('The racks hold no components')
+    if (!Object.keys(stock).length) return this.flashHint(this.say.buildings('noComponents'))
     this.opts.onShipIntent?.({ kind: 'withdraw', id, stock })
-    this.flashHint(`You take ${this.making.each(stock, true).join(', ')} off the racks`)
+    this.flashHint(this.say.buildings('taken', { what: this.making.each(stock, true).join(', ') }))
   }
 
   // V37: the block works' assembler makes finished blocks from the
@@ -1723,17 +1782,17 @@ export class VoxelViewport {
   private worksHint(): string {
     if (!this.nearWorks) return ''
     const dep = this.storageNear(this.nearWorks)
-    if (!dep) return 'The block works: build storage within 30 m to feed its assembler · '
+    if (!dep) return this.say.buildings('assemblerNoStorage')
     const next = nextAssembly(this.shipLayer.blocks(), dep.stock ?? {}, wantedBlocks(this.shipLayer.ships()))
-    return next ? `U: assemble ${next.count} ${next.block} from storage · ` : 'The block works: storage holds no components for a block · '
+    return next ? this.say.buildings('assemble', { count: next.count, block: next.block }) : this.say.buildings('assemblerEmpty')
   }
   assembleAt(id: string): void {
     const dep = this.storageNear(id)
-    if (!dep) return this.flashHint('The assembler draws from storage: build a storage building within 30 m')
+    if (!dep) return this.flashHint(this.say.buildings('noStorage'))
     const next = nextAssembly(this.shipLayer.blocks(), dep.stock ?? {}, wantedBlocks(this.shipLayer.ships()))
-    if (!next) return this.flashHint('Storage holds no components the assembler can use: refine what blocks are made of and put it on the racks')
+    if (!next) return this.flashHint(this.say.buildings('nothingToAssemble'))
     this.opts.onShipIntent?.({ kind: 'assemble', id, block: next.block, count: next.count, from: dep.id })
-    this.flashHint(`The arms swing: ${next.count} finished ${next.block} go onto storage's racks (H there takes them)`)
+    this.flashHint(this.say.buildings('assembled', { count: next.count, block: next.block }))
   }
 
   // V38: the shipyard's robot arms place the blocks of the ship laid out on
@@ -1750,17 +1809,17 @@ export class VoxelViewport {
   private yardHint(): string {
     if (!this.nearYard) return ''
     const p = this.yardPlan(this.nearYard)
-    if (!p?.ship) return 'The shipyard: lay out a ship that is built on a bay in the yard · '
-    if (!p.dep) return 'The shipyard: its arms draw finished blocks from storage within 30 m · '
-    return p.picks.length ? `U: the arms place ${p.picks.length} of the ${this.nameOf(p.ship)}'s blocks from storage · ` : `The shipyard: storage holds no finished blocks the ${this.nameOf(p.ship)} needs (assemble them at the block works) · `
+    if (!p?.ship) return this.say.buildings('armsNoShip')
+    if (!p.dep) return this.say.buildings('armsNoStorage')
+    return this.say.buildings(p.picks.length ? 'arms' : 'armsEmpty', { count: p.picks.length, ship: this.nameOf(p.ship) })
   }
   armsAt(id: string): void {
     const p = this.yardPlan(id)
-    if (!p?.ship) return this.flashHint('The arms have nothing to build: lay out a ship that is built on a bay in the yard')
-    if (!p.dep) return this.flashHint('The arms draw finished blocks from storage: build a storage building within 30 m')
-    if (!p.picks.length) return this.flashHint(`Storage holds no finished blocks the ${this.nameOf(p.ship)} needs: assemble them at the block works and put them in storage`)
+    if (!p?.ship) return this.flashHint(this.say.buildings('noShip'))
+    if (!p.dep) return this.flashHint(this.say.buildings('armsDraw'))
+    if (!p.picks.length) return this.flashHint(this.say.buildings('noBlocks', { ship: this.nameOf(p.ship) }))
     this.opts.onShipIntent?.({ kind: 'armBuild', id, ship: p.ship.id, from: p.dep.id })
-    this.flashHint(`The cranes swing out: the arms set ${p.picks.length} blocks into the ${this.nameOf(p.ship)}`)
+    this.flashHint(this.say.buildings('armsPlaced', { count: p.picks.length, ship: this.nameOf(p.ship) }))
   }
 
   // V39: the spaceport tower opens a port over its landing pads once storage
@@ -1779,19 +1838,19 @@ export class VoxelViewport {
     if (!this.nearTower) return ''
     const p = this.portPlan(this.nearTower)
     if (!p) return ''
-    if (p.tower.port?.length) return `The spaceport is open over ${p.tower.port.length} pad${p.tower.port.length > 1 ? 's' : ''}: land on one to refuel fast · `
-    if (!p.pads.length) return 'The spaceport tower: finish a landing pad within 40 m · '
-    if (!p.dep || p.short.length) return p.short.length ? `The spaceport tower: the port needs ${listed(p.short)} in storage within 30 m for fuel · ` : 'The spaceport tower: build storage within 30 m to fuel the port · '
-    return `U: open the spaceport over ${p.pads.length} pad${p.pads.length > 1 ? 's' : ''} · `
+    if (p.tower.port?.length) return this.say.buildings('port', { pads: several(p.tower.port.length, 'pad') })
+    if (!p.pads.length) return this.say.buildings('towerNoPad')
+    if (!p.dep || p.short.length) return this.say.buildings(p.short.length ? 'towerShort' : 'towerNoStorage', { what: listed(p.short) })
+    return this.say.buildings('openPort', { pads: several(p.pads.length, 'pad') })
   }
   openPortAt(id: string): void {
     const p = this.portPlan(id)
     if (!p) return
-    if (p.tower.port?.length) return this.flashHint('The spaceport is open already')
-    if (!p.pads.length) return this.flashHint('The port needs a finished landing pad within 40 m of the tower')
-    if (!p.dep || p.short.length) return this.flashHint(p.short.length ? `The port needs ${listed(p.short)} in storage within 30 m: put it on the racks` : 'The port draws its fuel from storage: build a storage building within 30 m')
+    if (p.tower.port?.length) return this.flashHint(this.say.buildings('portOpen'))
+    if (!p.pads.length) return this.flashHint(this.say.buildings('noPad'))
+    if (!p.dep || p.short.length) return this.flashHint(this.say.buildings(p.short.length ? 'portShort' : 'portNoStorage', { what: listed(p.short) }))
     this.opts.onShipIntent?.({ kind: 'openPort', id, pad: p.pads[0].id, pad2: p.pads[1]?.id, from: p.dep.id })
-    this.flashHint('The tower lights come up and the beacon turns: the spaceport is open')
+    this.flashHint(this.say.buildings('portOpened'))
   }
 
   // V35: a refinery's kilns take bigger loads, faster
@@ -1810,17 +1869,17 @@ export class VoxelViewport {
 
   private forgeAction(id: string) {
     const depot = this.depotFor(id)
-    return forgeAction(this.making, this.forgeOf(id), this.carried, Date.now(), this.forgeSpecOf(id), depot ? (depot.stock ?? {}) : undefined)
+    return forgeAction(this.making, this.forgeOf(id), this.carried, Date.now(), this.forgeSpecOf(id), depot ? (depot.stock ?? {}) : undefined, this.say.making)
   }
 
   private forgeHint(): string {
     if (!this.nearForge) return ''
     const a = this.forgeAction(this.nearForge)
-    const kilns = this.canDo(this.nearForge, 'forge')?.fed
-    if (a.kind === 'smelt') return `U: put ${a.load.toFixed(2)} m³ of ${this.making.several(a.recipe.load!)} in ${kilns ? `the ${this.nameOf(this.shipLayer.ships().find((s) => s.id === this.nearForge)!)}'s kilns` : 'the forge'} · `
-    if (a.kind === 'wait') return `The forge is working: ${a.seconds} s left · `
-    if (a.kind === 'take') return `U: take ${this.madeOf(a.what, a.count)} from the forge · `
-    return `The forge: ${a.why} · `
+    const say = this.say.making
+    if (a.kind === 'smelt') return say(this.canDo(this.nearForge, 'forge')?.fed ? 'smeltFed' : 'smelt', { load: `${a.load.toFixed(2)} m³ of ${this.making.several(a.recipe.load!)}`, building: this.nameOf(this.shipLayer.ships().find((s) => s.id === this.nearForge)!) })
+    if (a.kind === 'wait') return say('forgeWait', { seconds: a.seconds })
+    if (a.kind === 'take') return say('forgeTake', { what: this.madeOf(a.what, a.count) })
+    return say('forge', { why: a.why })
   }
 
   // What came out of a forge, in words: 1.60 m³ of iron, 8 steel plates
@@ -1832,34 +1891,40 @@ export class VoxelViewport {
     return this.shipLayer.ships().find((s) => s.id === id)?.fab ?? null
   }
 
-  private fabHint(): string {
-    if (!this.nearFab) return ''
-    const f = this.fabOf(this.nearFab)
-    const powered = this.shipLayer.powered(this.nearFab, 'fabricator')
-    const now = this.making.at('fabricator').map((r) => fabAction(this.making, f, this.carried, powered, Date.now(), r))
+  private fabHint(): string[] {
+    const id = this.nearFab
+    if (!id) return []
+    const say = this.say.making
+    const now = this.making.at('fabricator').map((r) => this.fabAction(id, r))
     // V24: each thing it can make now, by its key
-    const makes = now.map((a, i) => (a.kind === 'make' ? `${FAB_KEYS[i]}: make ${aName(a.recipe.title)} (${this.making.each(a.recipe.takes, true).join(', ')}) · ` : '')).join('')
+    const makes = now.flatMap((a, i) => (a.kind === 'make' ? [say('make', { key: FAB_KEYS[i], what: aName(a.recipe.title), takes: this.making.each(a.recipe.takes, true).join(', ') })] : []))
     const a = now[0]
-    if (makes || !a) return makes
-    if (a.kind === 'wait') return `The fabricator is at work: ${a.seconds} s left · `
-    if (a.kind === 'take') return `U: take the ${a.recipe.title} · `
-    return a.kind === 'none' ? `The fabricator: ${a.why} · ` : ''
+    if (makes.length || !a) return makes
+    if (a.kind === 'wait') return [say('fabricatorWait', { seconds: a.seconds })]
+    if (a.kind === 'take') return [say('fabricatorTake', { what: a.recipe.title })]
+    return a.kind === 'none' ? [say('fabricator', { why: a.why })] : []
+  }
+
+  private fabAction(id: string, r: ReturnType<Making['at']>[number]) {
+    const power = this.canDo(id, 'fabricator')?.power
+    return fabAction(this.making, this.fabOf(id), this.carried, this.shipLayer.powered(id, 'fabricator'), Date.now(), r, this.say.making, power && this.shipLayer.blocks()[power]?.title.toLowerCase())
   }
 
   // V23: a recipe's key at the fabricator starts it, or takes what is done
   fabAt(id: string, item: string): void {
     const recipe = recipeOf(this.making, item)
     if (!recipe) return
-    const a = fabAction(this.making, this.fabOf(id), this.carried, this.shipLayer.powered(id, 'fabricator'), Date.now(), recipe)
+    const say = this.say.making
+    const a = this.fabAction(id, recipe)
     if (a.kind === 'make') {
       if (this.carried) this.carried = this.making.without(this.carried, recipe.takes)
       this.opts.onShipIntent?.({ kind: 'fabricate', id, item })
-      this.flashHint(`${recipe.starts ?? `You feed ${listed(this.making.each(recipe.takes))} into the fabricator`}: ${recipe.seconds ?? 0} s`)
+      this.flashHint(say('fabricating', { said: recipe.starts ?? say('started', { takes: listed(this.making.each(recipe.takes)) }), seconds: recipe.seconds ?? 0 }))
     } else if (a.kind === 'take') {
       if (this.carried) this.carried = this.making.changed(this.carried, a.recipe.gives ?? {})
       this.opts.onShipIntent?.({ kind: 'takeFabricated', id })
-      this.flashHint(a.recipe.made ?? `You lift ${aName(a.recipe.title)} out of the fabricator`)
-    } else if (a.kind === 'wait') this.flashHint(`The fabricator's arm is still etching: ${a.seconds} s left`)
+      this.flashHint(a.recipe.made ?? say('fabricated', { what: aName(a.recipe.title) }))
+    } else if (a.kind === 'wait') this.flashHint(say('fabricatorStill', { seconds: a.seconds }))
     else this.flashHint(sentence(a.why))
     this.drawPack()
     this.updateHint()
@@ -1871,7 +1936,7 @@ export class VoxelViewport {
     if (!kit) return
     if (this.carried) this.carried = this.making.without(this.carried, { [kit.id]: 1 })
     this.opts.onShipIntent?.({ kind: 'fitKit', id })
-    this.flashHint(`You bolt the ${kit.title} into the ship's thruster bus: it will push ${Math.round((kit.fits?.thrust ?? 0) * 100)}% harder`)
+    this.flashHint(this.say.ships('fitted', { kit: kit.title, percent: Math.round((kit.fits?.thrust ?? 0) * 100) }))
     this.drawPack()
     this.updateHint()
   }
@@ -1882,7 +1947,7 @@ export class VoxelViewport {
     if (!drive) return
     if (this.carried) this.carried = this.making.without(this.carried, { [drive.id]: 1 })
     this.opts.onShipIntent?.({ kind: 'fitDrive', id })
-    this.flashHint(`You bolt the ${drive.title} behind the cockpit and run its cable to the battery. From the seat, M jumps`)
+    this.flashHint(this.say.ships('driveFitted', { drive: drive.title }))
     this.drawPack()
     this.updateHint()
   }
@@ -1892,9 +1957,9 @@ export class VoxelViewport {
     const b = this.shipLayer.body
     const id = this.shipLayer.pilotOf
     if (!b || !id) return false
-    const ok = canJump(this.shipLayer.ships().find((s) => s.id === id), b.charge, this.land.jump)
+    const ok = canJump(this.shipLayer.ships().find((s) => s.id === id), b.charge, this.land.jump, this.say.ships)
     if (!ok.ok) {
-      this.flashHint(ok.why[0].toUpperCase() + ok.why.slice(1))
+      this.flashHint(sentence(ok.why))
       return false
     }
     if (!this.globe || !this.land.jump) return false
@@ -1905,13 +1970,14 @@ export class VoxelViewport {
     b.v = { x: 0, y: 0, z: 0 }
     b.charge = Math.max(0, b.charge - this.land.jump.charge)
     this.sendFly(true)
-    this.flashHint(out.to === 'planet' ? 'The drive whines, the stars smear, and the green planet fills the canopy' : 'The drive whines, the stars smear, and the grey moon hangs below you again')
+    this.flashHint(this.say.ships(out.to === 'planet' ? 'jumpedPlanet' : 'jumpedMoon'))
     this.drawPack()
     return true
   }
 
   // V20: U at the forge puts a load in, or takes what it made
   forgeAt(id: string): void {
+    const say = this.say.making
     const depot = this.depotFor(id)
     const a = this.forgeAction(id)
     if (a.kind === 'smelt') {
@@ -1923,20 +1989,23 @@ export class VoxelViewport {
       this.opts.onShipIntent?.({ kind: 'smelt', id, what, ...(a.fromStock && depot ? { from: depot.id } : {}) })
       const secs = Math.round(smeltMs(a.recipe, a.load, (fuel?.fuel?.rate ?? 1) * this.forgeSpecOf(id).rate) / 1000)
       const load = `${a.load.toFixed(2)} m³ of ${this.making.several(what)}`
-      const said = a.fromStock
-        ? `The storage's chute feeds ${load} into the kilns${fuel ? `, your ${fuel.title} under them` : ''}`
-        : `${told(a.recipe.starts ?? `You feed ${load} into the forge to refine`, { ...takes, load: a.load.toFixed(2) })}${fuel ? `; a shovel of ${fuel.title} under it makes the fire ${fuel.fuel!.rate} times as hot` : ''}`
-      this.flashHint(`${said}. It will take ${secs} s`)
+      let said: string
+      if (a.fromStock) said = say(fuel ? 'fedStorageFuel' : 'fedStorage', { load, fuel: fuel?.title ?? '' })
+      else {
+        said = told(a.recipe.starts ?? say('fed', { load }), { ...takes, load: a.load.toFixed(2) })
+        if (fuel) said = say('fuelled', { said, fuel: fuel.title, rate: fuel.fuel!.rate })
+      }
+      this.flashHint(say('willTake', { said, seconds: secs }))
     } else if (a.kind === 'take' && depot) {
       // V36: a storage building near takes what the forge made
       this.opts.onShipIntent?.({ kind: 'takeIngots', id, into: depot.id })
-      this.flashHint(`${this.madeOf(a.what, a.count)} ${this.making.room(a.what) ? 'goes' : 'go'} down the chute into storage`)
+      this.flashHint(say(this.making.room(a.what) ? 'toStorage' : 'manyToStorage', { what: this.madeOf(a.what, a.count) }))
     } else if (a.kind === 'take') {
       if (this.carried) this.carried = this.making.changed(this.carried, { [a.what]: a.count })
       this.opts.onShipIntent?.({ kind: 'takeIngots', id })
       const gives = this.making.room(a.what) ? a.count.toFixed(2) : a.count
-      this.flashHint(a.count > 0 ? told(a.recipe.made ?? `You lift ${this.madeOf(a.what, a.count)} out of the forge`, { gives }) : 'The forge gave nothing worth keeping')
-    } else if (a.kind === 'wait') this.flashHint(`The forge is still glowing: ${a.seconds} s left`)
+      this.flashHint(a.count > 0 ? told(a.recipe.made ?? say('lifted', { what: this.madeOf(a.what, a.count) }), { gives }) : say('spoiled'))
+    } else if (a.kind === 'wait') this.flashHint(say('forgeStill', { seconds: a.seconds }))
     else this.flashHint(sentence(a.why))
     this.drawPack()
     this.updateHint()
@@ -1946,10 +2015,10 @@ export class VoxelViewport {
   craftAt(id: string): void {
     const r = nextRecipe(this.making, this.progress?.tools, this.progress?.manuals)
     if (!r) {
-      this.flashHint('The bench has nothing more to teach you yet')
+      this.flashHint(this.say.making('benchOver'))
       return
     }
-    const why = missing(this.making, r, this.carried)
+    const why = missing(this.making, r, this.carried, this.say.making)
     if (why) {
       this.flashHint(sentence(why))
       return
@@ -1961,7 +2030,7 @@ export class VoxelViewport {
     this.opts.onShipIntent?.({ kind: 'craft', id, item: r.id })
     // a new digging tool opens the brush to half its bite
     if (tool?.digs) this.brushRadius = Math.max(this.brushRadius, Math.min(tool.digs.bite / 2, this.maxBrush()))
-    this.flashHint(r.made ?? `You bolt the parts together at the bench: ${aName(r.title)}. It ${tool?.line ?? 'is yours'}`)
+    this.flashHint(r.made ?? this.say.making('crafted', { what: aName(r.title), does: tool?.line ?? this.say.making('yours') }))
     this.updateHint()
   }
 
@@ -1970,7 +2039,7 @@ export class VoxelViewport {
     this.needs = { ...this.needs, health: 100 }
     this.opts.onShipIntent?.({ kind: 'sleep', id })
     this.saveStand(true)
-    this.flashHint('You sleep a while in the cabin. You wake rested; this cabin is home now')
+    this.flashHint(this.say.world('slept'))
   }
 
   // E: one ration from the pack, when there is one and it would help
@@ -1978,23 +2047,28 @@ export class VoxelViewport {
     const { body, crop } = this.land
     if (!body) return
     if ((this.carried?.food ?? 0) < 1) {
-      this.flashHint(`No food in your pack${crop ? `: harvest ${crop.title} on the planet` : ''}`)
+      this.flashHint(crop ? this.say.world('noFoodCrop', { crop: crop.title }) : this.say.world('noFood'))
       return
     }
     if (!hungry(this.needs)) {
-      this.flashHint('You are not hungry')
+      this.flashHint(this.say.world('notHungry'))
       return
     }
     this.needs = eat(this.needs, body)
     if (this.carried) this.carried = { ...this.carried, food: (this.carried.food ?? 0) - 1 }
     this.drawPack()
     this.opts.onShipIntent?.({ kind: 'eat' })
-    this.flashHint(crop ? `You eat a ration of ${crop.title} bread` : 'You eat a ration')
+    this.flashHint(crop ? this.say.world('ateCrop', { crop: crop.title }) : this.say.world('ate'))
   }
 
-  private flashHint(text: string): void {
+  // Says something for long enough to read, before what the keys do again
+  private flashHint(text: string, ms = SAID_MS): void {
     this.hint.textContent = text
-    setTimeout(() => this.updateHint(), 2500)
+    clearTimeout(this.saying)
+    this.saying = window.setTimeout(() => {
+      this.saying = undefined
+      this.updateHint()
+    }, ms)
   }
 
   // Health gone: wake at the outpost, its medics having brought you round
@@ -2018,7 +2092,7 @@ export class VoxelViewport {
     const fade = document.createElement('div')
     fade.dataset.blackout = ''
     fade.style.cssText = 'position:absolute;inset:0;background:#000;opacity:1;transition:opacity 2.5s;z-index:3;display:flex;align-items:center;justify-content:center;font:16px Georgia,serif;color:#ddd'
-    fade.textContent = home ? 'You black out, and come round in your own bed.' : !this.outpostPlaced ? 'You black out, and come round where you fell.' : 'You black out. The outpost\'s medic brings you round.'
+    fade.textContent = this.say.world(home ? 'outHome' : this.outpostPlaced ? 'outOutpost' : 'outThere')
     this.container.appendChild(fade)
     setTimeout(() => (fade.style.opacity = '0'), 1200)
     setTimeout(() => fade.remove(), 4000)
@@ -2040,22 +2114,22 @@ export class VoxelViewport {
     this.opts.onShipIntent?.({ kind: 'stand', x: r(w.pos.x), y: r(w.pos.y), z: r(w.pos.z), needs: n })
   }
 
-  // --- The first hour (V8) ---
-
-  private journalSteps() {
-    const blocks: Record<string, number> = {}
-    for (const id of ['skiff', 'prospector', 'hauler']) {
-      const d = this.shipLayer.design(id)
-      if (d) blocks[id] = d.blocks.length
-    }
-    return firstHour({ walked: this.walked, flew: this.flew, pack: this.carried, ships: this.shipLayer.ships(), blocks, progress: this.progress })
+  private words<S extends WordScene>(scene: S) {
+    return wordsOf(scene, () => this.game?.scenes?.[scene]?.texts)
   }
 
-  private drawJournal(): void {
+  // --- The world's goals (V8) ---
+
+  private worldGoals() {
+    return goalsOf(this.game, this.making, { walked: this.walked, flown: this.flown, pack: this.carried, ships: this.shipLayer.ships(), progress: this.progress })
+  }
+
+  private drawGoals(): void {
     if (this.mode === 'walk') this.walked = true
-    if (this.shipLayer.pilotOf && this.shipLayer.body && Math.hypot(this.shipLayer.body.v.x, this.shipLayer.body.v.y, this.shipLayer.body.v.z) > 1) this.flew = true
+    if (this.shipLayer.pilotOf && this.shipLayer.body && Math.hypot(this.shipLayer.body.v.x, this.shipLayer.body.v.y, this.shipLayer.body.v.z) > 1) this.flown = true
     const playing = this.mode === 'walk' || !!this.shipLayer.pilotOf || !!this.riding
-    this.journal.show(this.journalSteps(), playing && !this.contracts.open)
+    const { title, steps } = this.worldGoals()
+    this.goals.show(title, steps, playing && !this.contracts.open)
   }
 
   // --- Crew (V7) ---
@@ -2159,9 +2233,9 @@ export class VoxelViewport {
     const parked = this.shipLayer.ships().filter((s) => atOutpost(s, g.radius, g.amplitude))
     const rows = list.contracts.map((c) => {
       // the first ship that qualifies, else the first parked, decides the row
-      const ok = parked.find((s) => !handInProblem(this.making, c, s, this.progress, this.shipLayer.design, this.carried))
+      const ok = parked.find((s) => !handInProblem(this.making, c, s, this.progress, this.shipLayer.design, this.carried, this.say.outpost))
       const s = ok ?? parked[0] ?? null
-      return { id: c.id, ship: s?.id ?? '', problem: handInProblem(this.making, c, s, this.progress, this.shipLayer.design, this.carried) }
+      return { id: c.id, ship: s?.id ?? '', problem: handInProblem(this.making, c, s, this.progress, this.shipLayer.design, this.carried, this.say.outpost) }
     })
     // what their skills have opened to them
     const yours = this.shipLayer.all().filter((d) => d.opens?.skill && !d.static && opened(d, this.progress)).sort((a, b) => (a.opens?.level ?? 0) - (b.opens?.level ?? 0)).map((d) => d.title.toLowerCase())
@@ -2181,8 +2255,7 @@ export class VoxelViewport {
     if (before && p) {
       for (const [skill, lv] of Object.entries(p.levels)) {
         if (lv > (before.levels[skill] ?? 1)) {
-          this.hint.textContent = `Your ${skill} is now level ${lv}${skill === 'piloting' ? ': your thrusters answer you harder' : ''}.`
-          setTimeout(() => this.updateHint(), 3000)
+          this.flashHint(this.say.world(skill === 'piloting' ? 'levelThrust' : 'level', { skill, level: lv }), 3000)
         }
       }
     }
@@ -2198,13 +2271,13 @@ export class VoxelViewport {
     if (!st || (st.pilot && st.pilot !== (this.opts.userId ?? ''))) return false
     // V40: a ship still on its bay floor is launched first; the clamp lets go
     if (docked(st)) {
-      const plan = launchPlan(st, this.shipLayer.ships(), this.shipLayer.design)
+      const plan = launchPlan(st, this.shipLayer.ships(), this.shipLayer.design, this.say.ships)
       if (!plan.ok) {
-        this.flashHint(`The docking clamp holds the ${this.nameOf(st)}: ${plan.why}`)
+        this.flashHint(this.say.ships('held', { ship: this.nameOf(st), why: plan.why }))
         return false
       }
       this.opts.onShipIntent?.({ kind: 'launch', id, ...(plan.tower ? { tower: plan.tower } : {}) })
-      this.flashHint(plan.tower ? `The spaceport clears the ${this.nameOf(st)}: the clamp lets go` : `The docking clamp lets the ${this.nameOf(st)} go`)
+      this.flashHint(this.say.ships(plan.tower ? 'cleared' : 'freed', { ship: this.nameOf(st) }))
     }
     const body = this.shipLayer.sit(id, this.terrain())
     if (!body) return false
@@ -2222,9 +2295,10 @@ export class VoxelViewport {
   private seatHint(): string {
     if (!this.nearSeat) return ''
     const st = this.shipLayer.ships().find((s) => s.id === this.nearSeat)
-    if (!st || !docked(st)) return 'F: sit in the cockpit · '
-    const plan = launchPlan(st, this.shipLayer.ships(), this.shipLayer.design)
-    return plan.ok ? `F: launch the ${this.nameOf(st)} from its bay${plan.tower ? ' through the spaceport' : ''} and fly · ` : `The docking clamp holds the ${this.nameOf(st)}: ${plan.why} · `
+    if (!st || !docked(st)) return this.say.ships('sit')
+    const plan = launchPlan(st, this.shipLayer.ships(), this.shipLayer.design, this.say.ships)
+    const ship = this.nameOf(st)
+    return plan.ok ? this.say.ships(plan.tower ? 'launchPort' : 'launch', { ship }) : this.say.ships('held', { ship, why: plan.why })
   }
 
   private lastParkHint = ''
@@ -2236,14 +2310,15 @@ export class VoxelViewport {
     const st = id ? this.shipLayer.ships().find((s) => s.id === id) : undefined
     if (!id || !b || !st) return null
     const s = b.state()
-    return { id, st, plan: parkPlan(st, s, Math.hypot(b.v.x, b.v.y, b.v.z), this.shipLayer.ships(), this.shipLayer.design) }
+    return { id, st, plan: parkPlan(st, s, Math.hypot(b.v.x, b.v.y, b.v.z), this.shipLayer.ships(), this.shipLayer.design, this.say.ships) }
   }
 
   // V41: P while flying over a free bay floor parks the ship on it
   private parkHint(): string {
     const p = this.parkNow()
-    if (!p || !p.plan.ok) return p && /slow down/.test(p.plan.ok ? '' : p.plan.why) ? 'Slow down to park on the bay · ' : ''
-    return `P: park the ${this.nameOf(p.st)} on the bay · `
+    if (!p) return ''
+    if (!p.plan.ok) return p.plan.fast ? this.say.ships('slow') : ''
+    return this.say.ships('park', { ship: this.nameOf(p.st) })
   }
 
   // V41: the clamp takes the ship back and the pilot stands up beside it
@@ -2251,13 +2326,13 @@ export class VoxelViewport {
     const p = this.parkNow()
     if (!p) return false
     if (!p.plan.ok) {
-      this.flashHint(`Can't park: ${p.plan.why}`)
+      this.flashHint(this.say.ships('cannotPark', { why: p.plan.why }))
       return false
     }
     const bay = p.plan.bay
     this.leaveSeat()
     this.opts.onShipIntent?.({ kind: 'dock', id: p.id, bay })
-    this.flashHint(`The docking clamp takes the ${this.nameOf(p.st)}`)
+    this.flashHint(this.say.ships('parked', { ship: this.nameOf(p.st) }))
     return true
   }
 
@@ -2308,7 +2383,7 @@ export class VoxelViewport {
     this.crashes++
     const d = this.shipLayer.design(this.shipLayer.ships().find((s) => s.id === id)?.design ?? '')
     const cockpit = d?.blocks.findIndex((x) => this.shipLayer.blocks()[x.type]?.does === 'seat') ?? -1
-    this.hint.textContent = `Crunch: ${broken.length} block${broken.length === 1 ? '' : 's'} broken. Place them again from the outline.`
+    this.flashHint(this.say.ships('crashed', { blocks: several(broken.length, 'block') }))
     if (broken.includes(cockpit)) {
       // thrown out: the server already seats nobody, so no flight is sent
       const out = this.shipLayer.exitPoint()
@@ -2317,10 +2392,9 @@ export class VoxelViewport {
         this.walker.pos = { ...out }
         this.walker.vel = { x: 0, y: 0, z: 0 }
       }
-      this.hint.textContent = 'The cockpit is smashed and you are thrown clear. Place it again from the outline.'
+      this.flashHint(this.say.ships('thrown'))
       return true
     }
-    setTimeout(() => this.updateHint(), 2500)
     return false
   }
   private crashes = 0
@@ -2385,6 +2459,7 @@ export class VoxelViewport {
   // What the world is made of: the game's ships, buildings, blocks and jobs,
   // and the world itself
   setPackage(p: WorldPackage | null): void {
+    this.game = p
     this.shipLayer.setDesigns(Object.values(p?.designs ?? {}), p?.blocks ?? {})
     this.contractList = contractList(p)
     this.making = new Making(p)
@@ -2462,7 +2537,7 @@ export class VoxelViewport {
     if (d.needsBay) {
       bay = bayNear(ahead, this.shipLayer.ships(), this.shipLayer.design) ?? bayNear(from, this.shipLayer.ships(), this.shipLayer.design)
       if (!bay) {
-        this.flashHint('A ship from a design chip is hand-built on a finished bay floor: lay one out and stand by it')
+        this.flashHint(this.say.ships('needsBay'))
         return null
       }
     }
@@ -2507,9 +2582,9 @@ export class VoxelViewport {
     this.shipLayer.frame(Math.min(0.1, (now - this.lastFrame) / 1000))
     this.placeOutpost()
     this.placeRider()
-    if (now - this.journalAt > 500) {
-      this.journalAt = now
-      this.drawJournal()
+    if (now - this.goalsAt > 500) {
+      this.goalsAt = now
+      this.drawGoals()
       this.growCrops()
     }
     this.stepSky()
@@ -2685,7 +2760,7 @@ export class VoxelViewport {
       outpost: this.contracts.open,
       levels: { ...(this.progress?.levels ?? {}) },
       crew: this.riding,
-      firstHour: this.journalSteps().filter((x) => x.done).map((x) => x.id),
+      goals: this.worldGoals().steps.filter((x) => x.done).map((x) => x.id),
       landing: this.pod.falling,
       crops: this.crops.size,
       air: Math.round(this.airDepth * 100) / 100,
@@ -2707,7 +2782,7 @@ export class VoxelViewport {
     this.world.dispose()
     this.shipLayer.dispose()
     this.contracts.dispose()
-    this.journal.dispose()
+    this.goals.dispose()
     this.setRemoteCameras([])
     this.overlay?.dispose()
     this.crosshair.remove()
@@ -2739,11 +2814,6 @@ function cropModel(): THREE.Group {
     g.add(stalk, head)
   }
   return g
-}
-
-// So many of something in words: one ration, three rations
-function counted(n: number, what: string): string {
-  return `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? n} ${what}${n === 1 ? '' : 's'}`
 }
 
 function round2(v: number): number {

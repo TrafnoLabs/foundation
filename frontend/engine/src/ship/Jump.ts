@@ -1,3 +1,4 @@
+import { wordsOf, type Say } from '../story/Words.ts'
 import type { Jump } from '../story/World.ts'
 import type { Globe } from '../voxel/Bodies.ts'
 
@@ -26,9 +27,9 @@ export function jumpTarget(p: Vec3, moonRadius: number, planet: Globe, jump: Jum
 export type JumpCheck = { ok: true } | { ok: false; why: string }
 
 // Whether a ship may jump now: a drive fitted and enough charge
-export function canJump(s: { jump?: boolean } | null | undefined, charge: number, jump: Jump | undefined): JumpCheck {
-  if (!s?.jump) return { ok: false, why: 'no jump drive is fitted' }
-  if (!jump) return { ok: false, why: 'there is nowhere to jump to' }
-  if (charge < jump.charge - 1e-9) return { ok: false, why: `the jump drive needs ${Math.round(jump.charge * 100)}% charge: land in the sun and let the panels charge it` }
+export function canJump(s: { jump?: boolean } | null | undefined, charge: number, jump: Jump | undefined, say: Say<'ships'> = wordsOf('ships')): JumpCheck {
+  if (!s?.jump) return { ok: false, why: say('noDrive') }
+  if (!jump) return { ok: false, why: say('nowhere') }
+  if (charge < jump.charge - 1e-9) return { ok: false, why: say('noCharge', { percent: Math.round(jump.charge * 100) }) }
   return { ok: true }
 }

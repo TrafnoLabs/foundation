@@ -7,7 +7,7 @@ const recipe = (id: string) => recipeOf(making, id)!
 const act = (f: FabState | null, holds: object, now: number, id = 'circuit', powered = true) => fabAction(making, f, { capacity: 4, ...holds }, powered, now, recipe(id))
 
 test('the fabricator needs power, then iron and ore, then time', () => {
-  assert.deepEqual(act(null, { iron: 1, ore: 1 }, 0, 'circuit', false), { kind: 'none', why: 'no power: place the solar panel on the roof' })
+  assert.deepEqual(act(null, { iron: 1, ore: 1 }, 0, 'circuit', false), { kind: 'none', why: 'it has no power: place the power source' })
   assert.equal(act(null, { iron: 0.4, ore: 1 }, 0).kind, 'none')
   assert.deepEqual(act(null, { iron: 0.5, ore: 0.25 }, 0), { kind: 'make', recipe: recipe('circuit') })
   assert.deepEqual(act({ item: 'circuit', at: 1000 }, {}, 28_500), { kind: 'wait', seconds: 3 })

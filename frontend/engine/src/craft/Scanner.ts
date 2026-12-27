@@ -4,6 +4,9 @@
 // cubes) and the nearest few are marked through the rock for SCAN_SHOW s.
 // Engine only: the pulse reads the same voxels the player sees.
 
+import { wordsOf, type Say } from '../story/Words.ts'
+import { several } from './Making.ts'
+
 export const SCAN_STEP = 2.5 // metres between samples
 export const SCAN_BUCKET = 8 // metres: one pocket per cube
 export const SCAN_SHOW = 12 // seconds the marks stay
@@ -51,9 +54,9 @@ export function scan(isOre: (x: number, y: number, z: number) => boolean | strin
 }
 
 // What the pulse found, in a line for the HUD
-export function scanLine(found: readonly Pocket[], range: number, called: (kind: string) => string): string {
-  if (!found.length) return `The scanner chirps once: no ore within ${range} m`
+export function scanLine(found: readonly Pocket[], range: number, called: (kind: string) => string, say: Say<'wilds'> = wordsOf('wilds')): string {
+  if (!found.length) return say('scannedNothing', { range })
   const near = found[0]
   const kinds = [...new Set(found.map((p) => p.kind))]
-  return `The scanner pings ${found.length} pocket${found.length === 1 ? '' : 's'} (${kinds.map(called).join(', ')}): the nearest ${Math.round(near.dist)} m away (${called(near.kind)}), marked through the rock`
+  return say('scanned', { pockets: several(found.length, 'pocket'), kinds: kinds.map(called).join(', '), distance: Math.round(near.dist), nearest: called(near.kind) })
 }

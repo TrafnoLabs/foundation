@@ -23,6 +23,11 @@ func TestConditions(t *testing.T) {
 			When  string
 			Holds []string
 		}
+		Worlds map[string]story.WorldState
+		Goals  []struct {
+			When  string
+			Holds []string
+		}
 	}
 	if err := json.Unmarshal(raw, &d); err != nil {
 		t.Fatal(err)
@@ -41,6 +46,20 @@ func TestConditions(t *testing.T) {
 		}
 		for name, s := range d.States {
 			if got := cond.Holds(s); got != slices.Contains(c.Holds, name) {
+				t.Errorf("%q of %s: %v", c.When, name, got)
+			}
+		}
+	}
+	for _, c := range d.Goals {
+		goal, err := story.CompileGoal(c.When)
+		if (err != nil) != (c.Holds == nil) {
+			t.Errorf("%q: %v", c.When, err)
+		}
+		if err != nil {
+			continue
+		}
+		for name, s := range d.Worlds {
+			if got := goal.Holds(s); got != slices.Contains(c.Holds, name) {
 				t.Errorf("%q of %s: %v", c.When, name, got)
 			}
 		}

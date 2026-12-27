@@ -1,5 +1,6 @@
 import type { Amounts, Recipe, ShipDesign } from '../story/World.ts'
 import { listed, round3, type Making, type PackLike } from './Making.ts'
+import { wordsOf, type Say } from '../story/Words.ts'
 
 // A building's forge (forge 360 V20): a load of what is dug goes in, one
 // kind at a time, and comes out a while later as what its recipe gives,
@@ -80,21 +81,21 @@ export function forgeSpec(design: ShipDesign | undefined): ForgeSpec {
   return { cap: f?.load ?? FORGE_LOAD, rate: f?.rate ?? 1 }
 }
 
-export function forgeAction(m: Making, f: ForgeState | null | undefined, pack: PackLike | null, now: number, spec: ForgeSpec = forgeSpec(undefined), stock?: Amounts): ForgeAction {
+export function forgeAction(m: Making, f: ForgeState | null | undefined, pack: PackLike | null, now: number, spec: ForgeSpec = forgeSpec(undefined), stock?: Amounts, say: Say<'making'> = wordsOf('making')): ForgeAction {
   if (f) {
     const left = smeltLeft(m, f, now)
     if (left > 0) return { kind: 'wait', seconds: Math.ceil(left / 1000) }
     const recipe = forging(m, f.kind)
-    if (!recipe) return { kind: 'none', why: 'what is in it is not known here any more' }
+    if (!recipe) return { kind: 'none', why: say('forgeUnknown') }
     const out = given(m, recipe, f.ore)
-    if (pack && !stock && m.room(out.what) && m.used(pack) + out.count > pack.capacity + 1e-4) return { kind: 'none', why: `your pack has no room for the ${m.several(out.what)}` }
+    if (pack && !stock && m.room(out.what) && m.used(pack) + out.count > pack.capacity + 1e-4) return { kind: 'none', why: say('noRoom', { what: m.several(out.what) }) }
     return { kind: 'take', recipe, ...out }
   }
   const next = nextLoad(m, pack, spec.cap)
   // V36: with nothing in the pack, a refinery's storage feeds it
   const fed = !next && stock ? stockLoad(m, stock, spec.cap) : null
   const load = next ?? fed
-  if (!load) return { kind: 'none', why: `the forge needs ${wanted(m)}` }
+  if (!load) return { kind: 'none', why: say('forgeNeeds', { what: wanted(m) || say('diggable') }) }
   const fuel = fuelIn(m, pack)?.id
   return { kind: 'smelt', recipe: load.what, load: load.load, ...(fuel ? { fuel } : {}), ...(fed ? { fromStock: true } : {}) }
 }
@@ -105,7 +106,7 @@ function wanted(m: Making): string {
     const more = m.inOrder(r.takes).filter((id) => id !== r.load)
     return `${m.several(r.load ?? '')}${more.length ? ` with ${listed(more.map((id) => m.several(id)))}` : ''}`
   })
-  return listed(loads, 'or') || 'nothing you can dig'
+  return listed(loads, 'or')
 }
 
 // V36: what a storage building feeds a refinery's kilns: the vein it holds
