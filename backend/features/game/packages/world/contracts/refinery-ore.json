@@ -5,7 +5,9 @@
   "job": true,
   "level": 4,
   "needs": {
-    "ore": 100
+    "hold": {
+      "ore": 100
+    }
   },
   "skill": "trade",
   "title": "Ore for the refinery",

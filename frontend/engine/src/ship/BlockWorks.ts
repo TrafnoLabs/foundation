@@ -12,7 +12,7 @@ export const DEPOT_REACH = 30
 
 // How many of a block a storage's stock pays for
 export function affordable(stock: Readonly<Record<string, number>>, cost: Cost): number {
-  const ks = Object.entries(cost) as [string, number][]
+  const ks = Object.entries(cost)
   if (!ks.length) return 0
   return Math.floor(Math.min(...ks.map(([k, n]) => (stock[k] ?? 0) / n)) + 1e-9)
 }

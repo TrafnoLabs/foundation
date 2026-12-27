@@ -1,9 +1,9 @@
 import * as THREE from 'three/webgpu'
-import { WorldGenerator } from './Bodies.ts'
+import { WorldGenerator, type Ground } from './Bodies.ts'
 import { applyEdits, editTouchesChunk } from './ChunkSampler.ts'
 import type { MeshResult } from './MeshProtocol.ts'
 import { terrainMaterial } from './TerrainMaterial.ts'
-import { CHUNK_SIZE, chunkKey, MATERIAL_ORE, MATERIAL_ROCK, mineralOf, type Mineral, type ChunkMesh, type MoonParams, type VoxelEdit } from './Types.ts'
+import { CHUNK_SIZE, chunkKey, MATERIAL_ORE, MATERIAL_ROCK, type ChunkMesh, type MoonParams, type VoxelEdit } from './Types.ts'
 import { WorkerPool } from './WorkerPool.ts'
 
 interface Chunk {
@@ -54,6 +54,8 @@ export class VoxelWorld {
   readonly group = new THREE.Group()
   private params: MoonParams
   private gen: WorldGenerator
+  // What the ground is made of; it is not shown before that is known
+  private ground: Ground | null = null
   private readonly material = terrainMaterial()
   private readonly pool: WorkerPool
   private readonly chunks = new Map<string, Chunk>()
@@ -90,7 +92,7 @@ export class VoxelWorld {
     if (JSON.stringify(params) === JSON.stringify(this.params)) return
     const resized = params.voxelSize !== this.params.voxelSize
     this.params = params
-    this.gen = new WorldGenerator(params)
+    this.gen = new WorldGenerator(params, this.ground ?? {})
     if (resized) {
       // Chunk coordinates change meaning: drop everything
       for (const c of this.chunks.values()) this.dropMesh(c)
@@ -103,6 +105,17 @@ export class VoxelWorld {
     this.jobsDone = 0
     this.firstFullLoadMs = null
     this.loadStart = performance.now()
+    this.dirtyQueue = true
+  }
+
+  // What the ground is made of, from the world's game: when it changes, every
+  // chunk is made again, its old mesh staying until then
+  setGround(ground: Ground): void {
+    if (JSON.stringify(ground) === JSON.stringify(this.ground)) return
+    this.ground = ground
+    this.gen = new WorldGenerator(this.params, ground)
+    for (const c of this.chunks.values()) c.version++
+    this.lastCenter.set(Infinity, 0, 0)
     this.dirtyQueue = true
   }
 
@@ -189,10 +202,10 @@ export class VoxelWorld {
 
   // How much solid ground (m³, by material) and empty space a sphere
   // holds now: what a dig there would take and a fill would need
-  contentsOf(cx: number, cy: number, cz: number, r: number): { dust: number; rock: number; ore: number; empty: number; minerals: Partial<Record<Mineral, number>> } {
+  contentsOf(cx: number, cy: number, cz: number, r: number): { dust: number; rock: number; ore: number; empty: number; minerals: Record<string, number> } {
     const step = this.params.voxelSize
     const cell = step * step * step
-    const out = { dust: 0, rock: 0, ore: 0, empty: 0, minerals: {} as Partial<Record<Mineral, number>> }
+    const out = { dust: 0, rock: 0, ore: 0, empty: 0, minerals: {} as Record<string, number> }
     this.gen.beginRegion(cx - r, cy - r, cz - r, cx + r, cy + r, cz + r)
     try {
       for (let z = cz - r + step / 2; z < cz + r; z += step) {
@@ -203,8 +216,11 @@ export class VoxelWorld {
             if (d >= 0) out.empty += cell
             else if (m === MATERIAL_ROCK) out.rock += cell
             else if (m === MATERIAL_ORE) out.ore += cell
-            else if (mineralOf(m)) out.minerals[mineralOf(m)!] = (out.minerals[mineralOf(m)!] ?? 0) + cell
-            else out.dust += cell
+            else {
+              const vein = this.gen.vein(m)?.id
+              if (vein) out.minerals[vein] = (out.minerals[vein] ?? 0) + cell
+              else out.dust += cell
+            }
           }
         }
       }
@@ -236,6 +252,7 @@ export class VoxelWorld {
   // Keep the workers busy: called each frame and whenever a job finishes,
   // so meshing never waits for the next frame
   private pump(): void {
+    if (!this.ground) return
     if (this.dirtyQueue) {
       this.queue = [...this.chunks.values()].filter((c) => c.version !== c.meshedVersion && c.pendingVersion < 0)
       const rank = (c: Chunk) => (c.meshedVersion > 0 ? 0 : 1)
@@ -253,6 +270,7 @@ export class VoxelWorld {
         cy: c.cy,
         cz: c.cz,
         params: this.params,
+        ground: this.ground,
         edits: this.editsByChunk.get(c.key) ?? [],
       })
     }

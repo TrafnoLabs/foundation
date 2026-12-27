@@ -3,7 +3,9 @@
   "id": "pad-rock",
   "job": true,
   "needs": {
-    "rock": 3
+    "hold": {
+      "rock": 3
+    }
   },
   "skill": "trade",
   "title": "Rock for the landing pads",

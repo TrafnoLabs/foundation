@@ -3,7 +3,7 @@ package game
 import (
 	"encoding/json"
 	"fmt"
-	"math"
+	"maps"
 	"strconv"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -24,26 +24,85 @@ const (
 	PackCapacity = 4.0
 )
 
-// Pack is what a player carries in one world.
+// Pack is what a player carries in one world: its materials (story.Material)
+// under the names it always kept them by. Of what is measured, m³; of the
+// rest, how many.
 type Pack struct {
-	Dust     float64 `json:"dust"`
-	Rock     float64 `json:"rock"`
-	Ore      float64 `json:"ore"`      // V8: from the asteroids
-	Food     float64 `json:"food"`     // V9: harvested on the planet with air
-	Iron     float64 `json:"iron"`     // V20: smelted at a cabin's forge
-	Circuits float64 `json:"circuits"` // V23: circuit boards from a cabin's fabricator, a count (they take no room)
-	Kits     float64 `json:"kits"`     // V24: ion thruster kits from the fabricator, a count
-	Coils    float64 `json:"coils"`    // V27: jump coils salvaged from the wrecks' drive cores, a count
-	Drives   float64 `json:"drives"`   // V27: jump drives from the fabricator, a count
-	// V29: minerals dug, m³ by name (ferrite, silica, ice, malachite, wolframite, spodumene)
+	// Amounts are what the ground, a forge and a fabricator gave, by name:
+	// dust, rock, iron, and food, in rations. On the wire they are the
+	// pack's own fields.
+	Amounts  map[string]float64
+	Minerals map[string]float64 // V29: veins dug, m³ by name
+	Parts    map[string]float64 // V30: what blocks are made of, a count by name
+	Blocks   map[string]float64 // V37: finished blocks, a count by type
+}
+
+// packGroups are what a pack keeps by name under a name of its own.
+type packGroups struct {
 	Minerals map[string]float64 `json:"minerals,omitempty"`
-	// V30: components refined at a forge, a count by name (plate, wire,
-	// solarCell, nozzle, cell, cement); they take no room
-	Parts map[string]float64 `json:"parts,omitempty"`
-	// V37: finished blocks from the block works, a count by block type; a
-	// chip design's block takes one in place of its components
+	Parts    map[string]float64 `json:"parts,omitempty"`
 	Blocks   map[string]float64 `json:"blocks,omitempty"`
-	Capacity float64            `json:"capacity"`
+}
+
+// UnmarshalJSON reads a pack, or a change to one.
+func (p *Pack) UnmarshalJSON(data []byte) error {
+	var g packGroups
+	if err := json.Unmarshal(data, &g); err != nil {
+		return err
+	}
+	var all map[string]json.RawMessage
+	if err := json.Unmarshal(data, &all); err != nil {
+		return err
+	}
+	*p = Pack{Amounts: map[string]float64{}, Minerals: g.Minerals, Parts: g.Parts, Blocks: g.Blocks}
+	for id, raw := range all {
+		var n float64
+		if id != "capacity" && json.Unmarshal(raw, &n) == nil {
+			p.Amounts[id] = n
+		}
+	}
+	return nil
+}
+
+// MarshalJSON writes a pack: its dust and rock always, the rest when there is any.
+func (p Pack) MarshalJSON() ([]byte, error) {
+	out := map[string]any{"dust": 0, "rock": 0, "capacity": PackCapacity}
+	for id, n := range p.Amounts {
+		if n != 0 {
+			out[id] = n
+		}
+	}
+	for name, group := range map[string]map[string]float64{"minerals": p.Minerals, "parts": p.Parts, "blocks": p.Blocks} {
+		if len(group) > 0 {
+			out[name] = group
+		}
+	}
+	return json.Marshal(out)
+}
+
+// All is everything in the pack by name, a finished block as block:<type>.
+func (p Pack) All() map[string]float64 {
+	out := map[string]float64{}
+	for _, group := range []map[string]float64{p.Amounts, p.Minerals, p.Parts} {
+		maps.Copy(out, group)
+	}
+	for id, n := range p.Blocks {
+		out[blockPrefix+id] = n
+	}
+	return out
+}
+
+// added is held with a change made to it, never below nothing.
+func added(held, change map[string]float64) map[string]float64 {
+	if held == nil {
+		held = map[string]float64{}
+	}
+	for id, n := range change {
+		if held[id] = round3(held[id] + n); held[id] == 0 {
+			delete(held, id)
+		}
+	}
+	return held
 }
 
 // PackKey is a player's pack's key in game.packs.
@@ -74,27 +133,14 @@ func contributePacks(reg *extensions.Registry) {
 			return ""
 		},
 		Fold: func(f live.Fold) (json.RawMessage, error) {
-			p := Pack{Capacity: PackCapacity}
+			var p Pack
 			if f.State != nil {
 				if err := json.Unmarshal(f.State, &p); err != nil {
 					return nil, err
 				}
 			}
 			var d struct {
-				Pack *struct {
-					Dust float64            `json:"dust"`
-					Rock float64            `json:"rock"`
-					Ore  float64            `json:"ore"`
-					Food float64            `json:"food"`
-					Iron float64            `json:"iron"`
-					Circ float64            `json:"circuits"`
-					Kits float64            `json:"kits"`
-					Coil float64            `json:"coils"`
-					Driv float64            `json:"drives"`
-					Mins map[string]float64 `json:"minerals"`
-					Prts map[string]float64 `json:"parts"`
-					Blks map[string]float64 `json:"blocks"`
-				} `json:"pack"`
+				Pack *Pack `json:"pack"`
 			}
 			if err := json.Unmarshal(f.Event.Data, &d); err != nil {
 				return nil, err
@@ -102,47 +148,14 @@ func contributePacks(reg *extensions.Registry) {
 			if d.Pack == nil {
 				return f.State, nil
 			}
-			round := func(v float64) float64 { return math.Max(0, math.Round(v*1000)/1000) }
-			p.Dust = round(p.Dust + d.Pack.Dust)
-			p.Rock = round(p.Rock + d.Pack.Rock)
-			p.Ore = round(p.Ore + d.Pack.Ore)
-			p.Food = round(p.Food + d.Pack.Food)
-			p.Iron = round(p.Iron + d.Pack.Iron)
-			p.Circuits = round(p.Circuits + d.Pack.Circ)
-			p.Kits = round(p.Kits + d.Pack.Kits)
-			p.Coils = round(p.Coils + d.Pack.Coil)
-			p.Drives = round(p.Drives + d.Pack.Driv)
-			for k, v := range d.Pack.Mins {
-				if p.Minerals == nil {
-					p.Minerals = map[string]float64{}
-				}
-				if p.Minerals[k] = round(p.Minerals[k] + v); p.Minerals[k] == 0 {
-					delete(p.Minerals, k)
-				}
-			}
-			for k, v := range d.Pack.Prts {
-				if p.Parts == nil {
-					p.Parts = map[string]float64{}
-				}
-				if p.Parts[k] = round(p.Parts[k] + v); p.Parts[k] == 0 {
-					delete(p.Parts, k)
-				}
-			}
-			for k, v := range d.Pack.Blks {
-				if p.Blocks == nil {
-					p.Blocks = map[string]float64{}
-				}
-				if p.Blocks[k] = round(p.Blocks[k] + v); p.Blocks[k] == 0 {
-					delete(p.Blocks, k)
-				}
-			}
-			p.Capacity = PackCapacity
+			p.Amounts, p.Minerals = added(p.Amounts, d.Pack.Amounts), added(p.Minerals, d.Pack.Minerals)
+			p.Parts, p.Blocks = added(p.Parts, d.Pack.Parts), added(p.Blocks, d.Pack.Blocks)
 			return json.Marshal(p)
 		},
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.pack", Source: source}, Title: "My pack",
-		Description: fmt.Sprintf("What the caller carries in a world: {dust, rock, ore, iron (V20: smelted at a forge), capacity} in m³, food in rations circuits (V23: circuit boards from a fabricator, a count) kits (V24: ion thruster kits), coils (V27: jump coils from the wrecks) and drives (V27: jump drives), minerals (V29: m³ by name), parts (V30: components refined at a forge, a count by name) (an empty pack holds %g m³), then each change as they dig and fill", PackCapacity),
+		Description: fmt.Sprintf("What the caller carries in a world, by the ids of its game's materials: dust, rock and what else the ground and a forge gave (m³), what a fabricator made and food (counts), each a field of its own when there is any; minerals (m³ of the veins dug, by name), parts (what blocks are made of, counts by name), blocks (finished ones, by type) and capacity (an empty pack holds %g m³); then each change as they dig, fill and make", PackCapacity),
 		Params:      json.RawMessage(`{"type":"object","properties":{"world":{"type":"string","description":"The world's id"}},"required":["world"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"world":"w123"}`)},
 		Action:      "game.read",
@@ -155,7 +168,7 @@ func contributePacks(reg *extensions.Registry) {
 				return "", fmt.Errorf("game.pack needs a world's id")
 			}
 			return PackKey(p.World, f.Args().Principal.UserID), nil
-		}, json.RawMessage(fmt.Sprintf(`{"dust":0,"rock":0,"ore":0,"food":0,"iron":0,"circuits":0,"kits":0,"coils":0,"drives":0,"capacity":%g}`, PackCapacity))),
+		}, json.RawMessage(fmt.Sprintf(`{"dust":0,"rock":0,"capacity":%g}`, PackCapacity))),
 	})
 }
 

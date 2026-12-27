@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.handIn",
     "title": "Hand in a contract",
-    "description": "Hands in one of the outpost's contracts (game.contracts) with a ship parked within 40 m of the beacon at the moon's north pole; the target is the ship's id. What each needs is in its contract: every block placed, a jump drive fitted, rock, iron or ore from the ship's hold, components from the sender's pack, a ship of one design, a level of its skill. Each pays its skill's experience to the sender (game.player) once and may unlock a design; one that is a job may be done again and again. Refused when the ship does not exist, is not at the outpost, does not meet the contract, or the sender has done it already.",
+    "description": "Hands in one of the outpost's contracts (game.contracts) with a ship parked within 40 m of the beacon at the moon's north pole; the target is the ship's id. What each needs is in its contract: every block placed, a jump drive fitted, materials from the ship's hold (needs.hold) or from the sender's pack (needs.pack), a ship of one design, a level of its skill. Each pays its skill's experience to the sender (game.player) once and may unlock a design; one that is a job may be done again and again. Refused when the ship does not exist, is not at the outpost, does not meet the contract, or the sender has done it already.",
     "args": {
       "type": "object",
       "properties": {
@@ -138,7 +138,7 @@
         "y": 200
       },
       "config": {
-        "expr": "let job = contracts[contract ?? \"\"]; let needs = job?.needs; let beacon = (w?.generator?.radius ?? 100) + (w?.generator?.amplitude ?? 0); let far = found ? (ship.x ** 2 + (ship.y - beacon) ** 2 + ship.z ** 2) ** 0.5 : 0; let done = known ? (me.done ?? {}) : {}; !found ? \"there is no ship \" + target : job == nil ? \"there is no contract \" + contract + \"; game.contracts lists them\" : far > 40 ? \"park the ship within 40 m of the beacon at the north pole (it is \" + string(int(far)) + \" m away)\" : !job.job && contract in done ? \"you have done that contract already\" : job.level > 1 && (known ? (me.levels?.[job.skill] ?? 1) : 1) < job.level ? \"this job needs \" + upper(job.skill[:1]) + job.skill[1:] + \" level \" + string(job.level) + \"; take smaller jobs first\" : job.design != \"\" && job.design != ship.design ? \"this job needs a \" + job.design : needs.jump && !(ship?.jump ?? false) ? \"this job needs a ship with a jump drive fitted\" : needs.complete && len(ship.placed) < ship.blocks ? \"the ship still has \" + string(ship.blocks - len(ship.placed)) + \" blocks to place\" : (ship.cargo?.rock ?? 0) < needs.rock ? \"the ship's hold has less than \" + string(needs.rock) + \" m³ of rock\" : (ship.cargo?.iron ?? 0) < needs.iron ? \"the ship's hold has less than \" + string(needs.iron) + \" m³ of iron\" : (ship.cargo?.ore ?? 0) < needs.ore ? \"the ship's hold has less than \" + string(needs.ore) + \" m³ of ore\" : len(filter(keys(needs.parts), ((pack?.parts ?? {})[#] ?? 0) < needs.parts[#])) > 0 ? \"your pack needs \" + join(map(sort(keys(needs.parts)), string(int(needs.parts[#])) + \" \" + #), \" and \") + \" (refine them at a forge)\" : \"\"",
+        "expr": "let job = contracts[contract ?? \"\"]; let needs = job?.needs; let beacon = (w?.generator?.radius ?? 100) + (w?.generator?.amplitude ?? 0); let far = found ? (ship.x ** 2 + (ship.y - beacon) ** 2 + ship.z ** 2) ** 0.5 : 0; let done = known ? (me.done ?? {}) : {}; !found ? \"there is no ship \" + target : job == nil ? \"there is no contract \" + contract + \"; game.contracts lists them\" : far > 40 ? \"park the ship within 40 m of the beacon at the north pole (it is \" + string(int(far)) + \" m away)\" : !job.job && contract in done ? \"you have done that contract already\" : job.level > 1 && (known ? (me.levels?.[job.skill] ?? 1) : 1) < job.level ? \"this job needs \" + upper(job.skill[:1]) + job.skill[1:] + \" level \" + string(job.level) + \"; take smaller jobs first\" : job.design != \"\" && job.design != ship.design ? \"this job needs a \" + job.design : needs.jump && !(ship?.jump ?? false) ? \"this job needs a ship with a jump drive fitted\" : needs.complete && len(ship.placed) < ship.blocks ? \"the ship still has \" + string(ship.blocks - len(ship.placed)) + \" blocks to place\" : len(shortHold) > 0 ? \"the ship's hold has less than \" + string(needs.hold[shortHold[0]]) + \" m³ of \" + materials[shortHold[0]].many : len(shortPack) > 0 ? \"your pack needs \" + packLine : \"\"",
         "type": "string"
       }
     },
@@ -172,7 +172,7 @@
         "y": 400
       },
       "config": {
-        "expr": "let job = contracts[contract]; let needs = job.needs; {world: ship.world, contract: contract, rock: 0 - needs.rock, iron: 0 - needs.iron, ore: 0 - needs.ore, skill: job.skill, xp: job.xp, job: job.job, unlock: job.unlocks, pack: len(needs.parts) == 0 ? nil : {parts: fromPairs(map(keys(needs.parts), [#, -needs.parts[#]]))}}",
+        "expr": "let job = contracts[contract]; {world: ship.world, contract: contract, cargo: fromPairs(map(keys(job.needs.hold), [#, 0 - job.needs.hold[#]])), skill: job.skill, xp: job.xp, job: job.job, unlock: job.unlocks, pack: pack}",
         "type": "json"
       }
     },
@@ -244,6 +244,81 @@
       "position": {
         "x": 760,
         "y": 660
+      }
+    },
+    {
+      "id": "holds",
+      "type": "game.packHolds",
+      "title": "What the pack holds",
+      "position": {
+        "x": 1150,
+        "y": 760
+      }
+    },
+    {
+      "id": "forHold",
+      "type": "data.expression",
+      "title": "What the hold must have",
+      "position": {
+        "x": 900,
+        "y": 900
+      },
+      "config": {
+        "expr": "contracts[contract ?? \"\"]?.needs?.hold ?? {}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "forPack",
+      "type": "data.expression",
+      "title": "What the pack must have",
+      "position": {
+        "x": 900,
+        "y": 1000
+      },
+      "config": {
+        "expr": "contracts[contract ?? \"\"]?.needs?.pack ?? {}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "cargo",
+      "type": "data.expression",
+      "title": "What the hold has",
+      "position": {
+        "x": 900,
+        "y": 1100
+      },
+      "config": {
+        "expr": "ship?.cargo ?? {}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "holdBill",
+      "type": "game.bill",
+      "title": "The bill",
+      "position": {
+        "x": 1150,
+        "y": 900
+      }
+    },
+    {
+      "id": "packBill",
+      "type": "game.bill",
+      "title": "The bill",
+      "position": {
+        "x": 1150,
+        "y": 1050
+      }
+    },
+    {
+      "id": "change",
+      "type": "game.packChange",
+      "title": "What the pack pays and gets",
+      "position": {
+        "x": 1650,
+        "y": 600
       }
     }
   ],
@@ -530,16 +605,6 @@
     },
     {
       "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "check",
-        "pin": "pack"
-      }
-    },
-    {
-      "from": {
         "node": "ship",
         "pin": "value"
       },
@@ -576,6 +641,206 @@
       "to": {
         "node": "paid",
         "pin": "contracts"
+      }
+    },
+    {
+      "from": {
+        "node": "pack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "contracts"
+      },
+      "to": {
+        "node": "forHold",
+        "pin": "contracts"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "contract"
+      },
+      "to": {
+        "node": "forHold",
+        "pin": "contract"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "contracts"
+      },
+      "to": {
+        "node": "forPack",
+        "pin": "contracts"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "contract"
+      },
+      "to": {
+        "node": "forPack",
+        "pin": "contract"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cargo",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "forHold",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holdBill",
+        "pin": "takes"
+      }
+    },
+    {
+      "from": {
+        "node": "cargo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holdBill",
+        "pin": "holds"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holdBill",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "forPack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "packBill",
+        "pin": "takes"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "holds"
+      },
+      "to": {
+        "node": "packBill",
+        "pin": "holds"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "packBill",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "change",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "forPack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "take"
+      }
+    },
+    {
+      "from": {
+        "node": "holdBill",
+        "pin": "short"
+      },
+      "to": {
+        "node": "check",
+        "pin": "shortHold"
+      }
+    },
+    {
+      "from": {
+        "node": "packBill",
+        "pin": "short"
+      },
+      "to": {
+        "node": "check",
+        "pin": "shortPack"
+      }
+    },
+    {
+      "from": {
+        "node": "packBill",
+        "pin": "line"
+      },
+      "to": {
+        "node": "check",
+        "pin": "packLine"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "check",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "pack"
+      },
+      "to": {
+        "node": "paid",
+        "pin": "pack"
       }
     }
   ]

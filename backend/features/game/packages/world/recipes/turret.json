@@ -1,0 +1,11 @@
+{
+  "at": "bench",
+  "id": "turret",
+  "order": 2,
+  "takes": {
+    "ore": 2,
+    "rock": 1.5
+  },
+  "title": "sentry turret",
+  "tool": "turret"
+}

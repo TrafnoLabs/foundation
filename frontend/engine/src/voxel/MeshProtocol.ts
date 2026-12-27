@@ -1,4 +1,5 @@
 import type { ChunkMesh, MoonParams, VoxelEdit } from './Types.ts'
+import type { Ground } from './Bodies.ts'
 
 export interface MeshJob {
   id: number
@@ -9,6 +10,7 @@ export interface MeshJob {
   cy: number
   cz: number
   params: MoonParams
+  ground: Ground
   edits: VoxelEdit[]
 }
 

@@ -1,0 +1,17 @@
+{
+  "at": "forge",
+  "gives": {
+    "cement": 6
+  },
+  "id": "cement",
+  "least": 0.25,
+  "load": "rock",
+  "order": 8,
+  "seconds": 30,
+  "starts": "You tip {load} m³ of rock and {lime} sacks of lime into the kiln side of the forge to burn for cement",
+  "takes": {
+    "lime": 2,
+    "rock": 1
+  },
+  "title": "cement"
+}

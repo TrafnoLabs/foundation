@@ -4,7 +4,9 @@
   "job": true,
   "level": 3,
   "needs": {
-    "ore": 50
+    "hold": {
+      "ore": 50
+    }
   },
   "skill": "trade",
   "title": "Ore for the new station",

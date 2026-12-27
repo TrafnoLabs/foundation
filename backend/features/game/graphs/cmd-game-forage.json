@@ -1,13 +1,13 @@
 {
   "id": "cmd-game-forage",
   "name": "game.forage",
-  "description": "Decides a fish caught or a grazer hunted on the planet with air.",
+  "description": "Decides a fish caught or an animal hunted on the planet with air.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.forage",
     "title": "Fish or hunt",
-    "description": "Takes food from the wild on the planet with air into the sender's pack (V12); the target is the world's id. kind fish is a fish caught from the shore (one ration); kind hunt is a grazer of the herd (animal g00 to g23) brought down (three rations), gone for everyone for 300 s. Refused away from the planet, for an unknown grazer, or one taken less than 300 s ago.",
+    "description": "Takes food from the wild on the planet with air into the sender's pack; the target is the world's id. kind fish is a fish caught from the shore; kind hunt is an animal of the herd brought down (g, its group and its place in it, as g00), gone for everyone for a while. What each gives and how long an animal is gone are the world's game's (game.package, world.fish and world.herd). Refused in a world without them, away from the planet, for an unknown animal, or one taken too lately.",
     "args": {
       "type": "object",
       "properties": {
@@ -17,7 +17,7 @@
         },
         "animal": {
           "type": "string",
-          "description": "The grazer hunted, g00 to g23; empty for a fish"
+          "description": "The animal hunted, its group and its place in it, as g00; empty for a fish"
         },
         "x": {
           "type": "number",
@@ -65,7 +65,7 @@
           {
             "id": "animal",
             "type": "string",
-            "description": "The grazer, or empty"
+            "description": "The animal, or empty"
           },
           {
             "id": "x",
@@ -119,7 +119,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let r = ((x - 1600) ** 2 + y ** 2 + z ** 2) ** 0.5; let a = animal ?? \"\"; let t = (state?.taken ?? {})[a]; !(kind in [\"fish\", \"hunt\"]) ? \"kind is fish or hunt\" : r \u003c 120 || r \u003e 160 ? \"fish and hunt on the planet with air\" : kind == \"hunt\" \u0026\u0026 !(a matches \"^g[0-2][0-3]$\") ? \"there is no grazer \" + a : kind == \"hunt\" \u0026\u0026 t != nil \u0026\u0026 now().UnixMilli() - t \u003c 300000 ? \"that grazer was taken \" + string(int((now().UnixMilli() - t) / 1000)) + \" s ago\" : \"\"",
+        "expr": "let a = animal ?? \"\"; let t = (state?.taken ?? {})[a]; let herd = land.herd; !(kind in [\"fish\", \"hunt\"]) ? \"kind is fish or hunt\" : (kind == \"fish\" ? land.fish : herd) == nil ? \"there is nothing to \" + kind + \" in this world\" : planet == nil || abs(planet) > 20 ? \"fish and hunt on the planet with air\" : kind == \"hunt\" && (!(a matches \"^g[0-9][0-9]$\") || int(a[1:2]) >= herd.groups || int(a[2:]) >= herd.each) ? \"there is no \" + herd.title + \" \" + a : kind == \"hunt\" && t != nil && now().UnixMilli() - t < herd.back * 1000 ? \"that \" + herd.title + \" was taken \" + string(int((now().UnixMilli() - t) / 1000)) + \" s ago\" : \"\"",
         "type": "string"
       }
     },
@@ -153,7 +153,7 @@
         "y": 350
       },
       "config": {
-        "expr": "{kind: kind, animal: kind == \"hunt\" ? animal : \"\", pack: {food: kind == \"hunt\" ? 3 : 1}}",
+        "expr": "{kind: kind, animal: kind == \"hunt\" ? animal : \"\", pack: {food: int((kind == \"hunt\" ? land.herd : land.fish).food)}}",
         "type": "json"
       }
     },
@@ -177,7 +177,50 @@
       },
       "config": {
         "path": "args",
-        "fix": "fish from the planet's shore, or hunt a grazer of the herd that is there"
+        "fix": "fish from the planet's shore, or hunt an animal of the herd that is there"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 250,
+        "y": 600
+      }
+    },
+    {
+      "id": "worldKey",
+      "type": "data.expression",
+      "title": "World key",
+      "position": {
+        "x": 250,
+        "y": 850
+      },
+      "config": {
+        "expr": "\"gameWorld.\" + target",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w",
+      "type": "live.readProjection",
+      "title": "Read the world",
+      "position": {
+        "x": 500,
+        "y": 850
+      },
+      "config": {
+        "projector": "game.worlds"
+      }
+    },
+    {
+      "id": "where",
+      "type": "game.where",
+      "title": "Where the point is",
+      "position": {
+        "x": 560,
+        "y": 1100
       }
     }
   ],
@@ -240,36 +283,6 @@
       "to": {
         "node": "check",
         "pin": "animal"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "x"
-      },
-      "to": {
-        "node": "check",
-        "pin": "x"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "y"
-      },
-      "to": {
-        "node": "check",
-        "pin": "y"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "z"
-      },
-      "to": {
-        "node": "check",
-        "pin": "z"
       }
     },
     {
@@ -350,6 +363,116 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "worldKey",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "worldKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "w",
+        "pin": "value"
+      },
+      "to": {
+        "node": "where",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "where",
+        "pin": "land"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "x"
+      },
+      "to": {
+        "node": "where",
+        "pin": "x"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "y"
+      },
+      "to": {
+        "node": "where",
+        "pin": "y"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "z"
+      },
+      "to": {
+        "node": "where",
+        "pin": "z"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "check",
+        "pin": "land"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "planet"
+      },
+      "to": {
+        "node": "check",
+        "pin": "planet"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "foraged",
+        "pin": "land"
       }
     }
   ]

@@ -80,7 +80,7 @@ var Kinds = []Kind{
 		func(p *Package) *map[string]*Prop { return &p.Props }, func(v *Prop) string { return v.ID }),
 	many("model", "Model", "models", dashedID, "How something looks, made of plain shapes.",
 		func(p *Package) *map[string]*Model { return &p.Models }, func(v *Model) string { return v.ID }),
-	single("world", "World", "What there is in a world to dig, build and fly in: its outpost, who speaks for it, and the contracts it offers, in order.",
+	single("world", "World", "How the game's worlds are made and what there is in them: its outpost with the contracts it offers, in order; the planet with air, the asteroids and the wrecks; what is planted, hunted and fished; what comes down on the moon and the turret against it; what a body needs; the jump and the first landing. What is left out is not there. Distances are metres and times seconds, but how long a full stomach lasts (minutes).",
 		func(p *Package) **WorldRules { return &p.World }),
 	many("block", "Block", "blocks", plainID, "A type of block that ships and buildings are made of: its mass in kg, how it looks, what it does in a ship (seat, thrust, turn, store, power, hold or refine) and what it costs of each component.",
 		func(p *Package) *map[string]*Block { return &p.Blocks }, func(v *Block) string { return v.ID }),
@@ -88,6 +88,12 @@ var Kinds = []Kind{
 		func(p *Package) *map[string]*Design { return &p.Designs }, func(v *Design) string { return v.ID }),
 	many("contract", "Contract", "contracts", dashedID, "What the outpost asks for, handed in with a ship beside it, the skill it teaches and the design it opens. A job is done again and again.",
 		func(p *Package) *map[string]*Contract { return &p.Contracts }, func(v *Contract) string { return v.ID }),
+	many("material", "Material", "materials", plainID, "What is dug, refined or made. Its kind is ground (dust, rock and ore, which the engine's ground is made of), vein (through the rock, with a color and where it is found: moon, asteroid or planet, as a share of the rock), bulk (made, in m³ as those are), part (counted; blocks are made of them) or thing (counted, only carried). It may fuel a forge, or fit a ship.",
+		func(p *Package) *map[string]*Material { return &p.Materials }, func(v *Material) string { return v.ID }),
+	many("recipe", "Recipe", "recipes", plainID, "What is made of what, and where: a tool at a bench, a load at a forge (its amounts are for a m³ of the load), something finer at a fabricator, or what a ship's refinery makes of its hold.",
+		func(p *Package) *map[string]*Recipe { return &p.Recipes }, func(v *Recipe) string { return v.ID }),
+	many("tool", "Tool", "tools", plainID, "What having it changes: how the player digs, the air their suit holds, a pulse that shows what the rock holds, or a guard to set down.",
+		func(p *Package) *map[string]*Tool { return &p.Tools }, func(v *Tool) string { return v.ID }),
 }
 
 // KindOf is a kind by its id.
@@ -321,6 +327,7 @@ func empty() *Package {
 		Wards: map[string]*Ward{}, Senses: map[string]*Sense{}, Finds: map[string]*Find{}, Companions: map[string]*Companion{}, Nights: map[string]*Night{},
 		Areas: map[string]*Area{}, Places: map[string]*Place{}, Props: map[string]*Prop{}, Models: map[string]*Model{},
 		Designs: map[string]*Design{}, Blocks: map[string]*Block{}, Contracts: map[string]*Contract{},
+		Materials: map[string]*Material{}, Recipes: map[string]*Recipe{}, Tools: map[string]*Tool{},
 	}
 }
 

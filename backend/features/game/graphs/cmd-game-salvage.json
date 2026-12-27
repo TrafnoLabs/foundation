@@ -7,17 +7,17 @@
   "spec": {
     "command": "game.salvage",
     "title": "Salvage a wreck",
-    "description": "Tears one block off a derelict skiff on the moon (V15); the target is the world's id. wreck is k0 or k1 and index the block (0 to 26, the skiff's); the scrap goes into the sender's pack as 0.25 m³ of ore, and the block is gone for everyone (game.wrecks). Refused away from the moon, for an unknown wreck or block, one already salvaged, or a full pack. Block 13 of each wreck holds a manual (V18): its salvager gets manual powerDrill (game.player's manuals), which teaches a bench the powered drill. V27: block 26 of each wreck, its drive core, also gives a jump coil.",
+    "description": "Tears one block off a wreck on the moon; the target is the world's id. What the wrecks are, how many (k0, k1 and so on) and what a block gives are the world's game's (game.package, world.wrecks): index is the block, counted from 0 in their design. What it gives goes into the sender's pack, some blocks holding more, or a manual (game.player's manuals) that teaches a bench a recipe, and the block is gone for everyone (game.wrecks). Refused in a world of no wrecks, away from the moon, for an unknown wreck or block, one already salvaged, or a full pack.",
     "args": {
       "type": "object",
       "properties": {
         "wreck": {
           "type": "string",
-          "description": "The wreck: k0 or k1"
+          "description": "The wreck: k0, k1 and so on"
         },
         "index": {
           "type": "integer",
-          "description": "The block, 0 to 26"
+          "description": "The block, from 0"
         },
         "x": {
           "type": "number",
@@ -153,7 +153,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let r = (x ** 2 + y ** 2 + z ** 2) ** 0.5; let k = wreck + \".\" + string(int(index)); let held = (pack?.dust ?? 0) + (pack?.rock ?? 0) + (pack?.ore ?? 0) + (pack?.iron ?? 0); r > 130 ? \"the wrecks lie on the moon\" : !(wreck in [\"k0\", \"k1\"]) ? \"there is no wreck \" + wreck : index < 0 || index > 26 || index != int(index) ? \"a wreck's blocks are 0 to 26\" : (state?.salvaged ?? {})[k] ?? false ? \"that block was salvaged already\" : held + 0.25 > 4 ? \"your pack is full: load it into a ship's hold\" : \"\"",
+        "expr": "let k = wreck + \".\" + string(int(index)); let blocks = designs[land.wrecks?.design ?? \"\"]?.count ?? 0; !found || w?.deleted == true ? \"there is no world \" + target : land.wrecks == nil ? \"there are no wrecks in this world\" : moon > 24 ? \"the wrecks lie on the moon\" : !(wreck matches \"^k[0-9]$\") || int(wreck[1:]) >= land.wrecks.count ? \"there is no wreck \" + wreck : index < 0 || index >= blocks || index != int(index) ? \"a wreck's blocks are 0 to \" + string(int(blocks) - 1) : (state?.salvaged ?? {})[k] ?? false ? \"that block was salvaged already\" : sum(map(filter(keys(give), materials[#]?.room ?? false), give[#])) > room ? \"your pack is full: load it into a ship's hold\" : \"\"",
         "type": "string"
       }
     },
@@ -187,7 +187,7 @@
         "y": 350
       },
       "config": {
-        "expr": "{wreck: wreck, index: int(index), pack: {ore: 0.25, coils: int(index) == 26 ? 1 : 0}, manual: int(index) == 13 ? \"powerDrill\" : \"\"}",
+        "expr": "{wreck: wreck, index: int(index), pack: pack, manual: first(filter(land.wrecks.finds ?? [], #.block == index))?.manual ?? \"\"}",
         "type": "json"
       }
     },
@@ -212,6 +212,80 @@
       "config": {
         "path": "args",
         "fix": "stand by a wreck on the moon and salvage a block that is still there, with room in your pack"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 250,
+        "y": 800
+      }
+    },
+    {
+      "id": "worldKey",
+      "type": "data.expression",
+      "title": "World key",
+      "position": {
+        "x": 250,
+        "y": 1050
+      },
+      "config": {
+        "expr": "\"gameWorld.\" + target",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w",
+      "type": "live.readProjection",
+      "title": "Read the world",
+      "position": {
+        "x": 500,
+        "y": 1050
+      },
+      "config": {
+        "projector": "game.worlds"
+      }
+    },
+    {
+      "id": "where",
+      "type": "game.where",
+      "title": "Where the point is",
+      "position": {
+        "x": 560,
+        "y": 1250
+      }
+    },
+    {
+      "id": "holds",
+      "type": "game.packHolds",
+      "title": "What the pack holds",
+      "position": {
+        "x": 760,
+        "y": 500
+      }
+    },
+    {
+      "id": "give",
+      "type": "data.expression",
+      "title": "What the block gives",
+      "position": {
+        "x": 1000,
+        "y": 900
+      },
+      "config": {
+        "expr": "let of = land.wrecks?.gives ?? {}; let more = first(filter(land.wrecks?.finds ?? [], #.block == index))?.gives ?? {}; fromPairs(map(uniq(concat(keys(of), keys(more))), [#, (of[#] ?? 0) + (more[#] ?? 0)]))",
+        "type": "json"
+      }
+    },
+    {
+      "id": "change",
+      "type": "game.packChange",
+      "title": "What the pack pays and gets",
+      "position": {
+        "x": 1300,
+        "y": 700
       }
     }
   ],
@@ -288,16 +362,6 @@
     },
     {
       "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "check",
-        "pin": "pack"
-      }
-    },
-    {
-      "from": {
         "node": "event",
         "pin": "wreck"
       },
@@ -314,36 +378,6 @@
       "to": {
         "node": "check",
         "pin": "index"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "x"
-      },
-      "to": {
-        "node": "check",
-        "pin": "x"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "y"
-      },
-      "to": {
-        "node": "check",
-        "pin": "y"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "z"
-      },
-      "to": {
-        "node": "check",
-        "pin": "z"
       }
     },
     {
@@ -424,6 +458,256 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "worldKey",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "worldKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "w",
+        "pin": "value"
+      },
+      "to": {
+        "node": "where",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "where",
+        "pin": "land"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "x"
+      },
+      "to": {
+        "node": "where",
+        "pin": "x"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "y"
+      },
+      "to": {
+        "node": "where",
+        "pin": "y"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "z"
+      },
+      "to": {
+        "node": "where",
+        "pin": "z"
+      }
+    },
+    {
+      "from": {
+        "node": "pack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "give",
+        "pin": "land"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "index"
+      },
+      "to": {
+        "node": "give",
+        "pin": "index"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "change",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "give"
+      }
+    },
+    {
+      "from": {
+        "node": "w",
+        "pin": "exists"
+      },
+      "to": {
+        "node": "check",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "w",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "check",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "check",
+        "pin": "land"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "check",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "moon"
+      },
+      "to": {
+        "node": "check",
+        "pin": "moon"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "room"
+      },
+      "to": {
+        "node": "check",
+        "pin": "room"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "give"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "pack"
+      },
+      "to": {
+        "node": "salvaged",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "salvaged",
+        "pin": "land"
       }
     }
   ]

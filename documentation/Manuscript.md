@@ -224,3 +224,78 @@ The query's `run` says what a check would read before it is asked for: scenes, t
 ### Not covered
 
 Real societies are compared with what the model remembers, not looked up on the web, and are always a question. A tenant's own edit of a built-in check's graph is not read here; edit `manuscript-sceneChecker`.
+
+## Built in forge 81b-3: one book held to another
+
+Built 2026-12-26 (`features/manuscript/story/canon.go`, and `check.go`, `findings.go`). A series has a book that is finished and one that is not, and the unfinished one may be set before it. Mark a book *settled* (`msBook.settled`) and it is the truth: when another book does not agree with it, the other is the one to change, whichever happens first.
+
+### What a settled book says
+
+The reading of a scene that finds contradictions (81b-2) also notes what the scene establishes, so nothing is read twice. A fact is kept in `msSection.check` with its quote, the entries it is about, and:
+
+- `kind`: *always* so, so *by then* (another book may differ before it, but not make it impossible), or the *first* time something happens;
+- `says`: who in the story says it, when it is not the story that does. A lie or a legend is then a question, never a mistake;
+- `past`: it is of the time before the scene, so a prequel might tell it.
+
+`manuscript.section.fact {fact, state?, own?}` is the author's word on one: struck out (*the narrator is wrong here*), left untold, or put another way. It survives another reading of the scene.
+
+### What a scene of another book is held to
+
+`Story.CheckInput` adds `C1`, `C2`… beside the entries, rules and earlier scenes: the settled books' facts about whoever and whatever is in the scene or tied to it, the nearest first, at most 20,000 characters. A fact about something the scene speaks of without naming is found by two telling words they share. Somebody with several lives is held only to the facts of the life that is living in that scene. A settled book is held to itself and to other settled books only. When a whole book is checked by somebody who may write in the settled ones, their unread scenes are read first.
+
+`Settle` decides how bad a finding across books can be: what somebody says is at most a question, *by then* at most a warning. The finding keeps the ids of the scene and the fact, and no words of the other book. `story.findings` puts those in as it is read, from what the reader may read, so somebody who has only the prequel is shown nothing of the settled book.
+
+### A death in one book, alive in another
+
+`deaths` needs no model: who dies in a scene and is alive in a later one of another book. It is a mistake where the dead stay dead, and the question *a later life, or a slip?* where some come back, with what the settled book says of that person's past beside it. Two lives tied *reborn as* end it for good.
+
+### Reading it
+
+`story.canon {page, show?, who?, find?}` gives the books as things happen (their years, whether they are settled, how much was read) and the facts: those that stand, those struck out, or what is *left to tell*, the facts of the past that no other book has shown. `msBook.years` is free text (*1911 to 1914*) and is told to the model.
+
+### Tests
+
+`testdata/series.json` is an invented settled book and a prequel with 15 contradictions and 8 traps. `TestSeriesCheck` shows with a scripted reader that each contradicted fact is in front of the model when it reads the scene that breaks it, that the traps are not made worse than a question, that a struck fact stays out, that a mended scene is the only one read again, and that a reader of the prequel alone sees nothing of the other book. `TestDeathAcrossBooks` covers lives. `TestSeriesCheckForReal` (`CHECK_REPORT=1`, `GEMINI_API_KEY`) measures a real model. **It has not been run with a real one.**
+
+### Not covered
+
+The model's own explanation of a finding across books is not kept, since it could quote the other book. The order of books is by their place in the story (`storyNumber`); books whose times overlap are read one after the other.
+
+## Built in forge 81b-4: names, and questions that build a world
+
+Built 2026-12-26 (`features/text/naming`; `features/manuscript/story/world.go`, `naming.go`, `uses.go`, `questions.go`). A story has places its people speak of and nobody has named, and a world its author has not been asked about. Everything here works with AI off; a model is called only by *Ask the AI*, and the web only when somebody looks a name up.
+
+### What has no name
+
+`story.world {page}` lists the places the text only calls what they are (*the harbour*, *her uncle's town*), found from the words themselves with their scenes and quotes, most spoken of first. One leaves the list when an entry of the bible has the words as its name or among what it is also called, or when the author says it needs none (kept on the book, `manuscript.finding.set`). It also lists the people, places and peoples of the bible whose name is only a description (*the harbour*, *the smuggler*). *The harbour* of two towns is two places when the author makes a second entry with the same words; a scene then asks which one is meant (81b-1).
+
+### Names
+
+`naming.Make {Like, Count, Seed, Avoid}` learns the beginnings, middles and endings of the names given and puts them together in new ways. The same seed gives the same names; none is one of those given, or much like one, or hard to say. It is pure.
+
+`story.names {entry, from, like, seed, check}` gives a dozen for one entry. What they sound like is one of the *styles* the story offers: a people's (its members' names, and how its *Speech and names* says they sound), a region's, every place's or person's, or names typed. Made names are not stored. Each name, made, asked for or typed, comes with its marks, which forbid nothing:
+
+| Mark | Means |
+|---|---|
+| `used` | Something in the bible is called that |
+| `alike` | Easy to mix up with a name of the bible, or with one only the text has (`text.Alike`) |
+| `text` | The words are in the text already, and where first |
+| `hard` | Hard to say aloud, and why |
+
+The tool `manuscript.suggestNames` asks for more, or looks one up. It writes an `msNaming` record (id `<project>_<entry>`), whose keyed job `manuscript-naming` calls the graph `manuscript-nameMaker` with what *Name brief* (`manuscript.nameBrief`) gathers (what the bible says, the first sentences that name it, the style, names taken, the rules of the world), or searches the web with `web.search@1`. Only the app writes what came back. Nothing but the name itself goes to a search.
+
+### Putting it in
+
+Naming an entry keeps what it was called among its other names, so everything found by those words still is. `story.uses {entry, words?}` lists where the scenes still say it, with the words around each place and what it would become; a settled book only gives a count. *Use name in text* (`manuscript.useName`) changes one place, as the person, through the scene's document (`prosemirror.ReplaceText`, `Docs.Replace` with the hash it was read at), so an open editor takes it and a place that has moved since is refused.
+
+### Questions
+
+`questions.json` has 12 questions about a place, 11 about a people and 12 about the whole world; five more are for a people that is real or modelled on a real one, about what is kept and what is changed. `story.questions {page | entry, skip, again}` gives the next one. A question a book seems to answer, by a sentence or a noted fact with one of its words, is not asked: the quote is shown, and it can be asked anyway. An answer goes in the author's words into the field it is about, else into the entry's notes under the question; one about the world makes a *Rule of the world*, which the check (81b-2) then holds the book to.
+
+### Tests
+
+`text/naming` (names from 20 given share their parts, repeat none, and are the same for a seed); `manuscript/app/world_test.go` (`TestWhatHasNoName`, `TestNamesWithoutAModel`, which also shows no model is called, `TestUseTheName`, `TestQuestionsThatBuildAWorld`, `TestAskForNames` with a scripted model). **No real model and no real web search has been tried.**
+
+### Not covered
+
+Places are found by English words for them (`placeNouns`), so a book in another language gets an empty list; names, uses and questions still work. A question is asked in English.

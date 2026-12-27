@@ -16,8 +16,8 @@ test('the assembler makes what the blueprints want and storage pays for', () => 
 })
 
 test('a finished block costs nothing to place', () => {
-  assert.deepEqual(blockCost(blocks, ['armor'], 0, { armor: 1 }), { type: 'armor', cost: {}, finished: true })
-  assert.deepEqual(blockCost(blocks, ['armor'], 0, {}), { type: 'armor', cost: { plate: 2 } })
+  assert.deepEqual(blockCost(blocks, ['armor'], 0, { blocks: { armor: 1 }, capacity: 4 }), { type: 'armor', cost: {}, finished: true })
+  assert.deepEqual(blockCost(blocks, ['armor'], 0, { capacity: 4 }), { type: 'armor', cost: { plate: 2 } })
 })
 
 test('the shipyard arms place what storage holds, in block order (V38)', async () => {

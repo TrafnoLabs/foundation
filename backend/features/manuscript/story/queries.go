@@ -26,6 +26,8 @@ const (
 	MapQuery   = "story.map"
 	// FindingsQuery is what checks found (forge 81b-2)
 	FindingsQuery = "story.findings"
+	// CanonQuery is what settled books say (forge 81b-3)
+	CanonQuery = "story.canon"
 )
 
 // Settle is how long a query waits for more changes before it reads the
@@ -37,12 +39,18 @@ var Settle = 400 * time.Millisecond
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributePassage(reg, deps)
 	contributeCheck(reg, deps)
+	contributeUses(reg, deps)
+	contributeNaming(reg, deps)
 	type params struct {
 		Project, Page, Entry, Around, At string
 		Reader, Fields                   bool
 		Types                            []string
+		Show, Who, Find                  string
+		From, Like, Check, Words         string
+		Seed                             uint64
+		Skip, Again                      []string
 	}
-	register := func(id, title, description, schema, example string, view func(s *Story, p params) any) {
+	registerWith := func(id, title, description, schema, example string, view func(args features.ServiceArgs, d Deps, s *Story, p params) any) {
 		live.Queries.Register(reg, live.Query{
 			Descriptor:  extensions.Descriptor{ID: id, Source: manuscript.AppID},
 			Title:       title,
@@ -57,10 +65,13 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 					if s == nil || err != nil {
 						return nil, err
 					}
-					return view(s, p), nil
+					return view(args, d, s, p), nil
 				})
 			},
 		})
+	}
+	register := func(id, title, description, schema, example string, view func(s *Story, p params) any) {
+		registerWith(id, title, description, schema, example, func(_ features.ServiceArgs, _ Deps, s *Story, p params) any { return view(s, p) })
 	}
 	const projectParam = `"project":{"type":"string","description":"The writing project's page id"}`
 	const pageParam = `"page":{"type":"string","description":"A page of the book, by id"}`
@@ -80,6 +91,43 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		"One entry of a story bible with where it is: {project, write, entry, type, scenes: [{id, title, book, count, how}] in the order they are read, first, ties: [{id, kind, text, other, begins, ends, secret, revealed, note}], lives (when they lived more than once, in order), named (what names it in a field), shared (names others go by too), form ({fields, record} for a record form), tieForm (the fields of a tie to another, whose values each tie has as record)}. The entry alone is enough."+who,
 		projectParam+`,`+pageParam+`,"entry":{"type":"string","description":"The entry's id"}`, `{"project":"0N3K","entry":"720575940379279361"}`, func(s *Story, p params) any {
 			if v, ok := s.EntryView(p.Entry); ok {
+				return v
+			}
+			return nil
+		})
+	register(CanonQuery, "What settled books say",
+		"What the settled books of a writing project say that its other books are held to, noted as a check read them: {project, story, write, books: [{id, title, settled, years, scenes, read (of them, as they are now), facts}] as things happen, facts: [{key, id, fact, mine (in the author's words), quote, kind (always, by_then or first), label, says (who says so, when it is not the book), past (of a time before the book), state (empty, struck or untold), in (the scene), book, about, shown (the scene of another book that shows it)}] as things happen, total, who (whom there are facts about), ends (things of the past that no other book has shown), before (whether another book happens before a settled one)}."+who,
+		projectParam+`,`+pageParam+`,"show":{"type":"string","description":"ends for things of the past no other book has shown yet, struck for facts the author struck out; those that stand when empty"},"who":{"type":"string","description":"Only facts about this entry, by id"},"find":{"type":"string","description":"Only facts with these words"}`,
+		`{"page":"0N3K","show":"ends"}`, func(s *Story, p params) any {
+			return s.CanonView(CanonArgs{Show: p.Show, Who: p.Who, Find: p.Find})
+		})
+	register(WorldQuery, "What of a story's world has no name yet",
+		"What a story speaks of and has no name for: {project, story, write, places (whether the bible has any kind for them), nameless: [{id, title, type, icon, kind, summary, scenes}] entries only called what they are, such as the harbour, unnamed: [{key, book, name (as the text calls it most), forms, also, count, scenes, first, quotes: [{key, text, scene}]}] places only the text has, what is spoken of most first, left (how many more), aside: [{key, book, name}] those the author wants no name for (manuscript.book.notice), known: [the places there are]}. Found without a model."+who,
+		projectParam+`,`+pageParam, `{"page":"0N3K"}`, func(s *Story, _ params) any { return s.WorldView() })
+	const entryParam = `"entry":{"type":"string","description":"The entry's id"}`
+	registerWith(NamesQuery, "Names for somebody or something of a story",
+		"Names for one entry of a story bible, made without a model out of the syllables of others: {project, write, entry, nameless, aliases, styles: [{id, label, names, sounds}] whose names there are to sound like, from (the one used), sounds, made: [{name, why, marks: [{kind (used, text, alike or hard), text}]}], short (there are too few names to make any from), check (the same of a name of the author's own), asked: {state (working, done or failed), meaning, error, names} what a model gave, looked: {state, name, error, results: [{title, url, site, text}]} what the web has under a name}. The same seed gives the same names."+who,
+		entryParam+`,"from":{"type":"string","description":"Whose names they sound like: a society's or place's entry id, all, or typed; the nearest when empty"},"like":{"type":"string","description":"Names to sound like, with commas between, for from typed"},"seed":{"type":"integer","description":"Another gives other names"},"check":{"type":"string","description":"A name of your own to look at"}`,
+		`{"entry":"720575940379279361","from":"typed","like":"Marrowmere, Tolland, Wickham"}`, func(args features.ServiceArgs, d Deps, s *Story, p params) any {
+			if v, ok := s.NamesView(NamesArgs{Entry: p.Entry, From: p.From, Like: p.Like, Seed: p.Seed, Check: p.Check}, asked(args, d, s.Project, p.Entry)); ok {
+				return v
+			}
+			return nil
+		})
+	register(UsesQuery, "Where a text still calls something what it was called",
+		"Where the scenes an entry is in call it by other words than its name: {entry, name, write, words (those looked for), choices: [{words, nameless}] all else it is called, uses: [{key, scene, before, words, after, becomes}] in the order they are read, total, settled: [{title, count}] settled books that have the words, in which none is changed}. The node Use name in text changes one."+who,
+		entryParam+`,"words":{"type":"string","description":"One of the choices; what it was called for want of a name when empty"}`,
+		`{"entry":"720575940379279361","words":"the harbour"}`, func(s *Story, p params) any {
+			if v, ok := s.UsesView(p.Entry, p.Words); ok {
+				return v
+			}
+			return nil
+		})
+	register(QuestionsQuery, "The next question that builds a world",
+		"One question at a time about a place or society of a story bible, or without an entry about the whole world: {project, write, entry, has (whether the bible has a kind for the answer), ask: {id, ask, field (where the answer goes; the notes when empty), title (of the rule of the world an answer makes), notes}, left, of, skipped, answered: [{id, ask, text, rule}], told: [{id, ask, text, scene}] those a passage of the books seems to answer, with its words}. The questions are fixed; no model is asked."+who,
+		projectParam+`,`+pageParam+`,"entry":{"type":"string","description":"A place or society, by id; the whole world when empty"},"skip":{"type":"array","items":{"type":"string"},"description":"Questions to pass over, by id"},"again":{"type":"array","items":{"type":"string"},"description":"Questions to ask though the books seem to answer them"}`,
+		`{"page":"0N3K"}`, func(s *Story, p params) any {
+			if v, ok := s.QuestionsView(QuestionsArgs{Entry: p.Entry, Skip: p.Skip, Again: p.Again}); ok {
 				return v
 			}
 			return nil
@@ -134,7 +182,7 @@ func follow(f live.Feed, d Deps, value func(args features.ServiceArgs, d Deps) (
 			}
 		})()
 	}
-	for _, entity := range []string{docs.EntityPage, manuscript.EntityBook, manuscript.EntitySection, docs.EntityProject} {
+	for _, entity := range []string{docs.EntityPage, manuscript.EntityBook, manuscript.EntitySection, manuscript.EntityNaming, docs.EntityProject} {
 		updates, err := d.Docs.Records.Projections.Updates(ctx, args.Principal.TenantID, data.Projector, entity+".*")
 		if err != nil {
 			return err

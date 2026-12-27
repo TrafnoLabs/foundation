@@ -148,7 +148,10 @@
   ],
   "can": {
     "tower": {
-      "at": "tank"
+      "at": "tank",
+      "burns": {
+        "ice": 10
+      }
     }
   },
   "chip": true,

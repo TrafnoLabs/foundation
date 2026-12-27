@@ -197,7 +197,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let d = designs[design ?? \"\"]; let opens = d?.opens; taken ? \"there is already a ship \" + target : !found || w?.deleted == true ? \"there is no world \" + world : d == nil ? \"there is no ship design \" + design + \"; game.shipDesigns lists them\" : opens != nil && !(known && ((me?.unlocked?.[design] ?? false) || any(opens.with, me?.unlocked?.[#] ?? false) || opens.skill != \"\" && (me?.levels?.[opens.skill] ?? 1) >= opens.level)) ? opens.says : d.needsBay && !(hasBay && designs[b?.design ?? \"\"]?.can?.bay != nil && b?.world == world && len(b?.placed ?? []) >= (b?.blocks ?? 1) && (x - b.x) ** 2 + (y - b.y) ** 2 + (z - b.z) ** 2 <= 12 ** 2) ? \"a ship is hand-built on a finished bay floor: name one within 12 m as bay (lay a bay floor out from its blueprint first; game.shipDesigns has it)\" : d.needsBay && (b?.holds ?? \"\") != \"\" ? \"that bay floor already holds the ship \" + b.holds + \": launch it first (game.launchShip), or lay out another bay floor\" : d.ground == \"air\" && ((x - 1600) ** 2 + y * y + z * z < 120 ** 2 || (x - 1600) ** 2 + y * y + z * z > 160 ** 2) ? \"a \" + d.name + \" is built on the ground of the planet with air\" : type(q) != \"array\" || len(q) != 4 ? \"q is a quaternion [x, y, z, w]\" : (x * x + y * y + z * z > (w.generator.radius + w.generator.amplitude + 150) ** 2 && (x - 1600) ** 2 + y * y + z * z > 300 ** 2) ? \"the point is too far from the world's moon, asteroids and planet\" : \"\"",
+        "expr": "let d = designs[design ?? \"\"]; let opens = d?.opens; taken ? \"there is already a ship \" + target : !found || w?.deleted == true ? \"there is no world \" + world : d == nil ? \"there is no ship design \" + design + \"; game.shipDesigns lists them\" : opens != nil && !(known && ((me?.unlocked?.[design] ?? false) || any(opens.with, me?.unlocked?.[#] ?? false) || opens.skill != \"\" && (me?.levels?.[opens.skill] ?? 1) >= opens.level)) ? opens.says : d.needsBay && !(hasBay && designs[b?.design ?? \"\"]?.can?.bay != nil && b?.world == world && len(b?.placed ?? []) >= (b?.blocks ?? 1) && (x - b.x) ** 2 + (y - b.y) ** 2 + (z - b.z) ** 2 <= 12 ** 2) ? \"a ship is hand-built on a finished bay floor: name one within 12 m as bay (lay a bay floor out from its blueprint first; game.shipDesigns has it)\" : d.needsBay && (b?.holds ?? \"\") != \"\" ? \"that bay floor already holds the ship \" + b.holds + \": launch it first (game.launchShip), or lay out another bay floor\" : d.ground == \"air\" && (planet == nil || abs(planet) > 20) ? \"a \" + d.name + \" is built on the ground of the planet with air\" : type(q) != \"array\" || len(q) != 4 ? \"q is a quaternion [x, y, z, w]\" : near > 150 ? \"the point is too far from the world's moon, asteroids and planet\" : \"\"",
         "type": "string"
       }
     },
@@ -339,6 +339,15 @@
       "position": {
         "x": 760,
         "y": 760
+      }
+    },
+    {
+      "id": "where",
+      "type": "game.where",
+      "title": "Where the point is",
+      "position": {
+        "x": 560,
+        "y": 1100
       }
     }
   ],
@@ -841,6 +850,76 @@
       "to": {
         "node": "docks",
         "pin": "designs"
+      }
+    },
+    {
+      "from": {
+        "node": "w",
+        "pin": "value"
+      },
+      "to": {
+        "node": "where",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "where",
+        "pin": "land"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "x"
+      },
+      "to": {
+        "node": "where",
+        "pin": "x"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "y"
+      },
+      "to": {
+        "node": "where",
+        "pin": "y"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "z"
+      },
+      "to": {
+        "node": "where",
+        "pin": "z"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "near"
+      },
+      "to": {
+        "node": "check",
+        "pin": "near"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "planet"
+      },
+      "to": {
+        "node": "check",
+        "pin": "planet"
       }
     }
   ]

@@ -12,9 +12,21 @@ import (
 // said by its Can, never by its name, so a game may have a forge in
 // anything it likes.
 
-// WorldRules is world.json: what there is in the game's world.
+// WorldRules is world.json: how the game's worlds are made and what there is
+// in them (Land.go).
 type WorldRules struct {
-	Outpost *Outpost `json:"outpost,omitempty"`
+	Outpost   *Outpost   `json:"outpost,omitempty"`
+	Planet    *Planet    `json:"planet,omitempty"`
+	Asteroids *Asteroids `json:"asteroids,omitempty"`
+	Wrecks    *Wrecks    `json:"wrecks,omitempty"`
+	Crop      *Crop      `json:"crop,omitempty"`
+	Herd      *Herd      `json:"herd,omitempty"`
+	Fish      *Fish      `json:"fish,omitempty"`
+	Surge     *Surge     `json:"surge,omitempty"`
+	Turret    *Turret    `json:"turret,omitempty"`
+	Body      *Needs     `json:"body,omitempty"`
+	Jump      *Jump      `json:"jump,omitempty"`
+	Landing   *Landing   `json:"landing,omitempty"`
 }
 
 // Outpost is who offers the contracts, in order.
@@ -37,7 +49,7 @@ type Block struct {
 	// says which way it pushes.
 	Does string `json:"does,omitempty" in:"seat thrust turn store power hold refine"`
 	// Cost is what one takes of each component, in a design that is paid for.
-	Cost map[string]float64 `json:"cost,omitempty"`
+	Cost map[string]float64 `json:"cost,omitempty" of:"material"`
 	// Assembled blocks can be made whole by an assembler.
 	Assembled bool `json:"assembled,omitempty"`
 }
@@ -106,6 +118,8 @@ type Use struct {
 	// building is finished.
 	Alone bool   `json:"alone,omitempty"`
 	Power string `json:"power,omitempty" of:"block"` // a block it does not work without
+	// Burns is what doing it takes from a store near it.
+	Burns map[string]float64 `json:"burns,omitempty" of:"material"`
 }
 
 // Forge is how much a forge takes at once and how fast it works.
@@ -133,12 +147,10 @@ type Contract struct {
 
 // ContractNeeds is what is handed over, or what the ship that brings it is.
 type ContractNeeds struct {
-	Complete bool               `json:"complete,omitempty"` // every block placed
-	Jump     bool               `json:"jump,omitempty"`     // a jump drive fitted
-	Rock     float64            `json:"rock,omitempty"`     // m³ from its hold, as iron and ore are
-	Iron     float64            `json:"iron,omitempty"`
-	Ore      float64            `json:"ore,omitempty"`
-	Parts    map[string]float64 `json:"parts,omitempty"` // components from the pack
+	Complete bool               `json:"complete,omitempty"`           // every block placed
+	Jump     bool               `json:"jump,omitempty"`               // a jump drive fitted
+	Hold     map[string]float64 `json:"hold,omitempty" of:"material"` // m³ from its hold
+	Pack     map[string]float64 `json:"pack,omitempty" of:"material"` // from the pack
 }
 
 // Uses are what a design can do, by name.
@@ -189,7 +201,7 @@ func (d *Design) Doing(does string, blocks map[string]*Block) []int {
 
 // hasWorld is whether the game has anything of a world.
 func (p *Package) hasWorld() bool {
-	return p.World != nil || len(p.Designs)+len(p.Blocks)+len(p.Contracts) > 0
+	return p.World != nil || len(p.Designs)+len(p.Blocks)+len(p.Contracts)+len(p.Materials)+len(p.Recipes)+len(p.Tools) > 0
 }
 
 // hasStory is whether it has anything of a story; a game of a world alone
@@ -207,8 +219,14 @@ func (p *Package) checkWorld() error {
 	if p.World == nil {
 		return fmt.Errorf("world.json: the file is missing or cannot be read")
 	}
+	if err := p.checkMaking(); err != nil {
+		return err
+	}
 	for _, id := range sorted(p.Blocks) {
 		if why := p.Blocks[id].check(); why != "" {
+			return fmt.Errorf("blocks/%s.json: %s", id, why)
+		}
+		if why := p.amounts(p.Blocks[id].Cost, "it costs"); why != "" {
 			return fmt.Errorf("blocks/%s.json: %s", id, why)
 		}
 	}
@@ -221,6 +239,9 @@ func (p *Package) checkWorld() error {
 		if why := p.checkContract(p.Contracts[id]); why != "" {
 			return fmt.Errorf("contracts/%s.json: %s", id, why)
 		}
+	}
+	if why := p.checkLand(); why != "" {
+		return fmt.Errorf("world.json: %s", why)
 	}
 	offered := map[string]bool{}
 	if o := p.World.Outpost; o != nil {
@@ -253,7 +274,7 @@ func (b *Block) check() string {
 	case b.Does != "" && !slices.Contains(valuesOf(*b, "Does"), b.Does):
 		return fmt.Sprintf("a block does not %q; it does one of %s, or nothing", b.Does, strings.Join(valuesOf(*b, "Does"), ", "))
 	}
-	return above(b.Cost, "it costs")
+	return ""
 }
 
 // above refuses a number of something that is not above 0.
@@ -328,6 +349,12 @@ func (p *Package) checkDesign(d *Design) string {
 				return fmt.Sprintf("can.%s: the design has no block %q", name, block)
 			}
 		}
+		if why := p.amounts(u.Burns, "it burns"); why != "" {
+			return fmt.Sprintf("can.%s: %s", name, why)
+		}
+		if len(u.Burns) > 0 && name != "tower" {
+			return fmt.Sprintf("can.%s: only a tower burns anything", name)
+		}
 		if u.Alone && u.At == "" {
 			return fmt.Sprintf("can.%s: what works alone needs the block it is at", name)
 		}
@@ -349,10 +376,15 @@ func (p *Package) checkContract(c *Contract) string {
 		return fmt.Sprintf("there is no design %q that waits to be opened", c.Unlocks)
 	}
 	if n := c.Needs; n != nil {
-		if n.Rock < 0 || n.Iron < 0 || n.Ore < 0 {
-			return "what it needs of rock, iron and ore is above 0"
+		for id := range n.Hold {
+			if m := p.Materials[id]; m != nil && !m.Room() {
+				return fmt.Sprintf("a ship's hold carries no %s; ask for it from the pack", m.Several())
+			}
 		}
-		return above(n.Parts, "it needs")
+		if why := p.amounts(n.Hold, "it needs"); why != "" {
+			return why
+		}
+		return p.amounts(n.Pack, "it needs")
 	}
 	return ""
 }

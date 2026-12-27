@@ -28,6 +28,7 @@ type SceneRef struct {
 	Title string `json:"title"`
 	Book  string `json:"book"` // the book's title, when the project has several
 	Label string `json:"label"`
+	In    string `json:"in"` // the book, by id
 }
 
 // Tie is a link between two entries, read from one of them.
@@ -78,7 +79,7 @@ func (s *Story) sceneRef(id string) *SceneRef {
 		return &SceneRef{ID: id, Title: "a scene no longer here", Label: "a scene no longer here"}
 	}
 	sc := s.Scenes[i]
-	r := &SceneRef{ID: id, Title: sc.Title, Label: sc.Title}
+	r := &SceneRef{ID: id, Title: sc.Title, Label: sc.Title, In: s.Books[sc.Book].ID}
 	if len(s.Books) > 1 {
 		r.Book = s.Books[sc.Book].Title
 		r.Label = r.Book + ": " + r.Title

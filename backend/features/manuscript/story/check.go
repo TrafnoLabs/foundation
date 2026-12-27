@@ -34,16 +34,28 @@ type Check struct {
 	// Happens and Facts are the notes later scenes are checked with
 	Happens string   `json:"happens"`
 	Facts   []Fact   `json:"facts"`
-	Dies    []string `json:"dies"` // who dies in it, by entry
+	Dies    []string `json:"dies"`  // who dies in it, by entry
+	Alive   []string `json:"alive"` // who is there in person, by entry
+	// Shows are facts of settled books' past that it tells as they happen,
+	// each a scene and a fact there (forge 81b-3)
+	Shows []string `json:"shows"`
+	Given []string `json:"given"` // the entries it was read with as in it
 	// Findings are the last check's, and those the author said are meant
 	Findings []Finding `json:"findings"`
 	Skipped  []string  `json:"skipped"` // checks of their own that failed
 }
 
-// Fact is something a later scene has to agree with, and where it is said.
+// Fact is something another scene has to agree with, and where it is said.
 type Fact struct {
-	Fact  string `json:"fact"`
-	Quote string `json:"quote"`
+	ID    string   `json:"id"`
+	Fact  string   `json:"fact"`
+	Quote string   `json:"quote"`
+	About []string `json:"about"` // by entry
+	Kind  string   `json:"kind"`  // always, by_then or first
+	Says  string   `json:"says"`  // who says so, when only somebody in the story does
+	Past  bool     `json:"past"`  // it tells of a time before its book
+	State string   `json:"state"` // empty, struck or untold: the author's
+	Own   string   `json:"own"`   // the author's words for it, in place of Fact
 }
 
 // Finding is a contradiction, or a question whether something is one.
@@ -60,6 +72,10 @@ type Finding struct {
 	// Dead and Now are who seems to be back, and as whom, of a rebirth
 	Dead string `json:"dead"`
 	Now  string `json:"now"`
+	// Fact is which of the other scene's facts it disagrees with. Of a scene
+	// in another book nothing but this is kept, no word of it: whoever may
+	// read this scene may not be let read that book
+	Fact string `json:"fact"`
 }
 
 // Severities of a finding.
@@ -93,7 +109,8 @@ var Kinds = map[string]string{
 type CheckInput struct {
 	Title string `json:"title"`
 	Book  string `json:"book"`
-	When  string `json:"when"` // in the author's words
+	When  string `json:"when"`  // in the author's words
+	Years string `json:"years"` // the book's, in the author's words
 	Text  string `json:"text"`
 	// Entries are who and what is in it, then those they are tied to
 	Entries []CheckEntry `json:"entries"`
@@ -105,6 +122,7 @@ type CheckInput struct {
 	StayDead bool        `json:"stayDead"`
 	Dead     []CheckDead `json:"dead"`
 	Before   []CheckNote `json:"before"` // as things happen, the latest last
+	Canon    []CanonFact `json:"canon"`  // what settled books say, before and after
 	Checks   []string    `json:"checks"` // what to look for, besides
 	// Meant are quotes the author said are meant; not part of the hash
 	Meant []string `json:"meant"`
@@ -146,6 +164,7 @@ type CheckNote struct {
 // NoteFact is a fact under a short name of its own.
 type NoteFact struct {
 	Ref   string `json:"ref"`
+	ID    string `json:"id"`
 	Fact  string `json:"fact"`
 	Quote string `json:"quote"`
 }
@@ -180,7 +199,7 @@ func (s *Story) toCheck(page string) []int {
 func (s *Story) CheckInput(i int, checks []string) CheckInput {
 	sc := s.Scenes[i]
 	in := CheckInput{Title: sc.Title, When: sc.StoryTime, Text: cut(plain(sc.file), checkText), Entries: []CheckEntry{}, Ties: []string{}, Rules: []CheckEntry{},
-		Societies: []CheckEntry{}, StayDead: true, Dead: []CheckDead{}, Checks: checks, Meant: []string{}}
+		Societies: []CheckEntry{}, StayDead: true, Dead: []CheckDead{}, Checks: checks, Meant: []string{}, Years: s.Books[sc.Book].Years}
 	if len(s.Books) > 1 {
 		in.Book = s.Books[sc.Book].Title
 	}
@@ -282,6 +301,7 @@ func (s *Story) CheckInput(i int, checks []string) CheckInput {
 		}
 	}
 	in.Before = s.before(i, dead)
+	in.Canon = s.canon(i, here, order)
 	return in
 }
 
@@ -369,12 +389,12 @@ func (s *Story) dead(i int) []CheckDead {
 		}
 	}
 	for _, l := range s.View.Links {
-		if at, ok := s.scene[l.Ends]; ok && l.Kind == chronicle.LinkReborn && s.Scenes[at].When < now {
+		if at, ok := s.scene[l.Ends]; ok && l.Kind == chronicle.LinkReborn && s.Scenes[at].When < now && s.binds(i, at) {
 			die(l.From, l.Ends)
 		}
 	}
-	for _, sc := range s.Scenes {
-		if sc.Check != nil && sc.When < now {
+	for j, sc := range s.Scenes {
+		if sc.Check != nil && sc.When < now && s.binds(i, j) {
 			for _, id := range sc.Check.Dies {
 				die(id, sc.ID)
 			}
@@ -410,7 +430,7 @@ func (s *Story) before(i int, dead []CheckDead) []CheckNote {
 	}
 	var earlier []int
 	for j, o := range s.Scenes {
-		if o.When < sc.When && (o.Check != nil || o.Synopsis != "") {
+		if o.When < sc.When && s.binds(i, j) && (o.Check != nil || o.Synopsis != "") {
 			earlier = append(earlier, j)
 		}
 	}
@@ -430,8 +450,11 @@ func (s *Story) before(i int, dead []CheckDead) []CheckNote {
 		if c := o.Check; c != nil && (c.Happens != "" || len(c.Facts) > 0) {
 			note.Happens = c.Happens
 			for _, f := range c.Facts {
-				note.Facts = append(note.Facts, NoteFact{Fact: f.Fact, Quote: f.Quote})
-				size += len(f.Fact) + len(f.Quote)
+				if f.State == Struck || s.settledFor(i, j) {
+					continue // not so, or told with what that book says
+				}
+				note.Facts = append(note.Facts, NoteFact{ID: f.ID, Fact: said(f), Quote: f.Quote})
+				size += len(f.Said()) + len(f.Quote)
 			}
 		}
 		if room -= size + len(note.Happens); room < 0 {

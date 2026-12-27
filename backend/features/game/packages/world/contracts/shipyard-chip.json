@@ -2,7 +2,7 @@
   "description": "With the block works turning out finished blocks, the quartermaster will trust you with the shipyard's blueprint: bring 12 steel plates, 8 coils of copper wire, 4 battery cells and 2 tungsten nozzles in your pack, with a ship parked within 40 m of the beacon. The shipyard's robot arms place a ship's finished blocks from storage (forge 360 V38).",
   "id": "shipyard-chip",
   "needs": {
-    "parts": {
+    "pack": {
       "cell": 4,
       "nozzle": 2,
       "plate": 12,

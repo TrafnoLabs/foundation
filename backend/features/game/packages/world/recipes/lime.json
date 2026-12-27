@@ -1,0 +1,15 @@
+{
+  "at": "forge",
+  "gives": {
+    "lime": 6
+  },
+  "id": "lime",
+  "load": "limestone",
+  "order": 7,
+  "seconds": 30,
+  "starts": "You stack {load} m³ of limestone in the kiln to burn into lime",
+  "takes": {
+    "limestone": 1
+  },
+  "title": "lime"
+}

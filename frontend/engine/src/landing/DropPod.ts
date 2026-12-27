@@ -1,18 +1,16 @@
 import * as THREE from 'three/webgpu'
 import type { Vec3 } from '../ship/Ship.ts'
+import type { Landing } from '../story/World.ts'
 
 // The drop pod (forge 360 V8): a new player's first arrival in a world.
 // It falls from high above a point near the outpost, fires its retro
 // rocket and settles on the ground; the player steps out beside it. The
 // descent is a fixed curve, not physics: it only sets the scene.
 
-export const DROP_HEIGHT = 160 // metres above the ground it starts
-export const DROP_SECONDS = 9
-
 // Height above the ground at a time: falling fast, braking hard at the end
-export function dropHeight(t: number): number {
-  const u = Math.min(1, Math.max(0, t / DROP_SECONDS))
-  return DROP_HEIGHT * (1 - u) ** 2.2
+export function dropHeight(t: number, by: Landing): number {
+  const u = Math.min(1, Math.max(0, t / by.seconds))
+  return by.height * (1 - u) ** 2.2
 }
 
 export class DropPod {
@@ -21,6 +19,7 @@ export class DropPod {
   private ground: Vec3 = { x: 0, y: 0, z: 0 }
   private up: Vec3 = { x: 0, y: 1, z: 0 }
   private t = 0
+  private by: Landing = { height: 0, seconds: 1 }
   falling = false
 
   constructor() {
@@ -50,7 +49,8 @@ export class DropPod {
   }
 
   // Starts the fall onto a point of the ground, its up away from the pull
-  start(ground: Vec3, up: Vec3): void {
+  start(ground: Vec3, up: Vec3, by: Landing): void {
+    this.by = by
     this.ground = { ...ground }
     this.up = { ...up }
     this.t = 0
@@ -65,19 +65,19 @@ export class DropPod {
     if (!this.falling) return false
     this.t += dt
     this.place()
-    if (this.t >= DROP_SECONDS) {
+    if (this.t >= this.by.seconds) {
       this.falling = false
       this.flame.visible = false
       return true
     }
     // the retro rocket burns in the last third
-    this.flame.visible = this.t > DROP_SECONDS * 0.55
+    this.flame.visible = this.t > this.by.seconds * 0.55
     this.flame.scale.setScalar(0.8 + Math.random() * 0.4)
     return false
   }
 
   private place(): void {
-    const h = dropHeight(this.t)
+    const h = dropHeight(this.t, this.by)
     const g = this.ground
     const u = this.up
     this.group.position.set(g.x + u.x * h, g.y + u.y * h, g.z + u.z * h)
