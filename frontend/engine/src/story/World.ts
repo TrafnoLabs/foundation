@@ -9,6 +9,62 @@ export interface WorldPackage {
   blocks?: Blocks
   designs?: Readonly<Record<string, ShipDesign>>
   contracts?: Readonly<Record<string, Contract>>
+  materials?: Readonly<Record<string, Material>>
+  recipes?: Readonly<Record<string, Recipe>>
+  tools?: Readonly<Record<string, Tool>>
+}
+
+// How much of each material, by its id: m³ of what is measured, a count of the rest
+export type Amounts = Readonly<Record<string, number>>
+
+// What is dug, refined or made
+export interface Material {
+  id: string
+  title: string // one of it, or some: jump coil, iron
+  many?: string // several of it; else its title
+  // the ground, a vein through the rock and what is made in bulk are m³ and
+  // take room; a part, which blocks are made of and a store keeps, and a
+  // thing are counted and take none
+  kind: 'ground' | 'vein' | 'bulk' | 'part' | 'thing'
+  order: number // its place in a list; of a vein, also the pattern it runs by
+  color?: string // of a vein, in the ground
+  found?: Readonly<Partial<Record<BodyKind, number>>> // of a vein: its share of the rock
+  most?: number // how many can be carried
+  how?: string // how to come by it, told to who has none
+  fuel?: { takes: number; rate: number } // burns under a forge's load: m³ of it, times as fast
+  fits?: { thrust?: number; most?: number; jump?: boolean } // what one does fitted to a ship
+}
+export type BodyKind = 'moon' | 'asteroid' | 'planet'
+
+// What is made of what, and where
+export interface Recipe {
+  id: string
+  title: string
+  at: 'bench' | 'forge' | 'fabricator' | 'refinery'
+  order: number // its place among those made there
+  takes: Amounts // for one; at a forge and a refinery, for a m³
+  gives?: Amounts
+  tool?: string // what a bench makes
+  seconds?: number // how long one takes, at a forge a m³
+  load?: string // what is put in a forge for it
+  plain?: boolean // what a forge makes when it is not said
+  least?: number // m³ worth putting in a forge
+  manual?: string // the manual that teaches it
+  after?: string // the tool it is made from
+  // what the player is told; {load} and {gives} are the amounts, and {<material>} what it takes of another
+  starts?: string
+  made?: string
+}
+
+// What having a tool changes
+export interface Tool {
+  id: string
+  title: string
+  line: string // what it does, after "it"
+  digs?: { bite: number; every: number; power: number } // m at the widest, seconds between bites, times bare hands
+  air?: number // seconds of air a suit holds with it
+  scans?: { range: number } // m its pulse reaches
+  guards?: boolean // set down, it shoots what comes
 }
 
 // A type of block
@@ -57,6 +113,7 @@ export interface Use {
   load?: number // of a forge: m³ at a time
   rate?: number // of a forge: how many times as fast
   fed?: boolean // of a forge: takes its load from storage near
+  burns?: Amounts // of a tower: what opening a port burns, from storage near
 }
 
 export interface Contract {
@@ -66,7 +123,7 @@ export interface Contract {
   skill: string
   xp: number
   // V8: what the ship must bring, the design the job needs, the design it unlocks
-  needs?: { complete?: boolean; iron?: number; ore?: number; rock?: number; jump?: boolean; parts?: Record<string, number> } // V28: jump, a jump drive fitted; V31: parts, components from the pack
+  needs?: { complete?: boolean; jump?: boolean; hold?: Amounts; pack?: Amounts } // jump, a jump drive fitted; hold and pack, what the ship and the player bring
   design?: string
   unlocks?: string
   // V11: a job of the job board, done again and again, and the level of its skill it needs

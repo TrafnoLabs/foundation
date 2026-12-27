@@ -1,0 +1,14 @@
+{
+  "at": "forge",
+  "gives": {
+    "wire": 10
+  },
+  "id": "wire",
+  "load": "malachite",
+  "order": 3,
+  "seconds": 60,
+  "takes": {
+    "malachite": 1
+  },
+  "title": "copper wire"
+}

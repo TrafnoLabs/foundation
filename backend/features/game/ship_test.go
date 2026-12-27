@@ -92,8 +92,8 @@ func TestProspector(t *testing.T) {
 		}
 		return s
 	}
-	pack := func(seq uint64) game.Pack {
-		var p game.Pack
+	pack := func(seq uint64) packed {
+		var p packed
 		st.read(game.PacksProjector, game.PackKey(world, 1), seq, &p)
 		return p
 	}
@@ -108,7 +108,7 @@ func TestProspector(t *testing.T) {
 	dug := st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": 0, "y": 100, "z": 0, "radius": 1, "took": map[string]any{"dust": 1, "rock": 1.5}})
 	pack(dug.Seq) // the hold reads the pack's projection, which folds on its own
 	res := st.ok("game.loadShip", "p1", map[string]any{})
-	if s := read(res.Seq); s.Cargo.Dust != 1 || s.Cargo.Rock != 1.5 {
+	if s := read(res.Seq); s.Cargo["dust"] != 1 || s.Cargo["rock"] != 1.5 {
 		t.Fatalf("loaded %+v", s.Cargo)
 	}
 	if p := pack(res.Seq); p.Dust != 0 || p.Rock != 0 {
@@ -129,7 +129,7 @@ func TestProspector(t *testing.T) {
 		t.Fatalf("charge kept %+v", s.Charge)
 	}
 	res = st.ok("game.refineShip", "p1", map[string]any{})
-	if s := read(res.Seq); s.Cargo.Rock != 0.5 || s.Cargo.Iron != 0.5 || s.Charge != 0.4 {
+	if s := read(res.Seq); s.Cargo["rock"] != 0.5 || s.Cargo["iron"] != 0.5 || s.Charge != 0.4 {
 		t.Fatalf("refined %+v charge %v", s.Cargo, s.Charge)
 	}
 	st.ok("game.refineShip", "p1", map[string]any{})
@@ -274,13 +274,13 @@ func TestOreAndHauler(t *testing.T) {
 		t.Fatalf("locked hauler: %q", r.Common.Message)
 	}
 	res := st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": 0, "y": 200, "z": 0, "radius": 1.5, "took": map[string]any{"dust": 0.2, "rock": 0.3, "ore": 2.5}})
-	var pk game.Pack
+	var pk packed
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pk) || pk.Ore != 2.5 {
 		t.Fatalf("pack %+v", pk)
 	}
 	res = st.ok("game.loadShip", "p1", map[string]any{})
 	var s game.Ship
-	if !st.read(game.ShipsProjector, game.ShipType+".p1", res.Seq, &s) || s.Cargo.Ore != 2.5 {
+	if !st.read(game.ShipsProjector, game.ShipType+".p1", res.Seq, &s) || s.Cargo["ore"] != 2.5 {
 		t.Fatalf("hold %+v", s.Cargo)
 	}
 	if r := st.refused("game.handIn", "p1", map[string]any{"contract": "ore-haul"}); !strings.Contains(r.Common.Message, "hauler") {
@@ -296,7 +296,7 @@ func TestOreAndHauler(t *testing.T) {
 	if !st.read(game.ShipsProjector, game.ShipType+".h1", res.Seq, &s) || s.Blocks != 58 {
 		t.Fatalf("hauler %+v", s)
 	}
-	if !st.read(game.ShipsProjector, game.ShipType+".p1", 0, &s) || s.Cargo.Ore != 0.5 {
+	if !st.read(game.ShipsProjector, game.ShipType+".p1", 0, &s) || s.Cargo["ore"] != 0.5 {
 		t.Fatalf("hold after %+v", s.Cargo)
 	}
 	if r := st.refused("game.handIn", "h1", map[string]any{"contract": "ore-haul"}); !strings.Contains(r.Common.Message, "12") {
@@ -324,7 +324,7 @@ func TestJobBoard(t *testing.T) {
 	var p game.Player
 	for i := 0; i < 5; i++ {
 		dug := st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": 0, "y": 200, "z": 0, "radius": 1.5, "took": map[string]any{"dust": 0, "rock": 3.2, "ore": 0}})
-		var pk game.Pack
+		var pk packed
 		if !st.read(game.PacksProjector, game.PackKey(world, 1), dug.Seq, &pk) || pk.Rock < 3 {
 			t.Fatalf("pack %+v", pk)
 		}
@@ -389,11 +389,11 @@ func TestCraftDrill(t *testing.T) {
 	if r := st.refused("game.craft", "c1", map[string]any{"item": "drill"}); !strings.Contains(r.Common.Message, "ore") {
 		t.Fatalf("craft with an empty pack: %q", r.Common.Message)
 	}
-	if r := st.refused("game.craft", "c1", map[string]any{"item": "rocket"}); !strings.Contains(r.Common.Message, "two recipes") {
+	if r := st.refused("game.craft", "c1", map[string]any{"item": "rocket"}); !strings.Contains(r.Common.Message, "does not know rocket") {
 		t.Fatalf("unknown recipe: %q", r.Common.Message)
 	}
 	dug := st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": 0, "y": 200, "z": 0, "radius": 1.5, "took": map[string]any{"dust": 0, "rock": 1.2, "ore": 2.5}})
-	var pack game.Pack
+	var pack packed
 	st.read(game.PacksProjector, game.PackKey(world, 1), dug.Seq, &pack) // the bench reads the pack's projection, which folds on its own
 	res := st.ok("game.craft", "c1", map[string]any{"item": "drill"})
 	var p game.Player
@@ -420,7 +420,7 @@ func TestTurret(t *testing.T) {
 	st.ok("game.startShip", "c1", map[string]any{"world": world, "design": "cabin", "x": 1600, "y": 142, "z": 0, "q": q})
 	st.ok("game.placeBlock", "c1", map[string]any{"index": 74})
 	dug := st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": 0, "y": 200, "z": 0, "radius": 1.5, "took": map[string]any{"dust": 0, "rock": 1, "ore": 2}})
-	var pack game.Pack
+	var pack packed
 	st.read(game.PacksProjector, game.PackKey(world, 1), dug.Seq, &pack)
 	if r := st.refused("game.craft", "c1", map[string]any{"item": "turret"}); !strings.Contains(r.Common.Message, "1.5 m³ of rock") {
 		t.Fatalf("a turret from too little: %q", r.Common.Message)
@@ -456,7 +456,7 @@ func TestPowerDrill(t *testing.T) {
 	st.ok("game.placeBlock", "c1", map[string]any{"index": 74})
 	dig := func(rock, ore float64) {
 		res := st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": 0, "y": 200, "z": 0, "radius": 1.5, "took": map[string]any{"dust": 0, "rock": rock, "ore": ore}})
-		var pack game.Pack
+		var pack packed
 		st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack)
 	}
 	dig(1, 2)
@@ -494,13 +494,14 @@ func TestForge(t *testing.T) {
 		t.Fatalf("smelt with an empty pack: %q", r.Common.Message)
 	}
 	dug := st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": 0, "y": 200, "z": 0, "radius": 1.5, "took": map[string]any{"dust": 0, "rock": 0, "ore": 0.02}})
-	var pack game.Pack
+	var pack packed
 	st.read(game.PacksProjector, game.PackKey(world, 1), dug.Seq, &pack)
 	res := st.ok("game.smelt", "c1", map[string]any{})
 	var s game.Ship
 	if !st.read(game.ShipsProjector, game.ShipType+".c1", res.Seq, &s) || s.Forge == nil || s.Forge.Ore != 0.02 {
 		t.Fatalf("ship %+v", s)
 	}
+	pack = packed{} // a pack leaves out what it has none of
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Ore != 0 {
 		t.Fatalf("pack %+v", pack)
 	}
@@ -551,7 +552,7 @@ func TestFabricator(t *testing.T) {
 	// iron by the forge, quickly: a little ore smelts in a moment
 	st.ok("game.placeBlock", "c1", map[string]any{"index": 75})
 	dug := st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": 0, "y": 200, "z": 0, "radius": 1.5, "took": map[string]any{"dust": 0, "rock": 0, "ore": 0.02}})
-	var pack game.Pack
+	var pack packed
 	st.read(game.PacksProjector, game.PackKey(world, 1), dug.Seq, &pack)
 	st.ok("game.smelt", "c1", map[string]any{})
 	if r := st.refused("game.fabricate", "c1", map[string]any{}); !strings.Contains(r.Common.Message, "0.5 m³ of iron and 0.25 m³ of ore") {
@@ -594,7 +595,7 @@ func TestBarge(t *testing.T) {
 	}
 	dig := func() {
 		dug := st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": 0, "y": 200, "z": 0, "radius": 1.5, "took": map[string]any{"dust": 0, "rock": 3.2, "ore": 0}})
-		var pk game.Pack
+		var pk packed
 		st.read(game.PacksProjector, game.PackKey(world, 1), dug.Seq, &pk)
 	}
 	var p game.Player
@@ -627,7 +628,7 @@ func TestBarge(t *testing.T) {
 	dig()
 	res := st.ok("game.loadShip", "b1", map[string]any{})
 	var s game.Ship
-	if !st.read(game.ShipsProjector, game.ShipType+".b1", res.Seq, &s) || s.Cargo.Rock < 5.99 || s.Cargo.Rock > 6.01 {
+	if !st.read(game.ShipsProjector, game.ShipType+".b1", res.Seq, &s) || s.Cargo["rock"] < 5.99 || s.Cargo["rock"] > 6.01 {
 		t.Fatalf("barge load %+v", s.Cargo)
 	}
 	if r := st.refused("game.loadShip", "b1", map[string]any{}); !strings.Contains(r.Common.Message, "lift only 6 of its 12") {
@@ -639,7 +640,7 @@ func TestBarge(t *testing.T) {
 	st.ok("game.placeBlock", "f1", map[string]any{"index": 43})
 	res = st.ok("game.loadShip", "f1", map[string]any{})
 	s = game.Ship{}
-	if !st.read(game.ShipsProjector, game.ShipType+".f1", res.Seq, &s) || s.Cargo.Rock < 0.39 {
+	if !st.read(game.ShipsProjector, game.ShipType+".f1", res.Seq, &s) || s.Cargo["rock"] < 0.39 {
 		t.Fatalf("freighter load %+v", s.Cargo)
 	}
 }
@@ -658,7 +659,7 @@ func TestJumpDrive(t *testing.T) {
 		t.Fatalf("a drive without a coil: %q", r.Common.Message)
 	}
 	res := st.ok("game.salvage", world, map[string]any{"wreck": "k0", "index": 26, "x": 40, "y": 90, "z": 0})
-	var pack game.Pack
+	var pack packed
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Coils != 1 || pack.Ore != game.SalvageOre {
 		t.Fatalf("pack %+v", pack)
 	}
@@ -693,7 +694,7 @@ func TestMinerals(t *testing.T) {
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Mineral moon"}).Target
 	res := st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": 0, "y": 100, "z": 0, "radius": 1, "took": map[string]any{"dust": 0.5, "rock": 0.5, "minerals": map[string]any{"ferrite": 0.8, "silica": 0.2, "gold": 1}}})
-	var pack game.Pack
+	var pack packed
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Minerals["ferrite"] != 0.8 || pack.Minerals["silica"] != 0.2 || len(pack.Minerals) != 2 || pack.Rock != 0.5 {
 		t.Fatalf("pack %+v", pack)
 	}
@@ -724,7 +725,7 @@ func TestRefine(t *testing.T) {
 	if !st.read(game.ShipsProjector, game.ShipType+".c1", res.Seq, &s) || s.Forge == nil || s.Forge.Kind != "malachite" || s.Forge.Ore != 0.1 {
 		t.Fatalf("ship %+v", s)
 	}
-	var pack game.Pack
+	var pack packed
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Minerals["malachite"] != 0 || pack.Minerals["ferrite"] != 0.05 {
 		t.Fatalf("pack %+v", pack)
 	}
@@ -736,11 +737,8 @@ func TestRefine(t *testing.T) {
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Parts["wire"] != 1 || pack.Iron != 0 {
 		t.Fatalf("pack %+v", pack)
 	}
-	if r := st.refused("game.smelt", "c1", map[string]any{"what": "rock"}); !strings.Contains(r.Common.Message, "needs lime") { // V33
+	if r := st.refused("game.smelt", "c1", map[string]any{"what": "rock"}); !strings.Contains(r.Common.Message, "lime as well as rock") { // V33
 		t.Fatalf("rock without lime: %q", r.Common.Message)
-	}
-	if game.Refines["rock"].Part != "cement" || game.Refines["silica"].Part != "solarCell" {
-		t.Fatalf("refines %+v", game.Refines)
 	}
 }
 
@@ -778,14 +776,14 @@ func TestCutter(t *testing.T) {
 	for i := range loads {
 		last = st.ok("game.takeIngots", fmt.Sprintf("c%d", i), map[string]any{})
 	}
-	var pack game.Pack
+	var pack packed
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), last.Seq, &pack) || pack.Parts["plate"] != 4 || pack.Parts["wire"] != 3 {
 		t.Fatalf("pack %+v", pack)
 	}
 	// the contract, with a ship parked at the beacon
 	st.ok("game.startShip", "s1", map[string]any{"world": world, "design": "skiff", "x": 0, "y": 110, "z": 0, "q": q})
 	res := st.ok("game.handIn", "s1", map[string]any{"contract": "cutter-chip"})
-	pack = game.Pack{} // a fresh value: unmarshalling keeps map keys the fold deleted
+	pack = packed{} // a fresh value: unmarshalling keeps map keys the fold deleted
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Parts["plate"] != 0 || pack.Parts["wire"] != 1 {
 		t.Fatalf("pack after the contract %+v", pack)
 	}
@@ -808,19 +806,19 @@ func TestCutter(t *testing.T) {
 		}
 		return -1
 	}
-	if r := st.refused("game.placeBlock", "k1", map[string]any{"index": index("armor")}); !strings.Contains(r.Common.Message, "short of plate") {
+	if r := st.refused("game.placeBlock", "k1", map[string]any{"index": index("armor")}); !strings.Contains(r.Common.Message, "short of steel plates") {
 		t.Fatalf("armour without plates: %q", r.Common.Message)
 	}
-	if r := st.refused("game.placeBlock", "k1", map[string]any{"index": index("battery")}); !strings.Contains(r.Common.Message, "short of cell") {
+	if r := st.refused("game.placeBlock", "k1", map[string]any{"index": index("battery")}); !strings.Contains(r.Common.Message, "short of battery cells") {
 		t.Fatalf("a battery without cells: %q", r.Common.Message)
 	}
 	// the wire left over buys a light
 	res = st.ok("game.placeBlock", "k1", map[string]any{"index": index("light")})
-	pack = game.Pack{}
+	pack = packed{}
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Parts["wire"] != 0 {
 		t.Fatalf("a light's wire: %+v", pack)
 	}
-	if r := st.refused("game.placeBlock", "k1", map[string]any{"index": index("light") + 1}); !strings.Contains(r.Common.Message, "short of wire") {
+	if r := st.refused("game.placeBlock", "k1", map[string]any{"index": index("light") + 1}); !strings.Contains(r.Common.Message, "short of copper wire") {
 		t.Fatalf("a second light: %q", r.Common.Message)
 	}
 	// the stock skiff's blocks stay free
@@ -891,7 +889,7 @@ func TestLimeAndPad(t *testing.T) {
 	st.ok("game.startShip", "c1", map[string]any{"world": world, "design": "cabin", "x": 1600, "y": 142, "z": 0, "q": q})
 	st.ok("game.placeBlock", "c1", map[string]any{"index": 75})
 	st.ok("game.editTerrain", world, map[string]any{"kind": "dig", "x": 1600, "y": 135, "z": 0, "radius": 1, "took": map[string]any{"dust": 0, "rock": 0.5, "minerals": map[string]any{"limestone": 0.2, "coal": 0.15}}})
-	if r := st.refused("game.smelt", "c1", map[string]any{"what": "rock"}); !strings.Contains(r.Common.Message, "needs lime") {
+	if r := st.refused("game.smelt", "c1", map[string]any{"what": "rock"}); !strings.Contains(r.Common.Message, "lime as well as rock") {
 		t.Fatalf("cement without lime: %q", r.Common.Message)
 	}
 	if r := st.refused("game.smelt", "c1", map[string]any{"what": "coal"}); !strings.Contains(r.Common.Message, "fuel") {
@@ -902,26 +900,26 @@ func TestLimeAndPad(t *testing.T) {
 	if !st.read(game.ShipsProjector, game.ShipType+".c1", res.Seq, &s) || s.Forge == nil || s.Forge.Kind != "limestone" || s.Forge.Rate != 2 {
 		t.Fatalf("a fuelled kiln %+v", s.Forge)
 	}
-	var pack game.Pack
+	var pack packed
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Minerals["coal"] != 0.05 || pack.Minerals["limestone"] != 0 {
 		t.Fatalf("pack %+v", pack)
 	}
 	time.Sleep(3100 * time.Millisecond) // 0.2 m³ at 30 s a m³, twice as fast
 	res = st.ok("game.takeIngots", "c1", map[string]any{})
-	pack = game.Pack{}
+	pack = packed{}
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Parts["lime"] != 1 {
 		t.Fatalf("lime %+v", pack)
 	}
 	// one sack of lime makes cement of half a m³ of rock
 	res = st.ok("game.smelt", "c1", map[string]any{"what": "rock"})
 	s = game.Ship{}
-	pack = game.Pack{}
+	pack = packed{}
 	if !st.read(game.ShipsProjector, game.ShipType+".c1", res.Seq, &s) || s.Forge.Ore != 0.5 || s.Forge.Rate != 0 || !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Parts["lime"] != 0 || pack.Rock != 0 {
 		t.Fatalf("cement load %+v, pack %+v", s.Forge, pack)
 	}
 	// the landing pad: anyone may lay it out; its concrete costs cement
 	st.ok("game.startShip", "pad1", map[string]any{"world": world, "design": "pad", "x": 1610, "y": 142, "z": 0, "q": q})
-	if r := st.refused("game.placeBlock", "pad1", map[string]any{"index": 0}); !strings.Contains(r.Common.Message, "short of cement") {
+	if r := st.refused("game.placeBlock", "pad1", map[string]any{"index": 0}); !strings.Contains(r.Common.Message, "short of bags of cement") {
 		t.Fatalf("concrete without cement: %q", r.Common.Message)
 	}
 }
@@ -1018,7 +1016,7 @@ func TestRefinery(t *testing.T) {
 	for i := 0; i < 21; i++ {
 		last = st.ok("game.placeBlock", "r1", map[string]any{"index": i})
 	}
-	var pack game.Pack
+	var pack packed
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), last.Seq, &pack) || pack.Parts["plate"] != 0 || pack.Parts["wire"] != 0 || pack.Parts["cement"] != 0 {
 		t.Fatalf("pack after the refinery %+v", pack)
 	}
@@ -1060,12 +1058,12 @@ func TestStorage(t *testing.T) {
 	}
 	res := st.ok("game.store", "d1", map[string]any{"stock": map[string]any{"ferrite": 1.25}})
 	var d game.Ship
-	var pack game.Pack
+	var pack packed
 	if !st.read(game.ShipsProjector, game.ShipType+".d1", res.Seq, &d) || d.Stock["ferrite"] != 1.25 || !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Minerals["ferrite"] != 0 {
 		t.Fatalf("stored %+v, pack %+v", d.Stock, pack)
 	}
 	res = st.ok("game.withdraw", "d1", map[string]any{"stock": map[string]any{"ferrite": 1}})
-	d, pack = game.Ship{}, game.Pack{}
+	d, pack = game.Ship{}, packed{}
 	if !st.read(game.ShipsProjector, game.ShipType+".d1", res.Seq, &d) || d.Stock["ferrite"] != 0.25 || !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Minerals["ferrite"] != 1 {
 		t.Fatalf("withdrawn %+v, pack %+v", d.Stock, pack)
 	}
@@ -1135,7 +1133,7 @@ func TestBlockWorks(t *testing.T) {
 		t.Fatalf("assembled %+v", d.Stock)
 	}
 	res = st.ok("game.withdraw", "d1", map[string]any{"stock": map[string]any{"block:armor": 2}})
-	var pack game.Pack
+	var pack packed
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Blocks["armor"] != 2 {
 		t.Fatalf("withdrawn blocks %+v", pack.Blocks)
 	}
@@ -1143,7 +1141,7 @@ func TestBlockWorks(t *testing.T) {
 	// a refinery's armor (index 12) takes a finished block, not plates
 	st.ok("game.startShip", "r1", map[string]any{"world": world, "design": "refinehouse", "x": 20, "y": 102, "z": 40, "q": q})
 	res = st.ok("game.placeBlock", "r1", map[string]any{"index": 12})
-	pack = game.Pack{}
+	pack = packed{}
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Blocks["armor"] != 1 || pack.Parts["plate"] != plates {
 		t.Fatalf("placed from a block: blocks %+v, plates %v → %v", pack.Blocks, plates, pack.Parts["plate"])
 	}

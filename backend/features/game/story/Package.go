@@ -69,6 +69,9 @@ type Package struct {
 	Designs   map[string]*Design   `json:"designs"`
 	Blocks    map[string]*Block    `json:"blocks"`
 	Contracts map[string]*Contract `json:"contracts"`
+	Materials map[string]*Material `json:"materials"`
+	Recipes   map[string]*Recipe   `json:"recipes"`
+	Tools     map[string]*Tool     `json:"tools"`
 }
 
 // Game is game.json: what the game is called, and the version of its files.

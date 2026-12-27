@@ -1,0 +1,14 @@
+{
+  "at": "forge",
+  "gives": {
+    "nozzle": 3
+  },
+  "id": "nozzle",
+  "load": "wolframite",
+  "order": 5,
+  "seconds": 60,
+  "takes": {
+    "wolframite": 1
+  },
+  "title": "tungsten nozzles"
+}

@@ -81,7 +81,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let t = found && index >= 0 && int(index) == index && index < len(ship?.types ?? []) ? ship.types[int(index)] : \"\"; let cost = t == \"\" ? {} : (blocks[t]?.cost ?? {}); let names = sort(keys(cost)); let fin = t != \"\" && ((pack?.blocks ?? {})[t] ?? 0) >= 1; let short = fin ? [] : filter(names, ((pack?.parts ?? {})[#] ?? 0) < cost[#]); let n = max(ship?.blocks ?? 0, designs[ship?.design ?? \"\"]?.count ?? 0); !found ? \"there is no ship \" + target : index < 0 || index >= n || int(index) != index ? \"the ship's blocks are 0 to \" + string(n - 1) : index in ship.placed ? \"block \" + string(int(index)) + \" is already placed\" : len(short) > 0 ? \"a \" + t + \" block costs \" + join(map(names, string(int(cost[#])) + \" \" + #), \", \") + \"; your pack is short of \" + join(short, \", \") + \": refine more at a forge\" : \"\"",
+        "expr": "let t = found && index >= 0 && int(index) == index && index < len(ship?.types ?? []) ? ship.types[int(index)] : \"\"; let n = max(ship?.blocks ?? 0, designs[ship?.design ?? \"\"]?.count ?? 0); !found ? \"there is no ship \" + target : index < 0 || index >= n || int(index) != index ? \"the ship's blocks are 0 to \" + string(n - 1) : index in ship.placed ? \"block \" + string(int(index)) + \" is already placed\" : len(short) > 0 ? \"a \" + t + \" block costs \" + line + \"; your pack is short of \" + shortLine + \": refine more at a forge\" : \"\"",
         "type": "string"
       }
     },
@@ -115,7 +115,7 @@
         "y": 350
       },
       "config": {
-        "expr": "let t = found && index >= 0 && int(index) == index && index < len(ship?.types ?? []) ? ship.types[int(index)] : \"\"; let cost = t == \"\" ? {} : (blocks[t]?.cost ?? {}); let names = sort(keys(cost)); let fin = t != \"\" && ((pack?.blocks ?? {})[t] ?? 0) >= 1; let short = fin ? [] : filter(names, ((pack?.parts ?? {})[#] ?? 0) < cost[#]); t == \"\" ? {world: ship.world, index: int(index)} : fin ? {world: ship.world, index: int(index), pack: {blocks: fromPairs([[t, -1]])}} : {world: ship.world, index: int(index), pack: {parts: fromPairs(map(names, [#, -cost[#]]))}}",
+        "expr": "let t = found && index >= 0 && int(index) == index && index < len(ship?.types ?? []) ? ship.types[int(index)] : \"\"; t == \"\" ? {world: ship.world, index: int(index)} : {world: ship.world, index: int(index), pack: pack}",
         "type": "json"
       }
     },
@@ -195,6 +195,46 @@
       "position": {
         "x": 760,
         "y": 560
+      }
+    },
+    {
+      "id": "holds",
+      "type": "game.packHolds",
+      "title": "What the pack holds",
+      "position": {
+        "x": 1150,
+        "y": 760
+      }
+    },
+    {
+      "id": "cost",
+      "type": "data.expression",
+      "title": "What it costs",
+      "position": {
+        "x": 950,
+        "y": 900
+      },
+      "config": {
+        "expr": "let t = found && index >= 0 && int(index) == index && index < len(ship?.types ?? []) ? ship.types[int(index)] : \"\"; t == \"\" ? {} : (holds[\"block:\" + t] ?? 0) >= 1 ? fromPairs([[\"block:\" + t, 1]]) : (blocks[t]?.cost ?? {})",
+        "type": "json"
+      }
+    },
+    {
+      "id": "bill",
+      "type": "game.bill",
+      "title": "The bill",
+      "position": {
+        "x": 1200,
+        "y": 600
+      }
+    },
+    {
+      "id": "change",
+      "type": "game.packChange",
+      "title": "What the pack pays and gets",
+      "position": {
+        "x": 1650,
+        "y": 600
       }
     }
   ],
@@ -381,26 +421,6 @@
     },
     {
       "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "check",
-        "pin": "pack"
-      }
-    },
-    {
-      "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "placed",
-        "pin": "pack"
-      }
-    },
-    {
-      "from": {
         "node": "ship",
         "pin": "exists"
       },
@@ -432,31 +452,171 @@
     {
       "from": {
         "node": "package",
-        "pin": "blocks"
+        "pin": "designs"
       },
       "to": {
         "node": "check",
-        "pin": "blocks"
+        "pin": "designs"
+      }
+    },
+    {
+      "from": {
+        "node": "pack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cost",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "exists"
+      },
+      "to": {
+        "node": "cost",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "index"
+      },
+      "to": {
+        "node": "cost",
+        "pin": "index"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "holds"
+      },
+      "to": {
+        "node": "cost",
+        "pin": "holds"
       }
     },
     {
       "from": {
         "node": "package",
         "pin": "blocks"
+      },
+      "to": {
+        "node": "cost",
+        "pin": "blocks"
+      }
+    },
+    {
+      "from": {
+        "node": "cost",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bill",
+        "pin": "takes"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "holds"
+      },
+      "to": {
+        "node": "bill",
+        "pin": "holds"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "bill",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "change",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "cost",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "take"
+      }
+    },
+    {
+      "from": {
+        "node": "bill",
+        "pin": "short"
+      },
+      "to": {
+        "node": "check",
+        "pin": "short"
+      }
+    },
+    {
+      "from": {
+        "node": "bill",
+        "pin": "line"
+      },
+      "to": {
+        "node": "check",
+        "pin": "line"
+      }
+    },
+    {
+      "from": {
+        "node": "bill",
+        "pin": "shortLine"
+      },
+      "to": {
+        "node": "check",
+        "pin": "shortLine"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "pack"
       },
       "to": {
         "node": "placed",
-        "pin": "blocks"
-      }
-    },
-    {
-      "from": {
-        "node": "package",
-        "pin": "designs"
-      },
-      "to": {
-        "node": "check",
-        "pin": "designs"
+        "pin": "pack"
       }
     }
   ]

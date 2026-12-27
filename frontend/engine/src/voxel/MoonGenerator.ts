@@ -1,5 +1,13 @@
 import { Simplex3, mulberry32 } from './Noise.ts'
-import { MATERIAL_DUST, MATERIAL_SOIL, MATERIAL_ORE, MATERIAL_ROCK, MINERALS, mineralMaterial, type MoonParams } from './Types.ts'
+import { MATERIAL_DUST, MATERIAL_SOIL, MATERIAL_ORE, MATERIAL_ROCK, type MoonParams } from './Types.ts'
+
+// A vein in one body: the material it is, the pattern it runs by and its
+// share of the rock
+export interface BodyVein {
+  material: number
+  order: number
+  share: number
+}
 
 interface Crater {
   // Unit direction from the moon's centre
@@ -18,6 +26,7 @@ interface Crater {
 // enough to a true distance near the surface for surface nets and brushes.
 export class MoonGenerator {
   readonly params: MoonParams
+  private readonly veins: readonly BodyVein[]
   private readonly noise: Simplex3
   private readonly detail: Simplex3
   private readonly craters: Crater[] = []
@@ -27,7 +36,8 @@ export class MoonGenerator {
   readonly maxOutward: number
   readonly maxInward: number
 
-  constructor(params: MoonParams) {
+  constructor(params: MoonParams, veins: readonly BodyVein[] = []) {
+    this.veins = veins
     this.params = params
     this.noise = new Simplex3(params.seed)
     this.detail = new Simplex3(params.seed ^ 0x5bd1e995)
@@ -186,13 +196,10 @@ export class MoonGenerator {
   private rockOrOre(x: number, y: number, z: number): number {
     const ore = this.params.ore ?? 0
     if (ore > 0 && this.detail.noise(x * 0.15 + 50, y * 0.15, z * 0.15) > 1 - 2 * ore) return MATERIAL_ORE
-    // V29: each mineral veins the rock by its own noise, offset per mineral
-    const minerals = this.params.minerals
-    if (minerals) {
-      for (let i = 0; i < MINERALS.length; i++) {
-        const share = minerals[MINERALS[i]] ?? 0
-        if (share > 0 && this.detail.noise(x * 0.12 + 91 * (i + 1), y * 0.12 - 37 * i, z * 0.12 + 13 * i) > 1 - 2 * share) return mineralMaterial(MINERALS[i])
-      }
+    // V29: each vein runs by its own noise, offset by its order
+    for (const v of this.veins) {
+      const i = v.order - 1
+      if (this.detail.noise(x * 0.12 + 91 * (i + 1), y * 0.12 - 37 * i, z * 0.12 + 13 * i) > 1 - 2 * v.share) return v.material
     }
     return MATERIAL_ROCK
   }

@@ -1,0 +1,12 @@
+{
+  "at": "refinery",
+  "gives": {
+    "iron": 0.5
+  },
+  "id": "shipIron",
+  "order": 1,
+  "takes": {
+    "rock": 1
+  },
+  "title": "iron"
+}

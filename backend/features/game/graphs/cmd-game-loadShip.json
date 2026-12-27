@@ -109,7 +109,7 @@
         "y": 150
       },
       "config": {
-        "expr": "!found ? \"there is no ship \" + target : hold.holds == 0 ? \"this ship has no cargo hold placed\" : hold.room <= 0.0001 ? (hold.lift < 1 ? \"the \" + hold.name + \"'s stock thrusters lift only \" + string(int(hold.full * hold.lift)) + \" of its \" + string(int(hold.full)) + \" m³: fit ion thruster kits (O by the ship) to load more\" : \"the hold is full\") : hold.d + hold.r + hold.o <= 0.0001 ? \"your pack is empty: dig first\" : \"\"",
+        "expr": "!found ? \"there is no ship \" + target : hold.holds == 0 ? \"this ship has no cargo hold placed\" : hold.room <= 0.0001 ? (hold.lift < 1 ? \"the \" + hold.name + \"'s stock thrusters lift only \" + string(int(hold.full * hold.lift)) + \" of its \" + string(int(hold.full)) + \" m³: fit it with more thrust (O by the ship) to load more\" : \"the hold is full\") : hold.d + hold.r + hold.o <= 0.0001 ? \"your pack is empty: dig first\" : \"\"",
         "type": "string"
       }
     },

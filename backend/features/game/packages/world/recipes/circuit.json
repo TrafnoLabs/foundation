@@ -1,0 +1,16 @@
+{
+  "at": "fabricator",
+  "gives": {
+    "circuits": 1
+  },
+  "id": "circuit",
+  "made": "You lift a finished circuit board out of the fabricator, its traces still bright",
+  "order": 1,
+  "seconds": 30,
+  "starts": "You feed iron and ore into the fabricator. Its arm starts to etch a circuit board",
+  "takes": {
+    "iron": 0.5,
+    "ore": 0.25
+  },
+  "title": "circuit board"
+}
