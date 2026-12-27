@@ -20,6 +20,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/nats-io/nats.go/jetstream"
@@ -359,5 +360,44 @@ func official(t *testing.T, name string, raw []byte) {
 		if out, err := exec.Command("java", "-jar", jar, "--failonwarnings", file).CombinedOutput(); err != nil {
 			t.Errorf("%s: %s", name, out)
 		}
+	}
+}
+
+// A very long book with large pictures is made well within the 3 seconds a
+// page's handler may take, and its preview keeps up with its author.
+func TestPublishAVeryLongBook(t *testing.T) {
+	s := newStack(t)
+	book := s.made("createBook", cognition.Values{"title": "The Long Count", "volume": volumeID})
+	const chapters, words = 100, 3000
+	text := strings.Repeat(strings.TrimSpace(strings.Repeat("Nine boats went out and ten came home. ", 12))+"\n\n", words/96)
+	noise := image.NewRGBA(image.Rect(0, 0, 1600, 900))
+	n := uint32(1)
+	for i := range noise.Pix {
+		n = n*1664525 + 1013904223
+		noise.Pix[i] = byte(n>>24) | byte(255*((i%4)/3))
+	}
+	for i := range chapters {
+		id := s.made("createSection", cognition.Values{"parent": book, "title": fmt.Sprintf("Chapter %d", i+1), "kind": "chapter", "markdown": text})
+		if i%10 == 0 { // each a picture of its own, near a megabyte
+			var drawn bytes.Buffer
+			noise.Set(0, 0, color.RGBA{byte(i), byte(i), byte(i), 255})
+			_ = jpeg.Encode(&drawn, noise, &jpeg.Options{Quality: 74 + i/10})
+			s.save(id, fmt.Sprintf(`{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"A chart."}]},{"type":"image","attrs":{"src":"data:image/jpeg;base64,%s","alt":"A chart"}}]}`, base64.StdEncoding.EncodeToString(drawn.Bytes())), owner)
+		}
+	}
+	first := s.made("newEdition", cognition.Values{"book": book})
+	at := time.Now()
+	s.made("makeEpub", cognition.Values{"edition": first})
+	took := time.Since(at)
+	at = time.Now()
+	v := s.edition(s.args(), book, first)
+	looked := time.Since(at)
+	raw := s.kept(v)
+	t.Logf("%d chapters: %d KB made in %s, its page read in %s", chapters, len(raw)>>10, took, looked)
+	if _, names := unzipped(t, raw); len(names) < chapters {
+		t.Errorf("only %d parts", len(names))
+	}
+	if took > 3*time.Second {
+		t.Errorf("made in %s", took)
 	}
 }

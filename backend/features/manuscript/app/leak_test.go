@@ -121,8 +121,8 @@ const nosy = `{"id":"nosy","name":"Nosy","kind":"mode","spec":{"settings":["work
 // told is one book with words of its own in its title, a scene, its text
 // and its bible.
 type told struct {
-	book, scene, entry string
-	words              []string
+	book, scene, entry, edition string
+	words                       []string
 }
 
 // Not one word of a book that is off reaches a model, whatever asks (forge
@@ -171,6 +171,9 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 		b.book = s.made("createBook", cognition.Values{"title": title, "ai": ai})
 		b.scene = s.made("createSection", cognition.Values{"parent": b.book, "title": scene, "markdown": "## " + scene + "\n\n" + text})
 		b.entry = s.entry(b.book, "place", who, `{}`)
+		b.edition = s.made("newEdition", cognition.Values{"book": b.book})
+		s.do("manuscript.edition.set", b.edition, map[string]any{"description": "All of " + scene + ", with " + who + "."})
+		s.do("manuscript.matter.add", strconv.FormatUint(features.NewTSID(), 10), map[string]any{"edition": b.edition, "side": "front", "title": "To " + who})
 		n, _ := strconv.ParseUint(str(s.record("docsPage", b.book)["volume"]), 10, 64)
 		found.Library.Add(n, "Books/"+title+"/pages/"+b.scene+".doc", text)
 		return b
@@ -190,9 +193,12 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 		add("kb_search", map[string]any{"query": "harbour lamp"})
 		add("records_get", map[string]any{"entity": "docsPage", "id": b.scene})
 		add("records_query", map[string]any{"entity": "docsPage", "where": map[string]any{"_id": b.scene}})
+		add("records_query", map[string]any{"entity": "msEdition", "where": map[string]any{"_id": b.edition}})
+		add("records_query", map[string]any{"entity": "msMatter", "where": map[string]any{"edition": b.edition}})
 		return out
 	}
 	// hears compares what arrives when each book is asked about the same way
+	arrived := map[string]string{} // of the open book, by who asked
 	hears := func(what string, ask func(b told)) {
 		t.Helper()
 		for _, b := range []told{open, shut} {
@@ -206,6 +212,9 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 			}
 			if b.book == open.book && !slices.ContainsFunc(open.words, func(w string) bool { return strings.Contains(heard, w) }) {
 				t.Errorf("%s: nothing of the open book arrived in %d calls, so this tests nothing", what, calls)
+			}
+			if b.book == open.book {
+				arrived[what] = heard
 			}
 			t.Logf("%s of %s: %d calls", what, b.words[0], calls)
 		}
@@ -281,6 +290,12 @@ func TestNoWordOfABookThatIsOff(t *testing.T) {
 				}
 			}
 		})
+	}
+
+	for _, w := range []string{"All of Tallowmere", "To Osterley"} {
+		if !strings.Contains(arrived["a chat, nosy"], w) {
+			t.Errorf("nothing of how the open book is published arrived, so that tests nothing: %s", w)
+		}
 	}
 
 	// A chat about the open book, whose tools find what they can

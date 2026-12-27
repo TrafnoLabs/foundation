@@ -7,7 +7,7 @@ import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, 
 import UploadFileIcon from '@mui/icons-material/UploadFile'
 import type { Editor } from '@tiptap/react'
 import { useCompact } from '../../ui/compact.ts'
-import { picked, read, roomFor } from './pictureNode.ts'
+import { picked, put, read, roomFor } from './pictureNode.ts'
 import { isAddress, placeOf, PLACES } from './pictures.ts'
 
 export function PictureDialog({ editor, onClose }: { editor: Editor; onClose(): void }) {
@@ -42,7 +42,10 @@ export function PictureDialog({ editor, onClose }: { editor: Editor; onClose(): 
     if (full) return setProblem(full)
     const attrs = { src: from, alt: alt.trim() || null, caption: caption.trim() || null, place: place || null }
     if (was) editor.chain().focus().updateAttributes('image', attrs).run()
-    else editor.chain().focus().insertContent({ type: 'image', attrs }).run()
+    else {
+      put(editor.view, attrs)
+      editor.commands.focus()
+    }
     onClose()
   }
   return (

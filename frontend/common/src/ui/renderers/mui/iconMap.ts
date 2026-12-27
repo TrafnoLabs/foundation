@@ -141,6 +141,9 @@ import EditIcon from '@mui/icons-material/Edit'
 import ErrorIcon from '@mui/icons-material/Error'
 import FolderIcon from '@mui/icons-material/Folder'
 import TodayIcon from '@mui/icons-material/Today'
+import ComputerIcon from '@mui/icons-material/Computer'
+import ImageIcon from '@mui/icons-material/Image'
+import TabletIcon from '@mui/icons-material/Tablet'
 import PhoneIphoneIcon from '@mui/icons-material/PhoneIphone'
 import HelpIcon from '@mui/icons-material/Help'
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined'
@@ -267,6 +270,9 @@ export const icons: Record<string, ComponentType<SvgIconProps>> = {
   folder: FolderIcon,
   today: TodayIcon,
   phone_iphone: PhoneIphoneIcon,
+  tablet: TabletIcon,
+  computer: ComputerIcon,
+  image: ImageIcon,
   help: HelpIcon,
   help_outline: HelpOutlineIcon,
   home: HomeIcon,

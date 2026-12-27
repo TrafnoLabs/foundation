@@ -136,14 +136,13 @@ func Write(b Book) (Written, error) {
 	// images: data URLs become files of the book; anything else is left
 	// out (a book holds its resources)
 	pictures := func(body string) string {
-		body = imgSrc.ReplaceAllStringFunc(body, func(tag string) string {
-			m := imgSrc.FindStringSubmatch(tag)
-			ct, data, ok := dataURL(html.UnescapeString(m[1]))
+		body = eachImage(body, func(src string) string {
+			ct, data, ok := dataURL(html.UnescapeString(src))
 			if !ok || imageExt[ct] == "" {
 				warn("left out a picture that is not part of the page")
 				return ""
 			}
-			return strings.Replace(tag, `src="`+m[1]+`"`, `src="`+picture(data, ct)+`"`, 1)
+			return picture(data, ct)
 		})
 		return noPicture.ReplaceAllString(body, "")
 	}
@@ -342,7 +341,11 @@ func Write(b Book) (Written, error) {
 		return Written{}, err
 	}
 	put := func(name string, data []byte) error {
-		f, err := z.Create(name)
+		how := zip.Deflate
+		if strings.HasPrefix(name, "OEBPS/images/") {
+			how = zip.Store // a picture is compressed already
+		}
+		f, err := z.CreateHeader(&zip.FileHeader{Name: name, Method: how})
 		if err != nil {
 			return err
 		}
@@ -367,12 +370,35 @@ func Write(b Book) (Written, error) {
 }
 
 var (
-	imgSrc      = regexp.MustCompile(`<img src="([^"]*)"[^>]*/>`)
 	heading     = regexp.MustCompile(`<h[1-6]`)
 	headingText = regexp.MustCompile(`<h([1-6]) id="(h\d+)"[^>]*>(.*?)</h[1-6]>`)
 	noPicture   = regexp.MustCompile(`<p class="image"></p>|<figure class="[^"]*">(<figcaption>[^<]*</figcaption>)?</figure>`)
 	tagText     = regexp.MustCompile(`<[^>]*>`)
 )
+
+// eachImage gives every image of a body the address to returns for its own,
+// and leaves out one it returns none for. An address is the whole picture,
+// megabytes of it, so it is found without a regular expression, which took
+// a second for a book with ten.
+func eachImage(body string, to func(src string) string) string {
+	const begins = `<img src="`
+	var out strings.Builder
+	for {
+		before, rest, found := strings.Cut(body, begins)
+		src, rest, whole := strings.Cut(rest, `"`)
+		more, after, closed := strings.Cut(rest, `/>`)
+		if !found || !whole || !closed {
+			break
+		}
+		out.WriteString(before)
+		if src = to(src); src != "" {
+			out.WriteString(begins + src + `"` + more + `/>`)
+		}
+		body = after
+	}
+	out.WriteString(body)
+	return out.String()
+}
 
 // DataURL is a picture as an address, as documents hold their pictures.
 func DataURL(contentType string, data []byte) string {

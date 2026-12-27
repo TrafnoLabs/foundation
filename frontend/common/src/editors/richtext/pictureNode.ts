@@ -60,6 +60,20 @@ export function roomFor(doc: EditorView['state']['doc'], src: string, was = ''):
 
 const say = (view: EditorView, detail?: { problem: string }) => view.dom.dispatchEvent(new CustomEvent(PICTURE_EVENT, { bubbles: true, detail }))
 
+// put adds a picture at a place, or between paragraphs where the cursor is:
+// a paragraph is never cut in two by it
+export function put(view: EditorView, attrs: PictureAttrs, at?: number) {
+  const { state } = view
+  const node = state.schema.nodes.image.create(attrs)
+  const { $from } = state.selection
+  if (at !== undefined || !$from.parent.isTextblock) {
+    view.dispatch(at === undefined ? state.tr.replaceSelectionWith(node) : state.tr.insert(Math.min(at, state.doc.content.size), node))
+    return
+  }
+  const first = $from.parentOffset === 0 && $from.parent.content.size > 0
+  view.dispatch(state.tr.insert(first ? $from.before() : $from.after(), node).scrollIntoView())
+}
+
 // add puts files in as pictures, at a place or where the cursor is
 async function add(view: EditorView, files: File[], at?: number) {
   for (const file of files) {
@@ -67,9 +81,7 @@ async function add(view: EditorView, files: File[], at?: number) {
       const src = await read(file)
       const problem = roomFor(view.state.doc, src)
       if (problem) return void say(view, { problem })
-      const node = view.state.schema.nodes.image.create({ src })
-      const pos = at === undefined ? undefined : Math.min(at, view.state.doc.content.size)
-      view.dispatch(pos === undefined ? view.state.tr.replaceSelectionWith(node) : view.state.tr.insert(pos, node))
+      put(view, { src }, at)
     } catch (err) {
       say(view, { problem: (err as Error).message })
     }

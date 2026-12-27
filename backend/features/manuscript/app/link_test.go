@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"image/color"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -133,6 +134,7 @@ func TestReadingLink(t *testing.T) {
 	two := chapter("High water", "The wall was moved.", "SECRET of the second chapter.")
 	until(t, "every word is counted", func() bool { return s.outline(s.args(), book).Words == 5+4+2+4+5 })
 
+	s.do("manuscript.book.set", book, map[string]any{"cover": s.upload(owner, "cover.png", picture(60, 96, color.RGBA{9, 90, 9, 255}, "png"))})
 	token := fmt.Sprintf("b%d_%s", s.args().Principal.TenantID, strings.Repeat("Ab3_", 10)+"xyz")
 	copyOf := func(chapters ...string) story.Copy {
 		t.Helper()
@@ -199,6 +201,9 @@ func TestReadingLink(t *testing.T) {
 	}
 	if w := r.do("GET", "/b/"+token+"/read/p/0", nil); w.Code != 200 {
 		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	if w := r.do("GET", "/b/"+token+"/read/cover", nil); w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), "image/") {
+		t.Errorf("the book's own cover is not sent with it: %d", w.Code)
 	}
 	at := -1 // the page of the chapter
 	for n := range 5 {
