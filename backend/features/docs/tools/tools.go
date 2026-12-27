@@ -342,7 +342,7 @@ func Read(args features.ServiceArgs, d Deps, id string) (map[string]any, error) 
 	delete(page, "_access")
 	derived := prosemirror.Derive(doc)
 	out := map[string]any{"page": id, "title": page["title"], "volume": volume, "parent": page["parent"], "access": access,
-		"markdown": derived.Markdown, "blocks": derived.Blocks}
+		"markdown": prosemirror.BriefPictures(derived.Markdown), "blocks": derived.Blocks}
 	if k, _ := page["docKind"].(string); k != "" { // a technical page's kind (forge 35f-2)
 		out["docKind"] = k
 	}

@@ -1,0 +1,588 @@
+{
+  "id": "cmd-manuscript-edition-make",
+  "name": "manuscript.edition.make",
+  "description": "Makes an edition of a book, the settings it is published by, with its pages before and after the text (forge 81d-2). Refused unless the sender may change the book.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "edition.make",
+    "title": "Make an edition",
+    "description": "Makes an edition of a book: the target is a new id, args {book (its page id), values (the fields of manuscript.edition.set), matter: [{suffix, side: front, back or empty, values}]}. The tool manuscript.newEdition makes one that begins as the last one, or as most books do: prefer it.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "book": {
+          "type": "string",
+          "description": "The book's page id"
+        },
+        "values": {
+          "type": "object",
+          "description": "Its fields",
+          "additionalProperties": true
+        },
+        "matter": {
+          "type": "array",
+          "description": "Its pages, in order",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "book",
+        "values"
+      ]
+    },
+    "area": "rec",
+    "targetType": "msEdition",
+    "projection": "records.record",
+    "action": "entity:msEdition.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "bookId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.book)"
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "The page",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "volumeId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(page?.volume ?? \"\")"
+      }
+    },
+    {
+      "id": "write",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"write\""
+      }
+    },
+    {
+      "id": "may",
+      "type": "docs.mayUseVolume",
+      "title": "May change the page",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "book",
+      "type": "records.get",
+      "title": "The book",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "msBook"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let matter = args.matter ?? []; let kept = page == nil ? {} : {volume: string(page?.volume ?? \"\"), scope: concat([string(page._id)], map(page?.ancestors ?? [], string(#))), trashed: page?.trashedAt != nil}; let given = filter(toPairs(args.values ?? {}), #[0] not in [\"book\", \"edition\", \"volume\", \"scope\", \"trashed\", \"front\", \"back\", \"section\"] \u0026\u0026 not (#[0] startsWith \"_\"));\nlet ids = (map(matter, string(#.suffix)));\n{problem: book == nil ? \"there is no book \" + string(args.book) : (state == nil ? book : nil) == nil ? \"there is such an edition already\" : page == nil ? \"the book is gone\" : kind != \"app\" \u0026\u0026 !may ? \"you may not change this book\" :  len(matter) \u003e 900 ? \"that is too many pages\" : len(uniq(ids)) != len(ids) || any(ids, !(# matches \"^[A-Za-z0-9_-]{1,60}$\")) ? \"each page needs a suffix of its own, of letters and digits\" : \"\",\n values: fromPairs(concat([[\"name\", \"Edition\"]], given, toPairs(kept), [[\"book\", string(args.book)], [\"front\", map(filter(matter, #.side == \"front\"), target + \"_\" + string(#.suffix))], [\"back\", map(filter(matter, #.side == \"back\"), target + \"_\" + string(#.suffix))]])),\n matter: map(matter, ({id: target + \"_\" + string(#.suffix), values: fromPairs(concat(filter(toPairs(#.values ?? {}), #[0] not in [\"book\", \"edition\", \"volume\", \"scope\", \"trashed\", \"front\", \"back\", \"section\"]), toPairs(kept), [[\"book\", string(args.book)], [\"edition\", target]], string(#.suffix) startsWith \"c_\" ? [[\"section\", string(#.suffix)[2:]]] : []))}))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "put",
+      "type": "records.create",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "msEdition"
+      }
+    },
+    {
+      "id": "eachList",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.matter"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "eachId",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.id)"
+      }
+    },
+    {
+      "id": "eachDo",
+      "type": "records.create",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "msMatter"
+      }
+    },
+    {
+      "id": "eachValues",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.values"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "bookId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "bookId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "access"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "may",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "bookId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "book",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "book",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "put",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "put",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "put",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eachList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "eachList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "eachId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "eachDo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "eachId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eachDo",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "eachValues",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "eachValues",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eachDo",
+        "pin": "values"
+      }
+    }
+  ]
+}

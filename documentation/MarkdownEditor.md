@@ -266,3 +266,7 @@ For Docs' version history and smart chips ([Docs.md](Docs.md) › *Built in forg
 ## Changed in forge 81a-2: the word count
 
 The rich-text editor's status bar always said *0 words*: `characterCount.words()` without a node counts the document of the editor its extensions were first made for, not of the one on the page. `StatusBar` gives it the document it shows.
+
+## Changed in forge 81d-2: pictures
+
+A picture in a rich-text document (`editors/richtext/pictureNode.ts`, `PictureDialog.tsx`) has what it shows (`alt`), a `caption` and a `place`: in the text, `left` or `right` beside it, or on a `page` of its own. The toolbar's *Picture* takes a file, as do pasting and dropping; clicking one edits it. A new one goes after the paragraph the cursor is in and never cuts it. A picture is made smaller in the browser when it is larger than a page needs (`pictures.ts`), and refused when the document would pass its limit. `caption` and `place` are `data-*` attributes in HTML; the derived Markdown gives the caption as a line below.
