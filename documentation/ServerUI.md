@@ -922,3 +922,7 @@ A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on e
 
 - **A field with the format `url`** (`Records.md`) has, in `record.fieldEditor` and `record.form`, a button that opens it in a new tab, there also when the field is read-only; `record.fieldValue` and a table's cell show it as a link. Its address is `webAddress(value)` (`components/markdown/links.ts`): http and https alone, `https://` put before a bare `acme.com/about`, nothing for anything else.
 - **`record.form` takes `columns`**, the most columns its fields are laid out in. It measures its own width, so a phone or a narrow tab gets fewer, and long text takes the whole width.
+
+## Changed in forge 099-088
+
+`mui.tabs` takes `keep`: a tab shown once stays, hidden, while another is shown, so what somebody typed in a form there and did not save is not lost. Set it whenever a tab holds a form; without it, only the chosen tab's content exists in the browser.
