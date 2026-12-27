@@ -38,8 +38,10 @@ export interface SetClassResponse extends ResponseStatus {
 // A managed Volume's deploy (forge 170j-6): the Volume holds exactly these
 // files afterwards. Needs volume.deploy on app (a Super Administrator).
 export interface DeployFile {
-  path: string // a markdown file (.md) in folders without '.'
-  text: string
+  path: string // a markdown file (.md) or a picture (.jpg, .png, .gif, .webp) in folders without '.'
+  text?: string
+  data?: string // a picture's bytes in base64
+  hash?: string // or, when the Volume has it already, their SHA-256 (forge 170j-11)
 }
 
 export interface DeployRequest {
@@ -49,6 +51,7 @@ export interface DeployRequest {
   class?: DataClass
   guides?: Record<string, string[]> // the applications each guide is about, by its path without .md (forge 170j-12)
   files: DeployFile[]
+  add?: boolean // only add these files, removing none
   dryRun?: boolean
 }
 

@@ -66,3 +66,7 @@ func (p *Proxy) SetClosed(args volumeservice.SetClosedArgs) volumeservice.SetClo
 func (p *Proxy) Deploy(args volumeservice.DeployArgs) volumeservice.DeployResponse {
 	return services.Call[volumeservice.DeployResponse](p.C, Service, "Deploy", args)
 }
+
+func (p *Proxy) ReadPicture(args volumeservice.ReadPictureArgs) volumeservice.ReadPictureResponse {
+	return services.Call[volumeservice.ReadPictureResponse](p.C, Service, "ReadPicture", args)
+}

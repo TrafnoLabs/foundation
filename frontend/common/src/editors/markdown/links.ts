@@ -5,6 +5,19 @@
 // extension; undefined for an address, a heading or anything that is no file
 // of a Volume.
 export function linkedFile(path: readonly string[], href: string): string | undefined {
+  return beside(path, href, /\.(md|doc\.json)$/)
+}
+
+// The picture a relative address in the file at path leads to, as a path
+// from the root (forge 170j-11)
+export function linkedPicture(path: readonly string[], href: string): string | undefined {
+  return beside(path, href, /\.(png|jpe?g|gif|webp)$/i)
+}
+
+// The same path as an address's end, each folder and name escaped
+export const addressOf = (path: string) => path.split('/').map(encodeURIComponent).join('/')
+
+function beside(path: readonly string[], href: string, kinds: RegExp): string | undefined {
   if (/^([a-z][a-z0-9+.-]*:|[/#?])/i.test(href)) return undefined
   let target = href.split(/[#?]/, 1)[0]
   try {
@@ -12,7 +25,7 @@ export function linkedFile(path: readonly string[], href: string): string | unde
   } catch {
     return undefined
   }
-  if (!/\.(md|doc\.json)$/.test(target)) return undefined
+  if (!kinds.test(target)) return undefined
   const out = path.slice(0, -1)
   for (const part of target.split('/')) {
     if (part === '' || part === '.') continue

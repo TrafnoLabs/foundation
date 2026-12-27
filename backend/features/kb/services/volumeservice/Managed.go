@@ -1,6 +1,7 @@
 package volumeservice
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -28,17 +29,42 @@ import (
 // Volumes.
 const ManagedFolder = "managed"
 
-// MaxManagedFile and MaxManagedFiles bound one deploy.
+// MaxManagedFile (of a page or a picture) and MaxManagedFiles bound one deploy.
 const (
 	MaxManagedFile  = 2 << 20
 	MaxManagedFiles = 2000
 )
 
-// ManagedFile is one file of a deploy: its path in the Volume (a markdown
-// file, .md) and its text.
+// ManagedFile is one file of a deploy: its path in the Volume and what it
+// holds, Text for a markdown file (.md) and Data for a picture its pages show
+// (forge 170j-11). A picture the Volume holds already may be named by its
+// Hash alone (PictureHash).
 type ManagedFile struct {
 	Path string
 	Text string
+	Data []byte
+	Hash string
+}
+
+// content is the file's bytes, a page's or a picture's.
+func (f ManagedFile) content() []byte {
+	if IsPicture(f.Path) {
+		return f.Data
+	}
+	return []byte(f.Text)
+}
+
+// PictureHash is the hash that names a picture's bytes in a deploy.
+func PictureHash(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+func (f ManagedFile) hash() string {
+	if len(f.Data) > 0 {
+		return PictureHash(f.Data)
+	}
+	return f.Hash
 }
 
 // Deploy is what a deploy makes of a managed Volume.
@@ -53,6 +79,10 @@ type Deploy struct {
 	// the extension (forge 170j-12, Managed.Guides).
 	Guides map[string][]string
 	DryRun bool
+	// Add only adds Files to what the Volume holds: nothing is removed, and
+	// its version, title and apps stay, for sending many pictures ahead of
+	// the deploy that names them (forge 170j-11).
+	Add bool
 }
 
 // Deployed is what a deploy did (or, dry, would do), by path.
@@ -73,6 +103,10 @@ func ManagedVersion(files []ManagedFile) string {
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Path < sorted[j].Path })
 	h := sha256.New()
 	for _, f := range sorted {
+		if IsPicture(f.Path) {
+			fmt.Fprintf(h, "%d:%s\n=%s", len(f.Path), f.Path, f.hash())
+			continue
+		}
 		fmt.Fprintf(h, "%d:%s\n%d:", len(f.Path), f.Path, len(f.Text))
 		h.Write([]byte(f.Text))
 	}
@@ -80,8 +114,8 @@ func ManagedVersion(files []ManagedFile) string {
 }
 
 // CheckDeploy refuses a deploy that names no Volume or holds a path that
-// cannot be kept (dotted names, folders with a '.', not markdown), a file
-// twice, or too much.
+// cannot be kept (dotted names, folders with a '.', neither markdown nor a
+// picture), a picture that is none, a file twice, or too much.
 func CheckDeploy(d Deploy) error {
 	if !mirrorName.MatchString(d.Name) {
 		return fmt.Errorf("a managed Volume's name is lower-case letters, digits, - and _: %q", d.Name)
@@ -91,10 +125,17 @@ func CheckDeploy(d Deploy) error {
 	}
 	seen := map[string]bool{}
 	for _, f := range d.Files {
-		if !Mirrorable(f.Path) || !strings.HasSuffix(f.Path, ".md") || strings.Contains(f.Path, "\\") {
-			return fmt.Errorf("%q cannot be deployed: a managed Volume holds markdown files (.md) in folders without '.'", f.Path)
+		picture := IsPicture(f.Path)
+		if !Mirrorable(f.Path) || (!picture && !strings.HasSuffix(f.Path, ".md")) || strings.Contains(f.Path, "\\") {
+			return fmt.Errorf("%q cannot be deployed: a managed Volume holds markdown files (.md) and pictures (.jpg, .png, .gif, .webp) in folders without '.'", f.Path)
 		}
-		if len(f.Text) > MaxManagedFile {
+		if picture && (len(f.Data) == 0) == (f.Hash == "") {
+			return fmt.Errorf("the picture %q is given by its bytes or by its hash", f.Path)
+		}
+		if picture && len(f.Data) > 0 && PictureType(f.Data) == "" {
+			return fmt.Errorf("%q is not a picture", f.Path)
+		}
+		if len(f.content()) > MaxManagedFile {
 			return fmt.Errorf("%q is over %d bytes", f.Path, MaxManagedFile)
 		}
 		if seen[f.Path] {
@@ -103,7 +144,7 @@ func CheckDeploy(d Deploy) error {
 		seen[f.Path] = true
 	}
 	for app, p := range d.Apps {
-		if app == "" || !seen[p] {
+		if app == "" || !seen[p] || IsPicture(p) {
 			return fmt.Errorf("the documentation of the app %q is %q, which is not in the deploy", app, p)
 		}
 	}
@@ -114,6 +155,10 @@ func CheckDeploy(d Deploy) error {
 	}
 	return nil
 }
+
+// ErrPicturesMissing is a deploy naming pictures by a hash the Volume does
+// not hold.
+var ErrPicturesMissing = errors.New("these pictures were not sent and are not in the Volume")
 
 // DeployManaged makes the managed Volume d.Name in root hold exactly
 // d.Files: changed files written atomically, unchanged ones skipped, the
@@ -143,21 +188,32 @@ func DeployManaged(root string, events FileEvents, d Deploy) (Deployed, error) {
 	}
 
 	keep := map[string]bool{}
+	var missing []string
 	for _, f := range d.Files {
 		keep[f.Path] = true
-		file := filepath.Join(dir, filepath.FromSlash(f.Path))
-		if old, err := os.ReadFile(file); err == nil && string(old) == f.Text {
+		old, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(f.Path)))
+		same := err == nil && bytes.Equal(old, f.content())
+		if IsPicture(f.Path) {
+			same = err == nil && PictureHash(old) == f.hash()
+		}
+		if same {
 			out.Unchanged = append(out.Unchanged, f.Path)
 			continue
 		}
+		if IsPicture(f.Path) && len(f.Data) == 0 {
+			missing = append(missing, f.Path)
+		}
 		out.Written = append(out.Written, f.Path)
+	}
+	if len(missing) > 0 && !d.DryRun {
+		return out, fmt.Errorf("%w: %s", ErrPicturesMissing, strings.Join(missing, ", "))
 	}
 	existing, err := managedFiles(dir)
 	if err != nil {
 		return out, err
 	}
 	for _, p := range existing {
-		if !keep[p] {
+		if !keep[p] && !d.Add {
 			out.Removed = append(out.Removed, p)
 		}
 	}
@@ -179,10 +235,10 @@ func DeployManaged(root string, events FileEvents, d Deploy) (Deployed, error) {
 			continue
 		}
 		file := filepath.Join(dir, filepath.FromSlash(f.Path))
-		if err := writeAtomic(file, []byte(f.Text)); err != nil {
+		if err := writeAtomic(file, f.content()); err != nil {
 			return out, err
 		}
-		if events != nil {
+		if events != nil && !IsPicture(f.Path) {
 			events.Publish(FileEvent{Op: FileChanged, File: file})
 		}
 	}
@@ -197,9 +253,18 @@ func DeployManaged(root string, events FileEvents, d Deploy) (Deployed, error) {
 				break
 			}
 		}
-		if events != nil {
+		if events != nil && !IsPicture(p) {
 			events.Publish(FileEvent{Op: FileChanged, File: file})
 		}
+	}
+	if d.Add {
+		if marker.Managed != nil {
+			return out, nil
+		}
+		// A new Volume: marked, so the deploy that follows finds it its own
+		marker.Managed = &Managed{Name: d.Name, Title: d.Title, Global: d.Global, DeployedAt: time.Now().UTC()}
+		data, _ := json.MarshalIndent(marker, "", "  ")
+		return out, writeAtomic(filepath.Join(dir, MarkerFile), data)
 	}
 	// The marker last: a deploy cut short is finished by the next, and
 	// the Volume's version is only the new one once its files are.

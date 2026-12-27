@@ -59,13 +59,16 @@ import {
   Typography,
 } from '@mui/material'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import MarkdownText from '../../../components/markdown/MarkdownText.tsx'
+import { useLiveTenant } from '../../../live/useQuery.ts'
+import { MessageFiles } from '../../../services/MessageFiles.ts'
 import type { RendererProps } from '../../points.ts'
 import { ErrorBox } from '../../UiRenderer.tsx'
 import { NamedIcon } from './icons.tsx'
 import { timeText, timeTitle, type TimeFormat } from './timeText.ts'
+import { arrive, follow } from './followed.ts'
 import { imageSrc } from './imageSrc.ts'
 import { mentionOptions, mentionQuery, pickMention, type Mentionable } from './mentions.ts'
 import type { Field } from '../record/fields.ts'
@@ -259,8 +262,24 @@ export function MuiMarkdown(p: P) {
     : undefined
   const h = p.props.highlight as { text?: unknown; line?: unknown } | undefined
   const highlight = h && typeof h.text === 'string' && h.text ? { text: h.text, line: typeof h.line === 'number' ? h.line : undefined } : undefined
+  // The library file the text is, whose pictures and linked files lie beside it
+  const tenant = useLiveTenant()
+  const file = (p.props.file ?? {}) as { space?: unknown; volume?: unknown; path?: unknown }
+  const [space, volume, path] = [str(file.space), str(file.volume), str(file.path)]
+  const picture = useMemo(
+    () => (space && volume && path ? (url: string) => MessageFiles.libraryPicture(tenant, { space, volume, path }, url) : undefined),
+    [tenant, space, volume, path],
+  )
+  const text = str(p.props.text)
+  const onLink = p.handles('open') && volume && path
+    ? (url: string) => {
+        const to = follow(volume, path, text, url)
+        if (to) p.emit('open', { path: to })
+        return to !== undefined
+      }
+    : undefined
   return (
-    <MarkdownText text={str(p.props.text)} highlight={highlight} citations={citations}
+    <MarkdownText text={text} picture={picture} onLink={onLink} start={volume && path ? (shown) => arrive(volume, path, shown) : undefined} highlight={highlight} citations={citations}
       onSelectText={p.handles('select') ? (sel) => p.emit('select', { text: sel.text, context: sel.context }) : undefined} />
   )
 }
@@ -312,13 +331,13 @@ export function MuiBadge(p: P) {
 // An input's value: controlled by its binding when it has one, otherwise
 // held here, starting from the server's value and following it when it
 // changes (a prefab's prop, read at render), so it can still be typed in
-function useValue<T>(p: P, initial: T, send: (v: T) => void = (v) => p.emit('change', { value: v })): [T, (v: T) => void] {
+function useValue<T>(p: P, initial: T, send: (v: T) => void = (v) => p.emit('change', { value: v }), echo?: (server: T | undefined) => boolean): [T, (v: T) => void] {
   const server = p.props.value as T | undefined
   const [own, setOwn] = useState<T>(server ?? initial)
   const [seen, setSeen] = useState(server)
   if (server !== seen) {
     setSeen(server)
-    setOwn(server ?? initial)
+    if (!echo?.(server)) setOwn(server ?? initial)
   }
   const bound = p.node.bind?.value !== undefined
   const value = bound ? ((p.props.value as T) ?? initial) : own
@@ -334,7 +353,7 @@ function useValue<T>(p: P, initial: T, send: (v: T) => void = (v) => p.emit('cha
 // A change sent once typing pauses for debounce milliseconds (every
 // change when it is 0), or at once with flush: when the field is left or
 // submitted, so that a button pressed right after typing comes after it
-function useDebounced(p: P, event: string): { send: (v: unknown) => void; flush: () => void } {
+function useDebounced(p: P, event: string, told?: (v: unknown) => void): { send: (v: unknown) => void; flush: () => void } {
   const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; value: unknown }>(undefined)
   const ms = Number(p.props.debounce ?? 0)
   const flush = () => {
@@ -342,6 +361,7 @@ function useDebounced(p: P, event: string): { send: (v: unknown) => void; flush:
     clearTimeout(waiting.current.timer)
     const { value } = waiting.current
     waiting.current = undefined
+    told?.(value)
     p.emit(event, { value })
   }
   return {
@@ -356,8 +376,15 @@ function useDebounced(p: P, event: string): { send: (v: unknown) => void; flush:
 }
 
 export function MuiTextField(p: P) {
-  const change = useDebounced(p, 'change')
-  const [value, setValue] = useValue<string>(p, '', change.send)
+  // What was told to the server and not yet heard back: its own words come
+  // back late, and must not take away what is typed by then (forge 099-083)
+  const [sent, setSent] = useState<unknown[]>([])
+  const change = useDebounced(p, 'change', (v) => setSent((s) => [...s.slice(-50), v]))
+  const [value, setValue] = useValue<string>(p, '', change.send, (server) => {
+    const at = sent.indexOf(server)
+    setSent(at >= 0 ? sent.slice(at + 1) : [])
+    return at >= 0
+  })
   const multiline = !!p.props.multiline
   const mentions = (p.props.mentions as Mentionable[] | undefined) ?? []
   const anchor = useRef<HTMLDivElement>(null)
@@ -597,13 +624,23 @@ export function MuiIconButton(p: P) {
 // sheet: the quick slot's in a row on top, the rest one under another, any
 // press closing it (forge 68w-2). corner puts the ⋮ in the bottom right
 // corner of the list row the actions are in, so it takes no line of its own.
+// size small draws the row quieter than the text above it (forge 68w-4); the
+// phone's sheet keeps its touch targets.
+const SMALL_ACTIONS = {
+  '& .MuiButton-root': { fontSize: '0.75rem', lineHeight: 1.5, minWidth: 0, minHeight: 24, px: 0.75, py: 0.25 },
+  '& .MuiButton-startIcon': { ml: 0, mr: 0.5 },
+  '& .MuiButton-startIcon > *:nth-of-type(1)': { fontSize: '1rem' },
+  '& .MuiIconButton-root': { p: 0.5 },
+  '& .MuiIconButton-root .MuiSvgIcon-root': { fontSize: '1rem' },
+}
+
 export function MuiActions(p: P) {
   const compact = useCompact()
   const [open, setOpen] = useState(false)
   const quick = p.slot('quick')
   if (!compact)
     return (
-      <Stack direction="row" spacing={(p.props.spacing as number) ?? 0} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', ...sxOf(p) }}>
+      <Stack direction="row" spacing={(p.props.spacing as number) ?? 0} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', ...(p.props.size === 'small' ? SMALL_ACTIONS : {}), ...sxOf(p) }}>
         {quick}
         {p.children}
       </Stack>

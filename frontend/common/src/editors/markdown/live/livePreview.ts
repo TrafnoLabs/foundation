@@ -3,7 +3,7 @@
 // it is on.
 
 import { syntaxTree } from '@codemirror/language'
-import type { EditorState, Range } from '@codemirror/state'
+import type { EditorState, Extension, Range } from '@codemirror/state'
 import {
   Decoration,
   type DecorationSet,
@@ -14,6 +14,9 @@ import {
 } from '@codemirror/view'
 import type { SyntaxNodeRef } from '@lezer/common'
 import { openOutside } from '../../../components/markdown/links.ts'
+import { pictureSource, type PictureOf, PictureWidget, refreshPictures } from './pictures.ts'
+import { titleOf } from './tableModel.ts'
+import { tables } from './tables.ts'
 
 const hidden = Decoration.replace({})
 
@@ -82,29 +85,6 @@ class HorizontalRuleWidget extends WidgetType {
   }
 }
 
-class ImageWidget extends WidgetType {
-  readonly src: string
-  readonly alt: string
-
-  constructor(src: string, alt: string) {
-    super()
-    this.src = src
-    this.alt = alt
-  }
-
-  eq(other: ImageWidget) {
-    return other.src === this.src && other.alt === this.alt
-  }
-
-  toDOM() {
-    const img = document.createElement('img')
-    img.className = 'cm-lp-image'
-    img.src = this.src
-    img.alt = this.alt
-    return img
-  }
-}
-
 const calloutIcons: Record<string, string> = {
   note: '✎',
   info: 'ℹ',
@@ -131,7 +111,7 @@ function activeLines(state: EditorState): Set<number> {
   return lines
 }
 
-function buildDecorations(view: EditorView, revealSelection: boolean): DecorationSet {
+function buildDecorations(view: EditorView, revealSelection: boolean, picture?: PictureOf): DecorationSet {
   const { state } = view
   const doc = state.doc
   const active = revealSelection ? activeLines(state) : new Set<number>()
@@ -225,11 +205,19 @@ function buildDecorations(view: EditorView, revealSelection: boolean): Decoratio
         const marks = node.node.getChildren('LinkMark')
         if (!url || marks.length < 2) return
         const alt = doc.sliceString(marks[0].to, marks[1].from)
-        decorations.push(
-          Decoration.replace({ widget: new ImageWidget(doc.sliceString(url.from, url.to), alt) }).range(node.from, node.to),
-        )
+        const widget = new PictureWidget({
+          src: pictureSource(doc.sliceString(url.from, url.to), picture),
+          alt,
+          title: titleOf(node.node, (from, to) => doc.sliceString(from, to)),
+          opens: !revealSelection,
+        })
+        decorations.push(Decoration.replace({ widget }).range(node.from, node.to))
         return false
       }
+      case 'Table':
+        // Drawn by tables.ts while the selection is not in it
+        if (revealSelection && state.selection.ranges.some((r) => r.from <= doc.lineAt(node.to).to && r.to >= doc.lineAt(node.from).from)) return
+        return false
       case 'HorizontalRule':
         if (!isActive(node.from)) {
           decorations.push(Decoration.replace({ widget: new HorizontalRuleWidget() }).range(node.from, node.to))
@@ -264,16 +252,22 @@ function buildDecorations(view: EditorView, revealSelection: boolean): Decoratio
 }
 
 // revealSelection: false renders every line, for read-only text such as
-// chat replies
+// chat replies; so is a text that cannot be edited now
 // onLink, when given, hears a plain click on a rendered link first; true
 // means it followed it (the chat's workbench: links, forge 06g)
-export function livePreview({ revealSelection = true, onLink }: { revealSelection?: boolean; onLink?: (url: string, modified: boolean) => boolean } = {}) {
-  return ViewPlugin.fromClass(
+// picture says where a relative picture is loaded from (forge 170j-11)
+export function livePreview({ revealSelection = true, onLink, picture }: {
+  revealSelection?: boolean
+  onLink?: (url: string, modified: boolean) => boolean
+  picture?: PictureOf
+} = {}): Extension {
+  const reveals = (state: EditorState) => revealSelection && !state.readOnly
+  const plugin = ViewPlugin.fromClass(
     class {
       decorations: DecorationSet
 
       constructor(view: EditorView) {
-        this.decorations = buildDecorations(view, revealSelection)
+        this.decorations = buildDecorations(view, reveals(view.state), picture)
       }
 
       update(update: ViewUpdate) {
@@ -281,9 +275,11 @@ export function livePreview({ revealSelection = true, onLink }: { revealSelectio
           update.docChanged ||
           update.selectionSet ||
           update.viewportChanged ||
-          syntaxTree(update.startState) !== syntaxTree(update.state)
+          syntaxTree(update.startState) !== syntaxTree(update.state) ||
+          reveals(update.startState) !== reveals(update.state) ||
+          update.transactions.some((tr) => tr.effects.some((e) => e.is(refreshPictures)))
         ) {
-          this.decorations = buildDecorations(update.view, revealSelection)
+          this.decorations = buildDecorations(update.view, reveals(update.state), picture)
         }
       }
     },
@@ -294,23 +290,29 @@ export function livePreview({ revealSelection = true, onLink }: { revealSelectio
         // nothing is edited; onLink may take a plain one. Only an address
         // that is safe to open is (forge 68z-1)
         mousedown(event, view) {
-          const link = (event.target as HTMLElement).closest('.cm-lp-link')
+          const link = (event.target as HTMLElement).closest<HTMLElement>('.cm-lp-link')
           const modified = event.ctrlKey || event.metaKey
-          if (!link || (!modified && !onLink && revealSelection)) return false
-          let node = syntaxTree(view.state).resolveInner(view.posAtDOM(link), 1)
-          while (node.name !== 'Link' && node.parent) node = node.parent
-          const url = node.getChild('URL')
-          if (!url) return false
-          const href = view.state.sliceDoc(url.from, url.to)
+          if (!link || (!modified && !onLink && reveals(view.state))) return false
+          const href = link.dataset.href ?? linkAt(view, link)
+          if (!href) return false
           if (onLink?.(href, modified)) {
             event.preventDefault()
             return true
           }
-          if (!modified && revealSelection) return false
+          if (!modified && reveals(view.state)) return false
           openOutside(href)
           return true
         },
       },
     },
   )
+  return [plugin, tables({ reveals, picture })]
+}
+
+// The address of a link the text shows
+function linkAt(view: EditorView, link: HTMLElement): string | undefined {
+  let node = syntaxTree(view.state).resolveInner(view.posAtDOM(link), 1)
+  while (node.name !== 'Link' && node.parent) node = node.parent
+  const url = node.getChild('URL')
+  return url ? view.state.sliceDoc(url.from, url.to) : undefined
 }

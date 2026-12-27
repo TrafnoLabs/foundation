@@ -273,3 +273,16 @@ A picture in a rich-text document (`editors/richtext/pictureNode.ts`, `PictureDi
 
 ## Changed in forge 81e-1: who edited
 `FileEvent.By` names whoever sent a change since the last save. A room cannot read Yjs updates, so everybody who joined counted: asked for their document, a browser answered with the text it had just been given. Now the room asks after it has sent its log (`sendLog`), the browser answers with an empty update when it has nothing the room lacks (`answerFor`, `services/collab/answer.ts`), and the room leaves that alone (`isEmpty`). What was written while the connection was down still arrives, and counts. Before, everybody who opened a file was among the next save's editors, and an open file nobody had typed in could be refused as `doc_changed`. `TestRestoreDoc` and `answer.test.ts` hold it.
+
+## Changed in forge 170j-11: tables and pictures
+
+- **Tables are drawn as tables** in *Live Preview* and wherever `MarkdownText` shows Markdown (`live/tables.ts`, its text read by `live/tableModel.ts`): inline formatting, links and column alignment, wide ones scrolling on their own. A table is one block decoration from a `StateField`, since CodeMirror takes no block that spans lines from a view plugin. In a file one may edit, a click in a cell shows its Markdown with the cursor there, and leaving it draws the table again. In read-only text nothing shows Markdown any more, a table or a heading.
+- What marks text elsewhere works inside a table through two facets, since its cells are not the editor's lines: `tableMarks` (highlights of `doc.markdown` and `MarkdownText`) and `tableCitation` (chat's `[n]`); `tablePos` gives the text position of a selection made in one. A new decoration over read-only Markdown needs the same.
+- **Pictures beside the file** (`live/pictures.ts`): a relative address in `![…](…)` is asked of the `picture` option, which says where it is read. `MarkdownEditor` gives the Volume's (`linkedPicture`, `MultiTenant.md` › *Changed in forge 170j-11*), also to *WYSIWYG*; `mui.markdown` a space library's, through its `file` prop. A title in the Markdown is the caption beneath, and a click opens the picture at full size in a tab of its own.
+- Tests: `live/tableModel.test.ts`, `links.test.ts`, `ui/renderers/doc/attachments.test.ts`; forge's `walks/170j-11.cjs`.
+
+## Changed in forge 170j-13: links in read-only text
+
+- A link to a heading of the same text (`#the-main-ideas`) scrolls `MarkdownText` there.
+- `MarkdownText`'s `start` hears each new text and gives the line it is shown from. `mui.markdown` uses it for a followed link (`ui/renderers/mui/followed.ts`), which waits in the module rather than in the component, since the component may be gone while the next file loads.
+- Tests: `ui/renderers/mui/followed.test.ts`; forge's `walks/170j-11.cjs`.

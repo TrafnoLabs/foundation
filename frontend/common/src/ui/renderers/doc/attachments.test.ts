@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { bookPassage, filePath, passageQuery, readPath } from '../../../services/messageFilePath.ts'
+import { bookPassage, filePath, libraryPicturePath, passageQuery, readPath } from '../../../services/messageFilePath.ts'
 import { MAX_FILE, isBook, isPicture, pastedName, photoSize, sizeText, take } from './attachments.ts'
 
 test('a drop or paste takes what fits and says why the rest does not', () => {
@@ -38,4 +38,12 @@ test('a passage of a shared book is found from its source', () => {
   assert.deepEqual(p, { book: 'bk1', page: 3, at: 412 })
   assert.equal(passageQuery(p!, 'the sea & the stair'), '/at?page=3&at=412&q=the%20sea%20%26%20the%20stair')
   for (const other of ['workbench:nexusLibrary/s?volume=1&path=a', 'workbench:nexusBook/bk1?page=3', 'workbench:nexusBook/../x?page=1&at=2', '']) assert.equal(bookPassage(other), undefined)
+})
+
+test('a library file finds the pictures beside it, for a guest and a member', () => {
+  const at = { space: 'learn', volume: '9001', path: 'crm/mail.md' }
+  assert.equal(libraryPicturePath(true, '2', at, '../crm-board.jpg'), '/guest/library/2/learn/9001/crm-board.jpg')
+  assert.equal(libraryPicturePath(false, undefined, at, 'a b.png'), '/nexus/library/own/learn/9001/crm/a%20b.png')
+  assert.equal(libraryPicturePath(false, undefined, at, '../../out.png'), undefined)
+  assert.equal(libraryPicturePath(false, undefined, at, 'mail.md'), undefined)
 })

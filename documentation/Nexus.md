@@ -834,6 +834,14 @@ Built 2026-12-27. A space may be one for **authors**: members share books there 
 - ***Take back shared book*** (`nexus.takeBackBook`) takes a book back from its card as its author, and asks nothing of the writing app: an author whose tenant no longer has it can still take back what they shared.
 - `nexus.mine` and `guest.home` give each space's `authors` and `writeLink`, for *Start writing* beside its channels.
 
+## Changed in forge 170j-11: pictures in a library's files
+
+A file of a space's library shows the pictures beside it: `mui.markdown`'s `file` `{space, volume, path}` says which file the text is, and its relative pictures are read at `/api/v1/nexus/library/` or, on the guest host, `/api/v1/guest/library/` (`features/nexus/library/pictures.go`), by whoever may read the file.
+
+## Changed in forge 170j-13: links between a library's files
+
+A link in a library file to another file of its Volume opens that file in the Library, from its top or at the heading the link names. `mui.markdown` with a `file` reports it as `open {path}` (the path in the Volume, worked out as the workbench does by `linkedFile`), and the page's handler shows it; where nothing handles `open` such a link does nothing, as before. The file opened is read through the same query as one picked from the list, so a link reaches nothing the reader may not read.
+
 ## Changed in forge 68z-3: draft posts, and posts taken back
 
 A post of a posts channel is written as a draft, edited after it is published, and taken back to a draft.

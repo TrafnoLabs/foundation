@@ -4,6 +4,7 @@
 // which this extension shows as a clickable chip.
 
 import { RangeSetBuilder } from '@codemirror/state'
+import { tableCitation } from '../../editors/markdown/live/tables.ts'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 
 export interface Citations {
@@ -35,19 +36,23 @@ class CitationWidget extends WidgetType {
   }
 
   toDOM() {
-    const el = document.createElement('sup')
-    el.className = 'cm-citation'
-    el.textContent = String(this.n)
-    el.dataset.cite = String(this.n)
-    el.title = this.title
-    el.setAttribute('role', 'link')
-    el.setAttribute('aria-label', `Source ${this.n}: ${this.title}`)
-    return el
+    return chip(this.n, this.title)
   }
 
   ignoreEvent() {
     return false
   }
+}
+
+function chip(n: number, title: string): HTMLElement {
+  const el = document.createElement('sup')
+  el.className = 'cm-citation'
+  el.textContent = String(n)
+  el.dataset.cite = String(n)
+  el.title = title
+  el.setAttribute('role', 'link')
+  el.setAttribute('aria-label', `Source ${n}: ${title}`)
+  return el
 }
 
 function build(view: EditorView, titles: readonly string[]): DecorationSet {
@@ -65,6 +70,8 @@ function build(view: EditorView, titles: readonly string[]): DecorationSet {
 // The chips and their clicks; get() reads the current titles and handler
 export function citationChips(get: () => Citations) {
   return [
+    // In a table too, which is drawn apart from the text
+    tableCitation.of((n) => chip(n, get().titles[n - 1] ?? '')),
     ViewPlugin.fromClass(
       class {
         decorations: DecorationSet
@@ -79,10 +86,10 @@ export function citationChips(get: () => Citations) {
     ),
     EditorView.domEventHandlers({
       mousedown(event) {
-        const chip = (event.target as HTMLElement).closest<HTMLElement>('.cm-citation')
-        if (!chip?.dataset.cite) return false
+        const cited = (event.target as HTMLElement).closest<HTMLElement>('.cm-citation')
+        if (!cited?.dataset.cite) return false
         event.preventDefault()
-        get().onCite(Number(chip.dataset.cite))
+        get().onCite(Number(cited.dataset.cite))
         return true
       },
     }),
