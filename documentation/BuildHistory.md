@@ -2776,11 +2776,17 @@ Built 2026-12-27 ([Game.md](Game.md) › *A game in its repository*): `game.pull
 ### Forge 81n-1: the EPUB reader
 Built 2026-12-27 ([Reader.md](Reader.md)). `epub.Open` reads any EPUB into clean pages, in a child; `features/reader` serves them as plain pages for old phones, with the look and the place kept per person; messages take `.epub` files and draw them as cards. A server's binary must check `epub.ChildRequested` first in its `main`, as Forge's does. The next to mount a book: a reading link (81n-4), the preview of *Publish* (81d-2), chapters in a channel (81n-2), each with its own `find`.
 
+### Forge 393i-1: the tools a chat builds a game with
+Built 2026-12-27 ([Game.md](Game.md) › *Building a game from the chat*): `features/game/build` with `game.work`, `game.apply`, `game.undo`, `game.texts` and `game.finish`; a branch keeps the conversation it was made for (`Record.Chat`). Later parts: a batch tool over another kind of definition shares `apptools.Settle`, `Since`, `Refused`, `LastOfChat` and `NewBuilderPresence` (with its own *where*) rather than copying `forge.apply`; a new command that changes what a game is made of needs nothing here, and one a chat must not send is `NoTool`.
+
 ### Forge 74a-1: products of the online store
 Built 2026-12-27 ([Store.md](Store.md)). The `store` library app over Billing: the shop, products of three kinds, variants, collections, files and addresses, their commands, queries and tools. Later parts sell variants, never products; read a price from the variant; use Billing's currency and Stripe connection, never one of the store's own; and give a visitor only what is `active` or `soldOut`, since the app itself reads drafts.
 
 ### Forge 81n-4: a reading link for one person
 Built 2026-12-27 ([Manuscript.md](Manuscript.md) › *Built in forge 81n-4*; [Reader.md](Reader.md) › *Changed in forge 81n-4*). `story.WriteEpub` writes a book as an EPUB; `msLink` and `manuscript/share` give one person a copy to read with no account; the reader keeps a place through a new text. Later parts: *Publish* (81d-2) adds its cover, pictures and matter to `WriteEpub`, and sharing in a channel (81n-2) makes its copies the same way.
+
+### Forge 393i-3: agents that build games, and answering a review
+Built 2026-12-27 ([Game.md](Game.md) › *An agent building a game*): the game tools work for an agent, on a branch of its assignment's own; the contributed role *Game author* (140); an agent's branches and commits, of apps too, are of whom it works for, with `Commit.agent`; `ops.stack` and `ops.undo` for an agent read that person's stack. Later parts: what a run may call its own is the one key of its `Reach`, never an argument the model gives; `apptools.ByChat` says which requests a chat or an agent may take back.
 
 ### Forge 74a-2: the storefront
 Built 2026-12-27 ([Store.md](Store.md) › *Built in forge 74a-2*). The shop's public pages at `/s/<tenant>/<shop>`, the commands `store.shop.design`, `publish` and `setOpen`, the *products* and *collection* sections for every landing page, the nodes *Render shop page* and *Shop address*, and `features/text/picture`, pictures made small in a child process (`FOUNDATION_PICTURE_CHILD`, first in `cli/main.go`), which receipts now use too. **Later parts**: the cart (74b-1) goes on the product page and adds the first script and cookie of the shop's own; a new public route reads products through `shop.products`; a test stack that seeds the starter library registers `storepublic.Contribute`.
