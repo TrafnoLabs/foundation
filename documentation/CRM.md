@@ -131,3 +131,14 @@ Tests: Forge's `TestGroups` in `go test ./features/starter/crm`; `TestRequestFro
 - **Deleted**: `record.delete`, by whoever may change the record. The triggers `onContactDeleted`, `onCompanyDeleted` and `onDealDeleted` then send **`crm.record.unlink {entity}`** (the app only, refused while the record exists) until nothing names it, 150 records at a time: deals and contacts lose the reference, group members go, prospects lose their match, activities lose it or, when about nothing else, are deleted, and so is a company's news. Records of other apps, such as an invoice, keep the id and show no name. A new type in this app that names one of the three is added there.
 
 Tests: Forge's `TestNewAndDelete` in `go test ./features/starter/crm`.
+
+## Changed in forge 099-086: profile links
+
+- **Fields** of `crmContact` and `crmCompany`, beside `linkedinUrl`: `xUrl`, `githubUrl`, `hackerNewsUrl`, `blueskyUrl`, `mastodonUrl`, `facebookUrl`, `instagramUrl`, `youtubeUrl`, `tiktokUrl`; text with `format: "url"`, as `website` now is.
+- **`crm-researchCompany`** passes each page it reads through *Company's profiles* (`Web.md` › *Changed in forge 099-086*) and gives `crm.company.saveResearch` the links with the page each is on. They need no model, so a research whose agent failed keeps them.
+- **`crm-enrichContact`** reads, after the provider's lookup, the company's home page, up to two team pages and an about page (the CRM company's website, else the domain the provider gave, else that of a working address), with *Person's profiles* for the contact's full name. The provider's links win; `enrichSources.<field>.url` is the page a link came from.
+- **`crm.prospect.toCrm`** sets a company's `hackerNewsUrl` to the account that launched or showed it on Hacker News, and a contact's when the quote that names them has them introduce themselves in a post there. `crmProspect.posts` keep their `author`.
+- A typed link is kept and another offered as a suggestion; addresses are compared without scheme, `www.`, a last `/`, and with `twitter.com` as `x.com`. Research may replace a link enrichment wrote.
+- **One enrichment per request**: `crm-onContactEnrichAsked` and `crm-onCompanyEnrichAsked` read what the change set (`values`, `seq`), not the record as it is when they run. Before, a change made just before *Enrich* was pressed could start a second enrichment, which counted a second lookup.
+
+Tests: Forge's `TestCompanyResearch`, `TestCRMEnrichment` and `TestDecisionMakers`.

@@ -10,6 +10,15 @@ export function safeHref(href: string): string | undefined {
   return /^(https?:\/\/[^/]|mailto:|tel:|workbench:)/i.test(url) ? url : undefined
 }
 
+// The web address a url field's value stands for (forge 099-086): itself, or
+// with https:// in front when somebody typed only acme.com/about; undefined
+// for anything else, which is then shown as plain text with nothing to press
+export function webAddress(value: unknown): string | undefined {
+  const text = typeof value === 'string' ? value.trim() : ''
+  if (/^https?:\/\//i.test(text)) return safeHref(text)
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?([/?#]|$)/i.test(text) ? safeHref(`https://${text}`) : undefined
+}
+
 // openOutside opens a safe address outside Axiom in a tab of its own that
 // knows nothing of this one; false when it is no such address
 export function openOutside(href: string): boolean {

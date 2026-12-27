@@ -722,3 +722,7 @@ A record takes only files its writer uploaded, so a file on one record cannot be
 ## Changed in forge 74g-2: Copy files of any size
 
 *Copy files* takes files as large as the field it copies to allows (its `maxMB`), and streams them, so a copy of 2 GB is never in memory. A larger one is left out with a problem, as before. `TestCopyLargeFiles`.
+
+## Changed in forge 099-086: web addresses
+
+A `text` field may have `format: "url"`, for the address of a web page; no other type takes a format, and changing the type drops it. The value is any text, checked no further. An older release ignores the format, so it is an attribute and not a type.
