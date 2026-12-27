@@ -2758,5 +2758,8 @@ Built 2026-12-27 ([Game.md](Game.md) › *A game in its repository*): a game lin
 ### Forge 393h-1: playing a branch of a game
 Built 2026-12-27 ([Game.md](Game.md) › *Branches of a game*): a story is played on a branch under `game.StoryOn`, with its own places; *Played area* (`game.playedArea`) and *Story package*'s `branch` pin; `game.games` takes `game` and `branch`. Later parts: a command that plays an area takes a target that may name a branch, so find the area with *Played area*, never by reading the target as an area's id.
 
+### Forge 81d-1: a book sent out, and what an AI wrote
+Built 2026-12-27 ([Manuscript.md](Manuscript.md) › *81d-1*). `docx.WriteBook` writes a book in standard manuscript format or to be read, over the page exporter's own writer; `story.bookOut` says what is worth a look first; `docs.ChangedFromAI` finds the suggestions of an AI that a save accepted, from the file before and after (`FileEvent.Was`). A new way for a model's text to enter a page as anything but a suggestion must say so itself, since this counts suggestions alone.
+
 ### Forge 393h-2: what changed in a game, and bringing it back
 Built 2026-12-27 ([Game.md](Game.md) › *Branches of a game*): `game.changes` and `app.changes` compare a branch with its last commit or with where it left `main`, or tell one commit; `game.bringBack` puts a game or parts of it as a commit has them, undone as one. An op whose first event is of another type than its target keeps the target's type (`live.LoggedOp.Type`), so *Undo* of a game reaches changes of several parts, and `ops.stack` waits for the log's first fold and tells changes that arrive together once. Later parts: read an op's target type with `LoggedOp.TargetType`, never from its event alone.
