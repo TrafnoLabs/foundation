@@ -110,7 +110,7 @@ function Tenant({ account, busy, run }: { account: BulkMailTenant; busy: boolean
 
 function Setup({ data }: { data: BulkMailOverview }) {
   if (!data.ready) return <Alert severity="info">Not set up yet: run scripts/bulk-mail-setup.sh, which connects your Amazon SES account. What you set here holds from then on.</Alert>
-  if (data.problem) return <Alert severity="error">Amazon SES does not answer: {data.problem}</Alert>
+  if (data.problem) return <Alert severity="error">Marketing email cannot go out now: {data.problem}</Alert>
   if (!data.approved) return <Alert severity="warning">Amazon has not approved your account for sending yet. Until it does, only test emails go out, to addresses you verified there.</Alert>
   return null
 }

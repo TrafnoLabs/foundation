@@ -30,6 +30,7 @@ package ses
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -175,6 +176,9 @@ func (x *Session) do(ctx adapter.Context, method, path string, in, out any) (int
 	Sign(r, body, x.st.AccessKeyID, x.st.SecretAccessKey, x.st.Region, Service, x.o.now())
 	resp, err := x.hc.Do(r)
 	if err != nil {
+		if ue := (*url.Error)(nil); errors.As(err, &ue) {
+			err = ue.Err // the address says nothing to a person
+		}
 		return 0, nil, connectors.Errorf(connectors.CodeUnavailable, "SES cannot be reached: %v", err)
 	}
 	defer resp.Body.Close()

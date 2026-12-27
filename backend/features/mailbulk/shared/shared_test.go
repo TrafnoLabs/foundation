@@ -228,7 +228,9 @@ func TestContract(t *testing.T) {
 	f.own(5, "maya.test")
 	contracttest.Run(t, func(op string, args any) (json.RawMessage, error) { return f.call(5, op, args) }, contracttest.Options{
 		Domain: "maya.test", Unverified: "pending.test", To: good, Bounce: gone,
-		Events: func(id string) ([]string, error) { return strings.Split(strings.ReplaceAll(strings.Join(f.sim.Events(id), " "), "Bounce", "bounced"), " "), nil },
+		Events: func(id string) ([]string, error) {
+			return strings.Split(strings.ReplaceAll(strings.Join(f.sim.Events(id), " "), "Bounce", "bounced"), " "), nil
+		},
 	})
 }
 

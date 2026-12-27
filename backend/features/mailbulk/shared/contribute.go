@@ -3,12 +3,14 @@ package shared
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/infra"
 	"github.com/SgtFlame/foundation/backend/features/live"
@@ -22,6 +24,14 @@ const (
 	Query        = "bulkMail.mine"
 	TenantsQuery = "bulkMail.tenants"
 )
+
+// said is what went wrong for a person to read, without its code.
+func said(err error) string {
+	if e := (*connectors.Error)(nil); errors.As(err, &e) {
+		return e.Message
+	}
+	return err.Error()
+}
 
 // View is what a tenant's people see of Axiom's bulk mail.
 type View struct {
@@ -139,7 +149,7 @@ func All(args features.ServiceArgs, d Deps) (Overview, error) {
 	}
 	if v.Ready {
 		if v.Approved, err = d.approved(ctx); err != nil {
-			v.Problem = err.Error()
+			v.Problem = said(err)
 		}
 	}
 	l, err := d.Tenants(ctx)
@@ -243,7 +253,7 @@ func Resume(args features.ServiceArgs, d Deps, tenant uint64) error {
 	}
 	if x, err := d.open(ctx); err == nil {
 		if err := x.Reinstate(calling(ctx), sesTenant(text(tenant))); err != nil {
-			return refuse("amazon_refused", "Amazon does not let it send again yet: %v", err)
+			return refuse("amazon_refused", "Amazon does not let it send again yet: %s", said(err))
 		}
 	}
 	_, err = d.changeTenant(ctx, tenant, func(a *Account) bool {
