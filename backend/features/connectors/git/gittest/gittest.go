@@ -103,6 +103,24 @@ func ControlContract() connectors.Contract {
 				Result: ok, Examples: []connectors.Example{{Args: j(`{"branch":"main"}`), Result: j(`{"ok":true}`)}},
 			},
 			{
+				ID: "reset", Title: "Rewrite a branch from outside", Description: "Points a branch at another commit as a forced push would, so commits after it are gone from the branch, raising pushed; without to, deletes the branch.",
+				Effect: connectors.EffectWrite,
+				Args: j(`{"type":"object","properties":{
+  "branch":{"type":"string","description":"The branch"},
+  "to":{"type":"string","description":"The commit or ref it points at afterwards; the branch is deleted when left out"}},"required":["branch"]}`),
+				Result: ok, Examples: []connectors.Example{{Args: j(`{"branch":"docs/post","to":"9fceb02d0ae598e95dc970b74767f19372d61af8"}`), Result: j(`{"ok":true}`)}},
+				Errors: []string{connectors.CodeNotFound},
+			},
+			{
+				ID: "setRepository", Title: "Change a repository from outside", Description: "Makes a repository made through git.hosting public, private again, or gone, as its owner could at the host. One that is gone answers nothing until it is brought back.",
+				Effect: connectors.EffectWrite,
+				Args: j(`{"type":"object","properties":{
+  "private":{"type":"boolean","description":"Whether only those invited can read it"},
+  "gone":{"type":"boolean","description":"True deletes it; false brings it back"}}}`),
+				Result: ok, Examples: []connectors.Example{{Args: j(`{"private":false}`), Result: j(`{"ok":true}`)}},
+				Errors: []string{connectors.CodeInvalid},
+			},
+			{
 				ID: "merge", Title: "Merge a pull request", Description: "Merges an open pull request from outside, as a reviewer at the host would: its base takes the head's changes in a merge commit, raising pushed and pullRequestChanged.",
 				Effect:   connectors.EffectWrite,
 				Args:     j(`{"type":"object","properties":{"number":{"type":"integer","description":"The pull request's number"}},"required":["number"]}`),
@@ -259,6 +277,7 @@ type pr struct {
 }
 
 type repo struct {
+	gone      bool // deleted from outside (setRepository)
 	def       string
 	blobs     map[string][]byte
 	commits   map[string]*commit
@@ -866,6 +885,34 @@ func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) 
 			r.protected[a.Branch] = true
 		} else {
 			delete(r.protected, a.Branch)
+		}
+	case "reset":
+		var a struct{ Branch, To string }
+		if err := git.Unmarshal(args, &a); err != nil {
+			return nil, err
+		}
+		if a.To == "" {
+			delete(r.refs, a.Branch)
+			break
+		}
+		c, err := r.resolve(a.To)
+		if err != nil {
+			return nil, err
+		}
+		r.move(a.Branch, c.SHA)
+	case "setRepository":
+		var a struct{ Private, Gone *bool }
+		if err := git.Unmarshal(args, &a); err != nil {
+			return nil, err
+		}
+		if r.about == nil {
+			return nil, connectors.Errorf(connectors.CodeInvalid, "name a repository made through git.hosting, owner/name")
+		}
+		if a.Private != nil {
+			r.about.Private = *a.Private
+		}
+		if a.Gone != nil {
+			r.gone = *a.Gone
 		}
 	case "merge":
 		var a struct{ Number int }

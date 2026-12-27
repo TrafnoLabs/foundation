@@ -43,6 +43,7 @@ const (
 	OriginManual       = "manual"
 	OriginBuilder      = "builder"
 	OriginRequirements = "requirements"
+	OriginGit          = "git"   // what a repository holds, being taken in (forge 393g)
 	OriginMerge        = "merge" // a merge request's candidate (forge 19e)
 )
 
@@ -57,6 +58,9 @@ const (
 	EventDiffed    = "diffed"    // {structured}
 	EventExplained = "explained" // {semantic}
 	EventApproved  = "approved"  // Approval
+	// EventKept says what holds the same as a commit elsewhere, such as a
+	// commit of a repository (forge 393g).
+	EventKept = "kept" // Kept
 )
 
 // Base is what a branch was made from: a branch and its commit then.
@@ -132,6 +136,15 @@ type Commit struct {
 	Kinds    []string `json:"kinds,omitempty"`
 	Approved bool     `json:"approved,omitempty"`
 	Waiting  []string `json:"waiting,omitempty"`
+	// Kept is what holds the same as this commit elsewhere, by the link it
+	// is reached through: a commit of a repository (forge 393g).
+	Kept map[string]string `json:"kept,omitempty"`
+}
+
+// Kept says that a commit is held elsewhere as what is named As there.
+type Kept struct {
+	Link string `json:"link"`
+	As   string `json:"as"`
 }
 
 // KeyOf is a branch record's target id.
@@ -261,6 +274,18 @@ func foldCommit(f live.Fold) (json.RawMessage, error) {
 			return nil, err
 		}
 		c.Semantic = v.Semantic
+	case EventKept:
+		v, err := decode[Kept](e.Data)
+		if err != nil {
+			return nil, err
+		}
+		if c.ID == "" {
+			return f.State, nil
+		}
+		if c.Kept == nil {
+			c.Kept = map[string]string{}
+		}
+		c.Kept[v.Link] = v.As
 	case EventApproved:
 		v, err := decode[Approval](e.Data)
 		if err != nil {

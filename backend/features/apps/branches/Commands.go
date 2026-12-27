@@ -3,6 +3,8 @@ package branches
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -80,12 +82,61 @@ func (c *command) startMain(app string) (string, []live.NewEvent, []live.Problem
 	return id, events, nil
 }
 
+// move takes what branch from changed since head to branch to, which is
+// being made at head: from is as head has it afterwards.
+func (c *command) move(from, to live.Branch, head string) ([]live.NewEvent, []live.Problem) {
+	if c.o.Land == nil {
+		return nil, problem("", "changes", fmt.Sprintf("%s's changes are not moved to a branch", aOr(c.o.ID)), "")
+	}
+	ctx, tenant := c.Context(), c.Principal.TenantID
+	parts, err := c.r.Changes(ctx, tenant, from, head)
+	if err != nil {
+		return nil, problem("", "", err.Error(), "")
+	}
+	var events []live.NewEvent
+	for _, p := range parts {
+		pr, ok := c.r.projectorOf(p.Type)
+		if !ok {
+			return nil, problem("", "", fmt.Sprintf("%s is not a part", p.Type), "")
+		}
+		part := live.Target{Area: live.AreaDefinitions, Type: p.Type, ID: p.ID}
+		was, now := part.OnBranch(from), part.OnBranch(to)
+		// Read through the decision, so a change made meanwhile is not lost
+		state, err := c.Read(pr.ID, was)
+		if err != nil {
+			return nil, problem("", "", err.Error(), "")
+		}
+		committed, err := c.r.state(ctx, tenant, head, p.Type, p.ID)
+		if err != nil {
+			return nil, problem("", "", err.Error(), "")
+		}
+		if state == nil || live.IsRemoved(state) {
+			state = committed
+		}
+		back, err := c.o.Land(p.Type, committed, state)
+		if err != nil {
+			return nil, problem("", "", err.Error(), "")
+		}
+		events = append(events,
+			live.NewEvent{Type: live.EventBranched, Target: &now, Data: live.Branched{State: state}},
+			live.NewEvent{Type: live.EventBranched, Target: &was, Data: live.Branched{State: back}})
+	}
+	return events, nil
+}
+
 // CreateArgs are app.branch.create's arguments.
 type CreateArgs struct {
-	App          string `json:"app"`
-	Name         string `json:"name"`
-	From         string `json:"from,omitempty"` // a branch; main when left out
-	Title        string `json:"title,omitempty"`
+	App   string `json:"app"`
+	Name  string `json:"name"`
+	From  string `json:"from,omitempty"` // a branch; main when left out
+	Title string `json:"title,omitempty"`
+	// Changes takes what was not committed on the branch it starts from
+	// along: it is the new branch's then, and the other is as committed
+	// (forge 393g; not for apps).
+	Changes bool `json:"changes,omitempty"`
+	// At is the commit it starts at, in place of the branch's last (forge
+	// 393g; not for apps).
+	At           string `json:"at,omitempty"`
 	Origin       string `json:"origin,omitempty"`
 	Requirements string `json:"requirements,omitempty"`
 }
@@ -131,7 +182,7 @@ func appBranchOf(raw json.RawMessage) (string, string) {
 
 func specs() []spec {
 	return []spec{{
-		id: "app.branch.create", title: "Make an app branch", events: []string{EventCreated, EventCommitted},
+		id: "app.branch.create", title: "Make an app branch", events: []string{EventCreated, EventCommitted, live.EventBranched},
 		description: "Makes a branch of an app: a named overlay of drafts of the parts the app owns, starting as another branch's (main by default) last commit. Send app.* , prefab.*, bp.* and entity.* commands with the request's branch to change parts there, while main stays as it is; nothing is published from a branch. Making the first branch of an app commits main as it is.",
 		args:        `{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"name":{"type":"string","description":"The branch's name: lower-case letters, digits and -, such as refund-limits"},"from":{"type":"string","description":"The branch it starts from, at its last commit; main when left out"},"title":{"type":"string","description":"What the branch is for, in a few words"},"origin":{"type":"string","enum":["manual","builder","requirements","merge"],"description":"Who made it; manual when left out"},"requirements":{"type":"string","description":"The requirements branch it answers, <space>:<branch>"}},"required":["app","name"]}`,
 		example:     `{"app":"tasks","name":"refund-limits","title":"Refund limits"}`,
@@ -166,11 +217,33 @@ func specs() []spec {
 				}
 				head = base.Head
 			}
+			if a.At != "" {
+				var at Commit
+				if ok, err := c.read(CommitProjector, live.Target{Area: live.AreaDefinitions, Type: CommitType, ID: a.At}, &at); err != nil || !ok || at.App != a.App {
+					return nil, problem("commit_not_found", "at", fmt.Sprintf("the %s has no commit %q", c.o.who(a.App), a.At), "")
+				}
+				if a.Changes && head != at.ID {
+					return nil, problem("", "changes", "what was not committed goes along from the last commit alone", "leave at out")
+				}
+				head = at.ID
+			}
 			origin := a.Origin
 			if origin == "" {
 				origin = OriginManual
 			}
 			rec := Record{App: a.App, Name: a.Name, Title: a.Title, Base: Base{Branch: from, Commit: head}, Status: StatusOpen, Origin: origin, Requirements: a.Requirements, Head: head}
+			if a.Changes && len(events) == 0 {
+				moved, problems := c.move(live.Branch{App: a.App, Name: from}, live.Branch{App: a.App, Name: a.Name}, head)
+				if problems != nil {
+					return nil, problems
+				}
+				events = moved
+				if c.o.Cleared != nil {
+					if problems := c.o.Cleared(c.Decision, c.o.id(a.App), from); problems != nil {
+						return nil, problems
+					}
+				}
+			}
 			return append(events, live.NewEvent{Type: EventCreated, Data: rec}), nil
 		},
 	}, {
@@ -231,11 +304,18 @@ func specs() []spec {
 			if a.ExpectedHead != "" && a.ExpectedHead != rec.Head {
 				return nil, problem(c.o.ID+"_head_moved", "expectedHead", fmt.Sprintf("the branch's head is %s now, not %s: someone committed since", rec.Head, a.ExpectedHead), "review what changed and commit again with the new head")
 			}
+			if c.o.Keeps != nil {
+				if problems := c.o.Keeps(c.Decision, c.o.id(a.App), name, a.Merge); problems != nil {
+					return nil, problems
+				}
+			}
 			parts, err := c.r.Changes(c.Context(), c.Principal.TenantID, live.Branch{App: a.App, Name: name}, rec.Head)
 			if err != nil {
 				return nil, problem("", "", err.Error(), "")
 			}
-			if len(parts) == 0 {
+			// A merge whose conflicts all went the branch's own way changes
+			// nothing, and still joins the two histories (forge 393g)
+			if len(parts) == 0 && a.Merge == "" {
 				return nil, problem("nothing_to_commit", "branch", "the branch has no changes since its last commit", "")
 			}
 			// Each part's structured diff against the head, kept on the commit
@@ -275,8 +355,14 @@ func specs() []spec {
 				c.Enqueue(live.Job{ID: "app-diff-" + id, Graph: SemanticDiffGraph, Inputs: inputs, As: c.Principal.Ref()})
 			}
 			ct := live.Target{Area: live.AreaDefinitions, Type: CommitType, ID: id}
+			made := Commit{ID: id, App: a.App, Branch: name, Parent: rec.Head, MergeParent: mergeParent, Parts: parts, Message: strings.TrimSpace(a.Message), Structured: structured, Approvals: approvals}
+			if c.o.Committed != nil {
+				if problems := c.o.Committed(c.Decision, c.o.id(a.App), made); problems != nil {
+					return nil, problems
+				}
+			}
 			return append(append(events,
-				live.NewEvent{Type: EventCreated, Target: &ct, Data: Commit{ID: id, App: a.App, Branch: name, Parent: rec.Head, MergeParent: mergeParent, Parts: parts, Message: strings.TrimSpace(a.Message), Structured: structured, Approvals: approvals}},
+				live.NewEvent{Type: EventCreated, Target: &ct, Data: made},
 				live.NewEvent{Type: EventCommitted, Data: map[string]string{"commit": id}}), after...), nil
 		},
 	}, {
@@ -430,5 +516,30 @@ func ChangesOf(reg *extensions.Registry, deps func() Deps) func(args features.Se
 	r := newReader(reg, deps)
 	return func(args features.ServiceArgs, b live.Branch, head string) ([]PartRef, error) {
 		return r.Changes(args.Context(), args.Principal.TenantID, b, head)
+	}
+}
+
+// StatesOf are every part's state at a commit, for the features that write
+// a commit elsewhere (forge 393g).
+func StatesOf(reg *extensions.Registry, deps func() Deps) func(args features.ServiceArgs, commit string) ([]Draft, error) {
+	r := newReader(reg, deps)
+	return func(args features.ServiceArgs, commit string) ([]Draft, error) {
+		ctx, tenant := args.Context(), args.Principal.TenantID
+		parts, err := r.partsAt(ctx, tenant, commit)
+		if err != nil {
+			return nil, err
+		}
+		out := make([]Draft, 0, len(parts))
+		for _, key := range slices.Sorted(maps.Keys(parts)) {
+			p := parts[key]
+			v, err := r.at(ctx, tenant, live.Target{Area: live.AreaDefinitions, Type: p.Type, ID: p.Target}, p.Seq)
+			if err != nil {
+				return nil, err
+			}
+			if v != nil {
+				out = append(out, Draft{PartRef: p, Value: v})
+			}
+		}
+		return out, nil
 	}
 }
