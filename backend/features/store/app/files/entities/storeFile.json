@@ -1,0 +1,54 @@
+{
+  "id": "storeFile",
+  "owner": "app:store",
+  "name": "File to download",
+  "description": "A file people buy (forge 74a-1), of a digital product. Only the shop's own people open it here; a buyer gets it only by the link made for what they bought, and no public page names it.",
+  "fields": [
+    {
+      "id": "product",
+      "name": "Product",
+      "type": "relation",
+      "description": "The product it is of",
+      "relation": {
+        "entity": "storeProduct"
+      },
+      "required": true
+    },
+    {
+      "id": "file",
+      "name": "File",
+      "type": "file",
+      "description": "What is downloaded",
+      "required": true
+    },
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What buyers see it called",
+      "required": true
+    },
+    {
+      "id": "at",
+      "name": "Added",
+      "type": "createdAt",
+      "description": "When it was added"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byProduct",
+      "fields": [
+        "product"
+      ]
+    }
+  ],
+  "access": {
+    "commands": [
+      "store.file.save",
+      "store.file.remove",
+      "store.product.delete"
+    ]
+  },
+  "titleField": "name"
+}
