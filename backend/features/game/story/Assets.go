@@ -91,7 +91,6 @@ func (p *Package) checkFilesOf(file string, parts []Part) error {
 	return nil
 }
 
-
 // WithFile is an asset part with the hash and size of its file, or without
 // them for "": a folder and a repository leave them out, since the file
 // beside the part says both.
