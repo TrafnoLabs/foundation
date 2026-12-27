@@ -711,3 +711,10 @@ A record takes only files its writer uploaded, so a file on one record cannot be
 
 - ***Parse CSV*** with `asText` gives every cell as it is written, so a graph decides itself what is a date or a number.
 - ***Write records*** with `existing: skip` passes over a record whose id is there already, and `made` says which were made.
+
+## Changed in forge 74c-1: large files
+
+- **A `file` field may take larger files than the rest**: `maxMB` on the field, at most 2048, in place of the `records` section's `maxFileMB`. An upload for a type is bounded by the largest any of its fields takes, and the record command checks the field's own.
+- **A file over one piece goes up in pieces of 8 MB**, each its own request, so a connection that drops costs one piece, and neither the server, the browser nor nginx holds the whole. `POST /api/v1/records/files/pieces/<upload>/<index>` keeps one and `…/pieces/<upload>` makes the file, checking that it is as long as was said. In the browser `Records.upload` does this by itself and sends a piece again that failed.
+- A piece is kept under its sender's id, so nobody adds to somebody else's upload, and pieces nobody joins are gone after a day.
+- Go code reaches them as `data.UploadPiece` and `data.JoinPieces`.

@@ -1,0 +1,675 @@
+{
+  "id": "store-news",
+  "name": "Write to a buyer about their download",
+  "description": "Writes to one buyer (forge 74c-1): that a file they bought has a new version, or, with no file, that the keys they waited for are there. Nobody whose money was given back is written to.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "order",
+            "type": "string",
+            "description": "The order's id"
+          },
+          {
+            "id": "file",
+            "type": "string",
+            "description": "The file that is new; empty when it is about keys",
+            "optional": true
+          },
+          {
+            "id": "version",
+            "type": "string",
+            "description": "Its version",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "order",
+      "type": "records.get",
+      "title": "The order",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "fileId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(f ?? \"\") == \"\" ? \"none\" : string(f)"
+      }
+    },
+    {
+      "id": "file",
+      "type": "records.get",
+      "title": "The file",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeFile"
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "slug",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(sh?.slug ?? \"\")"
+      }
+    },
+    {
+      "id": "where",
+      "type": "store.address",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "line",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "find(o?.lines ?? [], string(#.product) == string(f?.product ?? \"\"))"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "o != nil \u0026\u0026 string(o.payment) in [\"paid\", \"partRefunded\"] \u0026\u0026 string(o?.dispute?.status ?? \"\") != \"lost\" \u0026\u0026 string(o.email ?? \"\") != \"\" \u0026\u0026 string(sh?.mail ?? \"\") != \"\" \u0026\u0026 string(sh?.mailFrom ?? \"\") + string(sh?.email ?? \"\") != \"\" \u0026\u0026 string(url ?? \"\") != \"\" \u0026\u0026 (id == \"none\" || f != nil \u0026\u0026 string(int(f.version ?? 1)) == string(v ?? \"\") \u0026\u0026 any(o.lines ?? [], string(#.product) == string(f.product) \u0026\u0026 int(#.back ?? 0) \u003c int(#.quantity ?? 1)))"
+      }
+    },
+    {
+      "id": "ifGo",
+      "type": "flow.branch",
+      "title": "Anybody to write to?",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "noneW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"nothing\""
+      }
+    },
+    {
+      "id": "none",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(sh?.mail ?? \"\")"
+      }
+    },
+    {
+      "id": "letter",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let given = split(trim(string(o?.name ?? \"\")), \" \")[0]; let hi = \"Hi \" + (given matches \"^[\\\\pL'’-]{1,30}$\" ? given : \"there\") + \",\\n\\n\"; let name = string(sh?.name ?? \"The shop\"); let num = string(int(o?.number ?? 0)); let page = \"[Open your order](\" + string(url) + \"/o/\" + order + \")\"; let title = string(l?.title ?? \"\");\n  let plain = string(sh?.mailFrom ?? \"\") != \"\" ? string(sh.mailFrom) : string(sh?.email ?? \"\"); let host = plain contains \"@\" ? split(plain, \"@\")[1] : \"shop.invalid\"; let about = id == \"none\" ? \"keys\" : id + \"-v\" + string(v ?? \"\");\n  let body = hi + (id == \"none\" ? \"The key you were waiting for in order \" + num + \" is ready. \" + page + \" to see it.\" : \"There is a new version of **\" + string(f?.name ?? \"\") + \"**\" + (title == \"\" ? \"\" : \", part of \" + title) + \", which you bought in order \" + num + \". It costs you nothing. \" + page + \" to download it.\") + \"\\n\\nQuestions? Just reply.\\n\\n\" + name;\n  fromPairs(concat([[\"messageId\", \"store-\" + about + \"-\" + string(o?.paymentIntent ?? \"\") + \"@\" + host], [\"to\", [{address: string(o?.email ?? \"\")}]], [\"subject\", id == \"none\" ? \"Your key for order \" + num : \"A new version of \" + (title == \"\" ? \"what you bought\" : title)], [\"format\", \"markdown\"], [\"body\", body], [\"from\", {address: plain, name: name}]], string(sh?.email ?? \"\") == \"\" ? [] : [[\"replyTo\", [{address: string(sh.email)}]]]))"
+      }
+    },
+    {
+      "id": "mail",
+      "type": "connector.call",
+      "title": "Send a message",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "contract": "mail.transport@1",
+        "operation": "send",
+        "inputs": [
+          {
+            "id": "message",
+            "name": "Message",
+            "type": "json",
+            "description": "The message to send"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "accepted",
+            "name": "Accepted",
+            "type": "json",
+            "description": "The addresses the server accepted"
+          },
+          {
+            "id": "messageId",
+            "name": "MessageId",
+            "type": "string",
+            "description": "The sent message's Message-ID"
+          },
+          {
+            "id": "raw",
+            "name": "Raw",
+            "type": "json",
+            "description": "The MIME sent, in the tenant's file store, uploaded as the caller (for a Sent folder)"
+          },
+          {
+            "id": "rejected",
+            "name": "Rejected",
+            "type": "json",
+            "description": "The addresses it refused, each with the server's reason"
+          }
+        ],
+        "connection": true,
+        "effect": "send",
+        "sample": {
+          "accepted": [
+            "ana@example.com"
+          ],
+          "messageId": "r1.7f3a@example.org",
+          "raw": {
+            "contentType": "message/rfc822",
+            "id": "7340040",
+            "name": "message.eml",
+            "size": 2210
+          },
+          "rejected": []
+        }
+      }
+    },
+    {
+      "id": "sentW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"written\""
+      }
+    },
+    {
+      "id": "sent",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refusedW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"refused\""
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "order",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "file"
+      },
+      "to": {
+        "node": "fileId",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "fileId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "file",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "slug",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "slug",
+        "pin": "value"
+      },
+      "to": {
+        "node": "where",
+        "pin": "shop"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "line",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "record"
+      },
+      "to": {
+        "node": "line",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "go",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "go",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "url"
+      },
+      "to": {
+        "node": "go",
+        "pin": "url"
+      }
+    },
+    {
+      "from": {
+        "node": "fileId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "record"
+      },
+      "to": {
+        "node": "go",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "version"
+      },
+      "to": {
+        "node": "go",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifGo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifGo",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGo",
+        "pin": "false"
+      },
+      "to": {
+        "node": "none",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noneW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "none",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "record"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "fileId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "version"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "url"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "url"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "order"
+      }
+    },
+    {
+      "from": {
+        "node": "line",
+        "pin": "value"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGo",
+        "pin": "true"
+      },
+      "to": {
+        "node": "mail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mail",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "letter",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mail",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "mail",
+        "pin": "then"
+      },
+      "to": {
+        "node": "sent",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sentW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sent",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "mail",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refusedW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "status"
+      }
+    }
+  ]
+}

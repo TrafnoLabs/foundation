@@ -1,0 +1,94 @@
+{
+  "id": "storeDownload",
+  "owner": "app:store",
+  "name": "Download link",
+  "description": "What lets a buyer download the files of one thing they bought (forge 74c-1), its id the secret in the link's address. It works a number of times for each version of each file, and until a day; when the order's money was given back it stops at once, whatever is written here.",
+  "fields": [
+    {
+      "id": "order",
+      "name": "Order",
+      "type": "relation",
+      "description": "The order it is for",
+      "relation": {
+        "entity": "storeOrder"
+      },
+      "required": true
+    },
+    {
+      "id": "line",
+      "name": "Line",
+      "type": "number",
+      "description": "Its place in the order, from 1",
+      "required": true
+    },
+    {
+      "id": "product",
+      "name": "Product",
+      "type": "text",
+      "description": "The id of the product",
+      "required": true
+    },
+    {
+      "id": "limit",
+      "name": "Times",
+      "type": "number",
+      "description": "How often each version of each file may be downloaded",
+      "required": true
+    },
+    {
+      "id": "until",
+      "name": "Until",
+      "type": "dateTime",
+      "description": "When it stops"
+    },
+    {
+      "id": "used",
+      "name": "Used",
+      "type": "json",
+      "description": "How often each was downloaded: {file and version: times}"
+    },
+    {
+      "id": "seen",
+      "name": "Seen",
+      "type": "json",
+      "description": "Who downloaded each lately, so that a download that goes on after a break counts once: {file and version: {visitor: when}}"
+    },
+    {
+      "id": "asked",
+      "name": "Asked for more",
+      "type": "dateTime",
+      "description": "When the buyer asked for more downloads; empty when they wait for nothing"
+    },
+    {
+      "id": "madeAt",
+      "name": "Made",
+      "type": "createdAt",
+      "description": "When it was made"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byOrder",
+      "fields": [
+        "order"
+      ]
+    },
+    {
+      "id": "byProduct",
+      "fields": [
+        "product",
+        "madeAt"
+      ]
+    }
+  ],
+  "access": {
+    "create": "(principal.kind == 'app' && principal.app == 'store')",
+    "delete": "false",
+    "commands": [
+      "store.order.deliver",
+      "store.download.use",
+      "store.download.ask",
+      "store.download.renew"
+    ]
+  }
+}

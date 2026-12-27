@@ -846,3 +846,8 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 
 - **`mui.virtualList`** takes **`tall`**: rows whose heights differ by much, such as posts with a card in them, are measured, and `rowHeight` is only the first guess. Without it a row taller than `rowHeight` is cut off.
 - **`chat.book`** takes `adult` (the book is marked as for adults: no cover, and a question before it opens, remembered in the browser for that book) and `mine` (the viewer is its author), and sends `author` and `takeBack`.
+
+## Changed in forge 74c-1: files as they are, and words typed last
+
+- **`mui.fileDrop` takes `original`**: a photo is sent as it is, not drawn again smaller, for files somebody sells. Large files go up in pieces and show how far they are ([Records.md](Records.md) › *Changed in forge 74c-1*).
+- **`mui.textField` with `debounce` sends what was typed at once when the field is left or Enter is pressed.** Before, a button pressed within the debounce time ran before the words arrived, so it saved without them. A handler still reads the page's state.

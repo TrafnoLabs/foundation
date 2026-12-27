@@ -66,6 +66,20 @@ func (p *Proxy) Upload(args recordservice.UploadArgs) recordservice.UploadRespon
 	return services.NotServed[recordservice.UploadResponse](Service, "Upload", services.CodeLocal)
 }
 
+func (p *Proxy) UploadPiece(args recordservice.UploadPieceArgs) recordservice.UploadPieceResponse {
+	if p.Local != nil {
+		return p.Local.UploadPiece(args)
+	}
+	return services.NotServed[recordservice.UploadPieceResponse](Service, "UploadPiece", services.CodeLocal)
+}
+
+func (p *Proxy) JoinPieces(args recordservice.JoinPiecesArgs) recordservice.UploadResponse {
+	if p.Local != nil {
+		return p.Local.JoinPieces(args)
+	}
+	return services.NotServed[recordservice.UploadResponse](Service, "JoinPieces", services.CodeLocal)
+}
+
 func (p *Proxy) OpenFile(args recordservice.OpenFileArgs) recordservice.OpenFileResponse {
 	if p.Local != nil {
 		return p.Local.OpenFile(args)

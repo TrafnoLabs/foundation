@@ -166,6 +166,10 @@ func checkType(f Field, p string, exists func(string) bool, e *EntityType) []liv
 		if f.Currency != "" && (t.ID != "money" || !currency.MatchString(f.Currency)) {
 			add(p+".currency", fmt.Sprintf("%q is not an ISO 4217 currency code of a money field", f.Currency), `use three capital letters, e.g. "USD"`)
 		}
+	case "file":
+		if f.MaxMB < 0 || f.MaxMB > MaxFieldFileMB {
+			add(p+".maxMB", fmt.Sprintf("a file field takes files of at most %d MB", MaxFieldFileMB), "leave maxMB out to follow the records section's maxFileMB")
+		}
 	case "connection":
 		if f.Contract != "" {
 			if id, v, ok := strings.Cut(f.Contract, "@"); !ok || id == "" || v == "" || strings.Trim(v, "0123456789") != "" {
