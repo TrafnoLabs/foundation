@@ -919,6 +919,8 @@ Interiors and people ([Game.md](Game.md) › *Areas and how a story is played*).
 - keep a door's stand point in its model (`userData.door`), so travel arrives by the door that leads back;
 - give dialogues answers that lead to a node or end the talk, checked by `Dialogue.Check`, and keep their text out of Go.
 
+**Sign-in limits** (forge 88l-1, 2026-12-27; `documentation/MultiTenant.md` › *Changed in forge 88l-1*): `features/identity/limits` counts wrong passwords by account and address across processes, wired by `wiring/signinlimits.go`; `guest/rate.go` moved there. A new place that checks a member's password asks `limits.Installed().Try` first.
+
 The first fight ([Game.md](Game.md) › *Areas and how a story is played*). Later game work must:
 
 - keep combat rules in `combat/Combat.ts`, pure and seeded, so the Node runner (346) can run the same fight on the server;
@@ -2862,6 +2864,10 @@ The documentation shows and searches the guides of installed applications, and e
 
 Tables and pictures in Markdown documents: *Live Preview* and `MarkdownText` draw tables, a Volume may hold pictures beside its pages, and the workbench and a space's library, for guests too, show them (2026-12-27; `MarkdownEditor.md`, `MultiTenant.md` and `Nexus.md` › *Changed in forge 170j-11*). A decoration over read-only Markdown reaches a table's cells only through `tableMarks` or `tableCitation`.
 
+### Forge 68z-3
+
+Posts are written as drafts, edited once published and taken back to a draft: `nexusPostDraft`, `nexus.draft.save|discard`, `nexus.message.unpublish`, `nexus.message.post` with `fromDraft`, files in `nexus.message.edit`, and the space permission `readDrafts` (2026-12-27; `Nexus.md` › *Changed in forge 68z-3*). A new way of showing what belongs to a post must honour its `draft`, as `nexus-onPostDraft` keeps it for replies and versions.
+
 ### Forge 170j-13
 
 Links between the files of a space's library open in the Library, for guests too: `mui.markdown`'s `open {path}` event, and `MarkdownText` going to a heading of its own text (2026-12-27; `Nexus.md` and `MarkdownEditor.md` › *Changed in forge 170j-13*).
@@ -2873,3 +2879,11 @@ Text pasted into a message or post keeps its formatting, `chat.textField` begins
 ### Forge 099-071
 
 Each window runs UI sessions of its own, so one person's second window no longer silences the first (2026-12-27; `ServerUI.md` › *Changed in forge 099-071*).
+
+### Forge 099-061
+
+A workspace no longer says that it is open in another window when it is not: a window knows its own connections across reloads, the question goes once no other window is left, presence goes first when a connection ends and is not put back by a refresh, and a connection that no longer answers ends (2026-12-27; `Live.md`, `Workspaces.md`).
+
+### Forge 099-084
+
+Pasted text keeps its paragraphs' marks across empty lines, its shown line ends, the lines of code, and Word's lists (2026-12-27; `ServerUI.md` › *Changed in forge 099-084*).

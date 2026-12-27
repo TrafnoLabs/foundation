@@ -72,6 +72,7 @@ var permissions = []permission{
 	{name: "manageBoards", title: "Make and change forum boards", class: authz.ClassModerate, from: Moderator, manages: true},
 	{name: "manageTopics", title: "Pin, lock, move, merge and split forum topics", class: authz.ClassModerate, from: Moderator, manages: true},
 	{name: "removePosts", title: "Remove others' posts", class: authz.ClassModerate, from: Moderator, manages: true},
+	{name: "readDrafts", title: "Read others' draft posts", class: authz.ClassRead, from: Moderator, manages: true},
 	{name: "resolveReports", title: "See and answer reports", class: authz.ClassModerate, from: Moderator, manages: true},
 	{name: "manageFeedback", title: "Turn posts into tasks", class: authz.ClassModerate, from: Moderator, manages: true},
 	{name: "manageLessons", title: "Write and publish lessons", class: authz.ClassWrite, from: Moderator, manages: true},

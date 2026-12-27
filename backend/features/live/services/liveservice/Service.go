@@ -132,6 +132,12 @@ type Socket interface {
 	Write(ctx context.Context, binary bool, msg []byte) error
 }
 
+// Pinger is a Socket that can ask its other end for a sign of life; the
+// connection ends when none comes (forge 099-061).
+type Pinger interface {
+	Ping(ctx context.Context) error
+}
+
 type ServeArgs struct {
 	features.ServiceArgs // the connection's principal; Ctx ends it
 	Socket               Socket

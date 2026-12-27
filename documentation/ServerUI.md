@@ -905,6 +905,15 @@ A person with the same workspace in two windows ran one session in both, since t
 
 `TestTwoWindowsOfOnePerson` and `TestADuplicatedWindow` (`ui/hello`), `windowTag.test.ts`, and forge's walk `documentation/walks/099-071.cjs`.
 
+## Changed in forge 099-084: what pasting still lost
+
+`pastedHtml.ts` reads four more shapes of copied text:
+
+- **Two line breaks in a row** begin a new paragraph. A message has no empty line inside a paragraph, so the whole paragraph's bold and links used to be dropped.
+- **Text shown with its line ends** (`white-space: pre-wrap`, `pre-line` and the like, as in many chats) keeps them; they used to become spaces.
+- **Code whose lines are elements of their own** keeps its lines, whether or not a line end is written between them.
+- **Word's lists**, paragraphs marked `mso-list` with their bullet or number as text, become lists, a deeper level inside the item before it. Letters and Roman numerals become numbers, which are all Markdown has.
+
 ## Changed in forge 099-085
 
 A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on each row, kept at the right edge of a table wider than its place, and in the corner of a card on a phone. Use it for more than one action; the starter's Record table has it as `actionsMenu`.

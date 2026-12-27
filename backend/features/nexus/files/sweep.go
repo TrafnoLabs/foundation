@@ -99,7 +99,15 @@ func (d Deps) sweepOne(ctx context.Context, kv jetstream.KeyValue, tenant uint64
 	if err != nil {
 		return false, err // never delete on a failed read
 	}
+	drafted := false
+	if holder == "" {
+		if drafted, err = d.drafted(ctx, tenant, e); err != nil {
+			return false, err
+		}
+	}
 	switch {
+	case drafted:
+		e.Next = now.Add(lookAgain)
 	case holder != "":
 		e.Message, e.Next = holder, now.Add(lookAgain)
 	case !gone.IsZero() && now.Sub(gone) < afterDelete:
@@ -179,6 +187,31 @@ func (d Deps) holder(ctx context.Context, tenant uint64, e entry) (string, time.
 		}
 		if res.Next == "" {
 			return "", gone, nil
+		}
+		q.Cursor = res.Next
+	}
+}
+
+// drafted tells whether a draft post of the uploader's holds a file (forge
+// 68z-3): a draft names its files without taking them, so they wait for it
+// however long it is written.
+func (d Deps) drafted(ctx context.Context, tenant uint64, e entry) (bool, error) {
+	channel, _ := json.Marshal(e.Channel)
+	q := data.Query{Entity: entityDraft, Where: map[string]json.RawMessage{"channel": channel}, Limit: 500}
+	for {
+		res, err := data.Find(service(ctx, tenant), d.Records, q)
+		if err != nil {
+			return false, err
+		}
+		for _, r := range res.Records {
+			var files []records.FileRef
+			_ = json.Unmarshal(r["files"], &files) // a draft without files
+			if slices.ContainsFunc(files, func(f records.FileRef) bool { return f.ID == e.ID }) {
+				return true, nil
+			}
+		}
+		if res.Next == "" {
+			return false, nil
 		}
 		q.Cursor = res.Next
 	}

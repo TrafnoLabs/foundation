@@ -10,7 +10,7 @@ import (
 // Refresh handles POST /api/v1/identity/refresh: the refresh cookie is the
 // request. A session that has ended loses its cookies.
 func (ih *IdentityHandler) Refresh(c *gin.Context) {
-	resp := ih.service.Refresh(identityservice.RefreshArgs{ServiceArgs: rest.Args(c), Token: refreshToken(c)})
+	resp := ih.service.Refresh(identityservice.RefreshArgs{ServiceArgs: rest.Args(c), Token: refreshToken(c), Visitor: rest.Visitor(c)})
 	if resp.Common.Code < 300 {
 		setSession(c, resp.Session)
 	} else {

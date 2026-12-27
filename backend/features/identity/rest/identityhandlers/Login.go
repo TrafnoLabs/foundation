@@ -18,8 +18,11 @@ func (ih *IdentityHandler) Login(c *gin.Context) {
 		return
 	}
 
-	resp := ih.service.Login(req.ToArgs(args))
+	in := req.ToArgs(args)
+	in.Visitor = rest.Visitor(c)
+	resp := ih.service.Login(in)
 	if resp.Common.Code >= 300 {
+		RetryAfter(c, resp.RetryAfter)
 		c.JSON(int(resp.Common.Code), identitydto.SessionResponseFrom(resp.Common, resp.Session, nil))
 		return
 	}

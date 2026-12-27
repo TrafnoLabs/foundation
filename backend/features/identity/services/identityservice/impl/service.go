@@ -6,6 +6,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/limits"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/identityservice"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"gorm.io/gorm"
@@ -15,6 +16,7 @@ type service struct {
 	db       *gorm.DB
 	auth     *identity.Authenticator
 	sessions identity.Sessions
+	limits   func() *limits.Limiter
 }
 
 var log = logging.In("identity")
