@@ -73,7 +73,7 @@
         "y": 0
       },
       "config": {
-        "expr": "{problem: state == nil ? \"there is no group \" + target : (state.keptBy ?? \"\") != \"\" \u0026\u0026 kind != \"app\" ? \"this group is kept by another app, which puts its people in and takes them out\"\n   : len(members ?? []) \u003e 900 ? \"take people out first: it holds more than 900\" : \"\",\n groups: [{id: target}], people: map(members ?? [], ({id: #._id}))}",
+        "expr": "{problem: state == nil ? \"there is no group \" + target : (state.keptBy ?? \"\") != \"\" && kind != \"app\" ? \"this group is kept by another app, which puts its people in and takes them out\"\n   : len(members ?? []) > 900 ? \"take people out first: it holds more than 900\" : \"\",\n groups: [{id: target}], people: map(members ?? [], ({id: #._id}))}",
         "type": "json"
       }
     },
@@ -125,52 +125,20 @@
         "y": 400
       },
       "config": {
-        "expr": "plan.groups ?? []",
+        "expr": "map(plan.groups ?? [], ({id: #.id, delete: true}))",
         "type": "json"
       }
     },
     {
       "id": "w0",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "delete crmGroup (groups)",
       "position": {
         "x": 2040,
         "y": 200
-      }
-    },
-    {
-      "id": "w0id",
-      "type": "data.expression",
-      "position": {
-        "x": 2380,
-        "y": 0
-      },
-      "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w0w",
-      "type": "records.delete",
-      "position": {
-        "x": 2720,
-        "y": 0
       },
       "config": {
         "entity": "crmGroup"
-      }
-    },
-    {
-      "id": "w0x",
-      "type": "data.expression",
-      "position": {
-        "x": 2380,
-        "y": 200
-      },
-      "config": {
-        "expr": "item.expect",
-        "type": "number"
       }
     },
     {
@@ -181,52 +149,44 @@
         "y": 600
       },
       "config": {
-        "expr": "plan.people ?? []",
+        "expr": "map(take(plan.people ?? [], 500), ({id: #.id, delete: true}))",
         "type": "json"
       }
     },
     {
       "id": "w1",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "delete crmGroupMember (people)",
       "position": {
         "x": 2380,
-        "y": 400
-      }
-    },
-    {
-      "id": "w1id",
-      "type": "data.expression",
-      "position": {
-        "x": 2720,
         "y": 200
-      },
-      "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w1w",
-      "type": "records.delete",
-      "position": {
-        "x": 3060,
-        "y": 0
       },
       "config": {
         "entity": "crmGroupMember"
       }
     },
     {
-      "id": "w1x",
+      "id": "w1blist",
       "type": "data.expression",
       "position": {
-        "x": 2720,
-        "y": 400
+        "x": 1360,
+        "y": 800
       },
       "config": {
-        "expr": "item.expect",
-        "type": "number"
+        "expr": "let l = plan.people ?? []; map(l[min(500, len(l)):], ({id: #.id, delete: true}))",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w1b",
+      "type": "records.writeMany",
+      "title": "delete crmGroupMember (people), past 500",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmGroupMember"
       }
     }
   ],
@@ -378,57 +338,7 @@
       },
       "to": {
         "node": "w0",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "w0id",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "expect"
+        "pin": "writes"
       }
     },
     {
@@ -444,7 +354,7 @@
     {
       "from": {
         "node": "w0",
-        "pin": "completed"
+        "pin": "then"
       },
       "to": {
         "node": "w1",
@@ -458,57 +368,37 @@
       },
       "to": {
         "node": "w1",
-        "pin": "list"
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1blist",
+        "pin": "plan"
       }
     },
     {
       "from": {
         "node": "w1",
-        "pin": "item"
+        "pin": "then"
       },
       "to": {
-        "node": "w1id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w1",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w1w",
+        "node": "w1b",
         "pin": "then"
       }
     },
     {
       "from": {
-        "node": "w1id",
+        "node": "w1blist",
         "pin": "value"
       },
       "to": {
-        "node": "w1w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w1",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w1x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w1x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w1w",
-        "pin": "expect"
+        "node": "w1b",
+        "pin": "writes"
       }
     }
   ]

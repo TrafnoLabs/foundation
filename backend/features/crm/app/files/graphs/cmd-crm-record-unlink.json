@@ -262,64 +262,20 @@
         "y": 400
       },
       "config": {
-        "expr": "plan.deals ?? []",
+        "expr": "map(plan.deals ?? [], ({id: #.id, set: #.set}))",
         "type": "json"
       }
     },
     {
       "id": "w0",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "update crmDeal (deals)",
       "position": {
         "x": 2040,
         "y": 200
-      }
-    },
-    {
-      "id": "w0id",
-      "type": "data.expression",
-      "position": {
-        "x": 2380,
-        "y": 0
-      },
-      "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w0w",
-      "type": "records.update",
-      "position": {
-        "x": 2720,
-        "y": 0
       },
       "config": {
         "entity": "crmDeal"
-      }
-    },
-    {
-      "id": "w0s",
-      "type": "data.expression",
-      "position": {
-        "x": 2380,
-        "y": 200
-      },
-      "config": {
-        "expr": "item.set",
-        "type": "json"
-      }
-    },
-    {
-      "id": "w0x",
-      "type": "data.expression",
-      "position": {
-        "x": 2380,
-        "y": 400
-      },
-      "config": {
-        "expr": "item.expect",
-        "type": "number"
       }
     },
     {
@@ -330,64 +286,20 @@
         "y": 600
       },
       "config": {
-        "expr": "plan.keep ?? []",
+        "expr": "map(plan.keep ?? [], ({id: #.id, set: #.set}))",
         "type": "json"
       }
     },
     {
       "id": "w1",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "update crmActivity (keep)",
       "position": {
         "x": 2380,
-        "y": 600
-      }
-    },
-    {
-      "id": "w1id",
-      "type": "data.expression",
-      "position": {
-        "x": 2720,
         "y": 200
       },
       "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w1w",
-      "type": "records.update",
-      "position": {
-        "x": 3060,
-        "y": 0
-      },
-      "config": {
         "entity": "crmActivity"
-      }
-    },
-    {
-      "id": "w1s",
-      "type": "data.expression",
-      "position": {
-        "x": 2720,
-        "y": 400
-      },
-      "config": {
-        "expr": "item.set",
-        "type": "json"
-      }
-    },
-    {
-      "id": "w1x",
-      "type": "data.expression",
-      "position": {
-        "x": 2720,
-        "y": 600
-      },
-      "config": {
-        "expr": "item.expect",
-        "type": "number"
       }
     },
     {
@@ -398,52 +310,20 @@
         "y": 800
       },
       "config": {
-        "expr": "plan.drop ?? []",
+        "expr": "map(plan.drop ?? [], ({id: #.id, delete: true}))",
         "type": "json"
       }
     },
     {
       "id": "w2",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "delete crmActivity (drop)",
       "position": {
         "x": 2720,
-        "y": 800
-      }
-    },
-    {
-      "id": "w2id",
-      "type": "data.expression",
-      "position": {
-        "x": 3060,
         "y": 200
       },
       "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w2w",
-      "type": "records.delete",
-      "position": {
-        "x": 3400,
-        "y": 0
-      },
-      "config": {
         "entity": "crmActivity"
-      }
-    },
-    {
-      "id": "w2x",
-      "type": "data.expression",
-      "position": {
-        "x": 3060,
-        "y": 400
-      },
-      "config": {
-        "expr": "item.expect",
-        "type": "number"
       }
     },
     {
@@ -454,52 +334,20 @@
         "y": 1000
       },
       "config": {
-        "expr": "plan.places ?? []",
+        "expr": "map(plan.places ?? [], ({id: #.id, delete: true}))",
         "type": "json"
       }
     },
     {
       "id": "w3",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "delete crmGroupMember (places)",
       "position": {
         "x": 3060,
-        "y": 600
-      }
-    },
-    {
-      "id": "w3id",
-      "type": "data.expression",
-      "position": {
-        "x": 3400,
         "y": 200
       },
       "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w3w",
-      "type": "records.delete",
-      "position": {
-        "x": 3740,
-        "y": 0
-      },
-      "config": {
         "entity": "crmGroupMember"
-      }
-    },
-    {
-      "id": "w3x",
-      "type": "data.expression",
-      "position": {
-        "x": 3400,
-        "y": 400
-      },
-      "config": {
-        "expr": "item.expect",
-        "type": "number"
       }
     },
     {
@@ -510,64 +358,20 @@
         "y": 1200
       },
       "config": {
-        "expr": "plan.prospects ?? []",
+        "expr": "map(plan.prospects ?? [], ({id: #.id, set: #.set}))",
         "type": "json"
       }
     },
     {
       "id": "w4",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "update crmProspect (prospects)",
       "position": {
         "x": 3400,
-        "y": 600
-      }
-    },
-    {
-      "id": "w4id",
-      "type": "data.expression",
-      "position": {
-        "x": 3740,
         "y": 200
       },
       "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w4w",
-      "type": "records.update",
-      "position": {
-        "x": 4080,
-        "y": 0
-      },
-      "config": {
         "entity": "crmProspect"
-      }
-    },
-    {
-      "id": "w4s",
-      "type": "data.expression",
-      "position": {
-        "x": 3740,
-        "y": 400
-      },
-      "config": {
-        "expr": "item.set",
-        "type": "json"
-      }
-    },
-    {
-      "id": "w4x",
-      "type": "data.expression",
-      "position": {
-        "x": 3740,
-        "y": 600
-      },
-      "config": {
-        "expr": "item.expect",
-        "type": "number"
       }
     },
     {
@@ -578,64 +382,20 @@
         "y": 1400
       },
       "config": {
-        "expr": "plan.contacts ?? []",
+        "expr": "map(plan.contacts ?? [], ({id: #.id, set: #.set}))",
         "type": "json"
       }
     },
     {
       "id": "w5",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "update crmContact (contacts)",
       "position": {
         "x": 3740,
-        "y": 800
-      }
-    },
-    {
-      "id": "w5id",
-      "type": "data.expression",
-      "position": {
-        "x": 4080,
         "y": 200
       },
       "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w5w",
-      "type": "records.update",
-      "position": {
-        "x": 4420,
-        "y": 0
-      },
-      "config": {
         "entity": "crmContact"
-      }
-    },
-    {
-      "id": "w5s",
-      "type": "data.expression",
-      "position": {
-        "x": 4080,
-        "y": 400
-      },
-      "config": {
-        "expr": "item.set",
-        "type": "json"
-      }
-    },
-    {
-      "id": "w5x",
-      "type": "data.expression",
-      "position": {
-        "x": 4080,
-        "y": 600
-      },
-      "config": {
-        "expr": "item.expect",
-        "type": "number"
       }
     },
     {
@@ -646,52 +406,20 @@
         "y": 1600
       },
       "config": {
-        "expr": "plan.news ?? []",
+        "expr": "map(plan.news ?? [], ({id: #.id, delete: true}))",
         "type": "json"
       }
     },
     {
       "id": "w6",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "delete crmCompanyNews (news)",
       "position": {
         "x": 4080,
-        "y": 800
-      }
-    },
-    {
-      "id": "w6id",
-      "type": "data.expression",
-      "position": {
-        "x": 4420,
         "y": 200
       },
       "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w6w",
-      "type": "records.delete",
-      "position": {
-        "x": 4760,
-        "y": 0
-      },
-      "config": {
         "entity": "crmCompanyNews"
-      }
-    },
-    {
-      "id": "w6x",
-      "type": "data.expression",
-      "position": {
-        "x": 4420,
-        "y": 400
-      },
-      "config": {
-        "expr": "item.expect",
-        "type": "number"
       }
     }
   ],
@@ -1073,77 +801,7 @@
       },
       "to": {
         "node": "w0",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "w0id",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0s",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0s",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "set"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "expect"
+        "pin": "writes"
       }
     },
     {
@@ -1159,7 +817,7 @@
     {
       "from": {
         "node": "w0",
-        "pin": "completed"
+        "pin": "then"
       },
       "to": {
         "node": "w1",
@@ -1173,77 +831,7 @@
       },
       "to": {
         "node": "w1",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w1",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w1id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w1",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w1w",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "w1id",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w1w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w1",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w1s",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w1s",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w1w",
-        "pin": "set"
-      }
-    },
-    {
-      "from": {
-        "node": "w1",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w1x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w1x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w1w",
-        "pin": "expect"
+        "pin": "writes"
       }
     },
     {
@@ -1259,7 +847,7 @@
     {
       "from": {
         "node": "w1",
-        "pin": "completed"
+        "pin": "then"
       },
       "to": {
         "node": "w2",
@@ -1273,57 +861,7 @@
       },
       "to": {
         "node": "w2",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w2",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w2id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w2",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w2w",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "w2id",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w2w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w2",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w2x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w2x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w2w",
-        "pin": "expect"
+        "pin": "writes"
       }
     },
     {
@@ -1339,7 +877,7 @@
     {
       "from": {
         "node": "w2",
-        "pin": "completed"
+        "pin": "then"
       },
       "to": {
         "node": "w3",
@@ -1353,57 +891,7 @@
       },
       "to": {
         "node": "w3",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w3",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w3id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w3",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w3w",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "w3id",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w3w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w3",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w3x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w3x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w3w",
-        "pin": "expect"
+        "pin": "writes"
       }
     },
     {
@@ -1419,7 +907,7 @@
     {
       "from": {
         "node": "w3",
-        "pin": "completed"
+        "pin": "then"
       },
       "to": {
         "node": "w4",
@@ -1433,77 +921,7 @@
       },
       "to": {
         "node": "w4",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w4",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w4id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w4",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w4w",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "w4id",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w4w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w4",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w4s",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w4s",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w4w",
-        "pin": "set"
-      }
-    },
-    {
-      "from": {
-        "node": "w4",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w4x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w4x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w4w",
-        "pin": "expect"
+        "pin": "writes"
       }
     },
     {
@@ -1519,7 +937,7 @@
     {
       "from": {
         "node": "w4",
-        "pin": "completed"
+        "pin": "then"
       },
       "to": {
         "node": "w5",
@@ -1533,77 +951,7 @@
       },
       "to": {
         "node": "w5",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w5",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w5id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w5",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w5w",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "w5id",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w5w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w5",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w5s",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w5s",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w5w",
-        "pin": "set"
-      }
-    },
-    {
-      "from": {
-        "node": "w5",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w5x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w5x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w5w",
-        "pin": "expect"
+        "pin": "writes"
       }
     },
     {
@@ -1619,7 +967,7 @@
     {
       "from": {
         "node": "w5",
-        "pin": "completed"
+        "pin": "then"
       },
       "to": {
         "node": "w6",
@@ -1633,57 +981,7 @@
       },
       "to": {
         "node": "w6",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w6",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w6id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w6",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w6w",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "w6id",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w6w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w6",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w6x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w6x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w6w",
-        "pin": "expect"
+        "pin": "writes"
       }
     }
   ]
