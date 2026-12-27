@@ -157,10 +157,12 @@ func ReadPull(args features.ServiceArgs, d Deps, r *game.Repo, number int) PullV
 		m := Remark{Comment: c}
 		if k, id, ok := story.PartOf(c.Path); ok {
 			m.Part = &PartName{Kind: k.ID, ID: id}
+		} else if id, _, ok := story.AssetOf(c.Path); ok {
+			m.Part = &PartName{Kind: "asset", ID: id}
 		} else if c.Path == story.GameFile {
 			m.Part = &PartName{Kind: "game"}
 		}
-		if c.Line > 0 && m.Part != nil && p.HeadSHA != "" {
+		if c.Line > 0 && m.Part != nil && strings.HasSuffix(c.Path, ".json") && p.HeadSHA != "" {
 			l, ok := lines[c.Path]
 			if !ok && len(lines) < 10 {
 				f, e := call[git.File](as, d, git.RepoRef, r.Connection, r.Repository, "readFile", map[string]any{"ref": p.HeadSHA, "path": c.Path})
