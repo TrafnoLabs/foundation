@@ -1,0 +1,681 @@
+{
+  "id": "cmd-manuscript-map-make",
+  "name": "manuscript.map.make",
+  "description": "Makes a map of a story's world, or of one place of it (forge 81b-5), with its first change; or brings one back that was put away and draws it again. Refused unless the sender may change the page the story bible belongs to, or when there is such a map already.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "map.make",
+    "title": "Make a map",
+    "description": "Makes the target map: its id is \u003cproject\u003e for the map of the whole world, or \u003cproject\u003e_\u003cplace\u003e for one of a place of the story bible. Args {project (the book's or series' page id), place? (its entry id), title?, edits}. The tool manuscript.drawMap makes one that fits the books, edits and all.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "description": "The page the story bible belongs to: the book's, or its series'"
+        },
+        "place": {
+          "type": "string",
+          "description": "The place it is a map of, by entry id; the whole world when left out"
+        },
+        "title": {
+          "type": "string",
+          "description": "What it is called"
+        },
+        "edits": {
+          "type": "array",
+          "description": "What changes, in order, each {kind, …} with places and points as [x, y] from the upper left, x from 0 to 1 and y from 0 to 0.75: place {of: [entry], at}, lift {of: [entry]} takes a place off, brush {brush: land, sea, hills, plain or trees, points, radius}, line {line: river, road or border, points, name?}, region {name, at}, remove {of: [a line's or region's id]}, reader {of: [ids], on} for what the reader's map shows, bearing {bearing: {of, from, way: n, ne, e, se, s, sw, w or nw, days, by: foot, horse or ship, km}} for where the author says a place is, drop {of: [a bearing's key], on} to leave one out, set {width (km across), foot, horse, ship (km in a day), style: parchment, ink or plain}, draw (what manuscript.drawMap gives)",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "project",
+        "edits"
+      ]
+    },
+    "area": "rec",
+    "targetType": "msMap",
+    "projection": "records.record",
+    "action": "entity:msMap.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "projectId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.project)"
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "The page",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "volumeId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(page?.volume ?? \"\")"
+      }
+    },
+    {
+      "id": "write",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"write\""
+      }
+    },
+    {
+      "id": "may",
+      "type": "docs.mayUseVolume",
+      "title": "May change the page",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "given",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "args.edits"
+      }
+    },
+    {
+      "id": "check",
+      "type": "manuscript.checkMapEdits",
+      "position": {
+        "x": 680,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let project = string(args.project); let place = string(args.place ?? \"\"); let title = trim(string(args.title ?? \"\"));\n{problem: page == nil ? \"there is no page \" + project : kind != \"app\" \u0026\u0026 !may ? \"you may not change page \" + project : target != project + (place == \"\" ? \"\" : \"_\" + place) ? \"the target is the project, or the project and the place with _ between\" : len(title) \u003e 200 ? \"that title is too long\" : state != nil \u0026\u0026 state.gone != true ? \"there is a map of it already\" : problem,\n new: state == nil, change: target + \"_\" + string(state?._seq ?? 0),\n values: {project: project, place: place, parent: place == \"\" ? \"\" : project, title: title, gone: false, volume: string(page?.volume ?? \"\"), scope: concat([project], map(page?.ancestors ?? [], string(#))), trashed: page?.trashedAt != nil},\n first: {map: target, project: project, by: string(user ?? \"\"), edits: edits, off: false}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "new",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.new"
+      }
+    },
+    {
+      "id": "ifNew",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 200
+      }
+    },
+    {
+      "id": "create",
+      "type": "records.create",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "msMap"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "entity": "msMap"
+      }
+    },
+    {
+      "id": "changeId",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.change"
+      }
+    },
+    {
+      "id": "firstOf",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.first"
+      }
+    },
+    {
+      "id": "change",
+      "type": "records.create",
+      "title": "Its first change",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "msMapChange"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "projectId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "projectId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "access"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "may",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "given",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "edits"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "edits"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "edits"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "new",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifNew",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifNew",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNew",
+        "pin": "true"
+      },
+      "to": {
+        "node": "create",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "create",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNew",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changeId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "firstOf",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "create",
+        "pin": "then"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "changeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "firstOf",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "values"
+      }
+    }
+  ]
+}

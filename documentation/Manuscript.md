@@ -299,3 +299,43 @@ Naming an entry keeps what it was called among its other names, so everything fo
 ### Not covered
 
 Places are found by English words for them (`placeNouns`), so a book in another language gets an empty list; names, uses and questions still work. A question is asked in English.
+
+## Built in forge 81b-5: the map of the world
+
+Built 2026-12-26 (`features/manuscript/worldmap`, pure; `features/manuscript/story/where.go`, `atlas.go`, `atlas_nodes.go`; the `map.canvas` primitive, [ServerUI.md](ServerUI.md) › *Changed in forge 81b-5*). A map is heights, lines and places to scale, and its picture is made from them, never the other way round, so that something else, such as a game's ground, can be made from the same map (`World.Heights`). No model draws it or reads for it: all of this works with AI off.
+
+### The land
+
+`worldmap.Draw {Shape, Seed, Sites, Bearings, …}` gives the first edits of a map: land from noise (an island, several, a coast, land all round, or nothing), lakes, rivers that run down to the sea or a lake, woods, and each place where the bearings hold and the land suits it (a harbour by the sea, a pass among hills, from the words of its entry). The same seed draws the same map. Drawing it again keeps the places and the parts marked to be kept (`Circle`), whose edges are blended in. At most 60 places are put on a new map, those in the most scenes; the rest are listed beside it.
+
+`World.SVG` draws it in one of three styles, `parchment`, `ink` (black on white, for print) and `plain`. A reader's print has only the places, lines and regions turned on for readers, and nothing of the others, their names in the file's text included.
+
+### What the books say
+
+A **bearing** is where a place is from another: how far (days on foot, on horseback or by ship, or a distance), which way, or only near. `where.go` reads them from the sentences themselves by a few ways of saying it (*Tolland, two days' ride north of the harbour*; *from the keep she could see the island*), each with its quote and scene; the facts a check noted are read the same way. A part of a sentence that denies or supposes it (*not*, *never*, *if*, *as though*) says nothing, nor does a question. The author can say one too, and leave one out (what a liar says).
+
+Each is `holds`, `broken` (the map has it otherwise, and how), `clash` (no map can keep to it beside another, given with both quotes; a settled book is believed first), `off` or `dropped`. On a map inside another only what is said of places on it is held to it.
+
+### Kept as changes
+
+| Record | What |
+|---|---|
+| `msMap` | A map: its project, the place it is a map of (none for the world), title, a picture of one's own. Its id is the project's, or `<project>_<place>` |
+| `msMapChange` | One gesture on it: its edits, who made it, whether it was taken back (`off`) |
+
+A map is what its changes make in the order they were made (`worldmap.Fold`), so two people draw at once and nobody's stroke is lost. Records are not ops, so undo is the map's own: `manuscript.map.undo {redo}` turns one's own change off or on, whatever others did since. `manuscript.map.make`, `set`, `edit` and `undo` are the only writers; making asks the pure node *Draw a map*, through the graph `manuscript-drawMap`. Changes are read by the app and their maker; everyone who reads the story reads the map through the live `story.atlas {page, map, reader, from, to, who}`. Deleting the writing project deletes its maps.
+
+### Distance
+
+A map has a scale (km across, or set by a line drawn over a distance somebody knows) and how far a day takes somebody (30 km on foot, 50 on horseback, 150 by ship, to change). `World.Travel` finds the quickest way over the land, slower over hills, quicker by road and with a ship only by water. `story.atlas` gives the days between two places, and somebody's way through the story, scene by scene in story time.
+
+The check of a scene (81b-2) is told the days between the places in it (at most six) where they are on a map, so *three days' walk* is held to the map and not to the model's sums; a book with no map is checked as before. Two notices need no model: `places` (what does not hold on the map) and `travel` (somebody who is in two scenes too close in story time for the journey).
+
+### Tests
+
+`worldmap` (200 seeds whose rivers all reach the sea or a lake and never climb; the same seed, the same map; a planted book's bearings hold and the impossible one is named with what it cannot be beside; travel; a kept part; a reader's file with nothing it should not have); `story/where_test.go` (sentences that do and do not say where a place is); `app/map_test.go` (`TestTheMap`: two people, undo of one's own alone, what a scene's check is told; `TestPlacesThatCannotBe`). **The check has been run with a scripted model only.**
+
+### Not covered
+
+- Sentences are read in English, and only those that name both places.
+- A map's changes are never folded together, so one with thousands of strokes is read whole each time.

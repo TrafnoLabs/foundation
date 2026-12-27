@@ -1,6 +1,10 @@
 // The Material icons server-described trees may name, by name
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance'
 import AddIcon from '@mui/icons-material/Add'
+// The map of a story's world (forge 81b-5)
+import MapIcon from '@mui/icons-material/Map'
+import PlaceIcon from '@mui/icons-material/Place'
+import RouteIcon from '@mui/icons-material/Route'
 // Monitoring's alerts (forge 72d-1)
 import BuildIcon from '@mui/icons-material/Build'
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive'
@@ -250,6 +254,9 @@ import SettingsSuggestIcon from '@mui/icons-material/SettingsSuggest'
 
 export const icons: Record<string, ComponentType<SvgIconProps>> = {
   add: AddIcon,
+  map: MapIcon,
+  place: PlaceIcon,
+  route: RouteIcon,
   circle: CircleIcon,
   check: CheckIcon,
   close: CloseIcon,

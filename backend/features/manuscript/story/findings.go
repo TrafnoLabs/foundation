@@ -339,7 +339,7 @@ type FindingView struct {
 // Notice is something to look at that takes no model to see.
 type Notice struct {
 	Key     string    `json:"key"`
-	Kind    string    `json:"kind"` // names, life, tie, early or death
+	Kind    string    `json:"kind"` // names, life, tie, early, death, places or travel
 	Message string    `json:"message"`
 	Who     []Ref     `json:"who"`
 	In      *SceneRef `json:"in"`
@@ -514,6 +514,7 @@ func (s *Story) notices() []Notice {
 		put(Notice{Kind: kind, Message: message, In: in}, key, who...)
 	}
 	s.deaths(put)
+	s.whereabouts(put)
 	var names []string
 	by := map[string]string{}
 	for _, e := range s.View.Entries {

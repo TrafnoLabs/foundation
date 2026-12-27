@@ -1,0 +1,56 @@
+{
+  "id": "msMapChange",
+  "owner": "app:manuscript",
+  "name": "Change to a map",
+  "description": "One change somebody made to a map of a story's world (forge 81b-5), as they made it: the places set, the land and lines drawn. A map is read with the story.atlas query, by whoever may read its story bible; the changes themselves are the app's and their maker's.",
+  "fields": [
+    {
+      "id": "map",
+      "name": "Map",
+      "type": "text",
+      "description": "The map, by id"
+    },
+    {
+      "id": "project",
+      "name": "Project",
+      "type": "text",
+      "description": "The page the story bible belongs to"
+    },
+    {
+      "id": "by",
+      "name": "By",
+      "type": "text",
+      "description": "Who made it, by user id"
+    },
+    {
+      "id": "edits",
+      "name": "Edits",
+      "type": "json",
+      "description": "What changed, in order: [{kind, …}]"
+    },
+    {
+      "id": "off",
+      "name": "Taken back",
+      "type": "bool",
+      "description": "Whether its maker took it back"
+    },
+    {
+      "id": "offAt",
+      "name": "Taken back at",
+      "type": "text",
+      "description": "When"
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "read": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.user == string(record.by ?? '')",
+    "create": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.user == string(record.by ?? '')",
+    "update": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.user == string(record.by ?? '')",
+    "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.user == string(record.by ?? '')",
+    "commands": [
+      "manuscript.map.make",
+      "manuscript.map.edit",
+      "manuscript.map.undo"
+    ]
+  }
+}

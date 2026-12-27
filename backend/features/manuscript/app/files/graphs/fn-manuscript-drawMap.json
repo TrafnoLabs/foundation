@@ -1,0 +1,641 @@
+{
+  "id": "fn-manuscript-drawMap",
+  "name": "Draw a map",
+  "description": "Draws a map of a story's world, or of one place of it, that fits what the books say of where places are (forge 81b-5), as the caller and without a model; or puts places on a map as it is. The drawing is one change, taken back as any other.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "project",
+            "type": "string",
+            "description": "The page the story bible belongs to"
+          },
+          {
+            "id": "map",
+            "type": "string",
+            "description": "The map to draw again; a new one when left out",
+            "optional": true
+          },
+          {
+            "id": "place",
+            "type": "string",
+            "description": "For a new map, the place it is a map of, by entry id",
+            "optional": true
+          },
+          {
+            "id": "shape",
+            "type": "string",
+            "description": "island, islands, coast, inland, blank or picture",
+            "optional": true
+          },
+          {
+            "id": "seed",
+            "type": "number",
+            "description": "Another gives other land",
+            "optional": true
+          },
+          {
+            "id": "keep",
+            "type": "json",
+            "description": "Parts to leave as they are: [{at: [x, y], radius}]",
+            "optional": true
+          },
+          {
+            "id": "put",
+            "type": "json",
+            "description": "Places to put on it as it is, by entry id",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "draw",
+      "type": "manuscript.drawMap",
+      "position": {
+        "x": 340,
+        "y": 0
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "problem != \"\""
+      }
+    },
+    {
+      "id": "ifBad",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "new",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(id ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "ifNew",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id ?? \"\") != \"\" ? string(id) : string(project) + (string(place ?? \"\") == \"\" ? \"\" : \"_\" + string(place))"
+      }
+    },
+    {
+      "id": "makeArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{project: project, place: string(place ?? \"\"), title: string(place ?? \"\") == \"\" ? \"\" : title, edits: edits}"
+      }
+    },
+    {
+      "id": "make",
+      "type": "live.sendCommand",
+      "title": "Make it",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.map.make"
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "editArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{map: id, edits: edits}"
+      }
+    },
+    {
+      "id": "edit",
+      "type": "live.sendCommand",
+      "title": "Change it",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.map.edit"
+      }
+    },
+    {
+      "id": "noMake",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noEdit",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "made",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "changed",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "draw",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "map"
+      },
+      "to": {
+        "node": "draw",
+        "pin": "map"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "place"
+      },
+      "to": {
+        "node": "draw",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "shape"
+      },
+      "to": {
+        "node": "draw",
+        "pin": "shape"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "seed"
+      },
+      "to": {
+        "node": "draw",
+        "pin": "seed"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "keep"
+      },
+      "to": {
+        "node": "draw",
+        "pin": "keep"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "put"
+      },
+      "to": {
+        "node": "draw",
+        "pin": "put"
+      }
+    },
+    {
+      "from": {
+        "node": "draw",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifBad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifBad",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifBad",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "draw",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "map"
+      },
+      "to": {
+        "node": "new",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ifBad",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifNew",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "new",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifNew",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "map"
+      },
+      "to": {
+        "node": "id",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "id",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "place"
+      },
+      "to": {
+        "node": "id",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "makeArgs",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "place"
+      },
+      "to": {
+        "node": "makeArgs",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "draw",
+        "pin": "title"
+      },
+      "to": {
+        "node": "makeArgs",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "draw",
+        "pin": "edits"
+      },
+      "to": {
+        "node": "makeArgs",
+        "pin": "edits"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNew",
+        "pin": "true"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "makeArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "editArgs",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "draw",
+        "pin": "edits"
+      },
+      "to": {
+        "node": "editArgs",
+        "pin": "edits"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNew",
+        "pin": "false"
+      },
+      "to": {
+        "node": "edit",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "edit",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "editArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "edit",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noMake",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noMake",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "edit",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noEdit",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "edit",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noEdit",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "made",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "edit",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "changed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changed",
+        "pin": "id"
+      }
+    }
+  ]
+}
