@@ -38,7 +38,7 @@ func TestOutlines(t *testing.T) {
 	if g := strings.Join(lines, "\n"); g != want {
 		t.Errorf("got\n%s\nwant\n%s", g, want)
 	}
-	if o := got[0]; o.Words != 43 || o.Outside != 150 || o.Counts[KindChapter] != 2 || o.Sections[5].Target != 25 || o.Sections[4].Status != "idea" {
+	if o := got[0]; o.Words != 43 || o.Outside != 150 || o.Counts[KindChapter] != 2 || o.Sections[5].Target != 25 || o.Sections[4].Status != "drafted" || o.Sections[7].Status != "idea" {
 		t.Errorf("%+v", o)
 	}
 	if o := got[1]; o.Words != 7 || len(o.Sections) != 1 {

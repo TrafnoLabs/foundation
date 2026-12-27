@@ -14,7 +14,8 @@
     "msMapChange",
     "docsPage",
     "docsProject",
-    "peopleProfile"
+    "peopleProfile",
+    "msAuthor"
   ],
   "commands": [
     {
@@ -212,6 +213,20 @@
       "action": "entity:msMapChange.update",
       "title": "Take back a change to a map",
       "description": "Takes back one change somebody made to a map of a story's world, or makes it again (forge 81b-5), and leaves what others did after it. Refused for another's change."
+    },
+    {
+      "type": "section.fromAI",
+      "graph": "cmd-manuscript-section-fromAI",
+      "action": "entity:msSection.update",
+      "title": "Keep what an AI wrote of a scene",
+      "description": "Keeps on a page of a book which suggestions of an AI somebody accepted into its text, and how many words each has (forge 81d-1); one that waits again, such as after an undo, is taken off. Only the app sends it, from what a save changed, and a change older than the last one kept does nothing."
+    },
+    {
+      "type": "author.set",
+      "graph": "cmd-manuscript-author-set",
+      "action": "entity:msAuthor.create",
+      "title": "Say how to reach you",
+      "description": "Keeps how to reach the author who sends it, for the title page of a manuscript (forge 81d-1). Each person has their own, which nobody else reads."
     }
   ],
   "queries": [
@@ -256,7 +271,8 @@
         "entity:msMap.*",
         "entity:msMapChange.*",
         "entity:msDay.read",
-        "entity:docsPage.read"
+        "entity:docsPage.read",
+        "entity:msAuthor.*"
       ]
     },
     {
@@ -273,7 +289,8 @@
         "entity:msMap.*",
         "entity:msMapChange.*",
         "entity:msDay.read",
-        "entity:docsPage.read"
+        "entity:docsPage.read",
+        "entity:msAuthor.*"
       ],
       "rowRules": {
         "docsPage": "principal.may('volume.read', string(record.volume ?? '')) || principal.hasRole('pageMember', concat([string(record._id ?? '')], record.ancestors ?? [])) || principal.hasRole('pageCommenter', concat([string(record._id ?? '')], record.ancestors ?? [])) || principal.hasRole('pageGuest', concat([string(record._id ?? '')], record.ancestors ?? []))"
@@ -417,7 +434,7 @@
     {
       "id": "onPage",
       "title": "A page changed",
-      "description": "Keeps the books in step with their pages, as the app: a page added, moved, trashed or restored under a book gets or keeps its section, and a page deleted for good loses it; and counts the words a save added toward the day of whoever wrote them, in their own time zone, once.",
+      "description": "Keeps the books in step with their pages, as the app: a page added, moved, trashed or restored under a book gets or keeps its section, and a page deleted for good loses it; counts the words a save added toward the day of whoever wrote them, in their own time zone, once; and keeps how much of a text an AI wrote and somebody accepted.",
       "graph": "manuscript-onPage"
     },
     {

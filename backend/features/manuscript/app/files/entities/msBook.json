@@ -70,7 +70,7 @@
       "id": "status",
       "name": "Status",
       "type": "enum",
-      "description": "How far it is",
+      "description": "How far it is, as its author says; left out, drafted once it has words (the outline works it out)",
       "options": [
         {
           "id": "planning",

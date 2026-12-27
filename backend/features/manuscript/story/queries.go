@@ -43,6 +43,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeNaming(reg, deps)
 	contributeMap(reg, deps)
 	contributeAI(reg, deps)
+	contributeBookOut(reg, deps)
 	type params struct {
 		Project, Page, Entry, Around, At  string
 		Reader, Fields                    bool
@@ -179,8 +180,8 @@ func storyOf(args features.ServiceArgs, d Deps, project, page, entry string) (*S
 }
 
 // follow answers with value and again after whatever may change it: the
-// tenant's story bibles, pages, books or sections.
-func follow(f live.Feed, d Deps, value func(args features.ServiceArgs, d Deps) (any, error)) error {
+// tenant's story bibles, pages, books or sections, or records of more types.
+func follow(f live.Feed, d Deps, value func(args features.ServiceArgs, d Deps) (any, error), more ...string) error {
 	args := f.Args()
 	ctx := args.Context()
 	wake := make(chan struct{}, 1)
@@ -197,7 +198,7 @@ func follow(f live.Feed, d Deps, value func(args features.ServiceArgs, d Deps) (
 			}
 		})()
 	}
-	for _, entity := range []string{docs.EntityPage, manuscript.EntityBook, manuscript.EntitySection, manuscript.EntityNaming, manuscript.EntityMap, manuscript.EntityMapChange, docs.EntityProject} {
+	for _, entity := range append([]string{docs.EntityPage, manuscript.EntityBook, manuscript.EntitySection, manuscript.EntityNaming, manuscript.EntityMap, manuscript.EntityMapChange, docs.EntityProject}, more...) {
 		updates, err := d.Docs.Records.Projections.Updates(ctx, args.Principal.TenantID, data.Projector, entity+".*")
 		if err != nil {
 			return err

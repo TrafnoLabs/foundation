@@ -367,3 +367,7 @@ A **page keeper** is an agent that keeps a page current: it owns some of the pag
 - **`collabservice.RestoreDoc` takes `Expect`**, the SHA-256 of the file the document was made from: 409 `doc_changed` when the file is another by now or its room holds unsaved changes. With `Expect` and no document it only checks.
 - **A comment whose anchor is gone is found by its quote** when the quote is in the page exactly once (`anchors.ts` `findQuote`), so a comment stays on its text after a split, a merge or a restored version.
 - *Move record* (`records.move`) takes any JSON object as its `set`, as *Update record* does; one made with `fromPairs` was left out in silence.
+
+## Changed in forge 81d-1
+
+A `volumeservice.FileEvent` of a save carries what the file held before (`Was`), and a `docsPage` says in `fromAI` (`{at, took: [{id, words}], back: [id]}`) which suggestions of an AI its last save accepted, and which it took back out. An app that wants to count them listens to the page's change; [Manuscript.md](Manuscript.md) › *What an AI wrote* does.

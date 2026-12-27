@@ -41,10 +41,11 @@ func (s *stack) file(page string) string {
 // save writes a page's document as a room's writer does.
 func (s *stack) save(page, doc string, by ...uint64) {
 	s.t.Helper()
+	was, _ := os.ReadFile(s.file(page))
 	if err := os.WriteFile(s.file(page), []byte(doc), 0o644); err != nil {
 		s.t.Fatal(err)
 	}
-	s.events.Publish(volumeservice.FileEvent{Op: volumeservice.FileChanged, File: s.file(page), By: by})
+	s.events.Publish(volumeservice.FileEvent{Op: volumeservice.FileChanged, File: s.file(page), By: by, Was: was})
 }
 
 // made runs a tool that makes a page and gives its id.
