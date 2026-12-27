@@ -1,12 +1,17 @@
 package game
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
+	"github.com/SgtFlame/foundation/backend/features/live/bus"
 )
 
 // The story game's saves: a player's place in a story,
@@ -138,6 +143,69 @@ func foldStory(f live.Fold) (json.RawMessage, error) {
 	return json.Marshal(p)
 }
 
+// StoryOn is a story's id: its starting area's, and on a branch of the
+// area's game (393h-1) that of the area's draft there. So a player's place
+// on a branch is one of its own, and the game itself is played on as before.
+func StoryOn(area, game, branch string) string {
+	return live.BranchTargetID(area, branchOf(game, branch))
+}
+
+// PlayedAreaID is the node that reads an area as a story is played in it.
+const PlayedAreaID = "game.playedArea"
+
+func contributePlayedArea(reg *extensions.Registry, deps func() Deps) {
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: PlayedAreaID, Source: source, Order: 981}, Title: "Played area", Category: "Game",
+		Description: "An area as somebody playing a story is in it. A story is known by its starting area, or by that area on a branch of its game (<area>__b_game_<game>_<branch>), and then the area is read as the branch has it.",
+		Example:     "Played area, the story the command names into it, giving where it starts and the branch played",
+		Tags:        []string{"game", "story", "areas", "branches"},
+		Sample:      cognition.Values{"value": map[string]any{"id": "a1", "name": "The mill", "width": 16, "depth": 12}, "exists": true, "branch": ""},
+		Pins: cognition.Pins{In: []cognition.Pin{
+			cognition.DataPin("story", "Story", "string", "The story's id: its starting area's, or that on a branch"),
+			{ID: "area", Name: "Area", Type: "string", Optional: true, Description: "The area to read; left out or empty, the one the story starts in"},
+		}, Out: []cognition.Pin{
+			cognition.DataPin("value", "Value", "json", "The area; nothing when there is none, or on a branch when it is not that game's"),
+			cognition.DataPin("exists", "Exists", "bool", "Whether there is such an area"),
+			cognition.DataPin("branch", "Branch", "string", "The branch of the area's game that is played; empty for main"),
+		}},
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			story, _ := cognition.Get[string](in, "story")
+			area, _ := cognition.Get[string](in, "area")
+			start, b := live.SplitBranchID(story)
+			if area == "" {
+				area = start
+			}
+			none := cognition.Values{"value": nil, "exists": false, "branch": b.Name}
+			game, ofGame := strings.CutPrefix(b.App, ownerPrefix)
+			if !live.ValidToken(area) || live.IsBranchID(area) || !b.IsMain() && (!ofGame || badBranch(b.Name) != nil) {
+				return none, "", nil
+			}
+			store := deps().Store
+			if st, ok := store.(interface {
+				SettleOnce(ctx context.Context, tenant uint64, projector string, atMost time.Duration)
+			}); ok {
+				st.SettleOnce(x.Context(), x.Principal.TenantID, AreasProjector, 5*time.Second)
+			}
+			get := onBranch(store, game, b.Name).Get
+			if dry := bus.DryOf(x.Context()); dry != nil && b.IsMain() {
+				get = dry.Get // a sandboxed run's own events over the projection
+			}
+			v, ok, err := get(x.Context(), x.Principal.TenantID, AreasProjector, AreaType+"."+area)
+			if err != nil {
+				return nil, "", err
+			}
+			if !ok || v.Value == nil || live.IsRemoved(v.Value) || !b.IsMain() && !ownsPart(game, live.Target{Type: AreaType}, v.Value) {
+				return none, "", nil
+			}
+			var value any
+			if err := json.Unmarshal(v.Value, &value); err != nil {
+				return nil, "", err
+			}
+			return cognition.Values{"value": value, "exists": true, "branch": b.Name}, "", nil
+		},
+	})
+}
+
 func contributeStories(reg *extensions.Registry) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: StoryLogProjector, Source: source}, Title: "Story saves in brief",
@@ -171,7 +239,7 @@ func contributeStories(reg *extensions.Registry) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.story", Source: source}, Title: "My place in a story",
 		Description: fmt.Sprintf("The caller's place in a story known by its starting area: {done: {<step>: true}, last (the last step reached), area (the area they were last in), at: [x, z] (where they stood in it), items: {<herb>: n} and picked: {<spot>: true} (what they gathered, less what they cooked), body: {hum, chill, hunger}, clock: {day, hour}, told (what the player told somebody of a reading)}, then each change as they play. A step gives and spends the items its file in the story's package names, the first time it is reached (game.package {game} for an area of a game). The built-in story's steps are %v.", storyPackage.StepIDs()),
-		Params:      json.RawMessage(`{"type":"object","properties":{"story":{"type":"string","description":"The story's starting area's id"}},"required":["story"]}`),
+		Params:      json.RawMessage(`{"type":"object","properties":{"story":{"type":"string","description":"The story's starting area's id; <area>__b_game_<game>_<branch> for the caller's place on a branch of its game"}},"required":["story"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"story":"a123"}`)},
 		Action:      "game.read",
 		Resource:    func(p features.Principal, _ json.RawMessage) string { return Resource(p) },
