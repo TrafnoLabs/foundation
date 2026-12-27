@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { filePath, readPath } from '../../../services/messageFilePath.ts'
+import { bookPassage, filePath, passageQuery, readPath } from '../../../services/messageFilePath.ts'
 import { MAX_FILE, isBook, isPicture, pastedName, photoSize, sizeText, take } from './attachments.ts'
 
 test('a drop or paste takes what fits and says why the rest does not', () => {
@@ -31,4 +31,11 @@ test('the address per client and tenant', () => {
   assert.equal(readPath(false, undefined, 'm1', '9'), '/nexus/read/own/m1/9')
   assert.equal(readPath(true, '7', 'a/files/b', '9'), '/guest/read/7/a%2Ffiles%2Fb/9')
   assert.ok(isBook('application/epub+zip') && !isBook('application/zip'))
+})
+
+test('a passage of a shared book is found from its source', () => {
+  const p = bookPassage('workbench:nexusBook/bk1?page=3&at=412')
+  assert.deepEqual(p, { book: 'bk1', page: 3, at: 412 })
+  assert.equal(passageQuery(p!, 'the sea & the stair'), '/at?page=3&at=412&q=the%20sea%20%26%20the%20stair')
+  for (const other of ['workbench:nexusLibrary/s?volume=1&path=a', 'workbench:nexusBook/bk1?page=3', 'workbench:nexusBook/../x?page=1&at=2', '']) assert.equal(bookPassage(other), undefined)
 })

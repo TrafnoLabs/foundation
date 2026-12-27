@@ -67,6 +67,7 @@ button { min-height: 44px; padding: 0 20px; font: inherit; border: 0; border-rad
 #book a { text-decoration: underline; }
 #book .noteref { vertical-align: super; font-size: .75em; line-height: 0; padding: .4em; }
 .found #book :target, .found #book .here { background: rgba(255,193,7,.35); }
+#say { position: fixed; left: 50%; bottom: 72px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 2; min-height: 44px; line-height: 44px; padding: 0 20px; border-radius: 22px; background: #1d5fbf; color: #fff; text-decoration: none; white-space: nowrap; -webkit-transform: translateX(-50%); transform: translateX(-50%); box-shadow: 0 2px 12px rgba(0,0,0,.4); }
 /* without it, lines even on both sides have wide gaps on a small screen */
 .even #book { -webkit-hyphens: auto; hyphens: auto; }
 
@@ -121,3 +122,7 @@ mark { background: rgba(255,193,7,.45); color: inherit; }
 @font-face { font-family: "OpenDyslexic"; font-style: normal; font-weight: 700; font-display: swap; src: url(opendyslexic-latin-700-normal.woff2) format("woff2"); unicode-range: U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+329,U+2002,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212; }
 @font-face { font-family: "OpenDyslexic"; font-style: italic; font-weight: 700; font-display: swap; src: url(opendyslexic-latin-700-italic.woff2) format("woff2"); unicode-range: U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+329,U+2002,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212; }
 .take { margin-top: 1.5em; }
+.say label { display: block; margin: 16px 0 4px; }
+.say textarea { display: block; width: 100%; padding: 10px; font: inherit; line-height: 1.5; border: 1px solid rgba(128,128,128,.6); border-radius: 10px; background: transparent; color: inherit; }
+.say button { margin-top: 16px; }
+.problem { padding: 10px 14px; border: 2px solid #c2410c; border-radius: 10px; }

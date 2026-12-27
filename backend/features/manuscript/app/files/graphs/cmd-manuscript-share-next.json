@@ -1,0 +1,748 @@
+{
+  "id": "cmd-manuscript-share-next",
+  "name": "manuscript.share.next",
+  "description": "Shares one more chapter of a book in a channel it is shared in already, with a card of its own (forge 81n-2). The schedule's job sends it too, with the time it was for: a time that is past does nothing twice, and with no chapter it says there was none.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "share.next",
+    "title": "Share the next chapter",
+    "description": "Shares one more chapter in the same channel: args {chapter (a section's id), text?, subject?}; at is the schedule's own. Only the share's author, by their own press.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "chapter": {
+          "type": "string",
+          "description": "The chapter, by id"
+        },
+        "text": {
+          "type": "string",
+          "description": "The author's words above the card"
+        },
+        "subject": {
+          "type": "string",
+          "description": "Its title, for a channel of posts"
+        },
+        "at": {
+          "type": "string",
+          "description": "The time a schedule's job is for; left out by a person"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "msShare",
+    "projection": "records.record",
+    "action": "entity:msShare.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "when",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "state?.schedule == nil || args.at == nil ? {on: false, frequency: \"daily\", hour: 0, zone: \"UTC\"} : fromPairs(concat(toPairs(state.schedule), [[\"on\", true]]))"
+      }
+    },
+    {
+      "id": "soon",
+      "type": "dashboards.reportNext",
+      "title": "When the next chapter goes",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ch = string(args.chapter ?? \"\"); let had = map(state?.chapters ?? [], string(#)); let timed = string(args.at ?? \"\") != \"\";\nlet again = {next: when.on ? (soon) : nil};\n{problem: chat == true ? \"a book is shared only by its author's own press: open Publish on the book\" : state == nil || string(state.user ?? \"\") != string(user) ? \"there is no such share\" : state.ended == true ? \"it was taken back: share the book again\" : len(string(args.text ?? \"\")) \u003e 4000 ? \"that is more than one message holds\" : len(string(args.subject ?? \"\")) \u003e 200 ? \"a title has at most 200 letters\" : timed \u0026\u0026 (state.next == nil || string(state.next) != args.at) ? \"that time is past\" : state.all == true ? \"the whole book is shared already\" : ch == \"\" \u0026\u0026 !timed ? \"choose a chapter\" : ch in had ? \"that chapter is shared already\" : len(state.sends ?? []) \u003e= 500 ? \"that is more cards than one share has\" : \"\",\n values: fromPairs(concat(timed ? toPairs(again) : [], ch == \"\" ? [[\"note\", \"There was no new chapter with words in it, so nothing was shared.\"]] :\n   [[\"note\", \"\"], [\"problem\", \"\"], [\"chapters\", concat(had, [ch])], [\"sends\", concat(state?.sends ?? [], [{text: trim(string(args.text ?? \"\")), subject: trim(string(args.subject ?? \"\")), chapters: [ch]}])], [\"rev\", int(state?.rev ?? 0) + 1], [\"text\", int(state?.rev ?? 0) + 1]]))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "put",
+      "type": "records.update",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "msShare"
+      }
+    },
+    {
+      "id": "goes",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.values.rev != nil"
+      }
+    },
+    {
+      "id": "ifGoes",
+      "type": "flow.branch",
+      "title": "For the channel to know",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"share-\" + target + \"-\" + string(plan.values.rev ?? 0)"
+      }
+    },
+    {
+      "id": "jobIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{share: target}"
+      }
+    },
+    {
+      "id": "jobKey",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"share-\" + target"
+      }
+    },
+    {
+      "id": "send",
+      "type": "jobs.enqueue",
+      "title": "Bring the channel in step",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "graph": "manuscript-shareSend",
+        "wallSeconds": 900
+      }
+    },
+    {
+      "id": "isTimed",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(plan.values.next ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "ifTimed",
+      "type": "flow.branch",
+      "title": "One goes by itself",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "nextId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"sharenext-\" + target + \"-\" + join(split(join(split(join(split(string(plan.values.next ?? \"\"), \":\"), \"\"), \".\"), \"\"), \"+\"), \"\")"
+      }
+    },
+    {
+      "id": "nextIn",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{share: target, at: string(plan.values.next ?? \"\")}"
+      }
+    },
+    {
+      "id": "nextAt",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(plan.values.next ?? \"\")"
+      }
+    },
+    {
+      "id": "later",
+      "type": "jobs.enqueue",
+      "title": "The next chapter",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "graph": "manuscript-shareNext",
+        "wallSeconds": 300
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "when",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "when",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "when",
+        "pin": "value"
+      },
+      "to": {
+        "node": "soon",
+        "pin": "schedule"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "soon",
+        "pin": "after"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "byChat"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "chat"
+      }
+    },
+    {
+      "from": {
+        "node": "when",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "when"
+      }
+    },
+    {
+      "from": {
+        "node": "soon",
+        "pin": "at"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "soon"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "put",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "put",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "put",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goes",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifGoes",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifGoes",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jobKey",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGoes",
+        "pin": "true"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jobIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "jobKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isTimed",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifTimed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGoes",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifTimed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isTimed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifTimed",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nextId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nextIn",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nextAt",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifTimed",
+        "pin": "true"
+      },
+      "to": {
+        "node": "later",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nextId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "later",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "nextIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "later",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "nextAt",
+        "pin": "value"
+      },
+      "to": {
+        "node": "later",
+        "pin": "runAt"
+      }
+    }
+  ]
+}

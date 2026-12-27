@@ -1,0 +1,277 @@
+{
+  "id": "cmd-manuscript-share-kept",
+  "name": "manuscript.share.kept",
+  "description": "Keeps whether a channel has a shared book as its author wants it, or why not (forge 81n-2). Only the app sends it, from Send book to its channel.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "share.kept",
+    "title": "Keep how sharing went",
+    "description": "Keeps how far a channel is with a share: args {rev, at, label?, of?, problem?}. Only the app itself.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "rev": {
+          "type": "integer",
+          "description": "The change it is about"
+        },
+        "at": {
+          "type": "string",
+          "description": "When its text was read, as an ISO time"
+        },
+        "label": {
+          "type": "string",
+          "description": "What is shared"
+        },
+        "of": {
+          "type": "integer",
+          "description": "How many chapters the book has"
+        },
+        "problem": {
+          "type": "string",
+          "description": "Why it did not reach the channel"
+        }
+      },
+      "required": [
+        "rev",
+        "at"
+      ]
+    },
+    "area": "rec",
+    "targetType": "msShare",
+    "projection": "records.record",
+    "action": "entity:msShare.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let bad = string(args.problem ?? \"\"); let newText = bad == \"\" \u0026\u0026 int(state?.text ?? 0) \u003e int(state?.textDone ?? 0) \u0026\u0026 int(args.rev) \u003e= int(state?.text ?? 0);\n{problem: kind != \"app\" ? \"only the app keeps how sharing went\" : state == nil ? \"there is no such share\" : \"\",\n values: fromPairs(concat(int(args.rev) \u003e= int(state?.done ?? 0) ? [[\"done\", int(args.rev)], [\"problem\", bad]] : [], newText ? [[\"textDone\", int(state.text)], [\"textAt\", args.at]] : [],\n   bad == \"\" \u0026\u0026 state?.sharedAt == nil ? [[\"sharedAt\", args.at]] : [], args.label == nil ? [] : [[\"label\", args.label]], args.of == nil ? [] : [[\"of\", args.of]]))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "put",
+      "type": "records.update",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "msShare"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "put",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "put",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "put",
+        "pin": "set"
+      }
+    }
+  ]
+}

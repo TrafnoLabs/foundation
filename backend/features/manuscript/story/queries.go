@@ -182,6 +182,17 @@ func storyOf(args features.ServiceArgs, d Deps, project, page, entry string) (*S
 // follow answers with value and again after whatever may change it: the
 // tenant's story bibles, pages, books or sections, or records of more types.
 func follow(f live.Feed, d Deps, value func(args features.ServiceArgs, d Deps) (any, error), more ...string) error {
+	return followIn(f, d, value, nil, more...)
+}
+
+// watched are the records of a type in a tenant.
+type watched struct {
+	tenant uint64
+	entity string
+}
+
+// followIn is follow for a value that other tenants' records count in too.
+func followIn(f live.Feed, d Deps, value func(args features.ServiceArgs, d Deps) (any, error), also []watched, more ...string) error {
 	args := f.Args()
 	ctx := args.Context()
 	wake := make(chan struct{}, 1)
@@ -199,7 +210,10 @@ func follow(f live.Feed, d Deps, value func(args features.ServiceArgs, d Deps) (
 		})()
 	}
 	for _, entity := range append([]string{docs.EntityPage, manuscript.EntityBook, manuscript.EntitySection, manuscript.EntityNaming, manuscript.EntityMap, manuscript.EntityMapChange, docs.EntityProject}, more...) {
-		updates, err := d.Docs.Records.Projections.Updates(ctx, args.Principal.TenantID, data.Projector, entity+".*")
+		also = append(also, watched{args.Principal.TenantID, entity})
+	}
+	for _, w := range also {
+		updates, err := d.Docs.Records.Projections.Updates(ctx, w.tenant, data.Projector, w.entity+".*")
 		if err != nil {
 			return err
 		}

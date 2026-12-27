@@ -19,7 +19,8 @@
     "msLink",
     "msEdition",
     "msMatter",
-    "msEditionFile"
+    "msEditionFile",
+    "msShare"
   ],
   "commands": [
     {
@@ -329,6 +330,41 @@
       "action": "entity:msMatter.delete",
       "title": "Remove a page of an edition",
       "description": "Removes a page somebody added to an edition (forge 81d-2); those every edition has are only left out. Refused unless the sender may change the book."
+    },
+    {
+      "type": "share.make",
+      "graph": "cmd-manuscript-share-make",
+      "action": "entity:msShare.create",
+      "title": "Share a book in a channel",
+      "description": "Shares a book, or some of its chapters, in a channel of Messaging (forge 81n-2), from one of its editions, as its sender. It is kept here first; then a job posts the card and puts a copy of what is shared, and nothing else, where the channel is."
+    },
+    {
+      "type": "share.next",
+      "graph": "cmd-manuscript-share-next",
+      "action": "entity:msShare.update",
+      "title": "Share the next chapter",
+      "description": "Shares one more chapter of a book in a channel it is shared in already, with a card of its own (forge 81n-2). The schedule's job sends it too, with the time it was for: a time that is past does nothing twice, and with no chapter it says there was none."
+    },
+    {
+      "type": "share.text",
+      "graph": "cmd-manuscript-share-text",
+      "action": "entity:msShare.update",
+      "title": "Correct the text in a channel",
+      "description": "Gives everybody who reads a shared book its text as it is now (forge 81n-2): the copy in the channel is replaced, and each reader stays at their passage. Also tries again what did not reach the channel."
+    },
+    {
+      "type": "share.set",
+      "graph": "cmd-manuscript-share-set",
+      "action": "entity:msShare.update",
+      "title": "Change a shared book",
+      "description": "Changes a book shared in a channel (forge 81n-2): whether its readers may download the file, when the next chapter goes by itself, or takes it back, which deletes the copy and is for good. Only its author."
+    },
+    {
+      "type": "share.kept",
+      "graph": "cmd-manuscript-share-kept",
+      "action": "entity:msShare.update",
+      "title": "Keep how sharing went",
+      "description": "Keeps whether a channel has a shared book as its author wants it, or why not (forge 81n-2). Only the app sends it, from Send book to its channel."
     }
   ],
   "queries": [
@@ -378,7 +414,8 @@
         "entity:msLink.*",
         "entity:msEdition.*",
         "entity:msMatter.*",
-        "entity:msEditionFile.*"
+        "entity:msEditionFile.*",
+        "entity:msShare.*"
       ]
     },
     {
@@ -400,7 +437,8 @@
         "entity:msLink.*",
         "entity:msEdition.*",
         "entity:msMatter.*",
-        "entity:msEditionFile.*"
+        "entity:msEditionFile.*",
+        "entity:msShare.*"
       ],
       "rowRules": {
         "docsPage": "principal.may('volume.read', string(record.volume ?? '')) || principal.hasRole('pageMember', concat([string(record._id ?? '')], record.ancestors ?? [])) || principal.hasRole('pageCommenter', concat([string(record._id ?? '')], record.ancestors ?? [])) || principal.hasRole('pageGuest', concat([string(record._id ?? '')], record.ancestors ?? []))"
@@ -426,7 +464,8 @@
         "entity:msLink.*",
         "entity:msEdition.*",
         "entity:msMatter.*",
-        "entity:msEditionFile.*"
+        "entity:msEditionFile.*",
+        "entity:msShare.*"
       ]
     }
   ],

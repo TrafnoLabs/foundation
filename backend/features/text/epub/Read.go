@@ -60,6 +60,9 @@ type Page struct {
 	HTML   string   `json:"html"`
 	Words  int      `json:"words"`
 	Blocks []string `json:"blocks,omitempty"`
+	// Part is which file of the book, in reading order from 0, the page is
+	// of: a long one is several pages.
+	Part int `json:"part"`
 }
 
 // Entry is a line of the contents: the page, and the id on it to go to.
@@ -318,7 +321,7 @@ func Open(raw []byte) (Opened, error) {
 	// the trees first, to know which ids are linked to
 	var trees []tree
 	seen := map[string]bool{}
-	for _, ref := range pkg.Spine.Refs {
+	for at, ref := range pkg.Spine.Refs {
 		p := byID[ref.IDRef]
 		if p == "" || seen[p] {
 			continue
@@ -337,7 +340,7 @@ func Open(raw []byte) (Opened, error) {
 			b.warn("A chapter is damaged and is left out.")
 			continue
 		}
-		trees = append(trees, tree{p, root})
+		trees = append(trees, tree{p, root, at})
 	}
 	contents := b.contents(nav, ncx)
 	for _, e := range contents {
@@ -369,6 +372,7 @@ func Open(raw []byte) (Opened, error) {
 type tree struct {
 	file string
 	root *node
+	at   int
 }
 
 // locked tells a book whose text is encrypted.

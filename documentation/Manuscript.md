@@ -471,3 +471,16 @@ Built 2026-12-27 (`features/manuscript/story/edition.go`, `edition_nodes.go`, `f
 - A copy for a reader (81n-4) now carries the book's own cover, which it lacked.
 
 Tested by `TestPublishABook` (the planted book, held to the W3C's EPUBCheck when `EPUBCHECK_JAR` names it: no error and no warning; nothing of a synopsis, note, comment or chapter left out is in the bytes), `TestPublishAVeryLongBook`, `text/epub/edition_test.go` and `text/bookcover`. A file from the walk was looked at in MuPDF and epub.js; not on an e-reader, in Apple Books or in a shop's own checker.
+
+## Built in forge 81n-2: sharing a book in a channel
+
+Built 2026-12-27 (`features/manuscript/story/share.go`). What a channel gets is in [Nexus.md](Nexus.md) › *Changed in forge 81n-2*.
+
+- **`msShare`** is what of a book its author shares in one channel: an edition, all of it or some chapters, the cards posted, whether it may be downloaded, a schedule. It stays in the author's tenant and nobody else reads it, an administrator neither. It carries the book's `volume`, so one closed to AI is closed here.
+- **`manuscript.share.make|next|text|set`** say what the author wants, and each starts the job `manuscript-shareSend`, which runs as the author. ***Send share*** (`manuscript.sendShare`) makes the EPUB of the chapters chosen, refuses what the author may not export or post, and hands it to `files.ShareBook`. How it went is kept with `share.kept`: `problem` says why a channel did not get a change.
+- **Only what is chosen leaves.** The copy is written from the chapters chosen and the edition's pages, its chapters under keys that say nothing of the author's pages. `TestShareInAChannel` looks through every event and every file of the channel's tenant, the EPUBs taken apart, for words of the chapter that was not shared.
+- **The next chapter** is the first one with words after the last one shared. *Share the next chapter* posts a card of its own, and the same copy grows, so readers stay at their place. On a schedule the job `manuscript-shareNext` does it, keyed by the date, and says on the share when there was no next chapter to send.
+- **Correcting** makes the copy again with no new card. **Taking back** is for good: the copy is deleted and the card says so. What people wrote under it stays, with the passages they quoted.
+- **`story.shares {book}`** is where the caller shared a book, live, with how many people opened each chapter and what comes next.
+- `msEdition.select` marks an edition in Amazon's KDP Select, whose terms the Share page then recalls.
+- Nothing here is a tool: a person shares, never a chat or an agent.
