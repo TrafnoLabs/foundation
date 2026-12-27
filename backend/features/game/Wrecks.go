@@ -9,23 +9,17 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// Wrecks (forge 360 V15; the play design's scavenging): two derelict skiffs
-// half buried in the moon, k0 and k1, placed by the engine from the world's
-// seed (wreck/Wreck.ts wreckSites). game.salvage (cmd-game-salvage) tears
-// one block off a wreck for scrap, which goes into the sender's pack as
-// ore (salvage and mining feed the same chain); a block salvaged is gone
-// for everyone. game.wrecks keeps, per world, which blocks are gone.
+// Wrecks (forge 360 V15): what lies half buried in the moon, k0, k1 and so
+// on, as the game's world.json says (story.Wrecks), placed by the engine
+// from the world's seed (wreck/Wreck.ts wreckSites). game.salvage
+// (cmd-game-salvage) tears one block off for what the game says it gives; it
+// is then gone for everyone. game.wrecks keeps, per world, which are gone.
 
 const (
 	// WrecksProjector keeps each world's salvaged wreck blocks, keyed terrain.<worldId>.
 	WrecksProjector = "game.wrecks"
-	// EventSalvaged is a wreck's block torn off: {wreck, index, pack: {ore}}.
+	// EventSalvaged is a wreck's block torn off: {wreck, index, pack, manual}.
 	EventSalvaged = "salvaged"
-	// SalvageOre is the scrap one block gives, in m³ of ore.
-	SalvageOre = 0.25
-	// ManualBlock is the block of each wreck that holds a manual (V18):
-	// salvaging it teaches the bench the powered drill.
-	ManualBlock = 13
 )
 
 // Wrecks is what a world's players salvaged.
@@ -66,13 +60,13 @@ func foldWrecks(f live.Fold) (json.RawMessage, error) {
 func contributeWrecks(reg *extensions.Registry) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: WrecksProjector, Source: source}, Title: "Wrecks salvaged",
-		Description: "Which blocks of each world's two moon wrecks (k0, k1) were salvaged, keyed terrain.<worldId>: {salvaged: {<wreck>.<index>: true}, count}",
+		Description: "Which blocks of each world's moon wrecks (k0, k1 and so on) were salvaged, keyed terrain.<worldId>: {salvaged: {<wreck>.<index>: true}, count}",
 		Area:        Area, Types: []string{TerrainType},
 		Fold: foldWrecks,
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.wrecks", Source: source}, Title: "Wrecks",
-		Description: fmt.Sprintf("A world's wrecks salvaged: {salvaged: {<wreck>.<index>: true}, count}, then each change. Each block salvaged with game.salvage gave %g m³ of ore and is gone for everyone; block %d of each wreck held a manual for the powered drill (V18).", SalvageOre, ManualBlock),
+		Description: "A world's wrecks salvaged: {salvaged: {<wreck>.<index>: true}, count}, then each change. Each block salvaged with game.salvage is gone for everyone; what one gives is the game's (game.package, world.wrecks).",
 		Params:      json.RawMessage(`{"type":"object","properties":{"world":{"type":"string","description":"The world's id"}},"required":["world"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"world":"w123"}`)},
 		Action:      "game.read",

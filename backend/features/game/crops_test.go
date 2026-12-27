@@ -9,6 +9,9 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/game"
 )
 
+// land is how the built-in world is made
+var land = game.BuiltIn().World
+
 // V9: crops are planted only in the planet's soil, ripen, and are harvested as food
 func TestCrops(t *testing.T) {
 	t.Parallel()
@@ -111,7 +114,7 @@ func TestSalvage(t *testing.T) {
 		t.Fatalf("wrecks %+v", w)
 	}
 	var pack packed
-	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Ore != game.SalvageOre {
+	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Ore != land.Wrecks.Gives["ore"] {
 		t.Fatalf("pack %+v", pack)
 	}
 	if r := st.refused("game.salvage", world, with(map[string]any{"wreck": "k0", "index": 3})); !strings.Contains(r.Common.Message, "already") {
@@ -125,7 +128,7 @@ func TestDownDrone(t *testing.T) {
 	t.Parallel()
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Surge moon"}).Target
-	cur := time.Now().UnixMilli() / game.SurgePeriodMs
+	cur := time.Now().Unix() / int64(land.Surge.Every)
 	if r := st.refused("game.downDrone", world, map[string]any{"surge": cur - 5, "drone": 1}); !strings.Contains(r.Common.Message, "over") {
 		t.Fatalf("an old surge: %q", r.Common.Message)
 	}
@@ -138,7 +141,7 @@ func TestDownDrone(t *testing.T) {
 		t.Fatalf("surges %+v", s)
 	}
 	var pack packed
-	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Ore != game.DroneScrap {
+	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Ore != land.Surge.Gives["ore"] {
 		t.Fatalf("pack %+v", pack)
 	}
 	if r := st.refused("game.downDrone", world, map[string]any{"surge": cur, "drone": 1}); !strings.Contains(r.Common.Message, "already") {

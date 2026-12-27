@@ -1,10 +1,11 @@
 import type { Held, Making } from '../craft/Making.ts'
+import type { Body } from '../story/World.ts'
 
 // The body's needs (forge 360 V10, a thin 362e): air, how well fed and
 // health, each 0 to 100. Air drains in vacuum and fills again in a
 // planet's air, a ship or the outpost; hunger drains always and a ration
 // answers it; health falls with no air or no food and comes back slowly
-// when both are fine. The rates are world settings for the user to tune.
+// when both are fine. The rates are the game's.
 
 export interface Needs {
   air: number
@@ -12,21 +13,11 @@ export interface Needs {
   health: number
 }
 
-export const NEEDS = {
-  airSeconds: 240, // a full suit in vacuum
-  refillPerSecond: 25,
-  fedMinutes: 30, // full to empty
-  ration: 35, // what eating one ration gives
-  suffocatePerSecond: 6,
-  starvePerSecond: 0.25,
-  healPerSecond: 0.5,
-}
-
 // V22: the suit's needs with the tools a player carries, one of which may
 // hold more air
-export function ratesFor(m: Making, tools: Held): typeof NEEDS {
-  const airSeconds = m.air(tools)
-  return airSeconds ? { ...NEEDS, airSeconds } : NEEDS
+export function ratesFor(m: Making, tools: Held, body: Body): Body {
+  const air = m.air(tools)
+  return air ? { ...body, air } : body
 }
 
 export const FRESH: Needs = { air: 100, fed: 80, health: 100 }
@@ -38,18 +29,18 @@ export interface Surroundings {
 const clamp = (v: number) => Math.max(0, Math.min(100, v))
 
 // One step of the needs over dt seconds
-export function stepNeeds(n: Needs, s: Surroundings, dt: number, rates = NEEDS): Needs {
-  const air = clamp(s.breathable ? n.air + rates.refillPerSecond * dt : n.air - (100 / rates.airSeconds) * dt)
-  const fed = clamp(n.fed - (100 / (rates.fedMinutes * 60)) * dt)
+export function stepNeeds(n: Needs, s: Surroundings, dt: number, rates: Body): Needs {
+  const air = clamp(s.breathable ? n.air + rates.refill * dt : n.air - (100 / rates.air) * dt)
+  const fed = clamp(n.fed - (100 / (rates.fed * 60)) * dt)
   let health = n.health
-  if (air <= 0) health -= rates.suffocatePerSecond * dt
-  else if (fed <= 0) health -= rates.starvePerSecond * dt
-  else if (fed > 20) health += rates.healPerSecond * dt
+  if (air <= 0) health -= rates.choke * dt
+  else if (fed <= 0) health -= rates.starve * dt
+  else if (fed > 20) health += rates.recover * dt
   return { air, fed, health: clamp(health) }
 }
 
 // Eating one ration
-export function eat(n: Needs, rates = NEEDS): Needs {
+export function eat(n: Needs, rates: Body): Needs {
   return { ...n, fed: clamp(n.fed + rates.ration) }
 }
 
@@ -59,8 +50,8 @@ export function hungry(n: Needs): boolean {
 }
 
 // The warning to show, most urgent first
-export function warning(n: Needs, s: Surroundings, rates = NEEDS): string | null {
-  if (!s.breathable && n.air < 35) return n.air <= 0 ? 'No air! Get to a ship, the outpost or the planet' : `Air low: ${Math.ceil((n.air / 100) * rates.airSeconds)} s left`
+export function warning(n: Needs, s: Surroundings, rates: Body): string | null {
+  if (!s.breathable && n.air < 35) return n.air <= 0 ? 'No air! Get to a ship, the outpost or the planet' : `Air low: ${Math.ceil((n.air / 100) * rates.air)} s left`
   if (n.health < 30) return 'Badly hurt'
   if (n.fed <= 0) return 'Starving: eat a ration (E)'
   if (n.fed < 20) return 'Hungry: eat a ration (E)'
@@ -111,9 +102,9 @@ export class NeedsHud {
     this.el = el
   }
 
-  show(n: Needs | null, s: Surroundings, rates = NEEDS): void {
-    this.el.style.display = n ? 'block' : 'none'
-    if (!n) return
+  show(n: Needs | null, s: Surroundings, rates?: Body): void {
+    this.el.style.display = n && rates ? 'block' : 'none'
+    if (!n || !rates) return
     for (const k of ['air', 'fed', 'health'] as const) this.bars[k].style.width = `${n[k]}%`
     this.warn.textContent = warning(n, s, rates) ?? ''
   }

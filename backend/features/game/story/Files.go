@@ -80,7 +80,7 @@ var Kinds = []Kind{
 		func(p *Package) *map[string]*Prop { return &p.Props }, func(v *Prop) string { return v.ID }),
 	many("model", "Model", "models", dashedID, "How something looks, made of plain shapes.",
 		func(p *Package) *map[string]*Model { return &p.Models }, func(v *Model) string { return v.ID }),
-	single("world", "World", "What there is in a world to dig, build and fly in: its outpost, who speaks for it, and the contracts it offers, in order.",
+	single("world", "World", "How the game's worlds are made and what there is in them: its outpost with the contracts it offers, in order; the planet with air, the asteroids and the wrecks; what is planted, hunted and fished; what comes down on the moon and the turret against it; what a body needs; the jump and the first landing. What is left out is not there. Distances are metres and times seconds, but how long a full stomach lasts (minutes).",
 		func(p *Package) **WorldRules { return &p.World }),
 	many("block", "Block", "blocks", plainID, "A type of block that ships and buildings are made of: its mass in kg, how it looks, what it does in a ship (seat, thrust, turn, store, power, hold or refine) and what it costs of each component.",
 		func(p *Package) *map[string]*Block { return &p.Blocks }, func(v *Block) string { return v.ID }),

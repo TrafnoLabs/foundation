@@ -463,7 +463,7 @@ func TestPowerDrill(t *testing.T) {
 	if r := st.refused("game.craft", "c1", map[string]any{"item": "powerDrill"}); !strings.Contains(r.Common.Message, "manual") {
 		t.Fatalf("a powered drill without the manual: %q", r.Common.Message)
 	}
-	res := st.ok("game.salvage", world, map[string]any{"wreck": "k1", "index": game.ManualBlock, "x": 40, "y": 90, "z": 0})
+	res := st.ok("game.salvage", world, map[string]any{"wreck": "k1", "index": land.Wrecks.Finds[0].Block, "x": 40, "y": 90, "z": 0})
 	var p game.Player
 	if !st.read(game.PlayersProjector, game.PackKey(world, 1), res.Seq, &p) || !p.Manuals["powerDrill"] {
 		t.Fatalf("player after the manual %+v", p)
@@ -660,7 +660,7 @@ func TestJumpDrive(t *testing.T) {
 	}
 	res := st.ok("game.salvage", world, map[string]any{"wreck": "k0", "index": 26, "x": 40, "y": 90, "z": 0})
 	var pack packed
-	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Coils != 1 || pack.Ore != game.SalvageOre {
+	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Coils != 1 || pack.Ore != land.Wrecks.Gives["ore"] {
 		t.Fatalf("pack %+v", pack)
 	}
 	res = st.ok("game.salvage", world, map[string]any{"wreck": "k0", "index": 5, "x": 40, "y": 90, "z": 0})
