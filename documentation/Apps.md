@@ -841,7 +841,7 @@ Which applications a deployment has, which tenants each is offered to, and insta
 - **Packages** (`apps.package`): an app's id, name, requirements, a digest of its definitions and an `Install` function. Kinds: `app`, `demo`, `bundle`, `library` (installed with the apps that need it, never offered) and `root` (the root tenant's). The consuming application contributes them.
 - **Offers** are the system's data, in the application database: `app_offers` (audience `none`, `all` or `selected`; no row is none) and `app_offer_tenants`. Setting one needs `appCatalog.offer`, on the application, which only a Super Administrator holds. Withdrawing one uninstalls nothing. The first start with the catalog offers each tenant the apps it has (`app_catalog_marks` records that it did).
 - **What a tenant has** stays in its own stream (`apps.install`) and is read from there.
-- **Installing** needs `app.install` on the tenant, signed in to it or not. What the app needs goes first and needs no offer of its own. It runs as the tenant's service principal, is audited as the person, and gives a person who is a member the app's installer role. An app the tenant published before is installed again as the tenant left it; *Update* (shown when `app_copies`' digest is not the package's) takes it to the package's definitions.
+- **Installing** needs `app.install` on the tenant, signed in to it or not. What the app needs goes first and needs no offer of its own. It runs as the tenant's service principal, is audited as the person, and gives a person who is a member the app's installer role. An app the tenant published before is installed again as the tenant left it; *Update* (shown when `app_copies`' digest is not the package's) takes it to the package's definitions. Installing and updating both take the libraries the app needs with it, those missing or behind their package, before it, and an app whose libraries alone are behind shows *Update* too (forge 099-080): new pages may name what only the newest library has. A library no installed app needs has an *Update* of its own.
 - **Uninstalling** keeps the records and is refused, by the `app.uninstall` command too, while an installed app requires the app.
 - **`app.install`** asks `installs.Deps.Offered` and refuses a package the tenant is not offered; apps a tenant made itself need no offer, and the service principal (seeding, the catalog) is not asked.
 - **Bundles**: an app that requires apps and has no parts of its own (`Manifest.Bundle`). It has no page, so the workbench shows no icon for it; its apps have theirs. An offer of it is an offer of its apps (`OfferedWith`). Uninstalling it leaves them unless `WithApps`, which takes out those nothing else requires.
@@ -877,3 +877,31 @@ The node *Installed apps* (`apps.installed`, output `apps`, ids in order) tells 
 ## Changed in forge 74d-1: what the chat is given in place of an id
 
 An editor kind's `subject` takes an optional **`id`** (`apps.Subject.ID`), a template like its label over the page's data (`{record.number}`). The workbench, the chat and the person's recent subjects are then given that in place of the record's id, on the record's own tab and where the app's main tab shows the record's page. Set it where the id itself opens something: an order's id is the address of its buyer's page (`Store.md`). Presence still uses the record, and the template must give something a person would recognize, since the chat names the record by it.
+
+## Built in forge 88j-2: selling applications by subscription
+
+A deployment may sell its applications: a paid subscription in one tenant's [Billing](Billing.md) offers its application, most often a bundle, to the customer's tenant.
+
+- **The seller** (`app_seller`) is the one tenant whose Billing sells. A subscription in another tenant's Billing opens nothing, whatever it says.
+- **What an item sells** (`app_sales`): each of the seller's items billed again and again may be joined to one application. The price stays in Billing.
+- **An entitlement** (`app_entitlements`) per subscription holds its status, what it is paid until, when it first paid and when it stopped, and the tenant it is for. Only the follower of the seller's `billingSubscription` events writes what it says (`apps/selling`, `Subscribed`), each event once and in order (`Seq`), whichever process takes it. One that never paid nor began a trial gives nothing.
+- **Whose it is** is said once by a Super Administrator, never guessed from an address or a name. The customer's other subscriptions joined to none go with it, and so do those it makes later.
+- **Beside offers made by hand.** A tenant is offered an application if a person offered it **or** a subscription includes it. The two are kept apart, so ending a subscription never takes back what was given.
+- **`Includes(tenant, app)`** answers whether a tenant has the use of an application and by what. A feature that is there only for those who have an app asks `wiring.AppIncluded`, never what is installed: *Send share* of the writing app does (81n-3).
+- **Who**: `Sales`, `SetSeller`, `SetSale` and `JoinSubscription` need `appCatalog.offer` on the application, and each change is audited. No command, tool or import of a tenant writes any of it.
+- **Seats** are not checked: a subscription's quantity opens the same as one.
+- **REST** `/api/v1/apps/catalog/{set-seller,set-sale,join-subscription,pay-link}`; live queries `apps.sales` and `apps.standing {tenant}`, read again every minute too, since standing changes with the clock alone.
+- **Browser**: Administration › *Application catalog* has the tabs *Offers*, with how many tenants pay for each, and *Subscriptions*; a tenant's *Applications* say what is included in a subscription and until when.
+
+## Built in forge 88j-3: when a subscription stops
+
+- **Grace.** A payment that fails, or a subscription that ends, starts 14 days (`catalog.Grace`) in which nothing changes but the notice. The people who may install the tenant's applications (`selling.Owners`) are told when it begins, three days before it ends and when it has ended, once each (`Told`), with a link to its applications (`workbench:tenantApps/<tenant>`), where *Pay now* opens Stripe's portal, or a new subscription where the old one ended.
+- **Then its applications are held**: those of it, and what they need, that no offer, other subscription or base set of the tenant includes. A held application opens, searches and exports; a change is refused with `app_held` and a sentence saying why. Paying lifts it, within a minute at most in every process.
+- **Where it is held back** (`authz/Holds.go`): `authz.Check` refuses every action that is not a read on what is under the application's path or of a type that belongs to it, and the service principal, which keeps its data right, is never held back. What passes no such check asks `authz.HeldFor(ctx, p, app)`: record writes and *Take back*, forms, Docs' pages, public pages and the pages' handlers. Work an application does outside itself runs in `authz.InApp`, so a connector call that sends or changes something is held with it.
+- **Jobs and triggers** of a held application wait and go on from where they were; none is lost or marked dead.
+- **What is somebody else's to do** goes on (`authz.DespiteHolds`): taking back a consent, canceling one's own booking.
+- **Never held**: managing the application itself (its access, uninstalling it), and nothing is deleted or uninstalled.
+- **A public page** of a held application says it is not available now and gives no reason.
+- **Known gap**: the file of a held Docs page can still be changed as a file of its Volume by whoever may write the Volume.
+- **A notice** over each page of the application (`StandingNotice`) says how it stands, with *Pay now* for whoever may pay, and that an owner can for the others.
+- `TestKeeper` (`apps/selling`) runs two processes over one JetStream; `Holds_test.go`, `sales_test.go` and `jobs/appheld_test.go` hold the rules.

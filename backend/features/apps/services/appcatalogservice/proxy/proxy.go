@@ -66,3 +66,43 @@ func (p *Proxy) Offered(args appcatalogservice.OfferedArgs) appcatalogservice.Of
 func (p *Proxy) Seeded(args appcatalogservice.SeededArgs) appcatalogservice.SeededResponse {
 	return services.Call[appcatalogservice.SeededResponse](p.C, Service, "Seeded", args)
 }
+
+func (p *Proxy) Includes(args appcatalogservice.IncludesArgs) appcatalogservice.IncludesResponse {
+	return services.Call[appcatalogservice.IncludesResponse](p.C, Service, "Includes", args, services.Idempotent())
+}
+
+func (p *Proxy) Sales(args appcatalogservice.SalesArgs) appcatalogservice.SalesResponse {
+	return services.Call[appcatalogservice.SalesResponse](p.C, Service, "Sales", args)
+}
+
+func (p *Proxy) SetSeller(args appcatalogservice.SetSellerArgs) appcatalogservice.SetSellerResponse {
+	return services.Call[appcatalogservice.SetSellerResponse](p.C, Service, "SetSeller", args)
+}
+
+func (p *Proxy) SetSale(args appcatalogservice.SetSaleArgs) appcatalogservice.SetSaleResponse {
+	return services.Call[appcatalogservice.SetSaleResponse](p.C, Service, "SetSale", args)
+}
+
+func (p *Proxy) JoinSubscription(args appcatalogservice.JoinSubscriptionArgs) appcatalogservice.JoinSubscriptionResponse {
+	return services.Call[appcatalogservice.JoinSubscriptionResponse](p.C, Service, "JoinSubscription", args)
+}
+
+func (p *Proxy) Subscribed(args appcatalogservice.SubscribedArgs) appcatalogservice.SubscribedResponse {
+	return services.Call[appcatalogservice.SubscribedResponse](p.C, Service, "Subscribed", args, services.Idempotent())
+}
+
+func (p *Proxy) Holds(args appcatalogservice.HoldsArgs) appcatalogservice.HoldsResponse {
+	return services.Call[appcatalogservice.HoldsResponse](p.C, Service, "Holds", args, services.Idempotent())
+}
+
+func (p *Proxy) Told(args appcatalogservice.ToldArgs) appcatalogservice.ToldResponse {
+	return services.Call[appcatalogservice.ToldResponse](p.C, Service, "Told", args, services.Idempotent())
+}
+
+func (p *Proxy) Standing(args appcatalogservice.StandingArgs) appcatalogservice.StandingResponse {
+	return services.Call[appcatalogservice.StandingResponse](p.C, Service, "Standing", args)
+}
+
+func (p *Proxy) PayLink(args appcatalogservice.PayLinkArgs) appcatalogservice.PayLinkResponse {
+	return services.Call[appcatalogservice.PayLinkResponse](p.C, Service, "PayLink", args)
+}

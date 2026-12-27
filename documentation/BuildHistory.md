@@ -2847,3 +2847,6 @@ Built 2026-12-27 (`Store.md` › *Changed in forge 74f-1*). Orders of several ki
 
 ### Forge part 74g-1: Stripe's form in the shop's page
 Built 2026-12-27 (`Payments.md` and `Store.md` › *Changed in forge 74g-1*). `checkout.create` and `checkout.get` take `embed`; a Stripe connection has a `publishableKey`. Later parts: a session has either `url` or `clientSecret` and `publishableKey`, never keep the secret, and give Stripe's script to no other page.
+
+### Forge parts 88j-2 and 88j-3: Applications sold by subscription
+Built 2026-12-27 (`Apps.md` › *Built in forge 88j-2* and *88j-3*). `app_seller`, `app_sales` and `app_entitlements` in the application database, `appcatalogservice`'s `Includes`, `Sales`, `Holds`, `Standing` and `PayLink`, the follower and notices in `apps/selling`, holds in `authz/Holds.go`. Later parts: ask `wiring.AppIncluded` for a feature sold with an app, and `authz.HeldFor` in any new way to change an app's things that `authz.Check` does not see.

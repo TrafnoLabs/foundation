@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/metrics"
 	"github.com/SgtFlame/foundation/backend/features/tools"
@@ -139,6 +140,16 @@ func (d *Dispatcher) Call(args features.ServiceArgs, c Call) (result json.RawMes
 	}
 	if op.Effect != EffectRead && d.Held != nil && d.Held() {
 		return nil, Errorf(CodeUnavailable, "this server was restored from a backup and its work is held: nothing is sent or changed outside until an administrator releases it")
+	}
+	if op.Effect != EffectRead {
+		// what an app that is held would send or change outside (forge 88j-3)
+		app := args.Principal.App
+		if app == "" {
+			app = authz.AppIn(ctx)
+		}
+		if why := authz.HeldFor(ctx, args.Principal, app); why != "" {
+			return nil, &Error{Code: CodeNotSupported, Message: why}
+		}
 	}
 	if len(c.Args) == 0 {
 		c.Args = json.RawMessage(`{}`)

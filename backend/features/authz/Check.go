@@ -29,6 +29,9 @@ type Decision struct {
 	Reason  string
 	GrantID uint64
 	RoleID  uint64
+	// Held is why it is refused though the principal's roles allow it: the
+	// app it changes is held (Holds), as text its people read
+	Held string
 }
 
 var installed atomic.Pointer[Policy]
@@ -49,7 +52,20 @@ func Installed() *Policy { return installed.Load() }
 // resource is theirs (a user-owned type under "user:<id>"). Before a policy
 // is installed (tests of other features) every principal but an anonymous
 // one is allowed. A context made WithAs decides what its role covers.
+//
+// What it allows is refused all the same when it would change something of
+// an app that is held in the tenant (Holds).
 func Check(ctx context.Context, p features.Principal, action, resource string) Decision {
+	d := decided(ctx, p, action, resource)
+	if d.Allowed {
+		if why := heldBack(ctx, p, action, resource); why != "" {
+			return Decision{Reason: "the app is held", Held: why}
+		}
+	}
+	return d
+}
+
+func decided(ctx context.Context, p features.Principal, action, resource string) Decision {
 	if p.Kind == features.PrincipalSubmitter {
 		return submitter(p, action, resource)
 	}
@@ -76,6 +92,9 @@ func Check(ctx context.Context, p features.Principal, action, resource string) D
 func (d Decision) Err(action, resource string) error {
 	if d.Allowed {
 		return nil
+	}
+	if d.Held != "" {
+		return log.Code(HeldCode).With("action", action, "resource", resource).Public(d.Held).Errorf("%s on %s refused: the app is held", action, resource)
 	}
 	return log.Code("access_denied").With("action", action, "resource", resource).
 		Public(Refusal(action)).Errorf("%s on %s denied: %s", action, resource, d.Reason)

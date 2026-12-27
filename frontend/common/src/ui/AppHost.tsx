@@ -18,6 +18,7 @@ import type { EditorProps } from '../workbench/points.ts'
 import { useWorkbenchSubject } from '../workbench/context/WorkbenchContext.ts'
 import { openWorkbenchLink } from '../workbench/links.ts'
 import { AppEditorObject, parseKind } from './AppEditorObject.ts'
+import StandingNotice from '../editors/tenants/StandingNotice.tsx'
 import { onNavigateRequest, openAppAt } from './editorKinds.ts'
 import { fieldKey, focusField } from './focusField.ts'
 import type { UiAction, UiNode } from './types.ts'
@@ -217,6 +218,7 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
             <PresenceAvatars users={others} />
           </Stack>
         )}
+        {!object.tenant && <StandingNotice app={app} />}
         {state.error && (
           <Alert severity="error" onClose={() => session.clearError()} sx={{ m: 1 }}>
             {state.error.message}

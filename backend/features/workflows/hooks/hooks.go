@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/logging"
@@ -98,7 +99,7 @@ func serve(c *gin.Context, d Deps) {
 		gone()
 		return
 	}
-	if !active {
+	if !active || authz.HeldWhy(tenant, App) != "" {
 		c.JSON(http.StatusConflict, gin.H{"error": "the workflow is turned off"})
 		return
 	}

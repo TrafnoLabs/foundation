@@ -22,6 +22,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/manuscript"
@@ -96,7 +97,7 @@ type link struct {
 // read finds the link a token names, as the app's service.
 func read(ctx context.Context, d Deps, token string) (uint64, link, error) {
 	tenant, ok := TenantOfToken(token)
-	if !ok {
+	if !ok || authz.HeldWhy(tenant, manuscript.AppID) != "" {
 		return 0, link{}, gone
 	}
 	args := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipalFor(tenant, manuscript.AppID)}

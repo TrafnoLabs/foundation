@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
 	gtmlanding "github.com/SgtFlame/foundation/backend/features/gtm/landing"
 	gtmprefs "github.com/SgtFlame/foundation/backend/features/gtm/prefs"
@@ -136,12 +137,14 @@ func (s *server) reach(c *gin.Context, d Deps, kind string, rate, burst float64)
 	if v.shop == nil {
 		return none()
 	}
+	held := authz.HeldWhy(tenant, App) != ""                     // its subscription ended: neither side sells
+	browsing := c.Param("order") == "" && c.Param("token") == "" // a buyer keeps their order's page and its files, whatever became of the shop
 	rest := strings.TrimPrefix(c.Request.URL.EscapedPath(), Path+c.Param("tenant")+"/"+c.Param("shop"))
 	if q := c.Request.URL.RawQuery; q != "" {
 		rest += "?" + q
 	}
 	if sandbox { // open to whoever has its address, whether the shop is or not
-		if v.SandboxKey == "" || subtle.ConstantTimeCompare([]byte(key), []byte(v.SandboxKey)) != 1 {
+		if v.SandboxKey == "" || subtle.ConstantTimeCompare([]byte(key), []byte(v.SandboxKey)) != 1 || held && browsing {
 			return none()
 		}
 		if v.Slug != slug { // the shop has another address since
@@ -150,7 +153,7 @@ func (s *server) reach(c *gin.Context, d Deps, kind string, rate, burst float64)
 		}
 		return v
 	}
-	if !v.Open && c.Param("order") == "" && c.Param("token") == "" { // a buyer keeps their order's page and its files
+	if (!v.Open || held) && browsing {
 		return none()
 	}
 	if v.Slug == slug {

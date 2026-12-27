@@ -13,14 +13,24 @@ import (
 // Ops are the operations a server runs; local ones are left out.
 func Ops(svc appcatalogservice.Service) map[string]services.Handler {
 	return map[string]services.Handler{
-		"List":        services.Unary(svc.List),
-		"Offers":      services.Unary(svc.Offers),
-		"SetOffer":    services.Unary(svc.SetOffer),
-		"OfferTenant": services.Unary(svc.OfferTenant),
-		"Install":     services.Unary(svc.Install),
-		"Uninstall":   services.Unary(svc.Uninstall),
-		"Offered":     services.Unary(svc.Offered),
-		"Seeded":      services.Unary(svc.Seeded),
+		"List":             services.Unary(svc.List),
+		"Offers":           services.Unary(svc.Offers),
+		"SetOffer":         services.Unary(svc.SetOffer),
+		"OfferTenant":      services.Unary(svc.OfferTenant),
+		"Install":          services.Unary(svc.Install),
+		"Uninstall":        services.Unary(svc.Uninstall),
+		"Offered":          services.Unary(svc.Offered),
+		"Seeded":           services.Unary(svc.Seeded),
+		"Includes":         services.Unary(svc.Includes),
+		"Sales":            services.Unary(svc.Sales),
+		"SetSeller":        services.Unary(svc.SetSeller),
+		"SetSale":          services.Unary(svc.SetSale),
+		"JoinSubscription": services.Unary(svc.JoinSubscription),
+		"Subscribed":       services.Unary(svc.Subscribed),
+		"Holds":            services.Unary(svc.Holds),
+		"Told":             services.Unary(svc.Told),
+		"Standing":         services.Unary(svc.Standing),
+		"PayLink":          services.Unary(svc.PayLink),
 	}
 }
 

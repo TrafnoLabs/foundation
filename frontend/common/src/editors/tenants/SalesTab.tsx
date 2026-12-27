@@ -1,0 +1,159 @@
+// Administration › Application catalog › Subscriptions (forge 88j-2): the
+// tenant whose Billing sells the applications, what each of its
+// subscription items pays for, and whom each subscription is for. Billing
+// says who paid; nothing here is typed by hand but these three.
+
+import { useState } from 'react'
+import { Alert, Autocomplete, Chip, CircularProgress, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
+import { useQuery } from '../../live/useQuery.ts'
+import ListSearchBox from '../../search/ListSearchBox.tsx'
+import { useListSearch } from '../../search/useListSearch.ts'
+import { AppCatalog, bundlesFirst, type AppOffer, type AppSales, type Paid } from '../../services/AppCatalog.ts'
+import type { TenantSummary } from '../../services/Tenants.ts'
+import { stampText } from '../../time/format.ts'
+import { useViewerZone } from '../../time/zone.ts'
+
+// Choosing a tenant, or none
+function TenantField({ label, tenants, value, onChange }: { label: string; tenants: TenantSummary[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <Autocomplete
+      size="small"
+      options={tenants}
+      getOptionLabel={(t) => t.name}
+      isOptionEqualToValue={(x, y) => x.id === y.id}
+      value={tenants.find((t) => t.id === value) ?? null}
+      onChange={(_, t) => onChange(t?.id ?? '')}
+      renderInput={(params) => <TextField {...params} label={label} />}
+    />
+  )
+}
+
+function Standing({ paid, status, zone }: { paid: Paid; status: string; zone?: string }) {
+  const until = stampText(paid.until, 'date', { zone })
+  switch (paid.standing) {
+    case 'paid':
+      return <Chip size="small" color="success" variant="outlined" label={paid.ends ? `Ends ${until}` : until ? `Paid until ${until}` : 'Paid'} />
+    case 'grace':
+      return <Chip size="small" color="warning" variant="outlined" label={`Not paid, works until ${until}`} />
+    case 'stopped':
+      return <Chip size="small" color="error" variant="outlined" label={`Stopped ${until}`} />
+    default:
+      return <Chip size="small" variant="outlined" label={status || 'Not paid yet'} />
+  }
+}
+
+function SalesTab({ tenants }: { tenants: TenantSummary[] }) {
+  const { data, error, loading } = useQuery<AppSales>('apps.sales')
+  const { data: offers } = useQuery<{ apps: AppOffer[] }>('apps.offers')
+  const [failed, setFailed] = useState<string>()
+  const zone = useViewerZone()
+  const apps = [...(offers?.apps ?? [])].sort(bundlesFirst)
+  const nameOf = (app: string) => apps.find((a) => a.app === app)?.name ?? app
+  const run = (op: Promise<unknown>) => {
+    setFailed(undefined)
+    op.catch((err: unknown) => setFailed((err as Error).message))
+  }
+  const { shown, box } = useListSearch(data?.subscriptions ?? [], (x) => ({
+    id: x.subscription,
+    title: x.customer,
+    keywords: x.subscription,
+    text: `${nameOf(x.app)} ${tenants.find((t) => t.id === x.tenantId)?.name ?? ''}`,
+  }))
+
+  return (
+    <Stack spacing={2}>
+      <Typography variant="body2" color="text.secondary">
+        Applications sold by subscription. Choose the tenant whose Billing sells them and what each item pays for; a paid subscription then opens its applications for its tenant, and one that is not paid stops them two weeks later, for reading and exporting only.
+      </Typography>
+      {(failed || error || data?.problem) && (
+        <Alert severity={failed || error ? 'error' : 'warning'} onClose={failed ? () => setFailed(undefined) : undefined}>
+          {failed ?? error?.message ?? data?.problem}
+        </Alert>
+      )}
+      {loading && <CircularProgress size={24} aria-label="Loading" />}
+      {data && (
+        <Stack sx={{ maxWidth: 420 }}>
+          <TenantField label="Sold by" tenants={tenants} value={data.seller} onChange={(id) => run(AppCatalog.setSeller(id))} />
+        </Stack>
+      )}
+      {data?.seller && (
+        <>
+          <Typography variant="subtitle1" component="h2">
+            What is sold
+          </Typography>
+          {data.items.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">
+              Its Billing has no item that is billed every month or year yet.
+            </Typography>
+          ) : (
+            <Table size="small" aria-label="Subscription items and what they pay for">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Item in Billing</TableCell>
+                  <TableCell>Price</TableCell>
+                  <TableCell sx={{ width: '40%' }}>Pays for</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {data.items.map((it) => (
+                  <TableRow key={it.item}>
+                    <TableCell>{it.name || it.item}</TableCell>
+                    <TableCell>{it.price}</TableCell>
+                    <TableCell>
+                      <Autocomplete
+                        size="small"
+                        options={apps}
+                        getOptionLabel={(a) => a.name}
+                        groupBy={(a) => (a.kind === 'bundle' ? 'Bundles' : 'Applications')}
+                        isOptionEqualToValue={(x, y) => x.app === y.app}
+                        value={apps.find((a) => a.app === it.app) ?? null}
+                        onChange={(_, a) => run(AppCatalog.setSale(it.item, a?.app ?? ''))}
+                        renderInput={(params) => <TextField {...params} label={`What ${it.name} pays for`} placeholder="Nothing" />}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+          <Typography variant="subtitle1" component="h2">
+            Subscriptions
+          </Typography>
+          <ListSearchBox {...box} label="Search subscriptions" sx={{ maxWidth: 420 }} />
+          {data.subscriptions.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">
+              Nobody has subscribed to one of these yet.
+            </Typography>
+          ) : (
+            <Table size="small" aria-label="Subscriptions and the tenants they are for">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Customer</TableCell>
+                  <TableCell>Pays for</TableCell>
+                  <TableCell>Standing</TableCell>
+                  <TableCell sx={{ width: '35%' }}>Tenant</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {shown.map((x) => (
+                  <TableRow key={x.subscription}>
+                    <TableCell title={x.subscription}>{x.customer || x.subscription}</TableCell>
+                    <TableCell>{nameOf(x.app)}</TableCell>
+                    <TableCell>
+                      <Standing paid={x.paid} status={x.status} zone={zone} />
+                    </TableCell>
+                    <TableCell>
+                      <TenantField label={x.tenantId ? 'Tenant' : 'Choose its tenant'} tenants={tenants} value={x.tenantId} onChange={(id) => run(AppCatalog.joinSubscription(x.subscription, id))} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </>
+      )}
+    </Stack>
+  )
+}
+
+export default SalesTab

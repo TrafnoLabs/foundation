@@ -7,6 +7,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
 	"github.com/SgtFlame/foundation/backend/features/apps/installs"
 	"github.com/SgtFlame/foundation/backend/features/apps/rest/appcataloghandlers"
+	"github.com/SgtFlame/foundation/backend/features/apps/selling"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
 	appcatalogimpl "github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice/impl"
 	appcatalogproxy "github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice/proxy"
@@ -40,27 +41,22 @@ func init() {
 				}, func() live.Store { return env.RecordDeps().Projections }))
 			}
 			catalog.Packages.All(reg) // declared even when no package is
-			appcataloghandlers.ContributeLive(reg, AppCatalog, func(ctx context.Context) (<-chan struct{}, error) {
-				out := make(chan struct{}, 1)
-				nc := env.servicesConn()
-				if nc == nil {
-					return out, nil
-				}
-				sub, err := nc.Subscribe(catalog.ChangedSubject, func(*nats.Msg) {
-					select {
-					case out <- struct{}{}:
-					default:
-					}
-				})
-				if err != nil {
-					return nil, err
-				}
-				context.AfterFunc(ctx, func() { _ = sub.Unsubscribe() })
-				return out, nil
-			})
+			appcataloghandlers.ContributeLive(reg, AppCatalog, env.appsChanged)
 			return nil
 		},
 		Services: func(*Env) { AppCatalog() },
+		// What tenants pay for (forge 88j-2, 88j-3)
+		Start: func(ctx context.Context, env *Env) error {
+			if env == nil || env.Identity == nil || env.Identity.DB == nil {
+				return nil
+			}
+			selling.Start(ctx, selling.Deps{Records: env.RecordDeps, Service: AppCatalog, Changed: env.appsChanged,
+				Owners: func(ctx context.Context, tenant uint64) ([]uint64, error) {
+					return selling.Owners(authz.Installed())(ctx, tenant)
+				},
+				Working: func() bool { return !env.Work.Held() }})
+			return nil
+		},
 		Seed: func(ctx context.Context, s Started) error {
 			env := appCatalogEnv.env
 			if env == nil || env.Identity == nil {
@@ -87,6 +83,30 @@ func (e *Env) servicesConn() *nats.Conn {
 	return e.Identity.JetStream().Conn()
 }
 
+// appsChanged tells, until ctx ends, that offers or what is paid for changed.
+func (e *Env) appsChanged(ctx context.Context) (<-chan struct{}, error) {
+	out := make(chan struct{}, 1)
+	nc := e.servicesConn()
+	if nc == nil {
+		return out, nil
+	}
+	sub, err := nc.Subscribe(catalog.ChangedSubject, func(*nats.Msg) {
+		select {
+		case out <- struct{}{}:
+		default:
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+	context.AfterFunc(ctx, func() { _ = sub.Unsubscribe() })
+	return out, nil
+}
+
+// everyTenants are the library apps seeded in every tenant, whatever it is
+// offered: they are never held.
+var everyTenants = []string{"assignments", "people", "tasks", "timetrack"}
+
 func appCatalogDeps() appcatalogimpl.Deps {
 	env := appCatalogEnv.env
 	r := env.RecordDeps()
@@ -106,6 +126,13 @@ func appCatalogDeps() appcatalogimpl.Deps {
 				_ = nc.Publish(catalog.ChangedSubject, nil)
 			}
 		},
+		Always: everyTenants,
+		Selling: func(ctx context.Context, seller uint64) ([]appcatalogservice.SaleItem, map[string]string, error) {
+			return selling.Items(ctx, env.RecordDeps(), seller)
+		},
+		PayLink: func(ctx context.Context, seller uint64, subscription, customer, item string, ended bool) (string, error) {
+			return selling.PayLink(ctx, env.RecordDeps(), env.Engine, seller, subscription, customer, item, ended)
+		},
 	}
 }
 
@@ -115,6 +142,18 @@ func AppCatalog() appcatalogservice.Service {
 	return appcatalogproxy.Use(appCatalogEnv.env.Services(), func() appcatalogservice.Service {
 		return appcatalogimpl.CreateService(appcatalogimpl.WithDB(appCatalogEnv.env.Identity.DB), appcatalogimpl.WithDeps(appCatalogDeps))
 	})
+}
+
+// AppIncluded tells whether a tenant has the use of an app: a person
+// offered it, or a subscription that is paid includes it, itself or in a
+// bundle (forge 88j-2). Ask it rather than for a bundle by name.
+func AppIncluded(ctx context.Context, tenant uint64, app string) (bool, error) {
+	resp := AppCatalog().Includes(appcatalogservice.IncludesArgs{
+		ServiceArgs: foundation.ServiceArgs{Ctx: ctx, Principal: foundation.ServicePrincipal(tenant)}, TenantID: tenant, App: app})
+	if resp.Common.Code >= 300 {
+		return false, logging.In("apps").Errorf("%s", resp.Common.Message)
+	}
+	return resp.Included, nil
 }
 
 // AppOffered is installs.Deps.Offered: whether a tenant's people may
