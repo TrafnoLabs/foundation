@@ -53,7 +53,12 @@ func storyDepsOf(env *Env) func() story.Deps {
 	return func() story.Deps {
 		return story.Deps{Docs: docsDeps(env), Chronicle: env.Chronicle, Changes: env.ChronicleChanges, Price: priceOf(env), Epub: epub.ChildReader(env.Executable()),
 			Base:     func(ctx context.Context, tenant uint64) string { return formsBase(ctx, env, tenant) },
-			Channels: func() nexusfiles.Deps { return nexusFiles(env) }, Member: liveservice.MemberArgs}
+			Channels: func() nexusfiles.Deps { return nexusFiles(env) }, Member: liveservice.MemberArgs,
+			// who may share more of a book (forge 81n-3): the app a tenant is
+			// offered is its pages, not the library app beneath them
+			Offered: func(ctx context.Context, tenant uint64) (bool, error) {
+				return AppOffered(ctx, tenant, "manuscriptapp")
+			}}
 	}
 }
 

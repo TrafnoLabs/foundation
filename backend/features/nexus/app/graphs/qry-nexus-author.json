@@ -1,0 +1,423 @@
+{
+  "id": "qry-nexus-author",
+  "name": "nexus.author",
+  "description": "An author's page in a space (forge 81n-3), params {id}, the space's id, a dash and the person's: {found, me (it is the caller's own), user, name, space, spaceName, about (a few words of theirs), books: [{id, title, author, label (such as Chapters 1 to 3 of 31), words, adult, download, version, channel, message (the first card of it still there), at}], the newest first}. Only the books the caller may read, and none that was taken back or whose cards are all gone.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:nexus",
+  "spec": {
+    "query": "author",
+    "title": "An author's page",
+    "description": "An author's page in a space (forge 81n-3), params {id}, the space's id, a dash and the person's: {found, me (it is the caller's own), user, name, space, spaceName, about (a few words of theirs), books: [{id, title, author, label (such as Chapters 1 to 3 of 31), words, adult, download, version, channel, message (the first card of it still there), at}], the newest first}. Only the books the caller may read, and none that was taken back or whose cards are all gone.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The space's id, a dash and the person's user id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "uid",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "last(split(string(id ?? \"\"), \"-\"))"
+      }
+    },
+    {
+      "id": "sid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let u = \"-\" + uid; string(id ?? \"\") endsWith u \u0026\u0026 len(string(id)) \u003e len(u) ? string(id)[:len(string(id)) - len(u)] : \"none\""
+      }
+    },
+    {
+      "id": "spc",
+      "type": "records.get",
+      "title": "The space as the caller may see it",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "nexusSpace"
+      }
+    },
+    {
+      "id": "mq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"nexusSpaceMember\", where: {space: sid, user: uid}, expand: [\"user\"], limit: 1}"
+      }
+    },
+    {
+      "id": "mems",
+      "type": "records.query",
+      "title": "The person's membership, with their name",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "mem",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "first(rows ?? [])"
+      }
+    },
+    {
+      "id": "bq",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"nexusBook\", where: {space: sid, user: uid}, limit: 200}"
+      }
+    },
+    {
+      "id": "books",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "cards",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = flatten(map(filter(rows ?? [], !(#.ended ?? false)), (#.messages ?? [])[:min(5, len(#.messages ?? []))])); {entity: \"nexusMessage\", filter: {field: \"_id\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, limit: 1000}"
+      }
+    },
+    {
+      "id": "msgs",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 400
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let there = map(filter(msgs ?? [], !(#.deleted ?? false)), string(#._id));\n{found: spc != nil \u0026\u0026 m != nil, id: string(id ?? \"\"), me: me == uid, user: uid, name: string(m?._expanded?.user?._title ?? \"\") != \"\" ? string(m._expanded.user._title) : \"Someone\", space: sid, spaceName: string(spc?.name ?? \"\"), about: string(m?.about ?? \"\"),\n books: spc == nil ? [] : reverse(sortBy(map(filter(rows ?? [], !(#.ended ?? false) \u0026\u0026 any(#.messages ?? [], string(#) in there)), {let b = #; {id: b._id, title: string(b.title ?? \"\"), author: string(b.author ?? \"\"), label: string(b.label ?? \"\"), words: int(b.words ?? 0), adult: b.adult ?? false, download: b.download ?? false, version: int(b.rev ?? 0), channel: string(b.channel ?? \"\"), message: string(first(filter(b.messages ?? [], string(#) in there)) ?? \"\"), at: string(b.createdAt ?? \"\")}}), string(#.at)))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "name": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "uid",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "uid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "uid"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "spc",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mq",
+        "pin": "sid"
+      }
+    },
+    {
+      "from": {
+        "node": "uid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mq",
+        "pin": "uid"
+      }
+    },
+    {
+      "from": {
+        "node": "mq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mems",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "mems",
+        "pin": "records"
+      },
+      "to": {
+        "node": "mem",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bq",
+        "pin": "sid"
+      }
+    },
+    {
+      "from": {
+        "node": "uid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bq",
+        "pin": "uid"
+      }
+    },
+    {
+      "from": {
+        "node": "bq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "books",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "books",
+        "pin": "records"
+      },
+      "to": {
+        "node": "cards",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "cards",
+        "pin": "value"
+      },
+      "to": {
+        "node": "msgs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "msgs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "msgs"
+      }
+    },
+    {
+      "from": {
+        "node": "spc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "out",
+        "pin": "spc"
+      }
+    },
+    {
+      "from": {
+        "node": "mem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "out",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "out",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "uid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "uid"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "sid"
+      }
+    },
+    {
+      "from": {
+        "node": "books",
+        "pin": "records"
+      },
+      "to": {
+        "node": "out",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

@@ -43,3 +43,7 @@ An `.epub` may be attached to a message (`kind.EPUB`), and `chat.attachments` dr
 - A `reader.Visit` may take **`Quote`**: *Talk about this* appears when words are selected, and a page of its own takes the passage and what the reader says, so it works with no script too. The words are found in the page before they are posted, never taken as the browser sent them.
 - **`…/at?q=<words>`** opens a book at words quoted from it and marks them; `…/at?part=<n>` opens it where that file of it begins. When the words have changed, it opens at the page they were on.
 - `epub.Chapter.ID` and `epub.Written.Chapters` say which file each chapter of a written book went to, and `epub.Page.Part` which one a page is of.
+
+## Changed in forge 81n-3: books for adults
+
+A `reader.Visit` may say **`Adult`**, which `/about` gives as `adult`, so whatever opens the book can ask first. The reader itself does not ask: its pages are reached from a card or a link that did.

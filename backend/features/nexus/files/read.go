@@ -75,7 +75,7 @@ func visitBook(c *gin.Context, d Deps, p features.Principal, path, refresh strin
 	}
 	v := reader.Visit{
 		Base:   path + c.Param("tenant") + "/book/" + id,
-		Reader: "u" + strconv.FormatUint(p.UserID, 10), Tenant: p.TenantID, File: b.File, Book: id, Refresh: refresh,
+		Reader: "u" + strconv.FormatUint(p.UserID, 10), Tenant: p.TenantID, File: b.File, Book: id, Adult: b.Adult, Refresh: refresh,
 		Open: func(ctx context.Context) (io.ReadCloser, error) {
 			content, err := d.openCopy(ctx, p.TenantID, b)
 			if err != nil {

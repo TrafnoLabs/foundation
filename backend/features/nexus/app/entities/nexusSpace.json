@@ -67,7 +67,7 @@
       "id": "template",
       "name": "Template",
       "type": "text",
-      "description": "The template it was made from: team, class, community, or a nexusSpaceTemplate record's id"
+      "description": "The template it was made from: team, class, community, support, training, academy, client, authors, or a nexusSpaceTemplate record's id"
     },
     {
       "id": "archived",
@@ -148,10 +148,30 @@
         }
       ],
       "description": "Forge 68k-1: who may start direct messages with others in the space (nexus.dm.start): everyone (members and guests; empty reads as everyone), members, or off; set by space.setDMs"
+    },
+    {
+      "id": "authors",
+      "name": "For authors",
+      "type": "bool",
+      "default": false,
+      "description": "Forge 81n-3: a space where authors share books. Books are shared there from the writing app only, never attached as files, and whoever is in it is offered Start writing. Set by the authors template and space.setAuthors"
+    },
+    {
+      "id": "writeLink",
+      "name": "Start writing goes to",
+      "type": "text",
+      "description": "Forge 81n-3: the web page (https) where somebody without the writing app reads how to start writing"
+    },
+    {
+      "id": "markAdult",
+      "name": "Books for adults are marked",
+      "type": "bool",
+      "default": false,
+      "description": "Forge 81n-3: whether the space asks authors to mark a book that is for adults"
     }
   ],
   "access": {
-    "update": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.owner ?? '') == principal.user || (principal.may('space.editDocument', record._id) || principal.may('space.manageDirectMessages', record._id) || principal.may('space.manageAudiences', record._id) || principal.may('space.manageRoles', record._id) || principal.may('space.manageLibrary', record._id)) || (!principal.guest && (principal.owner || principal.hasRole('admin', 'tenant') || principal.holdsRole('role:5') || principal.holdsRole('role:6')))))",
+    "update": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.owner ?? '') == principal.user || (principal.may('space.editDocument', record._id) || principal.may('space.manageDirectMessages', record._id) || principal.may('space.manageAuthors', record._id) || principal.may('space.manageAudiences', record._id) || principal.may('space.manageRoles', record._id) || principal.may('space.manageLibrary', record._id)) || (!principal.guest && (principal.owner || principal.hasRole('admin', 'tenant') || principal.holdsRole('role:5') || principal.holdsRole('role:6')))))",
     "delete": "principal.kind == 'app' || principal.kind == 'service'",
     "commands": [
       "nexus.space.create",
@@ -164,7 +184,8 @@
       "nexus.space.setPermissions",
       "nexus.space.setRole",
       "nexus.space.leave",
-      "nexus.space.removeMember"
+      "nexus.space.removeMember",
+      "nexus.space.setAuthors"
     ]
   },
   "indexes": [
