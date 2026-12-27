@@ -2,6 +2,7 @@ package impl
 
 import (
 	"sync"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
@@ -19,6 +20,15 @@ const (
 	defaultMaxCalls         = 20
 )
 
+// aliveEvery is how often a connection asks its other end for a sign of
+// life, and aliveWithin how long it waits for one before it ends (forge
+// 099-061). Without this a computer that went to sleep or lost its network
+// stayed present for as long as a proxy in between kept the socket.
+const (
+	aliveEvery  = 20 * time.Second
+	aliveWithin = time.Minute
+)
+
 type service struct {
 	bus              *bus.Bus
 	subs             *subscribe.Subscriptions
@@ -27,6 +37,16 @@ type service struct {
 	reg              *extensions.Registry
 	maxSubscriptions func() int
 	maxCalls         int
+	presenceEvery    time.Duration // how often a connection refreshes its presence
+	aliveEvery       time.Duration
+	aliveWithin      time.Duration
+}
+
+func fresh() *service {
+	return &service{
+		maxSubscriptions: func() int { return defaultMaxSubscriptions }, maxCalls: defaultMaxCalls,
+		presenceEvery: presence.Refresh, aliveEvery: aliveEvery, aliveWithin: aliveWithin,
+	}
 }
 
 type Option func(*service)
@@ -59,7 +79,7 @@ var (
 // CreateService returns the live service, built on first call.
 func CreateService(opts ...Option) liveservice.Service {
 	once.Do(func() {
-		s := &service{maxSubscriptions: func() int { return defaultMaxSubscriptions }, maxCalls: defaultMaxCalls}
+		s := fresh()
 		for _, o := range opts {
 			o(s)
 		}
@@ -70,7 +90,7 @@ func CreateService(opts ...Option) liveservice.Service {
 
 // New builds a service that is not the singleton, for tests.
 func New(opts ...Option) liveservice.Service {
-	s := &service{maxSubscriptions: func() int { return defaultMaxSubscriptions }, maxCalls: defaultMaxCalls}
+	s := fresh()
 	for _, o := range opts {
 		o(s)
 	}

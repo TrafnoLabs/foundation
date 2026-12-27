@@ -56,6 +56,10 @@ func (s socket) Write(ctx context.Context, binary bool, msg []byte) error {
 	return s.ws.Write(ctx, typ, msg)
 }
 
+// Ping is a WebSocket ping, which a browser answers by itself, also for a
+// tab in the background whose timers it has slowed down.
+func (s socket) Ping(ctx context.Context) error { return s.ws.Ping(ctx) }
+
 // Guest handles a guest's live connection (forge 68d-1): GET
 // /api/v1/guest/live on the guest host, signed in by the guest session
 // authenticate reads. Each frame names the tenant it runs in, allowed
