@@ -80,7 +80,8 @@
       "crm.group.update",
       "crm.group.delete",
       "crm.group.add",
-      "crm.group.remove"
+      "crm.group.remove",
+      "crm.record.unlink"
     ]
   }
 }
