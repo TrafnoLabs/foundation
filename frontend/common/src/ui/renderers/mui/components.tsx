@@ -612,13 +612,23 @@ export function MuiIconButton(p: P) {
 // sheet: the quick slot's in a row on top, the rest one under another, any
 // press closing it (forge 68w-2). corner puts the ⋮ in the bottom right
 // corner of the list row the actions are in, so it takes no line of its own.
+// size small draws the row quieter than the text above it (forge 68w-4); the
+// phone's sheet keeps its touch targets.
+const SMALL_ACTIONS = {
+  '& .MuiButton-root': { fontSize: '0.75rem', lineHeight: 1.5, minWidth: 0, minHeight: 24, px: 0.75, py: 0.25 },
+  '& .MuiButton-startIcon': { ml: 0, mr: 0.5 },
+  '& .MuiButton-startIcon > *:nth-of-type(1)': { fontSize: '1rem' },
+  '& .MuiIconButton-root': { p: 0.5 },
+  '& .MuiIconButton-root .MuiSvgIcon-root': { fontSize: '1rem' },
+}
+
 export function MuiActions(p: P) {
   const compact = useCompact()
   const [open, setOpen] = useState(false)
   const quick = p.slot('quick')
   if (!compact)
     return (
-      <Stack direction="row" spacing={(p.props.spacing as number) ?? 0} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', ...sxOf(p) }}>
+      <Stack direction="row" spacing={(p.props.spacing as number) ?? 0} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', ...(p.props.size === 'small' ? SMALL_ACTIONS : {}), ...sxOf(p) }}>
         {quick}
         {p.children}
       </Stack>
