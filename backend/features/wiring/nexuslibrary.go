@@ -18,8 +18,9 @@ func init() {
 			guides := DocumentationGuides(func() *Env { return env })
 			root := func() string { return env.Knowledge().Root }
 			deps := func() library.Deps {
-				kb := env.Knowledge()
-				return library.Deps{Records: env.RecordDeps(), Root: kb.Root, Retrieval: kb.Retrieval, Guides: guides}
+				d := nexusLibrary(env)
+				d.Guides = guides
+				return d
 			}
 			kbnodes.ContributeVolumes(reg, root)
 			kbnodes.ContributeMakeVolume(reg, func() volumeservice.Service { return env.Knowledge().Volumes })
@@ -30,4 +31,9 @@ func init() {
 			return nil
 		},
 	})
+}
+
+func nexusLibrary(env *Env) library.Deps {
+	kb := env.Knowledge()
+	return library.Deps{Records: env.RecordDeps(), Root: kb.Root, Retrieval: kb.Retrieval}
 }

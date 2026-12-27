@@ -833,3 +833,7 @@ Built 2026-12-27. A space may be one for **authors**: members share books there 
 - **`nexusBook.adult`** says a book is marked as for adults. Its card then shows no cover and asks before it opens; the reader's `/about` says it too.
 - ***Take back shared book*** (`nexus.takeBackBook`) takes a book back from its card as its author, and asks nothing of the writing app: an author whose tenant no longer has it can still take back what they shared.
 - `nexus.mine` and `guest.home` give each space's `authors` and `writeLink`, for *Start writing* beside its channels.
+
+## Changed in forge 170j-11: pictures in a library's files
+
+A file of a space's library shows the pictures beside it: `mui.markdown`'s `file` `{space, volume, path}` says which file the text is, and its relative pictures are read at `/api/v1/nexus/library/` or, on the guest host, `/api/v1/guest/library/` (`features/nexus/library/pictures.go`), by whoever may read the file.
