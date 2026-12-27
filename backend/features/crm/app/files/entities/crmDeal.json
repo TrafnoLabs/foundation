@@ -91,7 +91,7 @@
       "id": "state",
       "name": "State",
       "type": "enum",
-      "description": "proposed when an agent suggested it and no one has accepted it yet; active otherwise",
+      "description": "proposed when an agent suggested it and no one has accepted it yet; archived when it was put out of the lists, the board and its totals without being deleted (forge 099-085); active otherwise",
       "options": [
         {
           "id": "active",
@@ -100,6 +100,10 @@
         {
           "id": "proposed",
           "name": "Proposed"
+        },
+        {
+          "id": "archived",
+          "name": "Archived"
         }
       ],
       "default": "active"
