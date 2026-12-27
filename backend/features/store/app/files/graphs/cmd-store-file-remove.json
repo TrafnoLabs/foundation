@@ -88,6 +88,29 @@
       }
     },
     {
+      "id": "varsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {product: id, active: true}, limit: 100}"
+      }
+    },
+    {
+      "id": "vars",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
       "id": "plan",
       "type": "data.expression",
       "position": {
@@ -96,7 +119,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : state == nil ? \"there is no file \" + target : product?.status in [\"active\", \"soldOut\"] \u0026\u0026 len(files ?? []) \u003c 2 ? \"it is on sale, and this is its only file: hide it first\" : \"\"}"
+        "expr": "{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : state == nil ? \"there is no file \" + target : product?.status in [\"active\", \"soldOut\"] \u0026\u0026 len(files ?? []) \u003c 2 \u0026\u0026 trim(string(product?.snippet ?? \"\")) == \"\" \u0026\u0026 none(vs ?? [], #.keyed == true) ? \"it is on sale, and this is its only file: hide it first\" : \"\"}"
       }
     },
     {
@@ -194,6 +217,26 @@
     },
     {
       "from": {
+        "node": "productId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "varsQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "varsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vars",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
         "node": "event",
         "pin": "state"
       },
@@ -240,6 +283,16 @@
       "to": {
         "node": "plan",
         "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "vars",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "vs"
       }
     },
     {

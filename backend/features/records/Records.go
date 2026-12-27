@@ -71,6 +71,7 @@ type Field struct {
 	Contract string          `json:"contract,omitempty"` // connection: only connections of types implementing it (id@version)
 	Kind     string          `json:"kind,omitempty"`     // principal: the kind of principal its records define (agent, the default)
 	Scope    string          `json:"scope,omitempty"`    // rank: the field whose value it orders within (a task's status); the whole type when empty
+	MaxMB    int             `json:"maxMB,omitempty"`    // file: the largest file it takes, in place of the records section's maxFileMB (forge 74c-1)
 	Items    *Field          `json:"items,omitempty"`    // list: what each item is (its id and name are not used)
 	Fields   []Field         `json:"fields,omitempty"`   // object: its nested fields
 	Schema   json.RawMessage `json:"schema,omitempty"`   // json: the JSON Schema its values follow
@@ -84,6 +85,21 @@ type Field struct {
 	// Searchable puts the field's text in the records' full-text and
 	// vector search (Records.md › Built in slice 24).
 	Searchable bool `json:"searchable,omitempty"`
+}
+
+// MaxFieldFileMB is the most a file field's maxMB may say.
+const MaxFieldFileMB = 4096
+
+// MaxFileMB is the largest file an upload for the entity type may be: the
+// most any of its file fields takes, least (the records section's) for
+// those that name no size of their own.
+func (e EntityType) MaxFileMB(least int) int {
+	for _, f := range e.Fields {
+		if f.Type == "file" && !f.Hidden {
+			least = max(least, f.MaxMB)
+		}
+	}
+	return least
 }
 
 // Option is one choice of an enum or multiEnum field.

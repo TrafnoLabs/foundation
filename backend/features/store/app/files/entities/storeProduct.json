@@ -213,6 +213,24 @@
       "name": "Not taxed",
       "type": "bool",
       "description": "Whether the shop's own sales tax rates leave it out, as many states do with downloads"
+    },
+    {
+      "id": "snippet",
+      "name": "To copy",
+      "type": "longText",
+      "description": "For something digital: text a buyer copies after paying, such as a widget's embed code or a link; shown as it is, never drawn"
+    },
+    {
+      "id": "downloads",
+      "name": "Downloads",
+      "type": "number",
+      "description": "How often a buyer may download each file; 10 when empty"
+    },
+    {
+      "id": "downloadDays",
+      "name": "Days to download",
+      "type": "number",
+      "description": "For how many days after paying; 365 when empty"
     }
   ],
   "indexes": [
