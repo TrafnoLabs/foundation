@@ -49,6 +49,9 @@ type MergePart struct {
 	Candidate   json.RawMessage            `json:"candidate,omitempty"`
 	Conflicts   []diff.Conflict            `json:"conflicts"`
 	Resolutions map[string]diff.Resolution `json:"resolutions,omitempty"`
+	// Settled are the conflicts the resolutions settled, both sides with
+	// them, so that one can be chosen again (forge 393h-3)
+	Settled []diff.Settled `json:"settled,omitempty"`
 	// Changes are what landing the candidate changes on the target
 	Changes []diff.Change `json:"changes"`
 	// Wrong says why the two sides' changes, though nowhere the same,
@@ -300,8 +303,8 @@ func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[
 				return err
 			}
 			part.Resolutions = keep[k]
-			merged, conflicts := diff.Merge3(ref.Type, ref.ID, diff.Definition(ref.Type, bState), diff.Definition(ref.Type, tState), diff.Definition(ref.Type, sState), part.Resolutions)
-			part.Conflicts = conflicts
+			merged, conflicts, settled := diff.Merge3Settled(ref.Type, ref.ID, diff.Definition(ref.Type, bState), diff.Definition(ref.Type, tState), diff.Definition(ref.Type, sState), part.Resolutions)
+			part.Conflicts, part.Settled = conflicts, settled
 			candidate = nil
 			if merged != nil {
 				wrap := tState
@@ -318,7 +321,9 @@ func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[
 		}
 		part.Candidate = candidate
 		part.Changes = diff.Part(ref.Type, ref.ID, tState, candidate)
-		if len(part.Changes) == 0 && len(part.Conflicts) == 0 {
+		// One whose conflicts all went the target's way stays, or what was
+		// chosen for it would be asked again
+		if len(part.Changes) == 0 && len(part.Conflicts) == 0 && len(part.Settled) == 0 {
 			continue // both sides made the same change
 		}
 		if !o.isApp() {

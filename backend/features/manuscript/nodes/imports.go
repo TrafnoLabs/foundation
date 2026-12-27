@@ -255,7 +255,7 @@ func contributeImports(reg *extensions.Registry, deps func() imports.Deps) {
 		Sample: cognition.Values{"layout": sampleLayout, "shown": "", "problems": []any{}, "ok": true, "error": ""},
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), filesPin,
-				cognition.DataPin("plan", "Plan", "json", "{books: [{title, why, story, files: [{file, as: read, part, chapter, scene or matter, title, under: [{kind, title}], breaks: [{at, kind, title}]}]}], out: [{file, why: notes, older, same, empty or other, say, holds}], questions: [{ask, options, pick}], say}")},
+				cognition.DataPin("plan", "Plan", "json", "{books: [{title, why, story, files: [{file, as: read, part, chapter, scene or matter, title, under: [{kind, title}], breaks: [{at, kind, title}]}]}], out: [{file, why: notes, older, same, whole, empty or other, say, holds}], questions: [{ask, options, pick}], say}")},
 			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
 				cognition.DataPin("layout", "Layout", "json", "The layout, when it is OK"),
 				cognition.DataPin("shown", "Shown", "string", "The books it makes, a line a section, to look over"),

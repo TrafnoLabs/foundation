@@ -19,12 +19,13 @@ import (
 // SinceMain compares a branch with where it parted from main.
 const SinceMain = "main"
 
-const changesParams = `"branch":{"type":"string","description":"The branch; main when left out"},"since":{"type":"string","enum":["commit","main"],"description":"commit (when left out): what is not committed; main: everything since the branch parted from main"},"commit":{"type":"string","description":"What this commit changed, in place of a branch"}`
+const changesParams = `"branch":{"type":"string","description":"The branch; main when left out"},"since":{"type":"string","enum":["commit","main"],"description":"commit (when left out): what is not committed; main: everything since the branch parted from main"},"commit":{"type":"string","description":"What this commit changed, in place of a branch"},"merge":{"type":"string","description":"What landing this merge changes on the branch merged into, in place of a branch"}`
 
 type changesArgs struct {
 	Branch string `json:"branch"`
 	Since  string `json:"since"`
 	Commit string `json:"commit"`
+	Merge  string `json:"merge"`
 }
 
 // ChangedPart is one part that differs.
@@ -37,6 +38,10 @@ type ChangedPart struct {
 	// Both sides whole, of the types the owner names (Owner.Whole)
 	Before json.RawMessage `json:"before,omitempty"`
 	After  json.RawMessage `json:"after,omitempty"`
+	// Of a merge, a part both branches changed: as it was before, and as
+	// the branch merged from has it, whole too
+	Base   json.RawMessage `json:"base,omitempty"`
+	Theirs json.RawMessage `json:"theirs,omitempty"`
 }
 
 // Compared is app.changes' result.
@@ -50,6 +55,9 @@ type Compared struct {
 
 func (r *reader) compare(ctx context.Context, tenant uint64, app string, a changesArgs, o Owner) (Compared, error) {
 	out := Compared{App: app, Branch: cmp.Or(a.Branch, live.Main), Parts: []ChangedPart{}}
+	if a.Merge != "" {
+		return r.compareMerge(ctx, tenant, a.Merge, o, out)
+	}
 	var parts []PartRef
 	if a.Commit != "" {
 		c, ok := r.commit(ctx, tenant, a.Commit)
@@ -88,23 +96,62 @@ func (r *reader) compare(ctx context.Context, tenant uint64, app string, a chang
 				return out, err
 			}
 		}
-		was, now := diff.Definition(p.Type, before), diff.Definition(p.Type, after)
-		v := ChangedPart{Type: p.Type, ID: p.ID, State: diff.Changed, Changes: diff.Part(p.Type, p.ID, before, after), Title: cmp.Or(titleOf(now), titleOf(was))}
-		switch {
-		case len(v.Changes) == 0:
-			continue // changed and changed back
-		case was == nil:
-			v.State = diff.Added
-		case now == nil:
-			v.State = diff.Removed
+		if v := changedPart(o, p.Type, p.ID, before, after); len(v.Changes) > 0 { // else changed and changed back
+			out.Parts = append(out.Parts, v)
 		}
-		if slices.Contains(o.Whole, p.Type) {
-			if was != nil {
-				v.Before = before
+	}
+	return out, nil
+}
+
+func changedPart(o Owner, typ, id string, before, after json.RawMessage) ChangedPart {
+	was, now := diff.Definition(typ, before), diff.Definition(typ, after)
+	v := ChangedPart{Type: typ, ID: id, State: diff.Changed, Changes: diff.Part(typ, id, before, after), Title: cmp.Or(titleOf(now), titleOf(was))}
+	switch {
+	case was == nil:
+		v.State = diff.Added
+	case now == nil:
+		v.State = diff.Removed
+	}
+	if slices.Contains(o.Whole, typ) {
+		if was != nil {
+			v.Before = before
+		}
+		if now != nil {
+			v.After = after
+		}
+	}
+	return v
+}
+
+// compareMerge is what landing a merge changes on its target, as it stands:
+// where a conflict is open, the target's own is kept until one is chosen
+// (forge 393h-3). A part all of whose conflicts went the target's way is
+// told too, since it was looked at.
+func (r *reader) compareMerge(ctx context.Context, tenant uint64, id string, o Owner, out Compared) (Compared, error) {
+	m, ok := GetMerge(ctx, r.deps().Projections, tenant, id)
+	if !ok {
+		return out, fmt.Errorf("there is no merge %q", id)
+	}
+	out.Branch, out.From, out.To = m.Target, m.TargetHead, m.SourceHead
+	for _, p := range m.Parts {
+		before, err := r.state(ctx, tenant, m.TargetHead, p.Type, p.ID)
+		if err != nil {
+			return out, err
+		}
+		theirs, err := r.state(ctx, tenant, m.SourceHead, p.Type, p.ID)
+		if err != nil {
+			return out, err
+		}
+		after := p.Candidate
+		if after == nil && !p.Removed {
+			after = theirs
+		}
+		v := changedPart(o, p.Type, p.ID, before, after)
+		if p.Both && slices.Contains(o.Whole, p.Type) {
+			if v.Base, err = r.state(ctx, tenant, m.Base, p.Type, p.ID); err != nil {
+				return out, err
 			}
-			if now != nil {
-				v.After = after
-			}
+			v.Theirs = theirs
 		}
 		out.Parts = append(out.Parts, v)
 	}

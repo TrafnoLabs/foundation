@@ -427,3 +427,16 @@ When a page is saved, `docs.ChangedFromAI` compares it with what was there: an i
 
 ### Tests
 `text/docx/book_test.go`, `docs/accepted_test.go`, `manuscript/app/bookout_test.go` (what goes and what does not, the checks, a book out and brought in again with the same chapters, scenes and words, and the count through accept, undo and accept). The files were looked at in LibreOffice; Word itself was not at hand.
+
+## Built in forge 81a-6: a whole book beside its parts
+
+Built 2026-12-27 (`features/manuscript/layout/whole.go`). A folder may hold a book twice: one document with all of it, and one for each part. The book is made of the parts.
+
+- **Found by the text**, never by names or dates: a file that has 40% or more of each of two others, which are not alike themselves and hold 40% of it between them. So parts that were worked on since are still its parts, and a book with one of its chapters beside it, or two books with one epigraph, are left to the author.
+- **The order** is that of the names when every one has a number, else that of the whole. A part file with no heading of its own takes the whole's name for that part.
+- **What has no file of its own comes from the whole**: a part, a prologue, or a chapter when each file is one chapter. Not taken: a chapter that is missing from a part's file (its author took it out), and one a file has under the same name or number with other words (it was written anew).
+- **What is left out says what it had**: the span's `why` is `whole` and its `say` counts the words that are in none of the parts and names their chapters, or says that all is in the parts. A paragraph of which less than half stands as it was counts as not there, so an edited one is told of rather than passed over.
+- Several books, each whole and in parts, in one folder become as many books. One file of several books that are files too (*Book One*) only goes out.
+- The helper (81a-5) follows the same rule; when it leaves a whole out, or takes a stretch of one, `say` is still counted here and never taken from the model.
+
+Tested by `layout/whole_test.go` on invented books, and `TestBringPartsIn` end to end.
