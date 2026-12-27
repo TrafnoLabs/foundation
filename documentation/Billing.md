@@ -248,11 +248,10 @@ Which recurring invoice or late notice is due is still decided by the UTC day, o
 
 Tests: forge's `starter/crm` `TestBillingPayNow`, `TestBillingStripeBalance`, `TestBillingSubscriptions` (in a zone where it is another day than in UTC), `TestBillingInvoices`, and its golden test `billing-month`.
 
-<<<<<<< HEAD
 ## Changed in forge 82g-3: a theme's colour
 
 `billingSettings` keeps `themeFrom`, the theme `brandColor` was taken from (`Themes.md` › *Themes on public pages*). The colour is the theme's accent, darkened until it reads on white paper.
-=======
+
 ## Changed in forge 74b-2: money another app takes
 
 An app that takes money through Billing's Stripe connection itself, as the Store does, posts it with `billing.entry.post` and `effects.record {entity: "billingTaking", id, values}`: the id is Stripe's of the payment or refund, the values `{label, kind: sale | refund, payment, amount, taxed, tax, taxRate or taxName, taxPercent}`, and what the entry moves on 1050 must be the amount. Then:
@@ -261,4 +260,3 @@ An app that takes money through Billing's Stripe connection itself, as the Store
 - `billing.salesTax` counts it, by its rate, or as *Worked out by Stripe*, with an empty percent, when Stripe Tax did.
 
 `billing.setup` makes one more account, 4200 *Postage charged*; a business set up before gets it by pressing set up again, and until then postage counts as income. An entry's lines are written by one node, since a loop came near the 200 steps a run may take.
->>>>>>> origin/release/axiom-0.5
