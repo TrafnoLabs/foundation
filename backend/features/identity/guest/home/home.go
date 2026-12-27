@@ -97,6 +97,10 @@ type Space struct {
 	// Library tells that the space attaches Volumes (forge 68s-3), shown
 	// on its Library page
 	Library bool `json:"library,omitempty"`
+	// Authors tells a space where authors share books (forge 81n-3), and
+	// Write is the web page Start writing opens
+	Authors bool   `json:"authors,omitempty"`
+	Write   string `json:"write,omitempty"`
 	// Community is the community it is a cohort of (forge 68j-1)
 	Community string    `json:"community,omitempty"`
 	Unread    int       `json:"unread"`
@@ -503,7 +507,7 @@ func spacesOf(v any) []Space {
 	for _, m := range r.Spaces {
 		if id := text(m["id"]); id != "" {
 			lib, _ := m["library"].(bool)
-			out = append(out, Space{ID: id, Name: text(m["name"]), Icon: text(m["icon"]), Role: roleOf(m), Library: lib, Community: text(m["community"]), actions: rowmenu.Strings(m["actions"])})
+			out = append(out, Space{ID: id, Name: text(m["name"]), Icon: text(m["icon"]), Role: roleOf(m), Library: lib, Authors: m["authors"] == true, Write: text(m["write"]), Community: text(m["community"]), actions: rowmenu.Strings(m["actions"])})
 		}
 	}
 	return out

@@ -36,6 +36,7 @@ const (
 	entityMessage = "nexusMessage"
 	entityChannel = "nexusChannel"
 	entityMember  = "nexusMember"
+	entitySpace   = "nexusSpace"
 
 	// MaxFile and MaxPerMessage are what a message takes (question 24).
 	MaxFile       = 25 << 20
@@ -175,6 +176,21 @@ func (d Deps) mayAttach(ctx context.Context, p features.Principal, channel strin
 	return nil
 }
 
+// bookFile refuses a book attached as a file in a space for authors (forge
+// 81n-3), where books are shared from the writing app, which only somebody
+// whose tenant has it can do, and which their author can take back.
+func (d Deps) bookFile(ctx context.Context, tenant uint64, channel string) error {
+	ch, err := d.read(ctx, tenant, entityChannel, channel)
+	if err != nil || ch == nil {
+		return err
+	}
+	s, err := d.read(ctx, tenant, entitySpace, spaceOf(ch))
+	if err != nil || s == nil || !yes(s, "authors") {
+		return err
+	}
+	return refusal{status: 403, code: "books_from_app", message: "Books are not attached as files here: their authors share them from the writing app, under Publish."}
+}
+
 // Upload keeps a file a person attaches in a channel, to be named by the
 // message they then post. size is what the browser says it is, taken out of
 // a guest's allowance before anything is stored.
@@ -206,6 +222,11 @@ func (d Deps) Upload(ctx context.Context, p features.Principal, channel, name st
 	t := kind.Of(name, head)
 	if !slices.Contains(Accepted, t) || strings.HasPrefix(t, "text/") && kind.Markup(name, head) {
 		return none, refusal{status: 415, code: "file_kind", message: name + " cannot be attached: pictures, screen recordings, PDF, text, CSV, Office files and EPUB books can."}
+	}
+	if t == kind.EPUB {
+		if err := d.bookFile(ctx, p.TenantID, channel); err != nil {
+			return none, err
+		}
 	}
 	kv, err := d.bucketOf(ctx, p.TenantID, true)
 	if err != nil {
@@ -306,6 +327,11 @@ func (g Guard) SetFiles(args features.ServiceArgs, _ data.Deps, entity string, r
 	}
 	channel := text(r, "channel")
 	for _, ref := range added {
+		if entity == entityMessage && ref.ContentType == kind.EPUB {
+			if err := d.bookFile(ctx, p.TenantID, channel); err != nil {
+				return err
+			}
+		}
 		e, ok, err := d.entryOf(ctx, p.TenantID, ref.ID)
 		switch {
 		case err != nil:

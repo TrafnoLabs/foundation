@@ -8,7 +8,7 @@
   "spec": {
     "command": "share.make",
     "title": "Share a book in a channel",
-    "description": "Shares a book in a channel: args {book, edition, channel, tenant? (2 for a global space's channel), volume?, place?, title?, author?, all? (the whole book) or chapters [ids], text?, subject?, download?}. Only by the author's own press, never by a model.",
+    "description": "Shares a book in a channel: args {book, edition, channel, tenant? (2 for a global space's channel), volume?, place?, title?, author?, all? (the whole book) or chapters [ids], text?, subject?, download?, adult? (it is for adults)}. Only by the author's own press, never by a model.",
     "args": {
       "type": "object",
       "properties": {
@@ -70,6 +70,10 @@
         "download": {
           "type": "boolean",
           "description": "Whether the readers may take the file itself"
+        },
+        "adult": {
+          "type": "boolean",
+          "description": "Whether it is for adults, which its card says before it opens"
         }
       },
       "required": [
@@ -115,7 +119,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let chapters = args.all == true ? [] : uniq(map(args.chapters ?? [], string(#)));\n{problem: chat == true ? \"a book is shared only by its author's own press: open Publish on the book\" : kind != \"user\" ? \"a book is shared by a person\" : state != nil ? \"there is such a share already\" : len(string(args.text ?? \"\")) \u003e 4000 ? \"that is more than one message holds\" : len(string(args.subject ?? \"\")) \u003e 200 ? \"a title has at most 200 letters\" : args.all != true \u0026\u0026 len(chapters) == 0 ? \"choose at least one chapter\" : \"\",\n values: {user: string(user), book: args.book, volume: string(args.volume ?? \"\"), edition: args.edition, tenant: string(args.tenant ?? \"\"), channel: args.channel, place: string(args.place ?? \"\"), title: string(args.title ?? \"\"), author: string(args.author ?? \"\"),\n   all: args.all == true, chapters: chapters, sends: [{text: trim(string(args.text ?? \"\")), subject: trim(string(args.subject ?? \"\")), chapters: chapters}], download: args.download == true, ended: false, rev: 1, text: 1, done: 0, textDone: 0}}"
+        "expr": "let chapters = args.all == true ? [] : uniq(map(args.chapters ?? [], string(#)));\n{problem: chat == true ? \"a book is shared only by its author's own press: open Publish on the book\" : kind != \"user\" ? \"a book is shared by a person\" : state != nil ? \"there is such a share already\" : len(string(args.text ?? \"\")) \u003e 4000 ? \"that is more than one message holds\" : len(string(args.subject ?? \"\")) \u003e 200 ? \"a title has at most 200 letters\" : args.all != true \u0026\u0026 len(chapters) == 0 ? \"choose at least one chapter\" : \"\",\n values: {user: string(user), book: args.book, volume: string(args.volume ?? \"\"), edition: args.edition, tenant: string(args.tenant ?? \"\"), channel: args.channel, place: string(args.place ?? \"\"), title: string(args.title ?? \"\"), author: string(args.author ?? \"\"),\n   all: args.all == true, chapters: chapters, sends: [{text: trim(string(args.text ?? \"\")), subject: trim(string(args.subject ?? \"\")), chapters: chapters}], download: args.download == true, adult: args.adult == true, ended: false, rev: 1, text: 1, done: 0, textDone: 0}}"
       }
     },
     {

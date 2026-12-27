@@ -1,20 +1,24 @@
 {
   "id": "cmd-manuscript-share-set",
   "name": "manuscript.share.set",
-  "description": "Changes a book shared in a channel (forge 81n-2): whether its readers may download the file, when the next chapter goes by itself, or takes it back, which deletes the copy and is for good. Only its author.",
+  "description": "Changes a book shared in a channel (forge 81n-2): whether its readers may download the file, whether it is marked as for adults, when the next chapter goes by itself, or takes it back, which deletes the copy and is for good. Only its author.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",
   "spec": {
     "command": "share.set",
     "title": "Change a shared book",
-    "description": "Changes a shared book: args {download?, ended? (true takes it back for good: nobody can read it any more), schedule? ({frequency, weekday, monthDay, hour, zone}, or null for no more by itself)}. Only the share's author, by their own press.",
+    "description": "Changes a shared book: args {download?, adult? (it is for adults), ended? (true takes it back for good: nobody can read it any more), schedule? ({frequency, weekday, monthDay, hour, zone}, or null for no more by itself)}. Only the share's author, by their own press.",
     "args": {
       "type": "object",
       "properties": {
         "download": {
           "type": "boolean",
           "description": "Whether the readers may take the file itself"
+        },
+        "adult": {
+          "type": "boolean",
+          "description": "Whether it is for adults, which its card says before it opens"
         },
         "ended": {
           "type": "boolean",
@@ -94,7 +98,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let plans = \"schedule\" in (args ?? {}); let over = args.ended == true; let set = plans \u0026\u0026 args.schedule != nil \u0026\u0026 !over;\n{problem: chat == true ? \"a book is shared only by its author's own press: open Publish on the book\" : state == nil || string(state.user ?? \"\") != string(user) ? \"there is no such share\" : state.ended == true ? \"it was taken back: share the book again\" : set \u0026\u0026 string(wrong ?? \"\") != \"\" ? string(wrong) : set \u0026\u0026 state.all == true ? \"the whole book is shared already\" : \"\",\n values: fromPairs(concat(\"download\" in (args ?? {}) ? [[\"download\", args.download]] : [], over ? [[\"ended\", true], [\"schedule\", nil], [\"next\", nil]] : plans ? [[\"schedule\", args.schedule], [\"next\", set ? (soon) : nil], [\"note\", \"\"]] : [],\n   over || \"download\" in (args ?? {}) ? [[\"rev\", int(state?.rev ?? 0) + 1], [\"problem\", \"\"]] : []))}"
+        "expr": "let plans = \"schedule\" in (args ?? {}); let over = args.ended == true; let set = plans \u0026\u0026 args.schedule != nil \u0026\u0026 !over;\n{problem: chat == true ? \"a book is shared only by its author's own press: open Publish on the book\" : state == nil || string(state.user ?? \"\") != string(user) ? \"there is no such share\" : state.ended == true ? \"it was taken back: share the book again\" : set \u0026\u0026 string(wrong ?? \"\") != \"\" ? string(wrong) : set \u0026\u0026 state.all == true ? \"the whole book is shared already\" : \"\",\n values: fromPairs(concat(\"download\" in (args ?? {}) ? [[\"download\", args.download]] : [], \"adult\" in (args ?? {}) ? [[\"adult\", args.adult]] : [], over ? [[\"ended\", true], [\"schedule\", nil], [\"next\", nil]] : plans ? [[\"schedule\", args.schedule], [\"next\", set ? (soon) : nil], [\"note\", \"\"]] : [],\n   over || \"download\" in (args ?? {}) || \"adult\" in (args ?? {}) ? [[\"rev\", int(state?.rev ?? 0) + 1], [\"problem\", \"\"]] : []))}"
       }
     },
     {

@@ -15,6 +15,9 @@
 // endReached is sent when the oldest record scrolls into view at the top.
 // window and selection still speak in record indexes.
 //
+// tall (forge 81n-3) gives a list from the top rows of their own heights
+// too, for rows such as posts, one of which may carry a card.
+//
 // dayDivider (forge 26l-1): the server sends each window row's value of
 // the field it names as days, and the list draws a day chip above a row
 // whose local date, in the viewer's zone, differs from the row above it,
@@ -56,7 +59,8 @@ interface Windowed {
   onKeyDown(e: KeyboardEvent): void
 }
 
-function useWindowed(p: RendererProps, rowHeight: number, reverse = false): Windowed {
+function useWindowed(p: RendererProps, rowHeight: number, reverse = false, tall = false): Windowed {
+  const measured = reverse || tall
   const count = num(p.props.count, 0)
   const offset = num(p.props.offset, 0)
   const ids = useMemo(() => ((p.props.ids as unknown[]) ?? []).map(str), [p.props.ids])
@@ -69,25 +73,25 @@ function useWindowed(p: RendererProps, rowHeight: number, reverse = false): Wind
     getScrollElement: () => scroller.current,
     estimateSize: () => rowHeight,
     overscan: 4,
-    // Reversed rows are measured, so a row keeps its height by its record
-    getItemKey: reverse ? (d) => { const i = count - 1 - d; return i >= offset && i < offset + ids.length ? ids[i - offset] : `#${d}` } : undefined,
+    // Measured rows keep their height by their record
+    getItemKey: measured ? (d) => { const i = disp(d); return i >= offset && i < offset + ids.length ? ids[i - offset] : `#${d}` } : undefined,
   })
   const items = virtual.getVirtualItems().map((v) => ({ index: disp(v.index), display: v.index, key: v.key as string | number, start: v.start, size: v.size, end: v.end }))
   const emit = useRef(p.emit)
   emit.current = p.emit
 
-  // The rows shown, from the scroll position (rows are of one height);
-  // reversed, from the measured rows on screen, in record indexes
+  // The rows shown, from the scroll position where rows are of one height;
+  // else from the measured rows on screen, in record indexes
   const [fixedView, setView] = useState({ first: 0, last: 0 })
   const top = virtual.scrollOffset ?? 0
   const screen = virtual.scrollRect?.height ?? 0
   const onScreen = items.filter((v) => v.end > top && v.start < top + screen)
-  const view = reverse
-    ? { first: Math.max(0, onScreen.length ? onScreen[onScreen.length - 1].index : 0), last: Math.max(0, onScreen.length ? onScreen[0].index : 0) }
+  const view = measured
+    ? { first: Math.max(0, Math.min(...onScreen.map((v) => v.index), count - 1)), last: Math.max(0, ...onScreen.map((v) => v.index)) }
     : fixedView
   useEffect(() => {
     const el = scroller.current
-    if (!el || reverse) return
+    if (!el || measured) return
     const read = () => {
       const first = Math.floor(el.scrollTop / rowHeight)
       const last = Math.max(first, Math.ceil((el.scrollTop + el.clientHeight) / rowHeight) - 1)
@@ -101,7 +105,7 @@ function useWindowed(p: RendererProps, rowHeight: number, reverse = false): Wind
       el.removeEventListener('scroll', read)
       ro.disconnect()
     }
-  }, [rowHeight, reverse])
+  }, [rowHeight, measured])
 
   // Reversed: open at the bottom, and follow new records while there
   const atBottom = useRef(true)
@@ -360,7 +364,8 @@ const placeholder = (size: number) => <Skeleton variant="text" sx={{ mx: 1.5, wi
 export function MuiVirtualList(p: RendererProps) {
   const rowHeight = num(p.props.rowHeight, 48)
   const reverse = p.props.reverse === true
-  const w = useWindowed(p, rowHeight, reverse)
+  const tall = p.props.tall === true
+  const w = useWindowed(p, rowHeight, reverse, tall)
   const count = num(p.props.count, 0)
   const zone = useViewerZone()
   const days = Array.isArray(p.props.days) ? (p.props.days as unknown[]) : undefined
@@ -384,12 +389,12 @@ export function MuiVirtualList(p: RendererProps) {
       {count === 0 && !p.props.loading && <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>Nothing here</Typography>}
       {w.items.map((v) => {
         return (
-          <Box key={v.key} ref={reverse ? w.measure : undefined} data-index={v.display} role="option" {...w.rowProps(v.index)} data-focused={w.focus === v.index}
-            sx={reverse ? { ...rowSx, alignItems: 'stretch', borderBottom: 0, cursor: 'default', minHeight: rowHeight } : rowSx} style={rowStyle(v.start, v.size, reverse)}>
+          <Box key={v.key} ref={reverse || tall ? w.measure : undefined} data-index={v.display} role="option" {...w.rowProps(v.index)} data-focused={w.focus === v.index}
+            sx={reverse ? { ...rowSx, alignItems: 'stretch', borderBottom: 0, cursor: 'default', minHeight: rowHeight } : tall ? { ...rowSx, minHeight: rowHeight } : rowSx} style={rowStyle(v.start, v.size, reverse || tall)}>
             <Box sx={{ flex: 1, minWidth: 0, px: 1 }}>
               {days && startsDay(v.index) && <DayDivider value={days[v.index - w.offset]} />}
               <PressedRow.Provider value={!reverse}>
-                {w.loaded(v.index) ? p.children[v.index - w.offset] : placeholder(reverse ? rowHeight : v.size)}
+                {w.loaded(v.index) ? p.children[v.index - w.offset] : placeholder(reverse || tall ? rowHeight : v.size)}
               </PressedRow.Provider>
             </Box>
           </Box>

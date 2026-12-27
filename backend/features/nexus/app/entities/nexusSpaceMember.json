@@ -116,6 +116,12 @@
       "name": "Asked to write",
       "type": "dateTime",
       "description": "When a viewer asked to write (forge 68f-1, space.askToWrite); cleared when a moderator answers with space.setRole"
+    },
+    {
+      "id": "about",
+      "name": "A few words",
+      "type": "text",
+      "description": "Forge 81n-3: what the person says about themselves on their author's page in the space (author.setAbout), plain text"
     }
   ],
   "indexes": [
@@ -146,7 +152,8 @@
       "nexus.space.approve",
       "nexus.space.joinEveryone",
       "nexus.space.askToWrite",
-      "nexus.community.move"
+      "nexus.community.move",
+      "nexus.author.setAbout"
     ]
   }
 }

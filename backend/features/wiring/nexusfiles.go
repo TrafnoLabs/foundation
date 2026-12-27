@@ -24,7 +24,13 @@ import (
 func init() {
 	Register(Feature{
 		Name: "nexusfiles",
-		Contribute: func(_ *extensions.Registry, env *Env) error {
+		Contribute: func(reg *extensions.Registry, env *Env) error {
+			nexusfiles.ContributeNodes(reg, func() nexusfiles.Deps {
+				if env == nil {
+					return nexusfiles.Deps{}
+				}
+				return nexusFiles(env)
+			})
 			if env != nil {
 				data.GuardFiles("nexus", nexusfiles.Guard{Deps: func() nexusfiles.Deps { return nexusFiles(env) }})
 			}

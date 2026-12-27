@@ -49,6 +49,7 @@ type BookChapter struct {
 // Book is a shared book's record.
 type Book struct {
 	Channel  string        `json:"channel"`
+	Space    string        `json:"space"` // the channel's, for its author's page there
 	Private  bool          `json:"private"`
 	Part     string        `json:"part"` // a group conversation's, of its last card
 	User     string        `json:"user"`
@@ -63,6 +64,7 @@ type Book struct {
 	// records' file route never gives it.
 	File     string `json:"file"`
 	Download bool   `json:"download"`
+	Adult    bool   `json:"adult"` // its card says so before it opens
 	Ended    bool   `json:"ended"`
 	Rev      int    `json:"rev"`  // which change of its author's it shows
 	Text     int    `json:"text"` // and which of them its copy was made for
@@ -91,6 +93,7 @@ type Sharing struct {
 	Text          int // the last of them that needs a new copy
 	Title, Author string
 	Download      bool
+	Adult         bool
 	Posts         []BookPost
 	// Make makes the copy, asked for only when the channel's is older.
 	Make func() (BookCopy, error)
@@ -192,7 +195,7 @@ func (d Deps) ShareBook(args features.ServiceArgs, s Sharing) error {
 	}
 	b := had
 	b.Channel, b.Private, b.User = s.Channel, yes(ch, "private"), me
-	b.Title, b.Author, b.Download = s.Title, s.Author, s.Download
+	b.Space, b.Title, b.Author, b.Download, b.Adult = spaceOf(ch), s.Title, s.Author, s.Download, s.Adult
 	b.Messages = []string{}
 	for i := range s.Posts {
 		b.Messages = append(b.Messages, fmt.Sprintf("%s-%d", s.ID, i+1))

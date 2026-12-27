@@ -107,6 +107,12 @@ type Space struct {
 	// Can is what their role lets them do there, by space permission
 	Can     map[string]bool `json:"can"`
 	Library bool            `json:"library"`
+	// Authors tells a space where authors share books (forge 81n-3), Write
+	// the web page about writing there, and MarkAdult whether they are asked
+	// to mark a book for adults
+	Authors   bool   `json:"authors"`
+	Write     string `json:"write"`
+	MarkAdult bool   `json:"markAdult"`
 	// Channel is the first of the caller's channels in it, which opening
 	// the space opens
 	Channel string `json:"channel"`
@@ -121,7 +127,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeSend(reg, deps)
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: Query, Source: "nexus"}, Title: "My spaces and conversations",
-		Description: "Every Nexus space the caller has to do with, in their own tenant and the global one (forge 26m), each once: {global, tenant (its name), spaces: [{id, name, description, icon, private, community, tenant (2 for a global space, else empty), section (own: they own it; manage: they may manage it or its people, joined or not; member; waiting: they asked to join; join: they may join it), role, roleName, joined, manage, join, leave, makeChannels, can (each space permission their role gives), library, channel (the first of their channels there), unread, menu}], channels: [nexus.channels' rows with tenant, spaceName, spaceIcon, unread, lastAt and menu, what a right-click offers (forge 26m-4)], communities, unread}. A private space is named only to those in it, waiting for it or able to manage it. For members; guests have guest.home.",
+		Description: "Every Nexus space the caller has to do with, in their own tenant and the global one (forge 26m), each once: {global, tenant (its name), spaces: [{id, name, description, icon, private, community, tenant (2 for a global space, else empty), section (own: they own it; manage: they may manage it or its people, joined or not; member; waiting: they asked to join; join: they may join it), role, roleName, joined, manage, join, leave, makeChannels, can (each space permission their role gives), library, authors (authors share books there, forge 81n-3), write (the web page about writing there), markAdult (books for adults are to be marked), channel (the first of their channels there), unread, menu}], channels: [nexus.channels' rows with tenant, spaceName, spaceIcon, unread, lastAt and menu, what a right-click offers (forge 26m-4)], communities, unread}. A private space is named only to those in it, waiting for it or able to manage it. For members; guests have guest.home.",
 		Run:         func(f live.Feed) error { return run(f, deps()) },
 	})
 }
@@ -446,7 +452,11 @@ func (v *view) stand(s *side, rec, member map[string]any, owners []string) (Spac
 	private, _ := rec["private"].(bool)
 	volumes, _ := rec["volumes"].([]any)
 	sp := Space{ID: id, Name: text(rec["name"]), Description: text(rec["description"]), Icon: text(rec["icon"]),
-		Private: private, Community: text(rec["community"]), Library: len(volumes) > 0}
+		Private: private, Community: text(rec["community"]), Library: len(volumes) > 0,
+		Authors: rec["authors"] == true, MarkAdult: rec["markAdult"] == true}
+	if sp.Authors {
+		sp.Write = text(rec["writeLink"])
+	}
 	asked := member != nil && text(member["status"]) == "requested"
 	if p.UserID != 0 {
 		held := spaceaccess.Find(ctx, p, rec, member)
