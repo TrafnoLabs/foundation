@@ -1,14 +1,14 @@
 {
   "id": "cmd-crm-contact-saveEnrichment",
   "name": "crm.contact.saveEnrichment",
-  "description": "Writes what enrichment found for the target contact in one commit (forge 62k-3), sent by the enrichment job as the app: each field (title, seniority, department, linkedinUrl, location, phone) is written when it is empty or still holds what enrichment wrote last (kept in enrichSources); a value a person typed is kept and the new one put in enrichSuggestions for the rep to accept or dismiss. The email's status is written from the check when it is for the contact's email; a contact with no company is linked to the company with the domain found, when the CRM has one. With lookup, the month's lookups and credits on the enrichment settings are counted in the same commit. With failed, it only marks the enrichment failed with the note.",
+  "description": "Writes what enrichment found for the target contact in one commit (forge 62k-3), sent by the enrichment job as the app: each field (title, seniority, department, location, phone, and the profile links linkedinUrl, xUrl, githubUrl, hackerNewsUrl, blueskyUrl, mastodonUrl, facebookUrl, instagramUrl, youtubeUrl, tiktokUrl) is written when it is empty or still holds what enrichment wrote last (kept in enrichSources); a value a person typed is kept and the new one put in enrichSuggestions for the rep to accept or dismiss. The email's status is written from the check when it is for the contact's email; a contact with no company is linked to the company with the domain found, when the CRM has one. With lookup, the month's lookups and credits on the enrichment settings are counted in the same commit. With failed, it only marks the enrichment failed with the note.",
   "kind": "command",
   "version": 1,
   "owner": "app:crm",
   "spec": {
     "command": "contact.saveEnrichment",
     "title": "Save a contact's enrichment",
-    "description": "Saves what the enrichment job found for the target contact: found, person {name, email, title, seniority, department, linkedinUrl, location, phone, company {name, domain}}, confidence, cost, verification {email, status, reason}, lookup (a lookup was made, to count); or failed with a note. Sent by the CRM app's enrichment job only.",
+    "description": "Saves what the enrichment job found for the target contact: found, person {name, email, title, seniority, department, location, phone, company {name, domain}, linkedinUrl, xUrl, githubUrl, hackerNewsUrl, blueskyUrl, mastodonUrl, facebookUrl, instagramUrl, youtubeUrl, tiktokUrl}, sources {field: url} (the page a profile was found on, when not from the provider), confidence, cost, verification {email, status, reason}, lookup (a lookup was made, to count); or failed with a note. Sent by the CRM app's enrichment job only.",
     "args": {
       "type": "object",
       "properties": {
@@ -18,7 +18,11 @@
         },
         "person": {
           "type": "object",
-          "description": "What it found: {title, seniority, department, linkedinUrl, location, phone, company {name, domain}}"
+          "description": "What it found: {title, seniority, department, location, phone, company {name, domain}, linkedinUrl, xUrl, githubUrl, hackerNewsUrl, blueskyUrl, mastodonUrl, facebookUrl, instagramUrl, youtubeUrl, tiktokUrl}"
+        },
+        "sources": {
+          "type": "object",
+          "description": "The page each profile not from the provider was found on: {field: url}"
         },
         "confidence": {
           "type": "integer",
@@ -42,7 +46,7 @@
         },
         "note": {
           "type": "string",
-          "description": "Why it failed, in plain words"
+          "description": "Why it failed or found little, in plain words"
         }
       }
     },
@@ -140,7 +144,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let c = state;\nlet at = date(time).UTC().Format(\"2006-01-02T15:04:05Z\");\nlet month = date(time).UTC().Format(\"2006-01\");\nlet srcs = c?.enrichSources ?? {};\nlet sugg = c?.enrichSuggestions ?? {};\nlet p = args?.person ?? {};\nlet judged = map(filter([\"title\", \"seniority\", \"department\", \"linkedinUrl\", \"location\", \"phone\"], trim(string(p[#] ?? \"\")) != \"\"), { let f = #; let v = trim(string(p[f])); let cur = trim(string(c?.[f] ?? \"\")); let prev = srcs[f]?.value;\n  ({field: f, value: v, mine: cur == \"\" || (prev != nil \u0026\u0026 cur == string(prev)), same: cur == v}) });\nlet writes = filter(judged, #.mine \u0026\u0026 !#.same);\nlet offers = filter(judged, !#.mine \u0026\u0026 !#.same);\nlet keptSugg = fromPairs(map(filter(keys(sugg), none(judged, {.field == #})), [#, sugg[#]]));\nlet newSrcs = fromPairs(concat(map(filter(keys(srcs), none(writes, {.field == #})), [#, srcs[#]]), map(writes, [#.field, {at: at, value: #.value}])));\nlet newSugg = fromPairs(concat(map(keys(keptSugg), [#, keptSugg[#]]), map(offers, [#.field, {value: #.value, at: at}])));\nlet v = args?.verification;\nlet status = v != nil \u0026\u0026 lower(string(v?.email ?? \"\")) != \"\" \u0026\u0026 lower(string(v.email)) == lower(trim(string(c?.email ?? \"\"))) ? string(v?.status ?? \"\") : \"\";\nlet link = len(byDomain ?? []) \u003e 0 ? string(byDomain[0]._id) : \"\";\nlet used = string(s?.month ?? \"\") == month ? int(s?.lookups ?? 0) : 0;\nlet spent = string(s?.month ?? \"\") == month ? float(s?.credits ?? 0) : 0.0;\n{problem: c == nil ? \"there is no contact \" + target : string(me ?? \"\") != \"app\" ? \"only the CRM's enrichment job saves enrichment\" : \"\",\n set: args?.failed ?? false\n   ? {enrichState: \"failed\", enrichNote: string(args?.note ?? \"the enrichment failed\"), enrichedAt: at}\n   : fromPairs(filter(concat(map(writes, [#.field, #.value]), [[\"enrichSources\", newSrcs], [\"enrichSuggestions\", newSugg], [\"enrichState\", \"done\"],\n       [\"enrichNote\", args?.found ?? false ? \"\" : \"The data provider does not know them.\"], [\"enrichedAt\", at], [\"enrichConfidence\", int(args?.confidence ?? 0)],\n       [\"emailStatus\", status in [\"valid\", \"invalid\", \"catchAll\", \"disposable\", \"webmail\", \"unknown\"] ? status : nil], [\"company\", link != \"\" ? link : nil]]), #[1] != nil)),\n count: (args?.lookup ?? false) \u0026\u0026 s != nil,\n counts: {month: month, lookups: used + 1, credits: spent + float(args?.cost ?? 0)}}"
+        "expr": "let c = state;\nlet at = date(time).UTC().Format(\"2006-01-02T15:04:05Z\");\nlet month = date(time).UTC().Format(\"2006-01\");\nlet srcs = c?.enrichSources ?? {};\nlet sugg = c?.enrichSuggestions ?? {};\nlet p = args?.person ?? {};\nlet judged = map(filter(concat([\"title\", \"seniority\", \"department\", \"location\", \"phone\"], [\"linkedinUrl\", \"xUrl\", \"githubUrl\", \"hackerNewsUrl\", \"blueskyUrl\", \"mastodonUrl\", \"facebookUrl\", \"instagramUrl\", \"youtubeUrl\", \"tiktokUrl\"]), trim(string(p[#] ?? \"\")) != \"\"), { let f = #; let v = trim(string(p[f])); let cur = trim(string(c?.[f] ?? \"\")); let prev = srcs[f]?.value; let ends = map([cur, v], replace(replace(lower(trimSuffix(split(string(# ?? \"\"), \"://\")[-1], \"/\")), \"www.\", \"\"), \"twitter.com/\", \"x.com/\")); \n  ({field: f, value: v, mine: cur == \"\" || (prev != nil \u0026\u0026 cur == string(prev)), same: cur == v || (f endsWith \"Url\" \u0026\u0026 ends[0] == ends[1])}) });\nlet writes = filter(judged, #.mine \u0026\u0026 !#.same);\nlet offers = filter(judged, !#.mine \u0026\u0026 !#.same);\nlet keptSugg = fromPairs(map(filter(keys(sugg), none(judged, {.field == #})), [#, sugg[#]]));\nlet newSrcs = fromPairs(concat(map(filter(keys(srcs), none(writes, {.field == #})), [#, srcs[#]]), map(writes, [#.field, string((args?.sources ?? {})[#.field] ?? \"\") != \"\" ? {at: at, value: #.value, url: string(args.sources[#.field])} : {at: at, value: #.value}])));\nlet newSugg = fromPairs(concat(map(keys(keptSugg), [#, keptSugg[#]]), map(offers, [#.field, {value: #.value, at: at}])));\nlet v = args?.verification;\nlet status = v != nil \u0026\u0026 lower(string(v?.email ?? \"\")) != \"\" \u0026\u0026 lower(string(v.email)) == lower(trim(string(c?.email ?? \"\"))) ? string(v?.status ?? \"\") : \"\";\nlet link = len(byDomain ?? []) \u003e 0 ? string(byDomain[0]._id) : \"\";\nlet used = string(s?.month ?? \"\") == month ? int(s?.lookups ?? 0) : 0;\nlet spent = string(s?.month ?? \"\") == month ? float(s?.credits ?? 0) : 0.0;\n{problem: c == nil ? \"there is no contact \" + target : string(me ?? \"\") != \"app\" ? \"only the CRM's enrichment job saves enrichment\" : \"\",\n set: args?.failed ?? false\n   ? {enrichState: \"failed\", enrichNote: string(args?.note ?? \"the enrichment failed\"), enrichedAt: at}\n   : fromPairs(filter(concat(map(writes, [#.field, #.value]), [[\"enrichSources\", newSrcs], [\"enrichSuggestions\", newSugg], [\"enrichState\", \"done\"],\n       [\"enrichNote\", args?.found ?? false ? \"\" : string(args?.note ?? \"\") != \"\" ? string(args.note) : \"The data provider does not know them.\"], [\"enrichedAt\", at], [\"enrichConfidence\", int(args?.confidence ?? 0)],\n       [\"emailStatus\", status in [\"valid\", \"invalid\", \"catchAll\", \"disposable\", \"webmail\", \"unknown\"] ? status : nil], [\"company\", link != \"\" ? link : nil]]), #[1] != nil)),\n count: (args?.lookup ?? false) \u0026\u0026 s != nil,\n counts: {month: month, lookups: used + 1, credits: spent + float(args?.cost ?? 0)}}"
       }
     },
     {

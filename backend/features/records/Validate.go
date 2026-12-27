@@ -135,6 +135,9 @@ func checkType(f Field, p string, exists func(string) bool, e *EntityType) []liv
 		add(p+".type", fmt.Sprintf("there is no field type %q", f.Type), "list the field types with entity.listFieldTypes")
 		return problems
 	}
+	if f.Format != "" && (f.Type != "text" || f.Format != FormatURL) {
+		add(p+".format", fmt.Sprintf("%q is not a format of a %s field", f.Format, f.Type), `use "url" on a text field that holds the address of a web page, or leave format out`)
+	}
 	switch t.ID {
 	case "enum", "multiEnum":
 		if len(f.Options) == 0 {

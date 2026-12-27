@@ -29,8 +29,8 @@ const (
 // command: the records' decisions write their values (Records.md › Built
 // in slice 24).
 var FieldTypes = []FieldType{
-	{ID: "text", Title: "Text", Group: GroupBasic, Description: "One line of text",
-		Tags: []string{"string", "short"}, Examples: example(`{"name":"Title","type":"text","required":true}`)},
+	{ID: "text", Title: "Text", Group: GroupBasic, Description: "One line of text; with format \"url\", the address of a web page, shown as a link that opens in a new tab",
+		Tags: []string{"string", "short", "url", "link", "website"}, Examples: example(`{"name":"Title","type":"text","required":true}`, `{"name":"Website","type":"text","format":"url"}`)},
 	{ID: "longText", Title: "Long text", Group: GroupBasic, Description: "Plain text of several lines",
 		Tags: []string{"string", "notes", "multiline"}, Examples: example(`{"name":"Notes","type":"longText"}`)},
 	{ID: "richText", Title: "Rich text", Group: GroupBasic, Description: "Formatted text: a ProseMirror document {type: \"doc\", content: [blocks]}, saved whole by record.setRichText",
@@ -91,7 +91,13 @@ var FieldTypes = []FieldType{
 		Tags: []string{"computed", "user", "audit"}, Examples: example(`{"name":"Creator","type":"createdBy"}`)},
 }
 
-func example(field string) []json.RawMessage { return []json.RawMessage{json.RawMessage(field)} }
+func example(fields ...string) []json.RawMessage {
+	raws := make([]json.RawMessage, len(fields))
+	for i, f := range fields {
+		raws[i] = json.RawMessage(f)
+	}
+	return raws
+}
 
 // FieldTypeOf finds a field type.
 func FieldTypeOf(id string) (FieldType, bool) {

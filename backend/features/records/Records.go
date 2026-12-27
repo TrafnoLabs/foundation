@@ -72,6 +72,7 @@ type Field struct {
 	Kind     string          `json:"kind,omitempty"`     // principal: the kind of principal its records define (agent, the default)
 	Scope    string          `json:"scope,omitempty"`    // rank: the field whose value it orders within (a task's status); the whole type when empty
 	MaxMB    int             `json:"maxMB,omitempty"`    // file: the largest file it takes, in place of the records section's maxFileMB (forge 74c-1)
+	Format   string          `json:"format,omitempty"`   // text: what its value is, "url" (an address, shown with a button that opens it); any text when empty (forge 099-086)
 	Items    *Field          `json:"items,omitempty"`    // list: what each item is (its id and name are not used)
 	Fields   []Field         `json:"fields,omitempty"`   // object: its nested fields
 	Schema   json.RawMessage `json:"schema,omitempty"`   // json: the JSON Schema its values follow
@@ -86,6 +87,10 @@ type Field struct {
 	// vector search (Records.md › Built in slice 24).
 	Searchable bool `json:"searchable,omitempty"`
 }
+
+// FormatURL marks a text field that holds the address of a web page. The
+// value is still any text, kept as typed: only how it is shown differs.
+const FormatURL = "url"
 
 // MaxFieldFileMB is the most a file field's maxMB may say.
 const MaxFieldFileMB = 4096

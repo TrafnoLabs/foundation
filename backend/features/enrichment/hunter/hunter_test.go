@@ -78,7 +78,8 @@ func TestMapping(t *testing.T) {
 		t.Fatal(err)
 	}
 	if pp := p.Person; pp.Title != "Head of Growth" || pp.Seniority != "director" || pp.Department != "marketing" ||
-		pp.LinkedinURL != "https://www.linkedin.com/in/dana-reyes-ledgerly" || pp.Location != "Denver, Colorado, United States" || pp.Company.Name != "Ledgerly" || p.Cost != 1 {
+		pp.LinkedinURL != "https://www.linkedin.com/in/dana-reyes-ledgerly" || pp.Location != "Denver, Colorado, United States" || pp.Company.Name != "Ledgerly" || p.Cost != 1 ||
+		pp.Profiles != (enrichment.Profiles{XURL: "https://x.com/danareyes", GithubURL: "https://github.com/dreyes", FacebookURL: "https://www.facebook.com/100004212345678"}) {
 		t.Fatalf("person: %s", raw)
 	}
 	raw, _ = call("person.enrich", map[string]any{"key": "p2", "linkedinUrl": "https://www.linkedin.com/in/dana-reyes-ledgerly/"})
@@ -97,7 +98,8 @@ func TestMapping(t *testing.T) {
 	var c enrichment.CompanyResult
 	raw, _ = call("company.enrich", map[string]any{"key": "c1", "domain": "ledgerly.test"})
 	_ = json.Unmarshal(raw, &c)
-	if cc := c.Company; cc.Size != "11-50" || cc.Employees != 34 || cc.Industry != "Accounting software" || cc.Founded != 2019 || cc.LinkedinURL != "https://www.linkedin.com/company/ledgerly" {
+	if cc := c.Company; cc.Size != "11-50" || cc.Employees != 34 || cc.Industry != "Accounting software" || cc.Founded != 2019 || cc.LinkedinURL != "https://www.linkedin.com/company/ledgerly" ||
+		cc.Profiles != (enrichment.Profiles{XURL: "https://x.com/ledgerlyhq", FacebookURL: "https://www.facebook.com/ledgerly", InstagramURL: "https://www.instagram.com/ledgerly"}) {
 		t.Fatalf("company: %s", raw)
 	}
 

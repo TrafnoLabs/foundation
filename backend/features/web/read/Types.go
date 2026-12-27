@@ -22,6 +22,8 @@ const (
 	MaxLinks = 600
 	// MaxJSONLD caps the structured data objects kept from a page.
 	MaxJSONLD = 20
+	// MaxNear caps the text kept beside a link.
+	MaxNear = 300
 	// MaxEntries caps a feed's entries and a sitemap's URLs.
 	MaxEntries = 2000
 )
@@ -102,6 +104,11 @@ type Link struct {
 	Text string `json:"text,omitempty"`
 	Rel  string `json:"rel,omitempty"`
 	Area string `json:"area,omitempty"`
+	// Near is the text beside a link to another site in the page's
+	// content: that of the smallest block round it that says something
+	// besides its links, such as a person's card on a team page (forge
+	// 099-086); empty when that block is longer than MaxNear.
+	Near string `json:"near,omitempty"`
 }
 
 // Meta is a page's metadata: its Open Graph properties and its JSON-LD
