@@ -279,7 +279,7 @@ func contributeQueries(reg *extensions.Registry, r *reader, o Owner) {
 	})
 	register(live.Query{
 		Descriptor: extensions.Descriptor{ID: "app.changes", Source: "apps"}, Title: "What changed in an app",
-		Description: "What changed in an app, part by part, as it goes on: {app, branch, from (the commit compared with), to (the commit compared, empty for the branch as it is now), parts: [{type, id, title, state (added, removed, changed), changes: [{path, kind, before, after}]}]}. With commit, what that commit changed; with since main, all a branch changed since it parted from main, committed or not; else what a branch changed since its last commit.",
+		Description: "What changed in an app, part by part, as it goes on: {app, branch, from (the commit compared with), to (the commit compared, empty for the branch as it is now), parts: [{type, id, title, state (added, removed, changed), changes: [{path, kind, before, after}]}]}. With commit, what that commit changed; with merge, what landing that merge changes on the branch merged into; with since main, all a branch changed since it parted from main, committed or not; else what a branch changed since its last commit.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},` + changesParams + `},"required":["app"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"app":"tasks","branch":"refund-limits","since":"main"}`)},
 		Action:      "app.read", Resource: resource,
@@ -296,8 +296,14 @@ func contributeQueries(reg *extensions.Registry, r *reader, o Owner) {
 			if a.Branch != "" && a.Branch != live.Main && !live.ValidBranchName(a.Branch) {
 				return fmt.Errorf("%q is not a branch's name", a.Branch)
 			}
+			if a.Merge != "" && (!live.ValidToken(a.Merge) || AppOfMerge(a.Merge) != app) {
+				return fmt.Errorf("%q is not a merge of the %s", a.Merge, o.who(app))
+			}
 			last := ""
 			watches := append([][2]string{{Projector, TargetType + ".*"}}, drafts()...)
+			if a.Merge != "" {
+				watches = [][2]string{{MergeProjector, MergeType + "." + a.Merge}}
+			}
 			if a.Commit != "" {
 				watches = [][2]string{{CommitProjector, CommitType + "." + a.Commit}} // it never changes
 			}
@@ -392,6 +398,9 @@ func contributeQueries(reg *extensions.Registry, r *reader, o Owner) {
 type MergeView struct {
 	Merge
 	Stale bool `json:"stale,omitempty"`
+	// From is what the branch merged from holds, when it holds what a git
+	// repository had: main in owner/name (forge 393h-3)
+	From string `json:"from,omitempty"`
 }
 
 // Merges is app.merges' result.
@@ -418,8 +427,11 @@ func (r *reader) mergesOf(ctx context.Context, tenant uint64, app string) (Merge
 			continue
 		}
 		v := MergeView{Merge: m}
+		src, _ := r.record(ctx, tenant, app, m.Source)
+		if src.Origin == OriginGit {
+			v.From = src.Title
+		}
 		if m.Status != MergeMerged {
-			src, _ := r.record(ctx, tenant, app, m.Source)
 			tgt, _ := r.record(ctx, tenant, app, m.Target)
 			v.Stale = src.Head != m.SourceHead || tgt.Head != m.TargetHead
 		}

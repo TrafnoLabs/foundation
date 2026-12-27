@@ -59,7 +59,7 @@ type PlanBreak struct {
 // PlanOut is a file that is in no book.
 type PlanOut struct {
 	File  string `json:"file"`
-	Why   string `json:"why"` // notes, older, same, empty or other
+	Why   string `json:"why"` // notes, older, whole, same, empty or other
 	Say   string `json:"say"`
 	Holds string `json:"holds"`
 }
@@ -80,7 +80,7 @@ const (
 
 var (
 	kinds    = []string{manuscript.KindPart, manuscript.KindChapter, manuscript.KindScene, manuscript.KindMatter}
-	outWhys  = []string{WhyNotes, WhyOlder, WhySame, WhyEmpty, WhyOther}
+	outWhys  = []string{WhyNotes, WhyOlder, WhyWhole, WhySame, WhyEmpty, WhyOther}
 	notesOf  = []string{"characters", "places", "timeline", "outline", "other"}
 	headKind = []string{manuscript.KindPart, manuscript.KindChapter}
 )
@@ -175,6 +175,21 @@ func Arrange(files []File, p Plan) (Layout, []string) {
 			continue
 		}
 		wrong("%s (%s) is placed nowhere: put it in a book, or in out with why", f.ID, pathOf(f))
+	}
+	// what of a whole its parts do not say is counted, never taken from
+	// whoever planned
+	for i, o := range l.Out {
+		var others []File
+		for _, f := range files {
+			if f.ID != o.File && strings.HasPrefix(placed[f.ID], "books.") {
+				others = append(others, f)
+			}
+		}
+		f, inBook := byID[o.File], strings.HasPrefix(placed[o.File], "books.")
+		if o.Why == WhyWhole || inBook && saidIn(f, o.From, o.To, others) {
+			secs, _ := cut(f)
+			l.Out[i].Why, l.Out[i].Say = WhyWhole, onlyIn(read{f: f, sections: secs}, o.From, o.To, others)
+		}
 	}
 	if len(p.Books) == 0 {
 		wrong("there is no book in it")

@@ -42,7 +42,21 @@ var missing = missingT{}
 // conflicts, which take ours in merged until resolved. resolved gives the
 // value a conflict's path takes. merged is nil when the part is gone.
 func Merge3(typ, id string, base, ours, theirs map[string]any, resolved map[string]Resolution) (merged map[string]any, conflicts []Conflict) {
-	m := &merger{resolved: resolved, conflicts: []Conflict{}}
+	merged, conflicts, _ = Merge3Settled(typ, id, base, ours, theirs, resolved)
+	return merged, conflicts
+}
+
+// Settled is a conflict with what was chosen for it, for a person to see
+// and to choose again (forge 393h-3).
+type Settled struct {
+	Conflict
+	Resolution
+}
+
+// Merge3Settled is Merge3 that also tells the conflicts its resolutions
+// settled.
+func Merge3Settled(typ, id string, base, ours, theirs map[string]any, resolved map[string]Resolution) (merged map[string]any, conflicts []Conflict, settled []Settled) {
+	m := &merger{resolved: resolved, conflicts: []Conflict{}, settled: []Settled{}}
 	keys := genericKeys
 	switch typ {
 	case "app":
@@ -56,11 +70,13 @@ func Merge3(typ, id string, base, ours, theirs map[string]any, resolved map[stri
 		keys = graphKeys
 	case "prefab":
 		keys = prefabKeys
+	case "gameArea":
+		m.together = placeKeys
 	}
 	m.keys = keys
 	v := m.merge(typ+":"+id, orMissing(base), orMissing(ours), orMissing(theirs))
 	out, _ := v.(map[string]any)
-	return out, m.conflicts
+	return out, m.conflicts, m.settled
 }
 
 func orMissing(v map[string]any) any {
@@ -71,9 +87,60 @@ func orMissing(v map[string]any) any {
 }
 
 type merger struct {
-	keys      keyOf
+	keys keyOf
+	// together names the keys of the object at a path that are one value,
+	// and what that value is called
+	together  func(path string) (name string, keys []string)
 	resolved  map[string]Resolution
 	conflicts []Conflict
+	settled   []Settled
+}
+
+// placeKeys keeps where a piece or a person of an area stands one value: half
+// of one side's place and half of the other's is where neither put it.
+func placeKeys(path string) (string, []string) {
+	if s := strings.Split(path, "."); len(s) == 3 && (s[1] == "pieces" || s[1] == "npcs") {
+		return "place", []string{"x", "z", "rot", "facing"}
+	}
+	return "", nil
+}
+
+// one merges the keys of an object that are one value, and tells which.
+func (m *merger) one(path string, b, o, t map[string]any, out map[string]any) []string {
+	if m.together == nil {
+		return nil
+	}
+	name, keys := m.together(path)
+	if name == "" {
+		return nil
+	}
+	of := func(v map[string]any) any {
+		only := map[string]any{}
+		for _, k := range keys {
+			if x, ok := v[k]; ok {
+				only[k] = x
+			}
+		}
+		return only
+	}
+	var took any
+	switch bv, ov, tv := of(b), of(o), of(t); {
+	case eq(ov, tv), eq(bv, tv):
+		took = ov
+	case eq(bv, ov):
+		took = tv
+	default:
+		if len(b) == 0 {
+			bv = missing
+		}
+		took = m.conflict(path+"."+name, bv, ov, tv)
+	}
+	only, ok := took.(map[string]any)
+	if !ok {
+		only, _ = of(o).(map[string]any) // it stands somewhere, whatever was given
+	}
+	maps.Copy(out, only)
+	return keys
 }
 
 func eq(a, b any) bool {
@@ -106,7 +173,11 @@ func (m *merger) merge(path string, b, o, t any) any {
 	}
 	if bok && ook && tok {
 		out := map[string]any{}
+		one := m.one(path, bm, om, tm, out)
 		for _, k := range unionOf(bm, om, tm) {
+			if slices.Contains(one, k) {
+				continue
+			}
 			v := m.merge(path+"."+k, get(bm, k), get(om, k), get(tm, k))
 			if v != missing {
 				out[k] = v
@@ -167,7 +238,20 @@ func (m *merger) list(path string, b, o, t []any, key func(any) string) any {
 }
 
 func (m *merger) conflict(path string, b, o, t any) any {
+	c := Conflict{Path: path}
+	for _, side := range []struct {
+		name string
+		v    any
+		set  *any
+	}{{"base", b, &c.Base}, {"ours", o, &c.Ours}, {"theirs", t, &c.Theirs}} {
+		if side.v == missing {
+			c.Absent = append(c.Absent, side.name)
+		} else {
+			*side.set = side.v
+		}
+	}
 	if r, ok := m.resolved[path]; ok {
+		m.settled = append(m.settled, Settled{Conflict: c, Resolution: r})
 		switch r.Take {
 		case "theirs":
 			return t
@@ -180,18 +264,6 @@ func (m *merger) conflict(path string, b, o, t any) any {
 			return r.Value
 		}
 		return o
-	}
-	c := Conflict{Path: path}
-	for _, side := range []struct {
-		name string
-		v    any
-		set  *any
-	}{{"base", b, &c.Base}, {"ours", o, &c.Ours}, {"theirs", t, &c.Theirs}} {
-		if side.v == missing {
-			c.Absent = append(c.Absent, side.name)
-		} else {
-			*side.set = side.v
-		}
 	}
 	m.conflicts = append(m.conflicts, c)
 	return o
