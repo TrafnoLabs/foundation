@@ -101,7 +101,7 @@ Decided while building:
   - It uses the version its own last save made when the list has not brought it yet.
   - On `stale_workspace` it waits for a newer version and sends again (the window's layout wins).
   - It sends nothing while the window does not save.
-- **`workspaceWindows`** (`workspace/windows.ts`) joins the workspace's presence on every switch and decides the window's mode from the first list of who is there: `checking`, `asking`, `saving` or `unsaved`. `WorkspaceWindowsDialog` asks; the menu shows the mode.
+- **`workspaceWindows`** (`workspace/windows.ts`) joins the workspace's presence on every switch and decides the window's mode from the first list of who is there: `checking`, `asking`, `saving` or `unsaved`. `WorkspaceWindowsDialog` asks; the menu shows the mode. Since forge 099-061 the deciding is `windowsModel.ts` (tested by `yarn test`): this window's own connections from before a reload are not another window (`live.isMine`), and the question goes by itself once no other window is left. A window whose person chose *Don't save this window* stays that way when it is alone, until a reload or *Live follow*.
 - **The switch guard** (`workspaces.setSwitchGuard`): before a switch, the workbench lists the tabs the target lacks whose subject reports `dirty`. If any, it shows *Switch to <name>?*, and `switchTo` returns false.
   - *Stay* keeps the workspace; *Switch anyway* calls `switchTo(id, true, true)`.
   - `/workspace` and the `workspace.switch` tool say when the person was asked (`switched: false`).

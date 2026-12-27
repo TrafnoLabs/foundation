@@ -44,7 +44,8 @@ Decided while building:
 - **`services/liveservice`** and **`rest/livehandlers`**: `GET /api/v1/live` upgrades with `coder/websocket`, and `Serve` runs one connection.
   - Text frames are JSON with a `type`; binary frames are a 4-byte channel and a payload.
   - Commands from one connection are decided in order, by a goroutine of their own.
-  - Presence is refreshed every 10 seconds and cleared when the connection ends.
+  - Presence is refreshed every 10 seconds and cleared first when the connection ends, before its extensions close; a refresh under way never puts back what was cleared (forge 099-061).
+  - The server pings each connection every 20 seconds and ends one that has not answered within a minute, so a computer that went to sleep or lost its network is present for about 80 seconds more, not for as long as a proxy keeps its socket (forge 099-061). A `liveservice.Socket` that can ask is a `Pinger`.
   - A client too slow for its 4096-frame queue is dropped and reconnects.
   - Each frame that causes work may carry a `trace`, which its work logs under.
 - **`live/settings`**: the `live` section (System › Live connection) holds `maxSubscriptions` per connection (500).
@@ -71,6 +72,7 @@ Decided while building:
 - **`src/live/LiveConnection.ts`**: `live`, the window's connection, opened on first use.
   - It reconnects with backoff (0.5 to 15 seconds, at once when the browser comes back online). It then resends unacknowledged commands, resubscribes each query `after` its position, sends its presence again, and calls `onReopen` listeners (UI sessions, rooms).
   - Its API:
+    - `isMine(connection)`: whether a connection in a presence list is this window's, now or before a reload (`ownConnections.ts`: the page leaves its connections' ids in `sessionStorage` as it goes and the next one takes them out at once, so a duplicated tab gets none; forge 099-061);
     - `command(command, target, args)` → `Promise<Ack>`, rejecting with `CommandRejected` (a `ServiceError` with `problems`);
     - `subscribe(query, params, handlers)` → unsubscribe;
     - `setPresence(object, state | undefined)`;
