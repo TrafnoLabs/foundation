@@ -24,7 +24,7 @@ var log = logging.In("connectors").Tags("gittest")
 func ContributeLive(reg *extensions.Registry, dispatcher func() *connectors.Dispatcher) {
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: "gittest.control", Source: TypeID}, Title: "Drive the Git test server",
-		Description: "Sends one gittest.control@1 operation (push, tag, fail, protect, conflict, check, review, merge, log) to a Git test server connection: {connection, operation, args}. Ends with one result event, the operation's result, or fails with the connector error.",
+		Description: "Sends one gittest.control@1 operation (push, tag, fail, protect, reset, setRepository, conflict, check, review, merge, log) to a Git test server connection: {connection, operation, args}. Ends with one result event, the operation's result, or fails with the connector error.",
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a struct {
 				Connection string          `json:"connection"`

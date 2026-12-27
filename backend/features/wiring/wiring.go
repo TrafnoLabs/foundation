@@ -178,6 +178,9 @@ type Env struct {
 	// there enqueues a job (jobs.Runner.Outbox; forge 170k-5), set once
 	// the job runner is made.
 	Outbox func(args foundation.ServiceArgs, area live.Area) error
+	// Here tells whether anybody is present in an object (forge 393g-2: a
+	// game's page), set once presence is made.
+	Here func(ctx context.Context, tenant uint64, object string) bool
 	// Work tells whether a restored server's work is held (forge 23d-7d);
 	// nil holds nothing. A feature whose Start does work of its own, not
 	// through a job, waits for it (Work.Wait) or skips while Work.Held.

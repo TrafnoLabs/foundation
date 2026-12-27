@@ -677,7 +677,8 @@ func TestEveryOpUndoes(t *testing.T) {
 func irreversible(command string) bool {
 	return slices.Contains([]string{"bp.publish", "prefab.publish", "entity.publish", "app.publish",
 		"guide.publish", "guide.narrate", "app.install", "app.upgrade", "app.uninstall", "app.branch.create", "app.branch.abandon", "app.commit", "app.discard", "app.approve", "app.explain", "app.merge.request", "app.merge.resolve", "app.merge.approve", "app.merge.complete",
-		"game.branch.create", "game.branch.abandon", "game.commit", "game.discard", "game.merge.request", "game.merge.resolve", "game.merge.complete"}, command)
+		"game.branch.create", "game.branch.abandon", "game.commit", "game.discard", "game.merge.request", "game.merge.resolve", "game.merge.complete",
+		"game.repo.set", "game.repo.said", "game.repo.sync", "game.repo.unlink"}, command)
 }
 
 func mustJSON(v any) string {

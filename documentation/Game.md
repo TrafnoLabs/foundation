@@ -296,6 +296,42 @@ A game has branches, commits and merges as an app does ([Apps.md](Apps.md) › *
 
 Tests: `features/game` `TestGameBranchesMerge`, `TestGameBranchConflicts`, `TestGameBranchBounds`; `features/apps/ops` `TestUndoOnGameBranch`.
 
+## A game in its repository (forge 393g)
+
+A game may be kept in a private git repository, whose files are the game's own ([A game as files](#a-game-as-files-forge-393c-3)). A commit is Axiom's first and a job then writes it there, so a host that does not answer stops nobody.
+
+**The link** is a `gameRepo` on the `def` stream (id the game's, projection `game.repo`, `game/Repo.go`), read by the live query `game.repo {game}`: the connection, the repository, its default branch (which is the game's `main`), who linked it, and for each branch **the pair**, an Axiom commit and a git commit that hold the same game, with what stops it (`problem {code, message, merge}`). A commit also remembers its git one (`Commit.kept`, by link). Everything is worked out from the pair, so a repeat does nothing twice.
+
+| To | Use |
+|---|---|
+| choose where | the live call `game.repo.places {connection, search?}`: accounts, whether a repository can be made in each and why not, and repositories, each with the game it holds already |
+| link | the live call `game.repo.link {game?, connection, repository}`, or `make {account, name, description?, key}` in place of `repository` for a new private one; the tool `game.linkRepository`. An empty repository is filled, one holding the same game is taken as it is, and without `game` a new game is made of the one it holds. A public one, another game or another version is refused, and nothing is written over |
+| try again, or choose a side | `game.repo.sync {branch?, keep?}` (`keep` `here` or `there`, for a branch rewritten or deleted there) |
+| end it | `game.repo.unlink`; both sides stay as they are |
+
+Linking and ending a link need `game.link` (an administrator's); everything else is `game.write`.
+
+**One job does both directions**: `game-repoSync` (the node `game.syncRepository`, `gamerepo.Sync`), keyed by game and run as whoever linked it, the only one the connection may know. Others may commit without being given the connection. It is enqueued by each commit, by *Try again*, when uncommitted changes leave a branch that waits for that, and by a look that found something.
+
+- **Out**: every commit since the pair's becomes one git commit of the files whose *value* changed. `expectHead` is the pair's git commit and the key the Axiom commit's id. It names who committed, never an email address. A merge of what came from there has both parents. Files that are no game's are left alone.
+- **In**: what is new there is read (only what `compare` names), checked whole, committed on a hidden branch `git-<12 hex>` (origin `git`, left out of `game.branches`), and merged into the branch with the merge of [Branches of a game](#branches-of-a-game-forge-393c-4). What waits here is then written on top, as a git merge.
+- **What is not committed is never touched**: news waits (`uncommitted`) until it is.
+- **Looking** (`watch.go`): every minute while somebody is present on the game, every fifteen otherwise, and once for each thing found. A connection for several repositories has no webhook.
+
+**`main` of a linked game changes only by the repository's pull requests**: `game.commit` and merges on it are refused with `game_main_kept`, but for what is taken in. To commit what was changed on `main`, make a branch with `game.branch.create`'s `changes: true`, which takes it along, and commit there.
+
+| Problem | Means | Over when |
+|---|---|---|
+| `public` | anyone can read it; nothing more is written | it is private again |
+| `gone`, `access`, `unreachable`, `moved` | it is not found, the sign-in ended, it does not answer, commits kept coming | the next look finds it well |
+| `uncommitted` | something new waits for a commit here | it is committed, or taken to a branch |
+| `conflict` | both changed one thing (`merge` names the merge) | a person settles the merge |
+| `wrong` | what is new there is no whole game | it is mended there |
+| `rewritten`, `branch_gone` | commits both had, or the branch, are gone there | a person says which side stays |
+| `taken`, `refused`, `before_link` | another branch has the name, or the commit was not taken | as the message says |
+
+Later parts: never write a game's files to a repository but by this job; call the host through `gamerepo.Deps.Call`; and an owner of branches that is kept elsewhere hears of commits by `branches.Owner`'s `Keeps`, `Committed` and `Cleared`. Tests run against the Git test server (`game/repo/repo_test.go`), whose control has `reset` and `setRepository` for what happens to a repository from outside. It has not run against GitHub itself.
+
 ## A world of a game (forge 393l-2)
 
 A world plays a game as an area does. `gameWorld` has `game`, set by `game.createWorld` or `game.setWorld` and refused for a game there is not; an empty one takes it out. A world without a game, and every world made before, plays the built-in one, the salt moon. What is built in a world stays when its game changes; a ship of a design the game does not have is not drawn.

@@ -39,6 +39,17 @@ type Owner struct {
 	// Wrong says why a part two branches changed cannot be as they are
 	// merged, "" when it can.
 	Wrong func(t live.Target, state json.RawMessage) string
+	// Keeps, when set, is asked before a commit is made on a branch, and
+	// before a merge into it is prepared or lands: it says why the branch
+	// takes none (forge 393g). merge is the merge committed or landed, ""
+	// for a person's own commit.
+	Keeps func(d live.Decision, id, branch, merge string) []live.Problem
+	// Committed, when set, hears of a commit as it is decided, to enqueue
+	// what follows from it (forge 393g).
+	Committed func(d live.Decision, id string, c Commit) []live.Problem
+	// Cleared, when set, hears that what was not committed on a branch went
+	// to a new one, so nothing of it waits there any more.
+	Cleared func(d live.Decision, id, branch string) []live.Problem
 	// Commands and Queries are its own, by their names without the noun
 	// (branch.create, history); one left out is not offered.
 	Commands, Queries map[string]Text
