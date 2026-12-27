@@ -1,0 +1,7 @@
+{
+  "id": "wire",
+  "kind": "part",
+  "many": "copper wire",
+  "order": 2,
+  "title": "length of copper wire"
+}

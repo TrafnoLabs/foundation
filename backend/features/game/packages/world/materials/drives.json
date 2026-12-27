@@ -1,0 +1,10 @@
+{
+  "fits": {
+    "jump": true
+  },
+  "id": "drives",
+  "kind": "thing",
+  "many": "jump drives",
+  "order": 8,
+  "title": "jump drive"
+}

@@ -1,0 +1,11 @@
+{
+  "fits": {
+    "most": 0.5,
+    "thrust": 0.25
+  },
+  "id": "kits",
+  "kind": "thing",
+  "many": "ion thruster kits",
+  "order": 7,
+  "title": "ion thruster kit"
+}

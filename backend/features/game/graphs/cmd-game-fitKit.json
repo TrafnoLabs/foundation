@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.fitKit",
     "title": "Fit an ion thruster kit to a ship",
-    "description": "Fits an ion thruster kit from the sender's pack to a ship (V24); the target is the ship's id. Each kit adds 0.25 to the ship's boost (its thrust is 1 + boost times what its thrusters give), at most two kits (0.5). Refused for a building, a ship already fitted with two, or a pack without a kit.",
+    "description": "Fits a thing that adds thrust from the sender's pack to a ship (V24); the target is the ship's id. The things are the materials of the world's game that fit a ship (game.package: fits.thrust, and fits.most in all): each adds that much to the ship's boost (its thrust is 1 + boost times what its thrusters give). Refused for a building, a ship that can take no more, or a pack without one.",
     "args": {
       "type": "object",
       "properties": {}
@@ -96,7 +96,7 @@
         "y": 150
       },
       "config": {
-        "expr": "!found ? \"there is no ship \" + target : designs[ship.design]?.static ?? false ? \"a \" + designs[ship.design].name + \" has no thrusters to fit\" : (ship?.boost ?? 0) >= 0.4999 ? \"the ship already has two ion thruster kits\" : (pack?.kits ?? 0) < 1 ? \"you have no ion thruster kit: make one at a fabricator\" : \"\"",
+        "expr": "!found ? \"there is no ship \" + target : designs[ship.design]?.static ?? false ? \"a \" + designs[ship.design].name + \" has no thrusters to fit\" : kit.id == \"\" ? \"nothing here adds to a ship's thrust\" : (ship?.boost ?? 0) >= kit.most - 0.0001 ? \"the ship already has all the \" + kit.many + \" it can take\" : !kit.have ? \"you have no \" + kit.title + \": make one at a fabricator\" : \"\"",
         "type": "string"
       }
     },
@@ -130,7 +130,7 @@
         "y": 350
       },
       "config": {
-        "expr": "{world: ship.world, boost: 0.25, pack: {kits: -1}}",
+        "expr": "{world: ship.world, boost: kit.thrust, pack: pack}",
         "type": "json"
       }
     },
@@ -177,6 +177,50 @@
       "position": {
         "x": 760,
         "y": 560
+      }
+    },
+    {
+      "id": "holds",
+      "type": "game.packHolds",
+      "title": "What the pack holds",
+      "position": {
+        "x": 1150,
+        "y": 760
+      }
+    },
+    {
+      "id": "kit",
+      "type": "data.expression",
+      "title": "What adds thrust",
+      "position": {
+        "x": 1000,
+        "y": 900
+      },
+      "config": {
+        "expr": "let fitting = sortBy(filter(keys(materials), (materials[#].fits?.thrust ?? 0) > 0), materials[#].order); let mine = filter(fitting, (holds[#] ?? 0) >= 1); let id = first((len(mine) > 0 ? mine : fitting)) ?? \"\"; {id: id, have: len(mine) > 0, title: materials[id]?.title ?? \"\", many: materials[id]?.many ?? \"\", thrust: materials[id]?.fits?.thrust ?? 0, most: materials[id]?.fits?.most ?? 0, take: id == \"\" ? {} : fromPairs([[id, 1]])}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "takes",
+      "type": "data.expression",
+      "title": "What it takes",
+      "position": {
+        "x": 1250,
+        "y": 900
+      },
+      "config": {
+        "expr": "kit.take",
+        "type": "json"
+      }
+    },
+    {
+      "id": "change",
+      "type": "game.packChange",
+      "title": "What the pack pays and gets",
+      "position": {
+        "x": 1650,
+        "y": 600
       }
     }
   ],
@@ -269,16 +313,6 @@
       "to": {
         "node": "check",
         "pin": "target"
-      }
-    },
-    {
-      "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "check",
-        "pin": "pack"
       }
     },
     {
@@ -379,6 +413,106 @@
       "to": {
         "node": "check",
         "pin": "designs"
+      }
+    },
+    {
+      "from": {
+        "node": "pack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "kit",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "holds"
+      },
+      "to": {
+        "node": "kit",
+        "pin": "holds"
+      }
+    },
+    {
+      "from": {
+        "node": "kit",
+        "pin": "value"
+      },
+      "to": {
+        "node": "takes",
+        "pin": "kit"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "change",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "takes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "take"
+      }
+    },
+    {
+      "from": {
+        "node": "kit",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "kit"
+      }
+    },
+    {
+      "from": {
+        "node": "kit",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kitFitted",
+        "pin": "kit"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "pack"
+      },
+      "to": {
+        "node": "kitFitted",
+        "pin": "pack"
       }
     }
   ]

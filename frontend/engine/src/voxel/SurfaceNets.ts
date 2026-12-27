@@ -1,5 +1,5 @@
 import { SAMPLES } from './ChunkSampler.ts'
-import { CHUNK_SIZE, MATERIAL_ORE, MATERIAL_ROCK, MATERIAL_SOIL, MINERAL_TINT, mineralOf, type ChunkMesh, type Mineral } from './Types.ts'
+import { CHUNK_SIZE, MATERIAL_ORE, MATERIAL_ROCK, MATERIAL_SOIL, MATERIAL_VEIN, type ChunkMesh, type Vein } from './Types.ts'
 
 // Surface nets over one chunk's samples: one vertex per cell the surface
 // crosses, placed at the mean of the crossings on the cell's edges, and one
@@ -31,7 +31,7 @@ const EDGES = [
   [0, 4], [1, 5], [2, 6], [3, 7],
 ]
 
-export function surfaceNets(density: Float32Array, material: Uint8Array, voxelSize: number): ChunkMesh | null {
+export function surfaceNets(density: Float32Array, material: Uint8Array, voxelSize: number, veins: readonly Vein[] = []): ChunkMesh | null {
   const cellVertex = new Int32Array(C * C * C).fill(-1)
   const pos: number[] = []
   const nrm: number[] = []
@@ -50,7 +50,7 @@ export function surfaceNets(density: Float32Array, material: Uint8Array, voxelSi
         let rocky = 0
         let ore = 0
         let soil = 0
-        let mineral: Mineral | null = null
+        let vein: Vein | null = null
         let mineralCount = 0
         for (let c = 0; c < 8; c++) {
           const s = sIdx(mi + CORNERS[c][0], mj + CORNERS[c][1], mk + CORNERS[c][2])
@@ -65,11 +65,11 @@ export function surfaceNets(density: Float32Array, material: Uint8Array, voxelSi
               ore++
             } else if (material[s] === MATERIAL_SOIL) soil++
             else {
-              // V29: a mineral is rock, tinted
-              const m = mineralOf(material[s])
+              // V29: a vein is rock, tinted
+              const m = veins[material[s] - MATERIAL_VEIN]
               if (m) {
                 rocky++
-                mineral = m
+                vein = m
                 mineralCount++
               }
             }
@@ -108,7 +108,7 @@ export function surfaceNets(density: Float32Array, material: Uint8Array, voxelSi
         // 0 (dust) to 1 (rock), then on to 2 (ore), and below 0 to -1 for
         // soil (V9): one attribute for four
         rock.push((rocky + ore - soil) / solid)
-        const tint = mineral ? MINERAL_TINT[mineral] : [0, 0, 0]
+        const tint = (vein as Vein | null)?.tint ?? [0, 0, 0]
         mins.push(tint[0], tint[1], tint[2], mineralCount / solid)
       }
     }

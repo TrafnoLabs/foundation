@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.fitDrive",
     "title": "Fit a jump drive to a ship",
-    "description": "Fits a jump drive from the sender's pack to a ship (V27); the target is the ship's id. A ship with a jump drive jumps between the moon and the planet with air from its cockpit, spending half its battery. Refused for a building, a ship without a battery to charge the drive, a ship that already has one, or a pack without a drive.",
+    "description": "Fits a thing that lets a ship jump from the sender's pack to a ship (V27); the target is the ship's id. The things are the materials of the world's game that fit a ship so (game.package: fits.jump). A ship with one jumps between the worlds with air from its cockpit, spending half its battery. Refused for a building, a ship without a battery to charge it, a ship that already has one, or a pack without one.",
     "args": {
       "type": "object",
       "properties": {}
@@ -96,7 +96,7 @@
         "y": 150
       },
       "config": {
-        "expr": "!found ? \"there is no ship \" + target : designs[ship.design]?.static ?? false ? \"a \" + designs[ship.design].name + \" cannot jump\" : !(designs[ship.design]?.powered ?? false) ? \"the \" + (designs[ship.design]?.name ?? \"ship\") + \" has no battery to charge a jump drive\" : ship?.jump ?? false ? \"the ship already has a jump drive\" : (pack?.drives ?? 0) < 1 ? \"you have no jump drive: make one at a fabricator\" : \"\"",
+        "expr": "!found ? \"there is no ship \" + target : designs[ship.design]?.static ?? false ? \"a \" + designs[ship.design].name + \" cannot jump\" : !(designs[ship.design]?.powered ?? false) ? \"the \" + (designs[ship.design]?.name ?? \"ship\") + \" has no battery to charge a jump drive\" : ship?.jump ?? false ? \"the ship already has a jump drive\" : drive.id == \"\" ? \"nothing here lets a ship jump\" : !drive.have ? \"you have no \" + drive.title + \": make one at a fabricator\" : \"\"",
         "type": "string"
       }
     },
@@ -130,7 +130,7 @@
         "y": 350
       },
       "config": {
-        "expr": "{world: ship.world, pack: {drives: -1}}",
+        "expr": "{world: ship.world, pack: pack}",
         "type": "json"
       }
     },
@@ -177,6 +177,50 @@
       "position": {
         "x": 760,
         "y": 560
+      }
+    },
+    {
+      "id": "holds",
+      "type": "game.packHolds",
+      "title": "What the pack holds",
+      "position": {
+        "x": 1150,
+        "y": 760
+      }
+    },
+    {
+      "id": "drive",
+      "type": "data.expression",
+      "title": "What lets it jump",
+      "position": {
+        "x": 1000,
+        "y": 900
+      },
+      "config": {
+        "expr": "let fitting = sortBy(filter(keys(materials), materials[#].fits?.jump ?? false), materials[#].order); let mine = filter(fitting, (holds[#] ?? 0) >= 1); let id = first((len(mine) > 0 ? mine : fitting)) ?? \"\"; {id: id, have: len(mine) > 0, title: materials[id]?.title ?? \"\", take: id == \"\" ? {} : fromPairs([[id, 1]])}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "takes",
+      "type": "data.expression",
+      "title": "What it takes",
+      "position": {
+        "x": 1250,
+        "y": 900
+      },
+      "config": {
+        "expr": "drive.take",
+        "type": "json"
+      }
+    },
+    {
+      "id": "change",
+      "type": "game.packChange",
+      "title": "What the pack pays and gets",
+      "position": {
+        "x": 1650,
+        "y": 600
       }
     }
   ],
@@ -269,16 +313,6 @@
       "to": {
         "node": "check",
         "pin": "target"
-      }
-    },
-    {
-      "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "check",
-        "pin": "pack"
       }
     },
     {
@@ -379,6 +413,96 @@
       "to": {
         "node": "check",
         "pin": "designs"
+      }
+    },
+    {
+      "from": {
+        "node": "pack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "drive",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "holds"
+      },
+      "to": {
+        "node": "drive",
+        "pin": "holds"
+      }
+    },
+    {
+      "from": {
+        "node": "drive",
+        "pin": "value"
+      },
+      "to": {
+        "node": "takes",
+        "pin": "drive"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "change",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "takes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "take"
+      }
+    },
+    {
+      "from": {
+        "node": "drive",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "drive"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "pack"
+      },
+      "to": {
+        "node": "driveFitted",
+        "pin": "pack"
       }
     }
   ]

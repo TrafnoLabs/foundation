@@ -1,0 +1,11 @@
+{
+  "at": "bench",
+  "id": "scanner",
+  "order": 4,
+  "takes": {
+    "iron": 1,
+    "ore": 0.5
+  },
+  "title": "ore scanner",
+  "tool": "scanner"
+}

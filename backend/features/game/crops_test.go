@@ -78,7 +78,7 @@ func TestForage(t *testing.T) {
 	if !st.read(game.WildlifeProjector, game.TerrainType+"."+world, res.Seq, &w) || w.Fish != 1 || w.Hunted != 1 || w.Taken["g12"] == 0 {
 		t.Fatalf("wildlife %+v", w)
 	}
-	var pk game.Pack
+	var pk packed
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pk) || pk.Food != 4 {
 		t.Fatalf("pack %+v", pk)
 	}
@@ -110,7 +110,7 @@ func TestSalvage(t *testing.T) {
 	if !st.read(game.WrecksProjector, game.TerrainType+"."+world, res.Seq, &w) || !w.Salvaged["k0.3"] || w.Count != 1 {
 		t.Fatalf("wrecks %+v", w)
 	}
-	var pack game.Pack
+	var pack packed
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Ore != game.SalvageOre {
 		t.Fatalf("pack %+v", pack)
 	}
@@ -137,7 +137,7 @@ func TestDownDrone(t *testing.T) {
 	if !st.read(game.SurgesProjector, game.TerrainType+"."+world, res.Seq, &s) || s.Count != 1 || !s.Downed[fmt.Sprintf("%d.1.1", cur)] {
 		t.Fatalf("surges %+v", s)
 	}
-	var pack game.Pack
+	var pack packed
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Ore != game.DroneScrap {
 		t.Fatalf("pack %+v", pack)
 	}

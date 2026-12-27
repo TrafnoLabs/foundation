@@ -108,7 +108,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let r = (x ** 2 + y ** 2 + z ** 2) ** 0.5; !(player?.tools?.turret ?? false) ? \"craft a turret at a field bench first\" : r > 130 ? \"the turret guards the moon: set it down there\" : \"\"",
+        "expr": "let r = (x ** 2 + y ** 2 + z ** 2) ** 0.5; none(keys(tools), tools[#].guards && (player?.tools?.[#] ?? false)) ? \"craft a turret at a field bench first\" : r > 130 ? \"the turret guards the moon: set it down there\" : \"\"",
         "type": "string"
       }
     },
@@ -167,6 +167,15 @@
       "config": {
         "path": "args",
         "fix": "craft a turret with game.craft at a bench (2 m³ of ore, 1.5 m³ of rock), then set it down on the moon"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 250,
+        "y": 600
       }
     }
   ],
@@ -339,6 +348,26 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "tools"
+      },
+      "to": {
+        "node": "check",
+        "pin": "tools"
       }
     }
   ]

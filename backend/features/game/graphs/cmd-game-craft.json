@@ -7,13 +7,13 @@
   "spec": {
     "command": "game.craft",
     "title": "Craft at a bench",
-    "description": "Crafts a tool at the field bench of a building (V14); the target is the building's id. Its recipes are drill (a hand drill: 2 m³ of ore and 1 m³ of rock from the sender's pack), which digs wider and faster than bare hands, and turret (V17, a sentry turret: 2 m³ of ore and 1.5 m³ of rock), set down on the moon with game.placeTurret, and powerDrill (V18, a powered drill: 2.5 m³ of ore and 1 m³ of rock, for a sender with a drill and the manual salvaged from a wreck), which digs wider and faster still, and scanner (V21, an ore scanner: 1 m³ of iron from a forge and 0.5 m³ of ore), which finds ore pockets through the rock, and airTank (V22, an iron air tank: 1.5 m³ of iron and 0.5 m³ of rock), which doubles the suit's air in vacuum; game.player then gives tools: {drill: true, turret: true, powerDrill: true, scanner: true, airTank: true}. Refused for a building without a bench, or whose bench is not placed, an unknown item, a tool the sender already has, or a pack without the materials.",
+    "description": "Crafts a tool at the field bench of a building (V14); the target is the building's id. item is a recipe of the world's game made at a bench (game.package): it takes its materials from the sender's pack, and game.player's tools then hold its tool. Refused for a building without a bench, or whose bench is not placed, an unknown item, a tool the sender already has, a manual or an earlier tool they lack, or a pack without the materials.",
     "args": {
       "type": "object",
       "properties": {
         "item": {
           "type": "string",
-          "description": "What to craft: drill, turret, powerDrill, scanner or airTank"
+          "description": "What to craft: the id of a recipe made at a bench"
         }
       },
       "required": [
@@ -125,7 +125,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let need = item == \"turret\" ? {ore: 2, rock: 1.5, iron: 0} : item == \"powerDrill\" ? {ore: 2.5, rock: 1, iron: 0} : item == \"scanner\" ? {ore: 0.5, rock: 0, iron: 1} : item == \"airTank\" ? {ore: 0, rock: 0.5, iron: 1.5} : {ore: 2, rock: 1, iron: 0}; !found ? \"there is no building \" + target : can?.bench == nil ? \"the \" + name + \" has no field bench\" : (can.bench.alone ? none(can.bench.at, # in ship.placed) : len(ship.placed) < ship.blocks) ? \"the \" + name + \"'s field bench is not placed yet\" : !(item in [\"drill\", \"turret\", \"powerDrill\", \"scanner\", \"airTank\"]) ? \"the bench knows two recipes: drill and turret, a third from a manual, and a scanner and an air tank from iron\" : item == \"powerDrill\" && !(player?.manuals?.powerDrill ?? false) ? \"the bench needs the powered drill's manual: salvage it from a wreck\" : item == \"powerDrill\" && !(player?.tools?.drill ?? false) ? \"a powered drill is built on a hand drill: craft that first\" : (player?.tools?.[item] ?? false) ? \"you already have a \" + item : (pack?.ore ?? 0) < need.ore || (pack?.rock ?? 0) < need.rock || (pack?.iron ?? 0) < need.iron ? \"a \" + item + \" takes \" + join(filter([need.iron > 0 ? string(need.iron) + \" m³ of iron\" : \"\", need.ore > 0 ? string(need.ore) + \" m³ of ore\" : \"\", need.rock > 0 ? string(need.rock) + \" m³ of rock\" : \"\"], # != \"\"), \" and \") + \" from your pack\" : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let r = recipes[item ?? \"\"]; let mine = map(sortBy(filter(values(recipes), .at == \"bench\"), .order), .id); !found ? \"there is no building \" + target : can?.bench == nil ? \"the \" + name + \" has no field bench\" : (can.bench.alone ? none(can.bench.at, # in ship.placed) : len(ship.placed) < ship.blocks) ? \"the \" + name + \"'s field bench is not placed yet\" : r?.at != \"bench\" ? \"the bench does not know \" + (item ?? \"that\") + \"; it makes \" + join(mine, \", \") : r.manual != \"\" && !(player?.manuals?.[r.manual] ?? false) ? \"the bench needs the \" + r.title + \"'s manual: salvage it from a wreck\" : r.after != \"\" && !(player?.tools?.[r.after] ?? false) ? r.name + \" is built on \" + tools[r.after].name + \": craft that first\" : (player?.tools?.[r.tool] ?? false) ? \"you already have \" + r.name : len(short) > 0 ? r.name + \" takes \" + line + \" from your pack\" : \"\"",
         "type": "string"
       }
     },
@@ -159,7 +159,7 @@
         "y": 350
       },
       "config": {
-        "expr": "{world: ship.world, item: item, pack: item == \"turret\" ? {ore: -2, rock: -1.5} : item == \"powerDrill\" ? {ore: -2.5, rock: -1} : item == \"scanner\" ? {ore: -0.5, iron: -1} : item == \"airTank\" ? {rock: -0.5, iron: -1.5} : {ore: -2, rock: -1}}",
+        "expr": "{world: ship.world, item: recipes[item].tool, pack: pack}",
         "type": "json"
       }
     },
@@ -183,7 +183,7 @@
       },
       "config": {
         "path": "args",
-        "fix": "place the bench with game.placeBlock, and bring the ore from the asteroids and the rock the recipe takes (drill: 2 and 1 m³; turret: 2 and 1.5 m³)"
+        "fix": "place the bench with game.placeBlock, and bring what the recipe takes in your pack (game.package has the recipes)"
       }
     },
     {
@@ -206,6 +206,46 @@
       "position": {
         "x": 760,
         "y": 760
+      }
+    },
+    {
+      "id": "holds",
+      "type": "game.packHolds",
+      "title": "What the pack holds",
+      "position": {
+        "x": 1150,
+        "y": 760
+      }
+    },
+    {
+      "id": "takes",
+      "type": "data.expression",
+      "title": "What it takes",
+      "position": {
+        "x": 950,
+        "y": 900
+      },
+      "config": {
+        "expr": "recipes[item ?? \"\"]?.takes ?? {}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "bill",
+      "type": "game.bill",
+      "title": "The bill",
+      "position": {
+        "x": 1200,
+        "y": 600
+      }
+    },
+    {
+      "id": "change",
+      "type": "game.packChange",
+      "title": "What the pack pays and gets",
+      "position": {
+        "x": 1650,
+        "y": 600
       }
     }
   ],
@@ -318,16 +358,6 @@
       "to": {
         "node": "check",
         "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "check",
-        "pin": "pack"
       }
     },
     {
@@ -448,6 +478,156 @@
       "to": {
         "node": "check",
         "pin": "designs"
+      }
+    },
+    {
+      "from": {
+        "node": "pack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "recipes"
+      },
+      "to": {
+        "node": "takes",
+        "pin": "recipes"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "item"
+      },
+      "to": {
+        "node": "takes",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "takes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bill",
+        "pin": "takes"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "holds"
+      },
+      "to": {
+        "node": "bill",
+        "pin": "holds"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "bill",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "change",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "takes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "take"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "recipes"
+      },
+      "to": {
+        "node": "check",
+        "pin": "recipes"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "tools"
+      },
+      "to": {
+        "node": "check",
+        "pin": "tools"
+      }
+    },
+    {
+      "from": {
+        "node": "bill",
+        "pin": "short"
+      },
+      "to": {
+        "node": "check",
+        "pin": "short"
+      }
+    },
+    {
+      "from": {
+        "node": "bill",
+        "pin": "line"
+      },
+      "to": {
+        "node": "check",
+        "pin": "line"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "recipes"
+      },
+      "to": {
+        "node": "crafted",
+        "pin": "recipes"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "pack"
+      },
+      "to": {
+        "node": "crafted",
+        "pin": "pack"
       }
     }
   ]

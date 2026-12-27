@@ -26,6 +26,11 @@ func boats() files {
 		"designs/raft.json":        obj{"id": "raft", "title": "Raft", "description": "Two logs.", "blockSize": 1, "blocks": []any{obj{"type": "log", "at": []any{0, 0, 0}}, obj{"type": "tiller", "at": []any{0, 1, 0}}}},
 		"designs/hut.json":         obj{"id": "hut", "title": "Hut", "description": "A place to sleep.", "blockSize": 1, "static": true, "blocks": []any{obj{"type": "log", "at": []any{0, 0, 0}}, obj{"type": "hammock", "at": []any{0, 1, 0}}}, "opens": obj{"with": []any{"hut"}, "says": "show Wren a raft first"}, "can": obj{"bed": obj{"at": "hammock", "alone": true}}},
 		"contracts/raft-seen.json": obj{"id": "raft-seen", "title": "A raft", "description": "Show a whole raft.", "skill": "piloting", "xp": 10, "needs": obj{"complete": true}, "design": "raft", "unlocks": "hut"},
+		"blocks/stump.json":        obj{"id": "stump", "title": "Stump", "mass": 60, "color": "#665544"},
+		"designs/shed.json":        obj{"id": "shed", "title": "Shed", "description": "A stump to work at.", "blockSize": 1, "static": true, "blocks": []any{obj{"type": "stump", "at": []any{0, 0, 0}}}, "can": obj{"bench": obj{"at": "stump", "alone": true}}},
+		"materials/amber.json":     obj{"id": "amber", "title": "amber", "kind": "vein", "order": 1, "color": "#ffaa22", "found": obj{"moon": 0.1}},
+		"tools/hook.json":          obj{"id": "hook", "title": "amber hook", "line": "digs a little deeper", "digs": obj{"power": 2, "bite": 2, "every": 0.3}},
+		"recipes/hook.json":        obj{"id": "hook", "title": "amber hook", "at": "bench", "order": 1, "tool": "hook", "takes": obj{"amber": 0.5}},
 	}
 	for path, v := range all {
 		raw, _ := json.Marshal(v)
@@ -85,6 +90,25 @@ func TestWorldsOfGames(t *testing.T) {
 		t.Errorf("crafting in a hut: %q", r.Common.Message)
 	}
 	st.ok("game.flyShip", "raft", obj{"x": 0, "y": 105, "z": 5, "q": []float64{0, 0, 0, 1}, "pilot": true})
+
+	// What is dug and made is the game's own too
+	st.ok("game.startShip", "shed", at(lake, "shed"))
+	st.ok("game.placeBlock", "shed", obj{"index": 0})
+	if r := st.refused("game.craft", "shed", obj{"item": "drill"}); !strings.Contains(r.Common.Message, "does not know drill") {
+		t.Errorf("another game's tool: %q", r.Common.Message)
+	}
+	dug := st.ok("game.editTerrain", lake, obj{"kind": "dig", "x": 0, "y": 200, "z": 0, "radius": 1.5, "took": obj{"dust": 0, "rock": 0.5, "ore": 0, "minerals": obj{"amber": 0.75}}})
+	var pack packed
+	st.read(game.PacksProjector, game.PackKey(lake, 1), dug.Seq, &pack)
+	hook := st.ok("game.craft", "shed", obj{"item": "hook"})
+	pack = packed{}
+	if !st.read(game.PacksProjector, game.PackKey(lake, 1), hook.Seq, &pack) || pack.Minerals["amber"] != 0.25 {
+		t.Errorf("after the hook: %+v", pack)
+	}
+	var who game.Player
+	if !st.read(game.PlayersProjector, game.PackKey(lake, 1), hook.Seq, &who) || !who.Tools["hook"] {
+		t.Errorf("no hook: %+v", who)
+	}
 
 	// A design being worked on, with a block there is not yet, breaks nothing
 	put := st.ok("game.changePart", "", obj{"game": "boats", "kind": "design", "id": "raft", "set": obj{"blocks": []any{obj{"type": "plank", "at": []any{0, 0, 0}}, obj{"type": "tiller", "at": []any{0, 1, 0}}}}})

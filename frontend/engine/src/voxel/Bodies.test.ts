@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { asteroidsOf, MOON_GRAVITY, WorldGenerator } from './Bodies.ts'
 import { sampleChunk } from './ChunkSampler.ts'
-import { CHUNK_SIZE, DEFAULT_MOON, MATERIAL_ORE, mineralOf } from './Types.ts'
+import { CHUNK_SIZE, DEFAULT_MOON, MATERIAL_ORE } from './Types.ts'
+import { making } from '../story/World.fixture.ts'
 
 const params = { ...DEFAULT_MOON, seed: 7, asteroids: 3 }
 
@@ -113,7 +114,7 @@ test('the planet with air lies a short flight away, its ground soil and its pull
 })
 
 test('the moon veins ferrite, silica and ice; the asteroids malachite, wolframite and spodumene (V29)', () => {
-  const w = new WorldGenerator({ ...DEFAULT_MOON })
+  const w = new WorldGenerator({ ...DEFAULT_MOON }, making.veins)
   const seen = (b: (typeof w.bodies)[number]) => {
     const out = new Set<string>()
     for (let i = 0; i < 4000; i++) {
@@ -122,11 +123,17 @@ test('the moon veins ferrite, silica and ice; the asteroids malachite, wolframit
       const x = b.x + r * Math.cos(t) * Math.sin(i * 0.37)
       const y = b.y + r * Math.cos(i * 0.37)
       const z = b.z + r * Math.sin(t) * Math.sin(i * 0.37)
-      const m = mineralOf(b.gen.material(x, y, z, -10))
+      const m = w.vein(b.gen.material(x, y, z, -10))?.id
       if (m) out.add(m)
     }
     return out
   }
   assert.deepEqual([...seen(w.bodies[0])].sort(), ['ferrite', 'ice', 'silica'])
   assert.deepEqual([...seen(w.bodies.find((b) => b.kind === 'asteroid')!)].sort(), ['malachite', 'spodumene', 'wolframite'])
+})
+
+test('with no veins known a body is plain rock', () => {
+  const w = new WorldGenerator({ ...DEFAULT_MOON })
+  assert.equal(w.vein(4), undefined)
+  for (let i = 0; i < 500; i++) assert.ok(w.bodies[0].gen.material(i * 0.7, 40, i * 0.3, -10) < 4)
 })

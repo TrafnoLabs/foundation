@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.editTerrain",
     "title": "Dig or fill terrain",
-    "description": "Digs (removes) or fills (adds) a smooth sphere of a world's terrain; the target is the world's id. Everyone viewing the world sees the edit, in the server's order. A player walking the world sends took (what a dig takes into their pack) or needs (what a fill spends from it); the pack holds 4 m³, and a fill spends dust and rock, never ore. Refused when the world does not exist, the radius is outside 0.5 to 6 m, the brush is far from the world's bodies, a dig would overfill the pack or a fill needs more than it holds. V29: took.minerals {ferrite, silica, ice, malachite, wolframite, spodumene} (m³ each) goes into the pack as minerals, within the sphere and the pack's room.",
+    "description": "Digs (removes) or fills (adds) a smooth sphere of a world's terrain; the target is the world's id. Everyone viewing the world sees the edit, in the server's order. A player walking the world sends took (what a dig takes into their pack) or needs (what a fill spends from it); the pack holds 4 m³, and a fill spends dust and rock, never ore. Refused when the world does not exist, the radius is outside 0.5 to 6 m, the brush is far from the world's bodies, a dig would overfill the pack or a fill needs more than it holds. V29: took.minerals {<vein>: m³}, the veins being the materials of the world's game of that kind (game.package), goes into the pack as minerals, within the sphere and the pack's room.",
     "args": {
       "type": "object",
       "properties": {
@@ -195,7 +195,7 @@
         "y": 550
       },
       "config": {
-        "expr": "let V = 4.18879 * radius ** 3; let have = packed ? pack : {dust: 0, rock: 0, ore: 0}; let ho = have?.ore ?? 0; let playing = took != nil || needs != nil; let td = kind == \"dig\" && took != nil ? min(max(took?.dust ?? 0, 0), V) : 0; let tr = kind == \"dig\" && took != nil ? min(max(took?.rock ?? 0, 0), V - td) : 0; let tore = kind == \"dig\" && took != nil ? min(max(took?.ore ?? 0, 0), V - td - tr) : 0; let names = [\"ferrite\", \"silica\", \"ice\", \"malachite\", \"wolframite\", \"spodumene\", \"limestone\", \"coal\"]; let tm = kind == \"dig\" && took?.minerals != nil ? took.minerals : {}; let left = V - td - tr - tore; let mins = fromPairs(map(filter(names, (tm[#] ?? 0) > 0), [#, round(min(max(tm[#], 0), left) * 1000) / 1000])); let tmin = sum(values(mins)); let hm = sum(values(have?.minerals ?? {})); let n = kind == \"fill\" && needs != nil ? min(max(needs, 0), V) : 0; let sd = min(have.dust, n); let sr = max(n - sd, 0); {room: 4 - have.dust - have.rock - ho - (have?.iron ?? 0) - hm, take: td + tr + tore + tmin, have: have.dust + have.rock, need: n, delta: len(mins) > 0 ? {dust: td - sd, rock: tr - sr, ore: tore, minerals: mins} : {dust: td - sd, rock: tr - sr, ore: tore}, mineral: tmin, material: sr > sd ? 1 : 0}",
+        "expr": "let V = 4.18879 * radius ** 3; let have = packed ? pack : {dust: 0, rock: 0, ore: 0}; let playing = took != nil || needs != nil; let td = kind == \"dig\" && took != nil ? min(max(took?.dust ?? 0, 0), V) : 0; let tr = kind == \"dig\" && took != nil ? min(max(took?.rock ?? 0, 0), V - td) : 0; let tore = kind == \"dig\" && took != nil ? min(max(took?.ore ?? 0, 0), V - td - tr) : 0; let names = sortBy(filter(keys(materials), materials[#].kind == \"vein\"), materials[#].order); let tm = kind == \"dig\" && took?.minerals != nil ? took.minerals : {}; let left = V - td - tr - tore; let mins = fromPairs(map(filter(names, (tm[#] ?? 0) > 0), [#, round(min(max(tm[#], 0), left) * 1000) / 1000])); let tmin = sum(values(mins)); let n = kind == \"fill\" && needs != nil ? min(max(needs, 0), V) : 0; let sd = min(have.dust, n); let sr = max(n - sd, 0); {room: room, take: td + tr + tore + tmin, have: have.dust + have.rock, need: n, delta: len(mins) > 0 ? {dust: td - sd, rock: tr - sr, ore: tore, minerals: mins} : {dust: td - sd, rock: tr - sr, ore: tore}, mineral: tmin, material: sr > sd ? 1 : 0}",
         "type": "json"
       }
     },
@@ -267,6 +267,24 @@
       "config": {
         "path": "args",
         "fix": "dig or fill within 6 m brushes on the world's bodies; empty a full pack by filling, fill a short one by digging"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 250,
+        "y": 760
+      }
+    },
+    {
+      "id": "holds",
+      "type": "game.packHolds",
+      "title": "What the pack holds",
+      "position": {
+        "x": 1150,
+        "y": 760
       }
     }
   ],
@@ -599,6 +617,56 @@
       "to": {
         "node": "edit",
         "pin": "amounts"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "pack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "amounts",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "room"
+      },
+      "to": {
+        "node": "amounts",
+        "pin": "room"
       }
     }
   ]
