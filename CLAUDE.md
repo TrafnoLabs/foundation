@@ -481,3 +481,6 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **Groups of contacts** (forge 7r-3, `documentation/CRM.md` › *Built in forge 7r-3*): people are put in a CRM group only by `crm.group.add`, an app's own groups with `keptBy` and a `ref` per person; whatever writes to a group reads who, and why somebody is left out, from `crm.groupPeople`, never from `crmGroupMember`.
+
+
+**A game in a repository** (forge 393g, `documentation/Game.md` › *A game in its repository*): a linked game's files are written to and read from its git repository only by the keyed `game-repoSync` job, worked out from the pair of commits both sides hold; commit in Axiom first, on a branch, since `main` changes only by the repository's pull requests, and show what stops a branch from `game.repo`'s `problem` as it is.
