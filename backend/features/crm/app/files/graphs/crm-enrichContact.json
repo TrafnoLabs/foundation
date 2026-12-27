@@ -1,10 +1,17 @@
 {
   "id": "crm-enrichContact",
   "name": "Enrich a contact",
-  "description": "The contact enrichment job (forge 62k-3), run as the CRM app, keyed by the contact and the request (crm-onContactEnrichAsked enqueues it): reads the enrichment settings (the data provider connection and the month's budget), checks the contact's email without a provider (Verify email), looks the contact up through crm.enrichment@1's person.enrich (by email, else LinkedIn profile, else name with the company's domain; the job's id is the lookup's key, so a retry pays once), and saves what it found with crm.contact.saveEnrichment, which also counts the lookup. No connection, a spent budget or a refusal marks the enrichment failed with why. A refused save is tried again, up to four attempts (forge 62k-4).",
+  "description": "The contact enrichment job (forge 62k-3), run as the CRM app, keyed by the contact and the request (crm-onContactEnrichAsked enqueues it): reads the enrichment settings (the data provider connection and the month's budget), checks the contact's email without a provider (Verify email), looks the contact up through crm.enrichment@1's person.enrich (by email, else LinkedIn profile, else name with the company's domain; the job's id is the lookup's key, so a retry pays once), then looks for their own profiles beside their name on their company's website (its home, team and about pages: Person's profiles, forge 099-086), which fill what the provider left out, and saves it all with crm.contact.saveEnrichment, which also counts the lookup. No connection, a spent budget or a refusal marks the enrichment failed with why. A refused save is tried again, up to four attempts (forge 62k-4).",
   "kind": "server.action",
   "version": 1,
   "owner": "app:crm",
+  "variables": [
+    {
+      "id": "profiles",
+      "name": "Profiles found",
+      "type": "json"
+    }
+  ],
   "nodes": [
     {
       "id": "call",
@@ -106,7 +113,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let month = date(time).UTC().Format(\"2006-01\");\nlet used = string(s?.month ?? \"\") == month ? int(s?.lookups ?? 0) : 0;\nlet budget = int(s?.monthlyBudget ?? 500);\nlet conn = string(s?.connection ?? \"\");\nlet email = lower(trim(string(c?.email ?? \"\")));\nlet linkedin = trim(string(c?.linkedinUrl ?? \"\"));\nlet site = trim(string(co?.website ?? \"\"));\nlet host = site == \"\" ? \"\" : lower(split(split(split(site contains \"://\" ? site : \"https://\" + site, \"://\")[-1], \"/\")[0], \":\")[0]);\nlet domain = trim(string(co?.domain ?? \"\")) != \"\" ? lower(trim(string(co.domain))) : host startsWith \"www.\" ? host[4:] : host;\nlet name = trim(string(c?.name ?? \"\"));\n{problem: c == nil ? \"The contact is gone.\"\n   : conn == \"\" ? \"Choose a data provider in the CRM's enrichment settings first.\"\n   : used \u003e= budget ? \"This month's enrichment budget of \" + string(budget) + \" lookups is spent; it starts again next month.\"\n   : email == \"\" \u0026\u0026 linkedin == \"\" \u0026\u0026 (name == \"\" || domain == \"\") ? \"There is nothing to look them up by: give them an email, a LinkedIn profile, or a company with a domain.\" : \"\",\n connection: conn, email: email, linkedin: email == \"\" ? linkedin : \"\", name: email == \"\" \u0026\u0026 linkedin == \"\" ? name : \"\", domain: email == \"\" \u0026\u0026 linkedin == \"\" ? domain : \"\"}"
+        "expr": "let month = date(time).UTC().Format(\"2006-01\");\nlet used = string(s?.month ?? \"\") == month ? int(s?.lookups ?? 0) : 0;\nlet budget = int(s?.monthlyBudget ?? 500);\nlet conn = string(s?.connection ?? \"\");\nlet email = lower(trim(string(c?.email ?? \"\")));\nlet linkedin = trim(string(c?.linkedinUrl ?? \"\"));\nlet site = trim(string(co?.website ?? \"\"));\nlet host = site == \"\" ? \"\" : lower(split(split(split(site contains \"://\" ? site : \"https://\" + site, \"://\")[-1], \"/\")[0], \":\")[0]);\nlet domain = trim(string(co?.domain ?? \"\")) != \"\" ? lower(trim(string(co.domain))) : host startsWith \"www.\" ? host[4:] : host;\nlet name = trim(string(c?.name ?? \"\"));\n{problem: c == nil ? \"The contact is gone.\"\n   : conn == \"\" ? \"Choose a data provider in the CRM's enrichment settings first.\"\n   : used \u003e= budget ? \"This month's enrichment budget of \" + string(budget) + \" lookups is spent; it starts again next month.\"\n   : email == \"\" \u0026\u0026 linkedin == \"\" \u0026\u0026 (name == \"\" || domain == \"\") ? \"There is nothing to look them up by: give them an email, a LinkedIn profile, or a company with a domain.\" : \"\",\n connection: conn, email: email, linkedin: email == \"\" ? linkedin : \"\", name: email == \"\" \u0026\u0026 linkedin == \"\" ? name : \"\", domain: email == \"\" \u0026\u0026 linkedin == \"\" ? domain : \"\", site: site != \"\" ? site : domain, full: name}"
       }
     },
     {
@@ -403,15 +410,173 @@
       }
     },
     {
-      "id": "saveArgs",
+      "id": "siteOf",
       "type": "data.expression",
+      "title": "Their company's website",
       "position": {
         "x": 2720,
         "y": 600
       },
       "config": {
+        "type": "string",
+        "expr": "let work = string(result?.status ?? \"\") in [\"valid\", \"catchAll\", \"unknown\"] \u0026\u0026 plan.email contains \"@\" ? split(plan.email, \"@\")[-1] : \"\";\nlet known = trim(string(person?.company?.domain ?? \"\"));\nplan.site != \"\" ? plan.site : known != \"\" ? known : work"
+      }
+    },
+    {
+      "id": "fullName",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.full != \"\" ? plan.full : trim(string(person?.name ?? \"\"))"
+      }
+    },
+    {
+      "id": "hasSite",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "site != \"\" \u0026\u0026 len(split(name, \" \")) \u003e 1"
+      }
+    },
+    {
+      "id": "siteIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 200
+      }
+    },
+    {
+      "id": "discover",
+      "type": "web.discover",
+      "title": "Find its pages about people",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "limit": 5
+      }
+    },
+    {
+      "id": "pageList",
+      "type": "data.expression",
+      "title": "Where people are named",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
         "type": "json",
-        "expr": "{found: found ?? false, person: person ?? {}, confidence: int(confidence ?? 0), cost: cost ?? 0, verification: email != \"\" ? result : nil, lookup: true}"
+        "expr": "let sections = filter(pages ?? [], !(#?.item ?? false));\nlet kept = concat([string(site?.site ?? \"\")], map(filter(sections, string(#.kind) == \"team\")[:2], string(#.url)), map(filter(sections, string(#.kind) == \"about\")[:1], string(#.url)));\nuniq(filter(kept, # != \"\"))"
+      }
+    },
+    {
+      "id": "eachPage",
+      "type": "flow.forEach",
+      "title": "Each page",
+      "position": {
+        "x": 4420,
+        "y": 0
+      }
+    },
+    {
+      "id": "pageUrl",
+      "type": "data.expression",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item)"
+      }
+    },
+    {
+      "id": "readPage",
+      "type": "web.read",
+      "title": "Read it",
+      "position": {
+        "x": 5100,
+        "y": 0
+      }
+    },
+    {
+      "id": "profilesV",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "variable": "profiles",
+        "type": "json"
+      }
+    },
+    {
+      "id": "profilesNext",
+      "type": "web.personProfiles",
+      "title": "Their profiles linked there",
+      "position": {
+        "x": 5440,
+        "y": 0
+      }
+    },
+    {
+      "id": "keepProfiles",
+      "type": "data.setVariable",
+      "position": {
+        "x": 5780,
+        "y": 0
+      },
+      "config": {
+        "variable": "profiles",
+        "type": "json"
+      }
+    },
+    {
+      "id": "profilesFinal",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "variable": "profiles",
+        "type": "json"
+      }
+    },
+    {
+      "id": "links",
+      "type": "data.expression",
+      "title": "Profiles the provider left out",
+      "position": {
+        "x": 2720,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "let given = person ?? {};\nlet more = filter(keys(profiles ?? {}), trim(string(given[#] ?? \"\")) == \"\");\n{person: fromPairs(concat(toPairs(given), map(more, [#, profiles[#].url]))), sources: fromPairs(map(more, [#, profiles[#].from])),\n note: len(more) \u003e 0 \u0026\u0026 !(found ?? false) ? \"The data provider does not know them; their profiles come from their company's website.\" : \"\"}"
+      }
+    },
+    {
+      "id": "saveArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{found: found ?? false, person: links.person, sources: links.sources, note: links.note, confidence: int(confidence ?? 0), cost: cost ?? 0, verification: email != \"\" ? result : nil, lookup: true}"
       }
     },
     {
@@ -419,7 +584,7 @@
       "type": "live.sendCommand",
       "title": "Save what it found",
       "position": {
-        "x": 3060,
+        "x": 4760,
         "y": 200
       },
       "config": {
@@ -431,7 +596,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 600
+        "y": 1000
       },
       "config": {
         "type": "string",
@@ -443,7 +608,7 @@
       "type": "flow.return",
       "title": "Done",
       "position": {
-        "x": 3400,
+        "x": 5100,
         "y": 200
       },
       "config": {
@@ -461,7 +626,7 @@
       "type": "jobs.info",
       "position": {
         "x": 0,
-        "y": 800
+        "y": 1200
       }
     },
     {
@@ -481,7 +646,7 @@
       "id": "retryIf",
       "type": "flow.branch",
       "position": {
-        "x": 3400,
+        "x": 5100,
         "y": 400
       }
     },
@@ -489,7 +654,7 @@
       "id": "retryWhy",
       "type": "data.expression",
       "position": {
-        "x": 3400,
+        "x": 5100,
         "y": 600
       },
       "config": {
@@ -502,8 +667,8 @@
       "type": "jobs.fail",
       "title": "Save again in a moment (a busy contact may refuse it as changed)",
       "position": {
-        "x": 3740,
-        "y": 0
+        "x": 5440,
+        "y": 200
       },
       "config": {
         "retryable": true
@@ -514,7 +679,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 1000
+        "y": 1400
       },
       "config": {
         "type": "string",
@@ -525,7 +690,7 @@
       "id": "refusedStatus",
       "type": "data.expression",
       "position": {
-        "x": 3400,
+        "x": 5100,
         "y": 800
       },
       "config": {
@@ -538,8 +703,8 @@
       "type": "flow.return",
       "title": "Not saved",
       "position": {
-        "x": 3740,
-        "y": 200
+        "x": 5440,
+        "y": 400
       },
       "config": {
         "outputs": [
@@ -945,12 +1110,292 @@
     },
     {
       "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "siteOf",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
         "node": "look",
         "pin": "person"
       },
       "to": {
-        "node": "saveArgs",
+        "node": "siteOf",
         "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "result"
+      },
+      "to": {
+        "node": "siteOf",
+        "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fullName",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "person"
+      },
+      "to": {
+        "node": "fullName",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "siteOf",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hasSite",
+        "pin": "site"
+      }
+    },
+    {
+      "from": {
+        "node": "fullName",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hasSite",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "hasSite",
+        "pin": "value"
+      },
+      "to": {
+        "node": "siteIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "siteOf",
+        "pin": "value"
+      },
+      "to": {
+        "node": "discover",
+        "pin": "site"
+      }
+    },
+    {
+      "from": {
+        "node": "siteIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "discover",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "siteIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "discover",
+        "pin": "error"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "discover",
+        "pin": "pages"
+      },
+      "to": {
+        "node": "pageList",
+        "pin": "pages"
+      }
+    },
+    {
+      "from": {
+        "node": "discover",
+        "pin": "site"
+      },
+      "to": {
+        "node": "pageList",
+        "pin": "site"
+      }
+    },
+    {
+      "from": {
+        "node": "discover",
+        "pin": "then"
+      },
+      "to": {
+        "node": "eachPage",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pageList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eachPage",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "eachPage",
+        "pin": "item"
+      },
+      "to": {
+        "node": "pageUrl",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "eachPage",
+        "pin": "body"
+      },
+      "to": {
+        "node": "readPage",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pageUrl",
+        "pin": "value"
+      },
+      "to": {
+        "node": "readPage",
+        "pin": "url"
+      }
+    },
+    {
+      "from": {
+        "node": "readPage",
+        "pin": "page"
+      },
+      "to": {
+        "node": "profilesNext",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "fullName",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profilesNext",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "profilesV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "profilesNext",
+        "pin": "have"
+      }
+    },
+    {
+      "from": {
+        "node": "readPage",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keepProfiles",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "profilesNext",
+        "pin": "profiles"
+      },
+      "to": {
+        "node": "keepProfiles",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "eachPage",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "profilesFinal",
+        "pin": "value"
+      },
+      "to": {
+        "node": "links",
+        "pin": "profiles"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "person"
+      },
+      "to": {
+        "node": "links",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "found"
+      },
+      "to": {
+        "node": "links",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "links",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveArgs",
+        "pin": "links"
       }
     },
     {
@@ -999,7 +1444,7 @@
         "pin": "then"
       },
       "to": {
-        "node": "save",
+        "node": "siteIf",
         "pin": "then"
       }
     },

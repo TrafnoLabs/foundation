@@ -19,6 +19,7 @@ export interface Field {
   relation?: { entity: string; many?: boolean; inverse?: string }
   scale?: number
   currency?: string
+  format?: string // text: "url", shown as a link and edited beside a button opening it
   contract?: string // connection: only connections of types implementing it
   items?: Field
   fields?: Field[]
