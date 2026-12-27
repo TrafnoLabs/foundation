@@ -66,6 +66,14 @@ func TestContractSuite(t *testing.T) {
 		}
 	}
 	contracttest.Run(t, call(payments.ContractRef), contracttest.Options{
+		PayAs: func(id string, typed map[string]string) error {
+			args := map[string]any{"session": id}
+			for k, v := range typed {
+				args[k] = v
+			}
+			_, err := call(stripetest.ControlRef)("pay", args)
+			return err
+		},
 		Pay: control("pay", "session"), FailPayment: control("failPayment", "session"), Renew: control("renew", "subscription"), Events: events,
 	})
 

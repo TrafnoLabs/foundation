@@ -1,0 +1,545 @@
+{
+  "id": "cmd-store-order-paid",
+  "name": "store.order.paid",
+  "description": "Marks an order paid because Stripe said so (forge 74b-1), once however often it is sent, with who bought it, where it goes, and its number. What the amount or the address says that a person should look at is kept with it.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "order.paid",
+    "title": "An order is paid",
+    "description": "The app sends it with Stripe's Checkout session as it read it: args {session: the session as checkout.get gives it} on the target order. A second one changes nothing.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "object",
+          "description": "The Checkout session, as checkout.get gives it"
+        }
+      },
+      "required": [
+        "session"
+      ]
+    },
+    "area": "rec",
+    "targetType": "storeOrder",
+    "projection": "records.record",
+    "action": "entity:storeOrder.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "varsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], state?.payment == \"dropped\" ? map(filter(state?.lines ?? [], #.counted == true), string(#.variant)) : [])}, limit: 30}"
+      }
+    },
+    {
+      "id": "vars",
+      "type": "records.query",
+      "title": "What went back in stock",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = args.session; let done = !(string(state?.payment ?? \"\") in [\"pending\", \"processing\", \"dropped\"]); let money = decDiv(string(int(s.amountTotal ?? 0)), 100, 2); let cents = {ship: decDiv(string(int(s.amountShipping ?? 0)), 100, 2), tax: decDiv(string(int(s.amountTax ?? 0)), 100, 2), off: decDiv(string(int(s.amountDiscount ?? 0)), 100, 2)};\nlet rates = state?.taxHow == \"rates\"; let want = decSub(decAdd(decAdd(state?.total ?? \"0\", cents.ship), cents.tax), cents.off); let to = s.shipTo?.address ?? s.billingAddress ?? {}; let there = upper(trim(string(to.state ?? \"\"))); let named = string(state?.taxPlace ?? \"\"); let places = map(sh?.taxRates ?? [], string(#.place));\nlet short = state?.payment != \"dropped\" ? [] : filter(vs ?? [], { let v = #; let l = find(state?.lines ?? [], string(#.variant) == string(v._id)); v.stock != nil \u0026\u0026 int(v.stock) \u003c int(l?.quantity ?? 0) });\n{problem: kind != \"app\" ? \"the shop does this itself, when a buyer pays\" : state == nil ? \"there is no such order\" : string(state.session ?? \"\") != \"\" \u0026\u0026 state.session != s.id ? \"it is paid on another page\" : !(string(s.paymentStatus ?? \"\") in [\"paid\", \"noPaymentRequired\"]) ? \"Stripe does not say it is paid\" : \"\",\n same: done, shop: {orders: max(int(sh?.orders ?? 0), 1000) + 1},\n stock: map(filter(vs ?? [], #.stock != nil), { let v = #; let l = find(state?.lines ?? [], string(#.variant) == string(v._id)); ({id: string(v._id), expect: v._seq, set: {stock: max(0, int(v.stock) - int(l?.quantity ?? 0))}}) }),\n set: {payment: \"paid\", number: max(int(sh?.orders ?? 0), 1000) + 1, paidAt: time, session: s.id, payUrl: \"\", paymentIntent: string(s.paymentIntent ?? \"\"), email: lower(trim(string(s.customerEmail ?? \"\"))), name: string(s.customerName ?? \"\"), phone: string(s.customerPhone ?? \"\"), billTo: s.billingAddress, shipTo: s.shipTo, shippedBy: s.shipping,\n   shipping: cents.ship, discount: cents.off, tax: rates ? state?.tax : cents.tax, total: money,\n   check: concat(decCmp(want, money) != 0 || lower(string(s.currency ?? \"\")) != string(state?.currency ?? \"\") ? [\"Stripe took \" + money + \" \" + upper(string(s.currency ?? \"\")) + \", not the \" + decRound(want, 2) + \" \" + upper(string(state?.currency ?? \"\")) + \" of the order\"] : [],\n     rates \u0026\u0026 there != \"\" \u0026\u0026 there != named \u0026\u0026 (named != \"OTHER\" || there in places) ? [\"The buyer named \" + (named == \"OTHER\" ? \"another state\" : named) + \" in the cart and gave an address in \" + there + \": the sales tax may be wrong\"] : [],\n     state?.payment == \"dropped\" ? [\"It was paid after its time was over\" + (len(short) \u003e 0 ? \", and there is not enough left in stock\" : \"\")] : [])}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "same",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.same"
+      }
+    },
+    {
+      "id": "ifSame",
+      "type": "flow.branch",
+      "title": "Paid already",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "count",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.shop"
+      }
+    },
+    {
+      "id": "counted",
+      "type": "records.update",
+      "title": "The next number",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "stockList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.stock"
+      }
+    },
+    {
+      "id": "stock",
+      "type": "records.writeMany",
+      "title": "Sold after all",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "varsQ",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "varsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vars",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "vars",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "vs"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "same",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifSame",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifSame",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSame",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "counted",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "counted",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "value"
+      },
+      "to": {
+        "node": "counted",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stockList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "counted",
+        "pin": "then"
+      },
+      "to": {
+        "node": "stock",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "stockList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stock",
+        "pin": "writes"
+      }
+    }
+  ]
+}

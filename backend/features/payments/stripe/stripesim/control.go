@@ -2,6 +2,7 @@ package stripesim
 
 import (
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -10,7 +11,7 @@ func (s *Sim) session(a *Account, id string) (map[string]any, error) {
 	if cs == nil || cs["object"] != "checkout.session" {
 		return nil, fmt.Errorf("no Checkout session %s", id)
 	}
-	if cs["status"] != "open" {
+	if s.lapse(a, cs); cs["status"] != "open" {
 		return nil, fmt.Errorf("the Checkout session %s is %s", id, cs["status"])
 	}
 	return cs, nil
@@ -26,23 +27,103 @@ func (s *Sim) customerOf(a *Account, cs map[string]any) string {
 	c := map[string]any{"id": a.id("cus"), "object": "customer", "email": email, "name": "", "metadata": map[string]any{}, "created": s.now().Unix()}
 	a.objects[c["id"].(string)] = c
 	cs["customer"] = c["id"]
+	if cs["customer_details"] == nil {
+		if email == "" {
+			email = "buyer@example.test"
+		}
+		cs["customer_details"] = map[string]any{"email": email}
+	}
+	return c["id"].(string)
+}
+
+// Buyer is what a customer types on Stripe's page. Left out, they give what
+// the page asks for: an address in the first country it can be sent to and
+// the first way of sending it.
+type Buyer struct {
+	Email, Name, Phone string
+	Country, State     string
+	Option             string // a shipping option's reference or name
+}
+
+// TexasTax is what the simulator's Stripe Tax charges in Texas, per 10,000;
+// everywhere else it is nothing, as where nobody is registered.
+const TexasTax = 825
+
+// tell fills in what the customer typed: who they are, where it goes, what
+// sending it costs and, with automatic tax, the tax.
+func (s *Sim) tell(cs map[string]any, b Buyer) error {
+	countries, _ := cs["_countries"].([]string)
+	rates, _ := cs["_rates"].([]map[string]any)
+	if b.Country == "" {
+		b.Country = "US"
+		if len(countries) > 0 {
+			b.Country = countries[0]
+		}
+	}
+	if b.State == "" && b.Country == "US" {
+		b.State = "OR"
+	}
+	if b.Name == "" {
+		b.Name = "Pat Buyer"
+	}
+	if b.Email != "" && cs["customer_email"] == nil {
+		cs["customer_email"] = b.Email
+	}
+	at := map[string]any{"line1": "1 Main St", "line2": nil, "city": "Springfield", "state": b.State, "postal_code": "78701", "country": b.Country}
+	email, _ := cs["customer_email"].(string)
 	if email == "" {
 		email = "buyer@example.test"
 	}
-	cs["customer_details"] = map[string]any{"email": email}
-	return c["id"].(string)
+	cs["customer_details"] = map[string]any{"email": email, "name": b.Name, "phone": nilIfEmpty(b.Phone), "address": at}
+	shipping := int64(0)
+	if len(countries) > 0 {
+		if !slices.Contains(countries, b.Country) {
+			return fmt.Errorf("it is not sent to %s", b.Country)
+		}
+		cs["collected_information"] = map[string]any{"shipping_details": map[string]any{"name": b.Name, "address": at}}
+	}
+	if len(rates) > 0 {
+		chosen := rates[0]
+		if b.Option != "" {
+			i := slices.IndexFunc(rates, func(r map[string]any) bool {
+				return r["display_name"] == b.Option || r["metadata"].(map[string]any)["reference"] == b.Option
+			})
+			if i < 0 {
+				return fmt.Errorf("there is no way of sending it called %q", b.Option)
+			}
+			chosen = rates[i]
+		}
+		shipping = toInt(chosen["fixed_amount"].(map[string]any)["amount"])
+		cs["shipping_cost"] = map[string]any{"amount_subtotal": shipping, "amount_tax": int64(0), "amount_total": shipping, "shipping_rate": chosen["id"]}
+	}
+	sub, tax := toInt(cs["amount_subtotal"]), int64(0)
+	if auto := cs["automatic_tax"].(map[string]any); auto["enabled"] == true {
+		auto["status"] = "complete"
+		if b.Country == "US" && b.State == "TX" {
+			tax = ((sub+shipping)*TexasTax + 5000) / 10000
+		}
+	}
+	cs["total_details"] = map[string]any{"amount_discount": int64(0), "amount_shipping": shipping, "amount_tax": tax}
+	cs["amount_total"] = sub + shipping + tax
+	return nil
 }
 
 // Pay pays an open Checkout session as its customer would on Stripe's
 // page: payment mode makes a succeeded payment intent; subscription mode
 // makes the subscription (trialing when it has a trial) and its first
 // invoice, paid. The events are those Stripe sends, in its order.
-func (s *Sim) Pay(key, id string) error {
+func (s *Sim) Pay(key, id string) error { return s.PayAs(key, id, Buyer{}) }
+
+// PayAs is Pay by a customer who types these things on the page.
+func (s *Sim) PayAs(key, id string, b Buyer) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	a := s.account(key)
 	cs, err := s.session(a, id)
 	if err != nil {
+		return err
+	}
+	if err := s.tell(cs, b); err != nil {
 		return err
 	}
 	cust := s.customerOf(a, cs)
@@ -148,9 +229,21 @@ func (s *Sim) Expire(key, id string) error {
 	if err != nil {
 		return err
 	}
-	cs["status"] = "expired"
-	s.event(a, "checkout.session.expired", public(cs))
+	s.expire(a, cs)
 	return nil
+}
+
+func (s *Sim) expire(a *Account, cs map[string]any) {
+	cs["status"], cs["url"] = "expired", nil
+	s.event(a, "checkout.session.expired", public(cs))
+}
+
+// lapse expires an open session whose time is over, as Stripe does by
+// itself.
+func (s *Sim) lapse(a *Account, cs map[string]any) {
+	if cs["status"] == "open" && s.now().Unix() >= toInt(cs["expires_at"]) {
+		s.expire(a, cs)
+	}
 }
 
 func (s *Sim) subscription(a *Account, id string) (map[string]any, error) {

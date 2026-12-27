@@ -70,7 +70,14 @@ type shopRecord struct {
 	Home      []landinghtml.Section `json:"home"`
 	Theme     landinghtml.Theme     `json:"theme"`
 	Published *Design               `json:"published"`
+	Tax       string                `json:"tax"` // none, rates or stripe
+	TaxRates  []taxRate             `json:"taxRates"`
+	News      string                `json:"news"` // the words beside a box a buyer may tick
 }
+
+// taxRate is a state the shop charges sales tax in, and the Billing tax
+// rate it charges there.
+type taxRate struct{ Place, Rate string }
 
 type product struct {
 	ID          string            `json:"_id"`
@@ -87,6 +94,8 @@ type product struct {
 	MadeIn      float64           `json:"madeIn"`
 	ServiceHow  string            `json:"serviceHow"`
 	Length      float64           `json:"length"`
+	Note        string            `json:"note"` // for after buying
+	NoTax       bool              `json:"noTax"`
 }
 
 // visible is whether a visitor may see it.
@@ -95,6 +104,7 @@ func (p product) visible() bool { return p.Status == "active" || p.Status == "so
 type fileRef = records.FileRef
 
 type variant struct {
+	ID      string   `json:"_id"`
 	Product string   `json:"product"`
 	Option1 string   `json:"option1"`
 	Option2 string   `json:"option2"`
@@ -102,6 +112,14 @@ type variant struct {
 	Was     string   `json:"was"`
 	SKU     string   `json:"sku"`
 	Stock   *float64 `json:"stock"` // nil when it is not counted
+	Active  bool     `json:"active"`
+}
+
+func (x variant) options() string {
+	if x.Option2 != "" {
+		return x.Option1 + ", " + x.Option2
+	}
+	return x.Option1
 }
 
 type collection struct {
@@ -122,6 +140,7 @@ type shop struct {
 	args     features.ServiceArgs
 	home     string // its address
 	currency string
+	stripe   bool // whether Billing can take cards
 	preview  bool // drawn for its own people: drafts, their file route
 	failed   error
 }
@@ -144,13 +163,29 @@ func open(args features.ServiceArgs, d data.Deps, base string, preview bool) (*s
 	s.home = URL(base, args.Principal.TenantID, s.Slug)
 	var b struct {
 		Currency string `json:"currency"`
+		Stripe   string `json:"stripeConnection"`
 	}
 	if ok, err := one(s, "billingSettings", "business", &b); err != nil {
 		return nil, err
-	} else if ok && b.Currency != "" {
-		s.currency = b.Currency
+	} else if ok {
+		s.stripe = b.Stripe != ""
+		if b.Currency != "" {
+			s.currency = b.Currency
+		}
 	}
 	return s, nil
+}
+
+// sells is whether the shop has a cart: its money goes through Billing's
+// Stripe connection, and without one nothing is bought here.
+func (s *shop) sells() bool { return s.stripe }
+
+// sendsTo are the countries things are posted to.
+func (s *shop) sendsTo() []string {
+	if len(s.Countries) == 0 {
+		return []string{"US"}
+	}
+	return s.Countries
 }
 
 // URL is a shop's address under base.
@@ -365,7 +400,7 @@ type policy struct{ id, title, text string }
 
 // site is what every page of the shop has.
 func (s *shop) site(theme landinghtml.Theme) storehtml.Site {
-	site := storehtml.Site{Name: s.Name, Home: s.home, Email: s.Email, Theme: theme, Sitemap: s.home + "/sitemap.xml", Preview: s.preview, Goods: s.goods,
+	site := storehtml.Site{Name: s.Name, Home: s.home, Email: s.Email, Theme: theme, Sitemap: s.home + "/sitemap.xml", Sells: s.sells(), Preview: s.preview, Goods: s.goods,
 		Nav: []storehtml.Link{{Title: "Everything", Href: s.home + "/all"}}}
 	for _, c := range s.collections(maxNav) {
 		site.Nav = append(site.Nav, storehtml.Link{Title: c.Title, Href: s.at("c", c.Slug)})
@@ -396,19 +431,12 @@ func (s *shop) plain() []landinghtml.Section {
 // page is a product as its page shows it.
 func (s *shop) page(p product) storehtml.Product {
 	v := storehtml.Product{Title: p.Title, Text: p.Description, URL: s.at("p", p.Slug), Kind: p.Kind, Options: p.Options, Currency: s.currency, SoldOut: p.Status == "soldOut",
-		MadeIn: int(p.MadeIn), Book: p.ServiceHow == "book", Minutes: int(p.Length), Countries: s.Countries}
-	if len(v.Countries) == 0 {
-		v.Countries = []string{"US"}
-	}
+		MadeIn: int(p.MadeIn), Book: p.ServiceHow == "book", Minutes: int(p.Length), Countries: s.sendsTo()}
 	for _, f := range p.Images {
 		v.Pictures = append(v.Pictures, storehtml.Picture{Small: s.image(p, f.ID, sideSmall), Large: s.image(p, f.ID, sideLarge), Alt: p.Alts[f.ID]})
 	}
 	for _, x := range many[variant](s, data.Query{Entity: entityVariant, Where: map[string]json.RawMessage{"product": quote(p.ID), "active": quote(true)}, Sort: []data.Sort{{Field: "at"}}, Limit: 100}) {
-		name := x.Option1
-		if x.Option2 != "" {
-			name += ", " + x.Option2
-		}
-		v.Choices = append(v.Choices, storehtml.Choice{Name: name, Price: x.Price, Was: x.Was, SKU: x.SKU, Sold: x.Stock != nil && *x.Stock <= 0})
+		v.Choices = append(v.Choices, storehtml.Choice{ID: x.ID, Name: x.options(), Price: x.Price, Was: x.Was, SKU: x.SKU, Sold: x.Stock != nil && *x.Stock <= 0})
 	}
 	return v
 }

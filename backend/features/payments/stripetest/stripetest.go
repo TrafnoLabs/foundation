@@ -51,13 +51,21 @@ func ControlContract() connectors.Contract {
 	session := json.RawMessage(`{"type":"object","properties":{"session":{"type":"string","description":"The Checkout session's id, as checkout.create gave it"}},"required":["session"]}`)
 	sub := json.RawMessage(`{"type":"object","properties":{"subscription":{"type":"string","description":"The subscription's id"}},"required":["subscription"]}`)
 	exS := []connectors.Example{{Args: json.RawMessage(`{"session":"cs_test_1"}`), Result: json.RawMessage(`{"ok":true}`)}}
+	pay := json.RawMessage(`{"type":"object","properties":{"session":{"type":"string","description":"The Checkout session's id, as checkout.create gave it"},
+  "email":{"type":"string","description":"The email address they type, when the session has none"},
+  "name":{"type":"string","description":"Their name"},
+  "phone":{"type":"string","description":"Their phone number"},
+  "country":{"type":"string","description":"Where they are, as two capital letters; the first country it is sent to, or US, when left out"},
+  "state":{"type":"string","description":"Their state, such as TX, where Stripe Tax charges 8.25%; OR, where it charges nothing, when left out"},
+  "option":{"type":"string","description":"The way of sending it they choose, by its reference or name; the first when left out"}},"required":["session"]}`)
+	exPay := append([]connectors.Example{{Args: json.RawMessage(`{"session":"cs_test_1","email":"pat@example.test","name":"Pat","state":"TX","option":"standard"}`), Result: json.RawMessage(`{"ok":true}`)}}, exS...)
 	exSub := []connectors.Example{{Args: json.RawMessage(`{"subscription":"sub_1"}`), Result: json.RawMessage(`{"ok":true}`)}}
 	return connectors.Contract{
 		ID: ControlID, Version: 1,
 		Meta: connectors.Meta{Title: "Stripe test server control", Description: "Makes the Stripe test server act like the outside world: a customer paying or declining on a Checkout page, a session expiring, a subscription renewing or failing to renew, and calls failing; and shows the account's events and objects. For tests only.", Tags: []string{"payments", "stripe", "test"}},
 		Operations: []connectors.Operation{
 			{ID: "pay", Title: "Pay a Checkout session", Description: "The customer pays on the Checkout page: payment mode takes the payment; subscription mode starts the subscription (trialing with a trial) and pays its first invoice.",
-				Effect: connectors.EffectWrite, Args: session, Result: ok, Examples: exS, Errors: []string{connectors.CodeInvalid}},
+				Effect: connectors.EffectWrite, Args: pay, Result: ok, Examples: exPay, Errors: []string{connectors.CodeInvalid}},
 			{ID: "failPayment", Title: "Decline a card", Description: "The customer's card is declined on a payment-mode Checkout page; the session stays open.",
 				Effect: connectors.EffectWrite, Args: session, Result: ok, Examples: exS, Errors: []string{connectors.CodeInvalid}},
 			{ID: "expire", Title: "Expire a Checkout session", Description: "The Checkout session expires unpaid.",
@@ -157,7 +165,7 @@ func (x *session) Watch(ctx adapter.Context, cursor json.RawMessage, emit func(a
 var paths = map[string][2]string{
 	"check": {"GET", "/v1/balance"}, "customer.create": {"POST", "/v1/customers"}, "customer.get": {"GET", "/v1/customers/"},
 	"product.create": {"POST", "/v1/products"}, "price.create": {"POST", "/v1/prices"},
-	"checkout.create": {"POST", "/v1/checkout/sessions"}, "checkout.get": {"GET", "/v1/checkout/sessions/"},
+	"checkout.create": {"POST", "/v1/checkout/sessions"}, "checkout.get": {"GET", "/v1/checkout/sessions/"}, "checkout.expire": {"POST", "/v1/checkout/sessions/"},
 	"payment.invoice": {"GET", "/v1/invoice_payments"}, "balance.list": {"GET", "/v1/balance_transactions"},
 	"payment.get": {"GET", "/v1/payment_intents/"}, "refund.create": {"POST", "/v1/refunds"}, "invoice.get": {"GET", "/v1/invoices/"},
 	"subscription.get": {"GET", "/v1/subscriptions/"}, "subscription.update": {"POST", "/v1/subscriptions/"},
@@ -179,6 +187,12 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		Category     string `json:"category"`
 		Amount       int64  `json:"amount"`
 		Description  string `json:"description"`
+		Email        string `json:"email"`
+		Name         string `json:"name"`
+		Phone        string `json:"phone"`
+		Country      string `json:"country"`
+		State        string `json:"state"`
+		Option       string `json:"option"`
 	}
 	if len(args) > 0 {
 		if err := json.Unmarshal(args, &in); err != nil {
@@ -188,7 +202,7 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 	var err error
 	switch op {
 	case "pay":
-		err = x.s.Sim.Pay(x.key, in.Session)
+		err = x.s.Sim.PayAs(x.key, in.Session, stripesim.Buyer{Email: in.Email, Name: in.Name, Phone: in.Phone, Country: in.Country, State: in.State, Option: in.Option})
 	case "failPayment":
 		err = x.s.Sim.FailPayment(x.key, in.Session)
 	case "expire":

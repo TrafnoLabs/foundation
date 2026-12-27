@@ -19,8 +19,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -365,7 +367,19 @@ func (s *Sim) route(w http.ResponseWriter, r *http.Request, a *Account) {
 	case p[0] == "checkout" && len(p) == 2 && p[1] == "sessions" && r.Method == "POST":
 		s.createSession(w, a, f)
 	case p[0] == "checkout" && len(p) == 3 && p[1] == "sessions" && r.Method == "GET":
-		get(p[2], "checkout.session")
+		s.getSession(w, r, a, p[2])
+	case p[0] == "checkout" && len(p) == 4 && p[1] == "sessions" && p[3] == "expire" && r.Method == "POST":
+		cs := a.objects[p[2]]
+		if cs == nil || cs["object"] != "checkout.session" {
+			missing(w, p[2])
+			return
+		}
+		if s.lapse(a, cs); cs["status"] != "open" {
+			fail(w, 400, "invalid_request_error", "", fmt.Sprintf("Only Checkout Sessions with a status in [\"open\"] can be expired. This Checkout Session has a status of %s.", cs["status"]), "session")
+			return
+		}
+		s.expire(a, cs)
+		reply(w, public(cs))
 	case p[0] == "payment_intents" && len(p) == 2 && r.Method == "GET":
 		get(p[1], "payment_intent")
 	case p[0] == "refunds" && len(p) == 1 && r.Method == "POST":
@@ -477,7 +491,8 @@ func (s *Sim) createSession(w http.ResponseWriter, a *Account, f url.Values) {
 			cur = pr["currency"].(string)
 		} else {
 			amt, _ := num(f, pre+"[price_data][unit_amount]")
-			l["price_data"] = map[string]any{"currency": f.Get(pre + "[price_data][currency]"), "unit_amount": amt, "name": f.Get(pre + "[price_data][product_data][name]")}
+			l["price_data"] = map[string]any{"currency": f.Get(pre + "[price_data][currency]"), "unit_amount": amt, "name": f.Get(pre + "[price_data][product_data][name]"),
+				"description": f.Get(pre + "[price_data][product_data][description]"), "image": f.Get(pre + "[price_data][product_data][images][0]"), "tax_code": f.Get(pre + "[price_data][product_data][tax_code]")}
 			total += amt * q
 			cur = f.Get(pre + "[price_data][currency]")
 		}
@@ -487,15 +502,65 @@ func (s *Sim) createSession(w http.ResponseWriter, a *Account, f url.Values) {
 		invalid(w, "line_items", "Missing required param: line_items.")
 		return
 	}
+	expires := s.now().Add(24 * time.Hour).Unix()
+	if at, ok := num(f, "expires_at"); ok {
+		if at < s.now().Add(30*time.Minute).Unix() || at > expires {
+			invalid(w, "expires_at", "The `expires_at` timestamp must be between 30 minutes and 24 hours from Checkout Session creation.")
+			return
+		}
+		expires = at
+	}
+	var countries []string
+	for i := 0; f.Get(fmt.Sprintf("shipping_address_collection[allowed_countries][%d]", i)) != ""; i++ {
+		countries = append(countries, f.Get(fmt.Sprintf("shipping_address_collection[allowed_countries][%d]", i)))
+	}
+	var rates []map[string]any
+	for i := 0; f.Get(fmt.Sprintf("shipping_options[%d][shipping_rate_data][display_name]", i)) != ""; i++ {
+		p := fmt.Sprintf("shipping_options[%d][shipping_rate_data]", i)
+		n, _ := num(f, p+"[fixed_amount][amount]")
+		if f.Get(p+"[fixed_amount][currency]") != cur {
+			invalid(w, p+"[fixed_amount][currency]", "The shipping option's currency must match the line items'.")
+			return
+		}
+		rates = append(rates, map[string]any{"id": a.id("shr"), "object": "shipping_rate", "display_name": f.Get(p + "[display_name]"), "metadata": metadata(f, p+"[metadata]"),
+			"fixed_amount": map[string]any{"amount": n, "currency": cur}, "type": "fixed_amount"})
+	}
+	if len(rates) > 5 {
+		invalid(w, "shipping_options", "A maximum of 5 shipping options can be given.")
+		return
+	}
 	id := a.id("cs_test")
 	trial, _ := num(f, "subscription_data[trial_period_days]")
 	o := map[string]any{"id": id, "object": "checkout.session", "url": s.base() + "/c/pay/" + id, "mode": mode, "status": "open", "payment_status": "unpaid",
 		"customer": nilIfEmpty(f.Get("customer")), "customer_email": nilIfEmpty(f.Get("customer_email")), "payment_intent": nil, "subscription": nil, "invoice": nil,
 		"amount_total": total, "currency": cur, "client_reference_id": nilIfEmpty(f.Get("client_reference_id")), "metadata": metadata(f, "metadata"),
-		"expires_at": s.now().Add(24 * time.Hour).Unix(), "success_url": f.Get("success_url"), "cancel_url": f.Get("cancel_url"),
-		"_lines": lines, "_trial": trial}
+		"expires_at": expires, "success_url": f.Get("success_url"), "cancel_url": f.Get("cancel_url"),
+		"amount_subtotal": total, "total_details": map[string]any{"amount_discount": int64(0), "amount_shipping": int64(0), "amount_tax": int64(0)},
+		"automatic_tax": map[string]any{"enabled": f.Get("automatic_tax[enabled]") == "true", "status": nil}, "shipping_cost": nil, "collected_information": nil,
+		"_lines": lines, "_trial": trial, "_countries": countries, "_rates": rates}
 	a.objects[id] = o
 	reply(w, public(o))
+}
+
+// getSession gives a session, with its shipping rate itself when asked for.
+func (s *Sim) getSession(w http.ResponseWriter, r *http.Request, a *Account, id string) {
+	cs := a.objects[id]
+	if cs == nil || cs["object"] != "checkout.session" {
+		missing(w, id)
+		return
+	}
+	s.lapse(a, cs)
+	out := public(cs)
+	if cost, ok := cs["shipping_cost"].(map[string]any); ok && slices.Contains(r.URL.Query()["expand[]"], "shipping_cost.shipping_rate") {
+		full := maps.Clone(cost)
+		for _, rate := range cs["_rates"].([]map[string]any) {
+			if rate["id"] == cost["shipping_rate"] {
+				full["shipping_rate"] = rate
+			}
+		}
+		out["shipping_cost"] = full
+	}
+	reply(w, out)
 }
 
 // public leaves out the simulator's own fields (those starting with _).

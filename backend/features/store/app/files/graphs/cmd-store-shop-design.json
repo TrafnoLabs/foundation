@@ -8,7 +8,7 @@
   "spec": {
     "command": "shop.design",
     "title": "Design the shop's front page",
-    "description": "Saves the front page's draft on the target main: args {sections? (all of them, in order: a landing page's sections, with products {title, text, products: [ids], count} and collection {title, text, collection: id, count} for what is sold), theme? {background, surface, text, muted, accent, buttonText (#rrggbb), font, width, radius}, expect?}. Publish it with shop.publish.",
+    "description": "Saves the front page's draft on the target main: args {sections? (all of them, in order: a landing page's sections, with products {title, text, products: [ids], count} and collection {title, text, collection: id, count} for what is sold), theme? {background, surface, text, muted, accent, buttonText (#rrggbb), font, width, radius}, themeFrom? {id, title, theme: the made theme the colours came from; empty to forget it}, expect?}. Publish it with shop.publish.",
     "args": {
       "type": "object",
       "properties": {
@@ -23,6 +23,10 @@
         "theme": {
           "type": "object",
           "description": "The theme of every page, replacing the one it has"
+        },
+        "themeFrom": {
+          "type": "object",
+          "description": "Which made theme the colours were copied from, and the copy as it was taken: {id, title, theme}; empty to forget it"
         },
         "expect": {
           "type": "integer",
@@ -67,7 +71,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: kind != \"user\" ? \"only a person changes the shop\" : state == nil ? \"set the shop up first\" : args.expect != nil \u0026\u0026 int(args.expect) != int(state.saves ?? 0) ? \"the shop was changed since you opened it: look at it again first\" : args.sections == nil \u0026\u0026 args.theme == nil ? \"give the sections or the theme\" : any(args.sections ?? [], type(#.type ?? nil) != \"string\") ? \"every section needs a type\" : len(toJSON(args)) \u003e 200000 ? \"the front page is too large\" : \"\",\n  values: fromPairs(concat(args.sections == nil ? [] : [[\"home\", args.sections]], args.theme == nil ? [] : [[\"theme\", args.theme]], [[\"saves\", int(state?.saves ?? 0) + 1]]))}"
+        "expr": "{problem: kind != \"user\" ? \"only a person changes the shop\" : state == nil ? \"set the shop up first\" : args.expect != nil \u0026\u0026 int(args.expect) != int(state.saves ?? 0) ? \"the shop was changed since you opened it: look at it again first\" : args.sections == nil \u0026\u0026 args.theme == nil \u0026\u0026 args.themeFrom == nil ? \"give the sections or the theme\" : any(args.sections ?? [], type(#.type ?? nil) != \"string\") ? \"every section needs a type\" : len(toJSON(args)) \u003e 200000 ? \"the front page is too large\" : \"\",\n  values: fromPairs(concat(args.sections == nil ? [] : [[\"home\", args.sections]], args.theme == nil ? [] : [[\"theme\", args.theme]], args.themeFrom == nil ? [] : [[\"themeFrom\", args.themeFrom]], [[\"saves\", int(state?.saves ?? 0) + 1]]))}"
       }
     },
     {
