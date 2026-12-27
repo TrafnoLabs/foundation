@@ -10,6 +10,7 @@ import { newTraceId } from '../services/http/trace.ts'
 import { log } from '../logging/index.ts'
 import { recordFrame } from './frames.ts'
 import { counted, took } from '../logging/vitals.ts'
+import { OwnConnections } from './ownConnections.ts'
 
 const logger = log.In('live')
 
@@ -150,6 +151,7 @@ export class LiveConnection {
   private heard = 0 // when anything last arrived
   private status: LiveStatus = 'offline'
   private hello?: Hello
+  private readonly own = new OwnConnections()
   private started = false
   private readonly commands = new Map<string, PendingCommand>() // in the order sent
   private readonly subs = new Map<string, Subscription>()
@@ -167,6 +169,13 @@ export class LiveConnection {
   private readonly inFlight = new Set<Promise<unknown>>()
   private gestureRequest?: string
   private endpoint: LiveEndpoint = { path: '/live', probe: '/authz/me' }
+
+  constructor() {
+    // From the start, not from the first use: the sign-in page never opens
+    // a connection, and hands on what the page before it left
+    window.addEventListener('pagehide', () => this.own.leave())
+    window.addEventListener('pageshow', () => this.own.take())
+  }
 
   // Points the connection elsewhere before its first use (forge 68g-1:
   // the guest client's /guest/live)
@@ -189,6 +198,12 @@ export class LiveConnection {
 
   getHello(): Hello | undefined {
     return this.hello
+  }
+
+  // Whether a connection in a presence list is this window's: the one it has
+  // now, or one it had, whose presence is not cleared yet (forge 099-061)
+  isMine(connection: string): boolean {
+    return this.own.has(connection)
   }
 
   onStatus(listener: () => void): () => void {
@@ -504,6 +519,7 @@ export class LiveConnection {
         return
       case 'hello':
         this.hello = { connection: String(frame.connection), userId: String(frame.userId), color: String(frame.color) }
+        this.own.add(this.hello.connection)
         for (const l of this.statusListeners) l()
         return
       case 'ack': {

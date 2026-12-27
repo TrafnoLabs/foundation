@@ -48,6 +48,7 @@ func (s *service) Serve(args liveservice.ServeArgs) liveservice.ServeResponse {
 	go c.commandLoop(ctx)
 	go c.presenceLoop(ctx)
 	go c.barredLoop(ctx)
+	go c.aliveLoop(ctx)
 	c.attach()
 	defer c.close()
 	c.Send(liveservice.HelloFrame{Type: "hello", Connection: c.id, UserID: c.args.Principal.UserID, Color: presence.ColorOf(c.args.Principal.UserID), Guest: c.guests != nil})
@@ -80,6 +81,11 @@ type conn struct {
 	out    chan out
 
 	commands chan liveservice.CommandFrame
+
+	// presenceMu is held over each write of the connection's presence, so
+	// a refresh under way cannot put back what was just cleared (forge
+	// 099-061)
+	presenceMu sync.Mutex
 
 	mu       sync.Mutex
 	subs     map[string]context.CancelFunc
@@ -203,6 +209,33 @@ func (c *conn) barredLoop(ctx context.Context) {
 	}
 }
 
+// aliveLoop ends the connection once its other end no longer answers.
+func (c *conn) aliveLoop(ctx context.Context) {
+	p, ok := c.socket.(liveservice.Pinger)
+	if !ok {
+		return
+	}
+	t := time.NewTicker(c.svc.aliveEvery)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			asked, cancel := context.WithTimeout(ctx, c.svc.aliveWithin)
+			err := p.Ping(asked)
+			cancel()
+			if err != nil {
+				if ctx.Err() == nil {
+					log.Info(ctx, "live connection %s ended: no answer from the browser", c.id)
+				}
+				c.cancel()
+				return
+			}
+		}
+	}
+}
+
 func (c *conn) attach() {
 	if c.svc.reg == nil {
 		return
@@ -233,14 +266,18 @@ func (c *conn) close() {
 	objects := c.presence
 	c.presence = map[string]held{}
 	c.mu.Unlock()
-	for _, h := range c.attached {
-		h.Close()
-	}
+	// Presence goes first: the page that replaces this one may already be
+	// asking who is there, while an extension saves what it holds
 	if c.svc.presence != nil {
 		bg := context.WithoutCancel(c.args.Context())
+		c.presenceMu.Lock()
 		for _, h := range objects {
 			c.svc.presence.Clear(bg, h.args.Principal.TenantID, h.object, c.id)
 		}
+		c.presenceMu.Unlock()
+	}
+	for _, h := range c.attached {
+		h.Close()
 	}
 }
 
@@ -433,6 +470,8 @@ func (c *conn) setPresence(f liveservice.PresenceFrame) {
 	}
 	ctx := c.args.Context()
 	key := strconv.FormatUint(args.Principal.TenantID, 10) + "|" + f.Object
+	c.presenceMu.Lock()
+	defer c.presenceMu.Unlock()
 	if f.Leave {
 		c.mu.Lock()
 		delete(c.presence, key)
@@ -453,7 +492,7 @@ func (c *conn) presenceLoop(ctx context.Context) {
 	if c.svc.presence == nil {
 		return
 	}
-	tick := time.NewTicker(presence.Refresh)
+	tick := time.NewTicker(c.svc.presenceEvery)
 	defer tick.Stop()
 	for {
 		select {
@@ -461,15 +500,28 @@ func (c *conn) presenceLoop(ctx context.Context) {
 			return
 		case <-tick.C:
 			c.mu.Lock()
-			objects := make([]held, 0, len(c.presence))
-			for _, h := range c.presence {
-				objects = append(objects, h)
+			keys := make([]string, 0, len(c.presence))
+			for key := range c.presence {
+				keys = append(keys, key)
 			}
 			c.mu.Unlock()
-			for _, h := range objects {
-				_ = c.svc.presence.Set(ctx, h.args.Principal, h.object, c.id, h.state)
+			for _, key := range keys {
+				c.refreshPresence(ctx, key)
 			}
 		}
+	}
+}
+
+// refreshPresence writes the presence held under key again, if the
+// connection still holds it.
+func (c *conn) refreshPresence(ctx context.Context, key string) {
+	c.presenceMu.Lock()
+	defer c.presenceMu.Unlock()
+	c.mu.Lock()
+	h, ok := c.presence[key]
+	c.mu.Unlock()
+	if ok {
+		_ = c.svc.presence.Set(ctx, h.args.Principal, h.object, c.id, h.state)
 	}
 }
 
