@@ -2824,5 +2824,11 @@ Built 2026-12-27 ([Nexus.md](Nexus.md) and [Manuscript.md](Manuscript.md) › fo
 ### Forge part 74c-1: things to download
 Built 2026-12-27 (`Store.md` › *Built in forge 74c-1*). `storeDownload` and `storeKey`, handed over by `store.order.deliver` after an order is paid; `/s/…/d/<token>/<file>` with limits and `Range`; files of up to 2 GB in pieces for any `file` field with `maxMB` (`Records.md`); `mui.textField` sends what was typed when it is left (`ServerUI.md`). Later parts hand over what they sell in the same step of `store-follow` and ask the order, never a copy, whether the money was given back.
 
+### Forge 81a-2, the rest: the comforts of writing
+Built 2026-12-27 ([Manuscript.md](Manuscript.md) and [ServerUI.md](ServerUI.md) › forge 81a-2). `msReplace` and its job, `msGoal`, notes on a scene, the place last written on and the cover in `manuscript.books`; `mui.dialog`'s `fullScreen` and `doc.richText`'s `keepPlace`, `pick` and `bare`. Later parts: a text drawn read only that should lead to its editor uses `pick`.
+
 ### Forge part 74c-2: things to post
 Built 2026-12-27 (`Store.md` › *Built in forge 74c-2*). `features/store/postage` (zones, ways, weights, collecting) behind *Work out postage*, *Check postage* and *Country name*; the place and the way chosen in the cart; `store.order.send` in parcels; `storeStock`, a history of every change of stock; slips and labels (`pdfdoc` size `label`). An expression's `fromPairs` now gives an object other nodes can read (`Cognition.md`). Later parts: whatever changes a variant's stock writes its `storeStock` in the same commit.
+
+### Forge 81e-1: one test of the whole writing app
+Built 2026-12-27 ([Manuscript.md](Manuscript.md) › *Changed in forge 81e-1*). `TestABookFromFileToReaders`; a collaboration room no longer counts whoever only opens a file among its editors. Later parts: a new step between a book and its readers goes into that test.
