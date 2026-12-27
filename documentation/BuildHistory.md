@@ -2895,3 +2895,7 @@ Pasted text keeps its paragraphs' marks across empty lines, its shown line ends,
 ### Forge 099-086
 
 A text field's `format` `url`; the `crm` app's contacts and companies have links to ten networks, found on the company's website by *Company's profiles* and *Person's profiles* (`features/web/social`) and given by enrichment (2026-12-27; `CRM.md` › *Changed in forge 099-086*).
+
+### Forge 099-087
+
+Deleting a contact, company or deal lets go of any number of records, and target groups of hundreds work (2026-12-27; `CRM.md` › *Changed in forge 099-087*). **Later parts**: a command that writes a list uses *Write records*, never a *For each* around a single write, and is tested with a few hundred.
