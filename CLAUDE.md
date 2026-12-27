@@ -505,3 +505,6 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **A space for authors** (forge 81n-3, `documentation/Nexus.md`): books reach one only from the writing app, whose *Send share* asks at that moment whether the author's tenant has it; a new way to put a book in a channel asks the same, and taking one back must never need the app.
+
+
+**Replacing over a whole book** (forge 81a-2, `documentation/Manuscript.md`): words are changed in many scenes at once only by `manuscript.replace.start`, which keeps what it changed so that one undo takes back those places and no others; and nothing in the writing app counts days in a row or reminds an author to write.
