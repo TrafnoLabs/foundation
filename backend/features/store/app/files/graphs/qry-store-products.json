@@ -1,0 +1,294 @@
+{
+  "id": "qry-store-products",
+  "name": "products",
+  "description": "The shop's products in their order, live (forge 74a-1), all or those of one status, kind or collection, or with some words in their title.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "query": "products",
+    "title": "Products",
+    "description": "The shop's products in their order: {products: [{id, title, slug, kind, status, from, to (the lowest and highest price), image, alt, tags, collections}], currency, next}; params {status? draft|active|soldOut|hidden, kind? digital|physical|service, collection?, text? (in the title), limit? (100, at most 200), cursor? (next of the page before)}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "Only this status"
+        },
+        "kind": {
+          "type": "string",
+          "description": "Only this kind"
+        },
+        "collection": {
+          "type": "string",
+          "description": "Only those in this collection"
+        },
+        "text": {
+          "type": "string",
+          "description": "Only those with this in the title"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "How many"
+        },
+        "cursor": {
+          "type": "string",
+          "description": "next of the page before"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "id": "kind",
+            "name": "kind",
+            "type": "string"
+          },
+          {
+            "id": "collection",
+            "name": "collection",
+            "type": "string"
+          },
+          {
+            "id": "text",
+            "name": "text",
+            "type": "string"
+          },
+          {
+            "id": "limit",
+            "name": "limit",
+            "type": "number"
+          },
+          {
+            "id": "cursor",
+            "name": "cursor",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "biz",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "business",
+      "type": "records.get",
+      "title": "Billing's settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = int(limit ?? 0); let known = fromPairs(concat(status in [\"draft\", \"active\", \"soldOut\", \"hidden\"] ? [[\"status\", status]] : [], what in [\"digital\", \"physical\", \"service\"] ? [[\"kind\", what]] : [], [[\"shop\", \"main\"]]));\n  {where: known, filter: {\"and\": concat([{field: \"shop\", value: \"main\"}], (coll ?? \"\") == \"\" ? [] : [{field: \"collections\", op: \"contains\", value: coll}], trim(string(words ?? \"\")) == \"\" ? [] : [{field: \"title\", op: \"contains\", value: trim(words)}])}, sort: [{field: \"rank\"}], limit: n \u003c 1 ? 100 : min(n, 200), cursor: string(cursor ?? \"\")}"
+      }
+    },
+    {
+      "id": "all",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{products: map(l ?? [], { let v = #; ({id: string(v._id), title: v.title, slug: string(v.slug ?? \"\"), kind: v.kind, status: v.status, from: v.from, to: v.to, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, alt: len(v.images ?? []) \u003e 0 ? string((v.alts ?? {})[string(v.images[0].id)] ?? \"\") : \"\", tags: v.tags ?? [], collections: v.collections ?? []}) }), currency: string(b?.currency ?? \"usd\"), next: string(next ?? \"\")}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "biz",
+        "pin": "value"
+      },
+      "to": {
+        "node": "business",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "status"
+      },
+      "to": {
+        "node": "q",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "q",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "collection"
+      },
+      "to": {
+        "node": "q",
+        "pin": "coll"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "text"
+      },
+      "to": {
+        "node": "q",
+        "pin": "words"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "limit"
+      },
+      "to": {
+        "node": "q",
+        "pin": "limit"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "cursor"
+      },
+      "to": {
+        "node": "q",
+        "pin": "cursor"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "next"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "next"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

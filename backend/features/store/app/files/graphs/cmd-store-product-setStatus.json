@@ -1,0 +1,450 @@
+{
+  "id": "cmd-store-product-setStatus",
+  "name": "store.product.setStatus",
+  "description": "Puts a product on sale, says it is sold out, hides it, or makes it a draft again (forge 74a-1). It goes on sale only with what a buyer needs, and a refusal says everything it still lacks: a price, a picture with words for it, the file of a download, the weight of something posted, the shop's returns policy.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "product.setStatus",
+    "title": "Put a product on sale or take it off",
+    "description": "Sets the target product's status: args {status: active (on sale), soldOut (shown, not sold), hidden or draft, expect?}. Refused, naming what is missing, when it is not ready to be sold. Only a person puts something on sale.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "active, soldOut, hidden or draft",
+          "enum": [
+            "active",
+            "soldOut",
+            "hidden",
+            "draft"
+          ]
+        },
+        "expect": {
+          "type": "integer",
+          "description": "The product's saves as you saw it"
+        }
+      },
+      "required": [
+        "status"
+      ]
+    },
+    "area": "rec",
+    "targetType": "storeProduct",
+    "projection": "records.record",
+    "action": "entity:storeProduct.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "ofQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {product: id}, sort: [{field: \"at\"}], limit: 300}"
+      }
+    },
+    {
+      "id": "has",
+      "type": "records.query",
+      "title": "Its variants",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "files",
+      "type": "records.query",
+      "title": "Its files",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeFile"
+      }
+    },
+    {
+      "id": "filesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {product: id}, limit: 50}"
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let shown = args.status in [\"active\", \"soldOut\"]; let vs = filter(has ?? [], #.active != false); let lacks = state == nil || !shown ? [] : concat(\n    len(vs) == 0 || any(vs, #.price == nil) ? [len(vs) \u003e 1 ? \"a price on every option\" : \"a price\"] : any(vs, decCmp(#.price, \"0.50\") \u003c 0) ? [\"a price of at least 0.50, the least a card is charged\"] : [],\n    len(state.images ?? []) == 0 ? [\"a picture\"] : any(state.images, trim(string((state.alts ?? {})[string(#.id)] ?? \"\")) == \"\") ? [\"words for every picture, for those who cannot see it\"] : [],\n    state.kind == \"digital\" \u0026\u0026 len(files ?? []) == 0 ? [\"the file people buy\"] : [],\n    state.kind == \"physical\" \u0026\u0026 any(vs, float(#.weight ?? 0) \u003c= 0) ? [len(vs) \u003e 1 ? \"a weight on every option\" : \"its weight\"] : [],\n    state.kind == \"service\" \u0026\u0026 state.serviceHow == \"book\" \u0026\u0026 trim(string(state.bookingPage ?? \"\")) == \"\" ? [\"the booking page people choose a time on\"] : [],\n    trim(string(shop?.returns ?? \"\")) == \"\" ? [\"the shop's returns policy\"] : []);\n{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : state == nil ? \"there is no product \" + target : args.expect != nil \u0026\u0026 int(args.expect) != int(state.saves ?? 0) ? \"the product was changed since you opened it: look at it again first\" : len(lacks) \u003e 0 ? \"before it can be sold it needs \" + join(lacks, \", \") : \"\",\n values: fromPairs(concat([[\"status\", args.status]], shown \u0026\u0026 state?.publishedAt == nil ? [[\"publishedAt\", time]] : []))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "ofQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "filesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ofQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "has",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "filesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "has"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "shop"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

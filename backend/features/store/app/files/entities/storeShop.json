@@ -1,0 +1,102 @@
+{
+  "id": "storeShop",
+  "owner": "app:store",
+  "name": "Shop",
+  "description": "The shop (forge 74a-1), its id main: what it is called, where it is found, how to write to it and what it promises. Records allow more than one; the first release shows one. Money goes through Billing's own Stripe connection and currency, never a second one.",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What the shop is called",
+      "required": true
+    },
+    {
+      "id": "slug",
+      "name": "Address",
+      "type": "text",
+      "description": "The last part of the shop's address: small letters, digits and dashes"
+    },
+    {
+      "id": "intro",
+      "name": "Introduction",
+      "type": "longText",
+      "description": "What the shop says about itself, as Markdown"
+    },
+    {
+      "id": "email",
+      "name": "Email",
+      "type": "text",
+      "description": "Where buyers write to"
+    },
+    {
+      "id": "returns",
+      "name": "Returns policy",
+      "type": "longText",
+      "description": "What happens when somebody wants to send something back or their money back, as Markdown. Nothing can be sold without one"
+    },
+    {
+      "id": "shipping",
+      "name": "Shipping policy",
+      "type": "longText",
+      "description": "How and when things are posted, as Markdown"
+    },
+    {
+      "id": "privacy",
+      "name": "Privacy policy",
+      "type": "longText",
+      "description": "What is done with what buyers give, as Markdown"
+    },
+    {
+      "id": "countries",
+      "name": "Sells to",
+      "type": "list",
+      "description": "The countries it sells to, as two capital letters; the United States alone when empty",
+      "items": {
+        "id": "item",
+        "name": "A country, such as US",
+        "type": "text",
+        "description": "A country, such as US"
+      }
+    },
+    {
+      "id": "weightUnit",
+      "name": "Weights in",
+      "type": "enum",
+      "description": "What weights are typed and shown in; they are kept in grams",
+      "options": [
+        {
+          "id": "oz",
+          "name": "Ounces"
+        },
+        {
+          "id": "lb",
+          "name": "Pounds"
+        },
+        {
+          "id": "g",
+          "name": "Grams"
+        },
+        {
+          "id": "kg",
+          "name": "Kilograms"
+        }
+      ],
+      "default": "oz"
+    },
+    {
+      "id": "saves",
+      "name": "Saves",
+      "type": "number",
+      "description": "How many times it was saved: a save says which one it began from, so nobody saves over what they did not see"
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "delete": "false",
+    "commands": [
+      "store.shop.save"
+    ]
+  },
+  "titleField": "name"
+}
