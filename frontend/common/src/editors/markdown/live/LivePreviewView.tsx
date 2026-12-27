@@ -12,21 +12,31 @@ import { useCollabState } from '../collab/useCollabSession.ts'
 import { hasReveal, subscribeReveals, takeReveal } from '../reveal.ts'
 import { emojiShortcodes } from '../../../emoji/codemirror.ts'
 import { openOutside } from '../../../components/markdown/links.ts'
+import { guideLines } from '../guides.ts'
+import { hiddenLines } from './hiddenLines.ts'
 import { livePreview } from './livePreview.ts'
 import type { PictureOf } from './pictures.ts'
 import { onTableSelection } from './tables.ts'
 import { obsidianTheme } from './obsidianTheme.ts'
 import { Tag, WikiLink } from './obsidianSyntax.ts'
 
+interface Props {
+  session: CollabSession
+  onLink?: (href: string) => boolean
+  picture?: PictureOf
+  hidden?: readonly string[]
+}
+
 // Obsidian-style Live Preview in CodeMirror 6, bound to the session's shared
 // text. onLink hears a followed link first (a plain click where the file is
-// read only, else Ctrl/Cmd-click), and returns true when it opened it.
-// picture finds the pictures beside the file.
-function LivePreviewView({ session, onLink, picture }: { session: CollabSession; onLink?: (href: string) => boolean; picture?: PictureOf }) {
+// read only, else Ctrl/Cmd-click), and returns true when it opened it. picture
+// finds the pictures beside the file; hidden are guides whose lines of an
+// index page are left out.
+function LivePreviewView({ session, onLink, picture, hidden }: Props) {
   const theme = useTheme()
   const state = useCollabState(session)
   const parent = useRef<HTMLDivElement>(null)
-  const [compartments] = useState(() => ({ theme: new Compartment(), readOnly: new Compartment() }))
+  const [compartments] = useState(() => ({ theme: new Compartment(), readOnly: new Compartment(), hidden: new Compartment() }))
   const [view, setView] = useState<EditorView>()
   const closed = state.status === 'closed' || state.readOnly
   const links = useRef({ onLink, picture, closed })
@@ -67,6 +77,7 @@ function LivePreviewView({ session, onLink, picture }: { session: CollabSession;
           }),
           compartments.theme.of([]),
           compartments.readOnly.of([]),
+          compartments.hidden.of([]),
         ],
       }),
     })
@@ -99,6 +110,10 @@ function LivePreviewView({ session, onLink, picture }: { session: CollabSession;
       effects: compartments.readOnly.reconfigure(closed ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
     })
   }, [view, closed, compartments])
+
+  useEffect(() => {
+    view?.dispatch({ effects: compartments.hidden.reconfigure(hidden?.length ? hiddenLines((lines) => guideLines(lines, hidden)) : []) })
+  }, [view, hidden, compartments])
 
   return <Box ref={parent} sx={{ height: '100%' }} />
 }

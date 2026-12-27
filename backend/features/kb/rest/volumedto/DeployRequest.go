@@ -22,8 +22,10 @@ type DeployRequest struct {
 	Class  string       `json:"class,omitempty"`
 	Files  []DeployFile `json:"files"`
 	// Apps names the file that documents an application, by app id (forge 170j-8).
-	Apps   map[string]string `json:"apps,omitempty"`
-	DryRun bool              `json:"dryRun,omitempty"`
+	Apps map[string]string `json:"apps,omitempty"`
+	// Guides names the applications a guide is about, by its path without the extension (forge 170j-12).
+	Guides map[string][]string `json:"guides,omitempty"`
+	DryRun bool                `json:"dryRun,omitempty"`
 	// Add only adds the files, for pictures sent ahead (forge 170j-11).
 	Add bool `json:"add,omitempty"`
 }
@@ -36,6 +38,6 @@ func (r DeployRequest) ToArgs(args features.ServiceArgs) volumeservice.DeployArg
 	}
 	return volumeservice.DeployArgs{
 		ServiceArgs: args, Name: r.Name, Title: r.Title, Global: r.Global,
-		Class: dataclass.Class(r.Class), Files: files, Apps: r.Apps, DryRun: r.DryRun, Add: r.Add,
+		Class: dataclass.Class(r.Class), Files: files, Apps: r.Apps, Guides: r.Guides, DryRun: r.DryRun, Add: r.Add,
 	}
 }

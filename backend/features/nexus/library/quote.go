@@ -101,7 +101,7 @@ func Locate(ctx context.Context, d Deps, p features.Principal, q Quote) Located 
 		return out
 	}
 	out.Space, out.Volume, out.Path = src.Space, src.Volume, src.Path
-	f := File(ctx, d, p, src.Space, src.Volume, src.Path)
+	f := File(ctx, d, p, src.Space, src.Volume, src.Path, true)
 	if f.Refused != "" {
 		out.Refused = f.Refused
 		return out

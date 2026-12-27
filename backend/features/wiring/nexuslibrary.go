@@ -15,8 +15,13 @@ func init() {
 	Register(Feature{
 		Name: "nexuslibrary",
 		Contribute: func(reg *extensions.Registry, env *Env) error {
+			guides := DocumentationGuides(func() *Env { return env })
 			root := func() string { return env.Knowledge().Root }
-			deps := func() library.Deps { return nexusLibrary(env) }
+			deps := func() library.Deps {
+				d := nexusLibrary(env)
+				d.Guides = guides
+				return d
+			}
 			kbnodes.ContributeVolumes(reg, root)
 			kbnodes.ContributeMakeVolume(reg, func() volumeservice.Service { return env.Knowledge().Volumes })
 			library.Contribute(reg, deps)

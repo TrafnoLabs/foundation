@@ -44,6 +44,7 @@ type RetrieveArgs struct {
 	Sources          []string // the source IDs to search; empty searches every source
 	VolumeIDs        []uint64 // optional; only these volumes
 	ExceptVolumeIDs  []uint64 // optional; never these volumes (forge 16c)
+	ExceptPaths      []string // optional; never these files, or folders ending in '/' (forge 170j-12)
 	// Switches, when set, choose the sources in place of Sources (forge
 	// 18f): a source switched on or off is or is not searched; one left out
 	// is searched unless it is optional and not InChat. RAG Search's

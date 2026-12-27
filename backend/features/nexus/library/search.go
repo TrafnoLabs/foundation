@@ -39,17 +39,18 @@ const MaxQuery = 300
 func ContributeSearch(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "nexus.space.search", Source: "nexus"}, Title: "Search a space's library",
-		Description: "Searches the Volumes a Nexus space attaches, and only those, by meaning and keywords (forge 68s-3), for whoever holds a role in the space, guests included: {space, query, hits: [{volume, path, title, heading, text, startLine, endLine}], refused}, at most count (8) passages, best first. Answered once; subscribe again for a new query.",
-		Params:      json.RawMessage(`{"type":"object","properties":{"space":{"type":"string","description":"The space's id"},"query":{"type":"string","description":"What to look for"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many passages, 8 by default"}},"required":["space","query"]}`),
+		Description: "Searches the Volumes a Nexus space attaches, and only those, by meaning and keywords (forge 68s-3), for whoever holds a role in the space, guests included: {space, query, hits: [{volume, path, title, heading, text, startLine, endLine}], refused}, at most count (8) passages, best first. The Axiom Documentation's guides of applications the reader has not installed are not searched, unless all is true. Answered once; subscribe again for a new query.",
+		Params:      json.RawMessage(`{"type":"object","properties":{"space":{"type":"string","description":"The space's id"},"query":{"type":"string","description":"What to look for"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many passages, 8 by default"},"all":{"type":"boolean","description":"Also the documentation's guides of applications the reader has not installed (forge 170j-12)"}},"required":["space","query"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"space":"1797000000000000001","query":"refund policy"}`)},
 		Guests:      true,
 		Run: func(f live.Feed) error {
 			var p struct {
 				Space, Query string
 				Count        int
+				All          bool
 			}
 			_ = json.Unmarshal(f.Params(), &p)
-			f.Snapshot(Search(f.Context(), deps(), f.Args(), p.Space, p.Query, p.Count), live.Position{})
+			f.Snapshot(Search(f.Context(), deps(), f.Args(), p.Space, p.Query, p.Count, p.All), live.Position{})
 			<-f.Context().Done()
 			return nil
 		},
@@ -60,7 +61,7 @@ func ContributeSearch(reg *extensions.Registry, deps func() Deps) {
 // retrieval runs as the tenant's service, narrowed to those Volumes, once
 // the principal's role in the space is checked: a guest holds no
 // retrieval of their own.
-func Search(ctx context.Context, d Deps, args features.ServiceArgs, space, query string, count int) Found {
+func Search(ctx context.Context, d Deps, args features.ServiceArgs, space, query string, count int, all bool) Found {
 	query = strings.TrimSpace(query)
 	out := Found{Space: space, Query: query, Hits: []Hit{}}
 	if len(query) > MaxQuery {
@@ -85,6 +86,7 @@ func Search(ctx context.Context, d Deps, args features.ServiceArgs, space, query
 	prefix := map[uint64]string{}
 	vol := map[uint64]string{}
 	titles := map[string]string{}
+	var except []string
 	for _, v := range o.volumes {
 		titles[v.ID] = v.Title
 	}
@@ -96,9 +98,12 @@ func Search(ctx context.Context, d Deps, args features.ServiceArgs, space, query
 		ids = append(ids, n)
 		prefix[n] = volumeservice.Rel(o.root, dir) + "/"
 		vol[n] = id
+		if !all {
+			except = append(except, volumeservice.GuidePaths(volumeservice.Rel(o.root, dir), d.Guides.Under(ctx, args.Principal, dir))...)
+		}
 	}
 	as := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipalFor(args.Principal.TenantID, "nexus"), Meta: args.Meta.WithFeature("nexus-library-search")}
-	resp := d.Retrieval.Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: as, Query: query, TopK: count, Sources: []string{"library"}, VolumeIDs: ids, Closed: true})
+	resp := d.Retrieval.Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: as, Query: query, TopK: count, Sources: []string{"library"}, VolumeIDs: ids, ExceptPaths: except, Closed: true})
 	if resp.Common.Code >= 300 {
 		out.Refused = "the search failed: " + resp.Common.Message
 		return out

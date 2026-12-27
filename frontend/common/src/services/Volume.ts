@@ -49,6 +49,7 @@ export interface DeployRequest {
   title?: string
   global?: boolean // the global tenant's, read by every member of every tenant
   class?: DataClass
+  guides?: Record<string, string[]> // the applications each guide is about, by its path without .md (forge 170j-12)
   files: DeployFile[]
   add?: boolean // only add these files, removing none
   dryRun?: boolean

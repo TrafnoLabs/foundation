@@ -30,6 +30,9 @@ import { openVolume } from './openVolume.ts'
 import type { VolumeObject } from './VolumeObject.ts'
 import ListSearchBox from '../../search/ListSearchBox.tsx'
 import { useListSearch } from '../../search/useListSearch.ts'
+import { inGuide } from '../markdown/guides.ts'
+import GuidesBar from './GuidesBar.tsx'
+import { useGuides } from './useGuides.ts'
 
 type Entry = { folder: FolderEntry; file?: undefined } | { folder?: undefined; file: FileEntry }
 
@@ -71,11 +74,17 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
     )
   }
 
-  const entries: Entry[] = [...listing.folders.map((folder) => ({ folder })), ...listing.files.map((file) => ({ file }))]
+  // The documentation's guides of applications that are not installed are left out of its top (forge 170j-12)
+  const guides = useGuides(object.path)
+  const listed = ({ name }: { name: string }) => subfolders.length > 0 || !inGuide(guides.hidden, name)
+  const entries: Entry[] = [
+    ...listing.folders.filter(listed).map((folder) => ({ folder })),
+    ...listing.files.filter(listed).map((file) => ({ file })),
+  ]
   const { shown, needed, box } = useListSearch(entries, ({ folder, file }) =>
     folder ? { id: `folder:${folder.name}`, title: folder.name } : { id: `file:${file.name}:${file.type}`, title: file.name, keywords: file.type },
   )
-  const empty = listing.folders.length === 0 && listing.files.length === 0
+  const empty = entries.length === 0
 
   return (
     <Stack sx={{ height: '100%', minHeight: 0 }}>
@@ -104,6 +113,8 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
           {listing.error}
         </Alert>
       )}
+
+      {subfolders.length === 0 && <GuidesBar guides={guides} />}
 
       <Box sx={{ flexGrow: 1, overflow: 'auto' }}>
         {needed && <ListSearchBox {...box} label="Search this folder" sx={{ px: 2, pt: 1 }} />}

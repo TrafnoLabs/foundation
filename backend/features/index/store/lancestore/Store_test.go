@@ -61,6 +61,27 @@ func TestStore(t *testing.T) {
 	if len(got) != 0 {
 		t.Fatalf("listed and excepted: %+v", got)
 	}
+	// A file, or a folder, left out by its path (forge 170j-12), in both searches
+	for _, c := range []struct {
+		except []string
+		want   int
+	}{{[]string{"w/c.md"}, 2}, {[]string{"w/"}, 2}, {[]string{"v/it's.md", "w/c.md"}, 0}, {[]string{"v/", "w/c.md"}, 0}, {[]string{"w/c"}, 4}, {[]string{"c/"}, 4}} {
+		n := 0
+		for _, q := range []string{"zebra", "axis"} {
+			got, err := s.KeywordSearch(ctx, q, 5, indexservice.Filter{ExceptPaths: c.except})
+			if err != nil {
+				t.Fatal(err)
+			}
+			n += len(got)
+		}
+		if n != c.want {
+			t.Fatalf("keywords without %v: %d", c.except, n)
+		}
+	}
+	got, err = s.VectorSearch(ctx, []float32{1, 0, 0}, 5, indexservice.Filter{ExceptPaths: []string{"v/", "w/b.md"}})
+	if err != nil || len(got) != 2 || got[0].Path != "w/c.md" {
+		t.Fatalf("vectors without v/ and w/b.md: %+v, %v", got, err)
+	}
 	if err := s.Delete(ctx, "w/c.md"); err != nil {
 		t.Fatal(err)
 	}
