@@ -1,0 +1,718 @@
+{
+  "id": "fn-store-makeProject",
+  "name": "Make a project of a service",
+  "description": "Makes a Tasks project of a service somebody ordered (forge 74c-3), as the person who asks: its name, the buyer's, and what they said they need. Once for each thing in an order.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "order",
+            "type": "string",
+            "description": "The order's id"
+          },
+          {
+            "id": "line",
+            "type": "number",
+            "description": "The thing's place in the order, from 1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "order",
+      "type": "records.get",
+      "title": "The order",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "orderId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id ?? \"\") == \"\" ? \"none\" : string(id)"
+      }
+    },
+    {
+      "id": "l",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let i = int(n ?? 0) - 1; let ls = o?.lines ?? []; i \u003e= 0 \u0026\u0026 i \u003c len(ls) ? ls[i] : nil"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{error: l == nil ? \"there is no such thing in that order\" : string(l.kind ?? \"\") != \"service\" ? \"only a service becomes a project\" : string(l.project ?? \"\") != \"\" ? \"its project was made already\" : \"\", id: \"store-\" + string(oid) + \"-\" + string(int(n ?? 0)),\n  args: {name: (string(l?.title ?? \"\") + \" for \" + (trim(string(o?.name ?? \"\")) != \"\" ? trim(string(o.name)) : string(o?.email ?? \"a buyer\")))[:min(120, len(string(l?.title ?? \"\") + \" for \" + (trim(string(o?.name ?? \"\")) != \"\" ? trim(string(o.name)) : string(o?.email ?? \"a buyer\"))))], description: \"Ordered in the shop, order \" + string(int(o?.number ?? 0)) + \".\\n\\n\" + join(map(filter(l?.brief?.answers ?? [], #.a != \"\"), string(#.q) + \"\\n\" + string(#.a)), \"\\n\\n\")}}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p.error != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "badE",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "p.error"
+      }
+    },
+    {
+      "id": "empty",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "badOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "project",
+            "type": "string"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pid",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "p.id"
+      }
+    },
+    {
+      "id": "pArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.args"
+      }
+    },
+    {
+      "id": "make",
+      "type": "live.sendCommand",
+      "title": "Make the project",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "command": "tasks.project.create"
+      }
+    },
+    {
+      "id": "makeE",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"the project could not be made\" : string(m)"
+      }
+    },
+    {
+      "id": "makeOut",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "project",
+            "type": "string"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "lArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{line: int(n), project: p.id}"
+      }
+    },
+    {
+      "id": "link",
+      "type": "live.sendCommand",
+      "title": "Keep it on the order",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "store.order.linked"
+      }
+    },
+    {
+      "id": "okS",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"The project is made\""
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "project",
+            "type": "string"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "linkE",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\")"
+      }
+    },
+    {
+      "id": "linkNo",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "project",
+            "type": "string"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "orderId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "orderId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "order",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "line"
+      },
+      "to": {
+        "node": "l",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "l",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "l",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "orderId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "oid"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "line"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badE",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "badE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "empty",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pArgs",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "pArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "message"
+      },
+      "to": {
+        "node": "makeE",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "makeOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "makeE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeOut",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "empty",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeOut",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "line"
+      },
+      "to": {
+        "node": "lArgs",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lArgs",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "link",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "orderId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "lArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "empty",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "okS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "message"
+      },
+      "to": {
+        "node": "linkE",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "linkNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linkNo",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "linkE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linkNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "linkE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linkNo",
+        "pin": "summary"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1754 @@
+{
+  "id": "fn-store-billRest",
+  "name": "Invoice the rest of a deposit",
+  "description": "Makes the Billing invoice for what is left to pay after a deposit (forge 74c-3), as the person who asks, and issues it, which puts it in the books and gives it its Pay now link; with Stripe Tax it stays a draft for its tax to be looked at. Once for each thing in an order.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "variables": [
+    {
+      "id": "was",
+      "name": "",
+      "type": "json",
+      "description": "Whether the invoice was there already"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "order",
+            "type": "string",
+            "description": "The order's id"
+          },
+          {
+            "id": "line",
+            "type": "number",
+            "description": "The thing's place in the order, from 1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "order",
+      "type": "records.get",
+      "title": "The order",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "orderId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id ?? \"\") == \"\" ? \"none\" : string(id)"
+      }
+    },
+    {
+      "id": "l",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let i = int(n ?? 0) - 1; let ls = o?.lines ?? []; i \u003e= 0 \u0026\u0026 i \u003c len(ls) ? ls[i] : nil"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let pay = string(o?.payment ?? \"\"); let who = trim(string(o?.name ?? \"\")) != \"\" ? trim(string(o.name)) : string(o?.email ?? \"\");\n {error: l == nil ? \"there is no such thing in that order\" : !(pay in [\"paid\", \"partRefunded\"]) ? \"the order is not paid\" : l.rest == nil || decCmp(l.rest, 0) \u003c= 0 ? \"there is nothing left to pay for it\" : int(l?.back ?? 0) \u003e= int(l?.quantity ?? 1) ? \"its deposit was given back\" : string(l.invoice ?? \"\") != \"\" ? \"its invoice was made already\" : \"\",\n  id: \"rest-\" + string(oid) + \"-\" + string(int(n ?? 0)), draft: o?.taxHow == \"stripe\", customer: string(o?.billTo?.name ?? \"\") != \"\" ? string(o.billTo.name) : who, person: who, email: string(o?.email ?? \"\"),\n  lines: [{item: \"store-\" + string(l?.variant ?? \"\"), description: string(l?.title ?? \"\") + (string(l?.options ?? \"\") == \"\" ? \"\" : \", \" + string(l.options)) + (int(l?.quantity ?? 1) \u003e 1 ? \" × \" + string(int(l.quantity)) : \"\") + \": what is left after the deposit paid with order \" + string(int(o?.number ?? 0)), quantity: \"1\", rate: string(l?.rest ?? \"0\"), taxRate: o?.taxHow == \"rates\" \u0026\u0026 l?.noTax != true ? string(o?.taxRate ?? \"\") : \"\"}]}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p.error != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "badE",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "p.error"
+      }
+    },
+    {
+      "id": "empty",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "no",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "false"
+      }
+    },
+    {
+      "id": "badOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "invoice",
+            "type": "string"
+          },
+          {
+            "id": "issued",
+            "type": "bool"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p_id",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p.id)"
+      }
+    },
+    {
+      "id": "p_customer",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p.customer)"
+      }
+    },
+    {
+      "id": "p_person",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p.person)"
+      }
+    },
+    {
+      "id": "p_email",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p.email)"
+      }
+    },
+    {
+      "id": "inv",
+      "type": "records.get",
+      "title": "Made before?",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingInvoice"
+      }
+    },
+    {
+      "id": "hold",
+      "type": "data.setVariable",
+      "title": "As it was found",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "variable": "was",
+        "type": "json"
+      }
+    },
+    {
+      "id": "was",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{there: r != nil, open: r != nil \u0026\u0026 string(r.status ?? \"draft\") != \"draft\"}"
+      }
+    },
+    {
+      "id": "found",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "variable": "was",
+        "type": "json"
+      }
+    },
+    {
+      "id": "isOpen",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "w?.open == true"
+      }
+    },
+    {
+      "id": "ifOpen",
+      "type": "flow.branch",
+      "title": "Issued before?",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "who",
+      "type": "flow.callGraph",
+      "title": "The customer",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "graph": "fn-billing-addCustomer",
+        "inputs": [
+          {
+            "id": "name",
+            "name": "name",
+            "type": "string",
+            "description": "The customer, a company or a person"
+          },
+          {
+            "id": "person",
+            "name": "person",
+            "type": "string",
+            "optional": true,
+            "description": "Who the invoices go to"
+          },
+          {
+            "id": "email",
+            "name": "email",
+            "type": "string",
+            "optional": true,
+            "description": "Their email address"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "customer",
+            "name": "customer",
+            "type": "json",
+            "optional": true,
+            "description": "{company, contact, made}: the ids; contact empty without a person or an email address"
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true,
+            "description": "Why it was not made"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noWho",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(c?.company ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "ifNoWho",
+      "type": "flow.branch",
+      "position": {
+        "x": 4080,
+        "y": 0
+      }
+    },
+    {
+      "id": "whoE",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(e ?? \"\") == \"\" ? \"the customer could not be made\" : string(e)"
+      }
+    },
+    {
+      "id": "whoOut",
+      "type": "flow.return",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "invoice",
+            "type": "string"
+          },
+          {
+            "id": "issued",
+            "type": "bool"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "iArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat([[\"customer\", c.company], [\"lines\", p.lines]], string(c.contact ?? \"\") == \"\" ? [] : [[\"contact\", c.contact]]))"
+      }
+    },
+    {
+      "id": "save",
+      "type": "live.sendCommand",
+      "title": "Draft it",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.invoice.save"
+      }
+    },
+    {
+      "id": "saveE",
+      "type": "data.expression",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"the invoice could not be made\" : string(m)"
+      }
+    },
+    {
+      "id": "saveOut",
+      "type": "flow.return",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "invoice",
+            "type": "string"
+          },
+          {
+            "id": "issued",
+            "type": "bool"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "stays",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p.draft == true"
+      }
+    },
+    {
+      "id": "ifStays",
+      "type": "flow.branch",
+      "title": "Is its tax still to work out?",
+      "position": {
+        "x": 4760,
+        "y": 200
+      }
+    },
+    {
+      "id": "issue",
+      "type": "flow.callGraph",
+      "title": "Issue it",
+      "position": {
+        "x": 5100,
+        "y": 200
+      },
+      "config": {
+        "graph": "fn-billing-issueInvoice",
+        "inputs": [
+          {
+            "id": "invoice",
+            "name": "invoice",
+            "type": "string",
+            "description": "The draft invoice's id"
+          },
+          {
+            "id": "date",
+            "name": "date",
+            "type": "string",
+            "optional": true,
+            "description": "The day it counts on, YYYY-MM-DD (the invoice's date when left out)"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "issued",
+            "name": "issued",
+            "type": "json",
+            "optional": true,
+            "description": "{invoice, number, entry, total}"
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true,
+            "description": "Why it was not issued"
+          }
+        ]
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "notIssued",
+      "type": "data.expression",
+      "position": {
+        "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(e ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "ifNot",
+      "type": "flow.branch",
+      "position": {
+        "x": 5780,
+        "y": 0
+      }
+    },
+    {
+      "id": "lArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{line: int(n), invoice: p.id}"
+      }
+    },
+    {
+      "id": "draftS",
+      "type": "data.expression",
+      "position": {
+        "x": 5440,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(e ?? \"\") == \"\" ? \"The invoice is a draft in Billing: look at its tax, then issue it\" : \"The invoice is a draft in Billing, as it could not be issued: \" + string(e)"
+      }
+    },
+    {
+      "id": "biz",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "business",
+      "type": "records.get",
+      "title": "Can it be paid by card?",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "okS",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(b?.stripeConnection ?? \"\") != \"\" \u0026\u0026 trim(string(b?.payReturnUrl ?? \"\")) != \"\" ? \"The invoice for the rest is made: the buyer can pay it on their order's page\" : \"The invoice for the rest is made. For a Pay now link, say in Billing's settings where people go after they paid, then send it\""
+      }
+    },
+    {
+      "id": "linkok",
+      "type": "live.sendCommand",
+      "title": "Keep it on the order",
+      "position": {
+        "x": 6120,
+        "y": 0
+      },
+      "config": {
+        "command": "store.order.linked"
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "position": {
+        "x": 6460,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "invoice",
+            "type": "string"
+          },
+          {
+            "id": "issued",
+            "type": "bool"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "okE",
+      "type": "data.expression",
+      "position": {
+        "x": 6460,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\")"
+      }
+    },
+    {
+      "id": "okNo",
+      "type": "flow.return",
+      "position": {
+        "x": 6800,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "invoice",
+            "type": "string"
+          },
+          {
+            "id": "issued",
+            "type": "bool"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "linkdraft",
+      "type": "live.sendCommand",
+      "title": "Keep it on the order",
+      "position": {
+        "x": 6120,
+        "y": 200
+      },
+      "config": {
+        "command": "store.order.linked"
+      }
+    },
+    {
+      "id": "draftOut",
+      "type": "flow.return",
+      "position": {
+        "x": 6460,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "invoice",
+            "type": "string"
+          },
+          {
+            "id": "issued",
+            "type": "bool"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "draftE",
+      "type": "data.expression",
+      "position": {
+        "x": 6460,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\")"
+      }
+    },
+    {
+      "id": "draftNo",
+      "type": "flow.return",
+      "position": {
+        "x": 6800,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "invoice",
+            "type": "string"
+          },
+          {
+            "id": "issued",
+            "type": "bool"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "orderId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "orderId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "order",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "line"
+      },
+      "to": {
+        "node": "l",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "l",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "l",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "orderId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "oid"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "line"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badE",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "badE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "empty",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "invoice"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "issued"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "p_id",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "p_customer",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "p_person",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "p_email",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "p_id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inv",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "inv",
+        "pin": "record"
+      },
+      "to": {
+        "node": "was",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "was",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isOpen",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "hold",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifOpen",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isOpen",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifOpen",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOpen",
+        "pin": "false"
+      },
+      "to": {
+        "node": "who",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "p_customer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "p_person",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "p_email",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "email"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "customer"
+      },
+      "to": {
+        "node": "noWho",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifNoWho",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noWho",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifNoWho",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "error"
+      },
+      "to": {
+        "node": "whoE",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNoWho",
+        "pin": "true"
+      },
+      "to": {
+        "node": "whoOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "whoE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "whoOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "whoE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "whoOut",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "empty",
+        "pin": "value"
+      },
+      "to": {
+        "node": "whoOut",
+        "pin": "invoice"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "whoOut",
+        "pin": "issued"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "customer"
+      },
+      "to": {
+        "node": "iArgs",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "iArgs",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNoWho",
+        "pin": "false"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "p_id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "iArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "message"
+      },
+      "to": {
+        "node": "saveE",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "saveOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "saveE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "saveE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveOut",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "empty",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveOut",
+        "pin": "invoice"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveOut",
+        "pin": "issued"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stays",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifStays",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "stays",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifStays",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifStays",
+        "pin": "false"
+      },
+      "to": {
+        "node": "issue",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "p_id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "issue",
+        "pin": "invoice"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "issue",
+        "pin": "date"
+      }
+    },
+    {
+      "from": {
+        "node": "issue",
+        "pin": "error"
+      },
+      "to": {
+        "node": "notIssued",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "issue",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifNot",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "notIssued",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifNot",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "line"
+      },
+      "to": {
+        "node": "lArgs",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lArgs",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "issue",
+        "pin": "error"
+      },
+      "to": {
+        "node": "draftS",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "value"
+      },
+      "to": {
+        "node": "business",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "okS",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNot",
+        "pin": "false"
+      },
+      "to": {
+        "node": "linkok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOpen",
+        "pin": "true"
+      },
+      "to": {
+        "node": "linkok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "orderId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linkok",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "lArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linkok",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "linkok",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "p_id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "invoice"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "issued"
+      }
+    },
+    {
+      "from": {
+        "node": "empty",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "okS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "linkok",
+        "pin": "message"
+      },
+      "to": {
+        "node": "okE",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "linkok",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "okNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "p_id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okNo",
+        "pin": "invoice"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okNo",
+        "pin": "issued"
+      }
+    },
+    {
+      "from": {
+        "node": "okE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "okE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okNo",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "ifStays",
+        "pin": "true"
+      },
+      "to": {
+        "node": "linkdraft",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNot",
+        "pin": "true"
+      },
+      "to": {
+        "node": "linkdraft",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "orderId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linkdraft",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "lArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linkdraft",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "linkdraft",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "draftOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "p_id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draftOut",
+        "pin": "invoice"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draftOut",
+        "pin": "issued"
+      }
+    },
+    {
+      "from": {
+        "node": "empty",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draftOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "draftS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draftOut",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "linkdraft",
+        "pin": "message"
+      },
+      "to": {
+        "node": "draftE",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "linkdraft",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "draftNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "p_id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draftNo",
+        "pin": "invoice"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draftNo",
+        "pin": "issued"
+      }
+    },
+    {
+      "from": {
+        "node": "draftE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draftNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "draftE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draftNo",
+        "pin": "summary"
+      }
+    }
+  ]
+}

@@ -2,18 +2,17 @@
   "id": "gtmBookingSlot",
   "name": "Booked slot",
   "owner": "app:gtm",
-  "description": "A rep's claimed time (forge 62g-1), id <rep>-<start as YYYYMMDDHHMM UTC>: made in the same commit as the booking, so two visitors claiming one time cannot both win; removed when the booking is cancelled.",
+  "description": "A claimed half hour of a rep (forge 62g-1), id <rep>-<its start as YYYYMMDDHHMM UTC>: made in the same commit as the booking, so two visitors claiming one time cannot both win; removed when the booking is cancelled. A booking claims every half hour it lasts (forge 74c-3), and a claim without a booking is a hold: a time kept for a buyer of the shop while they pay, until the time it names.",
   "titleField": "start",
   "fields": [
     {
       "id": "booking",
       "name": "Booking",
       "type": "relation",
-      "description": "The booking holding it",
+      "description": "The booking holding it; empty while it is only held",
       "relation": {
         "entity": "gtmBooking"
-      },
-      "required": true
+      }
     },
     {
       "id": "rep",
@@ -28,6 +27,39 @@
       "type": "dateTime",
       "description": "When it starts (UTC)",
       "required": true
+    },
+    {
+      "id": "until",
+      "name": "Held until",
+      "type": "dateTime",
+      "description": "For a hold: when it counts as free again, if nobody frees it before"
+    },
+    {
+      "id": "heldFor",
+      "name": "Held for",
+      "type": "text",
+      "description": "For a hold: what it is held for, such as <order>-<line>"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_heldFor",
+      "fields": [
+        "heldFor"
+      ]
+    },
+    {
+      "id": "by_booking",
+      "fields": [
+        "booking"
+      ]
+    },
+    {
+      "id": "by_rep_until",
+      "fields": [
+        "rep",
+        "until"
+      ]
     }
   ]
 }

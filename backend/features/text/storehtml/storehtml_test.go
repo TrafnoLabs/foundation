@@ -85,7 +85,31 @@ func TestGolden(t *testing.T) {
 	parcels.Parcels = []Parcel{{Day: "December 28, 2026", Carrier: "USPS", Tracking: "9400<b>", Href: "https://tools.usps.com/go/TrackConfirmAction?tLabels=9400"}, {Carrier: "By hand"}}
 	collect := order("paid")
 	collect.SentTo, collect.Shipping, collect.Collect = "", "0.00", "The market in Austin.\nSaturdays, <b>9 to 1</b>."
+	session := choose
+	session.Title, session.Kind, session.Book, session.Minutes, session.Notice, session.Part = "Drawing lesson", "service", true, 45, 48, 25
+	arranged := choose
+	arranged.Title, arranged.Kind, arranged.Part = "A portrait of your owl", "service", 30
+	timed := full
+	timed.Lines = []CartLine{{Variant: "v1", Title: "Drawing lesson", Quantity: 1, Most: 1, Price: "20.00", Total: "20.00", Time: "Monday, January 4 at 9:00 AM, <b>Chicago</b>", Times: base + "/p/lesson/times?variant=v1", Rest: "This is a deposit of 25%. The rest, $60.00, comes as an invoice."},
+		{Variant: "v2", Title: "Another", Quantity: 1, Most: 1, Price: "20.00", Total: "20.00", Times: base + "/p/another/times?variant=v2", Wrong: "Choose a time for it to go on."}}
+	pickOne := Times{Title: "Drawing lesson, <i>One hour</i>", Lead: "It takes 45 minutes.", Back: base + "/p/lesson", Post: base + "/cart/add", Hidden: []Link{{"variant", "v1"}}, Zone: "UTC", Zones: []Link{{"Chicago", "America/Chicago"}, {"UTC", "UTC"}},
+		Days: []Day{{"Monday, January 4", []Link{{"9:00 AM", "1:m"}, {"9:30 AM", "2:m"}}}, {"Tuesday, January 5", []Link{{"9:00 AM", "3:m"}}}}, Later: base + "/p/lesson/times?after=2027-01-05", Note: "That time was just taken. Choose another."}
+	services := order("paid")
+	services.SentTo, services.Shipping = "", "0.00"
+	services.Lines = []OrderLine{
+		{Title: "Drawing lesson", Total: "20.00", Quantity: 1, Service: &Service{Time: "Monday, January 4 at 9:00 AM", Says: NoticeWords(24), Move: base + "/o/a/time/1", Off: base + "/o/a/off/1", Rest: "The rest is $60.00 with its tax.", Pay: "https://checkout.stripe.test/r"}},
+		{Title: "Late lesson", Total: "20.00", Quantity: 1, Service: &Service{Time: "Sunday, December 27 at 9:00 AM", Says: "It is too late to move it.", Off: base + "/o/a/off/2", Late: true}},
+		{Title: "Lost lesson", Total: "20.00", Quantity: 1, Service: &Service{Says: "The time you chose was gone.", Move: base + "/o/a/time/3"}},
+		{Title: "A portrait", Total: "20.00", Quantity: 1, Service: &Service{Asks: base + "/o/a/brief/4", Questions: []Question{{Q: "Which <owl>?"}, {Q: "By when?"}}}},
+		{Title: "A sign", Total: "20.00", Quantity: 1, Service: &Service{Asks: base + "/o/a/brief/5", Told: true, Questions: []Question{{Q: "What does it say?", A: "</textarea><script>alert(1)</script>"}}}},
+	}
 	for name, res := range map[string]landinghtml.Result{
+		"buy-time":        Page(sells, session),
+		"buy-arranged":    Page(sells, arranged),
+		"cart-time":       CartPage(sells, timed),
+		"times":           TimesPage(sells, pickOne),
+		"times-none":      TimesPage(sells, Times{Title: "Drawing lesson", Zone: "UTC", Zones: []Link{{"UTC", "UTC"}}, None: "There is no free time just now."}),
+		"order-services":  OrderPage(sells, services),
 		"buy":             Page(sells, choose),
 		"cart":            CartPage(sells, full),
 		"cart-empty":      CartPage(sells, Cart{}),
