@@ -107,6 +107,11 @@ func Sync(args features.ServiceArgs, d Deps, id, branch, keep string) (string, e
 			return "", err
 		}
 	}
+	if err == nil {
+		if err := work.complete(); err != nil {
+			return "", err
+		}
+	}
 	s, ok := err.(*stop)
 	if err != nil && !ok {
 		return "", err

@@ -121,7 +121,8 @@ func ControlContract() connectors.Contract {
 				Args: j(`{"type":"object","properties":{
   "private":{"type":"boolean","description":"Whether only those invited can read it"},
   "gone":{"type":"boolean","description":"True deletes it; false brings it back"},
-  "lfsFull":{"type":"boolean","description":"Whether the storage its Git LFS has is used up"}}}`),
+  "lfsFull":{"type":"boolean","description":"Whether the storage its Git LFS has is used up"},
+  "size":{"type":"integer","minimum":0,"description":"How much its history holds, in bytes"}}}`),
 				Result: ok, Examples: []connectors.Example{{Args: j(`{"private":false}`), Result: j(`{"ok":true}`)}},
 				Errors: []string{connectors.CodeInvalid},
 			},
@@ -964,7 +965,10 @@ func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) 
 		}
 		r.move(a.Branch, c.SHA)
 	case "setRepository":
-		var a struct{ Private, Gone, LFSFull *bool }
+		var a struct {
+			Private, Gone, LFSFull *bool
+			Size                   *int64
+		}
 		if err := git.Unmarshal(args, &a); err != nil {
 			return nil, err
 		}
@@ -979,6 +983,9 @@ func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) 
 		}
 		if a.LFSFull != nil {
 			r.lfsFull = *a.LFSFull
+		}
+		if a.Size != nil {
+			r.about.Size = *a.Size
 		}
 	case "merge":
 		var a struct{ Number int }

@@ -43,6 +43,9 @@ type Repository struct {
 	CanWrite      bool   `json:"canWrite"`
 	CreatedAt     string `json:"createdAt,omitempty"`
 	UpdatedAt     string `json:"updatedAt,omitempty"`
+	// Size is how much its history holds, in bytes, without what Git LFS
+	// keeps; 0 when the host does not say.
+	Size int64 `json:"size,omitempty"`
 }
 
 // CreateArgs are createRepository's arguments.
@@ -125,9 +128,10 @@ const repositorySchema = `{"type":"object","properties":{
   "url":{"type":"string","description":"Its page at the host"},
   "canWrite":{"type":"boolean","description":"True when the connection may push to it"},
   "createdAt":{"type":"string","description":"When it was made, RFC 3339"},
-  "updatedAt":{"type":"string","description":"When it last changed, RFC 3339"}},"required":["repository","account","name","private","defaultBranch","canWrite"]}`
+  "updatedAt":{"type":"string","description":"When it last changed, RFC 3339"},
+  "size":{"type":"integer","description":"How much its whole history holds, in bytes, without what Git LFS keeps; a host may be hours behind"}},"required":["repository","account","name","private","defaultBranch","canWrite"]}`
 
-const exampleRepository = `{"repository":"acme/castle-game","account":"acme","name":"castle-game","private":true,"defaultBranch":"main","description":"The files of our game","url":"https://github.com/acme/castle-game","canWrite":true,"createdAt":"2026-12-26T18:04:11Z","updatedAt":"2026-12-26T18:04:11Z"}`
+const exampleRepository = `{"repository":"acme/castle-game","account":"acme","name":"castle-game","private":true,"defaultBranch":"main","description":"The files of our game","url":"https://github.com/acme/castle-game","canWrite":true,"createdAt":"2026-12-26T18:04:11Z","updatedAt":"2026-12-26T18:04:11Z","size":4194304}`
 
 // HostingContract is git.hosting@1 (forge 393e): the accounts and
 // repositories a connection reaches at a host, and making a private one.
