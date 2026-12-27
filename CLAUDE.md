@@ -224,6 +224,8 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 **Google Docs import** (forge 35d-2, `documentation/Docs.md` › *Built in forge 35d-2*): outside documents come in only through `docs.drive@1` (`features/docs/drive`, the `docs.google` type, tested against `drive/drivetest`), exported as Word into the file store and imported by `importFile` in one job per document version (`importGoogleDocs`).
 
+**Merging** (forge 393f, `documentation/GitConnector.md` › *Built in forge 393f*): a pull request is merged and a branch deleted only by a person's own press, from the handler (*Merge pull request*) with the commit they looked at as `expectHead`, never by a job, an agent, an app or the chat; a new connector operation that only a person may decide sets `Person`, and work that starts by itself as a person runs in `connectors.Unattended`. A git type whose host lacks an operation answers `notSupported`.
+
 **Chat primitives** (forge 26d-2, `documentation/ServerUI.md` › *Built in forge 26d-2*): `mui.virtualList` with `reverse` is a message list (newest at the bottom, measured rows, following new records at the bottom), and `chat.composer` a message box emitting `send {text, mentions, files}` and a throttled `typing`; keep its text logic in `composerText.ts`, tested by `yarn test`.
 
 **CRM** (`features/crm/app`, forge 40d, `documentation/CRM.md`): the `crm` library app, laid out as Calendar's; owner-based writes are the types' own `create|update|delete` rules (`principal.hasRole('manager', 'tenant')` or `record.owner == principal.user`), and a deal moves only through `deal.moveStage`, which uses *Move record* (`records.move`) to move and log in one commit.
