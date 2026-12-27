@@ -2769,8 +2769,17 @@ Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-3*). Wh
 ### Forge 393l-3: materials, recipes and tools are a game's
 Built 2026-12-26 ([Game.md](Game.md) › *What a world gives and what is made of it*): `material`, `recipe` and `tool` as kinds of part; the forge, bench, fabricator, refinery, storage, assembler and contracts decide by them, and so do digging, the ground's veins and what the view says. Later parts: a new thing to dig or make is a file, never a constant; a new way of making gets its `at` in `story/Making.go` and `story/World.ts`; say an amount only with *Bill* or `Making.each`; and a view that reads a pack takes it through `Making.held`, since where a pack keeps something depends on its kind.
 
+### Forge 55l-1: a bank's statement
+Built 2026-12-26: a bank's or card's CSV read, matched and checked ([Billing.md](Billing.md#built-in-forge-55l-1-a-banks-statement)); *Parse CSV* `asText` and *Write records* `existing: skip` ([Records.md](Records.md#built-in-forge-55l-1-csv-as-text-and-rows-already-there)); `mui.fileDrop` accepts name endings such as `.csv`.
+
 ### Forge 81b-4: names, and questions that build a world
 Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-4*). `text/naming` makes names out of the sounds of others with no model; `Story.WorldView`, `NamesView`, `UsesView` and `QuestionsView` find what has no name, what is to be known of a name, where the text still says what a thing was called, and the next question about a world. Text in a scene is changed only through *Use name in text* (`manuscript.useName`, over `prosemirror.ReplaceText` with the document's hash), one place at a time and never in a settled book. 81b-5 takes the places without a name from `story.world`.
 
 ### Forge 393l-4a: a world is as its game says
 Built 2026-12-26 ([Game.md](Game.md) › *The world itself*): the planet, asteroids, wrecks, crop, herd, fish, surges, turret, the body's needs, the jump and the landing are the `world` part of a game, read by the blueprints and the engine. Later parts: a new thing in a world is a key of `story/Land.go` and `story/World.ts` that may be left out, never a constant; ask how far a point is from a body only with *Where in a world*; and test a view with a world that has none of it.
+
+### Forge 393l-4b: a world's goals and words
+Built 2026-12-26 ([Game.md](Game.md) › *Goals and words of a world*): the goals beside the view are a line of the game's steps, reached by conditions over what a player built, carries and handed in, and every line the world view says is a word a game may say its own way. Later parts: a new line goes in `story/WorldWords.ts` and `words.json`, a new fact a goal may read in both `Condition.go` and `Condition.ts` with a case in `testdata/conditions.json`.
+
+### Forge 55k-1: billing's days and tools
+Built 2026-12-26: Stripe's payments, periods and balance changes dated by the business's day, `billing.me`'s `zone`, a line's `tax` in `billing.createInvoice`, and optional inputs on Billing's tools ([Billing.md](Billing.md#changed-in-forge-55k-1-the-businesss-day-and-tools-a-model-can-call)). Iteration 55 is done but for accounting sync and seats.

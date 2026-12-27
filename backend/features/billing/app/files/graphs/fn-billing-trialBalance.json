@@ -18,6 +18,7 @@
           {
             "id": "period",
             "type": "string",
+            "optional": true,
             "description": "The month, YYYY-MM"
           }
         ]

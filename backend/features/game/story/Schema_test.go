@@ -22,7 +22,7 @@ func TestSchema(t *testing.T) {
 			if s == nil {
 				return
 			}
-			if _, ok := story.KindOf(s.Of); s.Of != "" && s.Of != "condition" && !ok {
+			if _, ok := story.KindOf(s.Of); s.Of != "" && s.Of != "condition" && s.Of != "goal" && !ok {
 				t.Errorf("%s names a %q, which is no kind of part", at, s.Of)
 			}
 			for name, p := range s.Properties {

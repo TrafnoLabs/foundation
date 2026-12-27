@@ -1,0 +1,39 @@
+{
+  "id": "billingBankRule",
+  "name": "Bank rule",
+  "owner": "app:billing",
+  "description": "What bank lines whose description holds some words count as (forge 55l-1), such as ETSY as Marketplace fees. It fills in the answer; a person still says yes.",
+  "titleField": "words",
+  "fields": [
+    {
+      "id": "words",
+      "name": "Description holds",
+      "type": "text",
+      "description": "The words, in capitals or not",
+      "required": true
+    },
+    {
+      "id": "category",
+      "name": "Counts as",
+      "type": "relation",
+      "description": "The account",
+      "relation": {
+        "entity": "billingAccount"
+      },
+      "required": true
+    },
+    {
+      "id": "name",
+      "name": "Who",
+      "type": "text",
+      "description": "Who was paid, or who paid"
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "commands": [
+      "billing.rule.save",
+      "record.delete"
+    ]
+  }
+}

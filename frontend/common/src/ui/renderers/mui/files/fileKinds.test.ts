@@ -9,6 +9,8 @@ test('a file is taken by its type, or by its name when the browser gives none', 
   assert.equal(accepts(RECEIPT, { name: 'B.PDF', type: '' }), true)
   assert.equal(accepts(RECEIPT, { name: 'a.pdf', type: 'text/html' }), false)
   assert.equal(accepts(['image/*'], { name: 'a', type: 'image/webp' }), true)
+  assert.equal(accepts(['text/csv', '.csv'], { name: 'Nov.CSV', type: 'application/vnd.ms-excel' }), true)
+  assert.equal(accepts(['.csv'], { name: 'book.xls', type: 'application/vnd.ms-excel' }), false)
   assert.equal(accepts([], { name: 'anything' }), true)
 })
 

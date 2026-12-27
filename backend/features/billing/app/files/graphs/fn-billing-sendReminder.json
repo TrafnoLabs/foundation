@@ -23,6 +23,7 @@
           {
             "id": "sent",
             "type": "bool",
+            "optional": true,
             "description": "True once the person sent the reminder: counts it on the invoice"
           }
         ]

@@ -1,0 +1,6 @@
+{
+  "how": "Park the prospector at the beacon with 1 m³ of iron and hand in Iron for the beacon.",
+  "id": "beaconIron",
+  "reached": "handedIn['beacon-iron']",
+  "title": "Bring iron for the beacon"
+}

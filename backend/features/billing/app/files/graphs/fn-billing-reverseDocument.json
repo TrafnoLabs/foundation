@@ -28,6 +28,7 @@
           {
             "id": "date",
             "type": "string",
+            "optional": true,
             "description": "The day the reversal counts on, YYYY-MM-DD (today when left out)"
           }
         ]

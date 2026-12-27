@@ -1,0 +1,494 @@
+{
+  "id": "fn-billing-removeStatement",
+  "name": "Take a bank's file back",
+  "description": "Removes the lines a file brought that are not matched yet (forge 55l-1), for one read into the wrong account or with the wrong columns. What was matched stays.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "file",
+            "type": "string",
+            "description": "The import's id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fileId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(f ?? \"\") matches \"^[A-Za-z0-9_-]+$\" ? string(f) : \"none\""
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {file: id}, fields: [\"status\"], limit: 10000}"
+      }
+    },
+    {
+      "id": "all",
+      "type": "records.query",
+      "title": "What it brought",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingStatementLine"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = map(filter(rows ?? [], string(#.status) == \"open\"), string(#._id)); let n = len(ids); {n: n, stay: len(rows ?? []) - n, chunks: n == 0 ? [] : map(0..int(ceil(n / 400.0)) - 1, ids[# * 400:min(n, (# + 1) * 400)])}"
+      }
+    },
+    {
+      "id": "was",
+      "type": "data.setVariable",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "variable": "was",
+        "type": "json"
+      }
+    },
+    {
+      "id": "is",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "variable": "was",
+        "type": "json"
+      }
+    },
+    {
+      "id": "someE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "int(p.n) > 0"
+      }
+    },
+    {
+      "id": "some",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "nothing",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"none of its lines are left to remove\""
+      }
+    },
+    {
+      "id": "empty",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "removed",
+            "type": "json",
+            "description": "{file, removed, stay: how many were matched or left out and stay}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "chunks",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.chunks"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{lines: i}"
+      }
+    },
+    {
+      "id": "drop",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.statement.remove"
+      }
+    },
+    {
+      "id": "stopped",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "removed",
+            "type": "json",
+            "description": "{file, removed, stay: how many were matched or left out and stay}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{file: id, removed: int(p.n), stay: int(p.stay)}"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "removed",
+            "type": "json",
+            "description": "{file, removed, stay: how many were matched or left out and stay}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "file"
+      },
+      "to": {
+        "node": "fileId",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "fileId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "all",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "was",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "was",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "someE",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "was",
+        "pin": "then"
+      },
+      "to": {
+        "node": "some",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "someE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "some",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "some",
+        "pin": "false"
+      },
+      "to": {
+        "node": "empty",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nothing",
+        "pin": "value"
+      },
+      "to": {
+        "node": "empty",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chunks",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "some",
+        "pin": "true"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "chunks",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "args",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fileId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "stopped",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "message"
+      },
+      "to": {
+        "node": "stopped",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "fileId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "removed"
+      }
+    }
+  ]
+}

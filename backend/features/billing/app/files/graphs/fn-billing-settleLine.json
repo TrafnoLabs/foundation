@@ -1,0 +1,1574 @@
+{
+  "id": "fn-billing-settleLine",
+  "name": "Say what a bank line is",
+  "description": "Says what a bank line is (forge 55l-1), as the caller, by one of: an entry already in the books; a draft expense or income, which is posted; an invoice it pays, whose payment is recorded; or what it counts as, which makes and posts an expense, income, a refund or money moved, by the kind of account. What is posted and the match commit together, so a line is settled once whoever presses first; an expense made for a line somebody else settled is removed again.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "line",
+            "type": "string",
+            "description": "The bank line's id"
+          },
+          {
+            "id": "entry",
+            "type": "string",
+            "optional": true,
+            "description": "The entry it is"
+          },
+          {
+            "id": "draft",
+            "type": "string",
+            "optional": true,
+            "description": "Or the draft expense or income it is"
+          },
+          {
+            "id": "invoice",
+            "type": "string",
+            "optional": true,
+            "description": "Or the open invoice it pays"
+          },
+          {
+            "id": "category",
+            "type": "string",
+            "optional": true,
+            "description": "Or what it counts as: an account, such as 6800; another bank account or card for money moved between them, 3000 or 3200 for the owner"
+          },
+          {
+            "id": "name",
+            "type": "string",
+            "optional": true,
+            "description": "Who was paid, or who paid"
+          },
+          {
+            "id": "date",
+            "type": "string",
+            "optional": true,
+            "description": "The day it counts on in the books when the bank's day is in a closed month, YYYY-MM-DD"
+          },
+          {
+            "id": "remember",
+            "type": "string",
+            "optional": true,
+            "description": "Words of the description by which lines like it count as the same from now on"
+          }
+        ]
+      }
+    },
+    {
+      "id": "lineId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(l ?? \"\") matches \"^[A-Za-z0-9_-]+$\" ? string(l) : \"none\""
+      }
+    },
+    {
+      "id": "line",
+      "type": "records.get",
+      "title": "The bank line",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingStatementLine"
+      }
+    },
+    {
+      "id": "draftId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(v ?? \"\") matches \"^[A-Za-z0-9_-]+$\" ? string(v) : \"none\""
+      }
+    },
+    {
+      "id": "draft",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "invId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(v ?? \"\") matches \"^[A-Za-z0-9_-]+$\" ? string(v) : \"none\""
+      }
+    },
+    {
+      "id": "inv",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingInvoice"
+      }
+    },
+    {
+      "id": "catId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(v ?? \"\") matches \"^[A-Za-z0-9_-]+$\" ? string(v) : \"none\""
+      }
+    },
+    {
+      "id": "cat",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "draftInc",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "billingIncome"
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let id = string(fresh); let up = decCmp(l?.amount ?? \"0\", 0) > 0; let amt = up ? dec(l.amount, 2) : dec(decNeg(l?.amount ?? \"0\"), 2); let here = string(l?.account ?? \"\"); let d = string(day ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" ? string(day) : string(l?.date ?? \"\");\nlet doc = exp != nil ? exp : inc; let docInc = exp == nil && inc != nil; let ct = string(cat?.type ?? \"\"); let cid = string(cat?._id ?? \"\");\nlet who = trim(string(name ?? \"\")) != \"\" ? trim(string(name)) : string(l?.description ?? \"\") == \"\" ? \"Bank\" : string(l.description); let two = [string(entry ?? \"\"), string(draft ?? \"\"), string(invoice ?? \"\"), string(category ?? \"\")];\nlet how = two[0] != \"\" ? \"matched\" : two[1] != \"\" ? \"posted\" : two[2] != \"\" ? \"paid\" : ct == \"expense\" ? (up ? \"refund\" : \"expense\") : ct == \"income\" ? \"income\" : \"moved\";\nlet docId = how == \"posted\" ? string(draft) : id; let isInc = how == \"income\" || how == \"posted\" && docInc; let dc = how == \"posted\" ? string(doc?.category ?? \"\") : cid; let tax = how == \"posted\" && docInc ? dec(doc?.tax ?? \"0\", 2) : \"0.00\"; let title = how == \"posted\" ? string(doc?.name ?? who) : who;\nlet bank = up ? {account: here, debit: amt, memo: title} : {account: here, credit: amt, memo: title};\n{error: l == nil ? \"that bank line is gone\" : string(l.status) == \"matched\" ? \"somebody matched that bank line already\" : string(l.status) != \"open\" ? \"that bank line was left out: put it back first\" : len(filter(two, # != \"\")) != 1 ? \"say one thing it is: an entry, a draft, an invoice or what it counts as\"\n   : how == \"posted\" && doc == nil ? \"that draft is gone\" : how == \"posted\" && string(doc.status ?? \"draft\") != \"draft\" ? \"that is in the books already: match the line with its entry\" : how == \"posted\" && docInc != up ? \"money that \" + (up ? \"came in is no expense\" : \"went out is no income\") : how == \"posted\" && string((docInc ? doc.paidInto : doc.paidFrom) ?? \"\") != here ? \"that draft says another account\"\n   : how == \"posted\" && dc == \"\" ? \"choose its category first: the account it counts under\" : how == \"paid\" && inv == nil ? \"there is no such invoice\" : how == \"paid\" && !up ? \"money that went out pays no invoice of yours\" : two[3] != \"\" && cat == nil ? \"there is no account \" + string(category) : cid == here ? \"it is that account's own line: say where the money went or came from\"\n   : cid == \"1100\" ? \"an invoice paid is matched with its invoice\" : how == \"income\" && !up ? \"money that went out is no income: choose what it was spent on\" : \"\",\n how: how, doc: how == \"income\" ? \"income\" : how == \"expense\" ? \"expense\" : \"\", docId: docId, remember: string(remember ?? \"\"), rule: {words: string(remember ?? \"\"), category: cid, name: trim(string(name ?? \"\"))}, ruleId: \"r\" + id, matchArgs: {entry: string(entry ?? \"\")},\n save: isInc ? {date: d, \"from\": who, amount: amt, category: cid, paidInto: here, memo: string(l?.description ?? \"\")} : {date: d, vendor: who, amount: amt, category: cid, paidFrom: here, memo: string(l?.description ?? \"\")},\n entry: how == \"matched\" ? string(entry) : how == \"paid\" ? \"pay-p-\" + id : how == \"moved\" ? \"trf-b-\" + id : how == \"refund\" ? \"back-\" + id : (isInc ? \"inc-\" : \"exp-\") + docId,\n post: how == \"paid\" ? {date: d, memo: \"Payment for \" + string(inv?.number ?? invoice), sourceKind: \"payment\", sourceId: \"p-\" + id, lines: [{account: here, debit: amt, memo: string(l?.description ?? \"\")}, {account: \"1100\", credit: amt, memo: string(inv?.number ?? \"\")}],\n     effects: {statement: line, apply: {invoice: string(invoice), amount: amt, kind: \"payment\"}, record: {entity: \"billingPayment\", id: \"p-\" + id, values: {method: \"bank\", reference: string(l?.description ?? \"\"), account: here}}}}\n  : how == \"moved\" ? {date: d, memo: who, sourceKind: \"transfer\", sourceId: \"b-\" + id, lines: up ? [bank, {account: cid, credit: amt, memo: who}] : [{account: cid, debit: amt, memo: who}, bank], effects: {statement: line, record: {entity: \"billingTransfer\", id: \"b-\" + id, values: {memo: who}}}}\n  : how == \"refund\" ? {date: d, memo: \"Refund: \" + who, sourceKind: \"refund\", sourceId: line, lines: [bank, {account: cid, credit: amt, memo: who}], effects: {statement: line}}\n  : {date: string(day ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" || how != \"posted\" ? d : string(doc?.date ?? d), memo: title + (string(doc?.memo ?? l?.description ?? \"\") in [\"\", title] ? \"\" : \": \" + string(doc?.memo ?? l.description)), sourceKind: isInc ? \"income\" : \"expense\", sourceId: docId,\n     lines: isInc ? concat([bank, {account: dc, credit: dec(decSub(amt, tax), 2), memo: title}], decCmp(tax, 0) > 0 ? [{account: \"2100\", credit: tax, memo: \"Sales tax\"}] : []) : [{account: dc, debit: amt, memo: title}, bank],\n     effects: {statement: line, document: {entity: isInc ? \"billingIncome\" : \"billingExpense\", id: docId}}}}"
+      }
+    },
+    {
+      "id": "was",
+      "type": "data.setVariable",
+      "title": "What it is",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "variable": "was",
+        "type": "json"
+      }
+    },
+    {
+      "id": "is",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "was",
+        "type": "json"
+      }
+    },
+    {
+      "id": "badE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(p?.error ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "badWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p.error)"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "settled",
+            "type": "json",
+            "description": "{line, entry, how: matched, posted, paid, expense, income, refund or moved}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "isMatchE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p.how == \"matched\""
+      }
+    },
+    {
+      "id": "isMatch",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "matchArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.matchArgs"
+      }
+    },
+    {
+      "id": "match",
+      "type": "live.sendCommand",
+      "title": "It is that entry",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.statement.match"
+      }
+    },
+    {
+      "id": "notMatched",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "settled",
+            "type": "json",
+            "description": "{line, entry, how: matched, posted, paid, expense, income, refund or moved}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{line: line, entry: string(p.entry), how: string(p.how)}"
+      }
+    },
+    {
+      "id": "docId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p.docId)"
+      }
+    },
+    {
+      "id": "save",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.save"
+      }
+    },
+    {
+      "id": "isExpE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 2000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p.doc == \"expense\""
+      }
+    },
+    {
+      "id": "isExp",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "saveExp",
+      "type": "live.sendCommand",
+      "title": "The expense",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.expense.save"
+      }
+    },
+    {
+      "id": "noExp",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "settled",
+            "type": "json",
+            "description": "{line, entry, how: matched, posted, paid, expense, income, refund or moved}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "isIncE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 2200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p.doc == \"income\""
+      }
+    },
+    {
+      "id": "isInc",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 400
+      }
+    },
+    {
+      "id": "saveInc",
+      "type": "live.sendCommand",
+      "title": "The income",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.income.save"
+      }
+    },
+    {
+      "id": "noInc",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "settled",
+            "type": "json",
+            "description": "{line, entry, how: matched, posted, paid, expense, income, refund or moved}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "target",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 2400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p.entry)"
+      }
+    },
+    {
+      "id": "post",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 2600
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.post"
+      }
+    },
+    {
+      "id": "put",
+      "type": "live.sendCommand",
+      "title": "Into the books, on this line",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.entry.post"
+      }
+    },
+    {
+      "id": "madeE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 2800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p.doc != \"\""
+      }
+    },
+    {
+      "id": "made",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "drop",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 3000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: p.doc == \"income\" ? \"billingIncome\" : \"billingExpense\"}"
+      }
+    },
+    {
+      "id": "undo",
+      "type": "live.sendCommand",
+      "title": "Remove what was made for it",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "command": "record.delete"
+      }
+    },
+    {
+      "id": "notPut",
+      "type": "flow.return",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "settled",
+            "type": "json",
+            "description": "{line, entry, how: matched, posted, paid, expense, income, refund or moved}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "keepRuleE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 3200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "trim(string(p.remember)) != \"\" && string(p.rule.category) != \"\""
+      }
+    },
+    {
+      "id": "keepRule",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 200
+      }
+    },
+    {
+      "id": "rule",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 3400
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.rule"
+      }
+    },
+    {
+      "id": "ruleId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 3600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p.ruleId)"
+      }
+    },
+    {
+      "id": "learn",
+      "type": "live.sendCommand",
+      "title": "The same from now on",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.rule.save"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "settled",
+            "type": "json",
+            "description": "{line, entry, how: matched, posted, paid, expense, income, refund or moved}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "line"
+      },
+      "to": {
+        "node": "lineId",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "lineId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "line",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "draft"
+      },
+      "to": {
+        "node": "draftId",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "draftId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draft",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "invoice"
+      },
+      "to": {
+        "node": "invId",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "invId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inv",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "category"
+      },
+      "to": {
+        "node": "catId",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "catId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "cat",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "draftId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draftInc",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "fresh"
+      }
+    },
+    {
+      "from": {
+        "node": "line",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "lineId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "line"
+      }
+    },
+    {
+      "from": {
+        "node": "draft",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "exp"
+      }
+    },
+    {
+      "from": {
+        "node": "draftInc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "inc"
+      }
+    },
+    {
+      "from": {
+        "node": "inv",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "inv"
+      }
+    },
+    {
+      "from": {
+        "node": "cat",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "cat"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "entry"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "entry"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "draft"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "draft"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "invoice"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "invoice"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "category"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "category"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "name"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "remember"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "remember"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "date"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "was",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "was",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badE",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "was",
+        "pin": "then"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badWhy",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "true"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isMatchE",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "false"
+      },
+      "to": {
+        "node": "isMatch",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isMatchE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isMatch",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "matchArgs",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "isMatch",
+        "pin": "true"
+      },
+      "to": {
+        "node": "match",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lineId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "match",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "matchArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "match",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "match",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "notMatched",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "match",
+        "pin": "message"
+      },
+      "to": {
+        "node": "notMatched",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "lineId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "line"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "docId",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isExpE",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "isMatch",
+        "pin": "false"
+      },
+      "to": {
+        "node": "isExp",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isExpE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isExp",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "isExp",
+        "pin": "true"
+      },
+      "to": {
+        "node": "saveExp",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "docId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveExp",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveExp",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "saveExp",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noExp",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "saveExp",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noExp",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isIncE",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "isExp",
+        "pin": "false"
+      },
+      "to": {
+        "node": "isInc",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isIncE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isInc",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "isInc",
+        "pin": "true"
+      },
+      "to": {
+        "node": "saveInc",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "docId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveInc",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "value"
+      },
+      "to": {
+        "node": "saveInc",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "saveInc",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noInc",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "saveInc",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noInc",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "target",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "post",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "saveExp",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "put",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "saveInc",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "put",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isInc",
+        "pin": "false"
+      },
+      "to": {
+        "node": "put",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "target",
+        "pin": "value"
+      },
+      "to": {
+        "node": "put",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "value"
+      },
+      "to": {
+        "node": "put",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "madeE",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "made",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "madeE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "true"
+      },
+      "to": {
+        "node": "undo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "docId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undo",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undo",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "false"
+      },
+      "to": {
+        "node": "notPut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "undo",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "notPut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "undo",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "notPut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "message"
+      },
+      "to": {
+        "node": "notPut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepRuleE",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "keepRule",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keepRuleE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepRule",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rule",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ruleId",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "keepRule",
+        "pin": "true"
+      },
+      "to": {
+        "node": "learn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ruleId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "learn",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "rule",
+        "pin": "value"
+      },
+      "to": {
+        "node": "learn",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "match",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keepRule",
+        "pin": "false"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "learn",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "learn",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "settled"
+      }
+    }
+  ]
+}

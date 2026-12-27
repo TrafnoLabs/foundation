@@ -214,3 +214,36 @@ Reports for a month, a quarter or a year, from the ledger, read live as the view
 What is due where, and any income tax, is never said: these are figures of what was collected and earned.
 
 Tests: `features/billing/books`, and forge's `starter/crm` `TestBillingBooks`.
+
+## Built in forge 55l-1: a bank's statement
+
+A CSV file from a bank or a card company becomes `billingStatementLine` records of an account, each matched by a person with the entry it is. No model is asked.
+
+| Piece | What it does |
+|---|---|
+| *Read bank statement*, *Match bank lines*, *Check bank statement* (`features/billing/statement`) | pure nodes: the columns and lines of a file; what each line may be, by exact amount within five days, then by the rules; what every cent between the bank and the ledger is |
+| `billing.importStatement`, `settleLine`, `matchLines`, `removeStatement`, `startBalance`, `bankLines` | tools, run as the caller; `keep: false` only shows how a file reads |
+| `billing.statement {account?, show?}`, `billing.statementCheck {account?, month?}` | live queries: the lines with their candidates, files and rules; a month's check |
+| `billing.statement.add\|remove\|match\|unmatch\|ignore\|check`, `billing.rule.save` | the commands; the records are written by nothing else |
+
+- **A line's id** is a hash of its account, date, amount, description and place among identical lines of that day, so files may be read twice or overlap.
+- **An entry is on one line only**: the match's id names the entry and the account. `billing.entry.post` takes `effects.statement`, the line an entry is, and commits both; reversing an entry frees its line.
+- **Amounts are above zero for money in**, on a card too, where what is owed is below zero.
+- **The check starts from the balance the oldest file begins with**, else from the first month's balance somebody typed. Its difference is always `start + missing + open + ignored + later - earlier - extra`, which a property test holds.
+- `billing.startBalance` puts what an account held before its first line into the books against 3000 Owner's equity, once the lines of its first five days are matched.
+- `billing.closing` counts `bank`, the month's lines still to match.
+
+Limits: CSV only, 10,000 lines a file, one entry a line.
+
+Tests: `features/billing/statement`, and forge's `starter/crm` `TestBillingStatement`.
+
+## Changed in forge 55k-1: the business's day, and tools a model can call
+
+- **Money from Stripe is dated by the business's day** (`billingSettings.zone`), not by the UTC one: a paid Checkout session, a subscription's paid period, and each balance change, so an evening's sale on a month's last day stays in that month. The first sync starts at midnight in that zone. Entries posted before keep their dates.
+- **`billing.me` gives `zone`** beside `today`, for a page that shows the day of a stored time.
+- **`billing.createInvoice` takes a line's `tax`** as a person says it: a percent (`8.25`, `"8.25%"`), a rate's whole name in any case, or `0`. A rate that does not exist is refused with the names of those that do.
+- **Only what a tool cannot do without is required.** Every other input of Billing's tools is an `optional` pin, so a model may leave it out as its description says.
+
+Which recurring invoice or late notice is due is still decided by the UTC day, once a day.
+
+Tests: forge's `starter/crm` `TestBillingPayNow`, `TestBillingStripeBalance`, `TestBillingSubscriptions` (in a zone where it is another day than in UTC), `TestBillingInvoices`, and its golden test `billing-month`.

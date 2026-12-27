@@ -1,4 +1,5 @@
 // The Material icons server-described trees may name, by name
+import AccountBalanceIcon from '@mui/icons-material/AccountBalance'
 import AddIcon from '@mui/icons-material/Add'
 // The map of a story's world (forge 81b-5)
 import MapIcon from '@mui/icons-material/Map'
@@ -272,6 +273,7 @@ export const icons: Record<string, ComponentType<SvgIconProps>> = {
   info: InfoIcon,
   inbox: InboxIcon,
   mail: MailIcon,
+  account_balance: AccountBalanceIcon,
   menu_book: MenuBookIcon,
   more_vert: MoreVertIcon,
   person: PersonIcon,

@@ -1,0 +1,380 @@
+{
+  "id": "fn-billing-matchLines",
+  "name": "Match the suggestions",
+  "description": "Matches several bank lines with the entries suggested for them (forge 55l-1), as the caller, each on its own: one somebody matched meanwhile is refused and the others go on.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "pairs",
+            "type": "json",
+            "description": "What to match: [{line, entry}], at most 200"
+          }
+        ]
+      }
+    },
+    {
+      "id": "list",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "take(filter(p ?? [], string(#?.line ?? \"\") != \"\" && string(#?.entry ?? \"\") != \"\"), 200)"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{matched: 0, refused: 0, why: \"\"}"
+      }
+    },
+    {
+      "id": "begin",
+      "type": "data.setVariable",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "variable": "tally",
+        "type": "json"
+      }
+    },
+    {
+      "id": "tally",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "tally",
+        "type": "json"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "line",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(i.line)"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entry: string(i.entry)}"
+      }
+    },
+    {
+      "id": "match",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.statement.match"
+      }
+    },
+    {
+      "id": "plus",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{matched: int(t.matched) + 1, refused: int(t.refused), why: string(t.why)}"
+      }
+    },
+    {
+      "id": "good",
+      "type": "data.setVariable",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "variable": "tally",
+        "type": "json"
+      }
+    },
+    {
+      "id": "less",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{matched: int(t.matched), refused: int(t.refused) + 1, why: string(t.why) == \"\" ? string(m ?? \"\") : string(t.why)}"
+      }
+    },
+    {
+      "id": "lost",
+      "type": "data.setVariable",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "variable": "tally",
+        "type": "json"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "matched",
+            "type": "json",
+            "description": "{matched, refused, why: the first refusal}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "pairs"
+      },
+      "to": {
+        "node": "list",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "begin",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "begin",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "line",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "args",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "match",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "line",
+        "pin": "value"
+      },
+      "to": {
+        "node": "match",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "match",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "tally",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plus",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "match",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "good",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plus",
+        "pin": "value"
+      },
+      "to": {
+        "node": "good",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "tally",
+        "pin": "value"
+      },
+      "to": {
+        "node": "less",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "match",
+        "pin": "message"
+      },
+      "to": {
+        "node": "less",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "match",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "less",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tally",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "matched"
+      }
+    }
+  ]
+}

@@ -108,7 +108,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "string(r?.expense ?? \"\") != \"\" ? string(r.expense) : string(id) + (int(r?.reads ?? 1) \u003e 1 ? \"-\" + string(int(r.reads)) : \"\")"
+        "expr": "string(r?.expense ?? \"\") != \"\" ? string(r.expense) : string(id) + (int(r?.reads ?? 1) > 1 ? \"-\" + string(int(r.reads)) : \"\")"
       }
     },
     {
@@ -174,7 +174,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "fromPairs(concat(filter(toPairs(e ?? {}), #[1] != nil \u0026\u0026 string(#[1]) != \"\"), file != nil ? [[\"receipt\", file]] : []))"
+        "expr": "fromPairs(concat(filter(toPairs(e ?? {}), #[1] != nil && string(#[1]) != \"\"), file != nil ? [[\"receipt\", file]] : []))"
       }
     },
     {
@@ -244,7 +244,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "let v = lower(trim(string(e?.vendor ?? \"\")));\nstring(find(rows ?? [], string(#._id) != expId \u0026\u0026 string(#.status ?? \"\") != \"reversed\" \u0026\u0026 v != \"\" \u0026\u0026 lower(string(#.name ?? \"\")) == v \u0026\u0026 decCmp(#.amount ?? \"0\", e?.amount ?? \"0\") == 0)?._id ?? \"\")"
+        "expr": "let v = lower(trim(string(e?.vendor ?? \"\")));\nstring(find(rows ?? [], string(#._id) != expId && string(#.status ?? \"\") != \"reversed\" && v != \"\" && lower(string(#.name ?? \"\")) == v && decCmp(#.amount ?? \"0\", e?.amount ?? \"0\") == 0)?._id ?? \"\")"
       }
     },
     {

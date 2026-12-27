@@ -1,6 +1,7 @@
 import type { Recipe } from '../story/World.ts'
 import { missing } from './Crafting.ts'
 import type { Making, PackLike } from './Making.ts'
+import { wordsOf, type Say } from '../story/Words.ts'
 
 // A building's fabricator (forge 360 V23): powered, it makes one thing at a
 // time from what the pack holds, and takes a while over it. The server
@@ -31,17 +32,17 @@ export type FabAction =
   | { kind: 'none'; why: string }
 
 // What a recipe's key does at a fabricator now
-export function fabAction(m: Making, f: FabState | null | undefined, pack: PackLike | null, powered: boolean, now: number, r: Recipe): FabAction {
+export function fabAction(m: Making, f: FabState | null | undefined, pack: PackLike | null, powered: boolean, now: number, r: Recipe, say: Say<'making'> = wordsOf('making'), power = 'power source'): FabAction {
   if (f) {
     const left = fabLeft(m, f, now)
     if (left > 0) return { kind: 'wait', seconds: Math.ceil(left / 1000) }
     const done = recipeOf(m, f.item)
-    if (!done) return { kind: 'none', why: 'what it made is not known here any more' }
+    if (!done) return { kind: 'none', why: say('fabricatorUnknown') }
     const full = Object.entries(done.gives ?? {}).find(([id, n]) => m.materials[id]?.most && m.held(pack, id) + n > m.materials[id].most)
-    if (full) return { kind: 'none', why: `you can carry no more than ${m.amount(full[0], m.materials[full[0]].most!)}` }
+    if (full) return { kind: 'none', why: say('most', { most: m.amount(full[0], m.materials[full[0]].most!) }) }
     return { kind: 'take', recipe: done }
   }
-  if (!powered) return { kind: 'none', why: 'no power: place the solar panel on the roof' }
-  const why = missing(m, r, pack)
+  if (!powered) return { kind: 'none', why: say('noPower', { power }) }
+  const why = missing(m, r, pack, say)
   return why ? { kind: 'none', why } : { kind: 'make', recipe: r }
 }

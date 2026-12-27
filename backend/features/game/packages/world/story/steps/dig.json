@@ -1,0 +1,6 @@
+{
+  "how": "Hold the left button on the ground near you until the ring fills; what you dig goes into your pack.",
+  "id": "dig",
+  "reached": "pack.dust + pack.rock + hold.dust + hold.rock + hold.iron > 0",
+  "title": "Dig some regolith"
+}
