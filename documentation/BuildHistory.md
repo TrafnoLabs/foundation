@@ -2878,6 +2878,10 @@ Text pasted into a message or post keeps its formatting, `chat.textField` begins
 
 Each window runs UI sessions of its own, so one person's second window no longer silences the first (2026-12-27; `ServerUI.md` › *Changed in forge 099-071*).
 
+### Forge 099-061
+
+A workspace no longer says that it is open in another window when it is not: a window knows its own connections across reloads, the question goes once no other window is left, presence goes first when a connection ends and is not put back by a refresh, and a connection that no longer answers ends (2026-12-27; `Live.md`, `Workspaces.md`).
+
 ### Forge 099-084
 
 Pasted text keeps its paragraphs' marks across empty lines, its shown line ends, the lines of code, and Word's lists (2026-12-27; `ServerUI.md` › *Changed in forge 099-084*).
