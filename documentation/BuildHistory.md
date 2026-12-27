@@ -2838,3 +2838,6 @@ Built 2026-12-27 ([Manuscript.md](Manuscript.md) › *Changed in forge 81e-1*). 
 
 ### Forge part 74e-1: listings from Etsy
 Built 2026-12-27 (`Store.md` › *Built in forge 74e-1*, `Web.md` › *Changed in forge 74e-1*). The seller's own CSV becomes drafts, twenty a job run, with their pictures; past sales become drafts of income by month. Later parts: another shop's export is another reader beside `features/store/etsy` giving the same listings, with its own `brought.from`; a job over many records runs in a queue of its own; and a record made again under a deleted one's id meets whatever other records were kept.
+
+### Forge part 74e-2: the shop helper
+Built 2026-12-27 (`Store.md` › *Built in forge 74e-2*). A chat mode for one-person shops, whose tools refuse a claim the seller never made. `wiring.Env.Conversations` gives a feature the conversation service, which is how a node reads what a person said in the round it runs in. Later parts: a new tool that keeps words of a product runs *Check listing* first; a new claim is a line in `listing/claims.go` with a test; the fee table is read again by 2027-06-27; and a tool that refuses says why in `error`, since `summary` reaches only the card.
