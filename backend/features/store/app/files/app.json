@@ -30,7 +30,9 @@
     "billingIncome",
     "billingStatementLine",
     "billingStatementMatch",
-    "crmContact"
+    "crmContact",
+    "storeDownload",
+    "storeKey"
   ],
   "commands": [
     {
@@ -235,6 +237,55 @@
       "action": "entity:storeProduct.update",
       "title": "Change several products",
       "description": "Changes the status or the prices of up to 50 products at once (forge 74d-1), all of them or none: when one of them cannot, nothing changes and it says which and why. A sale keeps the old price to show struck through, and ending it brings that price back."
+    },
+    {
+      "type": "keys.add",
+      "graph": "cmd-store-keys-add",
+      "action": "entity:storeKey.create",
+      "title": "Add licence keys",
+      "description": "Adds keys to give with a thing sold (forge 74c-1), one with each. From then on there are as many in stock as there are keys. A key that is in the list already is refused, so no two buyers get the same."
+    },
+    {
+      "type": "keys.remove",
+      "graph": "cmd-store-keys-remove",
+      "action": "entity:storeKey.delete",
+      "title": "Take keys back",
+      "description": "Takes keys nobody has out of the list (forge 74c-1), the last added first, such as after a mistake in pasting. Those buyers have, and those kept for somebody who is paying, stay."
+    },
+    {
+      "type": "order.deliver",
+      "graph": "cmd-store-order-deliver",
+      "action": "entity:storeOrder.update",
+      "title": "Hand over what is not posted",
+      "description": "Gives a buyer what they paid for that is not posted (forge 74c-1): a link to its files that works a number of times until a day, and a key for each one bought. Once for each line however often it is sent; when there were too few keys the rest is given once there are."
+    },
+    {
+      "type": "download.use",
+      "graph": "cmd-store-download-use",
+      "action": "entity:storeDownload.update",
+      "title": "Count a download",
+      "description": "Counts one download of a file by a buyer (forge 74c-1), before its first byte is sent. The same visitor starting again within ten minutes is not counted twice."
+    },
+    {
+      "type": "download.ask",
+      "graph": "cmd-store-download-ask",
+      "action": "entity:storeDownload.update",
+      "title": "Ask to download again",
+      "description": "A buyer whose downloads are used up, or whose time is over, asks the shop for more (forge 74c-1), with one press. Asking again changes nothing."
+    },
+    {
+      "type": "download.renew",
+      "graph": "cmd-store-download-renew",
+      "action": "entity:storeDownload.update",
+      "title": "Let a buyer download again",
+      "description": "Gives a buyer their downloads again (forge 74c-1): as many as they had when they bought it, for as many days from now."
+    },
+    {
+      "type": "file.tell",
+      "graph": "cmd-store-file-tell",
+      "action": "entity:storeFile.update",
+      "title": "Tell buyers of a new version",
+      "description": "Writes to everybody who can still download a file that there is a new version of it (forge 74c-1), once for each version, when a person asks for it."
     }
   ],
   "queries": [
@@ -266,7 +317,7 @@
     {
       "name": "order",
       "graph": "qry-store-order",
-      "description": "One order in full: params {id}. Gives what the orders query gives and lines [{line, title, options, quantity, price, total, back, kind, image, alt}], subtotal, shipping, tax, taxName, left (what can still be given back) and leftShipping, billTo, shipTo, phone, refunds, sent, looked, check, dispute, receipt, mailed, mailProblem, page (the buyer's own page, to send them again)."
+      "description": "One order in full: params {id}. Gives what the orders query gives and lines [{line, title, options, quantity, price, total, back, kind, product, got (for something to download, what the buyer has: {download (the link's id, for download.renew), files: [{name, version, used}], limit, until, asked, keys (the last characters of each), short (keys still owed), over}; null until it is handed over)}], subtotal, shipping, tax, taxName, left (what can still be given back) and leftShipping, billTo, shipTo, phone, refunds, sent, looked, check, dispute, receipt, mailed, mailProblem, page (the buyer's own page, to send them again)."
     },
     {
       "name": "home",
@@ -289,7 +340,7 @@
       "id": "owner",
       "title": "Shop owner",
       "installer": true,
-      "description": "Everything in the shop: what it sells, at what price, what is on sale, its orders, and giving money back",
+      "description": "Everything in the shop: what it sells, at what price, its files and keys, what is on sale, its orders, and giving money back",
       "actions": [
         "entity:storeShop.*",
         "entity:storeProduct.*",
@@ -306,13 +357,18 @@
         "entity:storeOrder.update",
         "entity:storeRefund.create",
         "entity:storeRefund.read",
-        "entity:billingStripeTxn.read"
+        "entity:billingStripeTxn.read",
+        "entity:storeDownload.read",
+        "entity:storeDownload.update",
+        "entity:storeKey.create",
+        "entity:storeKey.read",
+        "entity:storeKey.delete"
       ]
     },
     {
       "id": "helper",
       "title": "Shop helper",
-      "description": "Sees what the shop sells and does its orders: marks them sent and changes how many there are of a thing; changes no price, puts nothing on sale and gives no money back",
+      "description": "Sees what the shop sells and does its orders: marks them sent, lets a buyer download again and changes how many there are of a thing; changes no price, puts nothing on sale and gives no money back",
       "actions": [
         "entity:storeShop.read",
         "entity:storeProduct.read",
@@ -324,7 +380,9 @@
         "entity:storeOrder.read",
         "entity:storeRefund.read",
         "entity:storeOrder.update",
-        "entity:storeVariant.update"
+        "entity:storeVariant.update",
+        "entity:storeDownload.read",
+        "entity:storeDownload.update"
       ]
     },
     {
@@ -399,7 +457,9 @@
         "entity:billingExpense.read",
         "entity:billingIncome.read",
         "entity:billingStatementLine.read",
-        "entity:billingStatementMatch.read"
+        "entity:billingStatementMatch.read",
+        "entity:storeDownload.*",
+        "entity:storeKey.*"
       ]
     }
   ],
@@ -525,6 +585,30 @@
       "title": "A dispute is over",
       "description": "When a buyer's bank takes money back, or a dispute ends, the order says so and the shop is told (forge 74b-2).",
       "graph": "store-onDisputeClosed"
+    },
+    {
+      "id": "onFileTold",
+      "title": "Buyers are told of a new version",
+      "description": "When somebody asks for it, everybody who bought a file is written to that there is a new version (forge 74c-1).",
+      "graph": "store-onFileTold"
+    },
+    {
+      "id": "onKeysGiven",
+      "title": "A buyer has the key they waited for",
+      "description": "When the last key somebody waited for is given, they are written to (forge 74c-1).",
+      "graph": "store-onKeysGiven"
+    },
+    {
+      "id": "onKeys",
+      "title": "Keys were added",
+      "description": "When keys are added, the buyers who wait for one get theirs (forge 74c-1).",
+      "graph": "store-onKeys"
+    },
+    {
+      "id": "onAsked",
+      "title": "A buyer asks to download again",
+      "description": "When a buyer's downloads are used up and they ask for more, whoever is told of orders is told (forge 74c-1).",
+      "graph": "store-onAsked"
     }
   ],
   "requires": {

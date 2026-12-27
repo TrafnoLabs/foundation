@@ -76,6 +76,18 @@
       "name": "Billing's item",
       "type": "text",
       "description": "The id of the Billing item with its name and price"
+    },
+    {
+      "id": "keyed",
+      "name": "Has keys",
+      "type": "bool",
+      "description": "Whether each one sold is a licence key from the shop's list; there are as many in stock as there are keys"
+    },
+    {
+      "id": "keysAt",
+      "name": "Keys added",
+      "type": "dateTime",
+      "description": "When keys were last added"
     }
   ],
   "indexes": [
@@ -110,7 +122,10 @@
       "store.order.paid",
       "store.refund.done",
       "store.variant.setStock",
-      "store.products.change"
+      "store.products.change",
+      "store.keys.add",
+      "store.keys.remove",
+      "store.order.deliver"
     ]
   }
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"strconv"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/records"
@@ -75,6 +76,26 @@ func (x remote) Put(ctx context.Context, tenant, user uint64, name, contentType 
 		return records.FileRef{}, e
 	}
 	return res.File, nil
+}
+
+// PutPart keeps one part of an upload.
+func (x remote) PutPart(ctx context.Context, tenant uint64, upload string, index int, content []byte) error {
+	return failed(x.svc.PutPart(PutPartArgs{ServiceArgs: argsFor(ctx, tenant), Upload: upload, Index: index, Data: content}).Common)
+}
+
+// joinTime is how long joining a file of gigabytes may take.
+const joinTime = 15 * time.Minute
+
+// PutParts joins an upload's parts into one file.
+func (x remote) PutParts(ctx context.Context, tenant, user uint64, upload string, parts int, name, contentType string, max int64) (records.FileRef, error) {
+	ctx, cancel := context.WithTimeout(ctx, joinTime)
+	defer cancel()
+	args := argsFor(ctx, tenant)
+	if user != 0 {
+		args.Principal = features.Principal{Kind: features.PrincipalUser, UserID: user, TenantID: tenant}
+	}
+	res := x.svc.Put(PutArgs{ServiceArgs: args, Upload: upload, Parts: parts, Name: name, ContentType: contentType, Max: max})
+	return res.File, failed(res.Common)
 }
 
 func (x remote) Uploader(ctx context.Context, tenant uint64, id string) (uint64, bool, error) {

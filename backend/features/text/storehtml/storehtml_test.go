@@ -68,24 +68,33 @@ func TestGolden(t *testing.T) {
 	given.Back, given.Receipt = given.Total, base+"/o/abc/receipt"
 	some := given
 	some.State, some.Back = "partRefunded", "5.00"
+	downloads := order("paid")
+	downloads.SentTo, downloads.Shipping, downloads.Next = "", "0.00", base+"/o/abc?look=2"
+	downloads.Lines = []OrderLine{
+		{Title: "Owl pattern", Total: "9.00", Quantity: 1, Got: &Got{Until: "December 27, 2027", Files: []GotFile{{Name: "Pattern", Href: base + "/d/t/f1", Size: 5 << 20, Says: "You can download it 9 more times."}, {Name: `<i onclick="x">`, Size: 900, Says: "You have downloaded it as often as you can."}}, Ask: base + "/d/t/ask"}},
+		{Title: "Owl counter", Total: "24.00", Quantity: 2, Got: &Got{Asked: true, Keys: []string{"OWL-1", "<b>OWL-2</b>"}, Owed: "One more is to come."}},
+		{Title: "Owl widget", Total: "10.00", Quantity: 1, Got: &Got{Copy: `<script src="https://owls.test/w.js"></script></textarea>`}},
+	}
 	for name, res := range map[string]landinghtml.Result{
-		"buy":            Page(sells, choose),
-		"cart":           CartPage(sells, full),
-		"cart-empty":     CartPage(sells, Cart{}),
-		"cart-wrong":     CartPage(sells, wrong),
-		"order-waiting":  OrderPage(sells, waiting),
-		"order-still":    OrderPage(sells, order("pending")),
-		"order-paid":     OrderPage(sells, order("paid")),
-		"order-dropped":  OrderPage(sells, order("dropped")),
-		"order-refunded": OrderPage(sells, given),
-		"order-partly":   OrderPage(sells, some),
-		"home":           Home(site(), "Prints and mugs.", []landinghtml.Section{{Type: "hero", Title: "Owl & Thread", Text: "Things with owls on."}, {Type: "products", Title: "New"}, {Type: "collection", Collection: "prints"}, {Type: "collection", Collection: "gone"}}),
-		"list":           Listing(site(), List{Title: "Prints", Text: "On paper.", URL: base + "/c/prints?page=2", Cards: cards(), Prev: base + "/c/prints", Next: base + "/c/prints?page=3", Page: 2}),
-		"empty":          Listing(preview, List{Title: "Prints", URL: base + "/c/prints", Page: 1}),
-		"product":        Page(site(), print()),
-		"hostile":        Page(hostile, bad),
-		"policy":         Policy(site(), "Returns", "Within 30 days.\n\n# How\nWrite to us.", base+"/policies/returns"),
-		"message":        Message(site(), "Nothing here", "This page does not exist."),
+		"buy":             Page(sells, choose),
+		"cart":            CartPage(sells, full),
+		"cart-empty":      CartPage(sells, Cart{}),
+		"cart-wrong":      CartPage(sells, wrong),
+		"order-waiting":   OrderPage(sells, waiting),
+		"order-still":     OrderPage(sells, order("pending")),
+		"order-paid":      OrderPage(sells, order("paid")),
+		"order-dropped":   OrderPage(sells, order("dropped")),
+		"order-refunded":  OrderPage(sells, given),
+		"order-partly":    OrderPage(sells, some),
+		"order-downloads": OrderPage(sells, downloads),
+		"used-up":         UsedUp(sells, "This was downloaded as often as it may be.", &Got{Ask: base + "/d/t/ask"}),
+		"home":            Home(site(), "Prints and mugs.", []landinghtml.Section{{Type: "hero", Title: "Owl & Thread", Text: "Things with owls on."}, {Type: "products", Title: "New"}, {Type: "collection", Collection: "prints"}, {Type: "collection", Collection: "gone"}}),
+		"list":            Listing(site(), List{Title: "Prints", Text: "On paper.", URL: base + "/c/prints?page=2", Cards: cards(), Prev: base + "/c/prints", Next: base + "/c/prints?page=3", Page: 2}),
+		"empty":           Listing(preview, List{Title: "Prints", URL: base + "/c/prints", Page: 1}),
+		"product":         Page(site(), print()),
+		"hostile":         Page(hostile, bad),
+		"policy":          Policy(site(), "Returns", "Within 30 days.\n\n# How\nWrite to us.", base+"/policies/returns"),
+		"message":         Message(site(), "Nothing here", "This page does not exist."),
 	} {
 		t.Run(name, func(t *testing.T) {
 			wellFormed(t, res.HTML)

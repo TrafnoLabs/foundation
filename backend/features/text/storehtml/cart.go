@@ -143,6 +143,90 @@ type OrderLine struct {
 	Quantity              int
 	Note                  string // what the buyer reads after paying, as Markdown
 	After                 string // what happens next
+	Got                   *Got   // what is not posted: files, keys and text to copy
+}
+
+// Got is what a buyer has of something that is not posted (forge 74c-1).
+type Got struct {
+	Files []GotFile
+	Until string // the last day its files can be downloaded, or empty
+	Ask   string // where the buyer asks to download again; empty when they need not
+	Asked bool   // they did, and the shop has not answered
+	Keys  []string
+	Owed  string // what is said when keys are still to come, or empty
+	Copy  string // text to copy, such as an embed code; shown as it is
+}
+
+// GotFile is a file to download.
+type GotFile struct {
+	Name, Href string // no Href when it cannot be downloaded any more
+	Size       int64
+	Says       string // how often it can still be downloaded
+}
+
+func (g *Got) draw(b *strings.Builder, title string) {
+	if g == nil {
+		return
+	}
+	if len(g.Files) > 0 {
+		b.WriteString(`<ul class="got">`)
+		for _, f := range g.Files {
+			b.WriteString(`<li><div><strong>` + esc(f.Name) + `</strong><br /><span class="small">` + esc(FileSize(f.Size)+". "+f.Says) + `</span></div>`)
+			if f.Href != "" {
+				b.WriteString(`<a class="btn" href="` + esc(f.Href) + `" download>Download<span class="hush"> ` + esc(f.Name) + `</span></a>`)
+			}
+			b.WriteString(`</li>`)
+		}
+		b.WriteString(`</ul>`)
+		if g.Until != "" {
+			b.WriteString(`<p class="small">You can download until ` + esc(g.Until) + `.</p>`)
+		}
+	}
+	if g.Asked {
+		b.WriteString(`<p class="note" role="status">You asked the shop to let you download again. Come back to this page: it says when you can.</p>`)
+	} else if g.Ask != "" {
+		b.WriteString(`<form method="post" action="` + esc(g.Ask) + `"><button class="btn ghost">Ask the shop to let me download again</button></form>`)
+	}
+	if len(g.Keys) > 0 {
+		what := "Your key"
+		if len(g.Keys) > 1 {
+			what = "Your keys"
+		}
+		b.WriteString(`<p class="small">` + what + `, yours alone:</p><ul class="keys">`)
+		for _, k := range g.Keys {
+			b.WriteString(`<li><code>` + esc(k) + `</code></li>`)
+		}
+		b.WriteString(`</ul>`)
+	}
+	if g.Owed != "" {
+		b.WriteString(`<p class="note">` + esc(g.Owed) + `</p>`)
+	}
+	if g.Copy != "" {
+		rows := min(12, max(2, strings.Count(g.Copy, "\n")+1+len(g.Copy)/70))
+		b.WriteString(`<label class="copy"><span class="small">Copy this:</span><textarea readonly rows="` + strconv.Itoa(rows) + `" spellcheck="false" aria-label="What to copy for ` + esc(title) + `">` + "\n" + esc(g.Copy) + `</textarea></label>`)
+	}
+}
+
+// UsedUp is what somebody sees whose download is not given any more.
+func UsedUp(s Site, says string, g *Got) landinghtml.Result {
+	var b strings.Builder
+	b.WriteString(`<section class="cart"><div class="wrap"><h1>Nothing to download</h1><p class="lead">` + esc(says) + `</p>`)
+	g.draw(&b, "")
+	b.WriteString("</div></section>\n")
+	return s.private("Nothing to download", "", b.String())
+}
+
+// FileSize is a file's size as people read it.
+func FileSize(n int64) string {
+	switch {
+	case n >= 1<<30:
+		return strconv.FormatFloat(float64(n)/(1<<30), 'f', 1, 64) + " GB"
+	case n >= 1<<20:
+		return strconv.FormatFloat(float64(n)/(1<<20), 'f', 1, 64) + " MB"
+	case n >= 1<<10:
+		return strconv.FormatInt(n>>10, 10) + " KB"
+	}
+	return strconv.FormatInt(n, 10) + " bytes"
 }
 
 // Order is a buyer's own page of an order.
@@ -175,6 +259,9 @@ func OrderPage(s Site, o Order) landinghtml.Result {
 	switch o.State {
 	case "paid", "partRefunded", "refunded":
 		title = "Order " + strconv.Itoa(o.Number)
+		if o.Next != "" {
+			head = `<meta http-equiv="refresh" content="4; url=` + esc(o.Next) + `" />` + "\n"
+		}
 		b.WriteString(`<h1>Thank you</h1><p class="lead">This is order ` + strconv.Itoa(o.Number))
 		if o.Email != "" {
 			b.WriteString(`, for ` + esc(o.Email))
@@ -217,7 +304,11 @@ func OrderPage(s Site, o Order) landinghtml.Result {
 			b.WriteString(`<p class="small">` + esc(said) + `</p>`)
 		}
 		if paid {
-			b.WriteString(`<p>` + esc(l.After) + `</p>` + landinghtml.Prose(l.Note))
+			if l.After != "" {
+				b.WriteString(`<p>` + esc(l.After) + `</p>`)
+			}
+			l.Got.draw(&b, l.Title)
+			b.WriteString(landinghtml.Prose(l.Note))
 		}
 		b.WriteString(`</div><p class="sum">` + esc(Money(l.Total, o.Currency)) + `</p></li>`)
 	}
@@ -298,5 +389,6 @@ select{font:inherit;min-height:44px;padding:8px 12px;max-width:100%;color:var(--
 .lines .bought{grid-template-columns:1fr auto}.lines img,.blank{width:96px;height:96px;object-fit:contain;background:var(--surface);border-radius:var(--radius)}
 .lines h2{font-size:1.1rem;margin:0 0 4px}.lines h2 a{color:var(--text)}.lines p{margin:0 0 4px}.what{min-width:0;overflow-wrap:anywhere}.many{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.sum{grid-column:3;grid-row:1;font-weight:600;text-align:right}.bought .sum{grid-column:2}
 .totals{width:100%;border-collapse:collapse;margin:24px 0}.totals th{text-align:left;font-weight:400}.totals td{text-align:right}.totals th,.totals td{padding:8px 0}.totals .all th,.totals .all td{font-weight:700;font-size:1.2rem;border-top:1px solid rgba(127,127,127,.4)}
+.got,.keys{list-style:none;margin:12px 0;padding:0}.lines .got li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:12px 0}.lines .keys li{display:block;border:0;padding:4px 0}.keys code{font-size:1rem;user-select:all;overflow-wrap:anywhere}.copy{display:block;margin:12px 0}.copy textarea{width:100%;box-sizing:border-box;font-family:monospace;font-size:.9rem;padding:12px;color:var(--text);background:var(--surface);border:1px solid rgba(127,127,127,.4);border-radius:var(--radius)}.hush{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (max-width:640px){.lines li{grid-template-columns:64px 1fr auto}.lines img,.blank{width:64px;height:64px}.many{grid-column:1/-1}}
 `

@@ -63,7 +63,7 @@ var FieldTypes = []FieldType{
 		Tags: []string{"reference", "link", "foreign key"}, Examples: example(`{"name":"Customer","type":"relation","relation":{"entity":"customer"}}`)},
 	{ID: "user", Title: "User", Group: GroupReferences, Description: "One of the tenant's users",
 		Tags: []string{"person", "assignee", "owner"}, Examples: example(`{"name":"Assignee","type":"user"}`)},
-	{ID: "file", Title: "File", Group: GroupReferences, Description: "An uploaded file {id, name, size, contentType}: upload it with POST /records/files/upload (or the Upload file node), then set the reference it gives",
+	{ID: "file", Title: "File", Group: GroupReferences, Description: "An uploaded file {id, name, size, contentType}: upload it with POST /records/files/upload (or the Upload file node), then set the reference it gives. maxMB lets it take larger files than others do",
 		Tags: []string{"upload", "attachment"}, Examples: example(`{"name":"Attachment","type":"file"}`)},
 	{ID: "volumeFile", Title: "Volume file", Group: GroupReferences, Description: "A file in one of the tenant's Volumes {volumeId, path}, path relative to the volume",
 		Tags: []string{"file", "volume", "path"}, Examples: example(`{"name":"Document","type":"volumeFile"}`)},

@@ -8,7 +8,7 @@
   "spec": {
     "command": "file.save",
     "title": "Add or replace a file people buy",
-    "description": "Adds a file (the target a new id) to a digital product: args {product, file, name?}, or changes one: {file?, name?}. The file is one the sender uploaded: {id, name, size, contentType}; the name is the file's own when left out. At most 10 a product.",
+    "description": "Adds a file (the target a new id) to a digital product: args {product, file, name?}, or changes one: {file?, name?}. The file is one the sender uploaded: {id, name, size, contentType}; the name is the file's own when left out, but one that was given stays. At most 10 a product.",
     "args": {
       "type": "object",
       "properties": {
@@ -110,7 +110,15 @@
       },
       "config": {
         "type": "json",
-        "expr": "let isNew = state == nil; let name = trim(string(args.name ?? \"\")); let named = name != \"\" ? name : string(args.file?.name ?? state?.name ?? \"\");\n  {problem: kind != \"user\" ? \"only a person changes what the shop sells\" : product == nil ? \"there is no product \" + id : product.kind != \"digital\" ? \"only something to download has files\" : isNew \u0026\u0026 args.file == nil ? \"say which file\" : isNew \u0026\u0026 len(files ?? []) \u003e= 10 ? \"a product has at most 10 files: put more of them in one zip\" : \"\",\n   create: isNew, values: fromPairs(concat(isNew ? [[\"product\", id]] : [], args.file == nil ? [] : [[\"file\", args.file]], [[\"name\", named == \"\" ? \"File\" : named]]))}"
+        "expr": "let isNew = state == nil; let name = trim(string(args.name ?? \"\")); let mine = !isNew \u0026\u0026 string(state.name ?? \"\") != string(state.file?.name ?? \"\"); let named = name != \"\" ? name : mine ? string(state.name) : string(args.file?.name ?? state?.name ?? \"\");\n  {problem: kind != \"user\" ? \"only a person changes what the shop sells\" : product == nil ? \"there is no product \" + id : product.kind != \"digital\" ? \"only something to download has files\" : isNew \u0026\u0026 args.file == nil ? \"say which file\" : isNew \u0026\u0026 len(files ?? []) \u003e= 10 ? \"a product has at most 10 files: put more of them in one zip\" : \"\",\n   create: isNew, values: fromPairs(concat(isNew ? [[\"product\", id]] : [], args.file == nil ? [] : [[\"file\", args.file]], isNew || args.file == nil ? [] : [[\"version\", int(state.version ?? 1) + 1], [\"changedAt\", time]], [[\"name\", named == \"\" ? \"File\" : named]]))}"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
       }
     },
     {
@@ -317,6 +325,16 @@
       "to": {
         "node": "plan",
         "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
       }
     },
     {

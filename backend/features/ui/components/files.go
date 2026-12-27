@@ -7,10 +7,11 @@ func init() {
 		tags: []string{"file", "upload", "photo", "camera", "scan", "receipt", "drop", "attach"},
 		description: "Takes files for a page to do something with, such as receipts to be read (forge 55h-1): dropped on it, chosen, or on a phone photographed. " +
 			"Each file is uploaded for the entity type's file fields and then sent on its own with upload, whose file a record command or a graph's file input takes; what became of it is the page's to show. " +
-			"The browser shows what is still being uploaded and what failed, with Try again. A photo is drawn again at most 2560 px large without where it was taken. For one file field of a saved record use record.fieldEditor.",
+			"The browser shows what is still being uploaded and what failed, with Try again. A photo is drawn again at most 2560 px large without where it was taken, unless original is set. For one file field of a saved record use record.fieldEditor.",
 		props: `"entity":{"type":"string","description":"The entity type whose file field will hold them"},"label":{"type":"string","description":"What to drop here, such as Drop receipts here"},"hint":{"type":"string","description":"A line under it, such as which kinds of file"},` +
 			`"accept":{"type":"array","items":{"type":"string"},"description":"Media types it takes, such as image/jpeg or application/pdf, and endings of names, such as .csv; any when left out"},"multiple":{"type":"boolean","description":"Several at once; one when false. true when left out"},` +
-			`"camera":{"type":"boolean","description":"On a phone, a Take a photo button before the one that chooses files"},` + disabled + `,` + sx,
+			`"camera":{"type":"boolean","description":"On a phone, a Take a photo button before the one that chooses files"},` +
+			`"original":{"type":"boolean","description":"Keeps every file as it is, photos too: for files that are passed on, such as what a shop sells (forge 74c-1)"},` + disabled + `,` + sx,
 		required: `"entity"`,
 		events:   ev("upload", "A file was uploaded: payload {file: {id, name, size, contentType}}, once for each"),
 		example:  `{"type":"mui.fileDrop","key":"drop","props":{"entity":"billingReceipt","label":"Drop receipts here","camera":true,"accept":["image/jpeg","image/png","application/pdf"]},"on":{"upload":{"handler":"onFile","payload":{"file":"event.file"}}}}`,

@@ -238,6 +238,32 @@ export function compareRecordIds(a: string, b: string): number {
   return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0)
 }
 
+// PIECE is the backend's data.PieceSize.
+const PIECE = 8 << 20
+const TRIES = 5
+
+async function uploadPieces(entity: string, file: File, onProgress?: (done: number) => void): Promise<UploadFileResponse> {
+  const upload = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')
+  const count = Math.ceil(file.size / PIECE)
+  for (let i = 0; i < count; i++) {
+    for (let tried = 1; ; tried++) {
+      try {
+        await http.post(`/records/files/pieces/${upload}/${i}?entity=${encodeURIComponent(entity)}`, file.slice(i * PIECE, (i + 1) * PIECE), {
+          headers: { 'Content-Type': 'application/octet-stream' }, capture: false,
+        })
+        break
+      } catch (err) {
+        const status = (err as { status?: number }).status ?? 0
+        if (tried === TRIES || (status >= 400 && status < 500)) throw err
+        await new Promise((r) => setTimeout(r, 1000 * 2 ** (tried - 1)))
+      }
+    }
+    onProgress?.((i + 1) / (count + 1)) // the last step is putting them together
+  }
+  const response = await http.post<UploadFileResponse>(`/records/files/pieces/${upload}`, { entity, name: file.name, contentType: file.type, size: file.size })
+  return response.data
+}
+
 export const Records = {
   async get(request: GetRecordRequest): Promise<GetRecordResponse> {
     const response = await http.post<GetRecordResponse>('/records/records/get', request)
@@ -270,9 +296,12 @@ export const Records = {
   },
 
   // Keeps a file for entity's file fields; set the reference it gives on a
-  // record with record.update. Larger than the records section's maxFileMB
-  // is refused (413).
-  async upload(entity: string, file: File): Promise<UploadFileResponse> {
+  // record with record.update. Larger than the field's maxMB, or without one
+  // the records section's maxFileMB, is refused (413). A file over one piece
+  // is sent in pieces (forge 74c-1), each tried again a few times, so a
+  // dropped connection does not start it over; onProgress is from 0 to 1.
+  async upload(entity: string, file: File, onProgress?: (done: number) => void): Promise<UploadFileResponse> {
+    if (file.size > PIECE) return uploadPieces(entity, file, onProgress)
     const form = new FormData()
     form.append('entity', entity)
     form.append('file', file)
