@@ -315,7 +315,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let b = string(other?.synopsis ?? \"\"); let a = string(sec?.synopsis ?? \"\"); fromPairs(concat([[\"carried\", added]], b == \"\" ? [] : [[\"synopsis\", a == \"\" ? b : a + \"\\n\" + b]]))"
+        "expr": "let b = string(other?.synopsis ?? \"\"); let a = string(sec?.synopsis ?? \"\"); let ai = other?.fromAI?.list ?? []; let mine = map(sec?.fromAI?.list ?? [], #.id); fromPairs(concat([[\"carried\", added]], len(ai) == 0 ? [] : [[\"fromAI\", {at: int(sec?.fromAI?.at ?? 0), list: concat(sec?.fromAI?.list ?? [], filter(ai, #.id not in mine))}]], b == \"\" ? [] : [[\"synopsis\", a == \"\" ? b : a + \"\\n\" + b]]))"
       }
     },
     {
@@ -372,7 +372,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{carried: nil, synopsis: string(sec?.synopsis ?? \"\")}"
+        "expr": "{carried: nil, synopsis: string(sec?.synopsis ?? \"\"), fromAI: {at: int(sec?.fromAI?.at ?? 0), list: sec?.fromAI?.list ?? []}}"
       }
     },
     {

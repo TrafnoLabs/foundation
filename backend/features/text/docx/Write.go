@@ -74,16 +74,24 @@ func Write(file []byte, opts Options) (Written, error) {
 	if err != nil {
 		return Written{}, err
 	}
-	if opts.Now.IsZero() {
-		opts.Now = time.Now()
-	}
-	w := &writer{opts: opts, media: map[string][]byte{}, mediaType: map[string]string{}, comments: opts.Comments, placed: map[int]bool{}, warned: map[string]bool{}, parts: map[string]string{}}
+	w := newWriter(opts)
 	var body strings.Builder
 	for _, n := range doc.Content {
 		w.block(&body, n, blockCtx{})
 	}
 	body.WriteString(w.section(doc.Attrs))
+	return w.pack(body.String(), stylesXML)
+}
 
+func newWriter(opts Options) *writer {
+	if opts.Now.IsZero() {
+		opts.Now = time.Now()
+	}
+	return &writer{opts: opts, media: map[string][]byte{}, mediaType: map[string]string{}, comments: opts.Comments, placed: map[int]bool{}, warned: map[string]bool{}, parts: map[string]string{}}
+}
+
+// pack puts the document together around its body, in the styles given.
+func (w *writer) pack(body, styles string) (Written, error) {
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
 	put := func(name, content string) error {
@@ -98,8 +106,8 @@ func Write(file []byte, opts Options) (Written, error) {
 		"[Content_Types].xml":          w.contentTypes(),
 		"_rels/.rels":                  rootRels,
 		"docProps/core.xml":            w.core(),
-		"word/document.xml":            xmlHead + `<w:document ` + ns + `><w:body>` + body.String() + `</w:body></w:document>`,
-		"word/styles.xml":              stylesXML,
+		"word/document.xml":            xmlHead + `<w:document ` + ns + `><w:body>` + body + `</w:body></w:document>`,
+		"word/styles.xml":              styles,
 		"word/numbering.xml":           w.numbering(),
 		"word/footnotes.xml":           w.footnotesXML(),
 		"word/comments.xml":            w.commentsXML(),

@@ -384,3 +384,46 @@ A chat mode (`storyCompanion`, an editable graph) for any genre, over three tool
 - An entry's summary and notes are the author's and may say more than the open scene does; the companion is given those of the entries at hand.
 - A chat held at a late scene and gone on with at an earlier one still remembers what was said.
 - Books already in a shared Volume are not moved to one of their own. A lone book joins a series that is made in the same Volume.
+
+## Built in forge 81d-1: a book sent out, and what an AI wrote
+
+Built 2026-12-27 (`features/manuscript/story/bookout.go`, `features/text/docx/Book.go`, `features/docs/Accepted.go`).
+
+### The Word file
+
+*Write book as Word* (`manuscript.writeBook`: `book`, `standard`, `chapters`, `numbered`; for `ui.handler` and `server.action` graphs, so no model is given it) writes a book, or some of its parts and chapters, as the person reads it, and gives a file for *Download*.
+
+| | `standard` | without it |
+|---|---|---|
+| For | an agent or editor ([Shunn's guide](https://www.shunn.net/format/novel/)) | a friend |
+| Title page | how to reach the author, the length, the title and byline | the title and byline |
+| Page | 12 point Times New Roman, double spaced, one inch margins, *Surname / TITLE WORD / page* in the header | Georgia, single spaced, a page number at the foot |
+| Chapters | a new page, a third of the way down | a new page |
+| Between scenes | `#` | `* * *` |
+| End | `END` | |
+
+- **Never in it**: notes, synopses, comments, scenes marked out of the book, and suggestions nobody accepted (the text goes as if each were turned down).
+- The length is rounded to a thousand, or to a hundred under 17,500 words, as a novel's title page has it.
+- The room above a chapter's title is a tall empty line, since Word and LibreOffice both drop the space before a paragraph at the top of a page.
+- Each scene starts with a bookmark `axiom_<page id>`, for a file that comes back (forge 81d-3).
+- Tables, pictures and other things a manuscript does not hold are kept where Word can, and named in `warnings` where not.
+- A book of 133,000 words takes about a fifth of a second.
+
+How to reach an author is their own `msAuthor` record (id the user's), set by `manuscript.author.set`; nobody else reads it, administrators included.
+
+### Before it goes
+
+`story.bookOut {book}` is live: the byline and length, the chapters that can be sent alone, what is left out, and `checks`, each with its scenes: open comments, waiting suggestions, scenes that are still an idea, straight and curly quotes mixed, two spaces between words. They warn and stop nothing.
+
+A section nobody has given a status is *drafted* once it has words and *idea* until then, worked out in the outline; it was stored as *idea* when made, so every scene of a book brought in said so.
+
+### What an AI wrote
+
+When a page is saved, `docs.ChangedFromAI` compares it with what was there: an insertion suggested by a chat round, an agent or a graph's run, whose words now stand in the page as its own, was accepted. The page's `fromAI` says so (`docsPage`, app only), and the manuscript app adds it to the scene's `msSection.fromAI`, `{at, list: [{id, words}]}`, by `manuscript.section.fromAI`. Accepted, undone and accepted again counts once, by the suggestion's id; undone and left counts for nothing. A scene that is split or merged takes its record with it, and so does one that moves.
+
+`story.bookOut`'s `ai` gives it as *312 of 91,204 words came from AI suggestions that were accepted, in 4 scenes*.
+
+**It does not know** text that was pasted in, from a chat too; what of the accepted words was changed or cut since; or that an older version was put back.
+
+### Tests
+`text/docx/book_test.go`, `docs/accepted_test.go`, `manuscript/app/bookout_test.go` (what goes and what does not, the checks, a book out and brought in again with the same chapters, scenes and words, and the count through accept, undo and accept). The files were looked at in LibreOffice; Word itself was not at hand.
