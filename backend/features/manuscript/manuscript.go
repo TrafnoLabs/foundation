@@ -28,6 +28,8 @@ const (
 	EntityMapChange = "msMapChange"
 	// EntityAuthor is how to reach an author, which only they read (81d-1)
 	EntityAuthor = "msAuthor"
+	// EntityLink is a copy of a book one person reads by a link (81n-4)
+	EntityLink = "msLink"
 )
 
 // What a section is.

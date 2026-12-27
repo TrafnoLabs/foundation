@@ -62,6 +62,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/mailservice"
 	"github.com/SgtFlame/foundation/backend/features/mailstore"
 	"github.com/SgtFlame/foundation/backend/features/monitoring/figures"
+	"github.com/SgtFlame/foundation/backend/features/reader"
 	recordsdata "github.com/SgtFlame/foundation/backend/features/records/data"
 	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
 	"github.com/SgtFlame/foundation/backend/features/services"
@@ -123,6 +124,11 @@ type Started struct {
 // point at serve's own variables, so they hold their values once serve has
 // set them; every accessor is safe on an empty Env.
 type Env struct {
+	// reader is the EPUB reader the features with books share (books).
+	reader struct {
+		once  sync.Once
+		books *reader.Server
+	}
 	ConnectorDeps  *connectors.Deps
 	ConnectionDeps *connections.Deps
 	// Files is the record files store, set once it is made (files a node

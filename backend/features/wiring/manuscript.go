@@ -1,6 +1,10 @@
 package wiring
 
 import (
+	"context"
+
+	"github.com/gin-gonic/gin"
+
 	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/amounts"
 	aisettings "github.com/SgtFlame/foundation/backend/features/ai/settings"
@@ -9,7 +13,9 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/manuscript/companion"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/imports"
 	manuscriptnodes "github.com/SgtFlame/foundation/backend/features/manuscript/nodes"
+	"github.com/SgtFlame/foundation/backend/features/manuscript/share"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/story"
+	"github.com/SgtFlame/foundation/backend/features/text/epub"
 )
 
 // The writing app (forge 81a-1): its nodes. The library app itself is
@@ -23,7 +29,8 @@ func init() {
 			})
 			// Who and what is in a scene, and how they stand (forge 81b-1)
 			storyDeps := func() story.Deps {
-				return story.Deps{Docs: docsDeps(env), Chronicle: env.Chronicle, Changes: env.ChronicleChanges, Price: priceOf(env)}
+				return story.Deps{Docs: docsDeps(env), Chronicle: env.Chronicle, Changes: env.ChronicleChanges, Price: priceOf(env), Epub: epub.ChildReader(env.Executable()),
+					Base: func(ctx context.Context, tenant uint64) string { return formsBase(ctx, env, tenant) }}
 			}
 			story.Contribute(reg, storyDeps)
 			// The ✒️ Story companion (forge 81c-1)
@@ -31,6 +38,12 @@ func init() {
 				return companion.Deps{Story: storyDeps(), Writing: docsToolsDeps(env)}
 			})
 			return nil
+		},
+		// A book sent to one person by a link (forge 81n-4)
+		Routes: func(router gin.IRouter, env *Env) {
+			share.Register(router, func() share.Deps {
+				return share.Deps{Records: env.RecordDeps(), Files: env.RecordFiles()}
+			}, books(env))
 		},
 	})
 }

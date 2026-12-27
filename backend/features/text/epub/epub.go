@@ -23,6 +23,12 @@ import (
 type Chapter struct {
 	Title string
 	Doc   prosemirror.Node
+	// Level is how deep it is in a novel's contents: 1 for a chapter in a
+	// part, 0 for anything else.
+	Level int
+	// Above is a line over the title, such as Chapter 3; it is before the
+	// title in the contents too.
+	Above string
 }
 
 // Book is what Write takes.
@@ -34,6 +40,10 @@ type Book struct {
 	Cover    []byte // a PNG or JPEG cover, optional
 	Chapters []Chapter
 	Modified time.Time
+	// Novel sets the text as a novel is: a title page, first lines indented
+	// with no room between paragraphs, stars between scenes, and only the
+	// chapters in the contents, never a heading inside one (forge 81n-4).
+	Novel bool
 }
 
 // Written is a book and what it could not hold.
@@ -80,6 +90,14 @@ func Write(b Book) (Written, error) {
 	}
 	var toc []tocEntry
 	var spine []string
+	if b.Novel {
+		body := `<section epub:type="titlepage" class="title-page"><h1>` + html.EscapeString(b.Title) + `</h1>`
+		if b.Author != "" {
+			body += `<p>` + html.EscapeString(b.Author) + `</p>`
+		}
+		items = append(items, item{id: "title", href: "title.xhtml", mediaType: "application/xhtml+xml", data: []byte(xhtml(b.Title, b.Language, body+`</section>`))})
+		spine = append(spine, "title")
+	}
 	for i, ch := range b.Chapters {
 		body := prosemirror.HTML(ch.Doc)
 		// images: data URLs become files of the book; anything else is
@@ -105,17 +123,28 @@ func Write(b Book) (Written, error) {
 			return tag[:3] + fmt.Sprintf(` id="h%d"`, h) + tag[3:]
 		})
 		title := ch.Title
-		if title == "" {
+		heads := ""
+		switch {
+		case title == "" && b.Novel:
+			title = "Beginning" // text before the first chapter has no title over it
+		case title == "":
 			title = "Untitled"
+			fallthrough
+		default:
+			heads = `<h1 class="chapter-title">` + html.EscapeString(title) + `</h1>`
 		}
-		toc = append(toc, tocEntry{file: file, title: title, level: 0})
+		if ch.Above != "" {
+			heads = `<h1 class="chapter-title"><span class="above">` + html.EscapeString(ch.Above) + `</span><br/>` + html.EscapeString(title) + `</h1>`
+			title = ch.Above + ": " + title
+		}
+		toc = append(toc, tocEntry{file: file, title: title, level: ch.Level})
 		for _, m := range headingText.FindAllStringSubmatch(body, -1) {
 			level := int(m[1][0] - '0')
-			if level <= 2 {
+			if level <= 2 && !b.Novel {
 				toc = append(toc, tocEntry{file: file, id: m[2], title: html.UnescapeString(tagText.ReplaceAllString(m[3], "")), level: level})
 			}
 		}
-		doc := xhtml(title, b.Language, `<section epub:type="chapter"><h1 class="chapter-title">`+html.EscapeString(title)+`</h1>`+body+`</section>`)
+		doc := xhtml(title, b.Language, `<section epub:type="chapter">`+heads+body+`</section>`)
 		items = append(items, item{id: fmt.Sprintf("ch%d", i+1), href: file, mediaType: "application/xhtml+xml", data: []byte(doc)})
 		spine = append(spine, fmt.Sprintf("ch%d", i+1))
 	}
@@ -154,7 +183,11 @@ func Write(b Book) (Written, error) {
 	}
 	nav.WriteString(`</ol></nav>`)
 	items = append(items, item{id: "nav", href: "nav.xhtml", mediaType: "application/xhtml+xml", props: "nav", data: []byte(xhtml("Contents", b.Language, nav.String()))})
-	items = append(items, item{id: "css", href: "style.css", mediaType: "text/css", data: []byte(styleCSS)})
+	css := styleCSS
+	if b.Novel {
+		css += novelCSS
+	}
+	items = append(items, item{id: "css", href: "style.css", mediaType: "text/css", data: []byte(css)})
 	if len(b.Cover) > 0 {
 		ct := "image/png"
 		ext := "png"
@@ -262,6 +295,18 @@ td, th { border: 1px solid #888; padding: 0.2em 0.4em; }
 blockquote { margin-left: 1.5em; font-style: italic; }
 img { max-width: 100%; }
 aside.footnotes { font-size: 0.85em; border-top: 1px solid #888; margin-top: 2em; }
+`
+
+const novelCSS = `p { margin: 0; text-indent: 1.4em; }
+h1 + p, h2 + p, h3 + p, hr + p, blockquote p { text-indent: 0; }
+h1, h2, h3 { text-align: center; }
+h1.chapter-title { margin-bottom: 1.5em; page-break-before: always; }
+.above { font-size: 0.7em; font-weight: normal; }
+hr { border: 0; margin: 1.4em 0; text-align: center; }
+hr::after { content: "* * *"; }
+.title-page { text-align: center; }
+.title-page h1 { margin-top: 5em; margin-bottom: 1em; }
+.title-page p { text-indent: 0; }
 `
 
 // Check is the EPUBCheck rules a book Write makes must pass: the

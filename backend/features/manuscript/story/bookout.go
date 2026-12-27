@@ -409,13 +409,9 @@ type BookOptions struct {
 	Numbered bool     // each chapter has its number above its title
 }
 
-// WriteBook writes a book, or some of it, as a Word file, as the caller
-// reads it.
-func WriteBook(args features.ServiceArgs, d Deps, id string, o BookOptions) (docs.Exported, int, error) {
-	b, err := loadBook(args, d, id)
-	if err != nil {
-		return docs.Exported{}, 0, err
-	}
+// sections are the pages of the book, or of the chapters wanted, in the
+// order they are read, and how many words they have.
+func (b *bookOut) sections(o BookOptions) ([]docx.BookSection, int, error) {
 	hasParts := b.outline.Counts[manuscript.KindPart] > 0
 	level := map[string]int{manuscript.KindPart: 1, manuscript.KindChapter: 1, manuscript.KindMatter: 1}
 	if hasParts {
@@ -441,16 +437,30 @@ func WriteBook(args features.ServiceArgs, d Deps, id string, o BookOptions) (doc
 		}
 		words += s.Words
 		out := docx.BookSection{ID: s.ID, Doc: doc}
-		if n := level[s.Kind]; n > 0 && s.ID != id {
+		if n := level[s.Kind]; n > 0 && s.ID != b.outline.Book {
 			out.Level, out.NewPage, out.Heading = n, true, headingOf(s, o.Numbered)
 		}
 		sections = append(sections, out)
 	}
 	if len(missing) > 0 {
-		return docs.Exported{}, 0, fmt.Errorf("“%s” cannot be read, so the book would not be whole", strings.Join(missing, "”, “"))
+		return nil, 0, fmt.Errorf("“%s” cannot be read, so the book would not be whole", strings.Join(missing, "”, “"))
 	}
 	if words == 0 {
-		return docs.Exported{}, 0, errors.New("there is nothing written in it yet")
+		return nil, 0, errors.New("there is nothing written in it yet")
+	}
+	return sections, words, nil
+}
+
+// WriteBook writes a book, or some of it, as a Word file, as the caller
+// reads it.
+func WriteBook(args features.ServiceArgs, d Deps, id string, o BookOptions) (docs.Exported, int, error) {
+	b, err := loadBook(args, d, id)
+	if err != nil {
+		return docs.Exported{}, 0, err
+	}
+	sections, words, err := b.sections(o)
+	if err != nil {
+		return docs.Exported{}, 0, err
 	}
 	title, contact := b.title(), contactOf(args, d)
 	byline := str(b.book["author"])
@@ -530,6 +540,7 @@ func runningHead(byline, title string) string {
 }
 
 func contributeBookOut(reg *extensions.Registry, deps func() Deps) {
+	contributeLinks(reg, deps)
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: BookOutQuery, Source: manuscript.AppID},
 		Title:       "A book about to go out",

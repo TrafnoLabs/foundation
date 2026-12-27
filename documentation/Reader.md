@@ -29,3 +29,11 @@ An `.epub` may be attached to a message (`kind.EPUB`), and `chat.attachments` dr
 
 ### Tests
 `go test ./features/text/epub ./features/reader`, `./features/nexus -run TestReadBook`. Hostile books are in `TestHostileBook` and `TestBooksThatDoNotOpen`; a novel of 190,000 words opens in the child in about 0.2 s.
+
+## Changed in forge 81n-4: links, and a text that is replaced
+
+- **`Server.Welcome(find)`** is the first page of a link: title, author, who it is for and from, one large *Start reading*, how to put the page on a phone's home screen (in the words of that phone), and that the sender sees how far the reader is. Once there is a place it goes straight there. It keeps nothing itself, since message apps open links to draw a preview.
+- **`Visit.Book`** names what is read when its file may change, so the place outlives a new text: `Place` keeps the first words of its paragraph and how far it was (`Of`, `Text`, `Percent`), and `opened.moved` finds the same paragraph in the new file, the nearest of those that begin alike, else the point as far in.
+- `Visit.Moved(percent)` tells the feature how far its reader is, `Note` and `Download` add a line and a link to the contents page.
+- A page tells its own place shortly after it opens, since the page before may still be telling where it was left.
+- One server of the reader per process (`wiring`'s `books`), shared by messages and links.

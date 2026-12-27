@@ -76,7 +76,7 @@ func WriteBook(b Book) (Written, error) {
 	}
 	text, first := false, true // whether there is text since the last heading, and whether nothing stands before
 	for i, s := range b.Sections {
-		blocks := trimBlank(plainInk(prosemirror.RejectSuggestions(s.Doc)).Content)
+		blocks := TrimBlank(plainInk(prosemirror.RejectSuggestions(s.Doc)).Content)
 		if len(s.Heading) > 0 {
 			style := fmt.Sprintf("Heading%d", min(max(s.Level, 1), 3))
 			// the text's own first page is new already
@@ -169,8 +169,8 @@ func deeper(n prosemirror.Node) prosemirror.Node {
 	return prosemirror.Node{Type: "heading", Attrs: attrs, Content: n.Content}
 }
 
-// trimBlank is blocks without the empty paragraphs around them.
-func trimBlank(blocks []prosemirror.Node) []prosemirror.Node {
+// TrimBlank is blocks without the empty paragraphs around them.
+func TrimBlank(blocks []prosemirror.Node) []prosemirror.Node {
 	blank := func(n prosemirror.Node) bool {
 		return n.Type == "pageBreak" || n.Type == "paragraph" && len(n.Content) == 0
 	}

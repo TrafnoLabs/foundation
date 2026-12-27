@@ -12,11 +12,12 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/manuscript"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/story"
 	"github.com/SgtFlame/foundation/backend/features/text/docx"
+	"github.com/SgtFlame/foundation/backend/features/text/epub"
 	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
 )
 
 func (s *stack) storyDeps() story.Deps {
-	return story.Deps{Docs: docs.Deps{Root: s.root, Volumes: s.volumes, Records: s.data}}
+	return story.Deps{Docs: docs.Deps{Root: s.root, Volumes: s.volumes, Records: s.data, Files: s.files}, Epub: epub.InProcess}
 }
 
 func (s *stack) out(book string, o story.BookOptions) []byte {

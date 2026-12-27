@@ -43,6 +43,16 @@ type Visit struct {
 	// Refresh is where the browser renews its session, which is shorter
 	// than a chapter may take to read; empty when it needs none.
 	Refresh string
+	// Book names a book whose file may be replaced by a new text of it, one
+	// token of a key: its reader is then at the same paragraph in the new
+	// one. Empty for a file that never changes.
+	Book string
+	// Moved is told how far its reader is, in percent, each time their place
+	// is kept; Note then says so to them, beside the contents.
+	Moved func(ctx context.Context, percent int)
+	Note  string
+	// Download is where the file itself is given, when it may be.
+	Download string
 }
 
 // Refusal is an answer for the person, not a failure.

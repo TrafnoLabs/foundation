@@ -1,0 +1,139 @@
+{
+  "id": "msLink",
+  "owner": "app:manuscript",
+  "name": "Reading link",
+  "description": "A copy of a book that one person reads by a link, in a browser and with no account (forge 81n-4). It is its maker's: an administrator does not read it, and whoever has the link reads the copy and nothing else.",
+  "fields": [
+    {
+      "id": "user",
+      "name": "Person",
+      "type": "text",
+      "description": "Who made it, by user id",
+      "required": true
+    },
+    {
+      "id": "token",
+      "name": "Token",
+      "type": "text",
+      "description": "The end of the link's address, which nobody can guess",
+      "required": true
+    },
+    {
+      "id": "book",
+      "name": "Book",
+      "type": "text",
+      "description": "The book it is a copy of, by page id; empty for an EPUB file from elsewhere"
+    },
+    {
+      "id": "volume",
+      "name": "Volume",
+      "type": "text",
+      "description": "The Volume the book is kept in, so what is closed to AI stays so"
+    },
+    {
+      "id": "chapters",
+      "name": "Chapters",
+      "type": "list",
+      "description": "Only these parts and chapters of the book, by id; the whole book when empty",
+      "items": {
+        "id": "item",
+        "name": "Chapter",
+        "type": "text",
+        "description": "A section's id"
+      }
+    },
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "The book's title"
+    },
+    {
+      "id": "author",
+      "name": "Author",
+      "type": "text",
+      "description": "Its author as printed"
+    },
+    {
+      "id": "to",
+      "name": "For",
+      "type": "text",
+      "description": "The reader's name, as the first page has it"
+    },
+    {
+      "id": "from",
+      "name": "From",
+      "type": "text",
+      "description": "Who it is from, as the first page has it"
+    },
+    {
+      "id": "file",
+      "name": "Book file",
+      "type": "file",
+      "description": "The copy, an EPUB"
+    },
+    {
+      "id": "words",
+      "name": "Words",
+      "type": "number",
+      "description": "How many words are in it"
+    },
+    {
+      "id": "sentAt",
+      "name": "Text made at",
+      "type": "dateTime",
+      "description": "When its text was made"
+    },
+    {
+      "id": "download",
+      "name": "May be downloaded",
+      "type": "bool",
+      "description": "Whether the reader may take the file itself"
+    },
+    {
+      "id": "ended",
+      "name": "Taken back",
+      "type": "bool",
+      "description": "Whether it was taken back, which ends it at once"
+    },
+    {
+      "id": "openedAt",
+      "name": "Last read",
+      "type": "dateTime",
+      "description": "When it was last read"
+    },
+    {
+      "id": "percent",
+      "name": "How far",
+      "type": "number",
+      "description": "How far its reader is, in percent"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byToken",
+      "fields": [
+        "token"
+      ]
+    },
+    {
+      "id": "byUser",
+      "fields": [
+        "user"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "create": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "update": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "commands": [
+      "manuscript.link.make",
+      "manuscript.link.text",
+      "manuscript.link.set",
+      "manuscript.link.read"
+    ]
+  },
+  "titleField": "title"
+}

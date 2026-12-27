@@ -15,7 +15,8 @@
     "docsPage",
     "docsProject",
     "peopleProfile",
-    "msAuthor"
+    "msAuthor",
+    "msLink"
   ],
   "commands": [
     {
@@ -227,6 +228,34 @@
       "action": "entity:msAuthor.create",
       "title": "Say how to reach you",
       "description": "Keeps how to reach the author who sends it, for the title page of a manuscript (forge 81d-1). Each person has their own, which nobody else reads."
+    },
+    {
+      "type": "link.make",
+      "graph": "cmd-manuscript-link-make",
+      "action": "entity:msLink.create",
+      "title": "Make a reading link",
+      "description": "Makes a link by which one person reads a copy of a book with no account (forge 81n-4), from the file Copy book for a reader made. Its sender is its owner, and the only one who sees it."
+    },
+    {
+      "type": "link.text",
+      "graph": "cmd-manuscript-link-text",
+      "action": "entity:msLink.update",
+      "title": "Send the new text",
+      "description": "Gives the reader of a link the book as it is now, in place of the copy they have (forge 81n-4); they stay at the passage they were at. Only its owner."
+    },
+    {
+      "type": "link.set",
+      "graph": "cmd-manuscript-link-set",
+      "action": "entity:msLink.update",
+      "title": "Change a reading link",
+      "description": "Changes a reading link: the names on its first page, whether the file may be downloaded, and whether it was taken back, which ends it at once and can be undone (forge 81n-4). Only its owner."
+    },
+    {
+      "type": "link.read",
+      "graph": "cmd-manuscript-link-read",
+      "action": "entity:msLink.update",
+      "title": "Keep how far a reader is",
+      "description": "Keeps when a reading link was last read and how far its reader is, for its owner to see (forge 81n-4). Only the app sends it, from the pages the reader reads."
     }
   ],
   "queries": [
@@ -272,7 +301,8 @@
         "entity:msMapChange.*",
         "entity:msDay.read",
         "entity:docsPage.read",
-        "entity:msAuthor.*"
+        "entity:msAuthor.*",
+        "entity:msLink.*"
       ]
     },
     {
@@ -290,7 +320,8 @@
         "entity:msMapChange.*",
         "entity:msDay.read",
         "entity:docsPage.read",
-        "entity:msAuthor.*"
+        "entity:msAuthor.*",
+        "entity:msLink.*"
       ],
       "rowRules": {
         "docsPage": "principal.may('volume.read', string(record.volume ?? '')) || principal.hasRole('pageMember', concat([string(record._id ?? '')], record.ancestors ?? [])) || principal.hasRole('pageCommenter', concat([string(record._id ?? '')], record.ancestors ?? [])) || principal.hasRole('pageGuest', concat([string(record._id ?? '')], record.ancestors ?? []))"
@@ -312,7 +343,8 @@
         "entity:msDay.*",
         "entity:docsPage.read",
         "entity:docsProject.read",
-        "entity:peopleProfile.read"
+        "entity:peopleProfile.read",
+        "entity:msLink.*"
       ]
     }
   ],
