@@ -48,9 +48,18 @@
           "type": "string",
           "description": "What to call the import"
         },
+        "ai": {
+          "type": "string",
+          "description": "What an AI may do with the books: off (no model ever reads a word of them, the files included; only for books in a Volume of their own), advise (reads and suggests, and drafts nothing new; when left out) or draft (drafts new text too, as suggestions). A series there is keeps its own. For the person to say, never for you",
+          "enum": [
+            "off",
+            "advise",
+            "draft"
+          ]
+        },
         "volume": {
           "type": "string",
-          "description": "The Volume the books go in; the series' own when series is given"
+          "description": "The Volume the books go in; the series' own when series is given. Best left out: the books then get a Volume of their own"
         },
         "series": {
           "type": "string",
@@ -127,7 +136,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "string(page?.volume ?? args?.volume ?? state?.volume ?? \"\")"
+        "expr": "string(page?.volume ?? args?.volume ?? (\"series\" in (args ?? {}) \u0026\u0026 string(state?.series ?? \"\") != \"\" ? \"\" : state?.volume) ?? \"\")"
       }
     },
     {
@@ -160,22 +169,34 @@
       }
     },
     {
-      "id": "plan",
+      "id": "ai",
       "type": "data.expression",
       "position": {
         "x": 1700,
         "y": 0
       },
       "config": {
+        "type": "string",
+        "expr": "let said = string(args?.ai ?? \"\"); let was = string(state?.ai ?? \"\"); volume != \"\" \u0026\u0026 shut ? \"off\" : said != \"\" ? said : was == \"\" || volume != \"\" \u0026\u0026 was == \"off\" ? \"advise\" : was"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
         "type": "json",
-        "expr": "let files = map(args.files ?? [], ({id: string(#.id ?? \"\"), name: string(#.name ?? \"\"), folder: string(#.folder ?? \"\")})); let pages = map(args.pages ?? [], ({page: string(#)}));\nlet name = string(args.title ?? \"\") != \"\" ? string(args.title) : string(args.seriesTitle ?? \"\") != \"\" ? string(args.seriesTitle) : args.drive != nil ? \"A folder of your drive\" : len(files) \u003e 0 ? files[0].name : \"Pages of Docs\";\n{problem: state != nil ? \"there is already an import \" + target : me == \"\" ? \"only a person brings books in\" : args.drive != nil \u0026\u0026 len(files) + len(pages) \u003e 0 ? \"bring a folder of a drive in by itself\" : args.drive != nil ? (trim(string(args.drive.connection ?? \"\")) == \"\" ? \"say which connection the folder is reached with\" : trim(string(args.drive.link ?? \"\")) == \"\" ? \"give the folder's link\" : series != \"none\" \u0026\u0026 (rec == nil || page == nil || page.trashedAt != nil) ? \"there is no series \" + series : volume == \"\" ? \"say which Volume the books go in\" : !may ? \"you may not add pages there\" : \"\") : len(files) + len(pages) == 0 ? \"give a file to bring in\" : len(files) + len(pages) \u003e 300 ? \"bring in at most 300 files at once, or one zip of them\"\n   : series != \"none\" \u0026\u0026 (rec == nil || page == nil || page.trashedAt != nil) ? \"there is no series \" + series : volume == \"\" ? \"say which Volume the books go in\" : !may ? \"you may not add pages there\" : \"\",\n drive: args.drive != nil,\n values: {user: me, title: name, state: args.drive != nil ? \"listing\" : \"reading\", drive: args.drive == nil ? nil : {connection: string(args.drive.connection), link: trim(string(args.drive.link)), named: string(args.title ?? \"\") + string(args.seriesTitle ?? \"\") != \"\"}, volume: volume, series: series == \"none\" ? \"\" : series, seriesTitle: string(args.seriesTitle ?? \"\"), given: concat(files, pages),\n   uploads: map(args.files ?? [], fromPairs(filter(toPairs(#), #[0] != \"folder\")))}}"
+        "expr": "let files = map(args.files ?? [], ({id: string(#.id ?? \"\"), name: string(#.name ?? \"\"), folder: string(#.folder ?? \"\")})); let pages = map(args.pages ?? [], ({page: string(#)}));\nlet name = string(args.title ?? \"\") != \"\" ? string(args.title) : string(args.seriesTitle ?? \"\") != \"\" ? string(args.seriesTitle) : args.drive != nil ? \"A folder of your drive\" : len(files) \u003e 0 ? files[0].name : \"Pages of Docs\";\n{problem: state != nil ? \"there is already an import \" + target : me == \"\" ? \"only a person brings books in\" : args.drive != nil \u0026\u0026 len(files) + len(pages) \u003e 0 ? \"bring a folder of a drive in by itself\" : args.drive != nil ? (trim(string(args.drive.connection ?? \"\")) == \"\" ? \"say which connection the folder is reached with\" : trim(string(args.drive.link ?? \"\")) == \"\" ? \"give the folder's link\" : series != \"none\" \u0026\u0026 (rec == nil || page == nil || page.trashedAt != nil) ? \"there is no series \" + series : volume != \"\" \u0026\u0026 !may ? \"you may not add pages there\" : volume != \"\" \u0026\u0026 ai == \"off\" \u0026\u0026 !shut ? \"AI can be off only for books in a Volume of their own, or in one it is off for already\" : \"\") : len(files) + len(pages) == 0 ? \"give a file to bring in\" : len(files) + len(pages) \u003e 300 ? \"bring in at most 300 files at once, or one zip of them\"\n   : series != \"none\" \u0026\u0026 (rec == nil || page == nil || page.trashedAt != nil) ? \"there is no series \" + series : volume != \"\" \u0026\u0026 !may ? \"you may not add pages there\" : volume != \"\" \u0026\u0026 ai == \"off\" \u0026\u0026 !shut ? \"AI can be off only for books in a Volume of their own, or in one it is off for already\" : \"\",\n drive: args.drive != nil,\n values: {user: me, title: name, state: args.drive != nil ? \"listing\" : \"reading\", drive: args.drive == nil ? nil : {connection: string(args.drive.connection), link: trim(string(args.drive.link)), named: string(args.title ?? \"\") + string(args.seriesTitle ?? \"\") != \"\"}, volume: volume, ai: ai, closedToAi: ai == \"off\", series: series == \"none\" ? \"\" : series, seriesTitle: string(args.seriesTitle ?? \"\"), given: concat(files, pages),\n   uploads: map(args.files ?? [], fromPairs(filter(toPairs(#), #[0] != \"folder\")))}}"
       }
     },
     {
       "id": "refused",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -187,7 +208,7 @@
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 0
       }
     },
@@ -195,7 +216,7 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 200
       },
       "config": {
@@ -207,7 +228,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 2720,
+        "x": 3060,
         "y": 0
       }
     },
@@ -215,7 +236,7 @@
       "id": "values",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 400
       },
       "config": {
@@ -227,7 +248,7 @@
       "id": "create",
       "type": "records.create",
       "position": {
-        "x": 2720,
+        "x": 3060,
         "y": 200
       },
       "config": {
@@ -263,7 +284,7 @@
       "type": "jobs.enqueue",
       "title": "Read them",
       "position": {
-        "x": 3400,
+        "x": 3740,
         "y": 0
       },
       "config": {
@@ -275,7 +296,7 @@
       "id": "isDrive",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 600
       },
       "config": {
@@ -288,7 +309,7 @@
       "type": "flow.branch",
       "title": "From a drive",
       "position": {
-        "x": 3060,
+        "x": 3400,
         "y": 0
       }
     },
@@ -309,7 +330,7 @@
       "type": "jobs.enqueue",
       "title": "Look in the folder",
       "position": {
-        "x": 3400,
+        "x": 3740,
         "y": 200
       },
       "config": {
@@ -421,6 +442,46 @@
     },
     {
       "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ai",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "closed"
+      },
+      "to": {
+        "node": "ai",
+        "pin": "shut"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "ai",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "ai",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
         "node": "event",
         "pin": "args"
       },
@@ -507,6 +568,26 @@
       "to": {
         "node": "plan",
         "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "closed"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "shut"
+      }
+    },
+    {
+      "from": {
+        "node": "ai",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ai"
       }
     },
     {

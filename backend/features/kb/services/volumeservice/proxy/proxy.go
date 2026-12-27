@@ -59,6 +59,10 @@ func (p *Proxy) SetClass(args volumeservice.SetClassArgs) volumeservice.SetClass
 	return services.Call[volumeservice.SetClassResponse](p.C, Service, "SetClass", args)
 }
 
+func (p *Proxy) SetClosed(args volumeservice.SetClosedArgs) volumeservice.SetClosedResponse {
+	return services.Call[volumeservice.SetClosedResponse](p.C, Service, "SetClosed", args)
+}
+
 func (p *Proxy) Deploy(args volumeservice.DeployArgs) volumeservice.DeployResponse {
 	return services.Call[volumeservice.DeployResponse](p.C, Service, "Deploy", args)
 }

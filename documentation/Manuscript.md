@@ -339,3 +339,48 @@ The check of a scene (81b-2) is told the days between the places in it (at most 
 
 - Sentences are read in English, and only those that name both places.
 - A map's changes are never folded together, so one with thousands of strokes is read whole each time.
+
+## Built in forge 81c-1: what an AI may do with a book, and the companion
+
+Built 2026-12-27 (`features/manuscript/story/ai.go`, `companion.go`; `features/manuscript/companion`; how a Volume is closed is in [AIChatEmbed.md](AIChatEmbed.md) › *Changed in forge 81c-1*).
+
+### The switch
+
+| `ai` | A model reads the book | Suggests changes | Drafts new text |
+|---|---|---|---|
+| `off` | never | | |
+| `advise` (as made) | when asked | when asked | no |
+| `draft` | when asked | when asked | when asked, as suggestions |
+
+- It belongs to a **project**, a series or a book of none, and is chosen when the book is made or brought in and changed by anyone who may write in it, with the tool `setAi`, which no model is given. `advise` and `draft` are the writing project's `drafting`; `off` closes the project's Volume to AI.
+- So every series and lone book made now has **a Volume of its own** (*Make Volume*, `volume.make`, in *Books*), unless its maker names another. A book kept in one Volume with other things cannot be turned off alone, and `story.ai {page}` names what it is beside (`beside`).
+- `story.ai` is live and says what a page's project may have done with it. Every graph that would ask a model of a book asks it first (`manuscript.aiAgain` when it is turned on again), so nothing is asked in vain; what enforces it is the model policy, not these.
+
+### The ✒️ Story companion
+
+A chat mode (`storyCompanion`, an editable graph) for any genre, over three tools of its own that change nothing:
+
+| Tool | Gives |
+|---|---|
+| `story.read {at, page?, whole?}` | The words of a scene, a chapter or a book |
+| `story.search {at, query, whole?}` | Where something is said, by its words and by its meaning, as passages to cite |
+| `story.entry {at, entry, whole?}` | Somebody or something of the bible as they stand at that scene |
+
+- **Nothing after the open scene** is given, by the context or by a tool, in the order of the reading, unless the person asks of the whole book (`whole`). A scene that happens later in story time is marked, since the people in it do not know it yet. The rule is in `story.Point`, not in the prompt.
+- The context holds the open scene, who and what is in it, and one line for each scene before it.
+- A citation is a link to its place, `workbench:msBook/<book>?scene=<page>&quote=<words>`, which the app opens with the words selected.
+- It drafts only where `ai` is `draft`; the context says which.
+
+### Tests
+
+`app/leak_test.go` (`TestNoWordOfABookThatIsOff`) puts a listener in the place of the model's provider and does the same to a book that is off and to one that is not: a check, a look for new people, names, an agent and its scheduled run, a chat in a mode with every tool, the companion, a search from another book, and a chat that spoke of the book before it was turned off. No word of the one arrives, and the other's do. `app/ai_test.go` (the switch, Volumes, stored vectors gone), `app/companion_test.go` (a question at scene 10 holds nothing of scene 11), `companion/companion_test.go`. **No real model has been asked yet.**
+
+### Not covered
+
+- What a person types is sent as they typed it, a title in a chat too.
+- A copy shared elsewhere, such as a chapter posted in a channel, is not the book, and is that place's own.
+- What an AI was told while the book was on cannot be called back, and a personal memory entry it wrote then stays.
+- A Volume's folder has the title the book was made with, and that name is not hidden from one who lists folders.
+- An entry's summary and notes are the author's and may say more than the open scene does; the companion is given those of the entries at hand.
+- A chat held at a late scene and gone on with at an earlier one still remembers what was said.
+- Books already in a shared Volume are not moved to one of their own. A lone book joins a series that is made in the same Volume.

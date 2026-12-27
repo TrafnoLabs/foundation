@@ -72,7 +72,11 @@ type Round struct {
 	Activity string
 	// PreMode is what the pre-mode decided before the round ran (forge
 	// 15f), JSON PreModeDecision; empty when it did not run
-	PreMode        string
+	PreMode string
+	// Drew is what the round's words may come from, JSON []things.Thing
+	// (forge 81c-1): once any of it is closed to AI, the round is no longer
+	// sent as history
+	Drew           string
 	InputTokens    int // includes CachedTokens
 	CachedTokens   int
 	OutputTokens   int

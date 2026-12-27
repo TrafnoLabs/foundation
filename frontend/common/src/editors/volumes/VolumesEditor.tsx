@@ -214,7 +214,7 @@ function VolumesEditor({ registry, tabId }: EditorProps<VolumesObject>) {
                 </ListItemIcon>
                 <ListItemText
                   primary={entry.name}
-                  secondary={entry.isVolume ? 'Volume' : undefined}
+                  secondary={entry.isVolume ? (entry.closed ? 'Volume, closed to AI' : 'Volume') : undefined}
                 />
                 {entry.isVolume && (
                   <Select

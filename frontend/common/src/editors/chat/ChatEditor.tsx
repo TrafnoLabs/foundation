@@ -159,6 +159,7 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
 
   // Another editor's message (forge 35b-5: the rich-text editor's AI
   // actions), sent in the mode it names as if chosen here
+  const [wantedMode, setWantedMode] = useState<string>()
   const latest = useRef({ sendWith, modeId, key: current.key, chat })
   latest.current = { sendWith, modeId, key: current.key, chat }
   useEffect(
@@ -168,7 +169,10 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
         // The history's: a conversation to go on in, or a new one (forge 15m)
         if (!('text' in r)) {
           if (r.conversation) shown.open(r.conversation)
-          else shown.newConversation()
+          else {
+            shown.newConversation()
+            setWantedMode(r.mode)
+          }
           // A phone's keyboard would cover the chat just opened
           if (matchMedia('(hover: hover)').matches) setTimeout(() => messageBox.current?.focus())
           return
@@ -178,6 +182,15 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
       }),
     [],
   )
+
+  // The mode a new conversation was asked for in (forge 81c-1), once it is
+  // the one shown; the pre-mode leaves its first message there
+  useEffect(() => {
+    if (!wantedMode || current.rounds.some((r) => !r.note)) return
+    setChosenModes((m) => ({ ...m, [current.key]: wantedMode }))
+    modeChosen.current = true
+    setWantedMode(undefined)
+  }, [wantedMode, current.key, current.rounds])
 
   // Undo of a pre-mode switch: the message runs again in the mode it left,
   // and the switched round leaves the history (forge 15f)

@@ -55,6 +55,10 @@ type Filter struct {
 	// default one (main); no collections is every one.
 	Partitions  []string
 	Collections []string
+	// Closed also searches what is closed to AI (forge 81c-1), for a
+	// person's own search whose results no model sees; without it a source
+	// leaves such things out.
+	Closed bool
 }
 
 // Segment is one piece of content a source found.

@@ -348,7 +348,8 @@ type CopyStarterArgs struct {
 type ReindexArgs struct {
 	features.ServiceArgs
 	EntryIDs []uint64
-	Force    bool // embed every entry again; only background work may
+	Scope    string // only a project's entries, which the principal may change (forge 81c-1)
+	Force    bool   // embed every entry again; only background work may
 }
 
 type ReindexResponse struct {

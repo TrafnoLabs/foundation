@@ -8,7 +8,7 @@ import { historyViewId } from '../../chronicle/chatFocus.ts'
 import { commands, editors, sideViews, subjectOpeners } from '../../workbench/points.ts'
 import DebugControl from './DebugControl.tsx'
 import { chatCommands, chatContextSettings } from './points.ts'
-import { openChat } from './requests.ts'
+import { openChat, startChat } from './requests.ts'
 import { matchMode, modeList, modeMatchMessage } from '../../components/chat/modeMatch.ts'
 
 extensions.contribute(editors, {
@@ -91,7 +91,9 @@ extensions.contribute(sideViews, {
 extensions.contribute(subjectOpeners, {
   id: 'chat',
   source: 'chat',
-  open: (registry, id) => openChat(registry, id),
+  // workbench:chat/new?mode=<id> starts one in that mode (forge 81c-1), as
+  // an app's Ask button does
+  open: (registry, id, at) => (id === 'new' ? startChat(registry, at.mode) : openChat(registry, id)),
 })
 
 extensions.contribute(chatCommands, {

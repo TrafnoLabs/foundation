@@ -19,6 +19,10 @@ import (
 // refuses a call needing them before it is sent.
 func (s *service) checkModel(args *chatservice.CompleteArgs, in *chatservice.ChatInput) *features.ServiceResponse {
 	args.Meta.Classes |= dataclass.Held(args.Context())
+	if closed := aisettings.ClosedToAI(in.Model, args.Meta.Classes); closed != nil {
+		return args.Fail(http.StatusForbidden, log.Code("model_not_allowed").
+			With("model", closed.Model, "class", closed.Class).Public(closed.Public()).New(closed.Error()))
+	}
 	if err := chatservice.CheckImages(in.Messages); err != nil {
 		return args.Fail(http.StatusBadRequest, log.Code("bad_image").Wrap(err))
 	}

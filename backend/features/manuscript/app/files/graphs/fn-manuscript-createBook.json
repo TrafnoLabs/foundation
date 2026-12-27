@@ -5,6 +5,14 @@
   "kind": "function",
   "version": 1,
   "owner": "app:manuscript",
+  "variables": [
+    {
+      "id": "made",
+      "name": "Its Volume",
+      "type": "string",
+      "description": "The Volume made for it, when it gets its own"
+    }
+  ],
   "nodes": [
     {
       "id": "call",
@@ -23,7 +31,13 @@
           {
             "id": "volume",
             "type": "string",
-            "description": "The Volume it goes in (kb.volumes); its series' when a series is given",
+            "description": "The Volume it goes in (kb.volumes); its series' when a series is given, and best left out otherwise, for one of its own",
+            "optional": true
+          },
+          {
+            "id": "ai",
+            "type": "string",
+            "description": "What an AI may do with it: off (no model ever reads a word of it), advise (when left out: reads and suggests when asked, and drafts nothing new) or draft (drafts new text too, as suggestions). Only what the person says; a book of a series has the series'",
             "optional": true
           },
           {
@@ -84,11 +98,164 @@
       }
     },
     {
+      "id": "own",
+      "type": "data.expression",
+      "title": "It gets a Volume of its own",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "under == \"\" \u0026\u0026 (volume ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "no",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "!((ai ?? \"\") in [\"\", \"off\", \"advise\", \"draft\"]) ? \"what an AI may do with it is off, advise or draft\" : ai == \"off\" \u0026\u0026 !own \u0026\u0026 under == \"\" ? \"AI can be off from the start only for a book in a Volume of its own: leave the Volume out\" : \"\""
+      }
+    },
+    {
+      "id": "isNo",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "no != \"\""
+      }
+    },
+    {
+      "id": "ifNo",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ifOwn",
+      "type": "flow.branch",
+      "title": "A Volume of its own",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "folder",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Books\""
+      }
+    },
+    {
+      "id": "shut",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "ai == \"off\""
+      }
+    },
+    {
+      "id": "volume",
+      "type": "kb.makeVolume",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "noVolume",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "keepMade",
+      "type": "data.setVariable",
+      "title": "Keep which it is",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "variable": "made"
+      }
+    },
+    {
+      "id": "madeNow",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "made"
+      }
+    },
+    {
+      "id": "where",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "(made ?? \"\") != \"\" ? made : string(volume ?? \"\")"
+      }
+    },
+    {
       "id": "newId",
       "type": "data.newId",
       "position": {
         "x": 0,
-        "y": 200
+        "y": 600
       }
     },
     {
@@ -97,7 +264,7 @@
       "title": "The new page's id, read once",
       "position": {
         "x": 340,
-        "y": 200
+        "y": 600
       },
       "config": {
         "type": "string",
@@ -109,7 +276,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 0
+        "y": 200
       },
       "config": {
         "type": "string",
@@ -122,7 +289,7 @@
       "title": "The page it goes under",
       "position": {
         "x": 1020,
-        "y": 0
+        "y": 200
       },
       "config": {
         "entity": "docsPage"
@@ -133,7 +300,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 0
+        "y": 200
       },
       "config": {
         "type": "string",
@@ -144,7 +311,7 @@
       "id": "file",
       "type": "docs.createPageFile",
       "position": {
-        "x": 1700,
+        "x": 3060,
         "y": 0
       }
     },
@@ -152,7 +319,7 @@
       "id": "addArgs",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -165,7 +332,7 @@
       "type": "live.sendCommand",
       "title": "Add the page",
       "position": {
-        "x": 2380,
+        "x": 3740,
         "y": 0
       },
       "config": {
@@ -177,7 +344,7 @@
       "type": "docs.removePageFile",
       "title": "Remove the file again",
       "position": {
-        "x": 2720,
+        "x": 4080,
         "y": 0
       }
     },
@@ -185,7 +352,7 @@
       "id": "notAdded",
       "type": "flow.return",
       "position": {
-        "x": 3060,
+        "x": 4420,
         "y": 0
       },
       "config": {
@@ -202,7 +369,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 400
+        "y": 800
       },
       "config": {
         "type": "json",
@@ -214,7 +381,7 @@
       "type": "live.sendCommand",
       "title": "Make it a book",
       "position": {
-        "x": 2720,
+        "x": 4080,
         "y": 200
       },
       "config": {
@@ -226,7 +393,7 @@
       "type": "live.sendCommand",
       "title": "Trash the new page",
       "position": {
-        "x": 3060,
+        "x": 4420,
         "y": 200
       },
       "config": {
@@ -237,7 +404,7 @@
       "id": "trashRet",
       "type": "flow.return",
       "position": {
-        "x": 3400,
+        "x": 4760,
         "y": 0
       },
       "config": {
@@ -254,11 +421,11 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 200
+        "y": 400
       },
       "config": {
         "type": "json",
-        "expr": "let g = lower(string(genre ?? \"\")); {page: id, name: title, kind: g contains \"fantas\" ? \"fantasy\" : g contains \"sci\" || g contains \"space\" ? \"scifi\" : g contains \"poe\" ? \"poetry\" : \"fiction\"}"
+        "expr": "let g = lower(string(genre ?? \"\")); {page: id, name: title, kind: g contains \"fantas\" ? \"fantasy\" : g contains \"sci\" || g contains \"space\" ? \"scifi\" : g contains \"poe\" ? \"poetry\" : \"fiction\", ai: (ai ?? \"\") == \"\" ? \"advise\" : ai}"
       }
     },
     {
@@ -266,7 +433,7 @@
       "type": "live.sendCommand",
       "title": "Its writing project",
       "position": {
-        "x": 3400,
+        "x": 4760,
         "y": 200
       },
       "config": {
@@ -279,7 +446,7 @@
       "title": "The story bible its genre starts with",
       "position": {
         "x": 340,
-        "y": 600
+        "y": 1000
       },
       "config": {
         "type": "string",
@@ -291,7 +458,7 @@
       "type": "chronicle.addTypes",
       "title": "Its story bible's kinds of entries",
       "position": {
-        "x": 3740,
+        "x": 5100,
         "y": 0
       }
     },
@@ -300,7 +467,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 800
+        "y": 1200
       },
       "config": {
         "type": "bool",
@@ -312,7 +479,7 @@
       "type": "flow.branch",
       "title": "In no series",
       "position": {
-        "x": 3060,
+        "x": 4420,
         "y": 400
       }
     },
@@ -320,7 +487,7 @@
       "id": "ok",
       "type": "flow.return",
       "position": {
-        "x": 4080,
+        "x": 5440,
         "y": 0
       },
       "config": {
@@ -341,7 +508,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 400
+        "y": 600
       },
       "config": {
         "type": "json",
@@ -358,6 +525,236 @@
       "to": {
         "node": "under",
         "pin": "series"
+      }
+    },
+    {
+      "from": {
+        "node": "under",
+        "pin": "value"
+      },
+      "to": {
+        "node": "own",
+        "pin": "under"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "volume"
+      },
+      "to": {
+        "node": "own",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "ai"
+      },
+      "to": {
+        "node": "no",
+        "pin": "ai"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "under",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "under"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNo",
+        "pin": "no"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifNo",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNo",
+        "pin": "true"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNo",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifOwn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "own",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifOwn",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "ai"
+      },
+      "to": {
+        "node": "shut",
+        "pin": "ai"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOwn",
+        "pin": "true"
+      },
+      "to": {
+        "node": "volume",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "title"
+      },
+      "to": {
+        "node": "volume",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "folder",
+        "pin": "value"
+      },
+      "to": {
+        "node": "volume",
+        "pin": "folder"
+      }
+    },
+    {
+      "from": {
+        "node": "shut",
+        "pin": "value"
+      },
+      "to": {
+        "node": "volume",
+        "pin": "closed"
+      }
+    },
+    {
+      "from": {
+        "node": "volume",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "noVolume",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "volume",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noVolume",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "volume",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keepMade",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "volume",
+        "pin": "volume"
+      },
+      "to": {
+        "node": "keepMade",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "madeNow",
+        "pin": "value"
+      },
+      "to": {
+        "node": "where",
+        "pin": "made"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "volume"
+      },
+      "to": {
+        "node": "where",
+        "pin": "volume"
       }
     },
     {
@@ -402,8 +799,8 @@
     },
     {
       "from": {
-        "node": "call",
-        "pin": "volume"
+        "node": "where",
+        "pin": "value"
       },
       "to": {
         "node": "volumeId",
@@ -412,7 +809,7 @@
     },
     {
       "from": {
-        "node": "call",
+        "node": "keepMade",
         "pin": "then"
       },
       "to": {
@@ -572,6 +969,16 @@
     },
     {
       "from": {
+        "node": "ifOwn",
+        "pin": "false"
+      },
+      "to": {
+        "node": "file",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
         "node": "call",
         "pin": "genre"
       },
@@ -738,6 +1145,16 @@
       "to": {
         "node": "projectArgs",
         "pin": "genre"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "ai"
+      },
+      "to": {
+        "node": "projectArgs",
+        "pin": "ai"
       }
     },
     {

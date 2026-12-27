@@ -16,6 +16,12 @@ type Service interface {
 	// SetClass sets a Volume's data class (forge 64f-2), which the model
 	// policy reads; it needs volume.classify.
 	SetClass(args SetClassArgs) SetClassResponse
+	// SetClosed closes a Volume to AI, or opens it again (forge 81c-1): what
+	// a closed Volume holds is read by no model, not even one that makes
+	// vectors for search, whatever the model policy says. It needs
+	// volume.write, since it is for those who write there to say. Only Go
+	// code calls it, for an app's own switch.
+	SetClosed(args SetClosedArgs) SetClosedResponse
 	// Deploy makes a managed Volume (forge 170j-6, Managed.go) hold
 	// exactly the given files: the global tenant's when Global, else the
 	// caller's tenant's. It needs volume.deploy on app (a Super
@@ -37,6 +43,7 @@ type FolderEntry struct {
 	Name     string
 	IsVolume bool
 	Class    dataclass.Class // a Volume's data class; empty for a folder
+	Closed   bool            // a Volume closed to AI (forge 81c-1)
 }
 
 type FileEntry struct {
@@ -50,6 +57,7 @@ type ListFolderResponse struct {
 	ReadOnly bool // whether it lies in a mirrored or managed Volume, which nobody changes here
 	// Class is the data class of the Volume holding the listed folder
 	Class   dataclass.Class
+	Closed  bool // whether that Volume is closed to AI (forge 81c-1)
 	Folders []FolderEntry
 	Files   []FileEntry
 }
@@ -104,6 +112,17 @@ type SetClassArgs struct {
 
 type SetClassResponse struct {
 	Common features.ServiceResponse
+}
+
+type SetClosedArgs struct {
+	features.ServiceArgs
+	VolumeID uint64 // in the caller's own tenant
+	Closed   bool
+}
+
+type SetClosedResponse struct {
+	Common  features.ServiceResponse
+	Changed bool // false when it was so already
 }
 
 type DeployArgs struct {

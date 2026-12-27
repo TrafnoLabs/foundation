@@ -27,6 +27,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/collabservice"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
@@ -184,6 +185,21 @@ func Suggest(call tools.Call, d Deps, page string, edits []SuggestItem) (collabs
 	if d.Collab == nil {
 		return collabservice.SuggestDocResponse{}, errors.New("documents cannot be edited here")
 	}
+	if err := openToAI(call, d, page); err != nil {
+		return collabservice.SuggestDocResponse{}, err
+	}
+	if project, _, found, err := (docs.Deps{Root: d.Root, Records: d.Records}).WritingContext(call.ServiceArgs, page); err != nil {
+		return collabservice.SuggestDocResponse{}, err
+	} else if found {
+		was, words := 0, 0
+		for _, e := range edits {
+			was += len(strings.Fields(e.Find))
+			words += len(strings.Fields(e.Replace)) + len(strings.Fields(e.Markdown))
+		}
+		if err := project.MayAdd(was, words); err != nil {
+			return collabservice.SuggestDocResponse{}, err
+		}
+	}
 	by := SuggestedBy(call, d)
 	var out []prosemirror.SuggestEdit
 	for i, e := range edits {
@@ -312,6 +328,7 @@ func PageSegment(root string, p features.Principal, page map[string]any) (retrie
 	return retrieval.Scored{Segment: retrieval.Segment{
 		SourceID: "library", ID: rel + "#page", Key: hex.EncodeToString(sum[:16]), Title: title, Text: text,
 		Location: retrieval.Location{VolumeID: vid, Path: rel, StartLine: 1, EndLine: lines, Entity: docs.EntityPage, RecordID: id, Link: "workbench:docsPage/" + id},
+		Class:    volumeservice.ClassOf(dir, dir),
 	}, Reason: ReadID}, true
 }
 
@@ -366,10 +383,27 @@ func readPage(args features.ServiceArgs, d Deps, id string) (map[string]any, []b
 	if err != nil {
 		return nil, nil, fmt.Errorf("the page's Volume cannot be read")
 	}
+	if volumeservice.ClosedToAI(dir, dir) {
+		return nil, nil, volumeservice.ErrClosed
+	}
+	volumeservice.Hold(args.Context(), dir, dir)
 	raw, err := os.ReadFile(filepath.Join(dir, docs.PagesFolder, id+".doc.json"))
 	if err != nil {
 		return nil, nil, fmt.Errorf("the page's document cannot be read")
 	}
 	page["_access"] = access
 	return page, raw, nil
+}
+
+// openToAI refuses a page closed to AI (forge 81c-1), for a tool that
+// changes a page without reading it.
+func openToAI(call tools.Call, d Deps, page string) error {
+	closed, err := (docs.Deps{Root: d.Root, Records: d.Records}).Closed(call.Context(), call.Principal.TenantID, page)
+	if err != nil {
+		return errors.New("the page cannot be read now")
+	}
+	if closed {
+		return volumeservice.ErrClosed
+	}
+	return nil
 }

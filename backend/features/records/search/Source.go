@@ -72,7 +72,7 @@ func (x *Index) segments(args features.ServiceArgs, found []Match) []retrieval.S
 		byKey[data.Key(m.Entity, m.RecordID)] = m
 	}
 	var out []retrieval.Segment
-	for _, r := range data.Visible(args, x.deps(), hits, len(hits)) {
+	for _, r := range data.KeepOpen(args, x.deps(), "", data.Visible(args, x.deps(), hits, len(hits))) {
 		var id, entity string
 		_ = json.Unmarshal(r[data.MetaID], &id)
 		_ = json.Unmarshal(r[data.MetaEntity], &entity)

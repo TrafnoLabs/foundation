@@ -59,10 +59,31 @@ type Refusal struct {
 }
 
 func (r Refusal) Error() string {
+	if r.Class == dataclass.Closed {
+		return "this is closed to AI, so no model may read it"
+	}
 	if r.Class == "" {
 		return fmt.Sprintf("the model policy does not allow %s", r.Model)
 	}
 	return fmt.Sprintf("the model policy keeps %s data from %s", r.Class, r.Model)
+}
+
+// Public is the refusal as a sentence for a person.
+func (r Refusal) Public() string {
+	if r.Class == dataclass.Closed {
+		return "This is closed to AI, so no model may read it. Whoever closed it can open it again."
+	}
+	return r.Error() + "."
+}
+
+// ClosedToAI refuses every model a call that holds what a person closed to
+// AI (forge 81c-1), whatever the policy: nil when the call holds nothing of
+// the kind. It is asked before the policy is read.
+func ClosedToAI(model string, held dataclass.Set) *Refusal {
+	if held.Has(dataclass.Closed) {
+		return &Refusal{Class: dataclass.Closed, Model: model}
+	}
+	return nil
 }
 
 // refuses is the first reason p refuses model for a call holding held: the
@@ -74,6 +95,9 @@ func (p Policy) refuses(model Model, held dataclass.Set) (Rule, *Refusal) {
 	}
 	if len(p.AllowedModels) > 0 && !slices.Contains(p.AllowedModels, model.ID) {
 		return Rule{}, &Refusal{Model: name}
+	}
+	if closed := ClosedToAI(name, held); closed != nil {
+		return Rule{}, closed
 	}
 	classes := held.Classes()
 	slices.Reverse(classes)
@@ -112,6 +136,7 @@ func (p Policy) Decide(catalog Models, model Model, held dataclass.Set) (to Mode
 
 // Restricts tells whether p could refuse anything: an empty policy allows
 // every model, so callers can skip reading the catalog.
+// What is closed to AI is refused without it (ClosedToAI).
 func (p Policy) Restricts() bool { return len(p.AllowedModels) > 0 || len(p.Rules) > 0 }
 
 // Check is why p refuses model for a call holding held, ignoring

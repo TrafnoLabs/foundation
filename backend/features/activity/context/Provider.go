@@ -15,6 +15,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/activity"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
+	"github.com/SgtFlame/foundation/backend/features/dataclass/things"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 )
 
@@ -94,6 +95,25 @@ func show(v any) string {
 	return fmt.Sprint(v)
 }
 
+// thingsOf are what a gesture was made on and changed.
+func thingsOf(g activity.Gesture) []things.Thing {
+	var out []things.Thing
+	add := func(t *activity.Thing) {
+		if t == nil {
+			return
+		}
+		out = append(out, things.Of(things.Thing{Type: t.Type, ID: t.ID}, t.Details)...)
+	}
+	add(g.Subject)
+	for _, e := range g.Entries {
+		add(e.Subject)
+		if e.Entity != "" && e.Target != "" {
+			out = append(out, things.Thing{Type: e.Entity, ID: e.Target})
+		}
+	}
+	return out
+}
+
 // Reader reads a person's sendable gestures for a round from the
 // activity stream, as activity.mine gives them to that person alone: no
 // limit on their number (forge 15d question 13), the settings' keep
@@ -109,7 +129,23 @@ func Reader(d func() activity.Deps) conversation.ActivityReader {
 			return nil, false, err
 		}
 		out := make([]conversation.Gesture, 0, len(a.Gestures))
-		for _, g := range a.Gestures {
+		var open []things.Thing
+		var whose []int
+		for i, g := range a.Gestures {
+			for _, t := range thingsOf(g) {
+				open, whose = append(open, t), append(whose, i)
+			}
+		}
+		shut := map[int]bool{} // what was done to something closed to AI is not told (forge 81c-1)
+		for i, closed := range things.Closed(args, open) {
+			if closed {
+				shut[whose[i]] = true
+			}
+		}
+		for i, g := range a.Gestures {
+			if shut[i] {
+				continue
+			}
 			cg := conversation.Gesture{ID: g.ID, Start: g.Start, Time: g.Time, App: g.App, Summary: g.Summary, Repeats: g.Repeats}
 			for _, a := range g.Asks {
 				cg.Asks = append(cg.Asks, conversation.GestureAsk{Name: a.Name, Question: a.Question, Default: a.Default})

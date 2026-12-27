@@ -12,6 +12,23 @@
     "args": {
       "type": "object",
       "properties": {
+        "volume": {
+          "type": "string",
+          "description": "The Volume made for its books"
+        },
+        "closedToAi": {
+          "type": "boolean",
+          "description": "Whether no model may read its files"
+        },
+        "ai": {
+          "type": "string",
+          "description": "What an AI may do with its books",
+          "enum": [
+            "off",
+            "advise",
+            "draft"
+          ]
+        },
         "state": {
           "type": "string",
           "description": "Where it is now",

@@ -29,5 +29,8 @@ func (s *service) Search(args recordservice.SearchArgs) recordservice.SearchResp
 		}
 		return recordservice.SearchResponse{Common: *args.Fail(status, err)}
 	}
+	if args.ForModel {
+		res.Records = data.KeepOpen(args.ServiceArgs, s.deps, "", res.Records)
+	}
 	return recordservice.SearchResponse{Common: features.OK(), Records: res.Records}
 }

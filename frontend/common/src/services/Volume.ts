@@ -13,6 +13,7 @@ export interface FolderEntry {
   name: string
   isVolume: boolean
   class?: DataClass // a Volume's data class
+  closed?: boolean // closed to AI (forge 81c-1): no model is given anything in it
 }
 
 // How sensitive a Volume's files are (forge 64f-2): the model policy

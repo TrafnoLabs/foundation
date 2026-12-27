@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/SgtFlame/foundation/backend/features/cognition"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/imports"
@@ -40,7 +41,7 @@ func contributeImports(reg *extensions.Registry, deps func() imports.Deps) {
 		Example:     "Read manuscript files of an import's given files, then keep its files and layout for the author to look at",
 		Tags:        []string{"book", "import", "word", "docx", "markdown", "zip", "chapters", "manuscript"},
 		Kinds:       importKinds, Effects: true, External: true,
-		Sample: cognition.Values{"files": []any{}, "left": []any{}, "layout": sampleLayout, "words": 0, "ok": true, "error": ""},
+		Sample: cognition.Values{"files": []any{}, "left": []any{}, "layout": sampleLayout, "words": 0, "closed": false, "ok": true, "error": ""},
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
 				cognition.DataPin("given", "Given", "json", "[{id, name, folder}] for uploaded files, folder the path they were in, or {page} for a page of Docs")},
@@ -48,10 +49,11 @@ func contributeImports(reg *extensions.Registry, deps func() imports.Deps) {
 				cognition.DataPin("files", "Files", "json", "The files read: [{id, name, folder, title, doc, words, comments, warnings}]"),
 				cognition.DataPin("left", "Left", "json", "The files not read: [{name, why}]"),
 				cognition.DataPin("layout", "Layout", "json", "The books the rules propose, each paragraph placed once or in out with why, and rules, how each file was cut"),
-				cognition.DataPin("words", "Words", "number", "How many words were read"), okPin, errorPin},
+				cognition.DataPin("words", "Words", "number", "How many words were read"),
+				cognition.DataPin("closed", "Closed to AI", "bool", "Whether a page it read is of a book closed to AI (forge 81c-1)"), okPin, errorPin},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
-			out := cognition.Values{"files": []any{}, "left": []any{}, "layout": sampleLayout, "words": 0, "ok": false, "error": ""}
+			out := cognition.Values{"files": []any{}, "left": []any{}, "layout": sampleLayout, "words": 0, "closed": false, "ok": false, "error": ""}
 			var given []imports.Given
 			if err := into(in["given"], &given); err != nil {
 				return nil, "", fmt.Errorf("given is not a list of files: %v", err)
@@ -66,6 +68,7 @@ func contributeImports(reg *extensions.Registry, deps func() imports.Deps) {
 				words += it.Words
 			}
 			out["files"], out["left"], out["layout"], out["words"] = plain(items), plain(left), plain(l), words
+			out["closed"] = dataclass.Held(x.Context()).Has(dataclass.Closed)
 			switch {
 			case len(items) == 0 && len(left) == 0:
 				out["error"] = "there was no file to read"

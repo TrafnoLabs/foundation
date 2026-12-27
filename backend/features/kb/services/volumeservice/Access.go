@@ -1,6 +1,7 @@
 package volumeservice
 
 import (
+	"context"
 	"path/filepath"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -63,18 +64,30 @@ func May(args features.ServiceArgs, root, dir, access string) bool {
 	return authz.Check(args.Context(), args.Principal, action, res).Allowed
 }
 
-// ClassOf is the data class of dir's Volume (forge 64f-2); a folder
-// outside every Volume is dataclass.Default.
+// ClassOf is the data class of what dir's Volume holds (forge 64f-2):
+// dataclass.Closed when it is closed to AI (forge 81c-1). A folder outside
+// every Volume is dataclass.Default.
 func ClassOf(root, dir string) dataclass.Class {
-	for ; ; dir = filepath.Dir(dir) {
-		if marker, err := ReadMarker(dir); err == nil {
-			return marker.Class.Or(dataclass.Default)
-		}
-		if dir == root || dir == filepath.Dir(dir) {
-			return dataclass.Default
-		}
+	marker, _ := VolumeOf(root, dir)
+	if marker.Closed {
+		return dataclass.Closed
 	}
+	return marker.Class.Or(dataclass.Default)
 }
+
+// Hold notes on ctx's run that it read something of dir's Volume, so that
+// its model calls are held to that Volume's class: refused, for one closed
+// to AI (forge 81c-1). What reads a Volume's text where a graph or a tool
+// may pass it on calls this beside its read.
+func Hold(ctx context.Context, root, dir string) { dataclass.Note(ctx, ClassOf(root, dir)) }
+
+// ErrClosed is what a tool answers a model that asks for something in a
+// Volume closed to AI (forge 81c-1), and what a person reads when they ask
+// for an AI's work on it.
+var ErrClosed = dataclass.ErrClosed
+
+// ClosedToAI tells whether dir lies in a Volume closed to AI.
+func ClosedToAI(root, dir string) bool { return ClassOf(root, dir) == dataclass.Closed }
 
 // Mirrored tells whether dir lies in a Volume that mirrors a git
 // repository (forge 24e), which no person may write.

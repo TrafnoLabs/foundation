@@ -3,6 +3,7 @@ package docs
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"sort"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/text"
 	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
@@ -21,12 +23,15 @@ const EntityProject = "docsProject"
 // Project is a writing project (forge 35f-1): a page subtree with its
 // kind, mode, style profile, glossary and reference subpage.
 type Project struct {
-	ID          string      `json:"_id"`
-	Page        string      `json:"page"`
-	Name        string      `json:"name"`
-	Kind        string      `json:"kind"`
-	Mode        string      `json:"mode,omitempty"`
-	Draft       bool        `json:"draft"`
+	ID    string `json:"_id"`
+	Page  string `json:"page"`
+	Name  string `json:"name"`
+	Kind  string `json:"kind"`
+	Mode  string `json:"mode,omitempty"`
+	Draft bool   `json:"draft"`
+	// AI is what the app that made it says an AI may do with it (forge
+	// 81c-1): off, advise or draft; empty when none does, as Docs' own
+	AI          string      `json:"ai,omitempty"`
 	Audience    string      `json:"audience,omitempty"`
 	Voice       string      `json:"voice,omitempty"`
 	Tense       string      `json:"tense,omitempty"`
@@ -143,6 +148,7 @@ func (d Deps) referencePages(args features.ServiceArgs, ref string) []ReferenceP
 		volume := fmt.Sprint(p["volume"])
 		if MayPage(args.Context(), args.Principal, volume, p, "read") {
 			if dir, err := VolumeDir(d.Root, args.Principal, volume); err == nil {
+				volumeservice.Hold(args.Context(), dir, dir)
 				if raw, err := os.ReadFile(dir + "/" + PagesFolder + "/" + id + ".doc.json"); err == nil {
 					if doc, err := prosemirror.Parse(raw); err == nil {
 						md := strings.TrimSpace(prosemirror.Markdown(prosemirror.RejectSuggestions(doc)))
@@ -220,6 +226,48 @@ func ProjectAccess(ctx context.Context, d data.Deps, p features.Principal) []chr
 		out = append(out, chronicle.ProjectGrant{Scope: chronicle.ScopeProject + fmt.Sprint(page["_id"]), Write: MayPage(ctx, p, volume, page, "write")})
 	}
 	return out
+}
+
+// Closed tells whether the page's Volume is closed to AI (forge 81c-1). A
+// page that is gone is, since nobody can say otherwise any more; an error
+// says that it cannot be told now.
+func (d Deps) Closed(ctx context.Context, tenant uint64, page string) (bool, error) {
+	if d.Records.Projections == nil {
+		return false, errors.New("pages are not available here")
+	}
+	svc := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipalFor(tenant, "docs")}
+	r, _, err := data.Get(svc, d.Records, EntityPage, page)
+	if err != nil {
+		return false, err
+	}
+	var volume string
+	if r == nil || json.Unmarshal(r["volume"], &volume) != nil {
+		return true, nil
+	}
+	return d.VolumeClosed(svc.Principal, volume), nil
+}
+
+// VolumeClosed tells whether a Volume of p's tenant is closed to AI, as one
+// that is gone is.
+func (d Deps) VolumeClosed(p features.Principal, volume string) bool {
+	dir, err := VolumeDir(d.Root, p, volume)
+	return err != nil || volumeservice.ClosedToAI(dir, dir)
+}
+
+// Words an AI may add to a project whose AI is advise, in one go, beside
+// what it replaces: a clause mended, never a passage drafted.
+const adviseWords = 40
+
+// AIAdvise is a project's AI that reads and suggests, and drafts nothing new.
+const AIAdvise = "advise"
+
+// MayAdd tells whether an AI may put in the words it wants to where was
+// words were (forge 81c-1); the error says where a person changes that.
+func (p Project) MayAdd(was, words int) error {
+	if p.AI != AIAdvise || words-was <= max(adviseWords, was/2) {
+		return nil
+	}
+	return errors.New("this is new text, and what an AI may do with “" + p.Name + "” is check and advise: it may mend a sentence or shorten one, and not draft new passages. Say so in a sentence, and that its author may choose “Draft too” under AI on the book’s Setup page; then say in words what the passage could do, or ask questions that help them write it")
 }
 
 // Profile is the project's style profile as plain text for a prompt.
