@@ -10,6 +10,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/text"
 	"github.com/SgtFlame/foundation/backend/features/text/archive"
 	"github.com/SgtFlame/foundation/backend/features/text/docx"
+	"github.com/SgtFlame/foundation/backend/features/text/epub"
 	"github.com/SgtFlame/foundation/backend/features/text/pdfdoc"
 	"github.com/SgtFlame/foundation/backend/features/text/receipt"
 	"github.com/SgtFlame/foundation/backend/features/web/read"
@@ -51,7 +52,13 @@ func main() {
 	if archive.ChildRequested() {
 		archive.ServeChild()
 		return
-	} // A child started to open one receipt, a photo or a PDF (forge 55f-2)
+	}
+	// A child started to open one EPUB book (forge 81n-1)
+	if epub.ChildRequested() {
+		epub.ServeChild()
+		return
+	}
+	// A child started to open one receipt, a photo or a PDF (forge 55f-2)
 	if receipt.ChildRequested() {
 		receipt.ServeChild()
 		return

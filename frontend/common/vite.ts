@@ -24,6 +24,7 @@ const routes = [
   'bootstrap',
   'live',
   'ui',
+  'reader',
   'records',
   'apps',
   'collab',

@@ -4,9 +4,18 @@
 
 import { API_BASE, http } from './http/client.ts'
 import type { FileRef, UploadFileResponse } from './Records.ts'
-import { filePath } from './messageFilePath.ts'
+import { filePath, readPath } from './messageFilePath.ts'
 
 let guest = false
+
+// What a card says of a book, and of how far its reader is
+export interface BookAbout {
+  title: string
+  author?: string
+  cover: boolean
+  started: boolean
+  percent: number
+}
 
 export const MessageFiles = {
   // The guest client says so once, at start
@@ -15,6 +24,13 @@ export const MessageFiles = {
   },
   url(tenant: string | undefined, message: string, file: string): string {
     return API_BASE + filePath(guest, tenant, message, file)
+  },
+  // The page an EPUB file is read on (forge 81n-1), drawn by the server
+  readUrl(tenant: string | undefined, message: string, file: string): string {
+    return API_BASE + readPath(guest, tenant, message, file)
+  },
+  async about(tenant: string | undefined, message: string, file: string): Promise<BookAbout> {
+    return (await http.get<BookAbout>(readPath(guest, tenant, message, file) + '/about')).data
   },
   // Uploads a file for a message in channel; the message then posted holds
   // the reference it gives. progress is told from 0 to 1.
