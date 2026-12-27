@@ -1,9 +1,9 @@
 // chat.text and chat.textField (forge 68z-1): a message's Markdown drawn for
 // its readers, and a field a message or post is written in.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Box } from '@mui/material'
-import { postDoc } from '../../../components/markdown/messageDoc.ts'
+import { markdownOf, postDoc, type DocNode } from '../../../components/markdown/messageDoc.ts'
 import MessageText from '../../../components/markdown/MessageText.tsx'
 import { MessageBox } from '../../../components/message/MessageBox.tsx'
 import { log } from '../../../logging/index.ts'
@@ -23,6 +23,11 @@ export function ChatText(p: RendererProps) {
   return <MessageText text={text} onLink={open} images={p.props.images === true} />
 }
 
+function startOf(from: string): string {
+  const doc = JSON.parse(from) as DocNode | null
+  return doc && typeof doc === 'object' && Array.isArray(doc.content) ? markdownOf(doc) : ''
+}
+
 export function ChatTextField(p: RendererProps) {
   const compact = useCompact()
   const bound = p.node.bind?.value !== undefined
@@ -39,6 +44,16 @@ export function ChatTextField(p: RendererProps) {
       setText(server)
     }
   }
+  // A document to begin from, such as a published post's body, until
+  // something else is typed (forge 099-083)
+  const from = JSON.stringify(p.props.from ?? null)
+  const start = useMemo(() => startOf(from), [from])
+  const [begun, setBegun] = useState('')
+  const [typed, setTyped] = useState(false)
+  if (!typed && start !== begun && text === begun && (server === '' || server === begun)) {
+    setBegun(start)
+    setText(start)
+  }
   // The same text as a document, where the page asks for one
   const setLocal = useRef(p.setLocal)
   useEffect(() => {
@@ -48,6 +63,9 @@ export function ChatTextField(p: RendererProps) {
   useEffect(() => {
     if (wantsDoc) setLocal.current('doc', postDoc(text) ?? null)
   }, [wantsDoc, text])
+  useEffect(() => {
+    if (begun) setLocal.current('value', begun)
+  }, [begun])
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const waiting = useRef<string>(undefined)
   const tell = (value: string) => {
@@ -59,6 +77,7 @@ export function ChatTextField(p: RendererProps) {
   }
   useEffect(() => () => clearTimeout(timer.current), [])
   const change = (value: string) => {
+    setTyped(true) // clearing the field must not bring the document back
     setText(value)
     if (bound && p.setLocal('value', value)) {
       setSeen(value)

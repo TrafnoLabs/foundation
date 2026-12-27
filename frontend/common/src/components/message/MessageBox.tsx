@@ -4,7 +4,7 @@
 // the text as readers will see it. Both write the same Markdown, so
 // switching loses nothing.
 
-import { lazy, Suspense, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { lazy, Suspense, useRef, useState, type ClipboardEvent, type KeyboardEvent, type RefObject } from 'react'
 import { IconButton, Paper, Popper, Stack, TextField, Tooltip } from '@mui/material'
 import OpenInFullIcon from '@mui/icons-material/OpenInFull'
 import { warmEmoji } from '../../emoji/emoji.ts'
@@ -12,8 +12,9 @@ import { EmojiMenu } from '../../emoji/EmojiMenu.tsx'
 import { EmojiButton } from '../../emoji/EmojiPicker.tsx'
 import { useShortcodes } from '../../emoji/useShortcodes.ts'
 import { complete, suggestMentions, tokenAt, type Mentionable, type Token } from '../../ui/renderers/doc/composerText.ts'
-import { inFence, toggleMark } from '../markdown/markdownKeys.ts'
+import { inFence, placed, toggleMark } from '../markdown/markdownKeys.ts'
 import { MentionMenu } from './MentionMenu.tsx'
+import { pastedMarkdown } from './pasted.ts'
 
 const RichMessageBox = lazy(() => import('./RichMessageBox.tsx'))
 
@@ -102,6 +103,21 @@ function PlainBox({ value, onChange, onSubmit, onBlur, people = [], label, showL
     onSubmit()
   }
 
+  // What was copied from a page keeps its formatting, as Markdown (forge
+  // 099-083); inside a block of code it is only its words
+  const onPaste = (e: ClipboardEvent) => {
+    const el = input.current
+    if (!el || inFence(el.value, el.selectionStart)) return
+    const markdown = pastedMarkdown(e.clipboardData)
+    if (!markdown) return
+    e.preventDefault()
+    const { text, caret } = placed(el.value, el.selectionStart, el.selectionEnd, markdown)
+    const select = () => el.setSelectionRange(caret, caret)
+    if (replaceText(el, text)) return select()
+    onChange(text)
+    requestAnimationFrame(select)
+  }
+
   return (
     <Stack ref={box} direction="row" spacing={compact ? 0 : 0.5} sx={{ alignItems: 'flex-end', flex: 1, minWidth: 0 }}>
       <Menus anchor={box} people={choices} active={active} onChoose={choose} emoji={emoji} />
@@ -133,6 +149,7 @@ function PlainBox({ value, onChange, onSubmit, onBlur, people = [], label, showL
           onBlur?.()
         }}
         onKeyDown={onKeyDown}
+        onPaste={onPaste}
         slotProps={showLabel ? undefined : { htmlInput: { 'aria-label': label } }}
       />
       {/* A phone's keyboard has its own emoji */}

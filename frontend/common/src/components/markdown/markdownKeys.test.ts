@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { inFence, toggleMark } from './markdownKeys.ts'
+import { inFence, placed, toggleMark } from './markdownKeys.ts'
 
 // The selection is written «like this», a caret |
 function at(s: string) {
@@ -38,4 +38,11 @@ test('Enter in open code is a new line', () => {
   assert.equal(inFence('```go\nx\n```', 7), true)
   assert.equal(inFence('```one line```', 14), false)
   assert.equal(inFence('hello', 5), false)
+})
+
+test('pasted Markdown goes on lines of its own when it needs them', () => {
+  assert.deepEqual(placed('see  now', 4, 4, '**this**'), { text: 'see **this** now', caret: 12 })
+  assert.deepEqual(placed('', 0, 0, '- a\n- b'), { text: '- a\n- b', caret: 7 })
+  assert.equal(placed('New: here', 5, 9, '- a').text, 'New: \n\n- a'.replace(': ', ':'))
+  assert.equal(placed('one\ntwo', 4, 4, '## b').text, 'one\n\n## b\n\ntwo')
 })

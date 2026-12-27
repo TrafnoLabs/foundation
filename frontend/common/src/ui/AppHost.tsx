@@ -116,6 +116,10 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
           case 'rename':
             if (a.name) registry.rename(tabId, a.name)
             break
+          case 'close':
+            // Not an app's main tab, which is the app itself
+            if (parseKind(object.kind).kind !== 'main') registry.close(tabId)
+            break
           case 'navigate':
             // From a page outside the app's main tab (or another app's panel in
             // it, which names its app): open the app there
