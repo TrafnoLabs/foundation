@@ -25,6 +25,13 @@
       "description": "Its channel's, copied so the row rule needs no lookup"
     },
     {
+      "id": "draft",
+      "name": "Draft",
+      "type": "bool",
+      "default": false,
+      "description": "Whether its post is taken back to a draft (forge 68z-3), kept by the app: it is hidden with it"
+    },
+    {
       "id": "version",
       "name": "Version",
       "type": "number",

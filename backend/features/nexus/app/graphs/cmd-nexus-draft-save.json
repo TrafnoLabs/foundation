@@ -1,0 +1,800 @@
+{
+  "id": "cmd-nexus-draft-save",
+  "name": "nexus.draft.save",
+  "description": "Keeps the target post as a draft (forge 68z-3), its target the id the post has or will have: args.channel (a posts channel), subject, body (rich text), files and mentions, those left out kept as they were. A draft of a post that is published already holds its unpublished changes, and the post stays as it is until they are published. Only the post's author saves it, where they may start posts; it is read by them, the channel's owner and whoever holds space.readDrafts (the space's owner and moderators). Publish it with nexus.message.post and fromDraft.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:nexus",
+  "spec": {
+    "command": "draft.save",
+    "title": "Save a draft post",
+    "description": "Keeps the target post as a draft (forge 68z-3), its target the id the post has or will have: args.channel (a posts channel), subject, body (rich text), files and mentions, those left out kept as they were. A draft of a post that is published already holds its unpublished changes, and the post stays as it is until they are published. Only the post's author saves it, where they may start posts; it is read by them, the channel's owner and whoever holds space.readDrafts (the space's owner and moderators). Publish it with nexus.message.post and fromDraft.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "description": "The posts channel it is for"
+        },
+        "subject": {
+          "type": "string",
+          "description": "The post's title; a draft may have none yet"
+        },
+        "body": {
+          "type": "object",
+          "description": "The article as a rich-text (ProseMirror) document"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Uploaded files: {id, name, size, contentType}, uploaded as files of nexusMessage in this channel"
+        },
+        "mentions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The user ids it mentions, notified when it is published"
+        }
+      },
+      "required": [
+        "channel"
+      ]
+    },
+    "area": "rec",
+    "targetType": "nexusPostDraft",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created",
+      "updated",
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "chanId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "args.channel ?? \"\""
+      }
+    },
+    {
+      "id": "msg",
+      "type": "records.get",
+      "title": "The post itself, once it was published",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "nexusMessage"
+      }
+    },
+    {
+      "id": "chan",
+      "type": "records.get",
+      "title": "The posts channel",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusChannel"
+      }
+    },
+    {
+      "id": "mineId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(chan?._id ?? \"none\") + \"-\" + me"
+      }
+    },
+    {
+      "id": "mine",
+      "type": "records.get",
+      "title": "The caller's membership of the channel",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusMember"
+      }
+    },
+    {
+      "id": "smineId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(chan?.space ?? \"\") == \"\" ? \"none\" : string(chan.space) + \"-\" + me"
+      }
+    },
+    {
+      "id": "smine",
+      "type": "records.get",
+      "title": "The caller's membership of the channel's space",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "nexusSpaceMember"
+      }
+    },
+    {
+      "id": "spcId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(chan?.space ?? \"\") == \"\" ? \"none\" : string(chan.space)"
+      }
+    },
+    {
+      "id": "spc",
+      "type": "records.get",
+      "title": "The channel's space, for its audiences",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "entity": "nexusSpace"
+      }
+    },
+    {
+      "id": "smineR",
+      "type": "nexus.spacePermissions",
+      "title": "What the caller may do in the space",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let leads = string(mine?.role ?? \"\") == \"admin\" || string(chan?.owner ?? \"\") == me || (smine?.can?.announce ?? false);\nlet viewer = smine != nil \u0026\u0026 !(smine?.can?.post ?? false);\nlet cid = string(args.channel ?? \"\");\nlet from = state != nil ? state : msg != nil ? msg : {};\nlet subject = trim(string(args.subject ?? from.subject ?? \"\"));\nlet body = args.body != nil ? args.body : from.body;\nlet files = args.files != nil ? args.files : (from.files ?? []);\nlet mentions = args.mentions != nil ? args.mentions : (from.mentions ?? []);\nlet foreign = (state != nil \u0026\u0026 string(state.author ?? \"\") != me) || (msg != nil \u0026\u0026 string(msg.author ?? \"\") != me);\nlet moved = (state != nil \u0026\u0026 string(state.channel ?? \"\") != cid) || (msg != nil \u0026\u0026 string(msg.channel ?? \"\") != cid);\nlet set = {channel: cid, space: string(chan?.space ?? \"\"), private: chan?.private ?? false, author: me, owner: string(chan?.owner ?? \"\"), subject: subject, body: body, files: files, mentions: mentions, published: msg != nil, hides: msg?.draft ?? false, at: now().UTC().Format(\"2006-01-02T15:04:05Z07:00\")};\n{problem: kind != \"user\" ? \"only a person keeps drafts\" : !(target matches \"^[A-Za-z0-9_-]{1,120}$\") ? \"a draft's id holds letters, digits, - and _ only\" : chan == nil ? \"there is no channel \" + cid : string(chan.style ?? \"chat\") != \"posts\" ? \"only a posts channel takes drafts\" : foreign ? \"only its author changes a draft\" : moved ? \"a draft stays in its channel\" : msg != nil \u0026\u0026 (string(msg.parent ?? \"\") != \"\" || (msg.deleted ?? false)) ? \"the post was removed\" : chan.archived ?? false ? \"the channel is archived\" : mine == nil ? \"join the channel before writing a post in it\" : viewer ? \"your role in this space does not let you start messages\" : ((chan.announcements ?? false) || string(chan.postRole ?? \"\") == \"moderator\") \u0026\u0026 !leads ? \"only the channel's admins, and those the space lets announce, start posts here\" : subject == \"\" \u0026\u0026 body == nil \u0026\u0026 len(files) == 0 ? \"write something before saving a draft\" : \"\",\n make: state == nil ? [{id: target, set: set}] : [],\n set: state != nil ? [{id: target, set: set}] : []}\n"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "expr": "plan.problem != \"\"",
+        "type": "bool"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "expr": "plan.problem",
+        "type": "string"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "w0List",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "expr": "plan.make ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w0",
+      "type": "flow.forEach",
+      "title": "A new draft",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    },
+    {
+      "id": "w0Id",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w0W",
+      "type": "records.create",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusPostDraft"
+      }
+    },
+    {
+      "id": "w0V",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.set",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w1List",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "expr": "plan.set ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w1",
+      "type": "flow.forEach",
+      "title": "The draft as it is now",
+      "position": {
+        "x": 3400,
+        "y": 400
+      }
+    },
+    {
+      "id": "w1Id",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w1W",
+      "type": "records.update",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusPostDraft"
+      }
+    },
+    {
+      "id": "w1V",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 400
+      },
+      "config": {
+        "expr": "item.set",
+        "type": "json"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "chanId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "chanId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "msg",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "msg",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "msg"
+      }
+    },
+    {
+      "from": {
+        "node": "chan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "mineId",
+        "pin": "chan"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "mineId",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "mineId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "chan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "smineId",
+        "pin": "chan"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "smineId",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "smineId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "smine",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "chan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "spcId",
+        "pin": "chan"
+      }
+    },
+    {
+      "from": {
+        "node": "spcId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "spc",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "smine",
+        "pin": "record"
+      },
+      "to": {
+        "node": "smineR",
+        "pin": "member"
+      }
+    },
+    {
+      "from": {
+        "node": "spc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "smineR",
+        "pin": "space"
+      }
+    },
+    {
+      "from": {
+        "node": "chan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "chan"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "mine"
+      }
+    },
+    {
+      "from": {
+        "node": "smineR",
+        "pin": "mine"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "smine"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0List",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0List",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0Id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w0W",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w0Id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0W",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w0V",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w0V",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w0W",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1List",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1List",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w1Id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w1W",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1Id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1W",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w1V",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w1V",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1W",
+        "pin": "set"
+      }
+    }
+  ]
+}

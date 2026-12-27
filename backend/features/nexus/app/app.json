@@ -39,6 +39,7 @@
     "nexusLessonSection",
     "nexusLessonDone",
     "nexusLessonDraft",
+    "nexusPostDraft",
     "nexusCardOut",
     "nexusCardPress",
     "nexusFeedback",
@@ -117,21 +118,42 @@
       "graph": "cmd-nexus-message-delete",
       "action": "entity:nexusMessage.update",
       "title": "Delete a message",
-      "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it."
+      "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it. Its unpublished changes (nexusPostDraft, forge 68z-3) go with it."
     },
     {
       "type": "message.edit",
       "graph": "cmd-nexus-message-edit",
       "action": "entity:nexusMessage.update",
       "title": "Edit a message",
-      "description": "Replaces the text of the target message, or a post's subject and rich-text body (forge 26k-2), keeping the post as it was as a nexusPostVersion (<id>-v<n>). Only its author edits it (an agent's message, its agent: forge 49b-2), and not once it is deleted."
+      "description": "Replaces the text of the target message, or a post's subject and rich-text body (forge 26k-2), keeping the post as it was as a nexusPostVersion (<id>-v<n>). Only its author edits it (an agent's message, its agent: forge 49b-2), and not once it is deleted. Since forge 68z-3 it takes a post's files too, drops its unpublished changes (nexusPostDraft), and leaves a post taken back to a draft to nexus.draft.save."
+    },
+    {
+      "type": "draft.save",
+      "graph": "cmd-nexus-draft-save",
+      "action": "entity:nexusPostDraft.create",
+      "title": "Save a draft post",
+      "description": "Keeps the target post as a draft (forge 68z-3), its target the id the post has or will have: args.channel (a posts channel), subject, body (rich text), files and mentions, those left out kept as they were. A draft of a post that is published already holds its unpublished changes, and the post stays as it is until they are published. Only the post's author saves it, where they may start posts; it is read by them, the channel's owner and whoever holds space.readDrafts (the space's owner and moderators). Publish it with nexus.message.post and fromDraft."
+    },
+    {
+      "type": "draft.discard",
+      "graph": "cmd-nexus-draft-discard",
+      "action": "entity:nexusPostDraft.delete",
+      "title": "Discard a draft post",
+      "description": "Throws the target draft away (forge 68z-3). The unpublished changes of a published post go and the post stays; a post taken back to a draft is deleted with it. Only its author."
+    },
+    {
+      "type": "message.unpublish",
+      "graph": "cmd-nexus-message-unpublish",
+      "action": "entity:nexusMessage.update",
+      "title": "Take a post back to a draft",
+      "description": "Takes the target post of a posts channel back to a draft (forge 68z-3): from then on it, its earlier versions and its replies are hidden from the channel's readers, and only its author, the channel's owner and whoever holds space.readDrafts (the space's owner and moderators) read the draft, until its author publishes it again with nexus.message.post and fromDraft. Its unpublished changes, if any, are kept. Only its author, and not a post already sent to an outside chat."
     },
     {
       "type": "message.post",
       "graph": "cmd-nexus-message-post",
       "action": "entity:nexusMessage.create",
       "title": "Post a message",
-      "description": "Posts a message, its target the id the sender's browser made (so a message sent twice is one): in args.channel, Markdown text, the user ids it mentions, its files ({id, name, size, contentType}, uploaded as files of nexusMessage) and, in a thread, the message it replies to (parent). In a space (forge 68a-1) a viewer only replies in threads, never starting a message, post or topic, and a channel whose postRole is moderator takes messages only from its admins and the space's owner and moderators (whose role holds space.announce). In a space (forge 68a-1) a viewer only replies in threads, never starting a message, post or topic, and a channel whose postRole is moderator takes messages only from its admins and the space's owner and moderators. In a posts channel (forge 26k-2) a top-level message is a post: it needs a subject and may carry a rich-text body (its text is then the subject when left out), and in an announcements channel only the channel's admins and the space's owner and moderators start one; anyone may reply. Only a member of the channel posts, and not in an archived one. An agent posts as itself (forge 28m): the message carries its id and name, and a run confined to some subjects (its reach) posts only in a channel among them. An agent or app may attach a card (args.card), such as proposed times to vote on. In a forum channel (forge 26k-3a) a top-level message is a topic: it needs a subject and a board of the channel (args.board; a locked board takes topics only from moderators, its own moderators among them, forge 26k-3c) and may carry tags from the channel's list; a reply in a locked topic is refused but from moderators, and a reply may quote one post of its topic (args.quote, the quoted message's id). A person may attach a record card {entity, id, view} (forge 66g-2), which readers see as they may read the record; other cards come only from agents and apps."
+      "description": "Posts a message, its target the id the sender's browser made (so a message sent twice is one): in args.channel, Markdown text, the user ids it mentions, its files ({id, name, size, contentType}, uploaded as files of nexusMessage) and, in a thread, the message it replies to (parent). In a space (forge 68a-1) a viewer only replies in threads, never starting a message, post or topic, and a channel whose postRole is moderator takes messages only from its admins and the space's owner and moderators (whose role holds space.announce). In a space (forge 68a-1) a viewer only replies in threads, never starting a message, post or topic, and a channel whose postRole is moderator takes messages only from its admins and the space's owner and moderators. In a posts channel (forge 26k-2) a top-level message is a post: it needs a subject and may carry a rich-text body (its text is then the subject when left out), and in an announcements channel only the channel's admins and the space's owner and moderators start one; anyone may reply. Only a member of the channel posts, and not in an archived one. An agent posts as itself (forge 28m): the message carries its id and name, and a run confined to some subjects (its reach) posts only in a channel among them. An agent or app may attach a card (args.card), such as proposed times to vote on. In a forum channel (forge 26k-3a) a top-level message is a topic: it needs a subject and a board of the channel (args.board; a locked board takes topics only from moderators, its own moderators among them, forge 26k-3c) and may carry tags from the channel's list; a reply in a locked topic is refused but from moderators, and a reply may quote one post of its topic (args.quote, the quoted message's id). A person may attach a record card {entity, id, view} (forge 66g-2), which readers see as they may read the record; other cards come only from agents and apps. Since forge 68z-3 args.fromDraft publishes the target's draft (nexusPostDraft, nexus.draft.save) instead of args: a new post is made from it, one already published takes its unpublished changes and keeps itself as a nexusPostVersion, and one taken back to a draft is shown again, on top of its channel; the draft goes in the same commit."
     },
     {
       "type": "reaction.toggle",
@@ -841,7 +863,8 @@
         "entity:nexusFeedbackItem.*",
         "entity:nexusTriage.*",
         "entity:nexusBook.*",
-        "entity:nexusBookOpen.*"
+        "entity:nexusBookOpen.*",
+        "entity:nexusPostDraft.*"
       ]
     },
     {
@@ -945,7 +968,11 @@
         "entity:nexusFeedback.read",
         "entity:nexusFeedbackBoard.read",
         "entity:nexusFeedbackItem.read",
-        "entity:nexusTriage.read"
+        "entity:nexusTriage.read",
+        "entity:nexusPostDraft.read",
+        "entity:nexusPostDraft.create",
+        "entity:nexusPostDraft.update",
+        "entity:nexusPostDraft.delete"
       ],
       "rowRules": {
         "nexusChannel": "!(record.private ?? false) || principal.hasRole('member', record._id) || string(record.owner ?? '') == principal.user",
@@ -960,7 +987,7 @@
         "nexusPin": "(!(record.private ?? false) || principal.hasRole('member', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusSpace": "!(record.private ?? false) || principal.hasRole('spaceMember', record._id) || string(record.owner ?? '') == principal.user || any(record.audiences ?? [], string(#.who ?? '') == 'members' ? principal.member : principal.holdsRole(string(#.who ?? '')))",
         "nexusSpaceMember": "!(record.private ?? false) || principal.hasRole('spaceMember', record.space) || string(record.user ?? '') == principal.user || principal.may('space.manageMembers', record.space)",
-        "nexusPostVersion": "!(record.private ?? false) || principal.hasRole('member', record.channel)",
+        "nexusPostVersion": "(!(record.private ?? false) || principal.hasRole('member', record.channel)) && !(record.draft ?? false)",
         "nexusBoard": "!(record.private ?? false) || principal.hasRole('member', record.channel)",
         "nexusTopicMark": "!(record.private ?? false) || principal.hasRole('member', record.channel)",
         "nexusTopicRead": "string(record.user) == principal.user",
@@ -979,7 +1006,8 @@
         "nexusFeedbackBoard": "principal.may('space.manageFeedback', record.space)",
         "nexusFeedbackItem": "principal.may('space.manageFeedback', record.space)",
         "nexusTriage": "principal.may('space.manageFeedback', record.space)",
-        "nexusGroupAsk": "string(record.by ?? '') == principal.user"
+        "nexusGroupAsk": "string(record.by ?? '') == principal.user",
+        "nexusPostDraft": "!(record.private ?? false) || principal.hasRole('member', record.channel)"
       }
     },
     {
@@ -1004,7 +1032,8 @@
         "entity:nexusDocSeen.update",
         "entity:nexusBook.read",
         "entity:nexusLessonSection.read",
-        "entity:nexusLessonDraft.read"
+        "entity:nexusLessonDraft.read",
+        "entity:nexusPostDraft.read"
       ],
       "rowRules": {
         "nexusChannel": "principal.hasRole('member', record._id)",
@@ -1014,14 +1043,15 @@
         "nexusVote": "principal.hasRole('member', record.channel)",
         "nexusApproval": "principal.hasRole('member', record.channel)",
         "nexusPin": "(principal.hasRole('member', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
-        "nexusPostVersion": "principal.hasRole('member', record.channel)",
+        "nexusPostVersion": "(principal.hasRole('member', record.channel)) && !(record.draft ?? false)",
         "nexusBoard": "principal.hasRole('member', record.channel)",
         "nexusTopicMark": "principal.hasRole('member', record.channel)",
         "nexusModAction": "principal.hasRole('member', record.channel)",
         "nexusDocSeen": "string(record.user) == principal.user",
         "nexusBook": "(principal.hasRole('member', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusLessonSection": "principal.hasRole('member', record.channel)",
-        "nexusLessonDraft": "principal.hasRole('member', record.channel)"
+        "nexusLessonDraft": "principal.hasRole('member', record.channel)",
+        "nexusPostDraft": "principal.hasRole('member', record.channel)"
       },
       "guests": true
     },
@@ -1058,7 +1088,8 @@
         "entity:nexusPin.create",
         "entity:nexusUserBlock.read",
         "entity:nexusBook.read",
-        "entity:nexusLessonSection.read"
+        "entity:nexusLessonSection.read",
+        "entity:nexusPostDraft.read"
       ],
       "rowRules": {
         "nexusSpace": "false",
@@ -1071,7 +1102,8 @@
         "nexusPin": "principal.hasRole('channelAgent', record.channel)",
         "nexusUserBlock": "false",
         "nexusBook": "(principal.hasRole('channelAgent', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
-        "nexusLessonSection": "principal.hasRole('channelAgent', record.channel)"
+        "nexusLessonSection": "principal.hasRole('channelAgent', record.channel)",
+        "nexusPostDraft": "principal.hasRole('channelAgent', record.channel)"
       }
     },
     {
@@ -1093,7 +1125,8 @@
         "entity:nexusDmAsk.read",
         "entity:nexusDmAsk.create",
         "entity:nexusGroupAsk.read",
-        "entity:nexusGroupAsk.create"
+        "entity:nexusGroupAsk.create",
+        "entity:nexusPostDraft.read"
       ],
       "rowRules": {
         "nexusSpace": "principal.hasRole('spaceMember', record._id)",
@@ -1102,7 +1135,8 @@
         "nexusCommunity": "any(record.spaces ?? [], principal.hasRole('spaceMember', #))",
         "nexusUserBlock": "string(record.by ?? '') == principal.user || string(record.user ?? '') == principal.user",
         "nexusDmAsk": "string(record.by ?? '') == principal.user || string(record.user ?? '') == principal.user",
-        "nexusGroupAsk": "string(record.by ?? '') == principal.user"
+        "nexusGroupAsk": "string(record.by ?? '') == principal.user",
+        "nexusPostDraft": "principal.hasRole('member', record.channel) || principal.hasRole('channelGuest', record.channel)"
       },
       "guests": true
     },
@@ -1210,7 +1244,11 @@
         "entity:nexusLessonDone.create",
         "entity:nexusLessonDone.delete",
         "entity:nexusLessonDraft.read",
-        "entity:nexusLessonDraft.update"
+        "entity:nexusLessonDraft.update",
+        "entity:nexusPostDraft.read",
+        "entity:nexusPostDraft.create",
+        "entity:nexusPostDraft.update",
+        "entity:nexusPostDraft.delete"
       ],
       "rowRules": {
         "nexusChannel": "principal.hasRole('channelGuest', record._id)",
@@ -1219,7 +1257,7 @@
         "nexusReaction": "(principal.hasRole('channelGuest', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusVote": "principal.hasRole('channelGuest', record.channel)",
         "nexusPin": "(principal.hasRole('channelGuest', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
-        "nexusPostVersion": "principal.hasRole('channelGuest', record.channel)",
+        "nexusPostVersion": "(principal.hasRole('channelGuest', record.channel)) && !(record.draft ?? false)",
         "nexusBoard": "principal.hasRole('channelGuest', record.channel)",
         "nexusTopicMark": "principal.hasRole('channelGuest', record.channel)",
         "nexusModAction": "principal.hasRole('channelGuest', record.channel)",
@@ -1231,7 +1269,8 @@
         "nexusBook": "(principal.hasRole('channelGuest', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusLessonSection": "principal.hasRole('channelGuest', record.channel)",
         "nexusLessonDone": "string(record.user ?? '') == principal.user",
-        "nexusLessonDraft": "principal.hasRole('channelGuest', record.channel)"
+        "nexusLessonDraft": "principal.hasRole('channelGuest', record.channel)",
+        "nexusPostDraft": "principal.hasRole('channelGuest', record.channel)"
       },
       "guests": true
     }
@@ -1494,6 +1533,12 @@
       "title": "A topic to triage",
       "description": "Has a space's triage agent read each new forum topic once (forge 68n-3), as the app: when a topic is made with one of the tags the agent reads, or given one later, it enqueues nexus-triageRun, keyed by the topic. Topics agents write, and those in channels of a few, are left alone.",
       "graph": "nexus-onFeedbackTopic"
+    },
+    {
+      "id": "onPostDraft",
+      "title": "Hide what belongs to a post taken back",
+      "description": "Keeps a post's replies and earlier versions hidden while it is a draft, and shows them again once it is published (forge 68z-3), as the app.",
+      "graph": "nexus-onPostDraft"
     }
   ],
   "tools": [

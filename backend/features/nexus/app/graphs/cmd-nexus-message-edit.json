@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-message-edit",
   "name": "nexus.message.edit",
-  "description": "Replaces the text of the target message, or a post's subject and rich-text body (forge 26k-2), keeping the post as it was as a nexusPostVersion (<id>-v<n>). Only its author edits it (an agent's message, its agent: forge 49b-2), and not once it is deleted.",
+  "description": "Replaces the text of the target message, or a post's subject and rich-text body (forge 26k-2), keeping the post as it was as a nexusPostVersion (\u003cid\u003e-v\u003cn\u003e). Only its author edits it (an agent's message, its agent: forge 49b-2), and not once it is deleted. Since forge 68z-3 it takes a post's files too, drops its unpublished changes (nexusPostDraft), and leaves a post taken back to a draft to nexus.draft.save.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "message.edit",
     "title": "Edit a message",
-    "description": "Replaces the text of the target message, or a post's subject and rich-text body (forge 26k-2), keeping the post as it was as a nexusPostVersion (<id>-v<n>). Only its author edits it (an agent's message, its agent: forge 49b-2), and not once it is deleted.",
+    "description": "Replaces the text of the target message, or a post's subject and rich-text body (forge 26k-2), keeping the post as it was as a nexusPostVersion (\u003cid\u003e-v\u003cn\u003e). Only its author edits it (an agent's message, its agent: forge 49b-2), and not once it is deleted. Since forge 68z-3 it takes a post's files too, drops its unpublished changes (nexusPostDraft), and leaves a post taken back to a draft to nexus.draft.save.",
     "args": {
       "type": "object",
       "properties": {
@@ -23,6 +23,13 @@
         "body": {
           "type": "object",
           "description": "A post's new rich-text body"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "A post's files from now on (forge 68z-3): {id, name, size, contentType}, new ones uploaded as files of nexusMessage; left out, they stay"
         }
       }
     },
@@ -60,11 +67,11 @@
       "id": "plan",
       "type": "data.expression",
       "position": {
-        "x": 340,
+        "x": 680,
         "y": 0
       },
       "config": {
-        "expr": "let isPost = string(state?.subject ?? \"\") != \"\";\nlet subject = isPost && args.subject != nil ? trim(string(args.subject)) : string(state?.subject ?? \"\");\nlet text = args.text != nil ? trim(string(args.text)) : isPost ? subject : string(state?.text ?? \"\");\nlet n = int(state?.versions ?? 0) + 1;\nlet at = now().UTC().Format(\"2006-01-02T15:04:05Z07:00\");\n{problem: state == nil ? \"there is no message \" + target : state.deleted ?? false ? \"the message was deleted\" : !((string(state.author ?? \"\") != \"\" && string(state.author ?? \"\") == me) || (string(kind ?? \"\") == \"agent\" && string(state.agent ?? \"\") != \"\" && string(state.agent ?? \"\") == string(agentId ?? \"\"))) ? \"only its author edits a message\" : isPost && subject == \"\" ? \"a post needs a subject\" : text == \"\" ? \"a message needs text; delete it instead\" : \"\",\n messages: [{id: target, set: isPost ? {text: text, subject: subject, body: args.body != nil ? args.body : state.body, edited: true, editedAt: at, versions: n} : {text: text, edited: true, editedAt: at}, expect: state?._seq}],\n versions: isPost ? [{id: target + \"-v\" + string(n), values: {post: target, channel: state.channel, private: state.private ?? false, version: n, subject: state.subject, body: state.body, text: state.text, by: me, writtenAt: string(state.editedAt ?? state.createdAt ?? \"\")}}] : []}\n",
+        "expr": "let isPost = string(state?.subject ?? \"\") != \"\";\nlet subject = isPost \u0026\u0026 args.subject != nil ? trim(string(args.subject)) : string(state?.subject ?? \"\");\nlet text = args.text != nil ? trim(string(args.text)) : isPost ? subject : string(state?.text ?? \"\");\nlet n = int(state?.versions ?? 0) + 1;\nlet at = now().UTC().Format(\"2006-01-02T15:04:05Z07:00\");\n{problem: state == nil ? \"there is no message \" + target : state.deleted ?? false ? \"the message was deleted\" : !((string(state.author ?? \"\") != \"\" \u0026\u0026 string(state.author ?? \"\") == me) || (string(kind ?? \"\") == \"agent\" \u0026\u0026 string(state.agent ?? \"\") != \"\" \u0026\u0026 string(state.agent ?? \"\") == string(agentId ?? \"\"))) ? \"only its author edits a message\" : (state.draft ?? false) \u0026\u0026 string(state.lessonKind ?? \"\") == \"\" ? \"the post is a draft: change its draft and publish it\" : isPost \u0026\u0026 subject == \"\" ? \"a post needs a subject\" : text == \"\" ? \"a message needs text; delete it instead\" : \"\",\n messages: [{id: target, set: isPost ? {text: text, subject: subject, body: args.body != nil ? args.body : state.body, files: args.files != nil ? args.files : (state.files ?? []), edited: true, editedAt: at, versions: n} : {text: text, edited: true, editedAt: at}, expect: state?._seq}],\n versions: isPost ? [{id: target + \"-v\" + string(n), values: {post: target, channel: state.channel, private: state.private ?? false, version: n, subject: state.subject, body: state.body, text: state.text, by: me, writtenAt: string(state.editedAt ?? state.createdAt ?? \"\")}}] : [],\n drafts: isPost \u0026\u0026 dr != nil ? [{id: target}] : []}\n",
         "type": "json"
       }
     },
@@ -72,7 +79,7 @@
       "id": "refused",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1020,
         "y": 0
       },
       "config": {
@@ -84,7 +91,7 @@
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 1020,
+        "x": 1360,
         "y": 0
       }
     },
@@ -92,7 +99,7 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1020,
         "y": 200
       },
       "config": {
@@ -104,7 +111,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 0
       }
     },
@@ -112,7 +119,7 @@
       "id": "w0list",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1020,
         "y": 400
       },
       "config": {
@@ -125,7 +132,7 @@
       "type": "flow.forEach",
       "title": "update nexusMessage (messages)",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 200
       }
     },
@@ -133,7 +140,7 @@
       "id": "w0id",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 0
       },
       "config": {
@@ -145,7 +152,7 @@
       "id": "w0w",
       "type": "records.update",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -156,7 +163,7 @@
       "id": "w0s",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 200
       },
       "config": {
@@ -168,7 +175,7 @@
       "id": "w0x",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 400
       },
       "config": {
@@ -180,7 +187,7 @@
       "id": "w1list",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1020,
         "y": 600
       },
       "config": {
@@ -193,7 +200,7 @@
       "type": "flow.forEach",
       "title": "create nexusPostVersion (versions)",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 600
       }
     },
@@ -201,7 +208,7 @@
       "id": "w1id",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 200
       },
       "config": {
@@ -213,7 +220,7 @@
       "id": "w1w",
       "type": "records.create",
       "position": {
-        "x": 2380,
+        "x": 2720,
         "y": 0
       },
       "config": {
@@ -224,12 +231,68 @@
       "id": "w1v",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 400
       },
       "config": {
         "expr": "item.values",
         "type": "json"
+      }
+    },
+    {
+      "id": "w2list",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "expr": "plan.drafts ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w2",
+      "type": "flow.forEach",
+      "title": "Its unpublished changes, replaced",
+      "position": {
+        "x": 2380,
+        "y": 600
+      }
+    },
+    {
+      "id": "w2id",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w2w",
+      "type": "records.delete",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusPostDraft"
+      }
+    },
+    {
+      "id": "dr",
+      "type": "records.get",
+      "title": "Its unpublished changes (forge 68z-3)",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusPostDraft"
       }
     }
   ],
@@ -532,6 +595,86 @@
       "to": {
         "node": "plan",
         "pin": "agentId"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "w2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w2list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w2",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w2id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w2",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w2w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w2id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "dr",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "dr",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "dr"
       }
     }
   ]

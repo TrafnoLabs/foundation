@@ -645,7 +645,7 @@ What a person may do in a space was a comparison of four ranks in some 35 comman
 |---|---|
 | Space viewer (130) | `react`, `reply` (in threads), `directMessage`, `openFiles` |
 | Space writer (131) | `post` (messages, posts, topics), `attach` |
-| Space moderator (132) | `pin` (since forge 68w-3; every role held it before), `announce` (where only moderators post), `moderatorChannels`, `invite`, `approve`, `manageMembers`, `block`, `makeChannels`, `editDocument`, `manageBoards`, `manageTopics`, `removePosts`, `resolveReports`, `manageFeedback`, `manageLessons`, `manageChangelog`, `manageBadges`, `manageDirectMessages` |
+| Space moderator (132) | `pin` (since forge 68w-3; every role held it before), `announce` (where only moderators post), `moderatorChannels`, `invite`, `approve`, `manageMembers`, `block`, `makeChannels`, `editDocument`, `manageBoards`, `manageTopics`, `removePosts`, `readDrafts` (since forge 68z-3), `resolveReports`, `manageFeedback`, `manageLessons`, `manageChangelog`, `manageBadges`, `manageDirectMessages` |
 | Space owner (133) | `manageRoles`, `manageAudiences`, `manageLibrary`; never a guest's, whatever their role |
 
 - **A command asks `can.<permission>`** from the pure *Space permissions* node (`nexus.spacePermissions`), given the space and membership it read itself, so it decides on what it read. A row rule asks `principal.may('space.invite', record.space)`, Go `authz.Check` at `tenant:<t>/app:nexus/space:<id>`. A new thing to do in a space is a new row in `spaceaccess.permissions`, never a comparison of roles. A channel's owner and admins and a tenant administrator keep the ways in they had.
@@ -833,3 +833,22 @@ Built 2026-12-27. A space may be one for **authors**: members share books there 
 - **`nexusBook.adult`** says a book is marked as for adults. Its card then shows no cover and asks before it opens; the reader's `/about` says it too.
 - ***Take back shared book*** (`nexus.takeBackBook`) takes a book back from its card as its author, and asks nothing of the writing app: an author whose tenant no longer has it can still take back what they shared.
 - `nexus.mine` and `guest.home` give each space's `authors` and `writeLink`, for *Start writing* beside its channels.
+
+## Changed in forge 68z-3: draft posts, and posts taken back
+
+A post of a posts channel is written as a draft, edited after it is published, and taken back to a draft.
+
+- **A draft is a record of its own**, `nexusPostDraft`, its id the post's (`{channel, space, private, author, owner, subject, body, files, mentions, published, hides, at}`). It is not a message until it is published, so everything that starts when a message is posted (notifications, pushes, unread counts, agents, bridges) starts then, and nothing that reads messages can show a draft by mistake.
+- **Who reads one**: its author, the channel's owner, and whoever holds the space permission `space.readDrafts` (its owner and moderators by default; the space's owner changes it as any other). Nobody else, a Nexus administrator of the tenant included. Only the author changes, publishes or discards it.
+
+| Command | What it does |
+|---|---|
+| `nexus.draft.save {channel, subject?, body?, files?, mentions?}` | Makes or changes the target's draft, where its author may start a post. For a post published already it holds the unpublished changes, and readers keep the published one |
+| `nexus.message.post {channel, fromDraft: true}` | Publishes the target's draft, with every check a post passes: makes the post, or puts the changes in it and keeps what it was as a `nexusPostVersion`. One taken back is shown again, on top of the channel. The draft goes in the same commit, and sending it twice changes nothing |
+| `nexus.message.unpublish` | Takes a published post back to a draft. Refused for a post already sent to an outside chat, for a lesson (which has `nexus.lesson.publish`) and for anything but a post |
+| `nexus.draft.discard` | Throws the draft away. Changes to a published post go and the post stays; a post taken back is deleted with it |
+| `nexus.message.edit {subject?, body?, files?}` | Now takes a post's files too, and replaces its unpublished changes |
+
+- **A post taken back** keeps its record with `draft: true`, which the roles' row rules hide from everyone but its author. Its replies and earlier versions are hidden by the app's `onPostDraft` trigger, which reads the post as it is and sets each one's `draft` to match, so it may run twice; there is a moment between the two. Nobody replies to a hidden post.
+- **Files** of a draft are named in it and given to the post when it is published; the sweep that deletes the bytes no message holds (`files/sweep.go`) keeps those a draft names.
+- Notifications already sent for a post stay, and open nothing while it is a draft.
