@@ -47,6 +47,38 @@ test('code, quotes, tables and check lists', () => {
   assert.equal(md('<ul><li><input type="checkbox" checked> done</li><li><input type="checkbox"> not</li></ul>'), '- [x] done\n- [ ] not')
 })
 
+// What 099-083 lost (forge 099-084)
+test('two line breaks begin a paragraph, and nothing in it loses its marks', () => {
+  assert.equal(md('<div>Hi <b>Ann</b>,<br><br>See <a href="https://e.com">the plan</a><br> <br>\n<br>today<br>or <i>soon</i></div>'), 'Hi **Ann**,\n\nSee [the plan](https://e.com)\n\ntoday\nor *soon*')
+  assert.equal(md('<ul><li>one <b>x</b><br><br>two</li><li>three</li></ul>'), '- one **x**\n\n  two\n- three')
+})
+
+test('line ends show where the page shows them', () => {
+  const said = 'one\ntwo <b>bold</b>\n\nfour'
+  assert.equal(md(`<div style="white-space: pre-wrap">${said}</div>`), 'one\ntwo **bold**\n\nfour')
+  assert.equal(md(`<div style="white-space-collapse: preserve">${said}</div>`), 'one\ntwo **bold**\n\nfour')
+  assert.equal(md(`<div>${said}</div>`), 'one two **bold** four')
+  assert.equal(md(`<div style="white-space: pre-wrap"><p style="white-space: normal">${said}</p></div>`), 'one two **bold** four')
+})
+
+test('lines of code, however the page holds them', () => {
+  const code = (inside: string) => md(`<p><b>x</b></p><pre><code>${inside}</code></pre>`)
+  const want = '**x**\n\n```\na\n\n  b\nc\n```'
+  assert.equal(code('a\n\n  b\nc\n'), want)
+  assert.equal(code('<div>a</div><div><br></div><div>  b</div><div>c</div>'), want)
+  assert.equal(code('<div>a<br></div><div><br></div><div>  b<br></div><div>c<br></div>'), want)
+  assert.equal(code('<span style="display: block">a</span>\n<span style="display: block">b</span>'), '**x**\n\n```\na\nb\n```')
+  assert.equal(code('<span>a</span>\n<span>b</span>'), '**x**\n\n```\na\nb\n```')
+})
+
+test('Word: lists are paragraphs with their bullet as text', () => {
+  const item = (level: number, mark: string, text: string) => `<p class="MsoListParagraph" style="text-indent:-.25in;mso-list:l0 level${level} lfo1"><span style="font-family:Symbol"><span style="mso-list:Ignore">${mark}<span>\u00a0\u00a0 </span></span></span>${text}</p>\n`
+  assert.equal(
+    md('<p>Before</p>' + item(1, '·', 'one <b>bold</b>') + item(2, 'o', 'in it') + item(1, '·', 'two') + '<p>Between</p>' + item(1, '3.', 'three') + item(2, 'a)', 'deep') + item(1, '4.', 'four') + '<p>After</p>'),
+    'Before\n\n- one **bold**\n  - in it\n- two\n\nBetween\n\n3. three\n   1. deep\n4. four\n\nAfter',
+  )
+})
+
 test('Google Docs: styles for bold, and a <b> that is not', () => {
   assert.equal(
     md('<b style="font-weight:normal;" id="docs-internal-guid-1"><p><span style="font-weight:400">so </span><span style="font-weight:700">bold</span></p><ul><li><p><span>one</span></p></li><ul><li><p><span>in it</span></p></li></ul></ul></b>'),
