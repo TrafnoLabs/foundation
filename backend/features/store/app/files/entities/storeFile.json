@@ -19,7 +19,8 @@
       "name": "File",
       "type": "file",
       "description": "What is downloaded",
-      "required": true
+      "required": true,
+      "maxMB": 2048
     },
     {
       "id": "name",
@@ -33,6 +34,30 @@
       "name": "Added",
       "type": "createdAt",
       "description": "When it was added"
+    },
+    {
+      "id": "version",
+      "name": "Version",
+      "type": "number",
+      "description": "Which version of it this is, from 1; each replacement is one more, and buyers may download each as often as the first"
+    },
+    {
+      "id": "changedAt",
+      "name": "Replaced",
+      "type": "dateTime",
+      "description": "When it was last replaced"
+    },
+    {
+      "id": "told",
+      "name": "Told of",
+      "type": "number",
+      "description": "The version its buyers were last told of"
+    },
+    {
+      "id": "toldAt",
+      "name": "Told",
+      "type": "dateTime",
+      "description": "When they were"
     }
   ],
   "indexes": [
@@ -47,7 +72,8 @@
     "commands": [
       "store.file.save",
       "store.file.remove",
-      "store.product.delete"
+      "store.product.delete",
+      "store.file.tell"
     ]
   },
   "titleField": "name"

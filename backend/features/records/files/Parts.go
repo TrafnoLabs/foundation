@@ -3,8 +3,10 @@ package files
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"strconv"
+	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
 
@@ -21,12 +23,23 @@ type Files interface {
 	Open(ctx context.Context, tenant uint64, id string) (io.ReadCloser, records.FileRef, bool, error)
 	// Delete removes a file; one already gone is no error.
 	Delete(ctx context.Context, tenant uint64, id string) error
+	data.PieceFiles
 }
 
 var _ Files = (*Store)(nil)
 
 // PartSize is the largest part of an upload sent in one call.
 const PartSize = 256 << 10
+
+// UploadsBucket is where a tenant's uploads in parts wait to be joined:
+// what nobody joins is gone after a day (forge 74c-1).
+func UploadsBucket(tenant uint64) string { return fmt.Sprintf("UPLOADS_%d", tenant) }
+
+func (s *Store) uploads(ctx context.Context, tenant uint64) (jetstream.ObjectStore, error) {
+	return s.open(ctx, tenant, jetstream.ObjectStoreConfig{
+		Bucket: UploadsBucket(tenant), Description: "Uploads in parts, waiting to be joined into files", Storage: jetstream.FileStorage, TTL: 24 * time.Hour,
+	})
+}
 
 func partName(upload string, index int) string {
 	return "upload/" + upload + "/" + strconv.Itoa(index)
@@ -48,7 +61,7 @@ func (s *Store) Delete(ctx context.Context, tenant uint64, id string) error {
 // id, so the parts may reach any process of the service; sending a part
 // again replaces it.
 func (s *Store) PutPart(ctx context.Context, tenant uint64, upload string, index int, content []byte) error {
-	b, err := s.bucket(ctx, tenant)
+	b, err := s.uploads(ctx, tenant)
 	if err != nil {
 		return err
 	}
@@ -61,7 +74,7 @@ func (s *Store) PutPart(ctx context.Context, tenant uint64, upload string, index
 // PutParts stores an upload's parts, in order, as one file (as Put), and
 // removes the parts.
 func (s *Store) PutParts(ctx context.Context, tenant, user uint64, upload string, parts int, name, contentType string, max int64) (records.FileRef, error) {
-	b, err := s.bucket(ctx, tenant)
+	b, err := s.uploads(ctx, tenant)
 	if err != nil {
 		return records.FileRef{}, err
 	}

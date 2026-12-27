@@ -23,5 +23,7 @@ func (rh *RecordHandler) Register(router gin.IRouter, service recordservice.Serv
 
 	files := router.Group("/records/files")
 	files.POST("/upload", rh.UploadFile)
+	files.POST("/pieces/:upload/:index", rh.UploadPiece)
+	files.POST("/pieces/:upload", rh.JoinPieces)
 	files.GET("/:entity/:record/:field/:file", rh.OpenFile)
 }

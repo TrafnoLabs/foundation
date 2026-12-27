@@ -841,3 +841,8 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 
 - **`theme.pageLook`** (`look`, `value`, `from`, `label`, `disabled`; `change {theme, from}`) is how something a customer sees looks: a button that opens its colours, each with whether it can be read and a fix, its font and corners, and *Use a theme you made*. Keep both values `change` sends. When the theme has changed since the copy, it offers the new colours (`Themes.md` › *Themes on public pages*).
 - **A prefab query with `optional: true`** reads as nothing when the viewer is refused it, where a refusal fails the whole prefab. Use it for what only enriches a page: another app's records, which a person may have no role to read. Any other failure still shows.
+
+## Changed in forge 74c-1: files as they are, and words typed last
+
+- **`mui.fileDrop` takes `original`**: a photo is sent as it is, not drawn again smaller, for files somebody sells. Large files go up in pieces and show how far they are ([Records.md](Records.md) › *Changed in forge 74c-1*).
+- **`mui.textField` with `debounce` sends what was typed at once when the field is left or Enter is pressed.** Before, a button pressed within the debounce time ran before the words arrived, so it saved without them. A handler still reads the page's state.

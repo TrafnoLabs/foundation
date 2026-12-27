@@ -30,6 +30,7 @@ export interface EntityField {
   relation?: { entity: string; many?: boolean; inverse?: string } // relation; entity 'user' is the tenant's users
   scale?: number // decimal, money
   currency?: string // money
+  maxMB?: number // file: the largest file it takes (forge 74c-1)
   scope?: string // rank: the field it orders within (forge 30a)
   items?: EntityField // list
   fields?: EntityField[] // object

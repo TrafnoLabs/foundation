@@ -95,6 +95,7 @@ type product struct {
 	ServiceHow  string            `json:"serviceHow"`
 	Length      float64           `json:"length"`
 	Note        string            `json:"note"` // for after buying
+	Snippet     string            `json:"snippet"`
 	NoTax       bool              `json:"noTax"`
 }
 
@@ -113,6 +114,7 @@ type variant struct {
 	SKU     string   `json:"sku"`
 	Stock   *float64 `json:"stock"` // nil when it is not counted
 	Active  bool     `json:"active"`
+	Keyed   bool     `json:"keyed"`
 }
 
 func (x variant) options() string {

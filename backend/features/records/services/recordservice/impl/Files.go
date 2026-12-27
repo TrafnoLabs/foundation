@@ -20,20 +20,24 @@ var log = records.Log.Tags("recordservice")
 func (s *service) Upload(args recordservice.UploadArgs) recordservice.UploadResponse {
 	ref, err := data.Upload(args.ServiceArgs, s.deps, args.Entity, args.Name, args.ContentType, args.Content)
 	if err != nil {
-		status := uint16(http.StatusInternalServerError)
-		switch code := errorCode(err); {
-		case code == "access_denied":
-			status = authz.Status
-		case code == "bad_entity" || code == "bad_file_name":
-			status = http.StatusBadRequest
-		case code == "file_too_large":
-			status = http.StatusRequestEntityTooLarge
-		case code == "files_unavailable":
-			status = http.StatusServiceUnavailable
-		}
-		return recordservice.UploadResponse{Common: *args.Fail(status, err)}
+		return recordservice.UploadResponse{Common: *args.Fail(uploadStatus(err), err)}
 	}
 	return recordservice.UploadResponse{Common: features.OK(), File: ref}
+}
+
+// uploadStatus is the HTTP status of a refused upload.
+func uploadStatus(err error) uint16 {
+	switch errorCode(err) {
+	case "access_denied":
+		return authz.Status
+	case "bad_entity", "bad_file_name", "bad_upload", "bad_piece":
+		return http.StatusBadRequest
+	case "file_too_large":
+		return http.StatusRequestEntityTooLarge
+	case "files_unavailable":
+		return http.StatusServiceUnavailable
+	}
+	return http.StatusInternalServerError
 }
 
 // OpenFile reads a file for someone who can read a record whose field
