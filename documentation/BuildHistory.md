@@ -2817,3 +2817,6 @@ Built 2026-12-27 (`Themes.md` › *Themes on public pages*). Landing pages, emai
 
 ### Forge part 74d-1: the Store app
 Built 2026-12-27 (`Store.md` › *Built in forge 74d-1*). What the Store app's pages ask and send, *a product* among what an idea becomes (`Ideas.md`), and a manifest subject's `id`, which the chat is given in place of a record's id that must stay secret (`Apps.md`). Later parts extend `store.order.send` with a parcel (74c-2) and `store.golive` with postage.
+
+### Forge part 74c-1: things to download
+Built 2026-12-27 (`Store.md` › *Built in forge 74c-1*). `storeDownload` and `storeKey`, handed over by `store.order.deliver` after an order is paid; `/s/…/d/<token>/<file>` with limits and `Range`; files of up to 2 GB in pieces for any `file` field with `maxMB` (`Records.md`); `mui.textField` sends what was typed when it is left (`ServerUI.md`). Later parts hand over what they sell in the same step of `store-follow` and ask the order, never a copy, whether the money was given back.
