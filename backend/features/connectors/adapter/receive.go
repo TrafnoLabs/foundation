@@ -144,11 +144,13 @@ func (s *server) verify(x Context, im Impl, tenant uint64, typ, connection strin
 }
 
 // registerSubjects are what the adapter answers registrations on: every
-// type with a Registrar.
+// type with a Registrar, and every one that receives callbacks without
+// one, which answers notSupported, so a person is shown the URL to paste
+// into the service (forge 099-081).
 func (s *server) registerSubjects() map[string][]string {
 	out := map[string][]string{}
 	for id, im := range s.impls {
-		if im.Register == nil {
+		if im.Register == nil && im.Receive == nil {
 			continue
 		}
 		if len(s.o.Tenants) == 0 {
