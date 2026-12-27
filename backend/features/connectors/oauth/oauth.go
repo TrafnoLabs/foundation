@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -416,6 +417,9 @@ func (d Deps) token(ctx context.Context, p connectors.OAuthProvider, reg Registr
 	var body map[string]any
 	_ = json.NewDecoder(http.MaxBytesReader(nil, res.Body, 1<<20)).Decode(&body)
 	if e, _ := body["error"].(string); e != "" {
+		if slices.Contains(p.Expired, e) {
+			e = "invalid_grant"
+		}
 		return connections.Tokens{}, nil, &tokenError{Code: e, Status: res.StatusCode}
 	}
 	if e, ok := body["error"].(map[string]any); ok { // Meta's Graph API error (forge 66d-2)

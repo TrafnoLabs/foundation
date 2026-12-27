@@ -25,6 +25,8 @@ export interface ConnectorOperation {
   examples: ConnectorExample[]
   effect: 'read' | 'write' | 'send'
   destructive?: boolean
+  /** Only a person may ask for it, at the moment they ask: never an agent, an app, a job or the chat. */
+  person?: boolean
   key?: string
   errors?: string[]
   callbacks?: { event: string; correlate: { result: string; event: string } }[]
@@ -136,8 +138,9 @@ export interface ConnectionList {
 export interface ConnectionDescription {
   connection: Connection | null
   type?: TypeInfo
-  // oauth: its type's provider, for Sign in with … (forge 26a-1)
-  oauth?: { provider: string; title: string }
+  // oauth: its type's provider, for Sign in with … (forge 26a-1); appPage
+  // is where an account chooses what the registered app may reach (forge 393e)
+  oauth?: { provider: string; title: string; appPage?: string }
   // hook: where its service pushes callbacks, to those who manage it (forge 26b-1)
   hook?: { id: string; path: string }
 }

@@ -1,0 +1,11 @@
+{
+  "assembled": true,
+  "color": "#55616a",
+  "cost": {
+    "bar": 1
+  },
+  "does": "thrust",
+  "id": "jet",
+  "mass": 80,
+  "title": "Jet"
+}

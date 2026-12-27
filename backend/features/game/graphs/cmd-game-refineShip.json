@@ -129,7 +129,7 @@
       },
       "config": {
         "path": "args",
-        "fix": "place the refinery, land, charge the battery and load rock first"
+        "fix": "place the refinery, land, charge the battery and load what it refines first"
       }
     },
     {

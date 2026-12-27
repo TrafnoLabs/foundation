@@ -6,8 +6,8 @@
   "version": 1,
   "spec": {
     "command": "game.fabricate",
-    "title": "Make a circuit board at a fabricator",
-    "description": "Starts work in the fabricator of a building (V23); the target is the building's id. item is a recipe of the world's game made at a fabricator (game.package), the first of them when left out: it takes its materials from the sender's pack and is ready after its seconds, when game.takeFabricated takes it. Refused for a building without a fabricator, or whose fabricator is not placed or has no power, one at work already, an unknown item, or a pack without the materials.",
+    "title": "Make something at a fabricator",
+    "description": "Starts work in the fabricator of a building; the target is the building's id. item is a recipe of the world's game made at a fabricator (game.package), the first of them when left out: it takes its materials from the sender's pack and is ready after its seconds, when game.takeFabricated takes it. Refused for a building without a fabricator, or whose fabricator is not placed or has no power, one at work already, an unknown item, or a pack without the materials.",
     "args": {
       "type": "object",
       "properties": {
@@ -110,7 +110,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let it = (item ?? \"\") == \"\" ? (first(map(sortBy(filter(values(recipes), .at == \"fabricator\"), .order), .id)) ?? \"\") : item; let r = recipes[it]; let mine = map(sortBy(filter(values(recipes), .at == \"fabricator\"), .order), .title + \" (\" + .id + \")\"); let how = filter(short ?? [], materials[#].how != \"\"); !found ? \"there is no building \" + target : can?.fabricator == nil ? \"the \" + name + \" has no fabricator\" : (can.fabricator.alone ? none(can.fabricator.at, # in ship.placed) : len(ship.placed) < ship.blocks) ? \"the \" + name + \"'s fabricator is not built yet\" : len(can.fabricator.power) > 0 && none(can.fabricator.power, # in ship.placed) ? \"the fabricator has no power: place the solar panel on the roof\" : ship?.fab != nil ? \"the fabricator is already at work: take its work first\" : r?.at != \"fabricator\" ? \"the fabricator makes \" + join(mine, \", \") : len(how) > 0 ? r.name + \" needs \" + materials[how[0]].name + \": \" + materials[how[0]].how : len(short) > 0 ? r.name + \" takes \" + line + \" from your pack\" : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let it = (item ?? \"\") == \"\" ? (first(map(sortBy(filter(values(recipes), .at == \"fabricator\"), .order), .id)) ?? \"\") : item; let r = recipes[it]; let mine = map(sortBy(filter(values(recipes), .at == \"fabricator\"), .order), .title + \" (\" + .id + \")\"); let how = filter(short ?? [], materials[#].how != \"\"); !found ? \"there is no building \" + target : can?.fabricator == nil ? \"the \" + name + \" has no fabricator\" : (can.fabricator.alone ? none(can.fabricator.at, # in ship.placed) : len(ship.placed) < ship.blocks) ? \"the \" + name + \"'s fabricator is not built yet\" : len(can.fabricator.power) > 0 && none(can.fabricator.power, # in ship.placed) ? \"the fabricator has no power: place what powers it\" : ship?.fab != nil ? \"the fabricator is already at work: take its work first\" : r?.at != \"fabricator\" ? \"the fabricator makes \" + join(mine, \", \") : len(how) > 0 ? r.name + \" needs \" + materials[how[0]].name + \": \" + materials[how[0]].how : len(short) > 0 ? r.name + \" takes \" + line + \" from your pack\" : \"\"",
         "type": "string"
       }
     },
@@ -138,7 +138,7 @@
     {
       "id": "fabricating",
       "type": "data.expression",
-      "title": "A circuit board started",
+      "title": "The work started",
       "position": {
         "x": 1800,
         "y": 350
@@ -168,7 +168,7 @@
       },
       "config": {
         "path": "args",
-        "fix": "build the fabricator and its solar panel with game.placeBlock, take the work waiting in it with game.takeFabricated, and bring what the item takes in your pack"
+        "fix": "build the fabricator and what powers it with game.placeBlock, take the work waiting in it with game.takeFabricated, and bring what the item takes in your pack"
       }
     },
     {

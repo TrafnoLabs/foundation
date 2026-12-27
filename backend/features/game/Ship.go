@@ -13,7 +13,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// Ships (forge 360 V3, a thin 364, 365 and 369): a ship is a grid of 1 m
+// Ships: a ship is a grid of 1 m
 // blocks laid out from a premade design. A player starts one where they
 // stand (game.startShip), its outline showing every block still to place,
 // places the blocks one by one (game.placeBlock), sits in its cockpit and
@@ -29,27 +29,27 @@ const (
 	EventShipStarted    = "started"     // {world, design, x, y, z, q, blocks}
 	EventBlockPlaced    = "placed"      // {world, index}
 	EventShipFlown      = "flown"       // {world, x, y, z, q, v, pilot, charge?}
-	EventShipLoaded     = "loaded"      // {world, cargo: {dust, rock}, pack: {dust, rock}} (V4: the pack's change, negative)
-	EventShipRefined    = "refined"     // {world, rock, iron, charge} (V4: the changes)
-	EventShipDamaged    = "damaged"     // {world, blocks} (V5: the indices a crash broke)
-	EventShipCrewed     = "crewed"      // {world, user, aboard} (V7: who boards or leaves the crew seat)
-	EventSlept          = "slept"       // {world} (V13: the sender slept in this cabin's bed: their home)
-	EventCrafted        = "crafted"     // {world, item, pack} (V14: the sender crafted a tool at this cabin's bench from their pack)
-	EventSmelting       = "smelting"    // {world, ore, at, kind, pack} (V20: ore from the sender's pack put in this cabin's forge at Unix ms at; V30: kind a mineral or rock to refine)
-	EventIngots         = "ingots"      // {world, iron, parts, pack} (V20: the forge's iron taken into the sender's pack; V30: or its components; the forge is empty again)
-	EventFabricating    = "fabricating" // {world, item, at, pack} (V23: iron and ore from the sender's pack put in this cabin's fabricator at Unix ms at)
-	EventFabricated     = "fabricated"  // {world, item, pack} (V23: the fabricator's work taken into the sender's pack)
-	EventKitFitted      = "kitFitted"   // {world, boost, pack} (V24: an ion thruster kit from the sender's pack fitted to this ship)
-	EventDriveFitted    = "driveFitted" // {world, pack} (V27: a jump drive from the sender's pack fitted to this ship)
-	EventAssembled      = "assembled"   // {world, block, count} (V37: the block works assembled finished blocks into a storage building)
-	EventStored         = "stored"      // {world, stock, pack?} (V36: what a storage building gained or gave, by name, and the sender's pack's change)
-	EventArmsWorked     = "armsWorked"  // {world, ship, count} (V38: the shipyard's robot arms placed a ship's blocks)
-	EventPortOpened     = "portOpened"  // {world, pads} (V39: the spaceport tower opened a port over two landing pads)
-	EventArmPlaced      = "armPlaced"   // {world, indices} (V38: blocks of this ship placed by a shipyard's arms, from finished blocks in storage)
-	EventDocked         = "docked"      // {world, ship} (V40: a ship was started on this bay floor, which now holds it)
-	EventLaunched       = "launched"    // {world, tower?} (V40: this ship's docking clamp let it go; a freighter or barge through an open spaceport's tower)
-	EventUndocked       = "undocked"    // {world, ship} (V40: the ship this bay floor held was launched; the bay is empty again)
-	EventParked         = "parked"      // {world, bay} (V41: the ship was flown back onto a free bay floor, whose clamp holds it again; its pilot stands up)
+	EventShipLoaded     = "loaded"      // {world, cargo: {dust, rock}, pack: {dust, rock}} (the pack's change, negative)
+	EventShipRefined    = "refined"     // {world, rock, iron, charge} (the changes)
+	EventShipDamaged    = "damaged"     // {world, blocks} (the indices a crash broke)
+	EventShipCrewed     = "crewed"      // {world, user, aboard} (who boards or leaves the crew seat)
+	EventSlept          = "slept"       // {world} (the sender slept in this building's bed: their home)
+	EventCrafted        = "crafted"     // {world, item, pack} (the sender crafted a tool at this building's bench from their pack)
+	EventSmelting       = "smelting"    // {world, ore, at, kind, pack} (ore from the sender's pack put in this building's forge at Unix ms at; kind a mineral or rock to refine)
+	EventIngots         = "ingots"      // {world, iron, parts, pack} (what the forge made taken into the sender's pack, m³ or counts; the forge is empty again)
+	EventFabricating    = "fabricating" // {world, item, at, pack} (what the recipe takes from the sender's pack put in this building's fabricator at Unix ms at)
+	EventFabricated     = "fabricated"  // {world, item, pack} (the fabricator's work taken into the sender's pack)
+	EventKitFitted      = "kitFitted"   // {world, boost, pack} (a fitting that adds thrust from the sender's pack fitted to this ship)
+	EventDriveFitted    = "driveFitted" // {world, pack} (a jump drive from the sender's pack fitted to this ship)
+	EventAssembled      = "assembled"   // {world, block, count} (the building assembled finished blocks into a storage building)
+	EventStored         = "stored"      // {world, stock, pack?} (what a storage building gained or gave, by name, and the sender's pack's change)
+	EventArmsWorked     = "armsWorked"  // {world, ship, count} (a building's arms placed a ship's blocks)
+	EventPortOpened     = "portOpened"  // {world, pads} (the tower opened a port over two landing pads)
+	EventArmPlaced      = "armPlaced"   // {world, indices} (blocks of this ship placed by a building's arms, from finished blocks in storage)
+	EventDocked         = "docked"      // {world, ship} (a ship was started on this bay floor, which now holds it)
+	EventLaunched       = "launched"    // {world, tower?} (this ship's docking clamp let it go; one whose design says so through an open port's tower)
+	EventUndocked       = "undocked"    // {world, ship} (the ship this bay floor held was launched; the bay is empty again)
+	EventParked         = "parked"      // {world, bay} (the ship was flown back onto a free bay floor, whose clamp holds it again; its pilot stands up)
 )
 
 // Ship is a ship as game.ships keeps it.
@@ -65,49 +65,49 @@ type Ship struct {
 	Q      [4]float64 `json:"q"` // orientation quaternion x, y, z, w
 	V      [3]float64 `json:"v"` // velocity m/s, for others to carry it on between updates
 	Pilot  string     `json:"pilot"`
-	// V7: the users riding as its crew
+	// the users riding as its crew
 	Crew []string `json:"crew"`
-	// V4: what its hold carries (m³) and its battery's charge (0 to 1);
+	// what its hold carries (m³) and its battery's charge (0 to 1);
 	// a design without power blocks has no charge to keep
 	Cargo  map[string]float64 `json:"cargo"` // what its hold carries, m³ by material
 	Charge float64            `json:"charge"`
-	// V20: a cabin's forge: the ore smelting in it and since when (Unix ms)
+	// a building's forge: the ore smelting in it and since when (Unix ms)
 	Forge *Forge `json:"forge,omitempty"`
-	// V23: a cabin's fabricator: what it is making and since when (Unix ms)
+	// a building's fabricator: what it is making and since when (Unix ms)
 	Fab *Fab `json:"fab,omitempty"`
-	// V24: what ion thruster kits add to its thrust (0.25 each, at most 0.5)
+	// what fittings that add thrust add to its thrust (0.25 each, at most 0.5)
 	Boost float64 `json:"boost,omitempty"`
-	// V27: a jump drive is fitted: it jumps between the moon and the planet
+	// a jump drive is fitted: it jumps between the moon and the planet
 	Jump bool `json:"jump,omitempty"`
-	// V31: a chip design's block types by index, so placing one knows its cost
+	// a chip design's block types by index, so placing one knows its cost
 	Types []string `json:"types,omitempty"`
-	// V39: an open spaceport tower's landing pads
+	// an open tower's landing pads
 	Port []string `json:"port,omitempty"`
-	// V40: the bay floor whose docking clamp holds this ship, until it is launched
+	// the bay floor whose docking clamp holds this ship, until it is launched
 	Bay string `json:"bay,omitempty"`
-	// V40: the ship a bay floor holds; a new ship starts only on an empty bay
+	// the ship a bay floor holds; a new ship starts only on an empty bay
 	Holds string `json:"holds,omitempty"`
-	// V36: what a storage building holds, by name: components (a count),
+	// what a storage building holds, by name: components (a count),
 	// minerals, ore, rock and iron (m³)
 	Stock     map[string]float64 `json:"stock,omitempty"`
 	Seq       uint64             `json:"seq"`
 	UpdatedAt time.Time          `json:"updatedAt"`
 }
 
-// Fab is the work in a building's fabricator (V23): the recipe it makes,
+// Fab is the work in a building's fabricator: the recipe it makes,
 // and since when.
 type Fab struct {
 	Item string `json:"item"`
 	At   int64  `json:"at"`
 }
 
-// Forge is a load working in a building's forge (V20).
+// Forge is a load working in a building's forge.
 type Forge struct {
 	Ore float64 `json:"ore"` // m³ of it, whatever it is
 	At  int64   `json:"at"`
-	// V30: what the load is: a recipe's load; empty for the plain one's
+	// what the load is: a recipe's load; empty for the plain one's
 	Kind string `json:"kind,omitempty"`
-	// V33: how many times as fast it is done, by its fuel and its forge
+	// how many times as fast it is done, by its fuel and its forge
 	Rate float64 `json:"rate,omitempty"`
 }
 
@@ -165,7 +165,7 @@ func foldShip(f live.Fold) (json.RawMessage, error) {
 			if i == len(s.Placed) || s.Placed[i] != *d.Index {
 				s.Placed = append(s.Placed[:i], append([]int{*d.Index}, s.Placed[i:]...)...)
 			}
-			if *d.Index >= s.Blocks { // V20: a cabin started before its design grew a forge
+			if *d.Index >= s.Blocks { // a building started before its design grew by a block
 				s.Blocks = *d.Index + 1
 			}
 		}
@@ -259,7 +259,7 @@ func foldShip(f live.Fold) (json.RawMessage, error) {
 	return json.Marshal(s)
 }
 
-const shipFields = "{id, world, design, blocks (how many the design has), placed (the indices of the design's blocks placed), x, y, z (metres from the moon's centre), q (orientation [x, y, z, w]), v (velocity), pilot (the user flying it, or empty), crew (the users riding as its crew), cargo {<material>: m³} (what its hold carries), charge (its battery, 0 to 1), forge {ore, at, kind} (V20: a cabin's forge smelting ore since Unix ms at; V30: kind, when set, the mineral or rock it refines into components), fab {item, at} (V23: a cabin's fabricator making a circuit board, or V24 an ion thruster kit, since Unix ms at), boost (V24: what ion thruster kits add to its thrust), jump (V27: a jump drive is fitted), types (V31: a chip design's block types by index), port (V39: an open tower's pads), bay (V40: the bay floor clamping it until launched; V41: or parked on again), holds (V40: the ship a bay floor holds), seq, updatedAt}"
+const shipFields = "{id, world, design, blocks (how many the design has), placed (the indices of the design's blocks placed), x, y, z (metres from the moon's centre), q (orientation [x, y, z, w]), v (velocity), pilot (the user flying it, or empty), crew (the users riding as its crew), cargo {<material>: m³} (what its hold carries), charge (its battery, 0 to 1), forge {ore, at, kind} (a building's forge smelting ore since Unix ms at; kind, when set, the mineral or rock it refines into components), fab {item, at} (a building's fabricator making a recipe's thing since Unix ms at), boost (what fittings that add thrust add to its thrust), jump (a jump drive is fitted), types (a chip design's block types by index), port (an open tower's pads), bay (the bay floor clamping it until launched; or parked on again), holds (the ship a bay floor holds), seq, updatedAt}"
 
 func without(list []string, v string) []string {
 	out := []string{}

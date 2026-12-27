@@ -1,0 +1,10 @@
+{
+  "description": "Bring a ship with every block in its place.",
+  "id": "whole-gnat",
+  "needs": {
+    "complete": true
+  },
+  "skill": "piloting",
+  "title": "A gnat, all of it",
+  "xp": 100
+}

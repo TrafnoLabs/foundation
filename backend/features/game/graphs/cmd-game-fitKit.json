@@ -1,13 +1,13 @@
 {
   "id": "cmd-game-fitKit",
   "name": "game.fitKit",
-  "description": "Decides an ion thruster kit fitted to a ship.",
+  "description": "Decides a thing that adds thrust fitted to a ship.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.fitKit",
-    "title": "Fit an ion thruster kit to a ship",
-    "description": "Fits a thing that adds thrust from the sender's pack to a ship (V24); the target is the ship's id. The things are the materials of the world's game that fit a ship (game.package: fits.thrust, and fits.most in all): each adds that much to the ship's boost (its thrust is 1 + boost times what its thrusters give). Refused for a building, a ship that can take no more, or a pack without one.",
+    "title": "Fit more thrust to a ship",
+    "description": "Fits a thing that adds thrust from the sender's pack to a ship; the target is the ship's id. The things are the materials of the world's game that fit a ship (game.package: fits.thrust, and fits.most in all): each adds that much to the ship's boost (its thrust is 1 + boost times what its thrusters give). Refused for a building, a ship that can take no more, or a pack without one.",
     "args": {
       "type": "object",
       "properties": {}
@@ -154,7 +154,7 @@
       },
       "config": {
         "path": "args",
-        "fix": "make an ion thruster kit at a fabricator (game.fabricate with item ionKit, then game.takeFabricated) and fit it to a ship"
+        "fix": "make a thing that fits a ship so (game.fabricate, then game.takeFabricated), and fit it to a ship that can take more"
       }
     },
     {

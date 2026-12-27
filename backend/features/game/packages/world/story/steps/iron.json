@@ -1,6 +1,0 @@
-{
-  "how": "Dig rock, L to load it into the hold, R to refine it into iron.",
-  "id": "iron",
-  "reached": "hold.iron > 0",
-  "title": "Refine iron"
-}

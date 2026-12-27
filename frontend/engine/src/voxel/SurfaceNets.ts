@@ -65,7 +65,7 @@ export function surfaceNets(density: Float32Array, material: Uint8Array, voxelSi
               ore++
             } else if (material[s] === MATERIAL_SOIL) soil++
             else {
-              // V29: a vein is rock, tinted
+              // a vein is rock, tinted
               const m = veins[material[s] - MATERIAL_VEIN]
               if (m) {
                 rocky++
@@ -106,7 +106,7 @@ export function surfaceNets(density: Float32Array, material: Uint8Array, voxelSi
         pos.push((mi - 1 + fx) * voxelSize, (mj - 1 + fy) * voxelSize, (mk - 1 + fz) * voxelSize)
         nrm.push(gx / gl, gy / gl, gz / gl)
         // 0 (dust) to 1 (rock), then on to 2 (ore), and below 0 to -1 for
-        // soil (V9): one attribute for four
+        // soil: one attribute for four
         rock.push((rocky + ore - soil) / solid)
         const tint = (vein as Vein | null)?.tint ?? [0, 0, 0]
         mins.push(tint[0], tint[1], tint[2], mineralCount / solid)

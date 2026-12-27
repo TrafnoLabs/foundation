@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.sleep",
     "title": "Sleep in a bed",
-    "description": "Sleeps in the bed of a building (V13); the target is the building's id (a building whose design has a bed). Heals the sender to full health and makes the building their home: game.player gives it as home, and a blackout wakes them there instead of at the outpost. Refused for a building without a bed, or one whose bed is not placed yet.",
+    "description": "Sleeps in the bed of a building; the target is the building's id (a building whose design has a bed). Heals the sender to full health and makes the building their home: game.player gives it as home, and a blackout wakes them there instead of at the outpost. Refused for a building without a bed, or one whose bed is not placed yet.",
     "args": {
       "type": "object",
       "properties": {}

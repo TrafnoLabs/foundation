@@ -34,5 +34,5 @@ test('the outpost offers its contracts in its own order', () => {
   assert.deepEqual(list?.contracts.map((c) => c.id), world.world?.outpost?.contracts)
   assert.equal(contractList({ designs: {} }), null)
   assert.equal(contractList(null), null)
-  assert.ok(design('skiff'))
+  assert.ok(design('gnat'))
 })

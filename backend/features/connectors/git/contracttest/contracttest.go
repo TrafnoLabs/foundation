@@ -44,6 +44,14 @@ type Options struct {
 	Watch func(t *testing.T, emit func(adapter.Event)) (stop func())
 	// Review is set when the type implements git.review@1.
 	Review bool
+	// Merging is set when the type reads history, merges and reviews
+	// (forge 393f), and Check reports a check of a branch's last commit
+	// from outside, passed or failed; nil skips the checks.
+	Merging bool
+	Check   func(branch, name, state string) error
+	// Repository names the repository of every call, on a connection that
+	// reaches several (forge 393e).
+	Repository string
 	// Run names the run, so its branches differ from an earlier run's on
 	// a real host; empty for a fresh repository.
 	Run string
@@ -67,6 +75,9 @@ func Run(t *testing.T, call Caller, o Options) {
 	t.Helper()
 	if o.Prefix == "" {
 		o.Prefix = "suite/"
+	}
+	if o.Repository != "" {
+		call = Within(call, o.Repository)
 	}
 	branch := func(name string) string { return o.Prefix + name + o.Run }
 	repo := func(op string, args any, into any) {
@@ -197,6 +208,18 @@ func Run(t *testing.T, call Caller, o Options) {
 	}
 	if o.Review {
 		review(t, call, b, main)
+	}
+	if o.Merging {
+		merging(t, call, o, main, start.SHA)
+	} else { // and one that cannot says so, rather than half doing it
+		for op, args := range map[string]any{
+			"log": map[string]any{"ref": main}, "mergeBase": map[string]any{"a": main, "b": main}, "deleteBranch": map[string]any{"branch": b, "expectHead": start.SHA},
+			"commit": map[string]any{"branch": o.Prefix + "merged" + o.Run, "message": "x", "parents": []string{start.SHA, strings.Repeat("ab", 20)}, "changes": []map[string]any{}},
+		} {
+			if _, err := call(git.RepoRef, op, args); code(err) != connectors.CodeNotSupported {
+				t.Fatalf("%s: %v, want notSupported", op, err)
+			}
+		}
 	}
 }
 

@@ -405,6 +405,9 @@ func snapshot(files map[string]git.Entry) map[string]string {
 
 // Call runs one operation.
 func (s *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (json.RawMessage, error) {
+	if err := git.OnlyOne(args); err != nil {
+		return nil, err
+	}
 	switch op {
 	case "check":
 		_, def, err := s.advertised(ctx)
@@ -543,6 +546,9 @@ func (s *Session) compare(ctx context.Context, base, head string) (git.Compariso
 
 // commit builds the commit in memory and pushes it without force.
 func (s *Session) commit(ctx context.Context, a git.CommitArgs, writes []git.Write) (git.CommitResult, error) {
+	if a.Merging() != "" {
+		return git.CommitResult{}, connectors.Errorf(connectors.CodeNotSupported, "a repository reached over git's own protocol takes no merge commits yet: merge it with git, or connect it through GitHub")
+	}
 	adv, def, err := s.advertised(ctx)
 	if err != nil {
 		return git.CommitResult{}, err

@@ -111,6 +111,14 @@ type OAuthProvider struct {
 	// the token endpoint, and trades it again to refresh it before it
 	// expires.
 	Exchange *OAuthExchange `json:"exchange,omitempty"`
+	// AppPage is the page on which an account lets the registered app
+	// reach more (GitHub's installation page, forge 393e), {app} filled
+	// from the registration's App: given to adapters as appPage beside
+	// the access token.
+	AppPage string `json:"appPage,omitempty"`
+	// Expired are the provider's own error codes for a refresh token that
+	// no longer works, beside invalid_grant (GitHub's bad_refresh_token).
+	Expired []string `json:"expired,omitempty"`
 }
 
 // OAuthExchange is a token endpoint grant that trades an access token for
@@ -147,6 +155,15 @@ func (p OAuthProvider) Endpoint(u, tenant string) string {
 		tenant = "common"
 	}
 	return strings.ReplaceAll(u, "{tenant}", url.PathEscape(tenant))
+}
+
+// AppPageFor is AppPage for the registered app named app; empty when the
+// provider has none or the registration does not name its app.
+func (p OAuthProvider) AppPageFor(app string) string {
+	if p.AppPage == "" || app == "" {
+		return ""
+	}
+	return strings.ReplaceAll(p.AppPage, "{app}", url.PathEscape(app))
 }
 
 // BuiltinOAuthProvider is a connector.oauthProvider contribution; its
@@ -202,6 +219,9 @@ func CheckOAuthProvider(p OAuthProvider) []Problem {
 		if pu, err := url.Parse(p.Endpoint(u, "common")); err != nil || (pu.Scheme != "https" && pu.Scheme != "http") || pu.Host == "" {
 			c.add(field, "%q is not a URL", u)
 		}
+	}
+	if p.AppPage != "" && !strings.Contains(p.AppPage, "{app}") {
+		c.add("appPage", "%q does not hold {app}, the registered app's name", p.AppPage)
 	}
 	for _, s := range p.DefaultScopes {
 		if _, ok := p.Scopes[s]; !ok {

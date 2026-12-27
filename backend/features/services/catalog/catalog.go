@@ -290,6 +290,7 @@ var Services = []services.Spec{
 			{Name: "Announcements", Idempotent: true},
 			{Name: "PutDiscovered", Idempotent: true},
 			{Name: "LedgerPut", Idempotent: true},
+			{Name: "LedgerBegin", Idempotent: true},
 			{Name: "TryLock"},
 			{Name: "Unlock", Idempotent: true},
 			{Name: "Sources", Stream: true},

@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu'
 import type { Vec3 } from '../ship/Ship.ts'
 import type { Landing } from '../story/World.ts'
 
-// The drop pod (forge 360 V8): a new player's first arrival in a world.
+// The drop pod: a new player's first arrival in a world.
 // It falls from high above a point near the outpost, fires its retro
 // rocket and settles on the ground; the player steps out beside it. The
 // descent is a fixed curve, not physics: it only sets the scene.

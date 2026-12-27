@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"errors"
+	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"time"
 )
 
@@ -18,8 +19,10 @@ type Info struct {
 
 type infoKey struct{}
 
-// WithInfo is ctx for a job's run.
-func WithInfo(ctx context.Context, i Info) context.Context { return context.WithValue(ctx, infoKey{}, i) }
+// WithInfo is ctx for a job's run, which nobody attends.
+func WithInfo(ctx context.Context, i Info) context.Context {
+	return context.WithValue(connectors.Unattended(ctx), infoKey{}, i)
+}
 
 // InfoOf is the job a run is for; ok is false outside a job.
 func InfoOf(ctx context.Context) (Info, bool) {

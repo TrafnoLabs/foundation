@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu'
 import type { Block, Blocks, DesignBlock, ShipDesign, UseName } from '../story/World.ts'
 import { blockWorld, buildingDistance, cargoOf, type Helm, PUSH, type Quat, rotate, ShipBody, type ShipState, type ShipTerrain, type Vec3 } from './Ship.ts'
 
-// Ships in a voxel viewport (forge 360 V3): each ship's blocks drawn as
+// Ships in a voxel viewport: each ship's blocks drawn as
 // boxes, the blocks still to place as a translucent outline the walker can
 // aim at, and the one ship this window pilots flown locally by ShipBody
 // while the others follow the server, carried on by their velocity.
@@ -142,7 +142,7 @@ export class ShipLayer {
     design.blocks.forEach((b, i) => {
       const size = design.blockSize
       const local = new THREE.Vector3(b.at[0] * size, b.at[1] * size, b.at[2] * size)
-      // a block broken in a crash (V5) goes back to the outline
+      // a block broken in a crash goes back to the outline
       if (!placed.has(i) && s.blocks[i]) {
         s.group.remove(s.blocks[i] as THREE.Object3D)
         s.blocks[i] = null
@@ -179,7 +179,7 @@ export class ShipLayer {
     const own = this.paintOf(b)
     const mesh = new THREE.Mesh(this.box, own)
     const shape = this.types[b.type]?.shape
-    // a slab lies on its block's floor, as a solar panel does
+    // a slab lies on its block's floor, as a panel of a sail does
     if (shape === 'slab') {
       mesh.scale.set(1, 0.12, 1)
       mesh.position.y = -0.42
@@ -187,7 +187,7 @@ export class ShipLayer {
       g.add(mesh)
       return g
     }
-    // V13: a frame is open, as a door is; a bed a low frame with a blanket and a pillow
+    // a frame is open, as a door is; a bed a low frame with a blanket and a pillow
     if (shape === 'frame') {
       const g = new THREE.Group()
       for (const sx of [-0.45, 0.45]) {
@@ -207,7 +207,7 @@ export class ShipLayer {
       g.add(mesh, pillow)
       return g
     }
-    // V14: a field bench is a table top on four legs, a vice at one end
+    // a field bench is a table top on four legs, a vice at one end
     if (shape === 'bench') {
       const g = new THREE.Group()
       mesh.scale.set(0.95, 0.12, 0.6)
@@ -226,7 +226,7 @@ export class ShipLayer {
       g.add(vice)
       return g
     }
-    // V20: a furnace is squat and stone, with a glowing mouth
+    // a furnace is squat and stone, with a glowing mouth
     if (shape === 'furnace') {
       const g = new THREE.Group()
       mesh.scale.set(0.9, 0.8, 0.9)
@@ -241,7 +241,7 @@ export class ShipLayer {
       g.add(mouth, chimney)
       return g
     }
-    // V23: a desk is a cabinet with a green-lit screen and a tool arm
+    // a desk is a cabinet with a green-lit screen and a tool arm
     if (shape === 'desk') {
       const g = new THREE.Group()
       mesh.scale.set(0.85, 0.9, 0.7)
@@ -372,15 +372,15 @@ export class ShipLayer {
     return null
   }
 
-  // Whether what a building does has the block it runs on (V23: the
-  // fabricator's solar panel)
+  // Whether what a building does has the block it runs on (the
+  // fabricator's power)
   powered(id: string, use: UseName): boolean {
     const s = this.shown.get(id)
     const power = s?.design.can?.[use]?.power
     return !!s && (!power || s.design.blocks.some((b, i) => b.type === power && s.placed.has(i)))
   }
 
-  // V13: where to wake by a building's bed: just above it
+  // where to wake by a building's bed: just above it
   bedPoint(id: string): Vec3 | null {
     const s = this.shown.get(id)
     const i = s ? s.design.blocks.findIndex((b) => b.type === s.design.can?.bed?.at) : -1
@@ -390,7 +390,7 @@ export class ShipLayer {
     return blockWorld(pose, { ...b, at: [b.at[0] - 1, b.at[1] + 0.2, b.at[2]] as [number, number, number] }, s.design.blockSize)
   }
 
-  // V13: the signed distance from a point to the nearest placed block of a
+  // the signed distance from a point to the nearest placed block of a
   // building (static designs), doors left open; Infinity with none near.
   // The walker takes the lesser of this and the terrain's, so walls stop it
   // and a roof or floor holds it up.
@@ -423,7 +423,7 @@ export class ShipLayer {
     return best
   }
 
-  // Takes the seat: the ship is flown from here on by its body (V26: weighing
+  // Takes the seat: the ship is flown from here on by its body (weighing
   // what its hold carries)
   sit(id: string, terrain: ShipTerrain): ShipBody | null {
     const s = this.shown.get(id)
@@ -483,7 +483,7 @@ export class ShipLayer {
     }
   }
 
-  // V7: where a crew member's camera rides on a ship someone else flies,
+  // where a crew member's camera rides on a ship someone else flies,
   // behind and above it as the pilot's chase camera, from its eased pose
   ride(id: string): { eye: Vec3; look: Vec3; up: Vec3 } | null {
     const s = this.shown.get(id)
@@ -499,7 +499,7 @@ export class ShipLayer {
     }
   }
 
-  // V7: where to stand after leaving a ship ridden as crew: on its right
+  // where to stand after leaving a ship ridden as crew: on its right
   exitOf(id: string): Vec3 | null {
     const s = this.shown.get(id)
     if (!s) return null

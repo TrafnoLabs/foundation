@@ -192,11 +192,11 @@ export class MoonGenerator {
     return n > (this.params.soil ? 0.7 : 0.45) ? this.rockOrOre(x, y, z) : this.params.soil ? MATERIAL_SOIL : MATERIAL_DUST
   }
 
-  // Veins of ore run through the rock of a body that has any (V8)
+  // Veins of ore run through the rock of a body that has any
   private rockOrOre(x: number, y: number, z: number): number {
     const ore = this.params.ore ?? 0
     if (ore > 0 && this.detail.noise(x * 0.15 + 50, y * 0.15, z * 0.15) > 1 - 2 * ore) return MATERIAL_ORE
-    // V29: each vein runs by its own noise, offset by its order
+    // each vein runs by its own noise, offset by its order
     for (const v of this.veins) {
       const i = v.order - 1
       if (this.detail.noise(x * 0.12 + 91 * (i + 1), y * 0.12 - 37 * i, z * 0.12 + 13 * i) > 1 - 2 * v.share) return v.material

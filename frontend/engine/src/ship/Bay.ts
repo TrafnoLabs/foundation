@@ -1,4 +1,4 @@
-// The bay floor (forge 360 V34; the user, 2026-11-27): a static deck round
+// The bay floor: a static deck round
 // a docking clamp, an early building blueprint. Ships laid out from a
 // design chip are hand-built only on a finished bay floor (startShip names
 // it as `bay`), and a ship resting on one with its helm idle is held by the

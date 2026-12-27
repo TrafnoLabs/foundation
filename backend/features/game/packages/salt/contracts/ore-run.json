@@ -1,0 +1,15 @@
+{
+  "description": "Any time, for a trader Pim knows: 8 m³ of ore in a ferry.",
+  "design": "ferry",
+  "id": "ore-run",
+  "job": true,
+  "level": 2,
+  "needs": {
+    "hold": {
+      "ore": 8
+    }
+  },
+  "skill": "trade",
+  "title": "A long ore run",
+  "xp": 150
+}

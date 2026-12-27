@@ -1,0 +1,11 @@
+{
+  "assembled": true,
+  "color": "#d8a13a",
+  "cost": {
+    "bar": 2
+  },
+  "does": "turn",
+  "id": "top",
+  "mass": 120,
+  "title": "Spinning top"
+}

@@ -45,6 +45,14 @@ func (s *service) LedgerPut(args connectorsservice.LedgerPutArgs) connectorsserv
 	return connectorsservice.Response{Common: s.done(args.ServiceArgs, s.books.LedgerPut(args.Context(), args.Principal.TenantID, args.Connection, args.Operation, args.Key, args.Entry))}
 }
 
+func (s *service) LedgerBegin(args connectorsservice.LedgerBeginArgs) connectorsservice.LedgerBeginResponse {
+	if f := s.check(args.ServiceArgs); f != nil {
+		return connectorsservice.LedgerBeginResponse{Common: *f}
+	}
+	at, err := s.books.LedgerBegin(args.Context(), args.Principal.TenantID, args.Connection, args.Operation, args.Key)
+	return connectorsservice.LedgerBeginResponse{Common: s.done(args.ServiceArgs, err), At: at}
+}
+
 func (s *service) TryLock(args connectorsservice.TryLockArgs) connectorsservice.TryLockResponse {
 	if f := s.check(args.ServiceArgs); f != nil {
 		return connectorsservice.TryLockResponse{Common: *f}

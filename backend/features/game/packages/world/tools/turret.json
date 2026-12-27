@@ -1,6 +1,0 @@
-{
-  "guards": true,
-  "id": "turret",
-  "line": "shoots down the surge's drones near where you set it; Y on the moon sets it down",
-  "title": "sentry turret"
-}

@@ -1,4 +1,4 @@
-// The scanner (forge 360 V21): with a tool that scans, K sends a pulse that
+// The scanner: with a tool that scans, K sends a pulse that
 // finds ore and veins within its range: the ground is sampled on
 // a coarse grid, the ore cells are gathered into pockets (SCAN_BUCKET m
 // cubes) and the nearest few are marked through the rock for SCAN_SHOW s.
@@ -19,13 +19,13 @@ export interface Pocket {
   z: number
   cells: number // ore samples in it: how rich it looks
   dist: number // metres from where the pulse was sent
-  kind: string // V29: what most of it is: 'ore' or a vein's id
+  kind: string // what most of it is: 'ore' or a vein's id
 }
 
 type V = { x: number; y: number; z: number }
 
 // The ore pockets around a point, nearest first. isOre says whether a
-// point is solid ore (the voxel world's sample there): true, or (V29) the
+// point is solid ore (the voxel world's sample there): true, or the
 // kind it is ('ore' or a vein's id); pockets are per kind
 export function scan(isOre: (x: number, y: number, z: number) => boolean | string | null, at: V, range: number, step = SCAN_STEP): Pocket[] {
   const buckets = new Map<string, { x: number; y: number; z: number; n: number; kind: string }>()

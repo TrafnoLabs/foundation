@@ -1,4 +1,4 @@
-// The landing pad (forge 360 V33): a static grid of concrete laid out from
+// The landing pad: a static grid of concrete laid out from
 // its blueprint. A ship resting on a finished pad, within PAD_REACH of its
 // middle and barely moving, has its battery charged at PAD_RATE a second
 // from the pad's mains; the pilot's next flight update carries the charge.
@@ -18,13 +18,13 @@ export function padUnder(at: V, speed: number, ships: readonly ShipState[], desi
   return ships.find((s) => finished('pad', s, designs) && Math.hypot(at.x - s.x, at.y - s.y, at.z - s.z) <= PAD_REACH) ?? null
 }
 
-// The battery after dt seconds on a pad (V39: `rate` times faster on an
-// open spaceport's pad)
+// The battery after dt seconds on a pad (`rate` times faster on an
+// open port's pad)
 export function padCharge(charge: number, dt: number, rate = 1): number {
   return Math.min(1, charge + PAD_RATE * rate * dt)
 }
 
-// V39: the spaceport (forge 360 V39): a finished tower opens a port over its
+// the port: a finished tower opens a port over its
 // landing pads within PORT_REACH once storage within 30 m holds what its design
 // burns (game.openPort); an open port's pads charge PORT_RATE times
 // as fast

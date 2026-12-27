@@ -1,0 +1,9 @@
+{
+  "color": "#cfd4d9",
+  "cost": {
+    "bar": 2
+  },
+  "id": "drum",
+  "mass": 250,
+  "title": "Fuel drum"
+}

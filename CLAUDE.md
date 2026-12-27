@@ -220,7 +220,11 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 **Git connector** (`features/connectors/git`, forge 24, `documentation/GitConnector.md`): `git.repo@1` (refs, trees, files, compare, keyed commits to a branch, the `pushed` event) and `git.review@1` (pull requests); every type passes `git/contracttest.Run`, adds the commit key as an `Axiom-Key` trailer (`git.WithKey`/`HasKey`), and reads change files only through `git.Decode`; test against the Git test server `gittest.repo` (`gittest.control@1`: push, fail, protect, merge, log).
 
+**Several repositories** (forge 393e, `documentation/GitConnector.md` › *Built in forge 393e*): a git connection without a repository of its own reaches every one GitHub lets it, so name `repository` (`owner/name`) in each `git.repo`/`git.review` call and show its errors as they are, since they say where access is given; list and make repositories only through `git.hosting@1`, which makes private ones only. An adapter whose service cannot be asked about a key calls `Context.Began` before it makes anything.
+
 **Google Docs import** (forge 35d-2, `documentation/Docs.md` › *Built in forge 35d-2*): outside documents come in only through `docs.drive@1` (`features/docs/drive`, the `docs.google` type, tested against `drive/drivetest`), exported as Word into the file store and imported by `importFile` in one job per document version (`importGoogleDocs`).
+
+**Merging** (forge 393f, `documentation/GitConnector.md` › *Built in forge 393f*): a pull request is merged and a branch deleted only by a person's own press, from the handler (*Merge pull request*) with the commit they looked at as `expectHead`, never by a job, an agent, an app or the chat; a new connector operation that only a person may decide sets `Person`, and work that starts by itself as a person runs in `connectors.Unattended`. A git type whose host lacks an operation answers `notSupported`.
 
 **Chat primitives** (forge 26d-2, `documentation/ServerUI.md` › *Built in forge 26d-2*): `mui.virtualList` with `reverse` is a message list (newest at the bottom, measured rows, following new records at the bottom), and `chat.composer` a message box emitting `send {text, mentions, files}` and a throttled `typing`; keep its text logic in `composerText.ts`, tested by `yarn test`.
 

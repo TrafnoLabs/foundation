@@ -1,0 +1,209 @@
+{
+  "blockSize": 1,
+  "blocks": [
+    {
+      "at": [
+        0,
+        1,
+        -1
+      ],
+      "type": "seat"
+    },
+    {
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "type": "top"
+    },
+    {
+      "at": [
+        -1,
+        1,
+        0
+      ],
+      "type": "jar"
+    },
+    {
+      "at": [
+        1,
+        1,
+        0
+      ],
+      "type": "sail"
+    },
+    {
+      "at": [
+        0,
+        1,
+        1
+      ],
+      "type": "crate"
+    },
+    {
+      "at": [
+        1,
+        1,
+        1
+      ],
+      "type": "pan"
+    },
+    {
+      "at": [
+        0,
+        0,
+        -2
+      ],
+      "type": "lamp"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        0,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        0,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        0,
+        1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        0,
+        1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        -1,
+        0
+      ],
+      "push": "up",
+      "type": "jet"
+    },
+    {
+      "at": [
+        1,
+        -1,
+        0
+      ],
+      "push": "up",
+      "type": "jet"
+    },
+    {
+      "at": [
+        0,
+        -1,
+        1
+      ],
+      "push": "up",
+      "type": "jet"
+    },
+    {
+      "at": [
+        -1,
+        1,
+        1
+      ],
+      "push": "down",
+      "type": "jet"
+    },
+    {
+      "at": [
+        0,
+        0,
+        2
+      ],
+      "push": "forward",
+      "type": "jet"
+    },
+    {
+      "at": [
+        1,
+        1,
+        -1
+      ],
+      "push": "back",
+      "type": "jet"
+    },
+    {
+      "at": [
+        2,
+        0,
+        0
+      ],
+      "push": "left",
+      "type": "jet"
+    },
+    {
+      "at": [
+        -2,
+        0,
+        0
+      ],
+      "push": "right",
+      "type": "jet"
+    }
+  ],
+  "crew": 1,
+  "description": "A small ship for one, with a crate for what the pack dug and a pan that melts brass out of rock.",
+  "id": "gnat",
+  "title": "Gnat"
+}

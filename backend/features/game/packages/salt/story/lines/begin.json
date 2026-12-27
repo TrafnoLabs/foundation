@@ -1,0 +1,13 @@
+{
+  "id": "begin",
+  "steps": [
+    "walk",
+    "dig",
+    "gnat",
+    "build",
+    "fly",
+    "whole",
+    "eat"
+  ],
+  "title": "Your first day"
+}

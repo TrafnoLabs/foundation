@@ -3,7 +3,7 @@ import { missing } from './Crafting.ts'
 import type { Making, PackLike } from './Making.ts'
 import { wordsOf, type Say } from '../story/Words.ts'
 
-// A building's fabricator (forge 360 V23): powered, it makes one thing at a
+// A building's fabricator: powered, it makes one thing at a
 // time from what the pack holds, and takes a while over it. The server
 // decides (game.fabricate, game.takeFabricated); this only tells the
 // player where the fabricator stands.

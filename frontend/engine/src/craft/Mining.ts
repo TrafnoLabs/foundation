@@ -1,8 +1,6 @@
 import type { Held, Making } from './Making.ts'
 
-// Working the ground over time (forge 360, the user's direction of
-// 2026-11-26: "use a tool to harvest resources over time by holding down
-// the action button", as in Space Engineers and 7 Days to Die). On foot,
+// Working the ground over time by holding a button. On foot,
 // holding the dig button on a spot works it: each material takes work by
 // its hardness, a tool brings work each second, and when the bite under
 // the brush has had its work it comes away (one game.editTerrain). Moving
@@ -14,11 +12,11 @@ export interface Contents {
   dust: number
   rock: number
   ore: number
-  // V29: what veins through the rock, m³ by its material's id
+  // what veins through the rock, m³ by its material's id
   minerals?: Readonly<Record<string, number>>
 }
 
-// V29: all the minerals in some contents, and the one there is most of
+// all the minerals in some contents, and the one there is most of
 export function mineralsIn(c: Contents): { total: number; main: string | null } {
   let total = 0
   let main: string | null = null

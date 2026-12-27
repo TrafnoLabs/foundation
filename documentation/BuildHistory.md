@@ -882,9 +882,9 @@ Which open questions each slice needed answered (the open ones are now in each p
 | 55. What the Mail app's sync needed (Forge 7n) | forge 07n 3 (files held by a record the caller may read) and 4 (connections held by the app's own records, a gap found while reading), the user's answers | the decisions in [Connectors.md](Connectors.md#decisions-to-review-after-seeing-it-5) |
 | 56. What the mail client needed (Forge 7o) | forge 007-Email 7 (Owners read all mail, Administrators only when granted, reading marks nothing read) and 07o 1 (members' grants kept by the app, a gap found while reading), the user's answers | the decisions in [forge MailApp.md](../../forge/documentation/MailApp.md#decisions-to-review-after-seeing-it-1), the thread with summary, labels and presence |
 
-## Game engine V1 (forge 360)
+## The game engine and its worlds
 
-The voxel game's first tracer bullet ([Game.md](Game.md) › *Built in V1*), built beside the slices above rather than numbered among them. It added the `frontend/engine` workspace (`@foundation/engine`) and `backend/features/game`. Later game work must:
+The web game engine ([Game.md](Game.md)), built beside the slices above rather than numbered among them. It added the `frontend/engine` workspace (`@foundation/engine`) and `backend/features/game`. Later game work must:
 
 - put engine code in `frontend/engine` and keep its modules free of React and of `common`;
 - make every game definition command an op with its inverse, with a step in `TestEveryOpUndoes`, and its undo scope in `ops.ParseScope`;
@@ -899,13 +899,19 @@ Story game areas ([Game.md](Game.md) › *Areas and how a story is played*): pie
 - read a piece's footprint and edges only through `Turned`/`turned`, never by hand;
 - treat the walk grid as a stand-in: movement moves to the server later, and Recast replaces the grid when areas get height levels.
 
-## Game V2 (forge 360)
-
-Walking the moon and its asteroids ([Game.md](Game.md) › *Built in V2*). Later game work must:
-
-- read the terrain only through `WorldGenerator` (and `VoxelWorld.densityAt` for edits), never a `MoonGenerator` alone, since a world has several bodies;
+## A world and how it is played
+Walking, digging, ships, buildings, making, the outpost and the wild ([Game.md](Game.md) › *A world and how it is played*). Later game work must:
+- read the terrain only through `WorldGenerator` (and `VoxelWorld.densityAt` for edits), never a `MoonGenerator` alone, since a world has several bodies; a density is a signed distance, negative inside the ground;
 - keep pack rules in the `cmd-game-editTerrain` blueprint and mirror them in `LocalEdits.ts` for the demo;
-- give any new play state that follows a player a projector keyed `<worldId>.<userId>`, as `game.packs` is.
+- give new play state that follows a player a projector keyed `<worldId>.<userId>`, as `game.packs` is, and change a player's progress only through events folded by `game.players`; a missing `at` there means that they have not landed yet;
+- keep the flight model and the crash rules in `ship/Ship.ts`, free of rendering, so the Node runner (346) can fly ships on the server;
+- move material between a player and a ship with one event on the ship that the pack projector also folds, as `loaded` does, rather than a command with two targets;
+- refuse a command that changes a ship's charge while someone flies it, since the pilot's window owns the charge then;
+- read a `damaged` event's `blocks` as indices, apart from the `started` event's block count of the same name;
+- add a new kind of a contract's need to `cmd-game-handIn` and `handInProblem` together, so the panel and the blueprint agree;
+- read a skill's effect from `game.player`'s levels (`thrustFor` is the first);
+- keep a rider's camera on the ship's eased pose, so a crew member sees what everyone else sees;
+- keep saves infrequent: `stood` events share the terrain target with edits, so each one moves that target's expected sequence.
 
 Interiors and people ([Game.md](Game.md) › *Areas and how a story is played*). Later game work must:
 
@@ -919,64 +925,11 @@ The first fight ([Game.md](Game.md) › *Areas and how a story is played*). Late
 - add a creature as a file of its story's `creatures` and give people of that kind no dialogue; the viewport treats any creature kind as a foe;
 - decide outcomes from the character's skills, never from the player's aim or reflexes (the user, 2026-11-26).
 
-## Game V3 (forge 360)
-
-The first ship ([Game.md](Game.md) › *Built in V3*). Later game work must:
-
-- keep the flight model in `ship/Ship.ts`, free of rendering, so the Node runner (346) can fly ships on the server;
-- a design is a file of its game's package, `features/game/packages/world/designs/` for the built-in one (superseded by forge 393l-2, which reads block counts and what a design can do from the file, not from the blueprints);
-- read the terrain's density as a signed distance, negative inside the ground, as the walker does.
-
 The first night of hearth defence ([Game.md](Game.md) › *Areas and how a story is played*). Later game work must:
 
 - keep a night's rules in `defence/HearthNight.ts`, pure and seeded, beside `Combat`, so the Node runner (346) can run both;
 - signal with the whistle code (one: the stone moved, two: something came through, three: about to die), never a new code;
 - treat a person of kind `watcher` as the one who keeps watch in a house.
-
-## Game V4 (forge 360)
-
-Power, a hold and a refinery on a ship ([Game.md](Game.md) › *Built in V4*). Later game work must:
-
-- move material between a player and a ship with one event on the ship that the pack projector also folds, as `loaded` does, rather than a command with two targets;
-- add a design's hold and refinery indices to `cmd-game-loadShip` and `cmd-game-refineShip` as well as its block count to `cmd-game-startShip`;
-- refuse a command that changes a ship's charge while someone flies it, since the pilot's window owns the charge then.
-
-## Game V5 (forge 360)
-
-Crashes and repair ([Game.md](Game.md) › *Built in V5*). Later game work must:
-
-- keep crash rules in `ShipBody` (`SAFE_IMPACT`, `WRECK_IMPACT`) so the server can run them later;
-- read a `damaged` event's `blocks` as indices, apart from the `started` event's block count of the same name;
-- repair by placing from the outline, so any later cost of a block applies to repairs too.
-
-## Game V6 (forge 360)
-
-The outpost, contracts and skills ([Game.md](Game.md) › *Built in V6*). Later game work must:
-
-- add a contract as a file in `packages/world/contracts/` (forge 393l-2), and a new kind of need to `cmd-game-handIn` and `handInProblem` together, so the panel and the blueprint agree;
-- change a player's progress only through events folded by `game.players`, never a second target on a command;
-- read skill effects from `game.player`'s levels (`thrustFor` is the first), so the 350 skill system can take them over.
-
-## Game V7 (forge 360)
-
-A second player crews the ship ([Game.md](Game.md) › *Built in V7*). Later game work must:
-
-- give a design more crew seats by its entry in `cmd-game-crewShip`'s seat table, and a crew station's work by a check on `ship.crew` in that work's blueprint (refining is the first);
-- keep the rider's camera on the ship's eased pose, so a crew member sees what everyone else sees, not a second simulation.
-
-## Game V8, first part (forge 360)
-
-The first-hour guide ([Game.md](Game.md) › *Built in V8, first part*). Later game work must:
-
-- add a step to `firstHour` when a slice adds play a new player must learn, derived from server state where it can be;
-- keep the steps in order so a later step done implies the earlier ones.
-
-## Game V8, second part (forge 360)
-
-The drop pod and the saved place ([Game.md](Game.md) › *Built in V8, second part*). Later game work must:
-
-- treat a missing `at` in `game.player` as "not landed yet", and add any other per-player saved state to `game.players` the same way, from events on a target the sender may name (the world's terrain), keyed by the event's user;
-- keep saves infrequent: `stood` events share the terrain target with edits, so each one moves that target's expected sequence.
 
 ## Forge 22a to 22f: Infrastructure as Code
 
@@ -2786,3 +2739,12 @@ Built 2026-12-26 ([Game.md](Game.md) › *Goals and words of a world*): the goal
 
 ### Forge 55k-1: billing's days and tools
 Built 2026-12-26: Stripe's payments, periods and balance changes dated by the business's day, `billing.me`'s `zone`, a line's `tax` in `billing.createInvoice`, and optional inputs on Billing's tools ([Billing.md](Billing.md#changed-in-forge-55k-1-the-businesss-day-and-tools-a-model-can-call)). Iteration 55 is done but for accounting sync and seats.
+
+### Forge 393l-5: the salt moon, and plays
+Built 2026-12-27 ([Game.md](Game.md) › *Trying it: the salt moon*): the built-in world is an invented one, `packages/salt`, which a world of no game plays and the tests of the server and the engine use. The game that was built in before it is no longer here. `testdata/plays` are commands with their answers, events and what is held at the end, played by `TestPlays`; it plays another game's from `GAME_PLAYS` on the files in `GAME_FILES`. *Take what a forge made* answers from an empty forge as it should, and a contract may not ask for a vein in a ship's hold, which nothing loads. Later parts: a new rule of play gets a part in the salt moon that uses it and a play that shows it, refusals too; never put a real game's things there, nor its names in a blueprint, Go or the engine.
+
+### Forge 393e: signing in with GitHub, and private repositories
+Built 2026-12-27 ([GitConnector.md](GitConnector.md) and [Connectors.md](Connectors.md) › *Built in forge 393e*): *Sign in with GitHub* through a GitHub App beside a pasted token; `git.hosting@1` to list accounts and repositories and make one, always private, once for each key; and one connection for several repositories, each call naming its own in `repository`. Later parts: work for a person who may have several repositories names `repository` in every call, and shows them the connector's own message when a repository is out of reach, since it says where to give it back; an adapter whose service cannot be asked about a key uses `Context.Began` before making anything; a provider with its own word for an expired sign-in lists it in `Expired`. Not yet run against GitHub itself.
+
+### Forge 393f: history, reviews, checks and merging
+Built 2026-12-27 ([GitConnector.md](GitConnector.md) › *Built in forge 393f*, [Connectors.md](Connectors.md) › *Changed in forge 393f*): `git.repo@1` has history, merge bases, merge commits and deleting a branch; `git.review@1` has checks, reviews, comments and merging, with the events `reviewed` and `checked`; `git.github` hears of changes by webhook as well as by polling. Later parts: merge and delete a branch only from a person's own press, with the commit they were looking at as `expectHead`, and show a refusal as it is; a retryable failure of a merge means *ask again in a moment*; an operation that only a person may decide sets `Person`, and work that starts by itself as a person runs in `connectors.Unattended`; a type whose host lacks an operation answers `notSupported`. A connection for several repositories has no webhook and polls nothing yet. Not yet run against GitHub itself.

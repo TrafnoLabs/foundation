@@ -2,11 +2,10 @@ import { wordsOf, type Say } from '../story/Words.ts'
 import type { Jump } from '../story/World.ts'
 import type { Globe } from '../voxel/Bodies.ts'
 
-// The jump drive (forge 360 V27; the play design's road off the moon: jump
-// drives need what the moon alone does not give). A ship fitted with one
+// The jump drive (the way off the moon). A ship fitted with one
 // (game.fitDrive, Ship.jump) jumps from its cockpit between the moon and the
 // planet with air, spending some of its battery: it comes out some way
-// above the other body's top, where the outpost and the cabin stand, and the
+// above the other body's top, where the outpost and buildings stand, and the
 // pilot saves the new place with game.flyShip as any flight does.
 
 export interface Vec3 {

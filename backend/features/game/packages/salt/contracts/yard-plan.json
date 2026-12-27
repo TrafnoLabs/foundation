@@ -1,0 +1,14 @@
+{
+  "description": "Show Pim 4 tin bars and a brick, and he gives you his old plans.",
+  "id": "yard-plan",
+  "needs": {
+    "pack": {
+      "bar": 4,
+      "brick": 1
+    }
+  },
+  "skill": "building",
+  "title": "Plans for a yard",
+  "unlocks": "yard",
+  "xp": 120
+}

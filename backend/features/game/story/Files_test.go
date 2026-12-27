@@ -14,7 +14,7 @@ import (
 // A game taken apart into its parts and put together again is the same
 // game, and each part written as a file is the file it came from.
 func TestFiles(t *testing.T) {
-	for _, pack := range []string{"sample", "blank"} {
+	for _, pack := range []string{"sample", "blank", "salt"} {
 		dir := os.DirFS("../packages/" + pack)
 		whole, err := story.Load(dir)
 		if err != nil {

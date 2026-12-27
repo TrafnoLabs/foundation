@@ -92,7 +92,7 @@ func sign(v float64) float64 {
 }
 
 // contributeTools registers game.describeWorld, the model's read of a world
-// (V1.7). Making and changing worlds and editing terrain are the commands'
+// . Making and changing worlds and editing terrain are the commands'
 // own tools; game.screenshot is the browser's, since only the viewport
 // can draw the world.
 func contributeTools(reg *extensions.Registry, deps func() Deps) {

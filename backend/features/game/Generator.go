@@ -18,7 +18,7 @@ type Moon struct {
 	Craters         int     `json:"craters"`
 	CraterMaxRadius float64 `json:"craterMaxRadius"`
 	DustDepth       float64 `json:"dustDepth"`
-	// Asteroids is how many small asteroids float near the moon (V2)
+	// Asteroids is how many small asteroids float near the moon
 	Asteroids int `json:"asteroids"`
 }
 

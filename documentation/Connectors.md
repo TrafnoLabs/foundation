@@ -813,3 +813,22 @@ A connection may be signed in by someone with no session in the tenant, such as 
 *Fetch now* (`connector.fetchNow`, config `{entity}`, input `id`; `ui.handler`, `server.action` and trigger graphs) makes the connections a record holds look for new events at once, in place of at their next turn. The caller needs only to read the record: nothing is given back, and what comes starts *On connector event* as always. It leaves by *Not fetching*, with a message, when no source answers.
 
 It asks on `cx.fetch.<tenant>.<connection>`, to which every adapter instance that watches listens; the one holding the source's lease answers and ends the pass that is running, and the next starts at once from the stored cursor, whether `Watch` polls or follows. An adapter needs nothing for it but to end when its context does. Asked again within five seconds, a source answers and does nothing more.
+
+## Built in forge 393e: GitHub sign-ins, and when work began
+
+**GitHub** (`providers.GitHubProvider()`, id `github`) signs in through a **GitHub App**: `https://github.com/login/oauth/authorize` and `/access_token` with PKCE, the account the `login` of `/user`. An access token lasts eight hours and is renewed as every other; a refresh token lasts six months, works once and is replaced by each renewal. A GitHub App has no scopes: what it may do is set when it is registered and what it reaches is chosen by each account that installs it. Our scope `offline_access` only says that we mean to renew. The App must be registered with *Expire user authorization tokens* on. GitHub has no revocation in the form other providers use (RFC 7009), so deleting a connection forgets its tokens here and leaves the App listed at GitHub until the person removes it there; its access token ends by itself within eight hours.
+
+Two things a provider may now say (`connectors.OAuthProvider`):
+
+- `Expired`: its own error codes for a refresh token that no longer works, beside `invalid_grant` (GitHub's `bad_refresh_token`). They mark the connection to be signed in again rather than being tried again.
+- `AppPage`: where an account lets the registered app reach more, with `{app}` for the app's name in the provider's addresses. The registration in `connectors.oauth` has a field for that name (*App name*). Adapters get the page as `appPage` beside the access token, `connections.describe` gives it as `oauth.appPage`, and the connection form shows it to a person who has signed in as *Choose what GitHub shares*.
+
+**When work began** (`adapter.Context.Began()`, `Books.LedgerBegin`): the time the first call with this key, in any process, was about to begin its work, kept beside the ledger's entries. It is for an adapter whose service cannot be asked about a key: note it before asking the service to make something, and after a lost answer compare it with when the thing was made. It says nothing of a result; `Accepted` still does that.
+
+Tested by `connections` `TestOAuthSignIn`, `TestOAuthRefresh` (a provider's own word for an expired sign-in) and `TestLedgerBegin`; GitHub's request shapes are golden files and its answers cassettes in `providers/testdata`, written from its documentation.
+
+## Changed in forge 393f: what only a person may do
+
+`Operation.Person` marks an operation that only a person may ask for, at the moment they ask, such as merging a pull request. The dispatcher refuses it (`invalid`) to an agent, an app, a service, an anonymous principal and a guest, in a chat round or conversation, and in a job, even one that runs as a person: `jobs` marks its context with `connectors.Unattended(ctx)`. So a person's press runs it straight from the handler, never through *Enqueue job*. The mark is `x-person` in the OpenAPI document and `person` in a described contract. Other work that starts by itself and runs as a person marks its context the same way.
+
+It is a rule about who decides, beside `destructive`, which says what the operation does. Tested by `TestPersonOperations`.

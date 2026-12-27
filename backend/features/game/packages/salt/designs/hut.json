@@ -1,0 +1,383 @@
+{
+  "blockSize": 1,
+  "blocks": [
+    {
+      "at": [
+        0,
+        -1,
+        1
+      ],
+      "type": "cot"
+    },
+    {
+      "at": [
+        1,
+        -1,
+        1
+      ],
+      "type": "table"
+    },
+    {
+      "at": [
+        1,
+        -1,
+        0
+      ],
+      "type": "stove"
+    },
+    {
+      "at": [
+        3,
+        -1,
+        0
+      ],
+      "type": "lathe"
+    },
+    {
+      "at": [
+        0,
+        2,
+        0
+      ],
+      "type": "sail"
+    },
+    {
+      "at": [
+        -1,
+        -1,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        -1,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        2,
+        -1,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        -1,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        2,
+        -1,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        -1,
+        1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        2,
+        -1,
+        1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        -1,
+        2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        -1,
+        2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        -1,
+        2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        2,
+        -1,
+        2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        0,
+        -1
+      ],
+      "type": "door"
+    },
+    {
+      "at": [
+        1,
+        0,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        2,
+        0,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        2,
+        0,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        2,
+        0,
+        1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        0,
+        2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        0,
+        2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        2,
+        0,
+        2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        1,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        1,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        1,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        2,
+        1,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        1,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        1,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        2,
+        1,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        1,
+        1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        1,
+        1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        1,
+        1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        2,
+        1,
+        1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        1,
+        2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        1,
+        2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        1,
+        2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        2,
+        1,
+        2
+      ],
+      "type": "plank"
+    }
+  ],
+  "can": {
+    "bed": {
+      "alone": true,
+      "at": "cot"
+    },
+    "bench": {
+      "alone": true,
+      "at": "table"
+    },
+    "fabricator": {
+      "alone": true,
+      "at": "lathe",
+      "power": "sail"
+    },
+    "forge": {
+      "alone": true,
+      "at": "stove",
+      "load": 2,
+      "rate": 1
+    }
+  },
+  "description": "Four walls and a roof on the green planet: a cot, a workbench, a stove, and a lathe outside under its sail.",
+  "ground": "air",
+  "id": "hut",
+  "static": true,
+  "title": "Hut"
+}

@@ -8,7 +8,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 )
 
-// The game's built-in graphs: the terrain edit command (V1.5), editable,
+// The game's built-in graphs: the terrain edit command, editable,
 // so a tenant can change the rules by publishing its own version.
 //
 //go:embed graphs/*.json

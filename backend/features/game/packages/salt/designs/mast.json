@@ -1,0 +1,48 @@
+{
+  "blockSize": 1,
+  "blocks": [
+    {
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "type": "drum"
+    },
+    {
+      "at": [
+        0,
+        2,
+        0
+      ],
+      "type": "lamp"
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "type": "stone"
+    }
+  ],
+  "can": {
+    "tower": {
+      "at": "drum",
+      "burns": {
+        "salt": 2
+      }
+    }
+  },
+  "chip": true,
+  "description": "Opens the sky over a flat, for ships too heavy to leave a slip alone.",
+  "id": "mast",
+  "opens": {
+    "says": "the mast is on the same plans as the yard: hand in yard-plan at the landing first",
+    "with": [
+      "yard"
+    ]
+  },
+  "static": true,
+  "title": "Mast"
+}

@@ -23,8 +23,32 @@ type Tokens struct {
 	Holder string
 }
 
-// Access gives c's tokens, fresh.
+// Access gives c's tokens, fresh, with the registered app's page when its
+// provider has one.
 func (s Tokens) Access(ctx context.Context, cd connections.Deps, tenant uint64, c connections.Connection) (connections.Tokens, error) {
+	t, err := s.access(ctx, cd, tenant, c)
+	if err != nil {
+		return t, err
+	}
+	t.AppPage = s.AppPage(ctx, cd, tenant, t.Provider)
+	return t, nil
+}
+
+// AppPage is the page of the app registered with provider; without a
+// registration only a link is missing.
+func (s Tokens) AppPage(ctx context.Context, cd connections.Deps, tenant uint64, provider string) string {
+	p, ok := connectors.OAuthProviderOf(cd.Extensions, provider)
+	if !ok || p.AppPage == "" {
+		return ""
+	}
+	reg, err := registration(features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipal(tenant)}, cd, p)
+	if err != nil {
+		return ""
+	}
+	return p.AppPageFor(reg.App)
+}
+
+func (s Tokens) access(ctx context.Context, cd connections.Deps, tenant uint64, c connections.Connection) (connections.Tokens, error) {
 	t, version, ok, err := connections.ReadTokens(ctx, cd, tenant, c)
 	if err != nil {
 		return connections.Tokens{}, err

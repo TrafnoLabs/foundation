@@ -1,5 +1,4 @@
-// A character on voxel bodies in any gravity (forge 360 V2, a thin 362a
-// and 362b): it walks on the ground of whichever body pulls it, with its
+// A character on voxel bodies in any gravity: it walks on the ground of whichever body pulls it, with its
 // feet toward the pull; it jumps; and with its thrust pack on it flies in
 // the view's direction with dampeners that stop it when let go. It knows
 // only a terrain to ask (signed distance and gravity), so tests run it

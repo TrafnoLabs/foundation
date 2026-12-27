@@ -1,0 +1,11 @@
+{
+  "assembled": true,
+  "color": "#a58d73",
+  "cost": {
+    "bar": 2
+  },
+  "does": "hold",
+  "id": "crate",
+  "mass": 90,
+  "title": "Crate"
+}

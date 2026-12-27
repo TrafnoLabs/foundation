@@ -23,7 +23,7 @@ import (
 type registrations struct{}
 
 func (registrations) Resolved(features.ServiceArgs, string) (json.RawMessage, error) {
-	reg := oauth.Registration{ClientID: oauthtest.ClientID, ClientSecret: oauthtest.ClientSecret}
+	reg := oauth.Registration{ClientID: oauthtest.ClientID, ClientSecret: oauthtest.ClientSecret, App: "axiom-test"}
 	return json.Marshal(map[string]oauth.Registration{oauthtest.ProviderID: reg, oauthtest.ExchangeID: reg})
 }
 
@@ -106,7 +106,7 @@ func TestOAuthSignIn(t *testing.T) {
 	}
 	desc := f.query(args(), "connections.describe", map[string]any{"id": c.ID})
 	eventually(t, "the account shown", 3*time.Second, func() bool { return strings.Contains(desc.json(), `"account":"ann@example.com"`) })
-	if j := desc.json(); !strings.Contains(j, `"oauth":{"set":true}`) || !strings.Contains(j, `"title":"Test provider"`) || strings.Contains(j, "at-") || strings.Contains(j, "rt-") {
+	if j := desc.json(); !strings.Contains(j, `"oauth":{"set":true}`) || !strings.Contains(j, `"title":"Test provider"`) || !strings.Contains(j, `"appPage":"https://example.com/apps/axiom-test/add"`) || strings.Contains(j, "at-") || strings.Contains(j, "rt-") {
 		t.Fatalf("describe: %s", j)
 	}
 	conn, err := adapter.ResolveOverBus(context.Background(), f.srv.Conn(), 1, "test.oauth", c.ID)
@@ -117,6 +117,10 @@ func TestOAuthSignIn(t *testing.T) {
 	_ = json.Unmarshal(conn.Settings, &s)
 	if tok, _ := s["accessToken"].(string); !strings.HasPrefix(tok, "at-") || s["expiresAt"] == nil || s["oauth"] != nil || strings.Contains(string(conn.Settings), "rt-") {
 		t.Fatalf("resolved settings: %s", conn.Settings)
+	}
+	// Where the person adds what the app may reach (forge 393e)
+	if s["appPage"] != "https://example.com/apps/axiom-test/add" {
+		t.Fatalf("the app's page: %s", conn.Settings)
 	}
 	// A refused verifier: the challenge the provider holds is another's
 	u, _ = oauth.Start(args(), od, c.ID, "")
@@ -201,6 +205,7 @@ func TestOAuthRefresh(t *testing.T) {
 	prov.Delay, prov.ExpiresIn = 0, time.Minute
 	signIn(t, prov, od, c.ID)
 	prov.Invalidate()
+	prov.Refused = "bad_refresh_token" // the provider's own word for it (forge 393e)
 	cur, _, _ = connections.Get(context.Background(), f.p, 1, c.ID)
 	_, err := connections.Settings(context.Background(), *f.live, 1, cur)
 	if e, ok := err.(*connectors.Error); !ok || e.Code != connectors.CodeAuth {

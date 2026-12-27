@@ -1,0 +1,91 @@
+{
+  "blockSize": 1,
+  "blocks": [
+    {
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "type": "press"
+    },
+    {
+      "at": [
+        1,
+        1,
+        0
+      ],
+      "type": "jib"
+    },
+    {
+      "at": [
+        1,
+        1,
+        1
+      ],
+      "type": "jib"
+    },
+    {
+      "at": [
+        0,
+        1,
+        1
+      ],
+      "type": "kiln"
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        0,
+        0,
+        1
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        1
+      ],
+      "type": "stone"
+    }
+  ],
+  "can": {
+    "arms": {
+      "at": "jib"
+    },
+    "assembler": {
+      "at": "press"
+    },
+    "forge": {
+      "at": "kiln",
+      "fed": true,
+      "load": 8,
+      "rate": 2
+    }
+  },
+  "chip": true,
+  "description": "A press that makes whole blocks, two jibs that put them on a ship in a slip, and a kiln fed from a barn.",
+  "id": "yard",
+  "opens": {
+    "says": "a yard is built from Pim's plans: hand in yard-plan at the landing first"
+  },
+  "static": true,
+  "title": "Yard"
+}
