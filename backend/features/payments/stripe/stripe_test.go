@@ -58,7 +58,7 @@ func TestContractSuitePushed(t *testing.T) {
 	if err != nil || reg.ID == "" || !strings.HasPrefix(secret, "whsec_") {
 		t.Fatalf("register: %+v %q %v", reg, secret, err)
 	}
-	settings := `{"secretKey":"` + key + `","hookSecret":"` + secret + `"}`
+	settings := `{"secretKey":"` + key + `","publishableKey":"pk_test_ledgerly","hookSecret":"` + secret + `"}`
 	call, _ := caller(t, o, settings)
 	var names []string
 	events := func() ([]string, error) {
@@ -230,8 +230,42 @@ func TestErrors(t *testing.T) {
 	if _, err := bad("check", map[string]any{}); contracttest.Code(err) != "auth" {
 		t.Fatalf("a publishable key: %v", err)
 	}
+	for _, pk := range []string{"pk_live_x", "sk_test_secret"} {
+		if _, err := stripe.Open(conn(`{"secretKey":"`+key+`","publishableKey":"`+pk+`"}`), o); contracttest.Code(err) != "invalid" || strings.Contains(err.Error(), "secret_") || strings.Contains(err.Error(), pk) {
+			t.Fatalf("the publishable key %s: %v", pk, err)
+		}
+	}
 	if _, err := stripe.Open(conn(`{}`), o); contracttest.Code(err) != "auth" {
 		t.Fatalf("no key: %v", err)
+	}
+}
+
+// Stripe is told once which web address the form is shown on, and a key
+// that may not say so still takes cards.
+func TestFormTellsTheDomain(t *testing.T) {
+	sim, o := setup(t)
+	call, _ := caller(t, o, `{"secretKey":"`+key+`","publishableKey":"pk_test_ledgerly"}`)
+	make := func(key, back string) payments.Session {
+		t.Helper()
+		raw, err := call("checkout.create", map[string]any{"key": key, "mode": "payment", "embed": true, "lines": []map[string]any{{"name": "x", "unitAmount": 100, "currency": "usd"}}, "successUrl": back})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var s payments.Session
+		_ = json.Unmarshal(raw, &s)
+		return s
+	}
+	make("a", "http://localhost:8080/s/1/x/o/1")
+	if sim.Object(key, "pmd_localhost") != nil {
+		t.Fatal("a computer's own address was registered")
+	}
+	sim.Fault("POST", "/v1/payment_method_domains", 403, 1, "invalid_request_error", "not allowed")
+	if s := make("b", "https://shop.ledgerly.test/s/1/x/o/1"); s.ClientSecret == "" {
+		t.Fatalf("no form: %+v", s)
+	}
+	call, _ = caller(t, o, `{"secretKey":"`+key+`","publishableKey":"pk_test_ledgerly"}`)
+	if make("c", "https://shop.ledgerly.test/s/1/x/o/2"); sim.Object(key, "pmd_shop.ledgerly.test") == nil {
+		t.Fatal("the shop's address was not registered")
 	}
 }
 

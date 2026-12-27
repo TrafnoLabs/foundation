@@ -255,3 +255,9 @@ Not tried with a real model. Tested by `go test ./features/store/listing ./featu
 - **What a limit cannot stop**: somebody with many addresses can hold stock they never pay for, for 32 minutes at a time. A shop that meets this can stop counting the stock of what it can make again.
 
 **Who a visitor is** (`features/rest/Router.go`, every public page of the server): `X-Forwarded-For` is believed only from a proxy on the server's own machine or private network. Until this part anybody could write a new address into each request and never meet a limit, and all of a form's visitors behind the proxy shared one limit. Whoever counts visitors uses `rest.Visitor(c)`, which takes an IPv6 network as one visitor.
+
+## Changed in forge 74g-1: paying in the shop's own page
+
+With a publishable key on Billing's Stripe connection ([Payments.md](Payments.md) › *Changed in forge 74g-1*) *Checkout* leads to `GET /o/<order>/pay` (`store/public/pay.go`, drawn by `storehtml.PayPage`), Stripe's form in a page of the shop. It asks Stripe for what opens the form each time it is loaded, so a reload works and nothing of it is kept, and leads to the order once that is paid or let go. `POST` to the same address, *Pay on Stripe's own page*, is for a browser that does not open the form: the order is let go, its goods come back, a cookie (`shop_pay`) remembers it for an hour, and the same cart is paid on Stripe's page. Only the browser that made the order can do that.
+
+This is the one page of the shop that may run anybody else's script. Its policy (`payPolicy`) names Stripe's addresses and the hash of the page's own script (`storehtml.PayScriptHash`), which is the same for every order: what differs is in attributes, never in the script.
