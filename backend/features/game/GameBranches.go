@@ -171,6 +171,20 @@ func contributeGameBranches(reg *extensions.Registry, deps func() Deps) {
 			}
 			return enqueueRepo(d, deps(), *r, c.Branch, "", c.ID)
 		},
+		// What the repository has new for a branch waited for this
+		Cleared: func(d live.Decision, id, branch string) []live.Problem {
+			r, err := repoOf(d, id)
+			if err != nil {
+				return problem("", "", "the game's repository cannot be read: "+err.Error(), "try again")
+			}
+			if r == nil {
+				return nil
+			}
+			if p := r.Branches[branch].Problem; p == nil || p.Code != RepoUncommitted {
+				return nil
+			}
+			return enqueueRepo(d, deps(), *r, branch, "", fmt.Sprintf("%s-%d", r.Link, features.NewTSID()))
+		},
 		Commands: map[string]branches.Text{
 			"branch.create": {
 				Title:       "Make a branch of a game",

@@ -45,8 +45,8 @@ type stack struct {
 	deps gamerepo.Deps
 	git  adapter.Session
 	mu   sync.Mutex
-	jobs []live.Job // enqueued, still to run
-	asks int        // calls made to the connector
+	jobs int // times a command enqueued one
+	asks int // calls made to the connector
 }
 
 func newStack(t *testing.T) *stack {
@@ -79,7 +79,7 @@ func newStack(t *testing.T) *stack {
 	draftDeps = drafts.Deps{Engine: eng, Projections: st.p}
 	liveDeps = livenodes.Deps{Engine: eng, Bus: st.bus, Subscriptions: subscribe.New(st.p, reg), Store: st.p}
 	st.bus.Resolve = livenodes.CommandFor(func() livenodes.Deps { return liveDeps })
-	gameDeps = game.Deps{Store: st.p, Outbox: func(features.ServiceArgs, live.Area) error { return nil }}
+	gameDeps = game.Deps{Store: st.p, Outbox: func(features.ServiceArgs, live.Area) error { st.jobs++; return nil }}
 	branchDeps = branches.Deps{Projections: st.p}
 
 	server := gittest.New(nil)
@@ -686,7 +686,11 @@ func TestLook(t *testing.T) {
 	}
 	st.sync("main", gamerepo.SyncStopped)
 	look(0, "waits for a commit")
+	before := st.jobs
 	st.ok(1, "", "game.branch.create", "", obj{"game": "the-mill", "name": "mine", "changes": true})
+	if st.jobs == before {
+		t.Fatal("main is not brought together as soon as its changes went to a branch")
+	}
 	look(1, "nothing is in the way any more")
 	st.sync("main", gamerepo.SyncTaken)
 	look(0, "taken in")
@@ -696,4 +700,40 @@ func TestLook(t *testing.T) {
 	look(0, "said")
 	st.ctl("setRepository", obj{"private": true})
 	look(1, "private again")
+}
+
+// The page chooses among what the connection reaches, or has a private
+// repository made, once however often it is asked
+func TestPlaces(t *testing.T) {
+	st := newStack(t)
+	st.makeMill()
+	make := gamerepo.LinkArgs{Game: "the-mill", Connection: "host", Make: &git.CreateArgs{Account: "tester", Name: "the-mill", Key: "press-1"}}
+	refused := func(a gamerepo.LinkArgs, what string) {
+		t.Helper()
+		if _, err := gamerepo.Link(user(1), st.deps, a); err == nil || !strings.Contains(err.Error(), what) {
+			t.Fatalf("link: %v, want a refusal with %q", err, what)
+		}
+	}
+	nameless := make
+	nameless.Game = ""
+	refused(nameless, "say which")
+	out, err := gamerepo.Link(user(1), st.deps, make)
+	if err != nil || out.Repository != repository || out.Found != gamerepo.FoundNothing {
+		t.Fatalf("made %+v: %v", out, err)
+	}
+	refused(make, "is kept in "+repository+" already")
+	again := make
+	again.Make = &git.CreateArgs{Account: "tester", Name: "the-mill", Key: "press-2"}
+	refused(again, "already has a repository named")
+
+	got, err := gamerepo.PlacesOf(user(1), st.deps, gamerepo.PlacesArgs{Connection: "host", Search: "MILL"})
+	if err != nil || len(got.Accounts) < 1 || len(got.Repositories) != 1 {
+		t.Fatalf("places %+v: %v", got, err)
+	}
+	if r := got.Repositories[0]; r.Repository.Repository != repository || !r.Private || r.Game != "the-mill" {
+		t.Fatalf("the place is %+v", r)
+	}
+	if _, err := gamerepo.PlacesOf(user(1), st.deps, gamerepo.PlacesArgs{Connection: "none"}); err == nil {
+		t.Fatal("places of no connection")
+	}
 }

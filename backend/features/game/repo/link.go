@@ -9,7 +9,6 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/branches"
-	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/git"
 	"github.com/SgtFlame/foundation/backend/features/game"
@@ -23,7 +22,10 @@ type LinkArgs struct {
 	// Game is the game; none makes one of what the repository holds.
 	Game       string `json:"game,omitempty"`
 	Connection string `json:"connection"`
-	Repository string `json:"repository"`
+	Repository string `json:"repository,omitempty"`
+	// Make makes a private repository for the game first, in place of
+	// naming one. Asked again with the same key, it is the same one.
+	Make *git.CreateArgs `json:"make,omitempty"`
 }
 
 // What a link found in the repository.
@@ -60,16 +62,21 @@ func trouble(repository string, e *connectors.Error) error {
 func Link(args features.ServiceArgs, d Deps, a LinkArgs) (Linked, error) {
 	var out Linked
 	p := args.Principal
-	for _, action := range []string{"game.link", "game.write"} {
-		if err := authz.Check(args.Context(), p, action, game.Resource(p)).Err(action, game.Resource(p)); err != nil {
-			return out, &refusal{Code: "forbidden", Status: authz.Status, message: "keeping a game in a repository is for an administrator who may change games"}
-		}
+	if err := mayLink(args); err != nil {
+		return out, err
 	}
 	if p.Kind != features.PrincipalUser {
 		return out, refused("not_a_person", "a game is linked by a person, whom the repository then sees at work")
 	}
 	if a.Connection == "" {
 		return out, refused("invalid_args", "choose the connection to the git host first")
+	}
+	if a.Make != nil {
+		made, err := a.make(args, d)
+		if err != nil {
+			return out, err
+		}
+		a.Repository = made
 	}
 	if _, _, err := git.SplitRepository(a.Repository); err != nil {
 		return out, refused("invalid_args", "%v", err)
@@ -171,6 +178,10 @@ func settled(args features.ServiceArgs, d Deps, id, repository string) (string, 
 	return rec.Head, files, err
 }
 
+// sameRepository is whether two names are one repository's: hosts take
+// them in any case.
+func sameRepository(a, b string) bool { return strings.EqualFold(a, b) }
+
 // linkedTo is the game a repository holds already, "" when none.
 func linkedTo(args features.ServiceArgs, d Deps, repository string) (string, error) {
 	if err := d.Store.Settle(args.Context(), args.Principal.TenantID, game.RepoProjector); err != nil {
@@ -178,7 +189,7 @@ func linkedTo(args features.ServiceArgs, d Deps, repository string) (string, err
 	}
 	l, err := links(args, d)
 	for _, r := range l {
-		if strings.EqualFold(r.Repository, repository) {
+		if sameRepository(r.Repository, repository) {
 			return r.Game, nil
 		}
 	}

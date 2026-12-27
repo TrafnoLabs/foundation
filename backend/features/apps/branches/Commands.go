@@ -238,6 +238,11 @@ func specs() []spec {
 					return nil, problems
 				}
 				events = moved
+				if c.o.Cleared != nil {
+					if problems := c.o.Cleared(c.Decision, c.o.id(a.App), from); problems != nil {
+						return nil, problems
+					}
+				}
 			}
 			return append(events, live.NewEvent{Type: EventCreated, Data: rec}), nil
 		},

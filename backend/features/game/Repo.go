@@ -31,6 +31,10 @@ const (
 	// RepoQueue is the queue it runs in.
 	RepoQueue = "games"
 
+	// RepoUncommitted is the problem of a branch the repository has
+	// something new for, taken in once what is changed here is committed.
+	RepoUncommitted = "uncommitted"
+
 	EventRepoLinked   = "linked"   // Repo
 	EventRepoUnlinked = "unlinked" // {}
 	EventRepoSaid     = "said"     // repoSaid

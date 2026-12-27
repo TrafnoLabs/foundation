@@ -48,19 +48,19 @@ type Deps struct {
 
 // Problems a branch may have with its repository.
 const (
-	ProblemPublic      = "public"      // anyone can read it
-	ProblemGone        = "gone"        // it is not there, or the connection does not reach it
-	ProblemBranchGone  = "branch_gone" // the branch was deleted there: a person says which side stays
-	ProblemRewritten   = "rewritten"   // commits both sides had are gone there: a person says which side stays
-	ProblemUncommitted = "uncommitted" // there is something new, taken in once what is changed here is committed
-	ProblemConflict    = "conflict"    // both sides changed one thing: a person settles the merge
-	ProblemWrong       = "wrong"       // what is new there is no whole game
-	ProblemTaken       = "taken"       // another branch has the name there
-	ProblemMoved       = "moved"       // somebody committed there at the same moment
-	ProblemAccess      = "access"      // the connection may not
-	ProblemUnreachable = "unreachable" // it does not answer
-	ProblemBefore      = "before_link" // the branch began before the link
-	ProblemRefused     = "refused"     // it would not take the commit
+	ProblemPublic      = "public"             // anyone can read it
+	ProblemGone        = "gone"               // it is not there, or the connection does not reach it
+	ProblemBranchGone  = "branch_gone"        // the branch was deleted there: a person says which side stays
+	ProblemRewritten   = "rewritten"          // commits both sides had are gone there: a person says which side stays
+	ProblemUncommitted = game.RepoUncommitted // there is something new, taken in once what is changed here is committed
+	ProblemConflict    = "conflict"           // both sides changed one thing: a person settles the merge
+	ProblemWrong       = "wrong"              // what is new there is no whole game
+	ProblemTaken       = "taken"              // another branch has the name there
+	ProblemMoved       = "moved"              // somebody committed there at the same moment
+	ProblemAccess      = "access"             // the connection may not
+	ProblemUnreachable = "unreachable"        // it does not answer
+	ProblemBefore      = "before_link"        // the branch began before the link
+	ProblemRefused     = "refused"            // it would not take the commit
 )
 
 // stop is what ends a sync: why, for whoever commits.
@@ -89,7 +89,9 @@ func call[T any](args features.ServiceArgs, d Deps, contract, connection, reposi
 	if a == nil {
 		a = map[string]any{}
 	}
-	a["repository"] = repository
+	if repository != "" {
+		a["repository"] = repository
+	}
 	raw, _ := json.Marshal(a)
 	res, e := d.Call(args, connectors.Call{Contract: contract, Operation: op, Connection: connection, Args: raw})
 	if e != nil {

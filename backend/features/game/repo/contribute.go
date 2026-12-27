@@ -30,9 +30,10 @@ const linkSays = "Keeps a game in a private git repository from now on: every co
 // Contribute registers linking, as a call and a tool, and the job that
 // writes commits.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
+	contributePlaces(reg, deps)
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: LinkCall, Source: source}, Title: "Keep a game in a repository",
-		Description: linkSays + " {game?, connection, repository} ends with one result event {game, repository, found (empty, same, or made)}.",
+		Description: linkSays + " {game?, connection, repository, or make {account, name, description?, key} for a new private repository} ends with one result event {game, repository, found (empty, same, or made)}.",
 		Run: func(c live.CallRun) *features.ServiceResponse {
 			var a LinkArgs
 			if err := json.Unmarshal(c.Args, &a); err != nil {
