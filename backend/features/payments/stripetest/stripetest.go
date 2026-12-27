@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/connectors"
@@ -34,7 +35,9 @@ const (
 )
 
 const settings = `{"type":"object","properties":{
-  "account":{"type":"string","title":"Account","description":"The pretend Stripe account; connections naming the same one share its customers, payments and subscriptions. The connection's own when left empty"}}}`
+  "account":{"type":"string","title":"Account","description":"The pretend Stripe account; connections naming the same one share its customers, payments and subscriptions. The connection's own when left empty"},
+  "live":{"type":"boolean","title":"Pretend it is live","description":"Whether the account says it moves real money, as a live key does; a sandbox when off. It moves none either way"},
+  "embeds":{"type":"boolean","title":"Payment form in the page","description":"Whether it has a publishable key, so that the payment form is shown inside the seller's page. A browser needs a stand-in for Stripe's script then, since this account is not Stripe's"}}}`
 
 // Type is the test server's connector type.
 func Type() connectors.Type {
@@ -135,11 +138,18 @@ func Key(tenant uint64, account string) string {
 	return "sk_test_" + strconv.FormatUint(tenant, 10) + "_" + account
 }
 
+// LiveKey is the secret key of an account that says it is live.
+func LiveKey(tenant uint64, account string) string {
+	return "sk_live_" + strconv.FormatUint(tenant, 10) + "_" + account
+}
+
 // Impl is the adapter implementation of the test server's type.
 func (s *Server) Impl() adapter.Impl {
 	return adapter.Impl{Type: TypeID, Open: func(ctx adapter.Context, conn adapter.Connection) (adapter.Session, error) {
 		var st struct {
 			Account string `json:"account"`
+			Live    bool   `json:"live"`
+			Embeds  bool   `json:"embeds"`
 		}
 		if len(conn.Settings) > 0 {
 			_ = json.Unmarshal(conn.Settings, &st)
@@ -147,8 +157,15 @@ func (s *Server) Impl() adapter.Impl {
 		if st.Account == "" {
 			st.Account = conn.ID
 		}
-		key := Key(conn.Tenant, st.Account)
-		inner, err := stripe.Open(adapter.Connection{ID: conn.ID, Type: stripe.TypeID, Tenant: conn.Tenant, Settings: json.RawMessage(`{"secretKey":` + strconv.Quote(key) + `}`)},
+		key, public := Key(conn.Tenant, st.Account), ""
+		if st.Live {
+			key = LiveKey(conn.Tenant, st.Account)
+		}
+		if st.Embeds {
+			public = strings.Replace(key, "sk_", "pk_", 1)
+		}
+		settings, _ := json.Marshal(stripe.Settings{SecretKey: key, PublishableKey: public})
+		inner, err := stripe.Open(adapter.Connection{ID: conn.ID, Type: stripe.TypeID, Tenant: conn.Tenant, Settings: settings},
 			stripe.Options{BaseURL: "https://stripe.test", HTTP: &http.Client{Transport: s.Sim.Transport()}, Poll: s.Poll})
 		if err != nil {
 			return nil, err

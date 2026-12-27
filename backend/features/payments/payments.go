@@ -134,6 +134,10 @@ type CheckoutArgs struct {
 	ShippingOptions []ShippingOption `json:"shippingOptions,omitempty"`
 	AutomaticTax    bool             `json:"automaticTax,omitempty"`
 	ExpiresAt       string           `json:"expiresAt,omitempty"`
+	// Embed asks for Stripe's payment form inside a page of one's own (forge
+	// 74g-1). It is given when the connection has a publishable key; without
+	// one the session has a url as ever, so a caller handles both.
+	Embed bool `json:"embed,omitempty"`
 }
 
 // Session is a Checkout session.
@@ -165,6 +169,10 @@ type Session struct {
 	BillingAddress *Address        `json:"billingAddress,omitempty"`
 	ShipTo         *Recipient      `json:"shipTo,omitempty"`
 	Shipping       *ShippingChosen `json:"shipping,omitempty"`
+	// ClientSecret and PublishableKey open an embedded session's form in the
+	// customer's browser, given only when they were asked for (forge 74g-1).
+	ClientSecret   string `json:"clientSecret,omitempty"`
+	PublishableKey string `json:"publishableKey,omitempty"`
 }
 
 // PaymentIntent is a payment's state.
@@ -440,7 +448,9 @@ const (
   "customerPhone":{"type":"string","description":"Their phone number, when it was asked for"},
   "billingAddress":` + addressSchema + `,
   "shipTo":{"type":"object","description":"Who it is sent to, when it is sent","properties":{"name":{"type":"string","description":"Their name"},"address":` + addressSchema + `}},
-  "shipping":{"type":"object","description":"The way of sending it the customer chose","properties":{"name":{"type":"string","description":"What it is called"},"reference":{"type":"string","description":"Our reference of that option"},"amount":{"type":"integer","description":"What it costs"}}}},"required":["id","mode","status","paymentStatus","amountTotal"]}`
+  "shipping":{"type":"object","description":"The way of sending it the customer chose","properties":{"name":{"type":"string","description":"What it is called"},"reference":{"type":"string","description":"Our reference of that option"},"amount":{"type":"integer","description":"What it costs"}}},
+  "clientSecret":{"type":"string","description":"What opens the payment form in this customer's browser, when it was asked for with embed; show it to nobody else and keep it nowhere"},
+  "publishableKey":{"type":"string","description":"The account's public key, which the form is opened with; empty when the connection has none"}},"required":["id","mode","status","paymentStatus","amountTotal"]}`
 	PaymentIntentSchema = `{"type":"object","description":"A payment","properties":{
   "id":{"type":"string","description":"The payment's id, pi_..."},
   "status":{"type":"string","description":"succeeded, processing, requiresPaymentMethod, requiresConfirmation, requiresAction, requiresCapture or canceled"},
@@ -596,8 +606,8 @@ func Contract() connectors.Contract {
 			{
 				ID: "check", Title: "Check", Description: "Signs in: whether the connection's secret key works, and whether it is a test-mode key.",
 				Effect: connectors.EffectRead, Args: obj(``),
-				Result:   obj(`"ok":{"type":"boolean","description":"Always true: a failure is an error"},"livemode":{"type":"boolean","description":"Whether the key moves real money"}`, "ok", "livemode"),
-				Examples: ex(`{}`, `{"ok":true,"livemode":false}`),
+				Result:   obj(`"ok":{"type":"boolean","description":"Always true: a failure is an error"},"livemode":{"type":"boolean","description":"Whether the key moves real money"},"embeds":{"type":"boolean","description":"Whether the payment form can be shown inside a page of one's own: the connection has a publishable key"}`, "ok", "livemode", "embeds"),
+				Examples: ex(`{}`, `{"ok":true,"livemode":false,"embeds":true}`),
 				Errors:   []string{connectors.CodeAuth, connectors.CodeUnavailable},
 			},
 			{
@@ -653,13 +663,15 @@ func Contract() connectors.Contract {
   "shippingAddress":{"type":"object","description":"Ask where to send it","properties":{"countries":{"type":"array","minItems":1,"items":{"type":"string"},"description":"The countries it can be sent to, as two capital letters"}},"required":["countries"]},
   "shippingOptions":{"type":"array","maxItems":5,"items":`+shippingOptionSchema+`,"description":"The ways of sending it the customer chooses from, with a shippingAddress"},
   "automaticTax":{"type":"boolean","description":"Have Stripe Tax add the tax for where the customer is; the account must have it turned on. Prices are then without tax"},
-  "expiresAt":{"type":"string","description":"When it can no longer be paid, RFC 3339, 30 minutes to 24 hours from now; 24 hours when left out"}`, "key", "mode", "lines", "successUrl"),
+  "expiresAt":{"type":"string","description":"When it can no longer be paid, RFC 3339, 30 minutes to 24 hours from now; 24 hours when left out"},
+  "embed":{"type":"boolean","description":"Ask for Stripe's payment form inside a page of your own, opened with the clientSecret and publishableKey given back, instead of a page of Stripe's. The customer comes back to successUrl once done. A connection without a publishable key gives a url as ever"}`, "key", "mode", "lines", "successUrl"),
 				Result: json.RawMessage(SessionSchema), Examples: ex(`{"key":"inv-1042-pay-1","mode":"payment","customer":"cus_1","lines":[{"name":"Invoice AX-1042","unitAmount":12000,"currency":"usd","quantity":1}],"successUrl":"https://ledgerly.test/paid","clientReference":"inv-1042"}`, exSession),
 				Errors: errs(connectors.CodeInvalid, connectors.CodeNotFound, connectors.CodeConflict),
 			},
 			{
 				ID: "checkout.get", Title: "Read a Checkout session", Description: "A Checkout session by id: whether it was paid, and the payment, subscription and customer it made.",
-				Effect: connectors.EffectRead, Args: byID("session"),
+				Effect: connectors.EffectRead, Args: obj(`"id":{"type":"string","description":"The session's id"},
+  "embed":{"type":"boolean","description":"Give what opens its form in the customer's browser too, while it is open: clientSecret and publishableKey"}`, "id"),
 				Result: json.RawMessage(SessionSchema), Examples: ex(`{"id":"cs_1"}`, exSessionPaid),
 				Errors: errs(connectors.CodeNotFound),
 			},

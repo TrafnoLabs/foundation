@@ -271,6 +271,33 @@ func Run(t *testing.T, c Caller, o Options) {
 		}
 	})
 
+	t.Run("a form in one's own page", func(t *testing.T) {
+		can := call[struct{ Embeds bool }](t, c, "check", map[string]any{}).Embeds
+		args := map[string]any{"key": k + "-embed", "mode": "payment", "embed": true, "lines": []map[string]any{{"name": "Print", "unitAmount": 3400, "currency": "usd"}}, "successUrl": "https://ledgerly.test/o/1", "cancelUrl": "https://ledgerly.test/cart"}
+		s := call[payments.Session](t, c, "checkout.create", args)
+		if can != (s.ClientSecret != "" && strings.HasPrefix(s.PublishableKey, "pk_")) || can != (s.URL == "") {
+			t.Fatalf("a connection that embeds (%v) gave %+v", can, s)
+		}
+		if got := call[payments.Session](t, c, "checkout.get", map[string]any{"id": s.ID}); got.ClientSecret != "" || got.PublishableKey != "" {
+			t.Fatalf("what opens the form was given without being asked for: %+v", got)
+		}
+		if got := call[payments.Session](t, c, "checkout.get", map[string]any{"id": s.ID, "embed": true}); got.ClientSecret != s.ClientSecret || got.PublishableKey != s.PublishableKey {
+			t.Fatalf("reading it again gave %+v, not %+v", got, s)
+		}
+		if again := call[payments.Session](t, c, "checkout.create", args); again.ID != s.ID {
+			t.Fatalf("a retried call made another session: %s then %s", s.ID, again.ID)
+		}
+		if o.Pay == nil {
+			return
+		}
+		if err := o.Pay(s.ID); err != nil {
+			t.Fatal(err)
+		}
+		if got := call[payments.Session](t, c, "checkout.get", map[string]any{"id": s.ID, "embed": true}); got.PaymentStatus != "paid" || got.ClientSecret != "" {
+			t.Fatalf("paid: %+v", got)
+		}
+	})
+
 	t.Run("a session closed", func(t *testing.T) {
 		open := func(key string) payments.Session {
 			return call[payments.Session](t, c, "checkout.create", map[string]any{"key": k + key, "mode": "payment", "lines": []map[string]any{{"name": "x", "unitAmount": 100, "currency": "usd"}}, "successUrl": "https://ledgerly.test/"})
