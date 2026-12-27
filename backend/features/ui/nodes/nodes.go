@@ -584,6 +584,13 @@ func Contribute(reg *extensions.Registry) {
 			h.OpenEditor(c.Kind, id, str(in, "name", id), c.HelpText, params)
 			return nil
 		})
+	effect(311, "ui.closeTab", "Close tab", "Closes the tab the page is open in, once what was done in it is finished: a page a post is written in, after Post or Cancel (forge 099-083). It does not ask, so ask first where something typed would be lost; open what should be in front before it. On a phone, and where a page has no tab of its own, it does nothing", "After the post is sent, open its channel, then close the tab it was written in",
+		`{"type":"object"}`,
+		nil,
+		func(h Host, x *cognition.Exec, in cognition.Values) error {
+			h.Do(ui.Action{Type: "close"})
+			return nil
+		})
 	effect(312, "ui.openLink", "Open link", "Opens a workbench: link in the browser through its subject openers (forge 15b), as a click on one in a chat reply does: workbench:graph/<id> opens a graph in the Blueprint Editor, workbench:file/<volumeId>/<path>?lines=3-9 a Volume file at its lines, workbench:chronicle/<id> a Chronicle entry. A link the browser cannot open shows why. An https: or http: link opens in a new browser tab (forge 26j-3e: a bot's install page; forge 63l-3: a page company research read), and a path of this site (/api/v1/guest/…, forge 66g-4) goes there", "Open link workbench:graph/agent-42 after customizing an agent's blueprint",
 		`{"type":"object","properties":{"link":{"type":"string","title":"Link","description":"A workbench:, https: or http: link, or a path of this site (/…); used when the input is unconnected"}}}`,
 		[]cognition.Pin{{ID: "link", Name: "Link", Type: "string", Optional: true, Description: "The link, workbench:<type>/<id>?<where>, https://… or http://…; the config's when unconnected"}},

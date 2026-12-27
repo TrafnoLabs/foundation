@@ -251,7 +251,7 @@ type CommandRequest struct {
 
 // Action is a client action: an effect only the browser can perform.
 type Action struct {
-	Type string `json:"type"` // toast, navigate, openEditor, openLink, focus, download, copy, confirm, rename, dryRun, share
+	Type string `json:"type"` // toast, navigate, openEditor, openLink, focus, download, copy, confirm, rename, dryRun, share, close
 	// openLink: a workbench:<type>/<id>?<where> link in URL, opened by the
 	// browser's subject openers (forge 15b)
 	Message  string `json:"message,omitempty"`
