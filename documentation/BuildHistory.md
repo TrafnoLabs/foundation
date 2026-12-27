@@ -2751,11 +2751,17 @@ Built 2026-12-26 ([Game.md](Game.md) › *Recording play*): `GAME_RECORDING=<fol
 ### Forge 73d-1: an idea becomes something
 Built 2026-12-26 (`Ideas.md`, `Apps.md` › *Changed in forge 73d-1*). `ideas.makeInto` with `ideas.targets`, `ideas.idea.became`, the entity types `ideaBecame` and `ideaAnswer`, the node *Installed apps* and `writes` on `kb.volumes`. **Later parts**: an app an idea may become adds its entry and its `fn-ideas-into<What>` graph (the Store's product, forge 74a-1); give what a graph makes in another app an id worked out from its source, so that a retry makes it once.
 
+### Forge 7r-4: one email to each person of a group
+Built 2026-12-26 (`Cognition.md` › *Changed in forge 7r-4*, `MailService.md` › *Sending a message*): *Fill fields* for several people, *Current user*'s `byChat`, `mailservice.TakeLater`. **Later parts**: a command only a person may press checks `kind` and `byChat`; a mail that may wait carries `Precedence: bulk`.
+
 ### Forge 393l-2: a world belongs to a game
 Built 2026-12-26 ([Game.md](Game.md) › *A world of a game*): `game` on a `gameWorld`; `world`, `block`, `design` and `contract` as kinds of part; the play blueprints and the engine decide by what a design can do. Later parts: never name a design in a blueprint, in Go or in the engine, but ask `can`, `opens`, `needsBay` or what a block `does`; give a new use its entry in `story/World.go` and `story/World.ts`; a blueprint about a world gets its game's parts from *Story package* given the `world`.
 
 ### Forge 55l-2: simple books
 Built 2026-12-26: reports by cash or accrual with *Split payments*, sales tax, closing and reopening a month, and the accountant's files ([Billing.md](Billing.md#built-in-forge-55l-2-simple-books)); *Zip files* and plain negative numbers in *Format CSV* ([Records.md](Records.md#built-in-forge-55l-2-zip-files-and-numbers-in-csv)). A credit note now gives back its share of the sales tax.
+
+### Forge 7r-5: how many people one message goes to
+Built 2026-12-26 (`MailService.md` › *Sending a message*): `mailservice.Most`, and `most` and `mostLater` in `mail.service`. **Later parts**: a feature that sends to several people through Axiom's servers reads them there, never a number of its own.
 
 ### Forge 81b-3: one book held to another
 Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-3*). What a settled book says is noted by the reading 81b-2 already makes and kept on its scene (`msSection.check` facts); scenes of other books get it as `C1`… in `story.CheckInput`. Read facts through `Story.canon` or `story.canon`, never from the records, since those know whose life a fact is about, what was struck out and what the caller may read; never keep another book's words in a finding. 81b-4 and 81b-5 can take the places and names already said from the same facts.
