@@ -96,6 +96,6 @@ func (s *service) editFile(sa features.ServiceArgs, file string, edits []collabs
 		_ = os.Remove(tmp)
 		return collabservice.EditFileResponse{Common: *sa.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
-	s.events.Publish(volumeservice.FileEvent{Op: volumeservice.FileChanged, File: file})
+	s.events.Publish(volumeservice.FileEvent{Op: volumeservice.FileChanged, File: file, Was: content})
 	return collabservice.EditFileResponse{Common: features.OK()}
 }

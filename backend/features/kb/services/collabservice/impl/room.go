@@ -164,6 +164,7 @@ func (f fileDoc) saveBy(args features.ServiceArgs, text string, by []uint64) err
 		}
 		text = string(file)
 	}
+	was, _ := os.ReadFile(f.file) // for its followers; a file not there yet was empty
 	tmp := filepath.Join(filepath.Dir(f.file), "."+filepath.Base(f.file)+".tmp")
 	err := os.WriteFile(tmp, []byte(text), 0o644)
 	if err == nil {
@@ -173,7 +174,7 @@ func (f fileDoc) saveBy(args features.ServiceArgs, text string, by []uint64) err
 		_ = os.Remove(tmp)
 		return err
 	}
-	f.svc.events.Publish(volumeservice.FileEvent{Op: volumeservice.FileChanged, File: f.file, By: by})
+	f.svc.events.Publish(volumeservice.FileEvent{Op: volumeservice.FileChanged, File: f.file, By: by, Was: was})
 	return nil
 }
 

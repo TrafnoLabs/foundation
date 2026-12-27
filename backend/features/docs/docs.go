@@ -243,6 +243,7 @@ type Saved struct {
 	Links  []string
 	By     []uint64 // who edited since the last save, when the room knows (forge 35b-4)
 	Words  int      // its words, suggestions left out (forge 81a-1)
+	FromAI *FromAI  // what it changed about text a model wrote (forge 81d-1)
 }
 
 // SavedPage is the page whose document file an absolute path is, with the

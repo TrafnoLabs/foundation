@@ -1,0 +1,42 @@
+{
+  "id": "msAuthor",
+  "owner": "app:manuscript",
+  "name": "Author",
+  "description": "How to reach an author, as the title page of a manuscript for an agent or editor has it (forge 81d-1). Its id is the user's, and only they read it: an administrator does not.",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Legal name",
+      "type": "text",
+      "description": "The name to write to, which may differ from the one on the book"
+    },
+    {
+      "id": "address",
+      "name": "Address",
+      "type": "text",
+      "description": "Where they live, a line each"
+    },
+    {
+      "id": "email",
+      "name": "Email",
+      "type": "text",
+      "description": "Their email address"
+    },
+    {
+      "id": "phone",
+      "name": "Phone",
+      "type": "text",
+      "description": "Their phone number"
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "read": "string(record._id ?? '') == principal.user",
+    "create": "principal.kind == 'user'",
+    "update": "string(record._id ?? '') == principal.user",
+    "delete": "string(record._id ?? '') == principal.user",
+    "commands": [
+      "manuscript.author.set"
+    ]
+  }
+}
