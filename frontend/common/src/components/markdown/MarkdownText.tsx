@@ -4,6 +4,7 @@ import { languages } from '@codemirror/language-data'
 import { Compartment, EditorState, Prec, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view'
 import { alpha, Box, useTheme } from '@mui/material'
+import { headingLine } from '../../editors/markdown/links.ts'
 import { livePreview } from '../../editors/markdown/live/livePreview.ts'
 import { type PictureOf, refreshPictures } from '../../editors/markdown/live/pictures.ts'
 import { tableMarks, tablePos } from '../../editors/markdown/live/tables.ts'
@@ -21,7 +22,9 @@ import { findPassage } from './passage.ts'
 // (forge 68t-1); onSelectText hears the Markdown of what is selected, with
 // the words around it, or '' when the selection is cleared. picture says
 // where a relative picture of the text is (forge 170j-11); without it, or when
-// it knows none, the picture's description stands in its place.
+// it knows none, the picture's description stands in its place. A link to a
+// heading of the text goes there; start hears each new text, and gives the
+// line (from 1) it is shown from, if any (forge 170j-13).
 export interface SelectedText {
   text: string
   context: string
@@ -39,13 +42,28 @@ const passageField = StateField.define<DecorationSet>({
   provide: (f) => [EditorView.decorations.from(f), tableMarks.of((state) => state.field(f))],
 })
 
-function MarkdownText({ text, citations, onLink, highlight, onSelectText, picture }: {
+function decoded(anchor: string): string {
+  try {
+    return decodeURIComponent(anchor)
+  } catch {
+    return anchor
+  }
+}
+
+// A line at the top of what scrolls it; the first with what is above the text
+function showFrom(view: EditorView, line: number) {
+  const { from } = view.state.doc.line(Math.min(line, view.state.doc.lines))
+  view.dispatch({ effects: EditorView.scrollIntoView(from, { y: 'start', yMargin: line === 1 ? 240 : 16 }) })
+}
+
+function MarkdownText({ text, citations, onLink, highlight, onSelectText, picture, start }: {
   text: string
   citations?: Citations
   onLink?: (url: string) => boolean
   highlight?: { text: string; line?: number }
   onSelectText?: (s: SelectedText) => void
   picture?: PictureOf
+  start?: (text: string) => number | undefined
 }) {
   const theme = useTheme()
   const parent = useRef<HTMLDivElement>(null)
@@ -54,20 +72,28 @@ function MarkdownText({ text, citations, onLink, highlight, onSelectText, pictur
   const cites = useRef(citations)
   const links = useRef(onLink)
   const pictures = useRef(picture)
+  const starts = useRef(start)
   useEffect(() => {
     cites.current = citations
     links.current = onLink
     pictures.current = picture
+    starts.current = start
   })
 
   useEffect(() => {
     if (!parent.current) return
-    const created = new EditorView({
+    const follow = (url: string): boolean => {
+      if (links.current?.(url)) return true
+      const line = url.startsWith('#') ? headingLine(created.state.doc.toString(), decoded(url.slice(1))) : undefined
+      if (line) showFrom(created, line)
+      return line !== undefined
+    }
+    const created: EditorView = new EditorView({
       parent: parent.current,
       state: EditorState.create({
         extensions: [
           markdown({ base: markdownLanguage, codeLanguages: languages, extensions: [WikiLink, Tag] }),
-          livePreview({ revealSelection: false, onLink: (url) => links.current?.(url) ?? false, picture: (url) => pictures.current?.(url) }),
+          livePreview({ revealSelection: false, onLink: follow, picture: (url) => pictures.current?.(url) }),
           EditorView.lineWrapping,
           EditorState.readOnly.of(true),
           EditorView.editable.of(false),
@@ -109,6 +135,8 @@ function MarkdownText({ text, citations, onLink, highlight, onSelectText, pictur
         ? { changes: { from: current.length, insert: text.slice(current.length) } }
         : { changes: { from: 0, to: current.length, insert: text } },
     )
+    const line = starts.current?.(text)
+    if (line) showFrom(view, line)
   }, [view, shown])
 
   useEffect(() => {
