@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/forms"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
@@ -190,7 +191,7 @@ type published struct {
 // service; anything else (unknown, unpublished, internal) is not found.
 func find(ctx context.Context, d Deps, token string) (published, bool) {
 	tenant, ok := forms.TenantOfToken(token)
-	if !ok {
+	if !ok || authz.HeldWhy(tenant, "forms") != "" {
 		return published{}, false
 	}
 	args := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipalFor(tenant, "forms")}

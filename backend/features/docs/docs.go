@@ -344,6 +344,9 @@ func PageIDs(page map[string]any) []string {
 // comment is read), or through a page role held on the page or one of its
 // ancestors. A nil page (a Volume's top level) is the Volume's grants alone.
 func MayPage(ctx context.Context, p features.Principal, volumeID string, page map[string]any, access string) bool {
+	if access != "read" && authz.HeldFor(ctx, p, AppID) != "" {
+		return false // Docs is held: its pages are for reading (forge 88j-3)
+	}
 	floor := access
 	if floor == "comment" {
 		floor = "read"

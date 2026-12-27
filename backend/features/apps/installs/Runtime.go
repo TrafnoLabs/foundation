@@ -117,6 +117,9 @@ func command(d Deps, typ, app, name string, c apps.Command, g cognition.Graph) l
 			if !ok {
 				return nil, []live.Problem{{Code: "app_not_installed", Message: fmt.Sprintf("the app %s is not installed", app)}}
 			}
+			if why := authz.HeldFor(dec.Context(), dec.Principal, app); why != "" {
+				return nil, []live.Problem{{Code: authz.HeldCode, Message: why}}
+			}
 			_, g, ok := in.Version.Command(name)
 			if !ok {
 				return nil, []live.Problem{{Code: "app_command_removed", Message: fmt.Sprintf("the app %s has no command %s since version %d", app, name, in.Version.Version)}}

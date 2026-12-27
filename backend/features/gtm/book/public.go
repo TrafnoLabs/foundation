@@ -17,6 +17,7 @@ import (
 	_ "time/tzdata" // every process agrees on the visitor's zone
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	gtmprefs "github.com/SgtFlame/foundation/backend/features/gtm/prefs"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
@@ -140,7 +141,7 @@ func (s *Server) open(c *gin.Context, asJSON bool) (Deps, *bookingPage, bool) {
 		refuse(http.StatusNotFound, "")
 		return d, nil, false
 	}
-	p := &bookingPage{Tenant: tenant, ID: id, Token: token, Name: str(r, "name"), Intro: str(r, "intro"), Minutes: 30, Active: str(r, "status") != "paused", as: as}
+	p := &bookingPage{Tenant: tenant, ID: id, Token: token, Name: str(r, "name"), Intro: str(r, "intro"), Minutes: 30, Active: str(r, "status") != "paused" && authz.HeldWhy(tenant, App) == "", as: as}
 	var mins float64
 	if json.Unmarshal(r["durationMinutes"], &mins) == nil && mins > 0 {
 		p.Minutes = int(mins)
@@ -435,7 +436,9 @@ func (s *Server) cancel(c *gin.Context) {
 	v := view{State: "cancelled", Page: p, When: whenOf(r), Name: str(r, "name")}
 	if str(r, "status") != "cancelled" {
 		raw, _ := json.Marshal(map[string]any{"token": secret, "reason": limit(c.PostForm("reason"), 500)})
-		res := d.Records.Bus.Execute(bus.Request{ServiceArgs: p.as, ID: "book-cancel-" + str(r, "_id"), Type: "gtm.booking.cancel", Target: str(r, "_id"), Args: raw})
+		// whoever booked may always cancel
+		as := features.ServiceArgs{Ctx: authz.DespiteHolds(c.Request.Context()), Principal: p.as.Principal}
+		res := d.Records.Bus.Execute(bus.Request{ServiceArgs: as, ID: "book-cancel-" + str(r, "_id"), Type: "gtm.booking.cancel", Target: str(r, "_id"), Args: raw})
 		if res.Common.Code >= 300 && !strings.Contains(res.Common.Message, "already cancelled") {
 			v = view{State: "cancel", Page: p, When: v.When, Name: v.Name, Action: Path + p.Token + "/c/" + c.Param("cancel"), Error: "The booking could not be cancelled right now. Try again in a minute."}
 			render(c, http.StatusServiceUnavailable, v)

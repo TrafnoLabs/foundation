@@ -4,7 +4,8 @@ import { lazy } from 'react'
 import { AppCatalogObject } from './AppCatalogObject.ts'
 import { TenantsObject } from './TenantsObject.ts'
 import { extensions } from '../../workbench/extensions/index.ts'
-import { commands, editors } from '../../workbench/points.ts'
+import { commands, editors, subjectOpeners } from '../../workbench/points.ts'
+import { showApplications } from './showApplications.ts'
 import { canIn } from '../../session/permissions.ts'
 
 extensions.contribute(editors, {
@@ -41,4 +42,15 @@ extensions.contribute(commands, {
   section: 'Administration',
   when: (ctx) => canIn(ctx, 'appCatalog.offer', 'app'),
   run: ({ registry }) => registry.edit(new AppCatalogObject()),
+})
+
+// workbench:tenantApps/<tenant>: a tenant's applications, where a
+// subscription is renewed (forge 88j-3)
+extensions.contribute(subjectOpeners, {
+  id: 'tenantApps',
+  source: 'identity',
+  open: (registry, id) => {
+    showApplications(id)
+    registry.edit(new TenantsObject())
+  },
 })

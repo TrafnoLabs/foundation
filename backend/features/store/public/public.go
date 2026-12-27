@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
 	gtmlanding "github.com/SgtFlame/foundation/backend/features/gtm/landing"
 	gtmprefs "github.com/SgtFlame/foundation/backend/features/gtm/prefs"
@@ -125,7 +126,7 @@ func (s *server) reach(c *gin.Context, d Deps, kind string, rate, burst float64)
 		trouble(c, err)
 		return nil
 	}
-	if v.shop == nil || !v.Open && c.Param("order") == "" && c.Param("token") == "" { // a buyer keeps their order's page and its files
+	if v.shop == nil || (!v.Open || authz.HeldWhy(tenant, App) != "") && c.Param("order") == "" && c.Param("token") == "" { // a buyer keeps their order's page and its files
 		say(c, http.StatusNotFound, storehtml.Site{}, "Shop not found", "There is no shop here, or it is closed for now.")
 		return nil
 	}

@@ -267,6 +267,12 @@ func decideSubmit(d live.Decision, deps data.Deps) ([]live.NewEvent, []live.Prob
 	if d.Principal.Kind == features.PrincipalSubmitter && d.Principal.Form != a.Form {
 		return nil, []live.Problem{{Path: "args.form", Code: "forbidden", Message: "this link is for another form"}}
 	}
+	if why := authz.HeldFor(d.Context(), d.Principal, "forms"); why != "" {
+		if d.Principal.Kind == features.PrincipalSubmitter {
+			why = "this form is not taking answers now"
+		}
+		return nil, []live.Problem{{Code: authz.HeldCode, Message: why}}
+	}
 	// The form, read as the service (the submitter may not read it)
 	service := d
 	service.ServiceArgs.Principal = features.ServicePrincipalFor(d.Principal.TenantID, "forms")
