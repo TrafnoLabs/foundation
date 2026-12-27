@@ -2,10 +2,12 @@
 // cells of a mui.table column with a recordField)
 
 import { Box, Chip, Link, Stack, Typography } from '@mui/material'
+import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import { fileUrl, plainText, type FileRef, type RichTextDoc } from '../../../services/Records.ts'
 import type { RendererProps } from '../../points.ts'
 import { shownAs, type Field } from './fields.ts'
 import MarkdownText from '../../../components/markdown/MarkdownText.tsx'
+import { webAddress } from '../../../components/markdown/links.ts'
 import { useUserNames } from '../../../components/undo/UndoButtons.tsx'
 
 const str = (v: unknown) => (v === undefined || v === null ? '' : String(v))
@@ -125,6 +127,18 @@ export function FieldDisplay({ field, value, expanded, entity, record }: FieldDi
       const file = value as FileRef
       if (entity && record) return <Link href={fileUrl(entity, record, field.id, file.id)} target="_blank" rel="noopener" variant="body2">{file.name}</Link>
       return <Typography variant="body2">{file.name}</Typography>
+    }
+    case 'text': {
+      const href = f.format === 'url' ? webAddress(value) : undefined
+      if (!href) break
+      // Its own press, never the row's it is in
+      return (
+        <Link href={href} target="_blank" rel="noopener noreferrer" variant="body2" title={href} onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}
+          sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, maxWidth: '100%' }}>
+          <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{str(value).replace(/^https?:\/\/(www\.)?|\/$/gi, '')}</Box>
+          <OpenInNewIcon sx={{ fontSize: 14 }} />
+        </Link>
+      )
     }
     case 'markdown':
       return <MarkdownText text={str(value)} />

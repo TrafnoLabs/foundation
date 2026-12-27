@@ -14,14 +14,18 @@ import {
   FormControl,
   FormControlLabel,
   FormHelperText,
+  IconButton,
   InputAdornment,
   InputLabel,
   MenuItem,
   Select,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material'
+import OpenInNewIcon from '@mui/icons-material/OpenInNew'
+import { webAddress } from '../../../components/markdown/links.ts'
 import { useQuery } from '../../../live/useQuery.ts'
 import { docFromText, plainText, Records, type FileRef, type RichTextDoc } from '../../../services/Records.ts'
 import type { RendererProps } from '../../points.ts'
@@ -225,6 +229,31 @@ function MoneyInput(props: FieldInputProps) {
   )
 }
 
+// The address of a page (a text field with the format url, forge 099-086):
+// typed as text, with a button that opens it in a tab of its own, there also
+// for somebody who may not change it
+function UrlInput({ field, value, onChange, onCommit, label, problem, disabled }: FieldInputProps) {
+  const href = webAddress(value)
+  return (
+    <TextField size="small" fullWidth label={label} value={str(value)} disabled={disabled} error={!!problem} helperText={problem} required={field.required}
+      slotProps={{
+        htmlInput: { inputMode: 'url' },
+        input: href ? {
+          endAdornment: (
+            <InputAdornment position="end">
+              <Tooltip title={`Open ${label} in a new tab`}>
+                <IconButton size="small" edge="end" component="a" sx={{ '@media (pointer: coarse)': { minWidth: 44, minHeight: 44, my: -0.5 } }} href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${label} in a new tab`}>
+                  <OpenInNewIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            </InputAdornment>
+          ),
+        } : undefined,
+      }}
+      onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)} onBlur={onCommit} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT' && onCommit?.()} />
+  )
+}
+
 export function FieldInput(props: FieldInputProps) {
   const { field, value, onChange, onCommit, problem, disabled } = props
   const label = props.label ?? field.name
@@ -246,6 +275,8 @@ export function FieldInput(props: FieldInputProps) {
   )
   switch (field.type) {
     case 'text':
+      if (field.format === 'url') return <UrlInput {...p} />
+      return text(false, str(value), (t) => (t === '' ? null : t))
     case 'duration':
       return text(false, str(value), (t) => (t === '' ? null : t))
     case 'longText':

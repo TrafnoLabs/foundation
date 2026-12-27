@@ -132,6 +132,17 @@ Tests: Forge's `TestGroups` in `go test ./features/starter/crm`; `TestRequestFro
 
 Tests: Forge's `TestNewAndDelete` in `go test ./features/starter/crm`.
 
+## Changed in forge 099-086: profile links
+
+- **Fields** of `crmContact` and `crmCompany`, beside `linkedinUrl`: `xUrl`, `githubUrl`, `hackerNewsUrl`, `blueskyUrl`, `mastodonUrl`, `facebookUrl`, `instagramUrl`, `youtubeUrl`, `tiktokUrl`; text with `format: "url"`, as `website` now is.
+- **`crm-researchCompany`** passes each page it reads through *Company's profiles* (`Web.md` › *Changed in forge 099-086*) and gives `crm.company.saveResearch` the links with the page each is on. They need no model, so a research whose agent failed keeps them.
+- **`crm-enrichContact`** reads, after the provider's lookup, the company's home page, up to two team pages and an about page (the CRM company's website, else the domain the provider gave, else that of a working address), with *Person's profiles* for the contact's full name. The provider's links win; `enrichSources.<field>.url` is the page a link came from.
+- **`crm.prospect.toCrm`** sets a company's `hackerNewsUrl` to the account that launched or showed it on Hacker News, and a contact's when the quote that names them has them introduce themselves in a post there. `crmProspect.posts` keep their `author`.
+- A typed link is kept and another offered as a suggestion; addresses are compared without scheme, `www.`, a last `/`, and with `twitter.com` as `x.com`. Research may replace a link enrichment wrote.
+- **One enrichment per request**: `crm-onContactEnrichAsked` and `crm-onCompanyEnrichAsked` read what the change set (`values`, `seq`), not the record as it is when they run. Before, a change made just before *Enrich* was pressed could start a second enrichment, which counted a second lookup.
+
+Tests: Forge's `TestCompanyResearch`, `TestCRMEnrichment` and `TestDecisionMakers`.
+
 ## Changed in forge 099-087: letting go of any number of records
 
 `crm.record.unlink` wrote its records in loops, four steps each, and a command graph runs at most 200 steps, so deleting a contact that about 45 or more records named failed on every retry and left them all. It now writes them with *Write records*, and so do `crm.group.add`, `remove`, `update` and `delete`, which failed for groups of the same size. A group of 900 people is near the other limit, a command's 2 seconds.
