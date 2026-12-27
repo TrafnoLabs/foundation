@@ -1,0 +1,12 @@
+{
+  "after": "pick",
+  "at": "bench",
+  "id": "ram",
+  "manual": "ram",
+  "order": 3,
+  "takes": {
+    "ore": 1.5
+  },
+  "title": "ram",
+  "tool": "ram"
+}

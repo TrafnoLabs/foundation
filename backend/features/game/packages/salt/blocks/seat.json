@@ -1,0 +1,12 @@
+{
+  "assembled": true,
+  "color": "#7fb2c9",
+  "cost": {
+    "bar": 1
+  },
+  "does": "seat",
+  "id": "seat",
+  "mass": 150,
+  "shape": "glass",
+  "title": "Seat"
+}

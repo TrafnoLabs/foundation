@@ -1,0 +1,14 @@
+{
+  "at": "fabricator",
+  "gives": {
+    "leapers": 1
+  },
+  "id": "leaper",
+  "order": 2,
+  "seconds": 3,
+  "takes": {
+    "brass": 0.5,
+    "springs": 1
+  },
+  "title": "leaper"
+}

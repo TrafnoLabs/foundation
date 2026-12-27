@@ -1,6 +1,0 @@
-{
-  "how": "Fly the prospector to an asteroid, dig its blue-grey ore and load it with L.",
-  "id": "ore",
-  "reached": "hold.ore > 0 || pack.ore > 0",
-  "title": "Mine an asteroid"
-}

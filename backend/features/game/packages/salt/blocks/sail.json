@@ -1,0 +1,12 @@
+{
+  "assembled": true,
+  "color": "#2b3f86",
+  "cost": {
+    "glaze": 1
+  },
+  "does": "power",
+  "id": "sail",
+  "mass": 30,
+  "shape": "slab",
+  "title": "Sun sail"
+}

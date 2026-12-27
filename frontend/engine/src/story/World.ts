@@ -123,7 +123,7 @@ export type Amounts = Readonly<Record<string, number>>
 // What is dug, refined or made
 export interface Material {
   id: string
-  title: string // one of it, or some: jump coil, iron
+  title: string // one of it, or some: spring, brass
   many?: string // several of it; else its title
   // the ground, a vein through the rock and what is made in bulk are m³ and
   // take room; a part, which blocks are made of and a store keeps, and a
@@ -196,12 +196,12 @@ export interface ShipDesign {
   description: string
   blockSize: number
   blocks: DesignBlock[]
-  static?: boolean // V13: a building, never flown; the walker cannot pass its blocks but for doors
-  lift?: number // V25: the share of its holds its stock thrusters lift (kits add their boost), up to full
+  static?: boolean // a building, never flown; the walker cannot pass its blocks but for doors
+  lift?: number // the share of its holds its stock thrusters lift (kits add their boost), up to full
   crew?: number
-  chip?: boolean // V31: laid out from an earned design chip; each block costs components (ship/Blueprint.ts)
-  needsBay?: boolean // V34: laid out on a finished bay floor
-  launchesFrom?: string // V40: tower, launched only through an open spaceport
+  chip?: boolean // laid out from an earned design chip; each block costs components (ship/Blueprint.ts)
+  needsBay?: boolean // laid out on a finished bay floor
+  launchesFrom?: string // tower, launched only through an open port
   ground?: string // air, for a building that stands where there is air
   opens?: { with?: readonly string[]; skill?: string; level?: number; says: string } // when a player may build it; left out, always
   can?: Readonly<Partial<Record<UseName, Use>>>
@@ -225,11 +225,11 @@ export interface Contract {
   description: string
   skill: string
   xp: number
-  // V8: what the ship must bring, the design the job needs, the design it unlocks
+  // what the ship must bring, the design the job needs, the design it unlocks
   needs?: { complete?: boolean; jump?: boolean; hold?: Amounts; pack?: Amounts } // jump, a jump drive fitted; hold and pack, what the ship and the player bring
   design?: string
   unlocks?: string
-  // V11: a job of the job board, done again and again, and the level of its skill it needs
+  // a job of the job board, done again and again, and the level of its skill it needs
   job?: boolean
   level?: number
 }
@@ -237,12 +237,12 @@ export interface Contract {
 // The designs of the world being played, by id
 export type Designs = (id: string) => ShipDesign | undefined
 
-// What a design is called in a sentence: the ore barge
+// What a design is called in a sentence
 export function nameOf(designs: Designs, id: string): string {
   return designs(id)?.title.toLowerCase() ?? id
 }
 
-// A name with its article: a skiff, an ore barge
+// A name with its article: a raft, an old boat
 export const aName = (name: string): string => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`
 
 // Whether a ship's or building's design can do something, and all of it stands

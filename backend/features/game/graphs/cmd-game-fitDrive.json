@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.fitDrive",
     "title": "Fit a jump drive to a ship",
-    "description": "Fits a thing that lets a ship jump from the sender's pack to a ship (V27); the target is the ship's id. The things are the materials of the world's game that fit a ship so (game.package: fits.jump). A ship with one jumps between the worlds with air from its cockpit, spending half its battery. Refused for a building, a ship without a battery to charge it, a ship that already has one, or a pack without one.",
+    "description": "Fits a thing that lets a ship jump from the sender's pack to a ship; the target is the ship's id. The things are the materials of the world's game that fit a ship so (game.package: fits.jump). A ship with one jumps between the worlds with air from its cockpit, spending half its battery. Refused for a building, a ship without a battery to charge it, a ship that already has one, or a pack without one.",
     "args": {
       "type": "object",
       "properties": {}

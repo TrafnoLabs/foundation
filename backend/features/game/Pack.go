@@ -11,7 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// The pack (forge 360 V2, a thin 362d and 363d): what a player walking a
+// The pack: what a player walking a
 // world carries of the ground they dug. Each edit the editTerrain
 // blueprint decides for a player carries the pack's change as pack:
 // {dust, rock} (m³, negative for what a fill spent); the game.packs
@@ -32,9 +32,9 @@ type Pack struct {
 	// dust, rock, iron, and food, in rations. On the wire they are the
 	// pack's own fields.
 	Amounts  map[string]float64
-	Minerals map[string]float64 // V29: veins dug, m³ by name
-	Parts    map[string]float64 // V30: what blocks are made of, a count by name
-	Blocks   map[string]float64 // V37: finished blocks, a count by type
+	Minerals map[string]float64 // veins dug, m³ by name
+	Parts    map[string]float64 // what blocks are made of, a count by name
+	Blocks   map[string]float64 // finished blocks, a count by type
 }
 
 // packGroups are what a pack keeps by name under a name of its own.
@@ -111,7 +111,7 @@ func PackKey(world string, user uint64) string { return world + "." + strconv.Fo
 func contributePacks(reg *extensions.Registry) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: PacksProjector, Source: source}, Title: "Players' packs",
-		Description: "What each player carries in each world, keyed <worldId>.<userId>: {dust, rock, capacity} in m³, folded from the pack changes terrain edits carry, what loading a ship's hold took and what crafting at a bench spent (V14)",
+		Description: "What each player carries in each world, keyed <worldId>.<userId>: {dust, rock, capacity} in m³, folded from the pack changes terrain edits carry, what loading a ship's hold took and what crafting at a bench spent",
 		Area:        Area, Types: []string{TerrainType, ShipType},
 		KeyOf: func(e live.Event) string {
 			if e.UserID == 0 || !hasPack(e.Data) {
@@ -121,7 +121,7 @@ func contributePacks(reg *extensions.Registry) {
 			case (e.Type == EventEdited || e.Type == EventHarvested || e.Type == EventAte || e.Type == EventForaged || e.Type == EventSalvaged || e.Type == EventDowned) && e.Target.Type == TerrainType:
 				return PackKey(e.Target.ID, e.UserID)
 			case (e.Type == EventShipLoaded || e.Type == EventCrafted || e.Type == EventSmelting || e.Type == EventIngots || e.Type == EventFabricating || e.Type == EventFabricated || e.Type == EventKitFitted || e.Type == EventDriveFitted || e.Type == EventBlockPlaced || e.Type == EventHandedIn || e.Type == EventStored) && e.Target.Type == ShipType:
-				// V4: loading a ship's hold empties the loader's pack
+				// loading a ship's hold empties the loader's pack
 				var d struct {
 					World string `json:"world"`
 				}

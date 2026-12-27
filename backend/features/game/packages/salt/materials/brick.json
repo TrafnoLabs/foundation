@@ -1,0 +1,7 @@
+{
+  "id": "brick",
+  "kind": "part",
+  "many": "glazed bricks",
+  "order": 3,
+  "title": "glazed brick"
+}

@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.placeBlock",
     "title": "Place a ship block",
-    "description": "Places one block of a ship, by its index in the ship's design (game.shipDesigns); the target is the ship's id. Blocks may be placed in any order; a thruster pushes, the gyroscope turns and the cockpit seats a pilot only once placed. Refused when the ship does not exist, the index is not one of its design's blocks or the block is already placed. V31: a ship of a chip design keeps its block types (Ship.types), and each block costs the components its type names (game.package's blocks), taken from the sender's pack; refused when the pack is short. V37: a finished block of the type in the sender's pack (from the block works, through storage) is placed in place of its components.",
+    "description": "Places one block of a ship, by its index in the ship's design (game.shipDesigns); the target is the ship's id. Blocks may be placed in any order; a thruster pushes, the gyroscope turns and the cockpit seats a pilot only once placed. Refused when the ship does not exist, the index is not one of its design's blocks or the block is already placed. A ship of a chip design keeps its block types (Ship.types), and each block costs the components its type names (game.package's blocks), taken from the sender's pack; refused when the pack is short. A finished block of the type in the sender's pack (through storage) is placed in place of its components.",
     "args": {
       "type": "object",
       "properties": {

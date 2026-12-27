@@ -1,0 +1,87 @@
+# A ship is laid out, built block by block, flown by one at a time and
+# broken in a crash.
+game.createWorld "" by 1 {"name":"fly"}
+  -> 200 <1>
+game.startShip "s1" by 1 {"design":"gnat","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":0}
+  -> 200
+game.startShip "s1" by 1 {"design":"gnat","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":0}
+  -> 422 there is already a ship s1
+game.startShip "s2" by 1 {"design":"galleon","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":0}
+  -> 422 there is no ship design galleon; game.shipDesigns lists them
+game.startShip "s2" by 1 {"design":"gnat","q":[0,0,0,1],"world":"<1>","x":0,"y":9000,"z":0}
+  -> 422 the point is too far from the world's moon, asteroids and planet
+# without a seat nobody flies
+game.flyShip "s1" by 1 {"pilot":true,"q":[0,0,0,1],"x":0,"y":105,"z":0}
+  -> 422 place the cockpit before flying
+game.placeBlock "s1" by 1 {"index":5}
+  -> 200
+game.placeBlock "s1" by 1 {"index":0}
+  -> 200
+game.placeBlock "s1" by 1 {"index":16}
+  -> 200
+game.placeBlock "s1" by 1 {"index":0}
+  -> 422 block 0 is already placed
+game.placeBlock "s1" by 1 {"index":24}
+  -> 422 the ship's blocks are 0 to 23
+game.damageShip "s1" by 1 {"blocks":[5]}
+  -> 422 only the ship's pilot reports what a crash broke
+game.flyShip "s1" by 1 {"pilot":true,"q":[0,0,0,1],"v":[0,1,0],"x":0,"y":105,"z":0}
+  -> 200
+game.flyShip "s1" by 2 {"pilot":true,"q":[0,0,0,1],"x":0,"y":105,"z":0}
+  -> 422 someone else is flying this ship
+# a crash breaks what is placed, and the seat with it throws the pilot out
+game.damageShip "s1" by 1 {"blocks":[9]}
+  -> 422 none of those blocks is placed
+game.damageShip "s1" by 1 {"blocks":[5,9]}
+  -> 200
+game.placeBlock "s1" by 1 {"index":5}
+  -> 200
+game.damageShip "s1" by 1 {"blocks":[0]}
+  -> 200
+game.placeBlock "s1" by 1 {"index":0}
+  -> 200
+game.flyShip "s1" by 2 {"pilot":true,"q":[0,0,0,1],"x":0,"y":105,"z":0}
+  -> 200
+game.flyShip "s1" by 2 {"pilot":false,"q":[0,0,0,1],"x":0,"y":105,"z":0}
+  -> 200
+# where a player stands
+game.standAt "<1>" by 1 {"x":0,"y":5000,"z":0}
+  -> 422 the point is too far from the world's moon, asteroids and planet
+game.standAt "nowhere" by 1 {"x":0,"y":100,"z":0}
+  -> 422 there is no world nowhere
+game.standAt "<1>" by 1 {"x":1.234,"y":101.5,"z":-3}
+  -> 200
+
+Events
+evt.1.game.gameShip.s1.started {"blocks":24,"design":"gnat","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":0}
+evt.1.game.gameShip.s1.placed {"index":5,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":0,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":16,"world":"<1>"}
+evt.1.game.gameShip.s1.flown {"charge":null,"pilot":"1","q":[0,0,0,1],"v":[0,1,0],"world":"<1>","x":0,"y":105,"z":0}
+evt.1.game.gameShip.s1.damaged {"blocks":[5],"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":5,"world":"<1>"}
+evt.1.game.gameShip.s1.damaged {"blocks":[0],"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":0,"world":"<1>"}
+evt.1.game.gameShip.s1.flown {"charge":null,"pilot":"2","q":[0,0,0,1],"v":[0,0,0],"world":"<1>","x":0,"y":105,"z":0}
+evt.1.game.gameShip.s1.flown {"charge":null,"pilot":"","q":[0,0,0,1],"v":[0,0,0],"world":"<1>","x":0,"y":105,"z":0}
+evt.1.game.terrain.<1>.stood {"x":1.23,"y":101.5,"z":-3}
+
+game.ships
+gameShip.s1 {"id":"s1","world":"<1>","design":"gnat","blocks":24,"placed":[0,5,16],"x":0,"y":105,"z":0,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{},"charge":1,"seq":11,"updatedAt":"<time>"}
+
+game.packs
+
+game.players
+<1>.1 {"done":null,"xp":null,"levels":null,"at":[1.23,101.5,-3]}
+
+game.crops
+terrain.<1> {"crops":{},"next":0}
+
+game.wildlife
+terrain.<1> {"taken":{},"fish":0,"hunted":0}
+
+game.wrecks
+terrain.<1> {"salvaged":{},"count":0}
+
+game.surges
+terrain.<1> {"downed":{},"count":0}

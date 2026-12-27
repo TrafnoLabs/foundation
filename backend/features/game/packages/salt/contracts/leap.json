@@ -1,0 +1,13 @@
+{
+  "description": "Bring a ship that can jump, with 0.5 m³ of brass aboard.",
+  "id": "leap",
+  "needs": {
+    "hold": {
+      "brass": 0.5
+    },
+    "jump": true
+  },
+  "skill": "piloting",
+  "title": "A ship that leaps",
+  "xp": 150
+}

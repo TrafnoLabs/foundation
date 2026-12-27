@@ -11,7 +11,7 @@ const run = (n = FRESH, breathable: boolean, seconds: number) => {
   return s
 }
 
-test('a full suit lasts four minutes in vacuum, then health falls fast (V10)', () => {
+test('a full suit lasts a while in vacuum, then health falls fast', () => {
   const a = run(FRESH, false, NEEDS.air - 5)
   assert.ok(a.air > 0 && a.health === 100, JSON.stringify(a))
   assert.match(warning(a, { breathable: false }, NEEDS)!, /Air low/)
@@ -24,7 +24,7 @@ test('a full suit lasts four minutes in vacuum, then health falls fast (V10)', (
   assert.ok(c.health > b.health && c.health < b.health + 5)
 })
 
-test('hunger drains over half an hour; a ration answers it, starving hurts slowly', () => {
+test('hunger drains slowly; a ration answers it, starving hurts slowly', () => {
   const a = run({ ...FRESH, fed: 100 }, true, NEEDS.fed * 30)
   assert.ok(Math.abs(a.fed - 50) < 1, JSON.stringify(a))
   assert.ok(hungry(a))
@@ -36,10 +36,10 @@ test('hunger drains over half an hour; a ration answers it, starving hurts slowl
   assert.equal(warning(FRESH, { breathable: false }, NEEDS), null)
 })
 
-test('an iron air tank doubles the suit\'s air', () => {
+test('a tool that holds air makes the suit last longer', () => {
   const plain = stepNeeds(FRESH, { breathable: false }, 60, NEEDS)
-  const tank = stepNeeds(FRESH, { breathable: false }, 60, ratesFor(making, { airTank: true }, NEEDS))
-  assert.equal(Math.round(100 - plain.air), 25)
-  assert.ok(Math.abs(100 - tank.air - 12.5) < 0.01)
+  const tank = stepNeeds(FRESH, { breathable: false }, 60, ratesFor(making, { bottle: true }, NEEDS))
+  assert.equal(Math.round(100 - plain.air), 50)
+  assert.ok(Math.abs(100 - tank.air - 25) < 0.01)
   assert.equal(ratesFor(making, undefined, NEEDS), NEEDS)
 })

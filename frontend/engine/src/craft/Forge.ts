@@ -2,10 +2,10 @@ import type { Amounts, Recipe, ShipDesign } from '../story/World.ts'
 import { listed, round3, type Making, type PackLike } from './Making.ts'
 import { wordsOf, type Say } from '../story/Words.ts'
 
-// A building's forge (forge 360 V20): a load of what is dug goes in, one
+// A building's forge: a load of what is dug goes in, one
 // kind at a time, and comes out a while later as what its recipe gives,
-// into the pack or down a chute into storage (V36). A fuel in the pack
-// makes a load faster (V33). The server decides (game.smelt,
+// into the pack or down a chute into storage. A fuel in the pack
+// makes a load faster. The server decides (game.smelt,
 // game.takeIngots); this only tells the player where the forge stands.
 
 export const FORGE_LOAD = 2 // m³ a forge takes at a time when its design does not say
@@ -13,8 +13,8 @@ export const FORGE_LOAD = 2 // m³ a forge takes at a time when its design does 
 export interface ForgeState {
   ore: number // m³ in the forge, whatever it is
   at: number // Unix ms the load went in
-  kind?: string // V30: a recipe's load; left out, the plain one's
-  rate?: number // V33: how many times as fast it is done
+  kind?: string // a recipe's load; left out, the plain one's
+  rate?: number // how many times as fast it is done
 }
 
 // The recipe a load is for; none named, the plain one
@@ -65,12 +65,12 @@ export function fuelIn(m: Making, pack: PackLike | null) {
 
 // What U at the forge does now, given the forge and the pack
 export type ForgeAction =
-  | { kind: 'smelt'; recipe: Recipe; load: number; fuel?: string; fromStock?: boolean } // V36: fed from storage
+  | { kind: 'smelt'; recipe: Recipe; load: number; fuel?: string; fromStock?: boolean } // fed from storage
   | { kind: 'wait'; seconds: number }
   | { kind: 'take'; recipe: Recipe; what: string; count: number }
   | { kind: 'none'; why: string }
 
-// V35: what a building's forge takes, m³ at a time, and how many times as
+// what a building's forge takes, m³ at a time, and how many times as
 // fast it works (its design's can.forge)
 export interface ForgeSpec {
   cap: number
@@ -92,7 +92,7 @@ export function forgeAction(m: Making, f: ForgeState | null | undefined, pack: P
     return { kind: 'take', recipe, ...out }
   }
   const next = nextLoad(m, pack, spec.cap)
-  // V36: with nothing in the pack, a refinery's storage feeds it
+  // with nothing in the pack, a refinery's storage feeds it
   const fed = !next && stock ? stockLoad(m, stock, spec.cap) : null
   const load = next ?? fed
   if (!load) return { kind: 'none', why: say('forgeNeeds', { what: wanted(m) || say('diggable') }) }
@@ -100,7 +100,7 @@ export function forgeAction(m: Making, f: ForgeState | null | undefined, pack: P
   return { kind: 'smelt', recipe: load.what, load: load.load, ...(fuel ? { fuel } : {}), ...(fed ? { fromStock: true } : {}) }
 }
 
-// What the forge works, in words: ore, ferrite, or rock with sacks of lime
+// What the forge works, in words: ore, a mineral, or rock with what else it takes
 function wanted(m: Making): string {
   const loads = m.at('forge').map((r) => {
     const more = m.inOrder(r.takes).filter((id) => id !== r.load)
@@ -109,7 +109,7 @@ function wanted(m: Making): string {
   return listed(loads, 'or')
 }
 
-// V36: what a storage building feeds a refinery's kilns: the vein it holds
+// what a storage building feeds a refinery's kilns: the vein it holds
 // most of (what is plain, or takes something beside it, comes by hand)
 export function stockLoad(m: Making, stock: Amounts, cap: number): { what: Recipe; load: number } | null {
   const held = (r: Recipe) => stock[r.load ?? ''] ?? 0
@@ -120,7 +120,7 @@ export function stockLoad(m: Making, stock: Amounts, cap: number): { what: Recip
   return best ? { what: best, load: cut(held(best), cap) } : null
 }
 
-// V36: what U at storage puts in: every material and part in the pack but
+// what U at storage puts in: every material and part in the pack but
 // dust, and the fuel, which stays for the forge
 export function storable(m: Making, pack: PackLike | null): Record<string, number> {
   const out: Record<string, number> = {}
@@ -129,11 +129,11 @@ export function storable(m: Making, pack: PackLike | null): Record<string, numbe
     const n = m.held(pack, id)
     if (id !== 'dust' && x.kind !== 'thing' && !x.fuel && n > 0.0005) out[id] = round3(n)
   }
-  for (const [k, n] of Object.entries(pack?.blocks ?? {})) if (n > 0) out[`block:${k}`] = n // V37
+  for (const [k, n] of Object.entries(pack?.blocks ?? {})) if (n > 0) out[`block:${k}`] = n
   return out
 }
 
-// V36: what H at storage takes: the parts it holds (they take no room; V37:
+// what H at storage takes: the parts it holds (they take no room;
 // nor do finished blocks, block:<type>)
 export function components(m: Making, stock: Amounts): Record<string, number> {
   return Object.fromEntries(Object.entries(stock).filter(([k, n]) => (m.materials[k]?.kind === 'part' || k.startsWith('block:')) && n > 0))

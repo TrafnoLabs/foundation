@@ -98,7 +98,7 @@ test('what is gathered has a spot each, the same each time', () => {
   assert.equal(new Set(spots.map((s) => s.spot)).size, 2)
   // spread over the shelves, known by what each is
   const shelves = new Ground(story, world('spare')).spots(pack.places.shelves)
-  assert.deepEqual(shelves.map((s) => s.spot), ['sack-barley', 'sack-oats', 'sack-rye'])
+  assert.deepEqual(shelves.map((s) => s.spot), ['sack-a crop', 'sack-oats', 'sack-rye'])
   assert.ok(shelves.every((s, i) => !i || s.x > shelves[i - 1].x))
 })
 

@@ -1,1 +1,0 @@
-- add a contract as a file in `packages/world/contracts/` (forge 393l-2), and a new kind of need to `cmd-game-handIn` and `handInProblem` together, so the panel and the blueprint agree;

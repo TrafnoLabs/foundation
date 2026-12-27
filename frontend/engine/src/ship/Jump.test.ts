@@ -7,7 +7,7 @@ import { canJump, jumpTarget } from './Jump.ts'
 const planet = globeOf(about.planet)!
 const jump = about.jump!
 
-test('a jump goes to the other body, over its top (V27)', () => {
+test('a jump goes to the other body, over its top', () => {
   const out = jumpTarget({ x: 0, y: 130, z: 0 }, 100, planet, jump)
   assert.equal(out.to, 'planet')
   assert.equal(out.at.y, planet.radius + jump.height)
@@ -17,7 +17,7 @@ test('a jump goes to the other body, over its top (V27)', () => {
   assert.equal(back.at.y, 100 + jump.height)
 })
 
-test('a jump needs a drive and half a battery (V27)', () => {
+test('a jump needs a drive and half a battery', () => {
   assert.equal(canJump({}, 1, jump).ok, false)
   assert.equal(canJump({ jump: true }, 0.4, jump).ok, false)
   assert.deepEqual(canJump({ jump: true }, 0.5, jump), { ok: true })

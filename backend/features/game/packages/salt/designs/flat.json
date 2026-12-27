@@ -1,0 +1,85 @@
+{
+  "blockSize": 1,
+  "blocks": [
+    {
+      "at": [
+        -1,
+        0,
+        -1
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        0,
+        0,
+        -1
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        -1
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        0
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        1
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        0,
+        0,
+        1
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        1
+      ],
+      "type": "stone"
+    }
+  ],
+  "can": {
+    "pad": {}
+  },
+  "chip": true,
+  "description": "A floor of glazed bricks. A ship at rest on it is charged.",
+  "id": "flat",
+  "static": true,
+  "title": "Flat"
+}

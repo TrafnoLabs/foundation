@@ -1,0 +1,156 @@
+# The jobs of the landing: one done once, one done again and again, and
+# what trade opens.
+game.createWorld "" by 1 {"name":"landing"}
+  -> 200 <1>
+game.startShip "far" by 1 {"design":"gnat","q":[0,0,0,1],"world":"<1>","x":104,"y":0,"z":0}
+  -> 200
+game.startShip "s1" by 1 {"design":"gnat","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":5}
+  -> 200
+game.handIn "far" by 1 {"contract":"whole-gnat"}
+  -> 422 park the ship within 40 m of the beacon at the north pole (it is 148 m away)
+game.handIn "s1" by 1 {"contract":"whole-gnat"}
+  -> 422 the ship still has 24 blocks to place
+game.handIn "s1" by 1 {"contract":"tea"}
+  -> 422 there is no contract tea; game.contracts lists them
+game.placeBlock "s1" by 1 {"index":0}
+  -> 200
+game.placeBlock "s1" by 1 {"index":1}
+  -> 200
+game.placeBlock "s1" by 1 {"index":2}
+  -> 200
+game.placeBlock "s1" by 1 {"index":3}
+  -> 200
+game.placeBlock "s1" by 1 {"index":4}
+  -> 200
+game.placeBlock "s1" by 1 {"index":5}
+  -> 200
+game.placeBlock "s1" by 1 {"index":6}
+  -> 200
+game.placeBlock "s1" by 1 {"index":7}
+  -> 200
+game.placeBlock "s1" by 1 {"index":8}
+  -> 200
+game.placeBlock "s1" by 1 {"index":9}
+  -> 200
+game.placeBlock "s1" by 1 {"index":10}
+  -> 200
+game.placeBlock "s1" by 1 {"index":11}
+  -> 200
+game.placeBlock "s1" by 1 {"index":12}
+  -> 200
+game.placeBlock "s1" by 1 {"index":13}
+  -> 200
+game.placeBlock "s1" by 1 {"index":14}
+  -> 200
+game.placeBlock "s1" by 1 {"index":15}
+  -> 200
+game.placeBlock "s1" by 1 {"index":16}
+  -> 200
+game.placeBlock "s1" by 1 {"index":17}
+  -> 200
+game.placeBlock "s1" by 1 {"index":18}
+  -> 200
+game.placeBlock "s1" by 1 {"index":19}
+  -> 200
+game.placeBlock "s1" by 1 {"index":20}
+  -> 200
+game.placeBlock "s1" by 1 {"index":21}
+  -> 200
+game.placeBlock "s1" by 1 {"index":22}
+  -> 200
+game.placeBlock "s1" by 1 {"index":23}
+  -> 200
+game.handIn "s1" by 1 {"contract":"whole-gnat"}
+  -> 200
+game.handIn "s1" by 1 {"contract":"whole-gnat"}
+  -> 422 you have done that contract already
+game.handIn "s1" by 1 {"contract":"stone-run"}
+  -> 422 the ship's hold has less than 2 m³ of rock
+game.handIn "s1" by 1 {"contract":"ore-run"}
+  -> 422 this job needs Trade level 2; take smaller jobs first
+game.handIn "s1" by 1 {"contract":"yard-plan"}
+  -> 422 your pack needs 4 tin bars and a glazed brick
+game.handIn "s1" by 1 {"contract":"leap"}
+  -> 422 this job needs a ship with a jump drive fitted
+# only the ground a pack dug goes into a hold
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"salt":0.5},"ore":0,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.loadShip "s1" by 1 {}
+  -> 422 your pack is empty: dig first
+game.startShip "f1" by 1 {"design":"ferry","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":0}
+  -> 422 Pim keeps the ferry's plans with his yard's: bring him what they cost, or trade until he trusts you (Trade 3)
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"ore":0,"rock":2.1},"x":0,"y":100,"z":30}
+  -> 200
+game.loadShip "s1" by 1 {}
+  -> 200
+game.handIn "s1" by 1 {"contract":"stone-run"}
+  -> 200
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"ore":0,"rock":2.1},"x":0,"y":100,"z":30}
+  -> 200
+game.loadShip "s1" by 1 {}
+  -> 200
+game.handIn "s1" by 1 {"contract":"stone-run"}
+  -> 200
+game.handIn "s1" by 1 {"contract":"ore-run"}
+  -> 422 this job needs a ferry
+# trusted with a ferry, there is still no slip to build it on
+game.startShip "f1" by 1 {"design":"ferry","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":0}
+  -> 422 a ship is hand-built on a finished bay floor: name one within 12 m as bay (lay a bay floor out from its blueprint first; game.shipDesigns has it)
+
+Events
+evt.1.game.gameShip.far.started {"blocks":24,"design":"gnat","q":[0,0,0,1],"world":"<1>","x":104,"y":0,"z":0}
+evt.1.game.gameShip.s1.started {"blocks":24,"design":"gnat","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":5}
+evt.1.game.gameShip.s1.placed {"index":0,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":1,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":2,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":3,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":4,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":5,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":6,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":7,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":8,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":9,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":10,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":11,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":12,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":13,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":14,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":15,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":16,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":17,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":18,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":19,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":20,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":21,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":22,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":23,"world":"<1>"}
+evt.1.game.gameShip.s1.handedIn {"cargo":{},"contract":"whole-gnat","job":false,"pack":null,"skill":"piloting","unlock":"","world":"<1>","xp":100}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"salt":0.5},"ore":0,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"ore":0,"rock":2.1},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.s1.loaded {"cargo":{"dust":0,"ore":0,"rock":2.1},"pack":{"dust":-0,"ore":0,"rock":-2.1},"world":"<1>"}
+evt.1.game.gameShip.s1.handedIn {"cargo":{"rock":-2},"contract":"stone-run","job":true,"pack":null,"skill":"trade","unlock":"","world":"<1>","xp":100}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"ore":0,"rock":2.1},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.s1.loaded {"cargo":{"dust":0,"ore":0,"rock":2.1},"pack":{"dust":-0,"ore":0,"rock":-2.1},"world":"<1>"}
+evt.1.game.gameShip.s1.handedIn {"cargo":{"rock":-2},"contract":"stone-run","job":true,"pack":null,"skill":"trade","unlock":"","world":"<1>","xp":100}
+
+game.ships
+gameShip.far {"id":"far","world":"<1>","design":"gnat","blocks":24,"placed":[],"x":104,"y":0,"z":0,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{},"charge":1,"seq":1,"updatedAt":"<time>"}
+gameShip.s1 {"id":"s1","world":"<1>","design":"gnat","blocks":24,"placed":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23],"x":0,"y":104,"z":5,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{"rock":0.2},"charge":1,"seq":34,"updatedAt":"<time>"}
+
+game.packs
+<1>.1 {"capacity":4,"dust":0,"minerals":{"salt":0.5},"rock":0}
+
+game.players
+<1>.1 {"done":{"whole-gnat":true},"xp":{"piloting":100,"trade":200},"levels":{"piloting":2,"trade":3},"jobs":{"stone-run":2}}
+
+game.crops
+terrain.<1> {"crops":{},"next":0}
+
+game.wildlife
+terrain.<1> {"taken":{},"fish":0,"hunted":0}
+
+game.wrecks
+terrain.<1> {"salvaged":{},"count":0}
+
+game.surges
+terrain.<1> {"downed":{},"count":0}

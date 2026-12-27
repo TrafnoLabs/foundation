@@ -28,9 +28,9 @@ var packageFiles embed.FS
 const StoryPackageID = "game.storyPackage"
 
 // storyPackage is what plays where there is no game: the sample's story in
-// an area, and the built-in world in a world.
+// an area, and the small invented world in a world.
 var storyPackage = func() *story.Package {
-	p, w := *loadPackage("sample"), loadPackage("world")
+	p, w := *loadPackage("sample"), loadPackage("salt")
 	p.World, p.Designs, p.Blocks, p.Contracts = w.World, w.Designs, w.Blocks, w.Contracts
 	p.Materials, p.Recipes, p.Tools = w.Materials, w.Recipes, w.Tools
 	// the world's goals and words; the story's play is its main line's

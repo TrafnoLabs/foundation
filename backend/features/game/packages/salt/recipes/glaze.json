@@ -1,0 +1,14 @@
+{
+  "at": "forge",
+  "gives": {
+    "glaze": 8
+  },
+  "id": "glaze",
+  "load": "salt",
+  "order": 3,
+  "seconds": 2,
+  "takes": {
+    "salt": 1
+  },
+  "title": "glaze"
+}

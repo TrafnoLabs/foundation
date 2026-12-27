@@ -1,0 +1,1 @@
+The web game engine ([Game.md](Game.md)), built beside the slices above rather than numbered among them. It added the `frontend/engine` workspace (`@foundation/engine`) and `backend/features/game`. Later game work must:

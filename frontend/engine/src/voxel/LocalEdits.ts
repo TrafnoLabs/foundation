@@ -15,9 +15,9 @@ export function checkEdit(intent: EditIntent, params: MoonParams = DEFAULT_MOON)
   return null
 }
 
-// The pack's rules, as the blueprint has them (V2): a dig while playing
+// The pack's rules, as the blueprint has them: a dig while playing
 // (took) adds what it takes, bounded by its sphere; a fill (needs) spends
-// dust first, then rock (ore is kept, V8); the pack holds PACK_CAPACITY m³
+// dust first, then rock (ore is kept); the pack holds PACK_CAPACITY m³
 export const PACK_CAPACITY = 4
 
 export function packChange(

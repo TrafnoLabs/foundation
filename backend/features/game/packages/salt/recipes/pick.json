@@ -1,0 +1,12 @@
+{
+  "at": "bench",
+  "id": "pick",
+  "made": "You drive the head onto its handle: a pick",
+  "order": 1,
+  "takes": {
+    "ore": 1,
+    "rock": 0.5
+  },
+  "title": "pick",
+  "tool": "pick"
+}

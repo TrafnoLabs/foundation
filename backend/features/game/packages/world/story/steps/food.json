@@ -1,6 +1,0 @@
-{
-  "how": "Fly to the green planet with the blue glow, 1.6 km from the moon. Land, press P to plant barley in its soil, and H to harvest it when it turns gold.",
-  "id": "food",
-  "reached": "built.hauler && food > 0",
-  "title": "Grow food on the green planet"
-}

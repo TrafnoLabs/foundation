@@ -1,0 +1,16 @@
+{
+  "at": "forge",
+  "gives": {
+    "brick": 6
+  },
+  "id": "brick",
+  "least": 0.25,
+  "load": "rock",
+  "order": 4,
+  "seconds": 2,
+  "takes": {
+    "glaze": 2,
+    "rock": 1
+  },
+  "title": "glazed bricks"
+}

@@ -36,7 +36,7 @@ test('the world is solid inside each body and empty between them', () => {
 test('gravity is the moon\'s at its surface and points down', () => {
   const w = new WorldGenerator({ ...params, asteroids: 0 }, ground)
   const g = w.gravity(0, 100, 0, { x: 0, y: 0, z: 0 })
-  // the planet 1.6 km away adds a pull of under a millionth of a m/s² (V9)
+  // the planet far away adds a pull of under a millionth of a m/s²
   assert.ok(Math.abs(g.y + MOON_GRAVITY) < 1e-6 && Math.abs(g.x) < 1e-5)
 })
 
@@ -71,7 +71,7 @@ test('standing on an asteroid, its own pull wins over the moon\'s', () => {
   }
 })
 
-test('ore lies in the asteroids and not in the moon (V8)', () => {
+test('ore lies in the asteroids and not in the moon', () => {
   const w = new WorldGenerator(params, ground)
   const count = (cx: number, cy: number, cz: number, r: number) => {
     let ore = 0
@@ -94,7 +94,7 @@ test('ore lies in the asteroids and not in the moon (V8)', () => {
   assert.ok(moon.solid > 100 && moon.ore === 0, `moon ore ${moon.ore} of ${moon.solid}`)
 })
 
-test('the planet with air lies a short flight away, its ground soil and its pull its own (V9)', async () => {
+test('the planet with air lies a short flight away, its ground soil and its pull its own', async () => {
   const { MATERIAL_SOIL } = await import('./Types.ts')
   const w = new WorldGenerator(params, ground)
   const planet = w.bodies.find((b) => b.kind === 'planet')!
@@ -112,7 +112,7 @@ test('the planet with air lies a short flight away, its ground soil and its pull
   assert.ok(Math.hypot(mid.x, mid.y, mid.z) < 0.01)
 })
 
-test('the moon veins ferrite, silica and ice; the asteroids malachite, wolframite and spodumene (V29)', () => {
+test('each body holds the veins its game says', () => {
   const w = new WorldGenerator({ ...DEFAULT_MOON }, ground)
   const seen = (b: (typeof w.bodies)[number]) => {
     const out = new Set<string>()
@@ -127,8 +127,8 @@ test('the moon veins ferrite, silica and ice; the asteroids malachite, wolframit
     }
     return out
   }
-  assert.deepEqual([...seen(w.bodies[0])].sort(), ['ferrite', 'ice', 'silica'])
-  assert.deepEqual([...seen(w.bodies.find((b) => b.kind === 'asteroid')!)].sort(), ['malachite', 'spodumene', 'wolframite'])
+  assert.deepEqual([...seen(w.bodies[0])].sort(), ['salt'])
+  assert.deepEqual([...seen(w.bodies.find((b) => b.kind === 'asteroid')!)].sort(), ['tin'])
 })
 
 test('with nothing said there is the moon alone, of plain rock', () => {

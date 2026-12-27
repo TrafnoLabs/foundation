@@ -65,18 +65,18 @@ func TestWorldsOfGames(t *testing.T) {
 	at := func(world, design string) obj {
 		return obj{"world": world, "design": design, "x": 0, "y": 104, "z": 5, "q": []float64{0, 0, 0, 1}}
 	}
-	for world, design := range map[string]string{lake: "skiff", moon: "raft"} {
+	for world, design := range map[string]string{lake: "gnat", moon: "raft"} {
 		if r := st.refused("game.startShip", "no", at(world, design)); !strings.Contains(r.Common.Message, "no ship design "+design) {
 			t.Errorf("%s: %q", design, r.Common.Message)
 		}
 	}
-	st.ok("game.startShip", "moon1", at(moon, "skiff"))
+	st.ok("game.startShip", "moon1", at(moon, "gnat"))
 	if r := st.refused("game.startShip", "hut", at(lake, "hut")); !strings.Contains(r.Common.Message, "show Wren a raft first") {
 		t.Errorf("a hut too soon: %q", r.Common.Message)
 	}
 	st.ok("game.startShip", "raft", at(lake, "raft"))
 	st.ok("game.placeBlock", "raft", obj{"index": 0})
-	if r := st.refused("game.handIn", "raft", obj{"contract": "first-flight"}); !strings.Contains(r.Common.Message, "no contract") {
+	if r := st.refused("game.handIn", "raft", obj{"contract": "whole-gnat"}); !strings.Contains(r.Common.Message, "no contract") {
 		t.Errorf("another game's contract: %q", r.Common.Message)
 	}
 	if r := st.refused("game.handIn", "raft", obj{"contract": "raft-seen"}); !strings.Contains(r.Common.Message, "1 blocks") {
@@ -94,7 +94,7 @@ func TestWorldsOfGames(t *testing.T) {
 	}
 	st.ok("game.placeBlock", "hut", obj{"index": 1})
 	st.ok("game.sleep", "hut", obj{})
-	if r := st.refused("game.craft", "hut", obj{"item": "drill"}); !strings.Contains(r.Common.Message, "the hut has no field bench") {
+	if r := st.refused("game.craft", "hut", obj{"item": "pick"}); !strings.Contains(r.Common.Message, "the hut has no field bench") {
 		t.Errorf("crafting in a hut: %q", r.Common.Message)
 	}
 	st.ok("game.flyShip", "raft", obj{"x": 0, "y": 105, "z": 5, "q": []float64{0, 0, 0, 1}, "pilot": true})
@@ -102,7 +102,7 @@ func TestWorldsOfGames(t *testing.T) {
 	// What is dug and made is the game's own too
 	st.ok("game.startShip", "shed", at(lake, "shed"))
 	st.ok("game.placeBlock", "shed", obj{"index": 0})
-	if r := st.refused("game.craft", "shed", obj{"item": "drill"}); !strings.Contains(r.Common.Message, "does not know drill") {
+	if r := st.refused("game.craft", "shed", obj{"item": "pick"}); !strings.Contains(r.Common.Message, "does not know pick") {
 		t.Errorf("another game's tool: %q", r.Common.Message)
 	}
 	dug := st.ok("game.editTerrain", lake, obj{"kind": "dig", "x": 0, "y": 200, "z": 0, "radius": 1.5, "took": obj{"dust": 0, "rock": 0.5, "ore": 0, "minerals": obj{"amber": 0.75}}})
@@ -198,8 +198,8 @@ func TestGraphsNameNoDesign(t *testing.T) {
 	for id := range game.BuiltIn().Designs {
 		names[id] = true
 	}
-	for _, id := range []string{"bay", "pad", "tower", "shipyard"} {
-		delete(names, id) // what a design can be, whatever it is called
+	for _, id := range []string{"yard"} {
+		delete(names, id) // what a building with arms is, whatever it is called
 	}
 	entries, err := fs.Glob(os.DirFS("graphs"), "*.json")
 	if err != nil {
