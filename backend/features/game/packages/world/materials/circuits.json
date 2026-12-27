@@ -1,0 +1,8 @@
+{
+  "id": "circuits",
+  "kind": "thing",
+  "many": "circuit boards",
+  "most": 20,
+  "order": 6,
+  "title": "circuit board"
+}

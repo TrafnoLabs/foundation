@@ -7,6 +7,8 @@
 // it rests on the ground rather than sinking into it. No rendering, so it
 // runs in Node tests.
 
+import type { FabState } from '../craft/Fabricator.ts'
+import type { ForgeState } from '../craft/Forge.ts'
 import type { Blocks, DesignBlock, ShipDesign } from '../story/World.ts'
 
 export type Vec3 = { x: number; y: number; z: number }
@@ -26,14 +28,14 @@ export interface ShipState {
   v: [number, number, number]
   pilot: string
   crew?: string[] // V7: the users riding as its crew
-  cargo?: { dust: number; rock: number; iron: number; ore?: number } // V4: its hold, m³ (V8: ore)
+  cargo?: Readonly<Record<string, number>> // V4: its hold, m³ by material
   charge?: number // V4: its battery, 0 to 1
-  forge?: { ore: number; at: number; kind?: 'ore' | 'rock' | 'ferrite' | 'malachite' | 'silica' | 'wolframite' | 'spodumene' } // V20: the ore smelting in a cabin's forge (V30: kind, a mineral or rock refining)
+  forge?: ForgeState // V20: the load working in a building's forge
   stock?: Record<string, number> // V36: what a storage building holds, by name
   port?: string[] // V39: an open spaceport tower's landing pads
   bay?: string // V40: the bay floor whose docking clamp holds this ship until it is launched
   holds?: string // V40: the ship a bay floor holds
-  fab?: { item: string; at: number } // V23: the circuit board a cabin's fabricator is making
+  fab?: FabState // V23: what a building's fabricator is making
   boost?: number // V24: what ion thruster kits add to its thrust
   jump?: boolean // V27: a jump drive is fitted
   types?: string[] // V31: a chip design's block types by index; each block costs components
@@ -64,8 +66,7 @@ export const CARGO_KG = 300
 
 // V26: all a ship's hold carries, m³
 export function cargoOf(s: Pick<ShipState, 'cargo'>): number {
-  const c = s.cargo
-  return c ? c.dust + c.rock + c.iron + (c.ore ?? 0) : 0
+  return Object.values(s.cargo ?? {}).reduce((sum, n) => sum + n, 0)
 }
 
 export function liftOf(design: Pick<ShipDesign, 'lift'>, boost = 0): number {

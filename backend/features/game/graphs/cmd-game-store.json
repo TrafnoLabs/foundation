@@ -13,7 +13,7 @@
       "properties": {
         "stock": {
           "type": "object",
-          "description": "A name→amount map: components by count (plate, wire, solarCell, nozzle, cell, cement, lime) and ore, rock, iron, dust and minerals (ferrite, malachite, coal, …) in m³, e.g. {\"plate\": 10, \"ferrite\": 1.5}",
+          "description": "What moves and how much, by the ids of the game's materials: m³ of what is measured, a count of the parts, and finished blocks as block:<type>, e.g. {\"rock\": 1.5, \"block:log\": 2}",
           "additionalProperties": {
             "type": "number"
           }
@@ -44,7 +44,7 @@
           {
             "id": "stock",
             "type": "json",
-            "description": "A name→amount map: components by count (plate, wire, solarCell, nozzle, cell, cement, lime) and ore, rock, iron, dust and minerals (ferrite, malachite, coal, …) in m³, e.g. {\"plate\": 10, \"ferrite\": 1.5}"
+            "description": "What moves and how much, by the ids of the game's materials: m³ of what is measured, a count of the parts, and finished blocks as block:<type>, e.g. {\"rock\": 1.5, \"block:log\": 2}"
           }
         ]
       }
@@ -114,7 +114,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let parts = [\"plate\", \"wire\", \"solarCell\", \"nozzle\", \"cell\", \"cement\", \"lime\"]; let top = [\"ore\", \"rock\", \"iron\", \"dust\"]; let names = type(stock) == \"map\" ? keys(stock) : []; let packOf = {}; let inPack = fromPairs(map(names, [#, # in top ? ((pack ?? {})[#] ?? 0) : # in parts ? ((pack?.parts ?? {})[#] ?? 0) : # startsWith \"block:\" ? ((pack?.blocks ?? {})[#[6:]] ?? 0) : ((pack?.minerals ?? {})[#] ?? 0)])); !found ? \"there is no storage \" + target : can?.store == nil ? \"the \" + name + \" holds no stock\" : len(ship.placed) < ship.blocks ? \"the storage is not finished: place its last \" + string(ship.blocks - len(ship.placed)) + \" blocks first\" : len(names) == 0 ? \"stock names what moves and how much, e.g. {\\\"plate\\\": 10}\" : len(filter(names, type(stock[#]) not in [\"int\", \"float\"] || stock[#] <= 0)) > 0 ? \"each amount in stock is a number above 0\" : len(filter(names, inPack[#] < stock[#] - 0.0005)) > 0 ? \"your pack holds only \" + join(map(sort(filter(names, inPack[#] < stock[#] - 0.0005)), string(inPack[#]) + \" \" + #), \" and \") : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let names = type(stock) == \"map\" ? keys(stock) : []; let has = fromPairs(map(names, [#, ((# startsWith \"block:\") || (materials[#]?.kind ?? \"thing\") != \"thing\") ? (holds[#] ?? 0) : 0])); !found ? \"there is no storage \" + target : can?.store == nil ? \"the \" + name + \" holds no stock\" : len(ship.placed) < ship.blocks ? \"the storage is not finished: place its last \" + string(ship.blocks - len(ship.placed)) + \" blocks first\" : len(names) == 0 ? \"stock names what moves and how much, e.g. {\\\"rock\\\": 1}\" : len(filter(names, type(stock[#]) not in [\"int\", \"float\"] || stock[#] <= 0)) > 0 ? \"each amount in stock is a number above 0\" : len(filter(names, has[#] < stock[#] - 0.0005)) > 0 ? \"your pack holds only \" + join(map(sort(filter(names, has[#] < stock[#] - 0.0005)), string(has[#]) + \" \" + (materials[#]?.many ?? #)), \" and \") : \"\"",
         "type": "string"
       }
     },
@@ -147,7 +147,7 @@
         "y": 300
       },
       "config": {
-        "expr": "let parts = [\"plate\", \"wire\", \"solarCell\", \"nozzle\", \"cell\", \"cement\", \"lime\"]; let top = [\"ore\", \"rock\", \"iron\", \"dust\"]; let names = keys(stock); let mins = filter(names, !(# in top) && !(# in parts) && !(# startsWith \"block:\")); let blks = filter(names, # startsWith \"block:\"); let prts = filter(names, # in parts); let tops = fromPairs(map(filter(names, # in top), [#, -stock[#]])); let pk = {ore: tops?.ore ?? 0, rock: tops?.rock ?? 0, iron: tops?.iron ?? 0, dust: tops?.dust ?? 0, minerals: fromPairs(map(mins, [#, -stock[#]])), parts: fromPairs(map(prts, [#, -stock[#]])), blocks: fromPairs(map(blks, [#[6:], -stock[#]]))}; {world: ship.world, stock: stock, pack: pk}",
+        "expr": "{world: ship.world, stock: stock, pack: pack}",
         "type": "json"
       }
     },
@@ -194,6 +194,24 @@
       "position": {
         "x": 760,
         "y": 560
+      }
+    },
+    {
+      "id": "holds",
+      "type": "game.packHolds",
+      "title": "What the pack holds",
+      "position": {
+        "x": 1150,
+        "y": 760
+      }
+    },
+    {
+      "id": "change",
+      "type": "game.packChange",
+      "title": "What the pack pays and gets",
+      "position": {
+        "x": 1650,
+        "y": 600
       }
     }
   ],
@@ -286,26 +304,6 @@
       "to": {
         "node": "check",
         "pin": "target"
-      }
-    },
-    {
-      "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "check",
-        "pin": "pack"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "stock"
-      },
-      "to": {
-        "node": "check",
-        "pin": "stock"
       }
     },
     {
@@ -416,6 +414,86 @@
       "to": {
         "node": "check",
         "pin": "designs"
+      }
+    },
+    {
+      "from": {
+        "node": "pack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "check",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "holds"
+      },
+      "to": {
+        "node": "check",
+        "pin": "holds"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "stock"
+      },
+      "to": {
+        "node": "check",
+        "pin": "stock"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "change",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "stock"
+      },
+      "to": {
+        "node": "change",
+        "pin": "take"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "pack"
+      },
+      "to": {
+        "node": "stored",
+        "pin": "pack"
       }
     }
   ]

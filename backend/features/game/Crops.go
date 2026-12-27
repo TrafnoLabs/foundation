@@ -24,12 +24,6 @@ const (
 	EventHarvested = "harvested"
 	// EventAte is a ration eaten from the pack (V10, game.eat): {pack: {food: -1}}.
 	EventAte = "ate"
-	// RipeSeconds is how long a crop takes to ripen.
-	RipeSeconds = 90
-	// PlanetX, PlanetRadius: where the planet with air is in every world
-	// (the engine's voxel/Bodies.ts PLANET), for the graphs' checks.
-	PlanetX      = 1600.0
-	PlanetRadius = 140.0
 )
 
 // Crop is one planted crop.
@@ -91,7 +85,7 @@ func contributeCrops(reg *extensions.Registry) {
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.crops", Source: source}, Title: "Crops",
-		Description: fmt.Sprintf("A world's crops on the planet with air: {crops: {<id>: {x, y, z, at (planted, Unix ms), by}}, next}, then each change. A crop is ripe %d s after it was planted; plant with game.plant and harvest with game.harvest.", RipeSeconds),
+		Description: "A world's crops on the planet with air: {crops: {<id>: {x, y, z, at (planted, Unix ms), by}}, next}, then each change. A crop is ripe the game's world.crop.ripe seconds after it was planted (game.package); plant with game.plant and harvest with game.harvest.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"world":{"type":"string","description":"The world's id"}},"required":["world"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"world":"w123"}`)},
 		Action:      "game.read",

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/game"
 	"github.com/SgtFlame/foundation/backend/features/game/story"
@@ -18,14 +19,26 @@ import (
 func boats() files {
 	f := files{}
 	all := obj{
-		story.GameFile:             obj{"id": "boats", "title": "Boats", "format": 1},
-		"world.json":               obj{"outpost": obj{"name": "Wren", "title": "The jetty", "line": "Bring a raft.", "contracts": []any{"raft-seen"}}},
+		story.GameFile: obj{"id": "boats", "title": "Boats", "format": 1},
+		"world.json": obj{"outpost": obj{"name": "Wren", "title": "The jetty", "line": "Bring a raft.", "contracts": []any{"raft-seen"}},
+			// a small planet on the other side, and wrecked rafts
+			"planet": obj{"at": []any{0, 0, -1500}, "radius": 60, "hills": 4, "soil": 1, "air": 30, "color": "#446688"},
+			"wrecks": obj{"design": "raft", "count": 1, "near": 10, "far": 20, "work": 2, "gives": obj{"amber": 0.5}, "finds": []any{obj{"block": 1, "manual": "gaff", "says": "A drawing of a gaff."}}},
+			"crop":   obj{"title": "reeds", "ripe": 1, "apart": 3, "food": 2},
+			"herd":   obj{"title": "heron", "groups": 1, "each": 2, "food": 1, "back": 3600}},
 		"blocks/tiller.json":       obj{"id": "tiller", "title": "Tiller", "mass": 20, "color": "#aa7744", "does": "seat"},
 		"blocks/log.json":          obj{"id": "log", "title": "Log", "mass": 80, "color": "#775533"},
 		"blocks/hammock.json":      obj{"id": "hammock", "title": "Hammock", "mass": 5, "color": "#ddddcc"},
 		"designs/raft.json":        obj{"id": "raft", "title": "Raft", "description": "Two logs.", "blockSize": 1, "blocks": []any{obj{"type": "log", "at": []any{0, 0, 0}}, obj{"type": "tiller", "at": []any{0, 1, 0}}}},
 		"designs/hut.json":         obj{"id": "hut", "title": "Hut", "description": "A place to sleep.", "blockSize": 1, "static": true, "blocks": []any{obj{"type": "log", "at": []any{0, 0, 0}}, obj{"type": "hammock", "at": []any{0, 1, 0}}}, "opens": obj{"with": []any{"hut"}, "says": "show Wren a raft first"}, "can": obj{"bed": obj{"at": "hammock", "alone": true}}},
 		"contracts/raft-seen.json": obj{"id": "raft-seen", "title": "A raft", "description": "Show a whole raft.", "skill": "piloting", "xp": 10, "needs": obj{"complete": true}, "design": "raft", "unlocks": "hut"},
+		"blocks/stump.json":        obj{"id": "stump", "title": "Stump", "mass": 60, "color": "#665544"},
+		"designs/shed.json":        obj{"id": "shed", "title": "Shed", "description": "A stump to work at.", "blockSize": 1, "static": true, "blocks": []any{obj{"type": "stump", "at": []any{0, 0, 0}}}, "can": obj{"bench": obj{"at": "stump", "alone": true}}},
+		"materials/amber.json":     obj{"id": "amber", "title": "amber", "kind": "vein", "order": 1, "color": "#ffaa22", "found": obj{"moon": 0.1}},
+		"tools/hook.json":          obj{"id": "hook", "title": "amber hook", "line": "digs a little deeper", "digs": obj{"power": 2, "bite": 2, "every": 0.3}},
+		"recipes/hook.json":        obj{"id": "hook", "title": "amber hook", "at": "bench", "order": 1, "tool": "hook", "takes": obj{"amber": 0.5}},
+		"tools/gaff.json":          obj{"id": "gaff", "title": "gaff", "line": "reaches further", "digs": obj{"power": 3, "bite": 3, "every": 0.3}},
+		"recipes/gaff.json":        obj{"id": "gaff", "title": "gaff", "at": "bench", "order": 2, "tool": "gaff", "manual": "gaff", "takes": obj{"amber": 0.5}},
 	}
 	for path, v := range all {
 		raw, _ := json.Marshal(v)
@@ -86,6 +99,63 @@ func TestWorldsOfGames(t *testing.T) {
 	}
 	st.ok("game.flyShip", "raft", obj{"x": 0, "y": 105, "z": 5, "q": []float64{0, 0, 0, 1}, "pilot": true})
 
+	// What is dug and made is the game's own too
+	st.ok("game.startShip", "shed", at(lake, "shed"))
+	st.ok("game.placeBlock", "shed", obj{"index": 0})
+	if r := st.refused("game.craft", "shed", obj{"item": "drill"}); !strings.Contains(r.Common.Message, "does not know drill") {
+		t.Errorf("another game's tool: %q", r.Common.Message)
+	}
+	dug := st.ok("game.editTerrain", lake, obj{"kind": "dig", "x": 0, "y": 200, "z": 0, "radius": 1.5, "took": obj{"dust": 0, "rock": 0.5, "ore": 0, "minerals": obj{"amber": 0.75}}})
+	var pack packed
+	st.read(game.PacksProjector, game.PackKey(lake, 1), dug.Seq, &pack)
+	hook := st.ok("game.craft", "shed", obj{"item": "hook"})
+	pack = packed{}
+	if !st.read(game.PacksProjector, game.PackKey(lake, 1), hook.Seq, &pack) || pack.Minerals["amber"] != 0.25 {
+		t.Errorf("after the hook: %+v", pack)
+	}
+	var who game.Player
+	if !st.read(game.PlayersProjector, game.PackKey(lake, 1), hook.Seq, &who) || !who.Tools["hook"] {
+		t.Errorf("no hook: %+v", who)
+	}
+
+	// So are the wrecks on its moon and the planet beside it
+	for _, c := range []struct {
+		command string
+		args    obj
+		says    string
+	}{
+		{"game.salvage", obj{"wreck": "k1", "index": 0, "x": 0, "y": 105, "z": 0}, "no wreck k1"},
+		{"game.salvage", obj{"wreck": "k0", "index": 2, "x": 0, "y": 105, "z": 0}, "0 to 1"},
+		{"game.salvage", obj{"wreck": "k0", "index": 1, "x": 0, "y": 0, "z": -1500}, "on the moon"},
+		{"game.plant", obj{"x": 1600, "y": 141, "z": 0}, "planet with air"},
+		{"game.forage", obj{"kind": "fish", "x": 0, "y": 62, "z": -1500}, "nothing to fish"},
+		{"game.forage", obj{"kind": "hunt", "animal": "g02", "x": 0, "y": 62, "z": -1500}, "no heron g02"},
+		{"game.downDrone", obj{"surge": 1, "drone": 0}, "nothing comes down"},
+		{"game.standAt", obj{"x": 1600, "y": 141, "z": 0}, "too far"},
+	} {
+		if r := st.refused(c.command, lake, c.args); !strings.Contains(r.Common.Message, c.says) {
+			t.Errorf("%s: %q", c.command, r.Common.Message)
+		}
+	}
+	torn := st.ok("game.salvage", lake, obj{"wreck": "k0", "index": 1, "x": 0, "y": 105, "z": 0})
+	pack = packed{}
+	if !st.read(game.PacksProjector, game.PackKey(lake, 1), torn.Seq, &pack) || pack.Minerals["amber"] != 0.75 {
+		t.Errorf("after the wreck: %+v", pack)
+	}
+	who = game.Player{}
+	if !st.read(game.PlayersProjector, game.PackKey(lake, 1), torn.Seq, &who) || !who.Manuals["gaff"] {
+		t.Errorf("no drawing: %+v", who)
+	}
+	st.ok("game.standAt", lake, obj{"x": 0, "y": 62, "z": -1500})
+	st.ok("game.forage", lake, obj{"kind": "hunt", "animal": "g01", "x": 0, "y": 62, "z": -1500})
+	st.ok("game.plant", lake, obj{"x": 0, "y": 61, "z": -1500})
+	time.Sleep(1100 * time.Millisecond) // reeds are quick
+	cut := st.ok("game.harvest", lake, obj{"crop": "c0"})
+	pack = packed{}
+	if !st.read(game.PacksProjector, game.PackKey(lake, 1), cut.Seq, &pack) || pack.Food != 3 {
+		t.Errorf("after the harvest: %+v", pack)
+	}
+
 	// A design being worked on, with a block there is not yet, breaks nothing
 	put := st.ok("game.changePart", "", obj{"game": "boats", "kind": "design", "id": "raft", "set": obj{"blocks": []any{obj{"type": "plank", "at": []any{0, 0, 0}}, obj{"type": "tiller", "at": []any{0, 1, 0}}}}})
 	st.whole("boats", put.Seq, "boats_design_raft")
@@ -115,11 +185,8 @@ func TestWorldInGame(t *testing.T) {
 }
 
 // namesLeft are the names of the built-in world that a graph may still say,
-// until what they are about is a game's too. Take one out as its turn
-// comes; never add one.
-var namesLeft = map[string][]string{
-	"cmd-game-salvage": {"skiff"}, // the wrecks are skiffs
-}
+// until what they are about is a game's too: none is left. Never add one.
+var namesLeft = map[string][]string{}
 
 // The rules ask what a design can do, never which it is
 func TestGraphsNameNoDesign(t *testing.T) {

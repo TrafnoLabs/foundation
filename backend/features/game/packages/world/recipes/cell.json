@@ -1,0 +1,14 @@
+{
+  "at": "forge",
+  "gives": {
+    "cell": 4
+  },
+  "id": "cell",
+  "load": "spodumene",
+  "order": 6,
+  "seconds": 60,
+  "takes": {
+    "spodumene": 1
+  },
+  "title": "battery cells"
+}

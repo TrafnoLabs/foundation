@@ -1,4 +1,5 @@
-import type { Mineral } from '../voxel/Types.ts'
+import type { Held, Making } from './Making.ts'
+
 // Working the ground over time (forge 360, the user's direction of
 // 2026-11-26: "use a tool to harvest resources over time by holding down
 // the action button", as in Space Engineers and 7 Days to Die). On foot,
@@ -13,15 +14,15 @@ export interface Contents {
   dust: number
   rock: number
   ore: number
-  // V29: minerals, m³ by name
-  minerals?: Partial<Record<Mineral, number>>
+  // V29: what veins through the rock, m³ by its material's id
+  minerals?: Readonly<Record<string, number>>
 }
 
 // V29: all the minerals in some contents, and the one there is most of
-export function mineralsIn(c: Contents): { total: number; main: Mineral | null } {
+export function mineralsIn(c: Contents): { total: number; main: string | null } {
   let total = 0
-  let main: Mineral | null = null
-  for (const [k, v] of Object.entries(c.minerals ?? {}) as [Mineral, number][]) {
+  let main: string | null = null
+  for (const [k, v] of Object.entries(c.minerals ?? {})) {
     total += v
     if (!main || v > (c.minerals?.[main] ?? 0)) main = k
   }
@@ -31,13 +32,13 @@ export function mineralsIn(c: Contents): { total: number; main: Mineral | null }
 // Work per m³ of each material
 export const HARDNESS = { dust: 1, rock: 3, ore: 5, mineral: 4 } as const
 
-// Work per second each tool brings: bare hands, then the drills
-export function toolPower(tools: Readonly<Record<string, boolean>> | undefined): number {
-  return tools?.powerDrill ? 16 : tools?.drill ? 6 : 1
+// Work per second: bare hands, or the strongest tool held to dig with
+export function toolPower(m: Making, tools: Held): number {
+  return m.digger(tools)?.digs.power ?? 1
 }
 
 // The work a bite takes, and what it is mostly made of (for the HUD)
-export function workFor(c: Contents): { work: number; main: 'dust' | 'rock' | 'ore' | Mineral | null } {
+export function workFor(c: Contents): { work: number; main: string | null } {
   const m = mineralsIn(c)
   const work = c.dust * HARDNESS.dust + c.rock * HARDNESS.rock + c.ore * HARDNESS.ore + m.total * HARDNESS.mineral
   if (m.main && m.total >= c.ore && m.total >= c.rock && m.total >= c.dust) return { work, main: m.main }
@@ -45,8 +46,8 @@ export function workFor(c: Contents): { work: number; main: 'dust' | 'rock' | 'o
   return { work, main }
 }
 
-export function secondsFor(c: Contents, tools: Readonly<Record<string, boolean>> | undefined): number {
-  return workFor(c).work / toolPower(tools)
+export function secondsFor(m: Making, c: Contents, tools: Held): number {
+  return workFor(c).work / toolPower(m, tools)
 }
 
 // A hold on one target: progress grows while the same target is held and

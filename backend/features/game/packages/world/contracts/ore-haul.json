@@ -3,7 +3,9 @@
   "design": "hauler",
   "id": "ore-haul",
   "needs": {
-    "ore": 12
+    "hold": {
+      "ore": 12
+    }
   },
   "skill": "mining",
   "title": "A proper haul",

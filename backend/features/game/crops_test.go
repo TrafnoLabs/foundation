@@ -9,6 +9,9 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/game"
 )
 
+// land is how the built-in world is made
+var land = game.BuiltIn().World
+
 // V9: crops are planted only in the planet's soil, ripen, and are harvested as food
 func TestCrops(t *testing.T) {
 	t.Parallel()
@@ -78,7 +81,7 @@ func TestForage(t *testing.T) {
 	if !st.read(game.WildlifeProjector, game.TerrainType+"."+world, res.Seq, &w) || w.Fish != 1 || w.Hunted != 1 || w.Taken["g12"] == 0 {
 		t.Fatalf("wildlife %+v", w)
 	}
-	var pk game.Pack
+	var pk packed
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pk) || pk.Food != 4 {
 		t.Fatalf("pack %+v", pk)
 	}
@@ -110,8 +113,8 @@ func TestSalvage(t *testing.T) {
 	if !st.read(game.WrecksProjector, game.TerrainType+"."+world, res.Seq, &w) || !w.Salvaged["k0.3"] || w.Count != 1 {
 		t.Fatalf("wrecks %+v", w)
 	}
-	var pack game.Pack
-	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Ore != game.SalvageOre {
+	var pack packed
+	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Ore != land.Wrecks.Gives["ore"] {
 		t.Fatalf("pack %+v", pack)
 	}
 	if r := st.refused("game.salvage", world, with(map[string]any{"wreck": "k0", "index": 3})); !strings.Contains(r.Common.Message, "already") {
@@ -125,7 +128,7 @@ func TestDownDrone(t *testing.T) {
 	t.Parallel()
 	st := newStack(t)
 	world := st.ok("game.createWorld", "", map[string]any{"name": "Surge moon"}).Target
-	cur := time.Now().UnixMilli() / game.SurgePeriodMs
+	cur := time.Now().Unix() / int64(land.Surge.Every)
 	if r := st.refused("game.downDrone", world, map[string]any{"surge": cur - 5, "drone": 1}); !strings.Contains(r.Common.Message, "over") {
 		t.Fatalf("an old surge: %q", r.Common.Message)
 	}
@@ -137,8 +140,8 @@ func TestDownDrone(t *testing.T) {
 	if !st.read(game.SurgesProjector, game.TerrainType+"."+world, res.Seq, &s) || s.Count != 1 || !s.Downed[fmt.Sprintf("%d.1.1", cur)] {
 		t.Fatalf("surges %+v", s)
 	}
-	var pack game.Pack
-	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Ore != game.DroneScrap {
+	var pack packed
+	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Ore != land.Surge.Gives["ore"] {
 		t.Fatalf("pack %+v", pack)
 	}
 	if r := st.refused("game.downDrone", world, map[string]any{"surge": cur, "drone": 1}); !strings.Contains(r.Common.Message, "already") {

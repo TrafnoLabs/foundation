@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu'
 import type { ShipState, Vec3 } from '../ship/Ship.ts'
+import { listed, type Making, type PackLike } from '../craft/Making.ts'
 import { aName, nameOf, type Contract, type Designs } from '../story/World.ts'
 
 // The outpost (forge 360 V6): a beacon at the moon's north pole and its
@@ -44,7 +45,7 @@ export function atOutpost(s: ShipState, radius: number, amplitude: number): bool
 }
 
 // Why a ship cannot hand in a contract, or '' (the blueprint decides)
-export function handInProblem(c: Contract, s: ShipState | null, p: Progress | null, designs: Designs, pack?: { parts?: Partial<Record<string, number>> } | null): string {
+export function handInProblem(m: Making, c: Contract, s: ShipState | null, p: Progress | null, designs: Designs, pack?: PackLike | null): string {
   if (p?.done[c.id] && !c.job) return 'done'
   if (c.level && (p?.levels[c.skill] ?? 1) < c.level) return `needs ${c.skill[0].toUpperCase()}${c.skill.slice(1)} level ${c.level}`
   if (!s) return `park a ship within ${OUTPOST_REACH} m of the beacon`
@@ -53,11 +54,10 @@ export function handInProblem(c: Contract, s: ShipState | null, p: Progress | nu
   if (needs.jump && !s.jump) return 'needs a ship with a jump drive fitted'
   const blocks = designs(s.design)?.blocks.length ?? 0
   if (needs.complete && s.placed.length < blocks) return `${blocks - s.placed.length} blocks still to place`
-  if ((s.cargo?.rock ?? 0) < (needs.rock ?? 0)) return `needs ${needs.rock} m³ of rock in the hold`
-  if ((s.cargo?.iron ?? 0) < (needs.iron ?? 0)) return `needs ${needs.iron} m³ of iron in the hold`
-  if ((s.cargo?.ore ?? 0) < (needs.ore ?? 0)) return `needs ${needs.ore} m³ of ore in the hold`
-  const short = Object.entries(needs.parts ?? {}).filter(([k, n]) => (pack?.parts?.[k] ?? 0) < n)
-  if (short.length) return `needs ${short.map(([k, n]) => `${n} ${k}`).join(' and ')} in your pack`
+  const light = m.inOrder(needs.hold ?? {}).filter((k) => (s.cargo?.[k] ?? 0) < needs.hold![k])
+  if (light.length) return `needs ${listed(light.map((k) => m.amount(k, needs.hold![k])))} in the hold`
+  const short = m.short(pack, needs.pack ?? {})
+  if (short.length) return `needs ${listed(short.map((k) => m.amount(k, needs.pack![k])))} in your pack`
   return ''
 }
 

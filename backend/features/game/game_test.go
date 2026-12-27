@@ -242,7 +242,7 @@ func TestPack(t *testing.T) {
 	st := newStack(t)
 	id := st.ok("game.createWorld", "", map[string]any{"name": "Pack moon"}).Target
 	a := st.ok("game.editTerrain", id, map[string]any{"kind": "dig", "x": 0, "y": 100, "z": 0, "radius": 1, "took": map[string]any{"dust": 1.5, "rock": 0.5}})
-	var p game.Pack
+	var p packed
 	if !st.read(game.PacksProjector, game.PackKey(id, 1), a.Seq, &p) || p.Dust != 1.5 || p.Rock != 0.5 || p.Capacity != game.PackCapacity {
 		t.Fatalf("after a dig %+v", p)
 	}
@@ -285,8 +285,26 @@ func TestPack(t *testing.T) {
 	if e.Common.Code >= 300 {
 		t.Fatal(e.Common.Message)
 	}
-	var p2 game.Pack
+	var p2 packed
 	if !st.read(game.PacksProjector, game.PackKey(id, 2), e.Seq, &p2) || p2.Dust != 0.25 {
 		t.Fatalf("user 2's pack %+v", p2)
 	}
+}
+
+// packed is what the tests read of a player's pack, by the materials of the
+// built-in game.
+type packed struct {
+	Dust     float64            `json:"dust"`
+	Rock     float64            `json:"rock"`
+	Ore      float64            `json:"ore"`
+	Food     float64            `json:"food"`
+	Iron     float64            `json:"iron"`
+	Circuits float64            `json:"circuits"`
+	Kits     float64            `json:"kits"`
+	Coils    float64            `json:"coils"`
+	Drives   float64            `json:"drives"`
+	Minerals map[string]float64 `json:"minerals"`
+	Parts    map[string]float64 `json:"parts"`
+	Blocks   map[string]float64 `json:"blocks"`
+	Capacity float64            `json:"capacity"`
 }

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { WorldGenerator } from '../voxel/Bodies.ts'
+import { ground } from '../story/World.fixture.ts'
 import { DEFAULT_MOON } from '../voxel/Types.ts'
 import { surfaceBelow, Walker, WALK_SPEED } from './Walker.ts'
 
-const world = new WorldGenerator({ ...DEFAULT_MOON, seed: 7, asteroids: 2 })
+const world = new WorldGenerator({ ...DEFAULT_MOON, seed: 7, asteroids: 2 }, ground)
 const terrain = { density: (x: number, y: number, z: number) => world.density(x, y, z), gravity: world.gravity.bind(world) }
 const idle = { forward: 0, right: 0, up: 0, sprint: false }
 const run = (w: Walker, seconds: number, intent = idle) => {

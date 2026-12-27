@@ -1,11 +1,9 @@
-// The ore scanner (forge 360 V21; the play design's crafting ladder, the
-// forge's first use): a hand scanner made at the bench from forged iron.
-// K sends a pulse that finds ore within SCAN_RANGE: the ground is sampled on
+// The scanner (forge 360 V21): with a tool that scans, K sends a pulse that
+// finds ore and veins within its range: the ground is sampled on
 // a coarse grid, the ore cells are gathered into pockets (SCAN_BUCKET m
 // cubes) and the nearest few are marked through the rock for SCAN_SHOW s.
 // Engine only: the pulse reads the same voxels the player sees.
 
-export const SCAN_RANGE = 36 // metres
 export const SCAN_STEP = 2.5 // metres between samples
 export const SCAN_BUCKET = 8 // metres: one pocket per cube
 export const SCAN_SHOW = 12 // seconds the marks stay
@@ -18,15 +16,15 @@ export interface Pocket {
   z: number
   cells: number // ore samples in it: how rich it looks
   dist: number // metres from where the pulse was sent
-  kind: string // V29: what most of it is: 'ore' or a mineral's name
+  kind: string // V29: what most of it is: 'ore' or a vein's id
 }
 
 type V = { x: number; y: number; z: number }
 
 // The ore pockets around a point, nearest first. isOre says whether a
 // point is solid ore (the voxel world's sample there): true, or (V29) the
-// kind it is ('ore' or a mineral's name); pockets are per kind
-export function scan(isOre: (x: number, y: number, z: number) => boolean | string | null, at: V, range = SCAN_RANGE, step = SCAN_STEP): Pocket[] {
+// kind it is ('ore' or a vein's id); pockets are per kind
+export function scan(isOre: (x: number, y: number, z: number) => boolean | string | null, at: V, range: number, step = SCAN_STEP): Pocket[] {
   const buckets = new Map<string, { x: number; y: number; z: number; n: number; kind: string }>()
   for (let z = at.z - range; z <= at.z + range; z += step)
     for (let y = at.y - range; y <= at.y + range; y += step)
@@ -53,9 +51,9 @@ export function scan(isOre: (x: number, y: number, z: number) => boolean | strin
 }
 
 // What the pulse found, in a line for the HUD
-export function scanLine(found: readonly Pocket[]): string {
-  if (!found.length) return `The scanner chirps once: no ore within ${SCAN_RANGE} m`
+export function scanLine(found: readonly Pocket[], range: number, called: (kind: string) => string): string {
+  if (!found.length) return `The scanner chirps once: no ore within ${range} m`
   const near = found[0]
   const kinds = [...new Set(found.map((p) => p.kind))]
-  return `The scanner pings ${found.length} pocket${found.length === 1 ? '' : 's'} (${kinds.join(', ')}): the nearest ${Math.round(near.dist)} m away (${near.kind}), marked through the rock`
+  return `The scanner pings ${found.length} pocket${found.length === 1 ? '' : 's'} (${kinds.map(called).join(', ')}): the nearest ${Math.round(near.dist)} m away (${called(near.kind)}), marked through the rock`
 }

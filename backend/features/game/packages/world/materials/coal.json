@@ -1,0 +1,14 @@
+{
+  "color": "#4b4b50",
+  "found": {
+    "planet": 0.1
+  },
+  "fuel": {
+    "rate": 2,
+    "takes": 0.1
+  },
+  "id": "coal",
+  "kind": "vein",
+  "order": 8,
+  "title": "coal"
+}

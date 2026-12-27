@@ -1,0 +1,7 @@
+{
+  "id": "nozzle",
+  "kind": "part",
+  "many": "tungsten nozzles",
+  "order": 4,
+  "title": "tungsten nozzle"
+}

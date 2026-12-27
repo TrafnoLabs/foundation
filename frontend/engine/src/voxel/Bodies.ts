@@ -1,10 +1,11 @@
-import { MoonGenerator } from './MoonGenerator.ts'
+import { MoonGenerator, type BodyVein } from './MoonGenerator.ts'
 import { mulberry32 } from './Noise.ts'
-import type { MoonParams } from './Types.ts'
+import { MATERIAL_VEIN, type MoonParams, type Vein } from './Types.ts'
+import type { Asteroids, Planet, WorldPackage } from '../story/World.ts'
 
 // The bodies of a world (forge 360 V2, a thin 361a): the moon at the
-// origin and, when the generator asks for them, small asteroids floating
-// near it. Each body is a MoonGenerator in its own frame; the world's
+// origin and, when the world's game has them, small asteroids floating near
+// it and a planet with air. Each body is a MoonGenerator in its own frame; the world's
 // density is their union (the smallest signed distance), so the chunk
 // sampler, the mesher and collisions treat them as one terrain.
 
@@ -24,29 +25,42 @@ export interface Body {
 
 // Surface gravity of a moon of the default 100 m radius; it scales with
 // size for bodies of one density (g = k·r). Asteroids are dense, iron-rich
-// rock: at least ASTEROID_GRAVITY, so a player can walk on one.
+// rock: they pull at least as much as the game says, so a player can walk on one.
 export const MOON_GRAVITY = 1.62
-export const ASTEROID_GRAVITY = 0.35
 const DENSITY_K = MOON_GRAVITY / 100
 // Beyond its highest ground a body's pull falls off steeply (as the 7th
 // power of distance, as in engineering sandboxes), so a nearby asteroid's
 // own pull wins over the moon's a short way up
 const FALLOFF = 7
 
-// The asteroids a seed places: each 8 to 16 m in radius, 50 to 90 m
-// above the moon's mean surface, in directions spread from the seed
-export function asteroidsOf(params: MoonParams): Body[] {
+// What the ground of a world is made of beside its moon's parameters: what
+// its game says. With nothing said there is the moon alone, of plain rock.
+export interface Ground {
+  veins?: readonly Vein[]
+  planet?: Planet
+  asteroids?: Asteroids
+}
+
+export function groundOf(p: WorldPackage | null | undefined, veins: readonly Vein[]): Ground {
+  return { veins, planet: p?.world?.planet, asteroids: p?.world?.asteroids }
+}
+
+// The asteroids a seed places, of the sizes and at the heights the game says,
+// in directions spread from the seed
+export function asteroidsOf(params: MoonParams, ground: Ground): Body[] {
+  const like = ground.asteroids
+  if (!like) return []
   const n = Math.max(0, Math.min(8, Math.floor(params.asteroids ?? 0)))
   const rand = mulberry32(params.seed * 104729 + 7)
   const out: Body[] = []
   for (let i = 0; i < n; i++) {
-    const r = 8 + rand() * 8
+    const r = like.least + rand() * (like.most - like.least)
     // The first one sits above the moon's north pole, where a new player
     // starts, so it is in sight at once; the rest anywhere
     const u = i === 0 ? 0.92 + rand() * 0.06 : rand() * 2 - 1
     const a = rand() * Math.PI * 2
     const s = Math.sqrt(1 - u * u)
-    const d = params.radius + params.amplitude + 50 + rand() * 40 + r
+    const d = params.radius + params.amplitude + like.from + rand() * (like.to - like.from) + r
     const gen = new MoonGenerator({
       seed: (params.seed * 31 + i * 977 + 1) >>> 0,
       voxelSize: params.voxelSize,
@@ -58,62 +72,79 @@ export function asteroidsOf(params: MoonParams): Body[] {
       craterMaxRadius: r * 0.45,
       dustDepth: 0.6,
       // V8: the asteroids carry the ore the moon lacks
-      ore: 0.5,
-      // V29: and the minerals of thrusters, wiring and batteries
-      minerals: ASTEROID_MINERALS,
-    })
-    out.push(body('asteroid', s * Math.cos(a) * d, u * d, s * Math.sin(a) * d, r, gen))
+      ore: like.ore,
+    }, veinsIn('asteroid', ground.veins))
+    out.push(body('asteroid', s * Math.cos(a) * d, u * d, s * Math.sin(a) * d, r, gen, like.pull))
   }
   return out
 }
 
-// V9: the planet with air, a short flight from the moon (V27: or a jump with
-// a jump drive, ship/Jump.ts): green soil, gentle hills, no craters, at PLANET's place for every
-// world. The server's play graphs allow points near it too.
-export const PLANET = { x: 1600, y: 0, z: 0, radius: 140, amplitude: 9, air: 60 }
-
-export function planetOf(params: MoonParams): Body {
+// V9: the planet with air, a flight from the moon (V27: or a jump with a jump
+// drive, ship/Jump.ts): soil, gentle hills, no craters
+export function planetOf(params: MoonParams, planet: Planet, veins?: readonly Vein[]): Body {
   const gen = new MoonGenerator({
     seed: (params.seed * 7919 + 3) >>> 0,
     voxelSize: params.voxelSize,
-    radius: PLANET.radius,
-    amplitude: PLANET.amplitude,
+    radius: planet.radius,
+    amplitude: planet.hills,
     frequency: 0.012,
     octaves: 4,
     craters: 0,
     craterMaxRadius: 1,
-    dustDepth: 1.5,
+    dustDepth: planet.soil,
     soil: true,
-    minerals: PLANET_MINERALS, // V33
-  })
-  return body('planet', PLANET.x, PLANET.y, PLANET.z, PLANET.radius, gen)
+  }, veinsIn('planet', veins))
+  return body('planet', ...planet.at, planet.radius, gen)
 }
 
-function body(kind: Body['kind'], x: number, y: number, z: number, radius: number, gen: MoonGenerator): Body {
+// A planet as the view measures from it: where its centre is, and how far
+// from it its sea stands
+export interface Globe extends Omit<Planet, 'at' | 'sea'> {
+  x: number
+  y: number
+  z: number
+  sea: number | null
+}
+
+export function globeOf(planet: Planet | undefined): Globe | null {
+  if (!planet) return null
+  const { at: [x, y, z], sea, ...rest } = planet
+  return { ...rest, x, y, z, sea: sea ? planet.radius - sea : null }
+}
+
+// The veins of one kind of body
+function veinsIn(kind: Body['kind'], veins: readonly Vein[] = []): BodyVein[] {
+  return veins.flatMap((v, i) => (v.found[kind] ? [{ material: MATERIAL_VEIN + i, order: v.order, share: v.found[kind] }] : []))
+}
+
+function body(kind: Body['kind'], x: number, y: number, z: number, radius: number, gen: MoonGenerator, least = 0): Body {
   const g = DENSITY_K * radius
-  return { kind, x, y, z, radius, gen, reach: radius + gen.maxOutward, surfaceG: kind === 'asteroid' ? Math.max(ASTEROID_GRAVITY, g) : g }
+  return { kind, x, y, z, radius, gen, reach: radius + gen.maxOutward, surfaceG: Math.max(least, g) }
 }
 
 // The world's terrain: every body's density joined. It has the
 // generator's surface for the chunk sampler (params, beginRegion,
 // density, material, endRegion).
-// V29: the minerals in each body's rock, as shares of it
-export const MOON_MINERALS: MoonParams['minerals'] = { ferrite: 0.14, silica: 0.12, ice: 0.08 }
-export const ASTEROID_MINERALS: MoonParams['minerals'] = { malachite: 0.2, wolframite: 0.15, spodumene: 0.12 }
-// V33: the green planet's old sea beds and forests, under its soil
-export const PLANET_MINERALS: MoonParams['minerals'] = { limestone: 0.2, coal: 0.1 }
-
 export class WorldGenerator {
   readonly params: MoonParams
   readonly bodies: Body[]
   private active: Body[]
   private skipped: Body[] = []
 
-  constructor(params: MoonParams) {
+  // V29: the game's veins, as its materials have them; with none, plain rock
+  readonly veins: readonly Vein[]
+
+  constructor(params: MoonParams, ground: Ground = {}) {
     this.params = params
-    const moon = new MoonGenerator({ minerals: MOON_MINERALS, ...params })
-    this.bodies = [body('moon', 0, 0, 0, params.radius, moon), ...asteroidsOf(params), planetOf(params)]
+    this.veins = ground.veins ?? []
+    const moon = new MoonGenerator(params, veinsIn('moon', ground.veins))
+    this.bodies = [body('moon', 0, 0, 0, params.radius, moon), ...asteroidsOf(params, ground), ...(ground.planet ? [planetOf(params, ground.planet, ground.veins)] : [])]
     this.active = this.bodies
+  }
+
+  // The vein a ground's material is, or undefined for the rest
+  vein(material: number): Vein | undefined {
+    return this.veins[material - MATERIAL_VEIN]
   }
 
   get moon(): MoonGenerator {
