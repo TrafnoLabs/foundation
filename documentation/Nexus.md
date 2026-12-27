@@ -837,3 +837,7 @@ Built 2026-12-27. A space may be one for **authors**: members share books there 
 ## Changed in forge 170j-11: pictures in a library's files
 
 A file of a space's library shows the pictures beside it: `mui.markdown`'s `file` `{space, volume, path}` says which file the text is, and its relative pictures are read at `/api/v1/nexus/library/` or, on the guest host, `/api/v1/guest/library/` (`features/nexus/library/pictures.go`), by whoever may read the file.
+
+## Changed in forge 170j-13: links between a library's files
+
+A link in a library file to another file of its Volume opens that file in the Library, from its top or at the heading the link names. `mui.markdown` with a `file` reports it as `open {path}` (the path in the Volume, worked out as the workbench does by `linkedFile`), and the page's handler shows it; where nothing handles `open` such a link does nothing, as before. The file opened is read through the same query as one picked from the list, so a link reaches nothing the reader may not read.

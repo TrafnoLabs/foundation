@@ -280,3 +280,9 @@ A picture in a rich-text document (`editors/richtext/pictureNode.ts`, `PictureDi
 - What marks text elsewhere works inside a table through two facets, since its cells are not the editor's lines: `tableMarks` (highlights of `doc.markdown` and `MarkdownText`) and `tableCitation` (chat's `[n]`); `tablePos` gives the text position of a selection made in one. A new decoration over read-only Markdown needs the same.
 - **Pictures beside the file** (`live/pictures.ts`): a relative address in `![…](…)` is asked of the `picture` option, which says where it is read. `MarkdownEditor` gives the Volume's (`linkedPicture`, `MultiTenant.md` › *Changed in forge 170j-11*), also to *WYSIWYG*; `mui.markdown` a space library's, through its `file` prop. A title in the Markdown is the caption beneath, and a click opens the picture at full size in a tab of its own.
 - Tests: `live/tableModel.test.ts`, `links.test.ts`, `ui/renderers/doc/attachments.test.ts`; forge's `walks/170j-11.cjs`.
+
+## Changed in forge 170j-13: links in read-only text
+
+- A link to a heading of the same text (`#the-main-ideas`) scrolls `MarkdownText` there.
+- `MarkdownText`'s `start` hears each new text and gives the line it is shown from. `mui.markdown` uses it for a followed link (`ui/renderers/mui/followed.ts`), which waits in the module rather than in the component, since the component may be gone while the next file loads.
+- Tests: `ui/renderers/mui/followed.test.ts`; forge's `walks/170j-11.cjs`.
