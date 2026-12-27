@@ -135,6 +135,7 @@ func (s *service) start(args conversationservice.SendArgs) (*round, *features.Se
 			return nil, args.Fail(http.StatusInternalServerError, log.Wrap(err))
 		}
 		slices.Reverse(r.history)
+		r.history = withoutClosed(args.ServiceArgs, r.history)
 	} else {
 		// A new conversation belongs to the workspace it is started in (forge 16d)
 		r.conversation = conversation.Conversation{Tenanted: db.TenantOf(args.Principal), Owned: db.OwnedBy(args.Principal), WorkspaceID: conversation.DefaultWorkspace}

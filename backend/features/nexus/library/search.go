@@ -98,7 +98,7 @@ func Search(ctx context.Context, d Deps, args features.ServiceArgs, space, query
 		vol[n] = id
 	}
 	as := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipalFor(args.Principal.TenantID, "nexus"), Meta: args.Meta.WithFeature("nexus-library-search")}
-	resp := d.Retrieval.Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: as, Query: query, TopK: count, Sources: []string{"library"}, VolumeIDs: ids})
+	resp := d.Retrieval.Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: as, Query: query, TopK: count, Sources: []string{"library"}, VolumeIDs: ids, Closed: true})
 	if resp.Common.Code >= 300 {
 		out.Refused = "the search failed: " + resp.Common.Message
 		return out

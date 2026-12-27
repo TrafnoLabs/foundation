@@ -17,6 +17,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/ai/providers"
 	"github.com/SgtFlame/foundation/backend/features/ai/services/chatservice"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/metrics"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
@@ -394,10 +395,22 @@ func (l Loop) call(args RunArgs, step, n int, c chatservice.ToolCall, offer *off
 	}
 	ctx, cancel := context.WithTimeout(args.Context(), timeout)
 	defer cancel()
+	// What a tool read is held by the run only once it is given to the
+	// model: what is closed to AI never is (forge 81c-1), and the run goes on
+	held, read := dataclass.With(ctx)
 	sa := args.ServiceArgs
-	sa.Ctx = ctx
+	sa.Ctx = held
 	sa.Meta.Feature = "tool." + tool.ID
 	res, err := run(tool, Call{ServiceArgs: sa, ID: rec.CallID, Name: tool.ID, Args: argsOf(c.Args)})
+	retrieval.Hold(held, res.Segments)
+	if read.Set().Has(dataclass.Closed) {
+		why := dataclass.ErrClosed.Error()
+		if err == nil && tool.Effect != EffectRead && tool.Effect != EffectNone {
+			why = "It was done, and what came of it is not shown: " + why
+		}
+		return end(StatusFailed, nil, why)
+	}
+	dataclass.Note(ctx, read.Set().Classes()...)
 	switch {
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		return end(StatusTimeout, nil, fmt.Sprintf("The tool did not finish within %s.", timeout))
@@ -409,8 +422,6 @@ func (l Loop) call(args RunArgs, step, n int, c chatservice.ToolCall, offer *off
 	content := res.Content
 	if len(res.Segments) > 0 {
 		segments := res.Segments
-		// What a tool brings back is held by the run (forge 64f-2)
-		retrieval.Hold(ctx, segments)
 		if args.Cite != nil {
 			segments = args.Cite(segments)
 			numbers := make([]int, 0, len(segments))

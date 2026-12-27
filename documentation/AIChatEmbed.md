@@ -241,3 +241,17 @@ Switching to a model that makes vectors of another size (Azure's `text-embedding
 - **Settings › AI › Embedding model** shows the model in use, each part's state and *Reindex everything* (`EmbeddingStatus.tsx`, on the new point `settings.sectionFooter`: something drawn under a section's form, its id the section's).
 - **A model of one size needs its *Dimensions* in the catalog** (1536 for `text-embedding-ada-002`): it refuses to be asked for a size. A wrong number fails indexing with `dimension_mismatch`, whose message names the right one.
 - **Tests.** `lancestore` › `TestSwitchingTheEmbeddingModel` (the upgrade, another size, another model of the same size, settling, back again), `records/search` › `TestSwitchingTheEmbeddingModel`, `chronicleimpl` › `TestReindexSettles`, `indeximpl` › `TestReindexEverything`, `TestReindexNeedsSettings`, `providers/route` › `TestChosenKeepsTheLastChoice`.
+
+## Changed in forge 81c-1: closed to AI
+
+A Volume may be **closed to AI** (`closed` in its marker, set by `volumeservice.SetClosed`, a service call with no tool), whatever its data class. Its class is then `dataclass.Closed`, above all others, and the model policy refuses it for every model, one's own server too, for chat, embeddings and images, with no fallback: `403 model_not_allowed`. It cannot be chosen as a class or allowed by a rule.
+
+The policy is the last door. Before it:
+
+- **The index** embeds nothing of it and drops the vectors it had; search finds it by its words alone.
+- **Retrieval, `kb.*`, `docs.*`, `records.*` and `chronicle.*` tools** leave it out, or answer `dataclass.ErrClosed`, for whoever asks through a model. `retrievalservice` leaves it out unless a person searches for themselves (`Closed` in its arguments).
+- **What is said around it**: the workbench snapshot and recent activity sent with a chat name nothing of it (`dataclass/things`: `things.Closed` tells whether something open, or done, is closed; `things.Of` what a tab shows).
+- **A chat's own memory**: each round keeps what it drew on (`Round.Drew`: the tab the person came from, the Volumes and entries its passages were from, and what the rounds before it had drawn on), and a round that drew on something closed since is not sent as history. Opened again, it is.
+- **Speech and image generation, and captured prompts**, refuse it or keep nothing.
+
+A new way for text to reach a model goes through one of these, and gives its kind of place to `app/leak_test.go` in `features/manuscript`, which listens in the place of a provider.

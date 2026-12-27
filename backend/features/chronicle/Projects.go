@@ -2,6 +2,8 @@ package chronicle
 
 import (
 	"context"
+	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 
@@ -74,4 +76,56 @@ func scopes(projects map[string]bool, write bool) []string {
 // IsProject tells whether scope is a project's.
 func IsProject(scope string) bool {
 	return strings.HasPrefix(scope, ScopeProject) && ValidScope(scope)
+}
+
+// ProjectClosed tells whether a project of a tenant is closed to AI (forge
+// 81c-1): its story bible is then given to no model, not even one that makes
+// vectors for search. An error says that it cannot be told now.
+type ProjectClosed func(ctx context.Context, tenant uint64, scope string) (bool, error)
+
+var projectClosed atomic.Pointer[ProjectClosed]
+
+// SetProjectClosed sets what tells whether a project is closed to AI; with
+// nil none is.
+func SetProjectClosed(fn ProjectClosed) {
+	if fn == nil {
+		projectClosed.Store(nil)
+		return
+	}
+	projectClosed.Store(&fn)
+}
+
+// Closed tells whether what scope holds is closed to AI: only a project's
+// entries can be.
+func Closed(ctx context.Context, tenant uint64, scope string) (bool, error) {
+	fn := projectClosed.Load()
+	if fn == nil || !IsProject(scope) {
+		return false, nil
+	}
+	return (*fn)(ctx, tenant, scope)
+}
+
+// ClosedToAI is Closed for what is about to be given to a model: what
+// cannot be told is not given.
+func ClosedToAI(ctx context.Context, tenant uint64, scope string) bool {
+	closed, err := Closed(ctx, tenant, scope)
+	return closed || err != nil
+}
+
+// OpenToAI are entries without those of projects closed to AI: what may go
+// before a model.
+func OpenToAI(ctx context.Context, entries []Entry) []Entry {
+	closed := map[string]bool{}
+	return slices.DeleteFunc(slices.Clone(entries), func(e Entry) bool {
+		if !IsProject(e.Scope) {
+			return false
+		}
+		key := strconv.FormatUint(e.TenantID, 10) + "/" + e.Scope
+		c, asked := closed[key]
+		if !asked {
+			c = ClosedToAI(ctx, e.TenantID, e.Scope)
+			closed[key] = c
+		}
+		return c
+	})
 }

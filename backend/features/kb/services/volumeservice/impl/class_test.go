@@ -60,3 +60,57 @@ func TestVolumeClass(t *testing.T) {
 		t.Fatalf("default written: %+v", marker)
 	}
 }
+
+// Closing a Volume to AI (forge 81c-1) takes volume.write, keeps its class,
+// makes what it holds the class no model reads, and has the index look at
+// every file again without a page being saved.
+func TestSetClosed(t *testing.T) {
+	base := t.TempDir()
+	root := kbservice.TenantRoot(base, 1)
+	_ = os.MkdirAll(filepath.Join(root, "book", "pages"), 0o755)
+	events := volumeservice.NewFileEvents()
+	var seen []volumeservice.FileEvent
+	events.Subscribe(func(e volumeservice.FileEvent) { seen = append(seen, e) })
+	s := &service{root: base, events: events}
+	args := features.ServiceArgs{Ctx: context.Background(), Principal: features.LocalPrincipal()}
+	path := *kbservice.NewVolumePath().Folder("book")
+	made := s.CreateVolume(volumeservice.CreateVolumeArgs{ServiceArgs: args, Path: path})
+	s.SetClass(volumeservice.SetClassArgs{ServiceArgs: args, Path: path, Class: dataclass.Confidential})
+	if err := os.WriteFile(filepath.Join(root, "book", "pages", "1.md"), []byte("Once"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	closed := func(to bool, who features.ServiceArgs) volumeservice.SetClosedResponse {
+		return s.SetClosed(volumeservice.SetClosedArgs{ServiceArgs: who, VolumeID: made.VolumeID, Closed: to})
+	}
+	if r := closed(true, features.ServiceArgs{Ctx: args.Ctx, Principal: features.AnonymousPrincipal()}); r.Common.Code < 400 {
+		t.Fatalf("anyone may close it: %+v", r)
+	}
+	if r := closed(true, args); r.Common.Code != 200 || !r.Changed {
+		t.Fatalf("close: %+v", r)
+	}
+	if r := closed(true, args); r.Common.Code != 200 || r.Changed {
+		t.Fatalf("close twice: %+v", r)
+	}
+	inner := filepath.Join(root, "book", "pages")
+	if c := volumeservice.ClassOf(root, inner); c != dataclass.Closed || !volumeservice.ClosedToAI(root, inner) {
+		t.Fatalf("class %q", c)
+	}
+	if ids := volumeservice.ClosedVolumes(root); !ids[made.VolumeID] || len(ids) != 1 {
+		t.Fatalf("closed Volumes %v", ids)
+	}
+	if l := s.ListFolder(volumeservice.ListFolderArgs{ServiceArgs: args}); !l.Folders[0].Closed || l.Folders[0].Class != dataclass.Confidential {
+		t.Fatalf("listing %+v", l.Folders)
+	}
+	if l := s.ListFolder(volumeservice.ListFolderArgs{ServiceArgs: args, Path: path}); !l.Closed || l.Class != dataclass.Confidential {
+		t.Fatalf("inside %+v", l)
+	}
+	if len(seen) != 1 || seen[0].Op != volumeservice.FileAgain || filepath.Base(seen[0].File) != "1.md" {
+		t.Fatalf("events %+v", seen)
+	}
+	if r := closed(false, args); r.Common.Code != 200 || volumeservice.ClassOf(root, inner) != dataclass.Confidential || volumeservice.ClosedVolumes(root) != nil {
+		t.Fatalf("open: %+v, %q", r, volumeservice.ClassOf(root, inner))
+	}
+	if r := s.SetClosed(volumeservice.SetClosedArgs{ServiceArgs: args, VolumeID: 5, Closed: true}); r.Common.Code != 404 {
+		t.Fatalf("no such Volume: %+v", r.Common)
+	}
+}

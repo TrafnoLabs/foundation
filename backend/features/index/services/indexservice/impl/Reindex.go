@@ -71,7 +71,7 @@ func (s *service) Reindex(args indexservice.ReindexArgs) indexservice.ReindexRes
 			if !indexable(p) || !volumeservice.InsideVolume(root, filepath.Dir(p)) {
 				return nil
 			}
-			if args.Force || stale(p, desc) {
+			if args.Force || stale(root, p, desc) {
 				s.queue.push(p, args.Force)
 				queued++
 			}
@@ -92,11 +92,14 @@ func (s *service) Reindex(args indexservice.ReindexArgs) indexservice.ReindexRes
 }
 
 // stale reports whether file's sidecar does not describe its current content
-// embedded by the current model. A keyword-only file is always stale: the
-// policy or its Volume's class may since allow the model.
-func stale(file string, desc embedservice.DescribeResponse) bool {
+// embedded by the current model. A keyword-only file is always stale, since
+// the policy or its Volume's class may since allow the model, but in a
+// Volume closed to AI (forge 81c-1) it is as it should be, and one with
+// vectors is stale.
+func stale(root, file string, desc embedservice.DescribeResponse) bool {
 	meta, err := indexservice.ReadMeta(file)
-	if err != nil || !meta.Current() || meta.Model != desc.Model || meta.Dimensions != desc.Dimensions || meta.KeywordOnly {
+	if err != nil || !meta.Current() || meta.Model != desc.Model || meta.Dimensions != desc.Dimensions ||
+		meta.KeywordOnly != volumeservice.ClosedToAI(root, filepath.Dir(file)) {
 		return true
 	}
 	content, err := os.ReadFile(file)

@@ -11,6 +11,7 @@ package dataclass
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"sync"
@@ -24,19 +25,29 @@ const (
 	Internal     Class = "internal"
 	Confidential Class = "confidential"
 	MNPI         Class = "mnpi" // material non-public information
+
+	// Closed is what a person closed to AI altogether (forge 81c-1), such
+	// as their book: no model reads it, whatever the model policy says, not
+	// even one of the firm's own. It is not a choice among the classes: a
+	// Volume is closed and opened (volumeservice.SetClosed) and keeps the
+	// class it has.
+	Closed Class = "closed"
 )
 
 // Default is the class of a Volume that names none.
 const Default = Internal
 
-// All are the classes, least sensitive first.
+// All are the classes to choose from, least sensitive first.
 var All = []Class{Public, Internal, Confidential, MNPI}
 
-// Valid is whether c is a class.
+// ranked are all the classes a run may hold, least sensitive first.
+var ranked = append(slices.Clone(All), Closed)
+
+// Valid is whether c is a class one may choose, which Closed is not.
 func (c Class) Valid() bool { return slices.Contains(All, c) }
 
 // Rank is c's place in the order (0 for public), -1 for no class.
-func (c Class) Rank() int { return slices.Index(All, c) }
+func (c Class) Rank() int { return slices.Index(ranked, c) }
 
 // Or is c, or def when c is empty.
 func (c Class) Or(def Class) Class {
@@ -67,7 +78,7 @@ func (s Set) Has(c Class) bool { r := c.Rank(); return r >= 0 && s&(1<<r) != 0 }
 // Classes are s's classes, least sensitive first.
 func (s Set) Classes() []Class {
 	var out []Class
-	for _, c := range All {
+	for _, c := range ranked {
 		if s.Has(c) {
 			out = append(out, c)
 		}
@@ -86,7 +97,7 @@ func (s Set) Highest() Class {
 
 // String is the names joined by commas.
 func (s Set) String() string {
-	names := make([]string, 0, 4)
+	names := make([]string, 0, len(ranked))
 	for _, c := range s.Classes() {
 		names = append(names, string(c))
 	}
@@ -137,6 +148,10 @@ func (h *Holder) Set() Set {
 	defer h.mu.Unlock()
 	return h.set
 }
+
+// ErrClosed is what a model is answered in place of anything that is closed
+// to AI (forge 81c-1), and what a person reads when they ask for its work.
+var ErrClosed = errors.New("this is closed to AI: the people who write here have turned AI off, so it can be neither read nor changed by one. Say so, and work without it")
 
 type holderKey struct{}
 

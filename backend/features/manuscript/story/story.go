@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
 	"github.com/SgtFlame/foundation/backend/features/docs"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/manuscript"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
@@ -43,6 +44,7 @@ type Story struct {
 	View    chronicleservice.BibleView
 	Books   []Book // in the order they are read
 	Scenes  []Scene
+	Closed  bool // whether any of it is closed to AI (forge 81c-1)
 
 	Maps []Map // its maps of its world, once withMaps has read them (forge 81b-5)
 
@@ -78,8 +80,9 @@ type Scene struct {
 	Unsure     []Unsure
 	Check      *Check // what the last check of it left, nil before the first
 
-	file string // its document, empty when there is no reading it
-	text Text
+	volume string
+	file   string // its document, empty when there is no reading it
+	text   Text
 }
 
 // Present is an entry in a scene, and how it is known to be there.
@@ -263,8 +266,13 @@ func Load(args features.ServiceArgs, d Deps, project string) (*Story, error) {
 			r := kept[sec.ID]
 			sc := Scene{Section: sec, Book: i, Added: strs(r["cast"]), Not: strs(r["castNot"]), Check: checkOf(r["check"])}
 			volume := str(byID[sec.ID]["volume"])
+			sc.volume = volume
 			if _, has := dirs[volume]; !has {
 				dirs[volume], _ = docs.VolumeDir(d.Docs.Root, args.Principal, volume)
+				if dir := dirs[volume]; dir != "" {
+					volumeservice.Hold(args.Context(), dir, dir)
+					s.Closed = s.Closed || volumeservice.ClosedToAI(dir, dir)
+				}
 			}
 			if dirs[volume] != "" {
 				sc.file = filepath.Join(dirs[volume], docs.PagesFolder, sec.ID+".doc.json")

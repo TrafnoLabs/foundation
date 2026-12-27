@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/entities"
@@ -255,9 +256,19 @@ func runAggregate(deps func() Deps) func(live.Feed) error {
 type feed struct {
 	live.Feed
 	ctx context.Context
+	d   Deps
 }
 
 func (f feed) Context() context.Context { return f.ctx }
+
+// Snapshot notes on the run that reads the query once, a model's tool,
+// that records closed to AI are in it (forge 81c-1).
+func (f feed) Snapshot(data any, pos live.Position) {
+	if dataclass.From(f.ctx) != nil {
+		noteShown(f.Args(), f.d, f.Params(), data)
+	}
+	f.Feed.Snapshot(data, pos)
+}
 
 func (f feed) Args() features.ServiceArgs {
 	a := f.Feed.Args()
@@ -285,7 +296,7 @@ func republished(deps func() Deps, read func(args features.ServiceArgs, d Deps, 
 				versions[id] = publishedVersion(args, d, id)
 			}
 			done := make(chan error, 1)
-			go func() { done <- run(feed{Feed: f, ctx: ctx}) }()
+			go func() { done <- run(feed{Feed: f, ctx: ctx, d: d}) }()
 			again := false
 			for !again {
 				select {

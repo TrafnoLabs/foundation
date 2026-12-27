@@ -53,6 +53,9 @@ type RetrieveArgs struct {
 	// 18f: Blackboards' branches and spaces); see retrieval.Filter.
 	Partitions  []string
 	Collections []string
+	// Closed also finds what is closed to AI (forge 81c-1): set it only for
+	// a person's own search, whose results are shown and given to no model.
+	Closed bool
 }
 
 type RetrieveResponse struct {

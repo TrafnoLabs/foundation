@@ -44,11 +44,11 @@ var (
 	isVolume = volumeservice.IsVolume
 )
 
-// classOf is the data class of the Volume at dir; empty when dir is no
-// Volume.
-func classOf(dir string) dataclass.Class {
-	marker, err := volumeservice.ReadMarker(dir)
-	if err != nil {
+// classOf is the data class a Volume was given; empty for a folder that is
+// none. A closed one keeps its class, so this is for showing and choosing
+// it; what a Volume's files are to a model is volumeservice.ClassOf.
+func classOf(marker volumeservice.Marker, volume bool) dataclass.Class {
+	if !volume {
 		return ""
 	}
 	return marker.Class.Or(dataclass.Default)

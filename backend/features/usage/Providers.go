@@ -12,6 +12,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/ai/services/chatservice"
 	"github.com/SgtFlame/foundation/backend/features/ai/services/embedservice"
 	"github.com/SgtFlame/foundation/backend/features/ai/settings"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 )
 
 // ChatProvider records every call p makes. name is the provider's ID in the
@@ -221,6 +222,9 @@ type imageProvider struct {
 }
 
 func (i *imageProvider) GenerateImages(ctx context.Context, in providers.ImageInput) (providers.ImageOutput, error) {
+	if dataclass.Held(ctx).Has(dataclass.Closed) {
+		return providers.ImageOutput{}, &providers.Error{Code: http.StatusForbidden, Message: dataclass.ErrClosed.Error(), Reason: "model_not_allowed"}
+	}
 	asked := in.Model
 	if d, ok := i.Images.(interface{ ImageModel() string }); ok && asked == "" {
 		asked = d.ImageModel()

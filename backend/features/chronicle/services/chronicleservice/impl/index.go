@@ -44,19 +44,38 @@ func (s *service) indexNow(args features.ServiceArgs, id uint64) (wrote bool, mi
 	if err != nil {
 		return false, nil, err
 	}
+	// What is closed to AI is kept without a vector, found by its words
+	// (forge 81c-1)
+	closed, err := chronicle.Closed(ctx, e.TenantID, e.Scope)
+	if err != nil {
+		return false, nil, err // left as it is: the next reindex asks again
+	}
 	model := s.embedModel(args)
-	hash := e.HashWith(model)
+	hash := indexedAs(e, model, closed)
 	if hash == e.IndexedHash {
 		return false, nil, nil
 	}
-	vector, missed := s.embed(args, e)
+	var vector []float32
+	if !closed {
+		vector, missed = s.embed(args, e)
+	}
 	if err := s.store.Put(ctx, chronicle.Row{EntryID: e.ID, TenantID: e.TenantID, OwnerID: e.OwnerID, Shared: e.Shared != "", Scope: e.Scope, Hash: hash, Title: e.Title, Text: e.Text(), Model: model, Vector: vector}); err != nil {
 		return false, nil, err
 	}
-	if vector == nil {
+	if vector == nil && !closed {
 		return true, missed, nil // found by keywords until it can be embedded
 	}
 	return true, nil, s.db.WithContext(ctx).Model(&e).UpdateColumn("indexed_hash", hash).Error
+}
+
+// indexedAs is the hash an entry is kept under in the entries table: one
+// closed to AI has its own, whatever the model, so that closing and opening
+// its project each index it again.
+func indexedAs(e chronicle.Entry, model string, closed bool) string {
+	if closed {
+		return e.Hash() + "@closed"
+	}
+	return e.HashWith(model)
 }
 
 // embed returns the entry's vector, or nil when it cannot be embedded (no

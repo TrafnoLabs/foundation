@@ -4,6 +4,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	kbnodes "github.com/SgtFlame/foundation/backend/features/kb/nodes"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/nexus/library"
 )
 
@@ -20,6 +21,7 @@ func init() {
 				return library.Deps{Records: env.RecordDeps(), Root: kb.Root, Retrieval: kb.Retrieval}
 			}
 			kbnodes.ContributeVolumes(reg, root)
+			kbnodes.ContributeMakeVolume(reg, func() volumeservice.Service { return env.Knowledge().Volumes })
 			library.Contribute(reg, deps)
 			if env != nil {
 				authz.Vouch("volume.read", "nexus.spaces", library.Vouch(deps))

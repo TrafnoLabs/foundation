@@ -174,6 +174,7 @@ func contributeFiles(reg *extensions.Registry, deps func() data.Deps) {
 			if err != nil {
 				return nil, "", err
 			}
+			data.NoteRead(x.ServiceArgs, d, "", res.Records)
 			rows := plain(res.Records)
 			if rows == nil {
 				rows = []any{}

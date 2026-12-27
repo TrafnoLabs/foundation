@@ -15,6 +15,7 @@ export interface ChatRequest {
 // history, or a new one
 export interface ShowRequest {
   conversation?: string // its id; a new one when unset
+  mode?: string // the mode a new one starts in (forge 81c-1); as always when unset
 }
 
 type Request = ChatRequest | ShowRequest
@@ -33,9 +34,9 @@ export function openChat(registry: EditorRegistry, conversation: string) {
   hand(registry, { conversation })
 }
 
-// startChat opens the chat at a new conversation
-export function startChat(registry: EditorRegistry) {
-  hand(registry, {})
+// startChat opens the chat at a new conversation, in mode when one is named
+export function startChat(registry: EditorRegistry, mode?: string) {
+  hand(registry, { mode })
 }
 
 function hand(registry: EditorRegistry, request: Request) {

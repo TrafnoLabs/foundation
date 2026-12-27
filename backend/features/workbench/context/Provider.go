@@ -12,6 +12,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
+	"github.com/SgtFlame/foundation/backend/features/dataclass/things"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 )
@@ -112,11 +113,72 @@ func gather(args conversation.GatherArgs) ([]conversation.ContextItem, error) {
 	if s.Workspace != "" && workspaceName != nil {
 		s.WorkspaceName, _ = workspaceName(args.ServiceArgs, s.Workspace)
 	}
+	s = withoutClosed(args.ServiceArgs, s)
 	text := Render(s)
 	if text == "" {
 		return nil, nil
 	}
 	return []conversation.ContextItem{{Kind: "workbench", Ref: "workbench", Title: "The user's workspace", Text: text, Score: 1}}, nil
+}
+
+// closedLabel stands for the name of what is closed to AI (forge 81c-1).
+const closedLabel = "something closed to AI, whose name and text you are not told"
+
+// withoutClosed is s without the names, ids and selections of what is
+// closed to AI: only that something is open.
+func withoutClosed(args features.ServiceArgs, s Snapshot) Snapshot {
+	var open []things.Thing
+	var whose []int // the subject each is part of
+	n := 0
+	add := func(j Subject) {
+		for _, t := range things.Of(things.Thing{Type: j.Type, ID: j.ID, Path: j.Summary}, j.Details) {
+			open, whose = append(open, t), append(whose, n)
+		}
+		n++
+	}
+	for _, e := range s.Editors {
+		if e.Subject != nil {
+			add(*e.Subject)
+		} else {
+			add(Subject{})
+		}
+	}
+	for _, r := range s.Recent {
+		add(r.Subject)
+	}
+	shut := make([]bool, n)
+	for i, closed := range things.Closed(args, open) {
+		shut[whose[i]] = shut[whose[i]] || closed
+	}
+	s.Editors = slices.Clone(s.Editors)
+	for i, e := range s.Editors {
+		if shut[i] {
+			s.Editors[i] = Editor{Tab: e.Tab, Kind: e.Kind, Title: closedLabel}
+		}
+	}
+	var recent []Recent
+	for i, r := range s.Recent {
+		if !shut[len(s.Editors)+i] {
+			recent = append(recent, r)
+		}
+	}
+	s.Recent = recent
+	return s
+}
+
+// Focused is what the editor the person came to the chat from shows, as
+// their browser says, and nothing for a snapshot that cannot be read.
+func Focused(snapshot json.RawMessage) []things.Thing {
+	var s Snapshot
+	if len(snapshot) == 0 || json.Unmarshal(snapshot, &s) != nil {
+		return nil
+	}
+	for _, e := range s.Editors {
+		if e.Tab == s.Previous && e.Subject != nil {
+			return things.Of(things.Thing{Type: e.Subject.Type, ID: e.Subject.ID, Path: e.Subject.Summary}, e.Subject.Details)
+		}
+	}
+	return nil
 }
 
 // Render writes the snapshot for the prompt. Every label is quoted, so it

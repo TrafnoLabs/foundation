@@ -419,6 +419,7 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 			if r == nil {
 				return cognition.Values{"record": nil, "exists": false}, "", nil
 			}
+			data.NoteRead(x.ServiceArgs, d, c.Entity, []data.Record{r})
 			return cognition.Values{"record": plain(r), "exists": true}, "", nil
 		},
 	})
@@ -462,6 +463,7 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 				return nil, "", err
 			}
 			watchOnly(x, from, res.Concerns)
+			data.NoteRead(x.ServiceArgs, d, q.Entity, res.Records)
 			rows := plain(res.Records)
 			if rows == nil {
 				rows = []any{}
@@ -499,6 +501,7 @@ func contributeReads(reg *extensions.Registry, deps func() data.Deps) {
 			if err != nil {
 				return nil, "", err
 			}
+			data.NoteSummed(x.ServiceArgs, d, a)
 			groups, _ := plain(s.Groups).([]any)
 			if groups == nil {
 				groups = []any{}

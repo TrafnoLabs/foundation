@@ -73,6 +73,7 @@ func (s Steps) load(args features.ServiceArgs, visible bool, statuses []string) 
 	if err != nil {
 		return nil, err
 	}
+	list = chronicle.OpenToAI(args.Context(), list) // forge 81c-1
 	out := make(map[uint64]chronicle.Entry, len(list))
 	for _, e := range list {
 		out[e.ID] = e

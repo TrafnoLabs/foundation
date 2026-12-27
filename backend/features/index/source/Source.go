@@ -62,7 +62,15 @@ func search(ctx context.Context, stores Stores, base string, k int, f retrieval.
 	if err != nil {
 		return nil, err
 	}
-	matches, err := run(store, indexservice.Filter{VolumeIDs: f.VolumeIDs, ExceptVolumeIDs: f.ExceptVolumeIDs})
+	except := f.ExceptVolumeIDs
+	if !f.Closed {
+		// What is closed to AI is not found for one (forge 81c-1)
+		except = slices.Clone(except)
+		for id := range volumeservice.ClosedVolumes(src.root) {
+			except = append(except, id)
+		}
+	}
+	matches, err := run(store, indexservice.Filter{VolumeIDs: f.VolumeIDs, ExceptVolumeIDs: except})
 	if err != nil {
 		return nil, err
 	}

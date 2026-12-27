@@ -48,7 +48,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "r != nil \u0026\u0026 (r.helper?.state ?? \"\") == \"working\" \u0026\u0026 string(r.helper.run ?? \"\") == run"
+        "expr": "r != nil \u0026\u0026 !(r.closedToAi ?? false) \u0026\u0026 (r.helper?.state ?? \"\") == \"working\" \u0026\u0026 string(r.helper.run ?? \"\") == run"
       }
     },
     {

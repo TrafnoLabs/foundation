@@ -269,3 +269,9 @@ Forge's part 15h ([forge 015h-ModeBuilder.md](../../forge/documentation/plans/ar
 - **In the browser**: *Delete chat* in the divider's ⋮ menu, the bin in the history and `/delete` go through `useDeleteChat`, which shows *Undo* for 8 seconds; the history's *Deleted chats* restores or deletes for good, after asking. Other windows follow through `conversation.changes`. No model tool deletes a chat.
 - A new read of conversations goes through the service's `kept`, and a new table holding what was said in one is added to `remove`.
 - Tests: `conversationservice/impl/Delete_test.go` (also on PostgreSQL), `chatHistory.test.ts`; the walk is forge's `walks/15n.cjs`.
+
+## Changed in forge 81c-1
+
+- A mode may be opened by a link: `workbench:chat/new?mode=<id>` starts a chat in it.
+- A round that drew on what has been closed to AI since is left out of the history sent with later messages ([AIChatEmbed.md](AIChatEmbed.md) › *Changed in forge 81c-1*).
+- The ✒️ *Story companion* mode is in [Manuscript.md](Manuscript.md) › *Built in forge 81c-1*.

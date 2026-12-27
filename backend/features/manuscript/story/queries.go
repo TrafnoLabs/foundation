@@ -42,6 +42,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeUses(reg, deps)
 	contributeNaming(reg, deps)
 	contributeMap(reg, deps)
+	contributeAI(reg, deps)
 	type params struct {
 		Project, Page, Entry, Around, At  string
 		Reader, Fields                    bool
@@ -107,10 +108,13 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		projectParam+`,`+pageParam, `{"page":"0N3K"}`, func(s *Story, _ params) any { return s.WorldView() })
 	const entryParam = `"entry":{"type":"string","description":"The entry's id"}`
 	registerWith(NamesQuery, "Names for somebody or something of a story",
-		"Names for one entry of a story bible, made without a model out of the syllables of others: {project, write, entry, nameless, aliases, styles: [{id, label, names, sounds}] whose names there are to sound like, from (the one used), sounds, made: [{name, why, marks: [{kind (used, text, alike or hard), text}]}], short (there are too few names to make any from), check (the same of a name of the author's own), asked: {state (working, done or failed), meaning, error, names} what a model gave, looked: {state, name, error, results: [{title, url, site, text}]} what the web has under a name}. The same seed gives the same names."+who,
+		"Names for one entry of a story bible, made without a model out of the syllables of others: {project, write, off (no AI may be asked for names: it is off for the story), entry, nameless, aliases, styles: [{id, label, names, sounds}] whose names there are to sound like, from (the one used), sounds, made: [{name, why, marks: [{kind (used, text, alike or hard), text}]}], short (there are too few names to make any from), check (the same of a name of the author's own), asked: {state (working, done or failed), meaning, error, names} what a model gave, looked: {state, name, error, results: [{title, url, site, text}]} what the web has under a name}. The same seed gives the same names."+who,
 		entryParam+`,"from":{"type":"string","description":"Whose names they sound like: a society's or place's entry id, all, or typed; the nearest when empty"},"like":{"type":"string","description":"Names to sound like, with commas between, for from typed"},"seed":{"type":"integer","description":"Another gives other names"},"check":{"type":"string","description":"A name of your own to look at"}`,
 		`{"entry":"720575940379279361","from":"typed","like":"Marrowmere, Tolland, Wickham"}`, func(args features.ServiceArgs, d Deps, s *Story, p params) any {
 			if v, ok := s.NamesView(NamesArgs{Entry: p.Entry, From: p.From, Like: p.Like, Seed: p.Seed, Check: p.Check}, asked(args, d, s.Project, p.Entry)); ok {
+				if may, err := aiOf(args, d, s.Project); err == nil && may != nil {
+					v.Off = may.AI == AIOff
+				}
 				return v
 			}
 			return nil

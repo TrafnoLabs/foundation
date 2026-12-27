@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/text/docx"
 	"github.com/SgtFlame/foundation/backend/features/text/epub"
@@ -263,6 +264,7 @@ func (d Deps) subpages(args features.ServiceArgs, page map[string]any) ([]epub.C
 			if err != nil {
 				continue
 			}
+			volumeservice.Hold(args.Context(), dir, dir)
 			raw, err := os.ReadFile(dir + "/" + PagesFolder + "/" + pid + ".doc.json")
 			if err != nil {
 				warnings = append(warnings, "left out a subpage whose document cannot be read")

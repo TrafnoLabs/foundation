@@ -8,6 +8,10 @@ type FileOp int
 const (
 	FileCreated FileOp = iota
 	FileChanged
+	// FileAgain is a file nobody changed, but which what follows the files
+	// must look at again: its Volume was closed to AI or opened (forge
+	// 81c-1).
+	FileAgain
 )
 
 // FileEvent tells subscribers (such as the index) that a volume file was

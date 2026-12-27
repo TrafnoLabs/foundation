@@ -186,7 +186,8 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 			In: []cognition.Pin{cognition.DataPin("volume", "Volume", "string", "The Volume's id"),
 				{ID: "access", Name: "Access", Type: "string", Optional: true, Description: "read, comment or write; read when empty"},
 				{ID: "page", Name: "Page", Type: "json", Optional: true, Description: "A page's record ({_id, volume, ancestors}): a page role on it or an ancestor counts too; the Volume's grants alone when unconnected or empty"}},
-			Out: []cognition.Pin{cognition.DataPin("allowed", "Allowed", "bool", "Whether the principal holds it")},
+			Out: []cognition.Pin{cognition.DataPin("allowed", "Allowed", "bool", "Whether the principal holds it"),
+				cognition.DataPin("closed", "Closed to AI", "bool", "Whether the Volume is closed to AI (forge 81c-1); false when no Volume is given")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			volume, _ := cognition.Get[string](in, "volume")
@@ -194,7 +195,7 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 			if access == "" {
 				access = "read"
 			}
-			return cognition.Values{"allowed": docs.MayPage(x.Context(), x.Principal, volume, recordOf(in["page"]), access)}, "", nil
+			return cognition.Values{"allowed": docs.MayPage(x.Context(), x.Principal, volume, recordOf(in["page"]), access), "closed": volume != "" && deps().VolumeClosed(x.Principal, volume)}, "", nil
 		},
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
