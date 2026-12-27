@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.plant",
     "title": "Plant a crop",
-    "description": "Plants barley at a point on the soil of the planet with air (centred 1600 m along x from the moon, 140 m in radius); the target is the world's id. It ripens in 90 s, then game.harvest takes it as food. Refused when the world does not exist, the point is not on the planet's surface, or another crop grows within 1.5 m.",
+    "description": "Plants the crop of the world's game at a point on the soil of its planet with air; the target is the world's id. Where the planet is, how long the crop takes to ripen and how far apart it grows are in game.package (world.planet and world.crop); once it is ripe game.harvest takes it as food. Refused when the world does not exist or grows nothing, the point is not on the planet's surface, or another crop grows too near.",
     "args": {
       "type": "object",
       "properties": {
@@ -125,7 +125,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let r = ((x - 1600) ** 2 + y * y + z * z) ** 0.5; let crops = state?.crops ?? {}; !found || w?.deleted == true ? \"there is no world \" + target : r \u003c 125 || r \u003e 156 ? \"crops grow only in the soil of the planet with air, on its surface\" : any(values(crops), {(#.x - x) ** 2 + (#.y - y) ** 2 + (#.z - z) ** 2 \u003c 2.25}) ? \"another crop grows within 1.5 m\" : \"\"",
+        "expr": "let crops = state?.crops ?? {}; let c = land.crop; !found || w?.deleted == true ? \"there is no world \" + target : c == nil ? \"nothing is grown in this world\" : planet < -15 || planet > 16 ? \"crops grow only in the soil of the planet with air, on its surface\" : any(values(crops), {(#.x - x) ** 2 + (#.y - y) ** 2 + (#.z - z) ** 2 < c.apart ** 2}) ? \"another crop grows within \" + string(c.apart) + \" m\" : \"\"",
         "type": "string"
       }
     },
@@ -184,6 +184,24 @@
       "config": {
         "path": "args",
         "fix": "plant on the planet's soil, away from other crops"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 250,
+        "y": 800
+      }
+    },
+    {
+      "id": "where",
+      "type": "game.where",
+      "title": "Where the point is",
+      "position": {
+        "x": 560,
+        "y": 1100
       }
     }
   ],
@@ -406,6 +424,86 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "w",
+        "pin": "value"
+      },
+      "to": {
+        "node": "where",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "where",
+        "pin": "land"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "x"
+      },
+      "to": {
+        "node": "where",
+        "pin": "x"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "y"
+      },
+      "to": {
+        "node": "where",
+        "pin": "y"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "z"
+      },
+      "to": {
+        "node": "where",
+        "pin": "z"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "check",
+        "pin": "land"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "planet"
+      },
+      "to": {
+        "node": "check",
+        "pin": "planet"
       }
     }
   ]

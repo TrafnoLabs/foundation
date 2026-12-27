@@ -104,6 +104,11 @@ export class Making {
     return Object.keys(this.materials).reduce((sum, id) => sum + (this.room(id) ? this.held(pack, id) : 0), 0)
   }
 
+  // The room some amounts take, m³
+  roomOf(of: Amounts): number {
+    return Object.entries(of).reduce((sum, [id, n]) => sum + (this.room(id) ? n : 0), 0)
+  }
+
   // What of some amounts a pack is short of
   short(pack: PackLike | null | undefined, of: Amounts): string[] {
     return this.inOrder(of).filter((id) => this.held(pack, id) < of[id] - 1e-6)
