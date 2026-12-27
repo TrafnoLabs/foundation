@@ -2793,3 +2793,6 @@ Built 2026-12-27 ([Store.md](Store.md) › *Built in forge 74a-2*). The shop's p
 
 ### Forge 393j-1: files of a game
 Built 2026-12-27 ([Game.md](Game.md) › *The files of a game*): the part kind `asset`; `features/game/files`, a data service of its own for models, pictures and sounds kept by hash; the routes under `/api/v1/game/files`; models and pictures drawn by the engine. Later parts: a new sort of file is a type in `story.assetTypes` with its look in `gamefiles.Look`; whatever takes a game somewhere else takes its files too, and writes their parts with `story.WithFile(part, "", 0)`.
+
+### Forge 74b-1: cart and checkout
+Built 2026-12-27 ([Store.md](Store.md) › *Built in forge 74b-1*). The shop's cart, Stripe's payment page and the buyer's page of an order; `storeOrder` with stock held while somebody pays; sales tax by the shop's own rates or Stripe Tax. `payments.stripe@1` grew (shipping, tax, expiry, `checkout.expire`; [Payments.md](Payments.md)), and *Write records* takes `expect`. **Later parts**: 74b-2 puts a paid order in the books in the same commit as `store.order.paid`, and turns the ticked box into a consent; a cookie of a public page is read as a query is, so it never holds a plus or a percent sign; a new payments type passes the grown contract test.
