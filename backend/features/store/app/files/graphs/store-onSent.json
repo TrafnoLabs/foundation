@@ -1,0 +1,182 @@
+{
+  "id": "store-onSent",
+  "name": "Something was sent",
+  "description": "When a parcel is sent, or an order is ready to be collected, the buyer is written to (forge 74c-2).",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder",
+        "events": [
+          "updated"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "let s = chg?.sent ?? []; len(s) \u003e 0 \u0026\u0026 s[len(s) - 1].tell == true"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "jid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"store-sent-\" + id + \"-\" + string(len(chg?.sent ?? []))"
+      }
+    },
+    {
+      "id": "jin",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{order: id, parcel: string(len(chg?.sent ?? []))}"
+      }
+    },
+    {
+      "id": "write",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "graph": "store-sent"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "go",
+        "pin": "chg"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jid",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "jid",
+        "pin": "chg"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jin",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "jin",
+        "pin": "chg"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "write",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "write",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jin",
+        "pin": "value"
+      },
+      "to": {
+        "node": "write",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

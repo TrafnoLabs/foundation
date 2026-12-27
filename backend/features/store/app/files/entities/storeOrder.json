@@ -61,7 +61,19 @@
       "id": "post",
       "name": "Posted",
       "type": "bool",
-      "description": "Whether any of it is posted"
+      "description": "Whether any of it goes to an address; not when it is collected"
+    },
+    {
+      "id": "way",
+      "name": "Way",
+      "type": "json",
+      "description": "How it reaches the buyer, as they chose in the cart: {id, name}; pickup when they collect it"
+    },
+    {
+      "id": "postTaxed",
+      "name": "Postage taxed",
+      "type": "bool",
+      "description": "Whether sales tax was charged on the postage too"
     },
     {
       "id": "subtotal",
@@ -126,9 +138,9 @@
     },
     {
       "id": "taxPlace",
-      "name": "State given",
+      "name": "Place given",
       "type": "text",
-      "description": "The state the buyer named in the cart, for the shop's rates"
+      "description": "Where the buyer said in the cart that they are or it goes: a state's letters, in- and another country's, or OTHER; for one collected the state it is collected in"
     },
     {
       "id": "total",
@@ -318,7 +330,7 @@
       "id": "sent",
       "name": "Sent",
       "type": "json",
-      "description": "When what was bought was sent, or the service done, and by whom: [{at, who, note}]"
+      "description": "Each parcel that was sent, or service done, and by whom: [{at, who, note, lines: [{line, quantity}] (all of it when left out), post, carrier, tracking, url, tell}]"
     },
     {
       "id": "looked",

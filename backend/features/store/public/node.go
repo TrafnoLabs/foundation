@@ -2,13 +2,16 @@ package storepublic
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
+	"github.com/SgtFlame/foundation/backend/features/decimal"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	gtmlanding "github.com/SgtFlame/foundation/backend/features/gtm/landing"
+	"github.com/SgtFlame/foundation/backend/features/store/postage"
 	"github.com/SgtFlame/foundation/backend/features/text/landinghtml"
 	"github.com/SgtFlame/foundation/backend/features/text/storehtml"
 )
@@ -17,6 +20,10 @@ import (
 const (
 	RenderID  = "store.render"
 	AddressID = "store.address"
+
+	PostageID      = "store.postage"
+	CheckPostageID = "store.checkPostage"
+	CountryID      = "store.countryName"
 )
 
 // Contribute registers the shop's nodes. deps is read when one runs.
@@ -85,6 +92,116 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			return cognition.Values{"url": s.home}, "", nil
 		},
 	})
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: PostageID, Source: "store", Order: 982}, Title: "Work out postage", Category: "Store",
+		Description: "Works out how an order can reach its buyer and what each way costs (forge 74c-2), from the shop's zones: the ways of the zone the place is in, by the order's weight, free from an amount of goods, and collecting it when the shop allows that. The shop's own pages ask the same, so what a buyer is shown is what they pay.",
+		Example:     "Work out postage of an order's place, weight and goods before it is made, refusing while chosen is empty",
+		Tags:        []string{"store", "shop", "postage", "shipping", "delivery", "weight", "zone"},
+		Sample:      cognition.Values{"ways": []any{map[string]any{"id": "standard", "name": "Standard", "price": "5.00"}}, "wrong": "", "chosen": map[string]any{"id": "standard", "name": "Standard", "price": "5.00"}, "places": []any{map[string]any{"value": "TX", "label": "Texas"}}},
+		Pins: cognition.Pins{
+			In: []cognition.Pin{
+				in("postage", "Postage", "json", "The shop's zones and pickup, as storeShop's postage holds them"),
+				in("countries", "Sells to", "json", "The countries the shop sells to, for a zone of everywhere else; the United States when empty"),
+				in("place", "Place", "string", "Where it goes: a state's two letters such as TX, or in- and a country's such as in-GB"),
+				in("grams", "Weight", "number", "What the order weighs, in grams"),
+				in("goods", "Goods", "string", "What its goods cost, such as 48.00"),
+				in("way", "Way", "string", "The id of the way the buyer chose; the first way of posting when empty"),
+			},
+			Out: []cognition.Pin{
+				cognition.DataPin("ways", "Ways", "json", "How it can go: [{id, name, price}], pickup last"),
+				cognition.DataPin("chosen", "Chosen", "json", "The way chosen, {id, name, price}, or null when there is no such way"),
+				cognition.DataPin("wrong", "Wrong", "string", "Why it cannot be posted there, or empty"),
+				cognition.DataPin("places", "Places", "json", "Where the shop posts to: [{value, label}]"),
+			},
+		},
+		Run: func(_ *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			var p postage.Postage
+			var sells []string
+			if err := errors.Join(again(in["postage"], &p), again(in["countries"], &sells)); err != nil {
+				return nil, "", err
+			}
+			if len(sells) == 0 {
+				sells = []string{"US"}
+			}
+			place, _ := in["place"].(string)
+			way, _ := in["way"].(string)
+			amount, _ := in["goods"].(string)
+			goods, err := decimal.Parse(amount)
+			if err != nil {
+				goods = nil
+			}
+			var grams float64
+			if err := again(in["grams"], &grams); err != nil {
+				return nil, "", err
+			}
+			offers, wrong := p.Offers(strings.TrimSpace(place), sells, grams, goods)
+			chosen := p.Choose(offers, way)
+			places := []map[string]string{}
+			for _, x := range p.Places(sells) {
+				places = append(places, map[string]string{"value": x, "label": postage.Named(x)})
+			}
+			out := cognition.Values{"wrong": wrong}
+			for k, v := range map[string]any{"ways": offers, "chosen": chosen, "places": places} {
+				var plain any
+				if err := again(v, &plain); err != nil {
+					return nil, "", err
+				}
+				out[k] = plain
+			}
+			return out, "", nil
+		},
+	})
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: CountryID, Source: "store", Order: 984}, Title: "Country name", Category: "Store",
+		Description: "The name of a country from its two letters (forge 74c-2), for an address people read: CA alone could be California as well as Canada. The letters themselves when no country a shop posts to has them.",
+		Example:     "Country name of the country in a buyer's address, to print on the label",
+		Tags:        []string{"store", "shop", "country", "address", "name"},
+		Sample:      cognition.Values{"name": "Canada"},
+		Pins: cognition.Pins{
+			In:  []cognition.Pin{in("code", "Code", "string", "Two letters, such as CA")},
+			Out: []cognition.Pin{cognition.DataPin("name", "Name", "string", "The country's name, such as Canada")},
+		},
+		Run: func(_ *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			code, _ := in["code"].(string)
+			return cognition.Values{"name": countryName(code)}, "", nil
+		},
+	})
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: CheckPostageID, Source: "store", Order: 983}, Title: "Check postage", Category: "Store",
+		Description: "Puts a shop's posting zones in order and says what is wrong with them (forge 74c-2): zones {name, to: countries such as GB, states such as US-TX, or * for everywhere else it sells to, ways: [{name, price or steps: [{upTo: grams, price}], free: goods from which it costs nothing}]} and pickup {on, words, state}. No place may be in two zones.",
+		Example:     "Check postage of what somebody typed before it is kept, refusing while problem is not empty",
+		Tags:        []string{"store", "shop", "postage", "shipping", "zone", "check"},
+		Sample:      cognition.Values{"postage": map[string]any{"zones": []any{}}, "problem": ""},
+		Pins: cognition.Pins{
+			In: []cognition.Pin{in("postage", "Postage", "json", "{zones, pickup}")},
+			Out: []cognition.Pin{
+				cognition.DataPin("postage", "Postage", "json", "The same, put in order: letters large, weights rising, an id for each way"),
+				cognition.DataPin("problem", "Problem", "string", "What is wrong with it, or empty"),
+			},
+		},
+		Run: func(_ *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			var p postage.Postage
+			if err := again(in["postage"], &p); err != nil {
+				return cognition.Values{"postage": nil, "problem": "postage is {zones: [{name, to, ways}], pickup: {on, words, state}}"}, "", nil
+			}
+			made, wrong := postage.Check(p)
+			var plain any
+			if err := again(made, &plain); err != nil {
+				return nil, "", err
+			}
+			return cognition.Values{"postage": plain, "problem": wrong}, "", nil
+		},
+	})
+}
+
+// countryName is a country as people write it, or the letters given when no
+// country a shop posts to has them.
+func countryName(code string) string {
+	code = strings.ToUpper(strings.TrimSpace(code))
+	if name := postage.Country(code); name != "" {
+		return name
+	}
+	return code
 }
 
 // again is v as JSON gives it back.

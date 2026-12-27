@@ -21,7 +21,7 @@ import (
 
 // Doc is a document's layout.
 type Doc struct {
-	Size   string  `json:"size,omitempty"`   // letter (default) or a4
+	Size   string  `json:"size,omitempty"`   // letter (default), a4 or label (4 by 6 inches, no footer)
 	Title  string  `json:"title,omitempty"`  // the PDF's title
 	Author string  `json:"author,omitempty"` // the PDF's author, such as the business
 	Accent string  `json:"accent,omitempty"` // #rrggbb for headings, table heads and rules
@@ -31,7 +31,7 @@ type Doc struct {
 
 // Block is one piece of the layout.
 type Block struct {
-	Type    string     `json:"type"` // heading, text, columns, table, totals, rule, space, link
+	Type    string     `json:"type"` // heading, text, columns, table, totals, rule, space, link, page (what follows starts a new one)
 	Text    string     `json:"text,omitempty"`
 	Level   int        `json:"level,omitempty"` // heading: 1 (largest) to 3
 	Align   string     `json:"align,omitempty"` // left, center, right
@@ -67,8 +67,8 @@ var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 // Check tells what is wrong with a layout, or nil.
 func Check(d Doc) error {
-	if d.Size != "" && d.Size != "letter" && d.Size != "a4" {
-		return fmt.Errorf("size is letter or a4, not %q", d.Size)
+	if d.Size != "" && d.Size != "letter" && d.Size != "a4" && d.Size != "label" {
+		return fmt.Errorf("size is letter, a4 or label, not %q", d.Size)
 	}
 	if d.Accent != "" && !hexColor.MatchString(d.Accent) {
 		return fmt.Errorf("accent is a colour like #1f6feb, not %q", d.Accent)
@@ -86,6 +86,10 @@ func Check(d Doc) error {
 			}
 			switch b.Type {
 			case "heading", "text", "rule", "space":
+			case "page":
+				if depth > 0 {
+					return fmt.Errorf("block %d: a new page does not start inside a column", i+1)
+				}
 			case "link":
 				if !strings.HasPrefix(b.URL, "https://") && !strings.HasPrefix(b.URL, "http://") && !strings.HasPrefix(b.URL, "mailto:") {
 					return fmt.Errorf("block %d: a link's url starts https://, http:// or mailto:", i+1)
@@ -130,7 +134,7 @@ func Check(d Doc) error {
 					return fmt.Errorf("block %d: totals take at most 50 lines", i+1)
 				}
 			default:
-				return fmt.Errorf("block %d: %q is not a block type (heading, text, columns, table, totals, rule, space, link)", i+1, b.Type)
+				return fmt.Errorf("block %d: %q is not a block type (heading, text, columns, table, totals, rule, space, link, page)", i+1, b.Type)
 			}
 		}
 		return nil
@@ -193,8 +197,13 @@ func PDF(d Doc) ([]byte, error) {
 		size = "A4"
 	}
 	pdf := fpdf.New("P", "pt", size, "")
-	pdf.SetMargins(54, 54, 54)
-	pdf.SetAutoPageBreak(true, 60)
+	margin, foot := 54.0, 60.0
+	if d.Size == "label" {
+		pdf = fpdf.NewCustom(&fpdf.InitType{OrientationStr: "P", UnitStr: "pt", Size: fpdf.SizeType{Wd: 288, Ht: 432}})
+		margin, foot = 22, 22
+	}
+	pdf.SetMargins(margin, margin, margin)
+	pdf.SetAutoPageBreak(true, foot)
 	pdf.AliasNbPages("{nb}")
 	tr := pdf.UnicodeTranslatorFromDescriptor("")
 	pdf.SetTitle(d.Title, true)
@@ -203,6 +212,9 @@ func PDF(d Doc) ([]byte, error) {
 	r, g, b := rgb(d.Accent)
 	footer := d.Footer
 	pdf.SetFooterFunc(func() {
+		if d.Size == "label" {
+			return
+		}
 		pdf.SetY(-42)
 		pdf.SetFont("Helvetica", "", 8)
 		pdf.SetTextColor(120, 120, 120)
@@ -212,7 +224,7 @@ func PDF(d Doc) ([]byte, error) {
 	})
 	pdf.AddPage()
 	w, _ := pdf.GetPageSize()
-	dr := &drawer{pdf: pdf, tr: tr, r: r, g: g, b: b, left: 54, width: w - 108}
+	dr := &drawer{pdf: pdf, tr: tr, r: r, g: g, b: b, left: margin, width: w - 2*margin}
 	for _, bl := range d.Blocks {
 		dr.block(bl, dr.left, dr.width)
 	}
@@ -248,6 +260,8 @@ func (d *drawer) block(b Block, x, width float64) {
 	p := d.pdf
 	p.SetX(x)
 	switch b.Type {
+	case "page":
+		p.AddPage()
 	case "heading":
 		sizes := map[int]float64{1: 22, 2: 15, 3: 12}
 		s := sizes[b.Level]

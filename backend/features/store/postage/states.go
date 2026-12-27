@@ -1,7 +1,7 @@
-package storepublic
+package postage
 
-// states are the names of the states a shop may charge sales tax in.
-var states = map[string]string{
+// States are the names of the United States a shop posts to and may charge sales tax in.
+var States = map[string]string{
 	"AL": "Alabama",
 	"AK": "Alaska",
 	"AZ": "Arizona",

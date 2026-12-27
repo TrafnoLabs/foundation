@@ -370,7 +370,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args ?? {}; let isNew = state == nil; let title = trim(string(a.title ?? state?.title ?? \"\")); let kindNow = string(a.kind ?? state?.kind ?? \"physical\");\nlet others = filter(taken ?? [], string(#.of) != target); let had = string(state?.slug ?? \"\"); let asked = trim(string(a.slug ?? \"\"));\nlet free = filter(map(1..20, base + (# == 1 ? \"\" : \"-\" + string(#))), { let s = #; none(others, string(#.slug) == s) });\nlet slug = asked != \"\" ? base : had != \"\" ? had : len(free) \u003e 0 ? free[0] : base + \"-\" + target;\nlet badSlug = asked == \"\" ? \"\" : asked != base ? \"an address has small letters, digits and dashes only, such as \" + base : any(others, string(#.slug) == base \u0026\u0026 #.now == true) ? \"another product has the address \" + base : \"\";\nlet claimId = \"main-p-\" + slug;\nlet addresses = slug == had ? [] : concat(had == \"\" ? [] : [{id: \"main-p-\" + had, set: {now: false}}],\n  [any(taken ?? [], string(#.slug) == slug) ? {id: claimId, set: {of: target, now: true}} : {id: claimId, values: {shop: \"main\", what: \"product\", of: target, slug: slug, now: true}}]);\nlet pics = a.images == nil ? (state?.images ?? []) : map(a.images, #.file); let badPic = filter(pics, !(string(#.contentType ?? \"\") in [\"image/png\", \"image/jpeg\", \"image/webp\", \"image/gif\"]) || float(#.size ?? 0) \u003e 10485760);\nlet plain = filter(toPairs(a), #[0] in [\"description\", \"tags\", \"taxCode\", \"note\", \"madeIn\", \"serviceHow\", \"bookingPage\", \"length\", \"noTax\", \"snippet\", \"downloads\", \"downloadDays\"]);\nlet next = fromPairs(concat(state == nil ? [] : toPairs(state), plain, [[\"kind\", kindNow], [\"images\", pics], [\"alts\", a.images == nil ? (state?.alts ?? {}) : fromPairs(map(a.images, [string(#.file.id), trim(string(#.alt ?? \"\"))]))]]));\nlet shown = string(state?.status ?? \"\") in [\"active\", \"soldOut\"]; let prices = map(filter(vs.on, #.price != nil), decRound(#.price, 2)); let sorted = sort(map(prices, { let p = string(#); repeat(\"0\", 14 - len(p)) + p }));\nlet lacks = shown ? concat(\n    len(vs.on) == 0 || any(vs.on, #.price == nil) ? [len(vs.on) \u003e 1 ? \"a price on every option\" : \"a price\"] : any(vs.on, decCmp(#.price, \"0.50\") \u003c 0) ? [\"a price of at least 0.50, the least a card is charged\"] : [],\n    len(next.images ?? []) == 0 ? [\"a picture\"] : any(next.images, trim(string((next.alts ?? {})[string(#.id)] ?? \"\")) == \"\") ? [\"words for every picture, for those who cannot see it\"] : [],\n    next.kind == \"digital\" \u0026\u0026 len(files ?? []) == 0 \u0026\u0026 none(vs.on, #.keyed == true) \u0026\u0026 trim(string(next.snippet ?? \"\")) == \"\" ? [\"what people get: a file, keys, or something to copy\"] : [],\n    next.kind == \"physical\" \u0026\u0026 any(vs.on, float(#.weight ?? 0) \u003c= 0) ? [len(vs.on) \u003e 1 ? \"a weight on every option\" : \"its weight\"] : [],\n    next.kind == \"service\" \u0026\u0026 next.serviceHow == \"book\" \u0026\u0026 trim(string(next.bookingPage ?? \"\")) == \"\" ? [\"the booking page people choose a time on\"] : [],\n    trim(string(shop?.returns ?? \"\")) == \"\" ? [\"the shop's returns policy\"] : []) : [];\nlet label = {name: title, was: string(state?.title ?? \"\")};\n{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : !isNew \u0026\u0026 a.expect != nil \u0026\u0026 int(a.expect) != int(state.saves ?? 0) ? \"the product was changed since you opened it: look at it again before you save\"\n   : title == \"\" ? \"a product needs a title\" : !isNew \u0026\u0026 kindNow != state.kind \u0026\u0026 state.status != \"draft\" ? \"what it is changes only while it is a draft\" : vs.problem != \"\" ? vs.problem : badSlug != \"\" ? badSlug\n   : len(badPic) \u003e 0 ? \"a picture is PNG, JPEG, WebP or GIF, at most 10 MB\" : any([a.madeIn, a.length, a.downloads, a.downloadDays], # != nil \u0026\u0026 int(#) \u003c 1) ? \"a number of days, minutes or downloads is at least 1\"\n   : len(string(a.snippet ?? \"\")) \u003e 20000 ? \"what buyers copy is too long: at most 20,000 characters\"\n   : len(lacks) \u003e 0 ? \"it is on sale, so it still needs \" + join(lacks, \", \") + \": hide it first to leave that out\" : \"\",\n create: isNew, addresses: addresses,\n values: fromPairs(concat(plain, a.images == nil ? [] : [[\"images\", pics], [\"alts\", next.alts]], a.collections == nil ? [] : [[\"collections\", uniq(map(a.collections, string(#)))]],\n   isNew ? [[\"shop\", \"main\"], [\"status\", \"draft\"]] : [], [[\"title\", title], [\"kind\", kindNow], [\"slug\", slug], [\"options\", vs.options], [\"from\", len(sorted) == 0 ? nil : decRound(sorted[0], 2)], [\"to\", len(sorted) == 0 ? nil : decRound(sorted[len(sorted) - 1], 2)], [\"saves\", int(state?.saves ?? 0) + 1]])),\n variants: concat(map(vs.want, { let w = #; let vals = concat(toPairs(w.v), [[\"product\", target], [\"item\", w.v.item ?? (w.v.price == nil ? nil : \"store-\" + w.id)]]); w.old == nil ? {id: w.id, values: fromPairs(filter(vals, #[1] != nil))} : {id: w.id, set: fromPairs(filter(vals, #[0] != \"stock\" || w.counts))} }), map(vs.gone, ({id: string(#._id), set: {active: false}}))),\n items: concat(filter(map(vs.want, { let w = #; let says = trim(join(filter([w.v.option1, w.v.option2], # != \"\"), \", \")); let name = title + (says == \"\" ? \"\" : \" (\" + says + \")\");\n     let hadSays = w.old == nil ? \"\" : trim(join(filter([string(w.old.option1 ?? \"\"), string(w.old.option2 ?? \"\")], # != \"\"), \", \")); let nameWas = label.was + (hadSays == \"\" ? \"\" : \" (\" + hadSays + \")\");\n     let set = concat(name != nameWas ? [[\"name\", name]] : [], w.old?.price != nil \u0026\u0026 w.v.price != nil \u0026\u0026 decCmp(w.old.price, w.v.price) == 0 ? [] : [[\"rate\", decRound(w.v.price ?? \"0\", 2)]], w.old?.active == false ? [[\"active\", true]] : []);\n     w.v.item == nil ? (w.v.price == nil ? nil : {id: \"store-\" + w.id, values: {name: name, rate: decRound(w.v.price, 2), active: true}}) : len(set) == 0 ? nil : {id: w.v.item, set: fromPairs(set)} }), # != nil),\n   vs.changed || title == label.was ? [] : map(filter(vs.on, #.item != nil), { let says = trim(join(filter([string(#.option1 ?? \"\"), string(#.option2 ?? \"\")], # != \"\"), \", \")); ({id: string(#.item), set: {name: title + (says == \"\" ? \"\" : \" (\" + says + \")\")}}) }),\n   map(filter(vs.gone, #.item != nil), ({id: string(#.item), set: {active: false}})))}"
+        "expr": "let a = args ?? {}; let isNew = state == nil; let title = trim(string(a.title ?? state?.title ?? \"\")); let kindNow = string(a.kind ?? state?.kind ?? \"physical\");\nlet others = filter(taken ?? [], string(#.of) != target); let had = string(state?.slug ?? \"\"); let asked = trim(string(a.slug ?? \"\"));\nlet free = filter(map(1..20, base + (# == 1 ? \"\" : \"-\" + string(#))), { let s = #; none(others, string(#.slug) == s) });\nlet slug = asked != \"\" ? base : had != \"\" ? had : len(free) \u003e 0 ? free[0] : base + \"-\" + target;\nlet badSlug = asked == \"\" ? \"\" : asked != base ? \"an address has small letters, digits and dashes only, such as \" + base : any(others, string(#.slug) == base \u0026\u0026 #.now == true) ? \"another product has the address \" + base : \"\";\nlet claimId = \"main-p-\" + slug;\nlet addresses = slug == had ? [] : concat(had == \"\" ? [] : [{id: \"main-p-\" + had, set: {now: false}}],\n  [any(taken ?? [], string(#.slug) == slug) ? {id: claimId, set: {of: target, now: true}} : {id: claimId, values: {shop: \"main\", what: \"product\", of: target, slug: slug, now: true}}]);\nlet pics = a.images == nil ? (state?.images ?? []) : map(a.images, #.file); let badPic = filter(pics, !(string(#.contentType ?? \"\") in [\"image/png\", \"image/jpeg\", \"image/webp\", \"image/gif\"]) || float(#.size ?? 0) \u003e 10485760);\nlet plain = filter(toPairs(a), #[0] in [\"description\", \"tags\", \"taxCode\", \"note\", \"madeIn\", \"serviceHow\", \"bookingPage\", \"length\", \"noTax\", \"snippet\", \"downloads\", \"downloadDays\"]);\nlet next = fromPairs(concat(state == nil ? [] : toPairs(state), plain, [[\"kind\", kindNow], [\"images\", pics], [\"alts\", a.images == nil ? (state?.alts ?? {}) : fromPairs(map(a.images, [string(#.file.id), trim(string(#.alt ?? \"\"))]))]]));\nlet shown = string(state?.status ?? \"\") in [\"active\", \"soldOut\"]; let prices = map(filter(vs.on, #.price != nil), decRound(#.price, 2)); let sorted = sort(map(prices, { let p = string(#); repeat(\"0\", 14 - len(p)) + p }));\nlet lacks = shown ? concat(\n    len(vs.on) == 0 || any(vs.on, #.price == nil) ? [len(vs.on) \u003e 1 ? \"a price on every option\" : \"a price\"] : any(vs.on, decCmp(#.price, \"0.50\") \u003c 0) ? [\"a price of at least 0.50, the least a card is charged\"] : [],\n    len(next.images ?? []) == 0 ? [\"a picture\"] : any(next.images, trim(string((next.alts ?? {})[string(#.id)] ?? \"\")) == \"\") ? [\"words for every picture, for those who cannot see it\"] : [],\n    next.kind == \"digital\" \u0026\u0026 len(files ?? []) == 0 \u0026\u0026 none(vs.on, #.keyed == true) \u0026\u0026 trim(string(next.snippet ?? \"\")) == \"\" ? [\"what people get: a file, keys, or something to copy\"] : [],\n    next.kind == \"physical\" \u0026\u0026 any(vs.on, float(#.weight ?? 0) \u003c= 0) ? [len(vs.on) \u003e 1 ? \"a weight on every option\" : \"its weight\"] : [],\n    next.kind == \"service\" \u0026\u0026 next.serviceHow == \"book\" \u0026\u0026 trim(string(next.bookingPage ?? \"\")) == \"\" ? [\"the booking page people choose a time on\"] : [],\n    next.kind == \"physical\" \u0026\u0026 !(len(shop?.postage?.zones ?? []) \u003e 0 || shop?.postage?.pickup?.on == true) ? [\"what posting costs, in the shop's settings\"] : [],\n    trim(string(shop?.returns ?? \"\")) == \"\" ? [\"the shop's returns policy\"] : []) : [];\nlet label = {name: title, was: string(state?.title ?? \"\")};\n{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : !isNew \u0026\u0026 a.expect != nil \u0026\u0026 int(a.expect) != int(state.saves ?? 0) ? \"the product was changed since you opened it: look at it again before you save\"\n   : title == \"\" ? \"a product needs a title\" : !isNew \u0026\u0026 kindNow != state.kind \u0026\u0026 state.status != \"draft\" ? \"what it is changes only while it is a draft\" : vs.problem != \"\" ? vs.problem : badSlug != \"\" ? badSlug\n   : len(badPic) \u003e 0 ? \"a picture is PNG, JPEG, WebP or GIF, at most 10 MB\" : any([a.madeIn, a.length, a.downloads, a.downloadDays], # != nil \u0026\u0026 int(#) \u003c 1) ? \"a number of days, minutes or downloads is at least 1\"\n   : len(string(a.snippet ?? \"\")) \u003e 20000 ? \"what buyers copy is too long: at most 20,000 characters\"\n   : len(lacks) \u003e 0 ? \"it is on sale, so it still needs \" + join(lacks, \", \") + \": hide it first to leave that out\" : \"\",\n create: isNew, addresses: addresses,\n values: fromPairs(concat(plain, a.images == nil ? [] : [[\"images\", pics], [\"alts\", next.alts]], a.collections == nil ? [] : [[\"collections\", uniq(map(a.collections, string(#)))]],\n   isNew ? [[\"shop\", \"main\"], [\"status\", \"draft\"]] : [], [[\"title\", title], [\"kind\", kindNow], [\"slug\", slug], [\"options\", vs.options], [\"from\", len(sorted) == 0 ? nil : decRound(sorted[0], 2)], [\"to\", len(sorted) == 0 ? nil : decRound(sorted[len(sorted) - 1], 2)], [\"saves\", int(state?.saves ?? 0) + 1]])),\n variants: concat(map(vs.want, { let w = #; let vals = concat(toPairs(w.v), [[\"product\", target], [\"item\", w.v.item ?? (w.v.price == nil ? nil : \"store-\" + w.id)]]); w.old == nil ? {id: w.id, values: fromPairs(filter(vals, #[1] != nil))} : {id: w.id, set: fromPairs(filter(vals, #[0] != \"stock\" || w.counts))} }), map(vs.gone, ({id: string(#._id), set: {active: false}}))),\n items: concat(filter(map(vs.want, { let w = #; let says = trim(join(filter([w.v.option1, w.v.option2], # != \"\"), \", \")); let name = title + (says == \"\" ? \"\" : \" (\" + says + \")\");\n     let hadSays = w.old == nil ? \"\" : trim(join(filter([string(w.old.option1 ?? \"\"), string(w.old.option2 ?? \"\")], # != \"\"), \", \")); let nameWas = label.was + (hadSays == \"\" ? \"\" : \" (\" + hadSays + \")\");\n     let set = concat(name != nameWas ? [[\"name\", name]] : [], w.old?.price != nil \u0026\u0026 w.v.price != nil \u0026\u0026 decCmp(w.old.price, w.v.price) == 0 ? [] : [[\"rate\", decRound(w.v.price ?? \"0\", 2)]], w.old?.active == false ? [[\"active\", true]] : []);\n     w.v.item == nil ? (w.v.price == nil ? nil : {id: \"store-\" + w.id, values: {name: name, rate: decRound(w.v.price, 2), active: true}}) : len(set) == 0 ? nil : {id: w.v.item, set: fromPairs(set)} }), # != nil),\n   vs.changed || title == label.was ? [] : map(filter(vs.on, #.item != nil), { let says = trim(join(filter([string(#.option1 ?? \"\"), string(#.option2 ?? \"\")], # != \"\"), \", \")); ({id: string(#.item), set: {name: title + (says == \"\" ? \"\" : \" (\" + says + \")\")}}) }),\n   map(filter(vs.gone, #.item != nil), ({id: string(#.item), set: {active: false}})))}"
       }
     },
     {
@@ -583,6 +583,31 @@
       },
       "config": {
         "entity": "storeAddress"
+      }
+    },
+    {
+      "id": "changes",
+      "type": "data.expression",
+      "title": "What changed in the count",
+      "position": {
+        "x": 1700,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "let had = olds ?? []; map(filter(map(p.variants ?? [], { let w = #; let v = w.values ?? w.set ?? {}; let old = find(had, string(#?._id ?? \"\") == string(w.id)); ({id: string(w.id), product: string(old?.product ?? v.product ?? \"\"), to: any(toPairs(v), #[0] == \"stock\") ? v.stock : old?.stock, was: old?.stock}) }), int(#.to ?? 0) != int(#.was ?? 0)),\n  ({values: fromPairs(filter([[\"variant\", #.id], [\"product\", #.product], [\"by\", int(#.to ?? 0) - int(#.was ?? 0)], [\"left\", #.to == nil ? nil : int(#.to)], [\"why\", \"set\"], [\"order\", \"\"], [\"who\", kind == \"user\" ? string(me ?? \"\") : \"\"], [\"note\", \"\"]], #[1] != nil))}))"
+      }
+    },
+    {
+      "id": "history",
+      "type": "records.writeMany",
+      "title": "Written down",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeStock"
       }
     }
   ],
@@ -1134,6 +1159,66 @@
       },
       "to": {
         "node": "addr",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "records"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "olds"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "addr",
+        "pin": "then"
+      },
+      "to": {
+        "node": "history",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "changes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "history",
         "pin": "writes"
       }
     }

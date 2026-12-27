@@ -1,0 +1,410 @@
+{
+  "id": "fn-store-papers",
+  "name": "Lay papers out",
+  "description": "Lays out packing slips, a page for each order, or address labels of 4 by 6 inches, for Render PDF (forge 74c-2).",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "orders",
+            "type": "json",
+            "description": "The ids of the orders, at most 50"
+          },
+          {
+            "id": "what",
+            "type": "string",
+            "description": "slips or labels"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mainId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "biz",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "business",
+      "type": "records.get",
+      "title": "The business",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], map(ids ?? [], string(#))[:min(50, len(ids ?? []))])}, limit: 51}"
+      }
+    },
+    {
+      "id": "found",
+      "type": "records.query",
+      "title": "The orders",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "made",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let labels = what == \"labels\"; let shopName = string(sh?.name ?? \"Shop\"); let back = join(filter([shopName, trim(string(b?.address ?? \"\"))], # != \"\"), \"\\n\"); let rank = fromPairs(map(ids ?? [], [string(#), #index]));\n  let os = sortBy(filter(found ?? [], string(#.payment) in [\"paid\", \"partRefunded\"]), int(rank[string(#._id)] ?? 0));\n  let rows = map(os, { let o = #; let a = o.shipTo?.address ?? {}; let left = map(filter(map(o.lines ?? [], ({line: #index + 1, l: #})), #.l.kind != \"digital\"), { let u = #; let gone = sum(map((o.sent ?? []), { let e = #; e.lines == nil ? 1000000 : sum(map(filter(e.lines, int(#.line) == u.line), int(#.quantity))) })); ({line: u.line, kind: string(u.l.kind), title: string(u.l.title), options: string(u.l.options ?? \"\"), quantity: int(u.l.quantity ?? 1), left: max(0, int(u.l.quantity ?? 1) - int(u.l.back ?? 0) - gone)}) }); let posts = filter(left, #.kind == \"physical\"); let some = any(posts, #.left \u003e 0); let ls = o.lines ?? [];\n    ({number: string(int(o.number ?? 0)), day: o.paidAt == nil ? \"\" : date(string(o.paidAt)).In(timezone(string(b?.zone ?? \"\") matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? string(b.zone) : \"UTC\")).Format(\"January 2, 2006\"), collect: string(o.way?.id ?? \"\") == \"pickup\", way: string(o.way?.name ?? \"\"), post: o.post == true \u0026\u0026 string(a.line1 ?? \"\") != \"\", name: string(o.name ?? \"\"),\n      to: join(filter([string(o.shipTo?.name ?? \"\") != \"\" ? string(o.shipTo.name) : string(o.name ?? \"\"), string(a.line1 ?? \"\"), string(a.line2 ?? \"\"), trim(join(filter([string(a.city ?? \"\"), string(a.state ?? \"\"), string(a.postalCode ?? \"\")], # != \"\"), \" \")), string(a.country ?? \"\") in [\"\", \"US\"] ? \"\" : upper(string(a.countryName ?? a.country))], # != \"\"), \"\\n\"),\n      things: map(filter(posts, !some || #.left \u003e 0), { let l = ls[#.line - 1]; [string(some ? #.left : #.quantity), string(l.title ?? \"\") + (string(l.options ?? \"\") == \"\" ? \"\" : \", \" + string(l.options)), string(l.sku ?? \"\")] }), part: some \u0026\u0026 any(posts, #.left \u003c #.quantity)}) });\n  let use = filter(rows, labels ? #.post : len(#.things) \u003e 0); let odd = filter(use, (#.to + #.name) matches \"[^\\\\x{0020}-\\\\x{00FF}\\\\n‘’“”–—…€ŠšŽžŒœŸ]\");\n  {problem: len(use) == 0 ? (labels ? \"none of them goes to an address\" : \"there is nothing to pack for them\") : \"\", count: len(use), name: (labels ? \"labels\" : \"packing-slips\") + (len(use) == 1 ? \"-\" + use[0].number : \"\") + \".pdf\",\n   warn: len(odd) == 0 ? \"\" : \"Some letters of the address of order \" + odd[0].number + \" cannot be printed: write them by hand\",\n   layout: {size: labels ? \"label\" : \"letter\", title: labels ? \"Address labels\" : \"Packing slips\", author: shopName, accent: string(b?.brandColor ?? \"\") matches \"^#[0-9a-fA-F]{6}$\" ? string(b.brandColor) : \"#1f6feb\", footer: \"\", blocks: flatten(map(use, { let r = #; concat(#index == 0 ? [] : [{type: \"page\"}],\n     labels ? [{type: \"text\", text: back, size: 9}, {type: \"rule\"}, {type: \"space\", height: 70}, {type: \"text\", text: \"TO\", bold: true, size: 9, muted: true}, {type: \"text\", text: r.to, bold: true, size: 17}, {type: \"space\", height: 24}, {type: \"text\", text: \"Order \" + r.number, size: 9, muted: true}]\n     : [{type: \"columns\", columns: [[{type: \"heading\", text: shopName, level: 1}, {type: \"text\", text: trim(string(b?.address ?? \"\")) == \"\" ? string(sh?.email ?? \"\") : string(b.address), muted: true}], [{type: \"heading\", text: \"PACKING SLIP\", level: 1, align: \"right\"}, {type: \"text\", text: \"Order \" + r.number + \"\\n\" + r.day, align: \"right\"}]]}, {type: \"space\", height: 12},\n        {type: \"text\", text: r.collect ? \"Collected by\" : \"Send to\", bold: true, size: 9, muted: true}, {type: \"text\", text: r.post ? r.to : r.name == \"\" ? \"-\" : r.name}, {type: \"text\", text: r.collect || r.way == \"\" ? \"\" : \"By \" + r.way, muted: true}, {type: \"space\", height: 12},\n        {type: \"table\", head: [\"Qty\", \"What\", \"SKU\"], widths: [1, 6, 2], aligns: [\"right\", \"left\", \"left\"], rows: r.things}, {type: \"space\", height: 12}, {type: \"text\", text: r.part ? \"This is part of the order. The rest is sent apart.\" : \"This is everything in the order that is posted.\", muted: true}, {type: \"text\", text: string(sh?.email ?? \"\") == \"\" ? \"\" : \"Questions? Write to \" + string(sh.email), muted: true}]) }))}}"
+      }
+    },
+    {
+      "id": "layout",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "m.layout"
+      }
+    },
+    {
+      "id": "name",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "m.name"
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "m.problem"
+      }
+    },
+    {
+      "id": "warn",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "m.warn"
+      }
+    },
+    {
+      "id": "count",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "number",
+        "expr": "m.count"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "layout",
+            "type": "json"
+          },
+          {
+            "id": "name",
+            "type": "string"
+          },
+          {
+            "id": "problem",
+            "type": "string"
+          },
+          {
+            "id": "warn",
+            "type": "string"
+          },
+          {
+            "id": "count",
+            "type": "number"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "mainId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "value"
+      },
+      "to": {
+        "node": "business",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "orders"
+      },
+      "to": {
+        "node": "q",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "found",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "records"
+      },
+      "to": {
+        "node": "made",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "orders"
+      },
+      "to": {
+        "node": "made",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "what"
+      },
+      "to": {
+        "node": "made",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "made",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "made",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "layout",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "name",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "warn",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "count",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "layout",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "layout"
+      }
+    },
+    {
+      "from": {
+        "node": "name",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "problem"
+      }
+    },
+    {
+      "from": {
+        "node": "warn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "warn"
+      }
+    },
+    {
+      "from": {
+        "node": "count",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "count"
+      }
+    }
+  ]
+}

@@ -314,3 +314,7 @@ A value is somebody else's text: it goes in as one line of at most 200 character
 
 - ***Fill fields*** takes `people`, a list of values, and gives `filled`, `[{text, missing, unknown}]` in the same order, so a command can settle what every person of a group gets in one step.
 - ***Current user*** gives `byChat`: the run was asked for by a chat round. A command that only a person's press may start refuses it, as well as any `kind` but `user`.
+
+## Changed in forge 74c-2: `fromPairs` makes an object
+
+`fromPairs` in an expression made a map that later nodes could not read a field from: `getPath`, a page's bindings and a `repeat`'s keys all found nothing in it. An expression now gives an ordinary object for each such map, wherever it is in the result (`Eval` in `cognition/nodes`, `TestFromPairsIsAnObject`).

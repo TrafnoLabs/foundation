@@ -1,0 +1,468 @@
+{
+  "id": "store-onStock",
+  "name": "Something runs out",
+  "description": "When buyers leave only a few of a thing, or none, whoever is told of orders is told (forge 74c-2), once a day for each.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeStock",
+        "events": [
+          "created"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "level",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let l = r?.left; let was = int(l ?? 0) - int(r?.by ?? 0); r?.why != \"held\" || l == nil ? \"\" : int(l) \u003c= 0 \u0026\u0026 was \u003e 0 ? \"out\" : int(l) \u003c= 3 \u0026\u0026 was \u003e 3 ? \"low\" : \"\""
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "l != \"\" \u0026\u0026 len(sh?.tell ?? []) \u003e 0"
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "variantId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.variant ?? \"\") == \"\" ? \"none\" : string(r.variant)"
+      }
+    },
+    {
+      "id": "variant",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "productId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(r?.product ?? \"\") == \"\" ? \"none\" : string(r.product)"
+      }
+    },
+    {
+      "id": "product",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "to",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "sh?.tell ?? []"
+      }
+    },
+    {
+      "id": "ti",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let o = join(filter([string(v?.option1 ?? \"\"), string(v?.option2 ?? \"\")], # != \"\"), \", \"); let name = string(p?.title ?? \"Something\") + (o == \"\" ? \"\" : \" (\" + o + \")\"); l == \"out\" ? name + \" is sold out\" : \"Only \" + string(int(r?.left ?? 0)) + \" left of \" + name"
+      }
+    },
+    {
+      "id": "bo",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "l == \"out\" ? \"Buyers see that it is sold out until there are more.\" : \"Buyers can still order it.\""
+      }
+    },
+    {
+      "id": "ln",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:storeProduct/\" + id"
+      }
+    },
+    {
+      "id": "ke",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"store-low-\" + v + \"-\" + l + \"-\" + string(t)[:10]"
+      }
+    },
+    {
+      "id": "tell",
+      "type": "notify.send",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "kind": "store"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "level",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "level",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "go",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "variantId",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "variantId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "variant",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "productId",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "productId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "product",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "to",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "variant",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ti",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ti",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ti",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "level",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ti",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "level",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bo",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "productId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ln",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "variantId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ke",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "level",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ke",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "ke",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "ti",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "bo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "ln",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "ke",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "key"
+      }
+    }
+  ]
+}
