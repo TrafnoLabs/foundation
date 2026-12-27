@@ -43,7 +43,7 @@ type Stores struct {
 // (kbservice.TenantRoot: Volume markers and sidecars are read from there).
 func Contribute(reg *extensions.Registry, root string) Stores {
 	s := Stores{Library: &Library{}, Memory: &Memory{}}
-	indexsource.Contribute(reg, indexsource.Single(s.Library), root)
+	indexsource.Contribute(reg, indexsource.Single(s.Library), root, nil)
 	chroniclesource.Contribute(reg, s.Memory)
 	return s
 }

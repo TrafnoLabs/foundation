@@ -216,6 +216,17 @@ A **managed Volume** is a Volume only a deploy writes, at `<tenant root>/managed
 - `volumeservice.RetireManaged(base, tenant, events, name)` removes a managed Volume a release put in place and no longer carries; one only ever deployed by hand is kept.
 - Tests: `volumeservice/impl` `TestGlobalVolumeListed`.
 
+### Changed in forge 170j-12: the guides of installed applications
+The global documentation holds a guide for every application there is, and a tenant has some of them. A reader is shown, and finds, the guides of the applications they have and those about Axiom in general; the rest when they ask for every guide.
+
+- **Which guide is about what** is in the Volume's marker: `Managed.Guides` (`guides` in `POST /kb/volumes/deploy` and `Deploy`), a guide's path without its extension → application ids. A guide is a page and the folder beside it (`crm.md` and `crm/`). One that is not named, or a Volume deployed without `guides`, is everyone's. `CheckDeploy` refuses a guide that is not in the deploy or names no application.
+- **`volumeservice.Guides`** decides for a principal (made by `wiring.DocumentationGuides` over the installs): their tenant's installs; in the global tenant, where nobody is a member, those of any tenant they are a member of; and every guide for whoever has no tenant there, a guest or an agent of a global space.
+- **It is what is offered, never access.** A link, a citation, an app's *Documentation* and `kb.read` open any guide, so nothing that worked stops working. Never use it to keep something from a reader.
+- **Searches** leave them out in the store itself (`indexservice.Filter.ExceptPaths`: files, and folders ending in `/`), so the passages that are left still fill the answer: the `library` source for chat, agents and `kb.search`, and `nexus.space.search`.
+- **Every guide** is the setting `documentation.everyApp` (*Settings › Knowledge › Documentation*; app, tenant or user), which the switch *Show all guides* in the Volumes editor and on the index page sets for the person. The live query `kb.documentation` gives the guides left out (`{left}`), whatever the setting, and follows installs within 15 seconds.
+- **The index page** loses the list items that lead to those guides, only as it is drawn: Live Preview hides the lines (`editors/markdown/guides.ts`, `live/hiddenLines.ts`; *Source* shows the whole file), and `nexus.space.file` leaves them out (`volumeservice.WithoutGuides`, the same rule).
+- **A space's library** (Nexus) takes `all` on `nexus.space.library`, `nexus.space.file` and `nexus.space.search`, and `left` in the listing is how many guides are left out, for a page to offer them.
+
 ## Built in forge 88g: inviting people to a tenant of their own
 Administration › Users has **Invite someone** and an **Invitations** tab for who holds `user.invite`, `tenant.create` and `appCatalog.offer` on `app` (today a *Super Administrator*). Not in single-user mode (409 `no_accounts`), which a first invited person would end.
 

@@ -15,6 +15,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/nexus/spaceaccess"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
@@ -37,6 +38,9 @@ type Deps struct {
 	// Retrieval searches the attached Volumes (nexus.space.search); nil
 	// where there is none
 	Retrieval retrievalservice.Service
+	// Guides says which guides of the documentation a reader is shown
+	// (forge 170j-12); nil shows every one
+	Guides *volumeservice.Guides
 }
 
 // Vouch is the volume.read voucher: p reads a Volume of its own tenant
