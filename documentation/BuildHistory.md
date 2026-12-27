@@ -2891,3 +2891,7 @@ Pasted text keeps its paragraphs' marks across empty lines, its shown line ends,
 ### Forge 099-085
 
 `mui.table`'s actions behind one ⋮; the `crm` app's contacts, companies and deals can be archived, and a deleted one is taken out of what named it (2026-12-27; `CRM.md` › *Changed in forge 099-085*).
+
+### Forge 099-086
+
+A text field's `format` `url`; the `crm` app's contacts and companies have links to ten networks, found on the company's website by *Company's profiles* and *Person's profiles* (`features/web/social`) and given by enrichment (2026-12-27; `CRM.md` › *Changed in forge 099-086*).
