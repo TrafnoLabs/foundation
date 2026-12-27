@@ -9,6 +9,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps"
 	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
+	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"gorm.io/gorm"
 )
@@ -73,12 +74,56 @@ type offers struct {
 	audience map[string]string
 	tenants  map[string][]uint64
 	within   map[string][]catalog.Package // app → the bundles that hold it
+	sales    []sold
 }
 
-// to tells whether an app is offered to a tenant, itself or with a
-// bundle that holds it.
+// sold is a subscription joined to a tenant and an application.
+type sold struct {
+	catalog.Entitlement
+	app  string
+	paid appcatalogservice.Paid
+}
+
+// live tells whether the subscription gives its application: paid, or
+// stopped so lately that it still does.
+func (s sold) live() bool {
+	return s.paid.Standing == catalog.StandingPaid || s.paid.Standing == catalog.StandingGrace
+}
+
+// to tells whether a tenant may install an app: a person offered it, or a
+// subscription pays for it, itself or with a bundle that holds it.
 func (o offers) to(app string, tenant uint64) bool {
+	if o.byHand(app, tenant) {
+		return true
+	}
+	s := o.paying(app, tenant)
+	return s != nil && s.live()
+}
+
+// byHand tells whether a person offered it, itself or with a bundle.
+func (o offers) byHand(app string, tenant uint64) bool {
 	return o.itself(app, tenant) || o.with(app, tenant) != ""
+}
+
+// paying is the subscription that includes the app in the tenant, the one
+// that does so longest first, or one that did; nil for none.
+func (o offers) paying(app string, tenant uint64) *sold {
+	order := []string{catalog.StandingPaid, catalog.StandingGrace, catalog.StandingStopped}
+	var best *sold
+	for i, s := range o.sales {
+		if s.TenantID != tenant || s.app != app && !slices.ContainsFunc(o.within[app], func(b catalog.Package) bool { return b.ID == s.app }) {
+			continue
+		}
+		if best == nil {
+			best = &o.sales[i]
+			continue
+		}
+		a, b := slices.Index(order, s.paid.Standing), slices.Index(order, best.paid.Standing)
+		if a < b || a == b && s.paid.Until.After(best.paid.Until) {
+			best = &o.sales[i]
+		}
+	}
+	return best
 }
 
 // with is the name of a bundle offered to the tenant that holds the
@@ -125,7 +170,9 @@ func (s *service) offers(ctx context.Context) (offers, error) {
 	for _, r := range to {
 		o.tenants[r.AppID] = append(o.tenants[r.AppID], r.TenantID)
 	}
-	return o, nil
+	var err error
+	o.sales, err = s.sold(ctx)
+	return o, err
 }
 
 // changed tells every process the offers changed.

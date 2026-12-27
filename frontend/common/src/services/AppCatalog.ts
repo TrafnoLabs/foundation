@@ -25,6 +25,18 @@ export interface TenantApp {
   update: boolean
   version: number
   grants: number // role grants uninstalling it removes
+  byHand: boolean // offered by a person, whatever is paid for
+  paid?: Paid // the subscription that includes it, or did
+}
+
+// A subscription as it includes an application (forge 88j-2): paid until
+// the end of the period, in its grace (works as before until then), or
+// stopped then (read and exported only)
+export interface Paid {
+  with: string
+  standing?: 'paid' | 'grace' | 'stopped'
+  until?: string // RFC 3339
+  ends: boolean // ends then rather than being paid again
 }
 
 export interface AppOffer {
@@ -35,6 +47,33 @@ export interface AppOffer {
   kind: AppKind
   audience: Audience
   tenants: string[]
+  paying: string[] // the tenants that have it by a subscription
+}
+
+// What the seller's Billing sells of the deployment's applications, for a
+// Super Administrator: useQuery<AppSales>('apps.sales')
+export interface AppSales {
+  seller: string // a tenant's id, or ''
+  problem?: string
+  items: { item: string; name: string; price: string; app: string }[]
+  subscriptions: AppSubscription[]
+}
+
+export interface AppSubscription {
+  subscription: string
+  customer: string
+  item: string
+  app: string
+  tenantId: string // '' until it is given one
+  status: string // Billing's: trialing, active, pastDue, canceled…
+  paid: Paid
+}
+
+// The tenant's subscriptions that are not paid, and the applications they
+// alone include: useQuery<AppStanding>('apps.standing')
+export interface AppStanding {
+  stopped: { subscription: string; paid: Paid; apps: string[] }[]
+  mayPay: boolean
 }
 
 // Bundles before the applications they hold; otherwise the order stands
@@ -47,6 +86,26 @@ export const AppCatalog = {
 
   async offerTenant(app: string, tenantId: string, offered: boolean): Promise<ResponseStatus> {
     return (await http.post<ResponseStatus>('/apps/catalog/offer-tenant', { app, tenantId, offered })).data
+  },
+
+  // The tenant whose Billing sells applications; '' for nobody
+  async setSeller(tenantId: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/set-seller', { tenantId: tenantId || '0' })).data
+  },
+
+  // The application or bundle a subscription item pays for; '' for none
+  async setSale(item: string, app: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/set-sale', { item, app })).data
+  },
+
+  // The tenant a subscription is for; '' for none
+  async joinSubscription(subscription: string, tenantId: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/join-subscription', { subscription, tenantId: tenantId || '0' })).data
+  },
+
+  // A page of the payment provider where a tenant's subscription is paid
+  async payLink(tenantId: string, subscription: string): Promise<ResponseStatus & { url: string }> {
+    return (await http.post<ResponseStatus & { url: string }>('/apps/catalog/pay-link', { tenantId, subscription })).data
   },
 
   async install(app: string, tenantId: string, update = false): Promise<ResponseStatus & { installed: string[] }> {

@@ -13,6 +13,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps"
 	"github.com/SgtFlame/foundation/backend/features/apps/installs"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
 	"github.com/SgtFlame/foundation/backend/features/live"
@@ -128,6 +129,9 @@ func (r *Runner) reconcile(t *tenant, in apps.Install) error {
 	as := features.ServiceArgs{Ctx: r.ctx, Principal: features.AppPrincipal(t.id, app)}
 	want := map[string]desired{}
 	blocked := false
+	// A held app's triggers keep their place in the events and take none
+	// (forge 88j-3); they go on from there once it is not held
+	held := authz.HeldWhy(t.id, app) != ""
 	// warn logs why a trigger cannot run, once while the reason stays
 	warn := func(id string, err error) {
 		blocked = true
@@ -142,6 +146,14 @@ func (r *Runner) reconcile(t *tenant, in apps.Install) error {
 	}
 	defer func() {
 		t.mu.Lock()
+		if t.held == nil {
+			t.held = map[string]bool{}
+		}
+		if in.Installed() {
+			t.held[app] = held
+		} else {
+			delete(t.held, app)
+		}
 		if blocked && in.Installed() {
 			t.pending[app] = true
 		} else {
@@ -348,6 +360,10 @@ func (r *Runner) consume(t *tenant, in apps.Install, d desired) error {
 	}
 	if err != nil {
 		return log.Wrapf(err, "cannot make the consumer %s", name)
+	}
+	if authz.HeldWhy(t.id, in.App) != "" {
+		r.stopTrigger(t, key)
+		return nil
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()

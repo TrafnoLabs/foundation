@@ -3,6 +3,7 @@ package appcatalogdto
 
 import (
 	"strconv"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
@@ -27,6 +28,25 @@ type Item struct {
 	Update      bool     `json:"update"`
 	Version     int      `json:"version"`
 	Grants      int      `json:"grants"`
+	ByHand      bool     `json:"byHand"`
+	Paid        *Paid    `json:"paid,omitempty"`
+}
+
+// Paid is a subscription as it includes an application (forge 88j-2).
+type Paid struct {
+	With     string     `json:"with"`
+	Standing string     `json:"standing,omitempty"` // paid, grace or stopped
+	Until    *time.Time `json:"until,omitempty"`
+	Ends     bool       `json:"ends"`
+}
+
+// PaidFrom is a service's Paid.
+func PaidFrom(p appcatalogservice.Paid) Paid {
+	out := Paid{With: p.With, Standing: p.Standing, Ends: p.Ends}
+	if !p.Until.IsZero() {
+		out.Until = &p.Until
+	}
+	return out
 }
 
 // OfferItem is an application and who it is offered to.
@@ -38,13 +58,20 @@ type OfferItem struct {
 	Kind        string   `json:"kind"`
 	Audience    string   `json:"audience"`
 	Tenants     []string `json:"tenants"`
+	Paying      []string `json:"paying"` // the tenants that have it by a subscription
 }
 
 // ItemsFrom are the items of a List.
 func ItemsFrom(items []appcatalogservice.Item) []Item {
 	out := make([]Item, len(items))
 	for i, it := range items {
-		out[i] = Item(it)
+		out[i] = Item{App: it.App, Name: it.Name, Description: it.Description, Icon: it.Icon, Kind: it.Kind, State: it.State,
+			Offered: it.Offered, OfferedAll: it.OfferedAll, OfferedWith: it.OfferedWith, Contains: it.Contains, Included: it.Included,
+			Installs: it.Installs, NeededBy: it.NeededBy, Update: it.Update, Version: it.Version, Grants: it.Grants, ByHand: it.ByHand}
+		if it.Paid != nil {
+			paid := PaidFrom(*it.Paid)
+			out[i].Paid = &paid
+		}
 	}
 	return out
 }
@@ -53,10 +80,15 @@ func ItemsFrom(items []appcatalogservice.Item) []Item {
 func OffersFrom(items []appcatalogservice.OfferItem) []OfferItem {
 	out := make([]OfferItem, len(items))
 	for i, it := range items {
-		out[i] = OfferItem{App: it.App, Name: it.Name, Description: it.Description, Icon: it.Icon, Kind: it.Kind, Audience: it.Audience, Tenants: make([]string, len(it.Tenants))}
-		for j, t := range it.Tenants {
-			out[i].Tenants[j] = strconv.FormatUint(t, 10)
-		}
+		out[i] = OfferItem{App: it.App, Name: it.Name, Description: it.Description, Icon: it.Icon, Kind: it.Kind, Audience: it.Audience, Tenants: ids(it.Tenants), Paying: ids(it.Paying)}
+	}
+	return out
+}
+
+func ids(tenants []uint64) []string {
+	out := make([]string, len(tenants))
+	for i, t := range tenants {
+		out[i] = strconv.FormatUint(t, 10)
 	}
 	return out
 }

@@ -3,11 +3,13 @@ package installs
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -82,6 +84,12 @@ func appTool(d Deps, app string, t apps.Tool, g cognition.Graph, types []cogniti
 		Descriptor: extensions.Descriptor{ID: id, Source: "app:" + app}, Title: title, Description: t.Description,
 		Input: InputSchema(in), Effect: effect, Checks: t.Checks,
 		Run: func(call tools.Call) (tools.Result, error) {
+			call.Ctx = authz.InApp(call.Context(), app)
+			if effect == tools.EffectWrite || effect == tools.EffectExternal {
+				if why := authz.HeldFor(call.Context(), call.Principal, app); why != "" {
+					return tools.Result{}, errors.New(why)
+				}
+			}
 			inputs := cognition.Values{}
 			if len(call.Args) > 0 {
 				if err := json.Unmarshal(call.Args, &inputs); err != nil {

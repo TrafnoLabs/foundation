@@ -208,11 +208,30 @@ func KeyToken(key string) string {
 type work struct {
 	ID   string `json:"id,omitempty"`
 	Tick *tick  `json:"tick,omitempty"`
+	// App is the app the job is for: a held app's waits (forge 88j-3)
+	App string `json:"app,omitempty"`
 	// Trace and Step are the request that enqueued it (forge 72e-1), when
 	// it runs at once: work put off is a request of its own, or a job that
 	// schedules the next one would be one request for years.
 	Trace string `json:"trace,omitempty"`
 	Step  string `json:"step,omitempty"`
+}
+
+// workOf is a job's work message.
+func workOf(j Job) work {
+	w := work{ID: j.ID, App: j.App}
+	if w.App == "" {
+		w.App = j.As.App
+	}
+	return w
+}
+
+// app is the app the message's job is for, "" for none.
+func (w work) app() string {
+	if w.Tick != nil {
+		return w.Tick.App
+	}
+	return w.App
 }
 
 type tick struct {

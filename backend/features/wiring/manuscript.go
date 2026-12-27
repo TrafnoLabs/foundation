@@ -57,7 +57,7 @@ func storyDepsOf(env *Env) func() story.Deps {
 			// who may share more of a book (forge 81n-3): the app a tenant is
 			// offered is its pages, not the library app beneath them
 			Offered: func(ctx context.Context, tenant uint64) (bool, error) {
-				return AppOffered(ctx, tenant, "manuscriptapp")
+				return AppIncluded(ctx, tenant, "manuscriptapp")
 			}}
 	}
 }

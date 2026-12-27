@@ -26,13 +26,19 @@ func (s *service) Offers(args appcatalogservice.OffersArgs) appcatalogservice.Of
 		if !p.Offerable() {
 			continue
 		}
-		item := appcatalogservice.OfferItem{App: p.ID, Name: p.Title, Description: p.Description, Icon: p.Icon, Kind: p.Kind, Audience: catalog.OfferNone, Tenants: []uint64{}}
+		item := appcatalogservice.OfferItem{App: p.ID, Name: p.Title, Description: p.Description, Icon: p.Icon, Kind: p.Kind, Audience: catalog.OfferNone, Tenants: []uint64{}, Paying: []uint64{}}
 		if a := o.audience[p.ID]; a != "" {
 			item.Audience = a
 		}
 		if item.Audience == catalog.OfferSelected {
 			item.Tenants = append(item.Tenants, o.tenants[p.ID]...)
 		}
+		for _, sub := range o.sales {
+			if p := o.paying(p.ID, sub.TenantID); p != nil && p.live() && !slices.Contains(item.Paying, sub.TenantID) {
+				item.Paying = append(item.Paying, sub.TenantID)
+			}
+		}
+		slices.Sort(item.Paying)
 		out = append(out, item)
 	}
 	slices.SortFunc(out, func(a, b appcatalogservice.OfferItem) int {
@@ -139,29 +145,6 @@ func (s *service) OfferTenant(args appcatalogservice.OfferTenantArgs) appcatalog
 	s.audit(args.ServiceArgs, kind, args.TenantID, args.App, "")
 	s.changed()
 	return appcatalogservice.OfferTenantResponse{Common: features.OK()}
-}
-
-// Offered tells whether a tenant's people may install an app.
-func (s *service) Offered(args appcatalogservice.OfferedArgs) appcatalogservice.OfferedResponse {
-	if args.Principal.Kind != features.PrincipalService {
-		resource := tenantResource(args.TenantID)
-		if f := check(args.ServiceArgs, "app.read", resource); f != nil {
-			return appcatalogservice.OfferedResponse{Common: *f}
-		}
-	}
-	p, known := catalog.Find(s.deps().Registry, args.App)
-	if !known {
-		return appcatalogservice.OfferedResponse{Common: features.OK(), Offered: true}
-	}
-	if !p.Offerable() {
-		// a library or the root tenant's app comes with others or the server
-		return appcatalogservice.OfferedResponse{Common: features.OK()}
-	}
-	o, err := s.offers(args.Context())
-	if err != nil {
-		return appcatalogservice.OfferedResponse{Common: *internal(args.ServiceArgs, err)}
-	}
-	return appcatalogservice.OfferedResponse{Common: features.OK(), Offered: o.to(args.App, args.TenantID)}
 }
 
 // Seeded records what seeding did.
