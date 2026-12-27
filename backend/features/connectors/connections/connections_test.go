@@ -383,6 +383,37 @@ func TestLedger(t *testing.T) {
 	}
 }
 
+// The time a key's work began is the first process's, for every try, and
+// says nothing of the result (forge 393e).
+func TestLedgerBegin(t *testing.T) {
+	f := setup(t)
+	nc, err := f.srv.Connect("other")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer nc.Close()
+	other, err := connectors.BooksOn(nc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, here := context.Background(), connectors.InJetStream(f.p.JetStream())
+	first, err := here.LedgerBegin(ctx, 1, "c1", "make", "k1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(20 * time.Millisecond)
+	again, err := other.LedgerBegin(ctx, 1, "c1", "make", "k1")
+	if err != nil || !again.Equal(first) {
+		t.Errorf("a retry elsewhere began %v, not %v (%v)", again, first, err)
+	}
+	if next, err := other.LedgerBegin(ctx, 1, "c1", "make", "k2"); err != nil || !next.After(first) {
+		t.Errorf("another key began %v (%v)", next, err)
+	}
+	if e, ok, err := connectors.LedgerGet(ctx, f.p.JetStream(), 1, "c1", "make", "k1"); ok || err != nil {
+		t.Errorf("a begun key has a result: %+v %v", e, err)
+	}
+}
+
 // An auth error from a call and from an event source each mark the
 // connection errored and stop its source; connection.update starts it
 // again.

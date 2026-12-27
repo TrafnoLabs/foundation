@@ -55,6 +55,10 @@ func (p *Proxy) LedgerPut(args connectorsservice.LedgerPutArgs) connectorsservic
 	return services.Call[connectorsservice.Response](p.C, Service, "LedgerPut", args, services.Idempotent())
 }
 
+func (p *Proxy) LedgerBegin(args connectorsservice.LedgerBeginArgs) connectorsservice.LedgerBeginResponse {
+	return services.Call[connectorsservice.LedgerBeginResponse](p.C, Service, "LedgerBegin", args, services.Idempotent())
+}
+
 func (p *Proxy) TryLock(args connectorsservice.TryLockArgs) connectorsservice.TryLockResponse {
 	return services.Call[connectorsservice.TryLockResponse](p.C, Service, "TryLock", args)
 }

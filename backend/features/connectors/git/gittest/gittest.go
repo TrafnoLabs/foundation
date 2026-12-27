@@ -1,6 +1,7 @@
 // Package gittest is the Git test server (forge 24a): a builtin connector
-// type, gittest.repo, implementing git.repo@1 and git.review@1 over
-// repositories it keeps in memory, one per connection, with its own
+// type, gittest.repo, implementing git.repo@1, git.review@1 and (forge
+// 393e) git.hosting@1 over repositories it keeps in memory, one per
+// connection and those made through it (hosting.go), with its own
 // contract gittest.control@1 to push from outside, inject faults, protect
 // branches, merge pull requests and read the log. Every git part is tested
 // against it without a host.
@@ -43,9 +44,9 @@ const settings = `{"type":"object","properties":{
 // Type is the test server's connector type.
 func Type() connectors.Type {
 	return connectors.Type{
-		ID: TypeID, Contracts: []string{git.RepoRef, git.ReviewRef, ControlRef}, Source: connectors.SourceBuiltin, Settings: json.RawMessage(settings),
+		ID: TypeID, Contracts: []string{git.RepoRef, git.ReviewRef, git.HostingRef, ControlRef}, Source: connectors.SourceBuiltin, Settings: json.RawMessage(settings),
 		Services: []string{"files"},
-		Meta:     connectors.Meta{Title: "Git test server", Description: "A pretend git host in memory: each connection is a repository with git.repo@1 and git.review@1 (branches, files, commits, pull requests), and gittest.control@1 pushes from outside, fails calls, protects branches and merges pull requests. For tests and trying the git connector by hand; nothing leaves the server.", Tags: []string{"git", "test"}},
+		Meta:     connectors.Meta{Title: "Git test server", Description: "A pretend git host in memory: each connection is a repository with git.repo@1 and git.review@1 (branches, files, commits, pull requests) and makes more with git.hosting@1, named by repository, and gittest.control@1 pushes from outside, fails calls, protects branches and merges pull requests. For tests and trying the git connector by hand; nothing leaves the server.", Tags: []string{"git", "test"}},
 	}
 }
 
@@ -55,7 +56,7 @@ var ok = j(`{"type":"object","properties":{"ok":{"type":"boolean","description":
 
 // ControlContract is gittest.control@1.
 func ControlContract() connectors.Contract {
-	return connectors.Contract{
+	c := connectors.Contract{
 		ID: ControlID, Version: 1,
 		Meta: connectors.Meta{Title: "Git test server control", Description: "Drives the Git test server from outside: push a commit or a tag as someone else would, fail the next calls of an operation, protect a branch, merge a pull request, and read a repository's branches, log and pull requests. For tests only.", Tags: []string{"git", "test"}},
 		Operations: []connectors.Operation{
@@ -84,7 +85,7 @@ func ControlContract() connectors.Contract {
 				Errors:   []string{connectors.CodeInvalid, connectors.CodeNotFound},
 			},
 			{
-				ID: "fail", Title: "Fail the next calls", Description: "Makes the next times calls of a git.repo or git.review operation fail with the error kind given (rateLimited and unavailable are retried by jobs).",
+				ID: "fail", Title: "Fail the next calls", Description: "Makes the next times calls of a git.repo, git.review or git.hosting operation fail with the error kind given (rateLimited and unavailable are retried by jobs).",
 				Effect: connectors.EffectWrite,
 				Args: j(`{"type":"object","properties":{
   "operation":{"type":"string","description":"The operation, such as commit or openPullRequest"},
@@ -142,7 +143,15 @@ func ControlContract() connectors.Contract {
 			},
 		},
 	}
+	const open = `{"type":"object","properties":{`
+	for i := range c.Operations {
+		op := &c.Operations[i]
+		op.Args = j(open + repositoryArg + "," + strings.TrimPrefix(string(op.Args), open))
+	}
+	return c
 }
+
+const repositoryArg = `"repository":{"type":"string","description":"A repository made through git.hosting@1, owner/name; the connection's own when left out"}`
 
 // Contribute registers the test server's type and control contract.
 func Contribute(reg *extensions.Registry) {
@@ -215,6 +224,10 @@ type repo struct {
 	events    []event
 	wake      chan struct{}
 	pushes    int
+	// about is what git.hosting@1 says of a repository made through it,
+	// and key the call that made it (forge 393e)
+	about *git.Repository
+	key   string
 }
 
 func blobSHA(data []byte) string {
@@ -250,12 +263,16 @@ func (r *repo) make(c *commit) string {
 	return c.SHA
 }
 
+func newRepo() *repo {
+	return &repo{def: "main", blobs: map[string][]byte{}, commits: map[string]*commit{}, refs: map[string]string{}, tags: map[string]string{},
+		protected: map[string]bool{}, faults: map[string]*fault{}, wake: make(chan struct{})}
+}
+
 func (s *Server) repo(tenant uint64, conn string) *repo {
 	k := strconv.FormatUint(tenant, 10) + "." + conn
 	r := s.repos[k]
 	if r == nil {
-		r = &repo{def: "main", blobs: map[string][]byte{}, commits: map[string]*commit{}, refs: map[string]string{}, tags: map[string]string{},
-			protected: map[string]bool{}, faults: map[string]*fault{}, wake: make(chan struct{})}
+		r = newRepo()
 		s.repos[k] = r
 	}
 	return r
@@ -408,8 +425,11 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		return x.control(ctx, op, args)
 	}
 	x.s.mu.Lock()
-	r := x.s.repo(x.tenant, x.conn)
-	x.s.seed(r)
+	r, err := x.in(ctx.Contract, args)
+	if err != nil {
+		x.s.mu.Unlock()
+		return nil, err
+	}
 	if f := r.faults[op]; f != nil {
 		f.times--
 		kind := f.kind
@@ -421,6 +441,9 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 	}
 	files := x.s.files
 	x.s.mu.Unlock()
+	if ctx.Contract == git.HostingRef {
+		return x.hosting(ctx, op, args)
+	}
 
 	switch op {
 	case "commit":
@@ -682,8 +705,10 @@ func short(sha string) string {
 func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) (json.RawMessage, error) {
 	x.s.mu.Lock()
 	defer x.s.mu.Unlock()
-	r := x.s.repo(x.tenant, x.conn)
-	x.s.seed(r)
+	r, err := x.in(ctx.Contract, args)
+	if err != nil {
+		return nil, err
+	}
 	switch op {
 	case "push":
 		var a struct {
@@ -766,8 +791,9 @@ func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) 
 		}
 		_, inRepo := git.RepoContract().Operation(a.Operation)
 		_, inReview := git.ReviewContract().Operation(a.Operation)
-		if !inRepo && !inReview {
-			return nil, connectors.Errorf(connectors.CodeInvalid, "git.repo and git.review have no operation %q", a.Operation)
+		_, inHosting := git.HostingContract().Operation(a.Operation)
+		if !inRepo && !inReview && !inHosting {
+			return nil, connectors.Errorf(connectors.CodeInvalid, "git.repo, git.review and git.hosting have no operation %q", a.Operation)
 		}
 		if a.Kind == "" {
 			a.Kind = connectors.CodeUnavailable

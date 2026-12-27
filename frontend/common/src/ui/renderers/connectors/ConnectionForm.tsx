@@ -17,6 +17,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Box, Button, Chip, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material'
+import { openOutside } from '../../../components/markdown/links.ts'
 import { live } from '../../../live/LiveConnection.ts'
 import { useQuery } from '../../../live/useQuery.ts'
 import type { ConnectionDescription, ConnectionTestResult, OAuthResult, TypeList } from '../../../services/Connectors.ts'
@@ -220,6 +221,11 @@ export function ConnectionForm(p: RendererProps) {
           <Typography variant="body2" color="text.secondary">
             {existing.account ? `Signed in as ${existing.account}` : 'Not signed in yet'}
           </Typography>
+          {existing.account && described.data.oauth.appPage && (
+            <Button size="small" onClick={() => openOutside(described.data?.oauth?.appPage ?? '')}>
+              Choose what {described.data.oauth.title} shares
+            </Button>
+          )}
         </Stack>
       )}
       {!existing && info?.type.oauth && <Alert severity="info">Save it, then sign in.</Alert>}

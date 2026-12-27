@@ -405,6 +405,9 @@ func snapshot(files map[string]git.Entry) map[string]string {
 
 // Call runs one operation.
 func (s *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (json.RawMessage, error) {
+	if err := git.OnlyOne(args); err != nil {
+		return nil, err
+	}
 	switch op {
 	case "check":
 		_, def, err := s.advertised(ctx)
