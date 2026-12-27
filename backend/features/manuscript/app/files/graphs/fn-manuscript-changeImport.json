@@ -29,7 +29,13 @@
           {
             "id": "volume",
             "type": "string",
-            "description": "The Volume the books go in",
+            "description": "The Volume the books go in; empty for one of their own",
+            "optional": true
+          },
+          {
+            "id": "ai",
+            "type": "string",
+            "description": "What an AI may do with the books: off, advise or draft; only as the person says",
             "optional": true
           },
           {
@@ -135,7 +141,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "fromPairs(filter([[\"layout\", layout], [\"volume\", volume], [\"series\", series], [\"seriesTitle\", seriesTitle]], #[1] != nil))"
+        "expr": "fromPairs(filter([[\"layout\", layout], [\"volume\", volume], [\"ai\", ai], [\"series\", series], [\"seriesTitle\", seriesTitle]], #[1] != nil))"
       }
     },
     {
@@ -147,7 +153,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "fromPairs(filter([[\"volume\", volume], [\"series\", series], [\"seriesTitle\", seriesTitle]], #[1] != nil))"
+        "expr": "fromPairs(filter([[\"volume\", volume], [\"ai\", ai], [\"series\", series], [\"seriesTitle\", seriesTitle]], #[1] != nil))"
       }
     },
     {
@@ -397,6 +403,16 @@
     {
       "from": {
         "node": "call",
+        "pin": "ai"
+      },
+      "to": {
+        "node": "args1",
+        "pin": "ai"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
         "pin": "series"
       },
       "to": {
@@ -422,6 +438,16 @@
       "to": {
         "node": "args2",
         "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "ai"
+      },
+      "to": {
+        "node": "args2",
+        "pin": "ai"
       }
     },
     {

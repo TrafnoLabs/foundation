@@ -472,10 +472,14 @@ export function MuiSelect(p: P) {
   const id = `ui-${p.path.join('-')}`
   // Wide enough for its label beside the arrow (a long label was cut off)
   const minWidth = Math.max(160, str(p.props.label).length * 8 + 64)
+  // An empty value that is a choice of its own is shown as one, not as nothing picked
+  const empty = options.some((o) => o.value === '' && !!o.label) || undefined
   return (
     <FormControl size="small" sx={{ minWidth }} disabled={!!p.props.disabled}>
-      <InputLabel id={id}>{str(p.props.label)}</InputLabel>
-      <Select labelId={id} label={str(p.props.label)} value={value ?? ''} onChange={(e) => setValue(String(e.target.value))}>
+      <InputLabel id={id} shrink={empty}>
+        {str(p.props.label)}
+      </InputLabel>
+      <Select labelId={id} label={str(p.props.label)} displayEmpty={empty} notched={empty} value={value ?? ''} onChange={(e) => setValue(String(e.target.value))}>
         {options.map((o) => (
           <MenuItem key={o.value} value={o.value}>
             {o.label ?? o.value}

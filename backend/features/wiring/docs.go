@@ -2,17 +2,24 @@ package wiring
 
 import (
 	"context"
+	"slices"
+	"strconv"
+	"strings"
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/connectors/connections"
+	"github.com/SgtFlame/foundation/backend/features/dataclass/things"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/docs/drive"
 	docsnodes "github.com/SgtFlame/foundation/backend/features/docs/nodes"
 	docstools "github.com/SgtFlame/foundation/backend/features/docs/tools"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
+	"github.com/SgtFlame/foundation/backend/features/records/data"
 )
 
 // Docs (forge 35a-2): the nodes the docs library app's graphs reach a
@@ -26,6 +33,22 @@ func init() {
 			docsEnv = env
 			if env != nil {
 				// Who reads a book reads its story bible (forge 81b-1)
+				chronicle.SetProjectClosed(func(ctx context.Context, tenant uint64, scope string) (bool, error) {
+					return docsDeps(env).Closed(ctx, tenant, strings.TrimPrefix(scope, chronicle.ScopeProject))
+				})
+				data.SetClosedVolumes(func(p foundation.Principal) []string {
+					root := env.Knowledge().Root
+					if root == "" {
+						return nil
+					}
+					var ids []string
+					for id := range volumeservice.ClosedVolumes(kbservice.RootFor(root, p)) {
+						ids = append(ids, strconv.FormatUint(id, 10))
+					}
+					slices.Sort(ids)
+					return ids
+				})
+				things.SetClosed(func(args foundation.ServiceArgs, open []things.Thing) []bool { return ClosedThings(env, args, open) })
 				chronicle.SetProjectAccess(func(ctx context.Context, p foundation.Principal) []chronicle.ProjectGrant {
 					return docs.ProjectAccess(ctx, env.RecordDeps(), p)
 				})
@@ -35,11 +58,7 @@ func init() {
 			docs.ContributeCollab(reg, func() docs.CollabDeps {
 				return docs.CollabDeps{Root: env.Knowledge().Root, Records: env.RecordDeps()}
 			})
-			docstools.Contribute(reg, func() docstools.Deps {
-				kb := env.Knowledge()
-				return docstools.Deps{Root: kb.Root, Retrieval: kb.Retrieval, Records: env.RecordDeps(), Collab: kb.Collab,
-					Bus: func() *bus.Bus { return busOf(env.Connections()) }}
-			})
+			docstools.Contribute(reg, func() docstools.Deps { return docsToolsDeps(env) })
 			return nil
 		},
 		Adapter: func(o *adapter.Options) {
@@ -74,3 +93,10 @@ func docsDeps(env *Env) docs.Deps {
 var docsEnv *Env
 
 func busOf(d connections.Deps) *bus.Bus { return d.Bus }
+
+// docsToolsDeps are what the Docs tools read and change pages with.
+func docsToolsDeps(env *Env) docstools.Deps {
+	kb := env.Knowledge()
+	return docstools.Deps{Root: kb.Root, Retrieval: kb.Retrieval, Records: env.RecordDeps(), Collab: kb.Collab,
+		Bus: func() *bus.Bus { return busOf(env.Connections()) }}
+}

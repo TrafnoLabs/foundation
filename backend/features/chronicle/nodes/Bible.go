@@ -12,6 +12,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
 )
@@ -80,6 +81,9 @@ func ContributeBible(reg *extensions.Registry, service func() chronicleservice.S
 			resp := service().Bible(chronicleservice.BibleArgs{ServiceArgs: x.ServiceArgs, Scope: chronicle.ScopeProject + project})
 			if resp.Common.Code >= http.StatusInternalServerError {
 				return nil, "", fmt.Errorf("the story bible: %s", resp.Common.Message)
+			}
+			if chronicle.ClosedToAI(x.Context(), x.Principal.TenantID, chronicle.ScopeProject+project) {
+				dataclass.Note(x.Context(), dataclass.Closed) // forge 81c-1
 			}
 			out := cognition.Values{}
 			raw, _ := json.Marshal(resp.View())

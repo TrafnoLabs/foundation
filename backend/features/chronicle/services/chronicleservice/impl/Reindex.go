@@ -2,6 +2,8 @@ package impl
 
 import (
 	"net/http"
+	"slices"
+	"strconv"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/chronicle"
@@ -27,6 +29,13 @@ func (s *service) Reindex(args chronicleservice.ReindexArgs) chronicleservice.Re
 	q := s.db.WithContext(args.Context())
 	if args.Principal.Kind != features.PrincipalService {
 		q = chronicle.Owned(q, args.Principal)
+	}
+	if args.Scope != "" {
+		// A project closed to AI or opened again (forge 81c-1)
+		if !slices.Contains(chronicle.WritableProjects(args.Context(), args.Principal), args.Scope) {
+			return chronicleservice.ReindexResponse{Common: *args.Fail(http.StatusForbidden, log.Code("project_read_only").New("you may not change this project"))}
+		}
+		q = s.db.WithContext(args.Context()).Where("tenant_id = ? AND scope = ?", args.Principal.TenantID, args.Scope)
 	}
 	if len(args.EntryIDs) > 0 {
 		q = q.Where("id IN ?", args.EntryIDs)
@@ -63,8 +72,23 @@ func (s *service) Reindex(args chronicleservice.ReindexArgs) chronicleservice.Re
 		}
 		// An entry embedded by another model is stale too (forge 64f-3)
 		model := s.embedModel(args.ServiceArgs)
+		closed, unknown := map[string]bool{}, map[string]bool{} // by tenant and project, asked once each
 		for _, e := range entries {
-			if e.Status == chronicle.StatusActive && ((args.Force && all) || stored[e.ID] != e.HashWith(model)) {
+			if e.Status != chronicle.StatusActive {
+				continue
+			}
+			key := strconv.FormatUint(e.TenantID, 10) + "/" + e.Scope
+			if _, asked := closed[key]; !asked {
+				c, err := chronicle.Closed(args.Context(), e.TenantID, e.Scope)
+				if unknown[key] = err != nil; err != nil {
+					log.With("scope", e.Scope).Warn(args.Context(), "cannot tell whether a project is closed to AI, so its entries are left as they are: %v", err)
+				}
+				closed[key] = c
+			}
+			if unknown[key] {
+				continue
+			}
+			if (args.Force && all) || stored[e.ID] != indexedAs(e, model, closed[key]) {
 				stale = append(stale, e.ID)
 			}
 		}

@@ -1,0 +1,115 @@
+{
+  "id": "manuscript-onProject",
+  "name": "What an AI may do changed",
+  "description": "Brings what search keeps of a book's story bible and pages in step, as the app, when AI was turned off or on for it (forge 81c-1): off, what a model made of them is dropped; on, it is made again.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsProject",
+        "events": [
+          "updated"
+        ]
+      }
+    },
+    {
+      "id": "on",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "\"ai\" in (changed ?? {}) \u0026\u0026 (string(changed.ai ?? \"\") == \"off\") != (string(old?.ai ?? \"\") == \"off\")"
+      }
+    },
+    {
+      "id": "ifOn",
+      "type": "flow.branch",
+      "title": "Turned off or on",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "again",
+      "type": "manuscript.aiAgain",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "on",
+        "pin": "changed"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "on",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "on",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifOn",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOn",
+        "pin": "true"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "again",
+        "pin": "project"
+      }
+    }
+  ]
+}

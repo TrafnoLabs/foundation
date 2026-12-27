@@ -686,6 +686,7 @@ var Services = []services.Spec{
 			{Name: "CreateVolume"},
 			{Name: "CreateFile"},
 			{Name: "SetClass"},
+			{Name: "SetClosed"},
 			{Name: "Deploy"},
 		},
 		Proxy: func(c *services.Client) any { return volumeproxy.New(c) },

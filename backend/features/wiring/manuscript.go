@@ -6,6 +6,7 @@ import (
 	aisettings "github.com/SgtFlame/foundation/backend/features/ai/settings"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/manuscript/companion"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/imports"
 	manuscriptnodes "github.com/SgtFlame/foundation/backend/features/manuscript/nodes"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/story"
@@ -21,8 +22,13 @@ func init() {
 				return imports.Deps{Parse: parseService(env), Files: env.RecordFiles(), Docs: docsDeps(env)}
 			})
 			// Who and what is in a scene, and how they stand (forge 81b-1)
-			story.Contribute(reg, func() story.Deps {
+			storyDeps := func() story.Deps {
 				return story.Deps{Docs: docsDeps(env), Chronicle: env.Chronicle, Changes: env.ChronicleChanges, Price: priceOf(env)}
+			}
+			story.Contribute(reg, storyDeps)
+			// The ✒️ Story companion (forge 81c-1)
+			companion.Contribute(reg, func() companion.Deps {
+				return companion.Deps{Story: storyDeps(), Writing: docsToolsDeps(env)}
 			})
 			return nil
 		},

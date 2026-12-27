@@ -8,6 +8,7 @@ package chroniclesource
 
 import (
 	"context"
+	"slices"
 	"strconv"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -25,15 +26,15 @@ func Contribute(reg *extensions.Registry, store chronicle.Store) {
 		Descriptor: extensions.Descriptor{ID: chroniclesteps.SourceID, Order: 100, Source: "chronicle"},
 		Title:      "Chronicles",
 		Axis:       retrieval.AxisChronicle,
-		VectorSearch: func(ctx context.Context, vector []float32, k int, _ retrieval.Filter) ([]retrieval.Segment, error) {
-			owner, global, ok := ownerOf(ctx)
+		VectorSearch: func(ctx context.Context, vector []float32, k int, f retrieval.Filter) ([]retrieval.Segment, error) {
+			owner, global, ok := ownerOf(ctx, f.Closed)
 			if !ok {
 				return nil, nil
 			}
 			return search(owner, global, k, func(o chronicle.Owner) ([]chronicle.Match, error) { return store.VectorSearch(ctx, o, vector, k) })
 		},
-		KeywordSearch: func(ctx context.Context, query string, k int, _ retrieval.Filter) ([]retrieval.Segment, error) {
-			owner, global, ok := ownerOf(ctx)
+		KeywordSearch: func(ctx context.Context, query string, k int, f retrieval.Filter) ([]retrieval.Segment, error) {
+			owner, global, ok := ownerOf(ctx, f.Closed)
 			if !ok {
 				return nil, nil
 			}
@@ -69,14 +70,19 @@ func search(owner chronicle.Owner, global bool, k int, run func(chronicle.Owner)
 // ownerOf is the user whose entries a call searches, and whether the
 // global tenant's shared entries are searched too: a user's own, with the
 // global ones; an agent's run's MemoryOf, without (forge 15a). A call by
-// anyone else searches none.
-func ownerOf(ctx context.Context) (chronicle.Owner, bool, bool) {
+// anyone else searches none. Projects closed to AI are left out unless
+// closed asks for them too (forge 81c-1).
+func ownerOf(ctx context.Context, closed bool) (chronicle.Owner, bool, bool) {
 	p, _, ok := features.CallFrom(ctx)
 	switch {
 	case !ok:
 		return chronicle.Owner{}, false, false
 	case p.Kind == features.PrincipalUser:
-		return chronicle.Owner{TenantID: p.TenantID, UserID: p.UserID, Projects: chronicle.ReadableProjects(ctx, p)}, true, true
+		projects := chronicle.ReadableProjects(ctx, p)
+		if !closed {
+			projects = slices.DeleteFunc(projects, func(scope string) bool { return chronicle.ClosedToAI(ctx, p.TenantID, scope) })
+		}
+		return chronicle.Owner{TenantID: p.TenantID, UserID: p.UserID, Projects: projects}, true, true
 	case p.Kind == features.PrincipalAgent && p.MemoryOf != 0:
 		return chronicle.Owner{TenantID: p.TenantID, UserID: p.MemoryOf}, false, true
 	}

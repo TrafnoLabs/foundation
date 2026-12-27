@@ -27,7 +27,7 @@ func ContributeRecords(reg *extensions.Registry, svc func() recordservice.Servic
 			if q.Limit <= 0 {
 				q.Limit = 50
 			}
-			resp := svc().Find(recordservice.FindArgs{ServiceArgs: call.ServiceArgs, Query: q})
+			resp := svc().Find(recordservice.FindArgs{ServiceArgs: call.ServiceArgs, Query: q, ForModel: true})
 			if resp.Common.Code >= 300 {
 				return tools.Result{}, fmt.Errorf("%s", resp.Common.Message)
 			}
@@ -56,7 +56,7 @@ func ContributeRecords(reg *extensions.Registry, svc func() recordservice.Servic
 			if err != nil {
 				return tools.Result{}, err
 			}
-			resp := svc().Aggregate(recordservice.AggregateArgs{ServiceArgs: call.ServiceArgs, Aggregation: q})
+			resp := svc().Aggregate(recordservice.AggregateArgs{ServiceArgs: call.ServiceArgs, Aggregation: q, ForModel: true})
 			if resp.Common.Code >= 300 {
 				return tools.Result{}, fmt.Errorf("%s", resp.Common.Message)
 			}
@@ -74,7 +74,7 @@ func ContributeRecords(reg *extensions.Registry, svc func() recordservice.Servic
 			if err != nil {
 				return tools.Result{}, err
 			}
-			resp := svc().Search(recordservice.SearchArgs{ServiceArgs: call.ServiceArgs, Query: q})
+			resp := svc().Search(recordservice.SearchArgs{ServiceArgs: call.ServiceArgs, Query: q, ForModel: true})
 			if resp.Common.Code >= 300 {
 				return tools.Result{}, fmt.Errorf("%s", resp.Common.Message)
 			}

@@ -64,18 +64,67 @@
       }
     },
     {
-      "id": "read",
-      "type": "manuscript.importPassage",
+      "id": "shut",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "r?.closedToAi ?? false"
+      }
+    },
+    {
+      "id": "shutWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"AI is off for these books, so they are not read by one\""
+      }
+    },
+    {
+      "id": "ifShut",
+      "type": "flow.branch",
+      "title": "AI is off",
       "position": {
         "x": 1020,
         "y": 0
       }
     },
     {
-      "id": "done",
+      "id": "shutNo",
       "type": "flow.return",
       "position": {
         "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "read",
+      "type": "manuscript.importPassage",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
         "y": 0
       },
       "config": {
@@ -123,8 +172,58 @@
     },
     {
       "from": {
+        "node": "rec",
+        "pin": "record"
+      },
+      "to": {
+        "node": "shut",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
         "node": "call",
         "pin": "then"
+      },
+      "to": {
+        "node": "ifShut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "shut",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifShut",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifShut",
+        "pin": "true"
+      },
+      "to": {
+        "node": "shutNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "shutWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shutNo",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ifShut",
+        "pin": "false"
       },
       "to": {
         "node": "read",

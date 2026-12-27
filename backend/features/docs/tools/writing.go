@@ -71,6 +71,41 @@ func subjectPage(snapshot json.RawMessage) string {
 	return ""
 }
 
+// ProjectItems are what a round about a page reads of its writing project
+// first: the style profile, the style guide and the reference pages, those
+// but that without leaves out; nothing for a page in no project.
+func ProjectItems(args features.ServiceArgs, d Deps, page string, without func(page string) bool) ([]conversation.ContextItem, error) {
+	in := docs.Deps{Root: d.Root, Records: d.Records}
+	project, refs, ok, err := in.WritingContext(args, page)
+	if err != nil || !ok {
+		return nil, err
+	}
+	items := []conversation.ContextItem{{Kind: ProjectContextID, Ref: "workbench:docsPage/" + project.Page, Title: "Writing project: " + project.Name,
+		Text: project.Profile() + "\nThe page the person has open is " + page + ".", Score: 1000}}
+	if title, md := in.StyleGuide(args, project); md != "" {
+		item := conversation.ContextItem{Kind: "docsStyleGuide", Title: "Style guide: " + title, Text: md, Score: 950}
+		if project.StyleGuide != "" {
+			item.Ref = "workbench:docsPage/" + project.StyleGuide
+		}
+		items = append(items, item)
+	}
+	for i, r := range refs {
+		if without != nil && without(r.ID) {
+			continue
+		}
+		items = append(items, conversation.ContextItem{Kind: "docsReference", Ref: "workbench:docsPage/" + r.ID, Title: "Reference: " + r.Title,
+			Text: r.Markdown, Score: 900 - float64(i)})
+	}
+	return items, nil
+}
+
+// ClosedItem is what a round about a page closed to AI is told in place of
+// it (forge 81c-1).
+func ClosedItem() conversation.ContextItem {
+	return conversation.ContextItem{Kind: ProjectContextID, Title: "Closed to AI", Score: 1000,
+		Text: "The page the person has open is closed to AI: the people who write there have turned AI off for it, so you can neither read nor change it, and you know nothing it says. If they ask about it, say so in a sentence, and that they can turn AI on again where they turned it off (a book's Setup, under AI)."}
+}
+
 func validID(id string) bool {
 	if id == "" || len(id) > 40 {
 		return false
@@ -119,24 +154,10 @@ func contributeWriting(reg *extensions.Registry, deps func() Deps) {
 				return nil, nil
 			}
 			d := deps()
-			project, refs, ok, err := docs.Deps{Root: d.Root, Records: d.Records}.WritingContext(a.ServiceArgs, page)
-			if err != nil || !ok {
-				return nil, err
+			if closed, err := (docs.Deps{Root: d.Root, Records: d.Records}).Closed(a.Context(), a.Principal.TenantID, page); err == nil && closed {
+				return []conversation.ContextItem{ClosedItem()}, nil
 			}
-			items := []conversation.ContextItem{{Kind: ProjectContextID, Ref: "workbench:docsPage/" + project.Page, Title: "Writing project: " + project.Name,
-				Text: project.Profile() + "\nThe page the person has open is " + page + ".", Score: 1000}}
-			if title, md := (docs.Deps{Root: d.Root, Records: d.Records}).StyleGuide(a.ServiceArgs, project); md != "" {
-				item := conversation.ContextItem{Kind: "docsStyleGuide", Title: "Style guide: " + title, Text: md, Score: 950}
-				if project.StyleGuide != "" {
-					item.Ref = "workbench:docsPage/" + project.StyleGuide
-				}
-				items = append(items, item)
-			}
-			for i, r := range refs {
-				items = append(items, conversation.ContextItem{Kind: "docsReference", Ref: "workbench:docsPage/" + r.ID, Title: "Reference: " + r.Title,
-					Text: r.Markdown, Score: 900 - float64(i)})
-			}
-			return items, nil
+			return ProjectItems(a.ServiceArgs, d, page, nil)
 		},
 	})
 
@@ -173,6 +194,9 @@ func contributeWriting(reg *extensions.Registry, deps func() Deps) {
 			body := strings.TrimSpace(a.Body)
 			if body == "" {
 				return tools.Result{}, fmt.Errorf("say something in body")
+			}
+			if err := openToAI(call, d, a.Page); err != nil {
+				return tools.Result{}, err
 			}
 			args, _ := json.Marshal(map[string]any{"page": a.Page, "body": body, "quote": strings.TrimSpace(a.Quote)})
 			id := fmt.Sprint(features.NewTSID())

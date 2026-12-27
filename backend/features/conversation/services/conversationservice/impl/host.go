@@ -236,6 +236,7 @@ func (h *host) Reply(a conversation.ReplyArgs) (conversation.ReplyOutcome, error
 	h.finished = true
 	segments := append([]retrieval.RoundSegment{}, r.segments...)
 	h.mu.Unlock()
+	done.Drew = drew(args.ServiceArgs, r)
 	h.s.complete(args, done, h.emit)
 	return conversation.ReplyOutcome{Round: *done, OK: done.Status == http.StatusOK, Calls: out.Calls, Segments: segments}, nil
 }
@@ -263,5 +264,6 @@ func (h *host) finish(err error) {
 	default:
 		done.Status, done.FinishReason = http.StatusOK, "said"
 	}
+	done.Drew = drew(h.args.ServiceArgs, h.r)
 	h.s.complete(h.args, done, h.emit)
 }

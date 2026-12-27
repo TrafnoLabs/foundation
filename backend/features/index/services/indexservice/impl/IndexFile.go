@@ -89,19 +89,22 @@ func (s *service) indexFile(args features.ServiceArgs, file string, force, fresh
 	}
 	meta, metaErr := indexservice.ReadMeta(file)
 	sameModel := metaErr == nil && meta.Current() && meta.Model == desc.Model && meta.Dimensions == desc.Dimensions
-	if !force && sameModel && meta.FileHash == fileHash && !meta.KeywordOnly {
+	// What is closed to AI has no vectors, and none are made (forge 81c-1)
+	class := volumeservice.ClassOf(root, filepath.Dir(file))
+	closed := class == dataclass.Closed
+	if !force && sameModel && meta.FileHash == fileHash && meta.KeywordOnly == closed {
 		return len(meta.Chunks), 0, nil
 	}
 
 	rel := s.rel(file)
 	cut := s.chunker.split(text)
 	vectors := map[string][]float32{}
-	if sameModel && !fresh {
+	if sameModel && !fresh && !closed {
 		if vectors, err = store.Vectors(ctx, rel); err != nil {
 			return 0, 0, args.Fail(http.StatusInternalServerError, log.Wrap(err))
 		}
 	}
-	keywordOnly := false
+	keywordOnly := closed
 	var later *features.ServiceResponse // why the missing vectors are not there yet
 	var missing []string
 	for _, c := range cut {
@@ -110,11 +113,11 @@ func (s *service) indexFile(args features.ServiceArgs, file string, force, fresh
 			missing = append(missing, c.Text)
 		}
 	}
-	if len(missing) > 0 {
+	if len(missing) > 0 && !closed {
 		embedArgs := args
 		embedArgs.Meta = args.Meta.WithFeature("embed-index")
 		// The texts are their Volume's class (forge 64f-2)
-		embedArgs.Meta.Classes |= dataclass.Of(volumeservice.ClassOf(root, filepath.Dir(file)))
+		embedArgs.Meta.Classes |= dataclass.Of(class)
 		resp := s.embedder.Embed(embedservice.EmbedArgs{
 			ServiceArgs: embedArgs,
 			Texts:       missing,

@@ -100,7 +100,7 @@ export default function DocRichText(p: RendererProps) {
       onSelection={(s) => handles.current('selection') && emit.current('selection', { ...s })}
       items={Array.isArray(p.props.items) ? (p.props.items as SlashItem[]) : undefined}
       onCommand={(c) => emit.current('command', { ...c })}
-      onAsk={str(p.props.page) && host.registry ? (r) => askChat(host.registry!, { text: aiMessage(r, str(p.props.page)), mode: modeOf(r.action) }) : undefined}
+      onAsk={str(p.props.page) && host.registry && p.props.ai !== false ? (r) => askChat(host.registry!, { text: aiMessage(r, str(p.props.page)), mode: modeOf(r.action) }) : undefined}
       onLink={async (href, text) => {
         if (href.startsWith('workbench:') && host.registry) return openWorkbenchLink(host.registry, href)
         if (!handles.current('linkClicked')) return false
@@ -156,7 +156,7 @@ function RoomEditor({ fileId, readOnly, suggestOnly, p, onClosed }: { fileId: st
   const alone = !!p.quiet && !!p.disabled
   return (
     <RichTextView session={session} quiet={p.quiet} readOnly={readOnly} mode={p.mode ?? 'compact'} toolbar={p.toolbar} outline={p.outline} placeholder={p.placeholder}
-      minHeight={p.minHeight} maxHeight={p.maxHeight} label={p.label} onLink={p.onLink} onSelection={p.onSelection}
+      minHeight={p.minHeight} maxHeight={p.maxHeight} label={p.label} page={p.page} onLink={p.onLink} onSelection={p.onSelection}
       items={p.items} onCommand={p.onCommand} suggestOnly={suggestOnly} comments={p.page && !alone ? { page: p.page, people: p.people } : undefined} onAsk={alone ? undefined : p.onAsk} chips={p.chips} keeper={p.keeper} />
   )
 }

@@ -65,6 +65,9 @@ type ListResponse struct {
 type FindArgs struct {
 	features.ServiceArgs
 	Query data.Query
+	// ForModel leaves out what is closed to AI (forge 81c-1): set when the
+	// answer goes to a model.
+	ForModel bool
 }
 
 type FindResponse struct {
@@ -75,6 +78,9 @@ type FindResponse struct {
 type AggregateArgs struct {
 	features.ServiceArgs
 	Aggregation data.Aggregation
+	// ForModel leaves out what is closed to AI (forge 81c-1): set when the
+	// answer goes to a model.
+	ForModel bool
 }
 
 type AggregateResponse struct {
@@ -136,6 +142,9 @@ type CommandResponse struct {
 type SearchArgs struct {
 	features.ServiceArgs
 	Query data.SearchQuery
+	// ForModel leaves out what is closed to AI (forge 81c-1): set when the
+	// answer goes to a model.
+	ForModel bool
 }
 
 type SearchResponse struct {

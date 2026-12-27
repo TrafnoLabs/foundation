@@ -821,3 +821,8 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 ## Changed in forge 81b-5: a map to draw on
 
 `map.canvas` (`frontend/common/src/ui/renderers/mui/map/`, its rules in `mapLogic.ts`) shows a map the server drew (`svg`) with its places, lines and names to take hold of. With `editable` it has a row of tools (move places; raise land, cut in the sea, hills, flat ground, woods; rivers, roads, borders; names of regions; measure and set the scale; mark parts to keep), each gesture sent as one `edit {edits}` for a command to keep, and shown at once until the picture that has it comes. `put` names a place the next press puts on it, `path` and `stops` draw a journey, and `download` saves it as SVG or PNG in the browser. It keeps nothing: bind it to a live query, as `story.atlas` is in the Manuscript app.
+
+## Changed in forge 81c-1
+
+- `mui.select` shows the label of an option whose value is empty (*None*), where the field looked unfilled.
+- `doc.richText` takes `page` and `ai`: the page it shows, for links to open it at their words (`reveal.ts`), and `ai: false` for a text closed to AI, which offers none of the selection's AI actions.

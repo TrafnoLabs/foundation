@@ -113,8 +113,32 @@ export function decodeAnchor(schema: Schema, fragment: Y.XmlFragment, anchor: st
 // is taken; the text between blocks is a space, as the quote was made.
 export function findQuote(doc: Node, quote: string): Range | undefined {
   if (quote.trim().length < 3) return undefined
+  const { text, at } = lineOf(doc)
+  const i = text.indexOf(quote)
+  if (i < 0 || text.indexOf(quote, i + 1) >= 0) return undefined
+  return { from: at[i], to: at[i + quote.length - 1] + 1 }
+}
+
+// findPassage is where the first words of a cited passage are (forge 81c-1):
+// the first place that has them, the marks its Markdown carried left out, and
+// fewer of them where the text has changed since; undefined when even its
+// first few are gone.
+export function findPassage(doc: Node, words: string): Range | undefined {
+  const plain = words.replace(/[*_\\`]/g, '').split(/\s+/).filter(Boolean)
+  const { text, at } = lineOf(doc)
+  for (let n = plain.length; n >= Math.min(4, plain.length) && n > 0; n--) {
+    const quote = plain.slice(0, n).join(' ')
+    const i = quote.length < 3 ? -1 : text.indexOf(quote)
+    if (i >= 0) return { from: at[i], to: at[i + quote.length - 1] + 1 }
+  }
+  return undefined
+}
+
+// A document's text on one line, a space between its blocks, with each
+// character's position
+function lineOf(doc: Node): { text: string; at: number[] } {
   let text = ''
-  const at: number[] = [] // each character's position
+  const at: number[] = []
   doc.descendants((node, pos) => {
     if (node.isText && node.text) {
       for (let i = 0; i < node.text.length; i++) at.push(pos + i)
@@ -124,7 +148,5 @@ export function findQuote(doc: Node, quote: string): Range | undefined {
       text += ' '
     }
   })
-  const i = text.indexOf(quote)
-  if (i < 0 || text.indexOf(quote, i + 1) >= 0) return undefined
-  return { from: at[i], to: at[i + quote.length - 1] + 1 }
+  return { text, at }
 }

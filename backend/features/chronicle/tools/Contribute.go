@@ -11,9 +11,12 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/SgtFlame/foundation/backend/features/chronicle"
 	"github.com/SgtFlame/foundation/backend/features/chronicle/services/chronicleservice"
 	chroniclesteps "github.com/SgtFlame/foundation/backend/features/chronicle/steps"
+	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"github.com/SgtFlame/foundation/backend/features/retrieval/services/retrievalservice"
 	"github.com/SgtFlame/foundation/backend/features/tools"
@@ -74,6 +77,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				return tools.Result{}, errors.New(resp.Common.Message)
 			}
 			e := resp.Entry
+			if err := openToAI(call, e); err != nil {
+				return tools.Result{}, err
+			}
 			related := []string{}
 			for _, l := range resp.Links {
 				other := l.ToID
@@ -124,6 +130,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				return tools.Result{}, errors.New(got.Common.Message)
 			}
 			e := got.Entry
+			if err := openToAI(call, e); err != nil {
+				return tools.Result{}, err
+			}
 			change := chronicleservice.ChangeArgs{ServiceArgs: call.ServiceArgs, ID: id, RoundID: call.Meta.RoundID, ConversationID: call.Meta.ConversationID}
 			var changed []string
 			set := func(field **string, was string, to *string, name string) {
@@ -174,6 +183,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			if err != nil {
 				return tools.Result{}, err
 			}
+			if err := openToAI(call, chronicle.Entry{Tenanted: db.TenantOf(call.Principal), Scope: strings.TrimSpace(a.Scope)}); err != nil {
+				return tools.Result{}, err
+			}
 			fields := json.RawMessage("{}")
 			if len(a.Fields) > 0 && string(a.Fields) != "null" {
 				fields = a.Fields
@@ -188,6 +200,14 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				Summary: fmt.Sprintf("Proposed *%s* for the Chronicles", strings.ReplaceAll(resp.Entry.Title, "*", ""))}, nil
 		},
 	})
+}
+
+// openToAI refuses an entry of a project closed to AI (forge 81c-1).
+func openToAI(call tools.Call, e chronicle.Entry) error {
+	if chronicle.ClosedToAI(call.Context(), e.TenantID, e.Scope) {
+		return volumeservice.ErrClosed
+	}
+	return nil
 }
 
 // entryID is a call's "id" argument as an entry ID.

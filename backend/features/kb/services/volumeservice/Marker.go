@@ -26,6 +26,9 @@ type Marker struct {
 	// Class is how sensitive the Volume's files are (forge 64f-2), which
 	// the model policy reads: empty is dataclass.Default (internal).
 	Class dataclass.Class `json:"class,omitempty"`
+	// Closed closes the Volume to AI (forge 81c-1): what it holds is of the
+	// class dataclass.Closed, which no model reads, until it is opened.
+	Closed bool `json:"closed,omitempty"`
 }
 
 // Mirror names what a mirrored Volume copies.

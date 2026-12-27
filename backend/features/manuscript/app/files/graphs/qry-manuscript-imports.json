@@ -8,7 +8,7 @@
   "spec": {
     "query": "imports",
     "title": "My imports",
-    "description": "The caller's imports, newest first: [{id, title, state, volume, series, seriesTitle, files, left, words, books, total, made, started, error, at}], files and left as counts.",
+    "description": "The caller's imports, newest first: [{id, title, state, volume, ai, series, seriesTitle, files, left, words, books, total, made, started, error, at}], files and left as counts.",
     "params": {
       "type": "object",
       "properties": {}
@@ -67,7 +67,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "reverse(sortBy(map(all ?? [], ({id: #._id, title: #.title, state: #.state, volume: #.volume, series: #.series, seriesTitle: #.seriesTitle, files: len(#.files ?? []), left: len(#.left ?? []), words: #.words, books: len(#.books ?? []) \u003e 0 ? #.books : map(#.layout?.books ?? [], ({title: #.title})), total: #.total, made: #.made, started: #.started ?? false, error: #.error, at: string(#._createdAt)})), #.at))"
+        "expr": "reverse(sortBy(map(all ?? [], ({id: #._id, title: #.title, state: #.state, volume: #.volume, ai: #.ai, series: #.series, seriesTitle: #.seriesTitle, files: len(#.files ?? []), left: len(#.left ?? []), words: #.words, books: len(#.books ?? []) \u003e 0 ? #.books : map(#.layout?.books ?? [], ({title: #.title})), total: #.total, made: #.made, started: #.started ?? false, error: #.error, at: string(#._createdAt)})), #.at))"
       }
     },
     {

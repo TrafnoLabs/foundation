@@ -12,6 +12,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/ai/services/embedservice"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/config"
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/metrics"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
@@ -82,7 +83,7 @@ func (s *service) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.
 	}
 
 	k := max(conf.CandidateFactor*topK, conf.MinCandidates, topK)
-	filter := retrieval.Filter{VolumeIDs: args.VolumeIDs, ExceptVolumeIDs: args.ExceptVolumeIDs, Partitions: args.Partitions, Collections: args.Collections}
+	filter := retrieval.Filter{VolumeIDs: args.VolumeIDs, ExceptVolumeIDs: args.ExceptVolumeIDs, Partitions: args.Partitions, Collections: args.Collections, Closed: args.Closed}
 	ctx := args.CallContext()
 	ranked := make([][]fuse.Ranked[retrieval.Segment], len(sources))
 	var wg sync.WaitGroup
@@ -126,6 +127,11 @@ func (s *service) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.
 			log.With("source", src.ID).Warn(args.Context(), "cannot read the %s source's feedback, so it goes ungrounded: %v", src.ID, err)
 		}
 		for _, r := range ranked[i] {
+			// The sources leave out what is closed to AI, so that it takes
+			// no place; one that has not is not believed (forge 81c-1)
+			if r.Item.Class == dataclass.Closed && !args.Closed {
+				continue
+			}
 			c := counts[r.Item.Key]
 			g := grounding.Grounding(c[0], c[1])
 			candidates = append(candidates, retrieval.Scored{

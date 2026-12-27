@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/collabservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
@@ -98,6 +99,10 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			if !volumeservice.May(call.ServiceArgs, root, filepath.Dir(file), "read") {
 				return tools.Result{}, fmt.Errorf("you may not read %q", rel)
 			}
+			class := volumeservice.ClassOf(root, filepath.Dir(file))
+			if class == dataclass.Closed {
+				return tools.Result{}, volumeservice.ErrClosed
+			}
 			content, err := os.ReadFile(file)
 			if errors.Is(err, fs.ErrNotExist) {
 				return tools.Result{}, fmt.Errorf("there is no file %q; search for it first", rel)
@@ -135,7 +140,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			seg := retrieval.Scored{Segment: retrieval.Segment{
 				SourceID: "library", ID: fmt.Sprintf("%s#L%d-%d", rel, first, last), Key: hex.EncodeToString(sum[:]),
 				Title: titleOf(rel) + " › " + span, Text: text,
-				Location: retrieval.Location{Path: rel, StartLine: first, EndLine: last},
+				Location: retrieval.Location{Path: rel, StartLine: first, EndLine: last}, Class: class,
 			}, Reason: "kb.read"}
 			out := map[string]any{"path": rel, "totalLines": len(lines), "startLine": first, "endLine": last}
 			if last < len(lines) {
@@ -157,9 +162,13 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				return tools.Result{}, err
 			}
 			d := deps()
-			path, rel, _, err := resolve(kbservice.RootFor(d.Root, call.Principal), args.Path)
+			root := kbservice.RootFor(d.Root, call.Principal)
+			path, rel, file, err := resolve(root, args.Path)
 			if err != nil {
 				return tools.Result{}, err
+			}
+			if volumeservice.ClosedToAI(root, filepath.Dir(file)) {
+				return tools.Result{}, volumeservice.ErrClosed
 			}
 			resp := d.Volumes.CreateFile(volumeservice.CreateFileArgs{ServiceArgs: call.ServiceArgs, Path: path, Type: "markdown", Content: args.Content})
 			if resp.Common.Code >= 300 {
@@ -184,9 +193,13 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				return tools.Result{}, err
 			}
 			d := deps()
-			path, rel, _, err := resolve(kbservice.RootFor(d.Root, call.Principal), args.Path)
+			root := kbservice.RootFor(d.Root, call.Principal)
+			path, rel, file, err := resolve(root, args.Path)
 			if err != nil {
 				return tools.Result{}, err
+			}
+			if volumeservice.ClosedToAI(root, filepath.Dir(file)) {
+				return tools.Result{}, volumeservice.ErrClosed
 			}
 			resp := d.Collab.EditFile(collabservice.EditFileArgs{ServiceArgs: call.ServiceArgs, Path: path, Type: "markdown", Edits: args.Edits})
 			if resp.Common.Code >= 300 {

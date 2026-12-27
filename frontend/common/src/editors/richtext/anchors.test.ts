@@ -4,7 +4,7 @@ import * as Y from 'yjs'
 import { schema } from 'prosemirror-schema-basic'
 import { prosemirrorJSONToYXmlFragment, yXmlFragmentToProsemirrorJSON } from 'y-prosemirror'
 import { Node } from 'prosemirror-model'
-import { decodeAnchor, encodeAnchor, findQuote } from './anchors.ts'
+import { decodeAnchor, encodeAnchor, findPassage, findQuote } from './anchors.ts'
 
 const docJSON = (...texts: string[]) => ({ type: 'doc', content: texts.map((t) => ({ type: 'paragraph', content: t ? [{ type: 'text', text: t }] : [] })) })
 
@@ -73,4 +73,17 @@ test('a quote is found again in text new to the room, when it is there once', ()
   }
   // twice, not there, or too short to say anything
   for (const quote of ['quay', 'slow', 'x', '', '  ']) assert.equal(findQuote(doc, quote), undefined, quote)
+})
+
+test('a cited passage is found by its first words', () => {
+  const doc = pmDoc(peers('The gate was shut. The gate was open.', 'Marta climbed the wall before dawn.').fa)
+  const said = (words: string) => {
+    const r = findPassage(doc, words)
+    return r && doc.textBetween(r.from, r.to, ' ')
+  }
+  assert.equal(said('The gate was'), 'The gate was') // the first of two
+  assert.equal(said('Marta *climbed* the  wall'), 'Marta climbed the wall') // its Markdown's marks and spaces
+  assert.equal(said('was open. Marta climbed'), 'was open. Marta climbed') // over a paragraph's end
+  assert.equal(said('Marta climbed the wall at midnight'), 'Marta climbed the wall') // changed since
+  for (const words of ['Marta fell off the wall', '', ' ', '*']) assert.equal(said(words), undefined, words)
 })

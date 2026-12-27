@@ -45,6 +45,7 @@ type NamesArgs struct {
 type NamesView struct {
 	Project  string      `json:"project"`
 	Write    bool        `json:"write"`
+	Off      bool        `json:"off"` // no AI may be asked: it is off for the story (forge 81c-1)
 	Entry    Ref         `json:"entry"`
 	Nameless bool        `json:"nameless"` // it is only called what it is
 	Aliases  string      `json:"aliases"`  // what else it is called, as its field has it

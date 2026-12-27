@@ -186,6 +186,7 @@ func (d Deps) ReadPageFile(args features.ServiceArgs, f File) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("the page's document cannot be read")
 	}
+	volumeservice.Hold(args.Context(), kbservice.RootFor(d.Root, args.Principal), filepath.Dir(file))
 	return raw, nil
 }
 
