@@ -198,7 +198,10 @@ func (c *decision) backRules(events []live.NewEvent) []live.Problem {
 			action = "record.delete"
 		}
 	}
-	if !authz.Check(c.Context(), c.Principal, action, records.Resource(c.Principal, c.Target.Type)).Allowed {
+	if may := authz.Check(c.Context(), c.Principal, action, records.Resource(c.Principal, c.Target.Type)); !may.Allowed {
+		if may.Held != "" {
+			return []live.Problem{{Code: authz.HeldCode, Path: "target", Message: may.Held}}
+		}
 		return []live.Problem{{Code: "forbidden", Path: "target", Message: authz.Refusal(action),
 			Fix: fmt.Sprintf("it needs a role holding %s on %s records", action, c.entity.Name)}}
 	}

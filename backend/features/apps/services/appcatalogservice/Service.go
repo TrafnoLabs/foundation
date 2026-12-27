@@ -5,7 +5,12 @@
 // whether or not they are signed in to it.
 package appcatalogservice
 
-import "github.com/SgtFlame/foundation/backend/features"
+import (
+	"encoding/json"
+	"time"
+
+	"github.com/SgtFlame/foundation/backend/features"
+)
 
 type Service interface {
 	// List is the applications of a tenant: those installed, those offered
@@ -41,6 +46,50 @@ type Service interface {
 	// with Offer, offers them to it, as when a Super Administrator seeds
 	// it. Only service principals may call it.
 	Seeded(args SeededArgs) SeededResponse
+	// Includes tells whether a tenant has the use of an app, and by what:
+	// a person's offer, a subscription, or neither. It is what a feature
+	// asks that is there only for those who were given or pay for an app
+	// (forge 88j-2); what is installed is another question. Access as
+	// Offered's.
+	//svc:idempotent
+	Includes(args IncludesArgs) IncludesResponse
+	// Sales is who sells the deployment's applications by subscription,
+	// what each of its subscription items pays for, and its subscriptions
+	// with the tenants they were joined to (forge 88j-2). It needs
+	// appCatalog.offer on the application, as SetSeller, SetSale and
+	// JoinSubscription do.
+	Sales(args SalesArgs) SalesResponse
+	// SetSeller names the one tenant whose Billing sells applications, or
+	// nobody. Subscriptions of a former seller count for nothing.
+	SetSeller(args SetSellerArgs) SetSellerResponse
+	// SetSale joins one of the seller's subscription items to the
+	// application it pays for, or to none.
+	SetSale(args SetSaleArgs) SetSaleResponse
+	// JoinSubscription says which tenant a subscription is for, or none.
+	// The customer's other subscriptions joined to none go with it, and so
+	// do those it makes later.
+	JoinSubscription(args JoinSubscriptionArgs) JoinSubscriptionResponse
+	// Subscribed applies one event of a seller's subscription, once and in
+	// order: one no later than the last applied changes nothing. Only
+	// service principals may call it, as Holds and Told.
+	//svc:idempotent
+	Subscribed(args SubscribedArgs) SubscribedResponse
+	// Holds is what the server needs to know of every tenant at once: the
+	// seller, the applications held because the subscription that included
+	// them stopped (forge 88j-3), and what tenants are yet to be told.
+	//svc:idempotent
+	Holds(args HoldsArgs) HoldsResponse
+	// Told records that a tenant was told of a step.
+	//svc:idempotent
+	Told(args ToldArgs) ToldResponse
+	// Standing is a tenant's stopped subscriptions, for its members to see
+	// why an application is, or soon will be, for reading only. It needs
+	// app.read on the tenant.
+	Standing(args StandingArgs) StandingResponse
+	// PayLink makes a link where one of the tenant's subscriptions is paid:
+	// the customer portal, or a new subscription where it ended. It needs
+	// app.install on the tenant.
+	PayLink(args PayLinkArgs) PayLinkResponse
 }
 
 // The states of an application in a tenant.
@@ -71,7 +120,17 @@ type Item struct {
 	NeededBy    []string // the installed apps that require it, by name
 	Update      bool     // the deployment has newer definitions
 	Version     int
-	Grants      int // the role grants uninstalling it would remove
+	Grants      int   // the role grants uninstalling it would remove
+	ByHand      bool  // offered by a person, itself or with a bundle, whatever is paid for
+	Paid        *Paid // the subscription that includes it, or did
+}
+
+// Paid is a subscription as it includes an application in a tenant.
+type Paid struct {
+	With     string    // the bundle or app it pays for, by name
+	Standing string    // catalog.Standing…
+	Until    time.Time // the end of the paid period, or of the grace
+	Ends     bool      // ends then rather than being paid again
 }
 
 // OfferItem is an application and who it is offered to.
@@ -83,6 +142,7 @@ type OfferItem struct {
 	Kind        string
 	Audience    string // none, all or selected
 	Tenants     []uint64
+	Paying      []uint64 // the tenants that have it by a subscription
 }
 
 type ListArgs struct {
@@ -171,4 +231,170 @@ type SeededArgs struct {
 
 type SeededResponse struct {
 	Common features.ServiceResponse
+}
+
+type IncludesArgs struct {
+	features.ServiceArgs
+	App      string
+	TenantID uint64
+}
+
+// What includes an app in a tenant.
+const (
+	ByOffer        = "offer"
+	BySubscription = "subscription"
+	ByTenant       = "tenant" // it is no package of the deployment: the tenant's own
+)
+
+type IncludesResponse struct {
+	Common   features.ServiceResponse
+	Included bool
+	By       string // ByOffer first, "" when it is not included
+	Paid     *Paid  // the subscription, when one includes it, or did
+}
+
+type SalesArgs struct {
+	features.ServiceArgs
+}
+
+// SaleItem is a subscription item of the seller's.
+type SaleItem struct {
+	Item  string
+	Name  string
+	Price string // as people read it, such as 12.00 USD a month
+	App   string // what it pays for, or ""
+}
+
+// Subscription is one of the seller's subscriptions.
+type Subscription struct {
+	Subscription string
+	Customer     string // the company's name
+	Item         string // the item's name
+	App          string // what the item pays for, or ""
+	TenantID     uint64 // 0 until joined
+	Status       string
+	Paid         Paid
+}
+
+type SalesResponse struct {
+	Common        features.ServiceResponse
+	Seller        uint64 // 0: nobody
+	Problem       string // why its items cannot be read, such as no Billing there
+	Items         []SaleItem
+	Subscriptions []Subscription
+}
+
+type SetSellerArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+}
+
+type SetSellerResponse struct {
+	Common features.ServiceResponse
+}
+
+type SetSaleArgs struct {
+	features.ServiceArgs
+	Item string
+	App  string // "" for none
+}
+
+type SetSaleResponse struct {
+	Common features.ServiceResponse
+}
+
+type JoinSubscriptionArgs struct {
+	features.ServiceArgs
+	Subscription string
+	TenantID     uint64 // 0 for none
+}
+
+type JoinSubscriptionResponse struct {
+	Common features.ServiceResponse
+}
+
+// SubscribedArgs is one event: the values of billingSubscription it set.
+type SubscribedArgs struct {
+	features.ServiceArgs
+	SellerID     uint64
+	Subscription string
+	Values       map[string]json.RawMessage
+	Deleted      bool
+	At           time.Time
+	Seq          uint64
+}
+
+type SubscribedResponse struct {
+	Common features.ServiceResponse
+}
+
+type HoldsArgs struct {
+	features.ServiceArgs
+}
+
+// Hold is an application held in a tenant.
+type Hold struct {
+	TenantID uint64
+	App      string
+	Name     string
+	With     string    // what its subscription was for, by name
+	Since    time.Time // the end of the grace
+}
+
+// Tell is a step a tenant's administrators are to be told of.
+type Tell struct {
+	TenantID     uint64
+	Subscription string
+	With         string
+	Step         string // catalog.Tell…
+	Stopped      time.Time
+	Until        time.Time // the end of the grace
+}
+
+type HoldsResponse struct {
+	Common features.ServiceResponse
+	Seller uint64
+	Holds  []Hold
+	Tell   []Tell
+}
+
+type ToldArgs struct {
+	features.ServiceArgs
+	SellerID     uint64
+	Subscription string
+	Step         string
+	Stopped      time.Time // which stopping it was
+}
+
+type ToldResponse struct {
+	Common features.ServiceResponse
+}
+
+type StandingArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+}
+
+// Stopped is a subscription of a tenant's that is not paid.
+type Stopped struct {
+	Subscription string
+	Paid         Paid
+	Apps         []string // the ids of the applications it alone includes
+}
+
+type StandingResponse struct {
+	Common  features.ServiceResponse
+	Stopped []Stopped
+	MayPay  bool // whether the caller may make a PayLink
+}
+
+type PayLinkArgs struct {
+	features.ServiceArgs
+	TenantID     uint64
+	Subscription string
+}
+
+type PayLinkResponse struct {
+	Common features.ServiceResponse
+	URL    string
 }

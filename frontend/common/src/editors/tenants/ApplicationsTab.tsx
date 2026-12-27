@@ -23,8 +23,12 @@ import {
   Typography,
 } from '@mui/material'
 import { useQuery } from '../../live/useQuery.ts'
-import { AppCatalog, bundlesFirst, type TenantApp } from '../../services/AppCatalog.ts'
+import { AppCatalog, bundlesFirst, type AppStanding, type TenantApp } from '../../services/AppCatalog.ts'
 import type { TenantSummary } from '../../services/Tenants.ts'
+import { useSession } from '../../session/session.ts'
+import { PayButton } from './PayButton.tsx'
+import { paidLine, stoppedLine } from './subscriptionText.ts'
+import { useViewerZone } from '../../time/zone.ts'
 import { useCan } from '../../session/permissions.ts'
 import { iconComponent } from '../../ui/renderers/mui/iconMap.ts'
 import ListSearchBox from '../../search/ListSearchBox.tsx'
@@ -87,10 +91,11 @@ function ActionDialog({ action, tenant, onClose, onRun }: { action: Action; tena
   )
 }
 
-function status(a: TenantApp): string[] {
+function status(a: TenantApp, zone?: string): string[] {
   const out: string[] = []
-  if (a.state === 'installed' && !a.included && !a.offered && !a.neededBy.length) out.push('No longer offered')
-  if (a.offeredWith) out.push(`Offered with ${a.offeredWith}`)
+  if (a.paid && !a.byHand) out.push(paidLine(a.paid, zone))
+  else if (a.state === 'installed' && !a.included && !a.offered && !a.neededBy.length) out.push('No longer offered')
+  if (a.offeredWith && (a.byHand || !a.paid)) out.push(`Offered with ${a.offeredWith}`)
   if (a.contains.length) out.push(`Contains ${a.contains.join(', ')}`)
   if (a.neededBy.length) out.push(`Needed by ${a.neededBy.join(', ')}`)
   return out
@@ -103,6 +108,10 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
   const can = useCan()
   const mayOffer = can('appCatalog.offer', 'app')
   const { data, error, loading } = useQuery<{ apps: TenantApp[] }>('apps.tenant', { tenant: tenant.id })
+  // Its own tenant's subscriptions that are not paid (forge 88j-3)
+  const own = tenant.id === (useSession().account?.tenantId ?? '1')
+  const { data: standing } = useQuery<AppStanding>(own ? 'apps.standing' : undefined, {})
+  const zone = useViewerZone()
   const [filter, setFilter] = useState<Filter>('all')
   const [action, setAction] = useState<Action>()
   const [busy, setBusy] = useState<string>()
@@ -138,6 +147,11 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
           {failed ?? error?.message}
         </Alert>
       )}
+      {standing?.stopped.map((x) => (
+        <Alert key={x.subscription} severity={x.paid.standing === 'stopped' ? 'error' : 'warning'} action={standing.mayPay && <PayButton tenant={tenant.id} subscription={x.subscription} onError={setFailed} />}>
+          {stoppedLine(x.paid, zone)}
+        </Alert>
+      ))}
       {loading && <CircularProgress size={24} aria-label="Loading" />}
       <List disablePadding aria-label={`Applications of ${tenant.name}`}>
         {apps.map((a) => (
@@ -158,7 +172,7 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
                   <Box component="span" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                     {a.description}
                   </Box>
-                  {status(a).map((line) => (
+                  {status(a, zone).map((line) => (
                     <Box key={line} component="span" sx={{ display: 'block' }}>
                       {line}
                     </Box>
@@ -168,13 +182,13 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
             />
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexShrink: 0, mt: 0.5 }}>
               {mayOffer && !a.included && a.kind !== 'tenant' && (
-                <Tooltip title={a.offeredAll ? 'Offered to all tenants: change it in Application catalog' : a.offeredWith ? `Offered with ${a.offeredWith}` : 'Whether this tenant may install it'}>
+                <Tooltip title={a.offeredAll ? 'Offered to all tenants: change it in Application catalog' : a.byHand && a.offeredWith ? `Offered with ${a.offeredWith}` : a.paid ? 'Whether this tenant may use it whatever it pays for' : 'Whether this tenant may install it'}>
                   <FormControlLabel
                     control={
                       <Switch
                         size="small"
-                        checked={a.offered}
-                        disabled={a.offeredAll || !!a.offeredWith || busy === a.app}
+                        checked={a.byHand}
+                        disabled={a.offeredAll || (a.byHand && !!a.offeredWith) || busy === a.app}
                         onChange={(e) => void run(a.app, () => AppCatalog.offerTenant(a.app, tenant.id, e.target.checked))}
                       />
                     }
@@ -198,7 +212,7 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
                 </Tooltip>
               )}
               {a.state !== 'installed' && (
-                <Tooltip title={a.state === 'notOffered' ? 'Offer it to this tenant first' : ''}>
+                <Tooltip title={a.state !== 'notOffered' ? '' : a.paid ? `Its ${a.paid.with} subscription is not paid` : 'Offer it to this tenant first'}>
                   <span>
                     <Button size="small" variant="contained" disabled={!!busy || a.state === 'notOffered'} onClick={() => setAction({ app: a, kind: 'install' })}>
                       Install

@@ -114,7 +114,9 @@ type Mark struct {
 func (Mark) TableName() string { return "app_catalog_marks" }
 
 // Models are the catalog's tables, for the application database.
-func Models() []any { return []any{&Offer{}, &OfferTenant{}, &Copy{}, &Mark{}} }
+func Models() []any {
+	return []any{&Offer{}, &OfferTenant{}, &Copy{}, &Mark{}, &Seller{}, &Sale{}, &Entitlement{}}
+}
 
 // ChangedSubject is where a change to offers is announced to every process.
 const ChangedSubject = "svc.appcatalog.changed"
@@ -125,7 +127,7 @@ func ContributeAccess(reg *extensions.Registry) {
 	authz.ResourceTypes.Register(reg, authz.ResourceType{
 		Descriptor: extensions.Descriptor{ID: "appCatalog", Source: "apps", Order: 93}, Title: "Application catalog", Parent: "app",
 		Actions: []authz.Action{
-			{Name: "offer", Title: "Choose which tenants each application is offered to", Class: authz.ClassAdmin, On: authz.OnApp},
+			{Name: "offer", Title: "Choose which tenants each application is offered to, and which subscriptions pay for one", Class: authz.ClassAdmin, On: authz.OnApp},
 		},
 	})
 }

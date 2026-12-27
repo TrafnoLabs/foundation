@@ -201,7 +201,7 @@ func uid(r data.Record, field string) uint64 {
 // anything else (unknown, revoked, expired, not a guest's) is not found.
 func find(ctx context.Context, d Deps, token string) (Link, bool) {
 	tenant, ok := TenantOfToken(token)
-	if !ok {
+	if !ok || authz.HeldWhy(tenant, "approvals") != "" {
 		return Link{}, false
 	}
 	args := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipalFor(tenant, "approvals")}
