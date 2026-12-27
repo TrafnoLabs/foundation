@@ -18,16 +18,19 @@
           {
             "id": "from",
             "type": "string",
+            "optional": true,
             "description": "The first day, YYYY-MM-DD; the first of this month when left out"
           },
           {
             "id": "to",
             "type": "string",
+            "optional": true,
             "description": "The last day, YYYY-MM-DD; today when left out"
           },
           {
             "id": "basis",
             "type": "string",
+            "optional": true,
             "description": "cash: an invoice counts when it is paid; accrual: when it was sent. The business's own choice when left out"
           }
         ]
@@ -299,7 +302,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let paid = basis == \"cash\" ? filter(parts ?? [], #.kind == \"payment\" \u0026\u0026 #.type == \"income\" \u0026\u0026 #.date \u003e= range[\"from\"] \u0026\u0026 #.date \u003c= range.to) : [];\nlet plus = fromPairs(map(sums ?? [], [string(#.key), #.values])); let less = fromPairs(map(gone ?? [], [string(#.key), #.values])); let more = groupBy(paid, #.account);\nmap(filter(chart ?? [], string(#.type ?? \"\") in [\"income\", \"expense\"]), (let k = string(#._id);\n let credit = decSub(decAdd(decSub(plus[k]?.credit ?? \"0\", plus[k]?.debit ?? \"0\"), decSum(more[k] ?? [], \"amount\")), decSub(less[k]?.credit ?? \"0\", less[k]?.debit ?? \"0\"));\n {account: k, name: string(#.name ?? k), type: string(#.type), amount: dec(string(#.type) == \"income\" ? credit : decNeg(credit), 2)}))"
+        "expr": "let paid = basis == \"cash\" ? filter(parts ?? [], #.kind == \"payment\" && #.type == \"income\" && #.date >= range[\"from\"] && #.date <= range.to) : [];\nlet plus = fromPairs(map(sums ?? [], [string(#.key), #.values])); let less = fromPairs(map(gone ?? [], [string(#.key), #.values])); let more = groupBy(paid, #.account);\nmap(filter(chart ?? [], string(#.type ?? \"\") in [\"income\", \"expense\"]), (let k = string(#._id);\n let credit = decSub(decAdd(decSub(plus[k]?.credit ?? \"0\", plus[k]?.debit ?? \"0\"), decSum(more[k] ?? [], \"amount\")), decSub(less[k]?.credit ?? \"0\", less[k]?.debit ?? \"0\"));\n {account: k, name: string(#.name ?? k), type: string(#.type), amount: dec(string(#.type) == \"income\" ? credit : decNeg(credit), 2)}))"
       }
     },
     {

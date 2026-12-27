@@ -89,7 +89,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{go: string(s?.stripeConnection ?? \"\") != \"\" \u0026\u0026 string(s.stripeConnection) == string(conn ?? \"\"),\n amount: decDiv(string(int(cents ?? 0)), 100, 2),\n reference: string(pi ?? \"\") != \"\" ? string(pi) : string(sess),\n date: string(clock)[0:10]}"
+        "expr": "let zs = string(s?.zone ?? \"\"); let zone = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\";\n{go: string(s?.stripeConnection ?? \"\") != \"\" && string(s.stripeConnection) == string(conn ?? \"\"),\n amount: decDiv(string(int(cents ?? 0)), 100, 2),\n reference: string(pi ?? \"\") != \"\" ? string(pi) : string(sess),\n date: date(clock).In(timezone(zone)).Format(\"2006-01-02\")}"
       }
     },
     {
@@ -216,30 +216,35 @@
             "id": "amount",
             "name": "amount",
             "type": "string",
+            "optional": true,
             "description": "How much, a decimal such as 120.00 (the balance when left out)"
           },
           {
             "id": "date",
             "name": "date",
             "type": "string",
+            "optional": true,
             "description": "When it was received, YYYY-MM-DD (today when left out)"
           },
           {
             "id": "method",
             "name": "method",
             "type": "string",
+            "optional": true,
             "description": "stripe, bank, cash, check or other (bank)"
           },
           {
             "id": "reference",
             "name": "reference",
             "type": "string",
+            "optional": true,
             "description": "The bank reference, check number or Stripe payment id"
           },
           {
             "id": "key",
             "name": "key",
             "type": "string",
+            "optional": true,
             "description": "Our id for this payment, so it is recorded once (a Stripe Checkout session's id)"
           }
         ],

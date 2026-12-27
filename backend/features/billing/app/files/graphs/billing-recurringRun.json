@@ -1,7 +1,7 @@
 {
   "id": "billing-recurringRun",
   "name": "Bill a recurring invoice's due date",
-  "description": "The job billing one date of a recurring invoice schedule (forge 55d-2), enqueued by billing-onRecurringDue as the app, or by billing.invoiceRecurring as the person asking, once per schedule and date (id billing-rec-\u003cschedule\u003e-\u003cdate\u003e) and one at a time per schedule. Expands the schedule's repeat rule (Expand recurrence) from its next date (its start before the first run): the first date on or after it is the one due. When that date is still to come it only keeps it as next. When it is due it makes invoice rec-\u003cschedule\u003e-\u003cyyyymmdd\u003e for that date with the schedule's customer, contact, lines and notes (billing.invoice.save), issues it when autoIssue is on (fn-billing-issueInvoice; an invoice not yet readable retries the job), then moves next to the following date (billing.recurring.advance, which refuses a schedule already moved on). A rule that has ended stops the schedule.",
+  "description": "The job billing one date of a recurring invoice schedule (forge 55d-2), enqueued by billing-onRecurringDue as the app, or by billing.invoiceRecurring as the person asking, once per schedule and date (id billing-rec-<schedule>-<date>) and one at a time per schedule. Expands the schedule's repeat rule (Expand recurrence) from its next date (its start before the first run): the first date on or after it is the one due. When that date is still to come it only keeps it as next. When it is due it makes invoice rec-<schedule>-<yyyymmdd> for that date with the schedule's customer, contact, lines and notes (billing.invoice.save), issues it when autoIssue is on (fn-billing-issueInvoice; an invoice not yet readable retries the job), then moves next to the following date (billing.recurring.advance, which refuses a schedule already moved on). A rule that has ended stops the schedule.",
   "kind": "server.action",
   "version": 1,
   "owner": "app:billing",
@@ -52,7 +52,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let today = string(clock)[0:10];\nlet st = string(s?.start ?? \"\");\nlet from = string(s?.next ?? \"\") != \"\" ? string(s.next) : st;\n{ok: s != nil \u0026\u0026 s.active != false \u0026\u0026 st matches \"^\\\\d{4}-\\\\d\\\\d-\\\\d\\\\d$\" \u0026\u0026 string(s?.rrule ?? \"\") != \"\",\n today: today, from: from, had: string(s?.next ?? \"\"),\n start: {date: st == \"\" ? today : st},\n rule: string(s?.rrule ?? \"\"),\n window: {from: (from == \"\" ? today : from) + \"T00:00:00Z\", to: date(today + \"T00:00:00Z\").AddDate(1, 1, 0).Format(\"2006-01-02T15:04:05Z\")}}"
+        "expr": "let today = string(clock)[0:10];\nlet st = string(s?.start ?? \"\");\nlet from = string(s?.next ?? \"\") != \"\" ? string(s.next) : st;\n{ok: s != nil && s.active != false && st matches \"^\\\\d{4}-\\\\d\\\\d-\\\\d\\\\d$\" && string(s?.rrule ?? \"\") != \"\",\n today: today, from: from, had: string(s?.next ?? \"\"),\n start: {date: st == \"\" ? today : st},\n rule: string(s?.rrule ?? \"\"),\n window: {from: (from == \"\" ? today : from) + \"T00:00:00Z\", to: date(today + \"T00:00:00Z\").AddDate(1, 1, 0).Format(\"2006-01-02T15:04:05Z\")}}"
       }
     },
     {
@@ -108,7 +108,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let dates = filter(map(occ ?? [], string(#.date ?? \"\")), # != \"\" \u0026\u0026 # \u003e= plan.from);\nlet due = len(dates) \u003e 0 ? dates[0] : \"\";\n{due: due, after: len(dates) \u003e 1 ? dates[1] : \"\",\n isDue: due != \"\" \u0026\u0026 due \u003c= plan.today,\n ended: due == \"\",\n invoice: \"rec-\" + string(id) + \"-\" + replace(due, \"-\", \"\"),\n auto: s?.autoIssue != false,\n saveArgs: fromPairs(concat([[\"customer\", string(s?.customer ?? \"\")], [\"date\", due], [\"lines\", s?.lines ?? []],\n   [\"notes\", string(s?.notes ?? \"\") != \"\" ? string(s.notes) : string(s?.name ?? \"\")]],\n   string(s?.contact ?? \"\") != \"\" ? [[\"contact\", string(s.contact)]] : []))}"
+        "expr": "let dates = filter(map(occ ?? [], string(#.date ?? \"\")), # != \"\" && # >= plan.from);\nlet due = len(dates) > 0 ? dates[0] : \"\";\n{due: due, after: len(dates) > 1 ? dates[1] : \"\",\n isDue: due != \"\" && due <= plan.today,\n ended: due == \"\",\n invoice: \"rec-\" + string(id) + \"-\" + replace(due, \"-\", \"\"),\n auto: s?.autoIssue != false,\n saveArgs: fromPairs(concat([[\"customer\", string(s?.customer ?? \"\")], [\"date\", due], [\"lines\", s?.lines ?? []],\n   [\"notes\", string(s?.notes ?? \"\") != \"\" ? string(s.notes) : string(s?.name ?? \"\")]],\n   string(s?.contact ?? \"\") != \"\" ? [[\"contact\", string(s.contact)]] : []))}"
       }
     },
     {
@@ -441,6 +441,7 @@
             "id": "date",
             "name": "date",
             "type": "string",
+            "optional": true,
             "description": "The day it counts on, YYYY-MM-DD (the invoice's date when left out)"
           }
         ],
@@ -471,7 +472,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "string(ierr ?? \"\") != \"\" \u0026\u0026 !(string(ierr) contains \"already\")"
+        "expr": "string(ierr ?? \"\") != \"\" && !(string(ierr) contains \"already\")"
       }
     },
     {

@@ -80,7 +80,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "let f = string(args?.from ?? \"\");\nstring(s?.stripeConnection ?? \"\") == \"\" ? \"choose the Stripe connection in the business settings first\"\n  : string(s.stripeConnection) != target ? \"the books follow the Stripe connection of the business settings, not \" + target\n  : f != \"\" \u0026\u0026 !(f matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") ? \"from is a day, YYYY-MM-DD\"\n  : f \u003e string(clock)[0:10] ? \"from is a day that has come\" : \"\""
+        "expr": "let zs = string(s?.zone ?? \"\"); let zone = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\";\nlet f = string(args?.from ?? \"\");\nstring(s?.stripeConnection ?? \"\") == \"\" ? \"choose the Stripe connection in the business settings first\"\n  : string(s.stripeConnection) != target ? \"the books follow the Stripe connection of the business settings, not \" + target\n  : f != \"\" && !(f matches \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\") ? \"from is a day, YYYY-MM-DD\"\n  : f > date(clock).In(timezone(zone)).Format(\"2006-01-02\") ? \"from is a day that has come\" : \"\""
       }
     },
     {
