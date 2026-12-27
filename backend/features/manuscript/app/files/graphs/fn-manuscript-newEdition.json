@@ -1,0 +1,323 @@
+{
+  "id": "fn-manuscript-newEdition",
+  "name": "New edition of a book",
+  "description": "Makes an edition of a book, the settings it is published by (forge 81d-2), as the caller: a copy of its newest one but for the ISBN and the files, or for its first the pages most books have.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "book",
+            "type": "string",
+            "description": "The book's page id"
+          },
+          {
+            "id": "name",
+            "type": "string",
+            "description": "What to call it",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "plan",
+      "type": "manuscript.newEdition",
+      "position": {
+        "x": 340,
+        "y": 0
+      }
+    },
+    {
+      "id": "ifOk",
+      "type": "flow.branch",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "newId",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "title": "Its id, read once",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(fresh)"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{book: book, matter: matter, values: string(name ?? \"\") == \"\" ? v : fromPairs(concat(filter(toPairs(v), #[0] != \"name\"), [[\"name\", string(name)]]))}"
+      }
+    },
+    {
+      "id": "make",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.edition.make"
+      }
+    },
+    {
+      "id": "noMake",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "made",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifOk",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOk",
+        "pin": "false"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "error"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "id"
+      },
+      "to": {
+        "node": "id",
+        "pin": "fresh"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "book"
+      },
+      "to": {
+        "node": "args",
+        "pin": "book"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "name"
+      },
+      "to": {
+        "node": "args",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "values"
+      },
+      "to": {
+        "node": "args",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "matter"
+      },
+      "to": {
+        "node": "args",
+        "pin": "matter"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOk",
+        "pin": "true"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noMake",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noMake",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "made",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "id"
+      }
+    }
+  ]
+}

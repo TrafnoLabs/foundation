@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import { Box, Button, ButtonBase, Dialog, Skeleton, Stack, Typography } from '@mui/material'
+import DownloadIcon from '@mui/icons-material/Download'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import { API_BASE, http } from '../../../../services/http/client.ts'
 import { fileUrl, type FileRef } from '../../../../services/Records.ts'
 import type { RendererProps } from '../../../points.ts'
 import { TOUCH, useCompact } from '../../../compact.ts'
-import { viewOf } from './fileKinds.ts'
+import { canOpen, viewOf } from './fileKinds.ts'
 
 // An uploaded file is served sandboxed, in which a browser's own PDF reader
 // does not run, so a PDF is read here and shown from memory, always as a PDF
@@ -42,9 +43,10 @@ export default function FileView(p: RendererProps) {
   const view = url ? viewOf(file?.contentType, compact, p.props.small === true) : 'none'
   const body = useBody(url, view === 'pdf' || view === 'text' ? view : undefined)
   if (!file || view === 'none') return null
+  const opens = view !== 'link' || canOpen(file.contentType)
   const link = (
-    <Button component="a" href={url} target="_blank" rel="noopener" size="small" startIcon={<OpenInNewIcon />} sx={{ alignSelf: 'flex-start', maxWidth: 1, overflowWrap: 'anywhere', textTransform: 'none', textAlign: 'left', ...(compact ? { minHeight: TOUCH } : {}) }}>
-      {`Open ${file.name}`}
+    <Button component="a" href={url} {...(opens ? { target: '_blank', rel: 'noopener' } : { download: file.name })} size="small" startIcon={opens ? <OpenInNewIcon /> : <DownloadIcon />} sx={{ alignSelf: 'flex-start', maxWidth: 1, overflowWrap: 'anywhere', textTransform: 'none', textAlign: 'left', ...(compact ? { minHeight: TOUCH } : {}) }}>
+      {`${opens ? 'Open' : 'Download'} ${file.name}`}
     </Button>
   )
   const failed = broken === url || body?.failed

@@ -2,6 +2,7 @@ package prosemirror
 
 import (
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -82,6 +83,18 @@ func Derive(doc Node) Derived {
 
 type renderer struct {
 	footnotes []string
+}
+
+var pictureData = regexp.MustCompile(`\]\(data:[^)\s]+`)
+
+// BriefPictures takes the pictures' own bytes out of Markdown, for a search
+// index or a model, which only have use for what is said of them (forge
+// 81d-2). Its lines stay where they are.
+func BriefPictures(md string) string {
+	if !strings.Contains(md, "](data:") {
+		return md
+	}
+	return pictureData.ReplaceAllString(md, "](data:,")
 }
 
 // blocks renders sibling blocks separated by a blank line.
@@ -319,7 +332,11 @@ func escape(s string) string { return markdownSpecial.Replace(s) }
 
 func image(n Node) string {
 	src := strings.ReplaceAll(n.attr("src"), " ", "%20")
-	if title := n.attr("title"); title != "" {
+	title := n.attr("title")
+	if title == "" {
+		title = n.attr("caption")
+	}
+	if title != "" {
 		return "![" + escape(n.attr("alt")) + "](" + src + ` "` + strings.ReplaceAll(title, `"`, `'`) + `")`
 	}
 	return "![" + escape(n.attr("alt")) + "](" + src + ")"
