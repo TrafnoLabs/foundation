@@ -1,0 +1,397 @@
+{
+  "id": "nexus-onPostDraft",
+  "name": "Hide what belongs to a post taken back",
+  "description": "Keeps a post's replies and earlier versions hidden while it is a draft (forge 68z-3), and shows them again once it is published, as the app: whenever a post is taken back (its draft hides it) or its draft goes, it reads the post as it is now and sets each reply's and version's draft to match, so running it twice changes nothing.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:nexus",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusPostDraft",
+        "events": [
+          "created",
+          "updated",
+          "deleted"
+        ]
+      }
+    },
+    {
+      "id": "post",
+      "type": "records.get",
+      "title": "The post as it is now",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusMessage"
+      }
+    },
+    {
+      "id": "rq",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {channel: string(post?.channel ?? \"none\"), parent: id}, limit: 5000}"
+      }
+    },
+    {
+      "id": "replies",
+      "type": "records.query",
+      "title": "Its replies",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusMessage"
+      }
+    },
+    {
+      "id": "vq",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {post: id}, limit: 5000}"
+      }
+    },
+    {
+      "id": "versions",
+      "type": "records.query",
+      "title": "Its earlier versions",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "nexusPostVersion"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let concerns = kind != \"updated\" || \"hides\" in (old ?? {});\nlet want = post?.draft ?? false;\n{set: !concerns || post == nil ? [] : concat(map(filter(replies ?? [], (#.draft ?? false) != want), ({id: string(#._id), args: {entity: \"nexusMessage\", set: {draft: want}}})), map(filter(versions ?? [], (#.draft ?? false) != want), ({id: string(#._id), args: {entity: \"nexusPostVersion\", set: {draft: want}}})))}\n"
+      }
+    },
+    {
+      "id": "list",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each reply and version",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "itemId",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "item.id"
+      }
+    },
+    {
+      "id": "itemArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.args"
+      }
+    },
+    {
+      "id": "save",
+      "type": "live.sendCommand",
+      "title": "Hide it or show it",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "command": "record.update"
+      }
+    },
+    {
+      "id": "fail",
+      "type": "jobs.fail",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"cannot hide or show what belongs to the post: \" + (message ?? \"\")"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "post",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "record"
+      },
+      "to": {
+        "node": "rq",
+        "pin": "post"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "rq",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "rq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "replies",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "vq",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "versions",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "event"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "post",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "post"
+      }
+    },
+    {
+      "from": {
+        "node": "replies",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "replies"
+      }
+    },
+    {
+      "from": {
+        "node": "versions",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "versions"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "itemId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "itemArgs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "itemId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "itemArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "message"
+      },
+      "to": {
+        "node": "why",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fail",
+        "pin": "message"
+      }
+    }
+  ]
+}
