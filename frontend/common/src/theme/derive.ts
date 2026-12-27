@@ -42,7 +42,7 @@ export function muiOptions(tokens: ThemeTokens): ThemeOptions {
       text: { primary: t.text, secondary: t.quiet, disabled: alphaOf(t.text, 0.42) },
       divider: t.line,
       action: {
-        active: alphaOf(t.text, 0.6),
+        active: alphaOf(t.text, 0.7),
         hover: alphaOf(t.text, 0.06),
         selected: alphaOf(t.accent, 0.16),
         focus: alphaOf(t.accent, 0.16),

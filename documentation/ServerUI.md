@@ -832,3 +832,8 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 - **`book.preview`** (`url`, `version`, `device`, `height`, `title`) shows an EPUB reader's pages in a frame of a phone, a tablet or a computer; a new `version` draws it again at the reader's place.
 - **`mui.fileView`** offers *Download*, by the file's name, for a kind of file no browser shows, where it said *Open*.
 - `mui.icon` knows `tablet`, `computer` and `image`.
+
+## Changed in forge 82g-3: a page's look, and queries a reader may lack
+
+- **`theme.pageLook`** (`look`, `value`, `from`, `label`, `disabled`; `change {theme, from}`) is how something a customer sees looks: a button that opens its colours, each with whether it can be read and a fix, its font and corners, and *Use a theme you made*. Keep both values `change` sends. When the theme has changed since the copy, it offers the new colours (`Themes.md` › *Themes on public pages*).
+- **A prefab query with `optional: true`** reads as nothing when the viewer is refused it, where a refusal fails the whole prefab. Use it for what only enriches a page: another app's records, which a person may have no role to read. Any other failure still shows.

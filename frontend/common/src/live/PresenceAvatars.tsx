@@ -8,6 +8,7 @@ import { Avatar, AvatarGroup, Badge, Tooltip } from '@mui/material'
 import SmartToyOutlined from '@mui/icons-material/SmartToyOutlined'
 import { CardPopover } from '../people/PeopleName.tsx'
 import type { PresentUser } from './usePresence.ts'
+import { textOn } from '../theme/color.ts'
 
 const PeopleCard = lazy(() => import('../people/PeopleCard.tsx'))
 
@@ -56,14 +57,14 @@ export function PresenceAvatars({ users, max = 5 }: PresenceAvatarsProps) {
                 badgeContent={initials(user.name)}
                 data-actor={user.actor}
                 onClick={click(user)}
-                sx={{ cursor: 'pointer', '& .MuiBadge-badge': { fontSize: 7, height: 12, minWidth: 12, px: 0.25, bgcolor: user.color, color: '#fff' } }}
+                sx={{ cursor: 'pointer', '& .MuiBadge-badge': { fontSize: 7, height: 12, minWidth: 12, px: 0.25, bgcolor: user.color, color: textOn(user.color) } }}
               >
                 <Avatar alt={name} sx={{ bgcolor: 'background.paper', color: user.agentColor ?? user.color, border: `1px solid ${user.agentColor ?? user.color}` }}>
                   <SmartToyOutlined sx={{ fontSize: 15 }} />
                 </Avatar>
               </Badge>
             ) : (
-              <Avatar alt={name} onClick={click(user)} sx={{ bgcolor: user.color, cursor: 'pointer' }}>
+              <Avatar alt={name} onClick={click(user)} sx={{ bgcolor: user.color, color: textOn(user.color), cursor: 'pointer' }}>
                 {initials(user.name)}
               </Avatar>
             )}

@@ -80,6 +80,12 @@
       "description": "The colour of headings, rules and table heads on invoices and quotes, like #1f6feb; blue when empty"
     },
     {
+      "id": "themeFrom",
+      "name": "Colour copied from",
+      "type": "json",
+      "description": "The made theme the colour was copied from and the copy as it was taken: {id, title, theme: {accent}}. The colour stays as it is when that theme changes, until somebody asks for its new one"
+    },
+    {
       "id": "sells",
       "name": "What you sell",
       "type": "enum",

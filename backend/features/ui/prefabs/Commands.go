@@ -432,7 +432,7 @@ const ifaceSchema = `"props":{"type":"object","description":"name → {type, ent
 	`"events":{"type":"object","description":"name → {description, payload: {field: type}}"},` +
 	`"slots":{"type":"object","description":"name → {description}"},` +
 	`"state":{"type":"object","description":"name → {type, default?, description}: each instance's own view state"},` +
-	`"queries":{"type":"object","description":"name → {query, params?, bind?: {param: props.<prop>|state.<value>}, members?: true to hold it only in members' sessions, never guests'}: a registered query or data.query graph the instance holds"}`
+	`"queries":{"type":"object","description":"name → {query, params?, bind?: {param: props.<prop>|state.<value>}, members?: true to hold it only in members' sessions, never guests', optional?: true to read as nothing for a person who may not ask it, such as another app's records}: a registered query or data.query graph the instance holds"}`
 
 func commandSpecs() []spec {
 	return []spec{
