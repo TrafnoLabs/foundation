@@ -84,8 +84,8 @@ func cacheOf(store live.Store) *cache {
 // saw them; the first call for a tenant starts its watch and waits for it
 // (at most two seconds). None while the store is not made yet (startup).
 func (c *cache) installed(tenant uint64) map[string]apps.Install {
-	if c.store == nil {
-		return nil
+	if c.store == nil || tenant == 0 {
+		return nil // the deployment itself (a call for no tenant) installs nothing
 	}
 	c.mu.Lock()
 	r := c.tenants[tenant]
