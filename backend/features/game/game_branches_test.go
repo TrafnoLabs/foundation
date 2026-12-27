@@ -276,3 +276,37 @@ func TestTakeChangesAlong(t *testing.T) {
 		t.Fatalf("main has something to commit: %s", res.Common.Message)
 	}
 }
+
+// A branch of a game is played as it has the game, and a player's place
+// there is not their place in the game itself (393h-1)
+func TestPlaceOnBranch(t *testing.T) {
+	st := newStack(t)
+	st.mill()
+	here := func(step, area string) obj { return obj{"step": step, "area": area, "x": 5, "z": 5} }
+	st.on("snow", "game.putPart", "", obj{"game": "mill", "kind": "step", "id": "slip", "value": obj{"title": "Slip on the ice", "how": "Walk on"}})
+	st.on("snow", "game.putPart", "", obj{"game": "mill", "kind": "line", "id": "ice", "value": obj{"title": "The ice", "steps": []string{"slip"}}})
+	made := st.on("snow", "game.createArea", "", obj{"name": "The pond", "game": "mill", "part": ""})
+	pond := live.PartID(made.Target)
+	st.follow("game.areas", obj{"game": "mill", "branch": "snow"}).until("the pond", func(v any) bool { return at(v, "gameArea."+pond) != nil })
+	st.follow("game.parts", obj{"game": "mill", "branch": "snow"}).until("the step", func(v any) bool { return at(v, "line/ice") != nil })
+	snow := game.StoryOn("mill_mill", "mill", "snow")
+	st.refused("game.reachStory", "mill_mill", here("slip", "mill_mill"))
+	st.refused("game.reachStory", "mill_mill", here("arrive", pond))
+	st.refused("game.reachStory", game.StoryOn("mill_mill", "mill", "thaw"), here("slip", "mill_mill"))
+	st.refused("game.reachStory", game.StoryOn("mill_mill", "barn", "snow"), here("arrive", "mill_mill"))
+	st.ok("game.reachStory", snow, here("slip", "mill_mill"))
+	res := st.ok("game.reachStory", snow, here("arrive", pond))
+	var p game.StoryPlace
+	if !st.read(game.StoriesProjector, game.PackKey(snow, 1), res.Seq, &p) || !p.Done["slip"] || !p.Done["arrive"] || p.Area != pond {
+		t.Fatalf("the place on the branch is %+v", p)
+	}
+	res = st.ok("game.reachStory", "mill_mill", here("arrive", "mill_mill"))
+	if p = (game.StoryPlace{}); !st.read(game.StoriesProjector, game.PackKey("mill_mill", 1), res.Seq, &p) || p.Done["slip"] || !p.Done["arrive"] {
+		t.Fatalf("the place in the game is %+v", p)
+	}
+	st.on("snow", "game.set", "mill", obj{"title": "Mill in the snow"})
+	st.follow("game.games", obj{"game": "mill", "branch": "snow"}).until("its title there", func(v any) bool { return at(v, "game.mill", "title") == "Mill in the snow" })
+	st.follow("game.games", obj{}).until("its title", func(v any) bool { return at(v, "game.mill", "title") == "Mill" })
+	mine := st.follow("game.story", obj{"story": snow})
+	mine.until("the place on the branch", func(v any) bool { return at(v, "done", "slip") == true })
+}
