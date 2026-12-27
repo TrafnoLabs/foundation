@@ -2857,3 +2857,7 @@ Built 2026-12-27 (`Store.md` and `Records.md` › *Changed in forge 74g-2*, `Ser
 ### Forge 170j-12
 
 The documentation shows and searches the guides of installed applications, and every guide when a reader asks for it: a managed Volume's `guides` name each guide's applications, `volumeservice.Guides` decides for a reader, and the Volumes editor, the index page, the `library` source and a space's library ask it (2026-12-27; `MultiTenant.md` › *Changed in forge 170j-12*).
+
+### Forge 170j-11
+
+Tables and pictures in Markdown documents: *Live Preview* and `MarkdownText` draw tables, a Volume may hold pictures beside its pages, and the workbench and a space's library, for guests too, show them (2026-12-27; `MarkdownEditor.md`, `MultiTenant.md` and `Nexus.md` › *Changed in forge 170j-11*). A decoration over read-only Markdown reaches a table's cells only through `tableMarks` or `tableCitation`.
