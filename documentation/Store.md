@@ -144,3 +144,30 @@ The pages are forge's app `storeapp`; what they may show and do is decided here,
 - **A buyer no longer waits five seconds at checkout.** The cart waited for the projection to reach its command's sequence, which is the last event of the batch and belongs to another record, so the wait on the order always ran out. It waits for any version of the new order now. `Projections.WaitFor` on one key takes the sequence of that key's own event.
 
 Tested by forge's `starter/crm` `TestStorePages`, `TestStoreApp` and `TestStoreAppSells`.
+
+## Built in forge 74c-1: what is not posted
+
+A digital product may have **files**, **licence keys**, **something to copy** (`storeProduct.snippet`, such as the code that puts a widget on a page), or several of them; one is enough to put it on sale.
+
+**Handing over.** Once an order is paid, `store-follow` first sends `store.order.deliver` for each digital line, then writes to the buyer. It is not done in the commit that marks the order paid, since having too few keys must never stop a payment from being recorded. What was given is on the order (`delivered [{line, download, keys, short}]`, a key's last 4 characters only). Mail links to the order's page and never to a file, because mail scanners open links and would use the downloads up.
+
+**A download** is `/s/<tenant>/<shop>/d/<token>/<file>`. The token is the id of a `storeDownload`, one for each line.
+
+- It works `storeProduct.downloads` times (10) for each thing bought, for each file, and for `downloadDays` (365). A new version of a file starts its own count.
+- It counts before the first byte. The same visitor starting again within 10 minutes counts once, and going on where a download broke off is free for a day (`Range`, `If-Range`). A `HEAD` never counts.
+- Whether the money was given back, for the order or that line, or a dispute was lost, is asked of the order at each request, so a refund ends the links and hides the key at once and nothing has to be switched off.
+- A file is streamed from the object store in pieces and sent as a download that no page can run.
+- Somebody whose downloads are used up presses *Ask the shop to let me download again*: `store.download.ask` puts it on the order's `check` and tells the shop once. The owner or a helper gives them back with `store.download.renew`.
+
+**A new version** is `store.file.save` with a new file: whoever bought it gets that one from then on. Its buyers are written to only when a person asks (`store.file.tell`), once for each version, by the jobs `store-tell` (a hundred buyers at a time) and `store-news` (one mail each).
+
+**Keys** are `storeKey` records, which only the app and the shop's owner may read; the owner's pages show how many are left, never a list.
+
+- `store.keys.add` makes a variant `keyed`: its stock is then the number of free keys, so the last key sold makes it sold out, and nobody sets that stock by hand.
+- Every key given is taken in the same commit as the variant's stock, with `expect`, so two buyers never get the same.
+- A key given back with a refund is not sold again: the buyer has seen it.
+- An order that was paid late, after its key went to somebody else, is `short`. Its buyer's page says so, and `store-handOver` gives it the next key added, first paid first, and writes to them.
+
+Files up to 2 GB go up in pieces ([Records.md](Records.md) › *Changed in forge 74c-1*).
+
+Tested by `go test ./features/store/public` (what a `Range` asks for, when a line is over) and forge's `starter/crm` `TestStoreDownloads` (limits, resuming, asking, a refund, a new version, two buyers and one key, late keys).

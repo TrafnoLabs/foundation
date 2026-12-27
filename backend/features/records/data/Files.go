@@ -24,28 +24,61 @@ var ErrTooLarge = errors.New("the file is larger than the records section's maxF
 // then sets the reference it gives; it takes only a file its sender
 // uploaded.
 func Upload(args features.ServiceArgs, d Deps, entity, name, contentType string, content io.Reader) (records.FileRef, error) {
+	if err := mayUpload(args, d, entity); err != nil {
+		return records.FileRef{}, err
+	}
+	name, err := fileName(name)
+	if err != nil {
+		return records.FileRef{}, err
+	}
+	max := d.maxFile(args, entity)
+	ref, err := d.Files.Put(args.Context(), args.Principal.TenantID, args.Principal.UserID, name, contentType, content, max)
+	return ref, tooLarge(err, name, max)
+}
+
+// mayUpload tells whether the principal may keep a file for an entity
+// type: whoever may create or change its records.
+func mayUpload(args features.ServiceArgs, d Deps, entity string) error {
 	if !live.ValidToken(entity) {
-		return records.FileRef{}, log.Code("bad_entity").Errorf("%q is not an entity type id", entity)
+		return log.Code("bad_entity").Errorf("%q is not an entity type id", entity)
 	}
 	resource := records.Resource(args.Principal, entity)
 	if !authz.Check(args.Context(), args.Principal, "record.create", resource).Allowed {
 		if err := authz.Check(args.Context(), args.Principal, "record.update", resource).Err("record.update", resource); err != nil {
-			return records.FileRef{}, err
+			return err
 		}
 	}
 	if d.Files == nil {
-		return records.FileRef{}, log.Code("files_unavailable").Errorf("files are not kept here")
+		return log.Code("files_unavailable").Errorf("files are not kept here")
 	}
+	return nil
+}
+
+func fileName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || len(name) > 255 || strings.ContainsAny(name, "/\\") {
-		return records.FileRef{}, log.Code("bad_file_name").Errorf("%q is not a file name", name)
+		return "", log.Code("bad_file_name").Errorf("%q is not a file name", name)
 	}
-	max := int64(d.settings(args).MaxFileMB) << 20
-	ref, err := d.Files.Put(args.Context(), args.Principal.TenantID, args.Principal.UserID, name, contentType, content, max)
+	return name, nil
+}
+
+// maxFile is the largest file, in bytes, an upload for entity may be: the
+// records section's, or what one of the type's file fields says it takes.
+func (d Deps) maxFile(args features.ServiceArgs, entity string) int64 {
+	mb := d.settings(args).MaxFileMB
+	if d.Projections != nil {
+		if e, problems := Entity(args, d.Projections, entity); problems == nil {
+			mb = e.MaxFileMB(mb)
+		}
+	}
+	return int64(mb) << 20
+}
+
+func tooLarge(err error, name string, max int64) error {
 	if errors.Is(err, ErrTooLarge) {
-		return ref, log.Code("file_too_large").Errorf("%s is larger than %d MB", name, max>>20)
+		return log.Code("file_too_large").Errorf("%s is larger than %d MB", name, max>>20)
 	}
-	return ref, err
+	return err
 }
 
 // HeldBy names the record a file reference is held by, so that whoever may

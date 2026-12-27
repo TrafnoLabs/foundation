@@ -1,0 +1,546 @@
+{
+  "id": "cmd-store-keys-add",
+  "name": "store.keys.add",
+  "description": "Adds keys to give with a thing sold (forge 74c-1), one with each. From then on there are as many in stock as there are keys. A key that is in the list already is refused, so no two buyers get the same.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "keys.add",
+    "title": "Add licence keys",
+    "description": "Adds licence keys to the target variant of a digital product: args {keys: the keys, at most 500 at once, each given to one buyer}. Its stock becomes how many are left.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "description": "The keys, one for each sale"
+        }
+      },
+      "required": [
+        "keys"
+      ]
+    },
+    "area": "rec",
+    "targetType": "storeVariant",
+    "projection": "records.record",
+    "action": "entity:storeKey.create",
+    "events": [
+      "updated",
+      "created"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "productId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.product ?? \"none\")"
+      }
+    },
+    {
+      "id": "product",
+      "type": "records.get",
+      "title": "What it is",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "given",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "filter(map(args.keys ?? [], trim(string(#))), # != \"\")"
+      }
+    },
+    {
+      "id": "haveQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"variant\", value: id}, {field: \"key\", op: \"in\", value: len(ks) == 0 ? [\"-\"] : ks}]}, limit: 500, fields: [\"key\"]}"
+      }
+    },
+    {
+      "id": "have",
+      "type": "records.query",
+      "title": "In the list already?",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeKey"
+      }
+    },
+    {
+      "id": "lastQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {variant: id}, sort: [{field: \"rank\", desc: true}], limit: 1, fields: [\"rank\"]}"
+      }
+    },
+    {
+      "id": "last",
+      "type": "records.query",
+      "title": "The last one",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeKey"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let twice = len(uniq(ks)) \u003c len(ks); let n = len(l ?? []) == 0 ? 0 : int(l[0].rank ?? 0); {problem: kind != \"user\" ? \"only a person changes what the shop sells\" : state == nil || state.active == false ? \"there is no such thing\" : product?.kind != \"digital\" ? \"only something to download has keys\" : len(ks) == 0 ? \"there are no keys in it\" : any(ks, len(#) \u003e 500) ? \"a key is at most 500 characters\" : twice ? \"a key is in it twice: \" + find(ks, { let k = #; count(ks, # == k) \u003e 1 }) : len(have ?? []) \u003e 0 ? string(len(have)) + (len(have) == 1 ? \" key is\" : \" keys are\") + \" in the list already, such as \" + string(have[0].key) : \"\",\n  keys: map(ks, ({values: {variant: target, key: #, given: false, rank: n + #index + 1}})), set: {keyed: true, keysAt: time, stock: (state?.keyed == true ? int(state.stock ?? 0) : 0) + len(ks)}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "updateV",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "title": "How many there are",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "keysList",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.keys"
+      }
+    },
+    {
+      "id": "keys",
+      "type": "records.writeMany",
+      "title": "The keys",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeKey"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "productId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "productId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "product",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "given",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "haveQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "value"
+      },
+      "to": {
+        "node": "haveQ",
+        "pin": "ks"
+      }
+    },
+    {
+      "from": {
+        "node": "haveQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "have",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "lastQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "lastQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "last",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ks"
+      }
+    },
+    {
+      "from": {
+        "node": "have",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "have"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "product"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateV",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "updateV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keysList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keys",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keysList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keys",
+        "pin": "writes"
+      }
+    }
+  ]
+}

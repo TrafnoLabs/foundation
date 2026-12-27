@@ -17,6 +17,7 @@ interface Item {
   key: number
   file: File
   error?: string
+  done?: number // 0 to 1 while a large file is on its way
 }
 
 export default function FileDrop(p: RendererProps) {
@@ -31,21 +32,22 @@ export default function FileDrop(p: RendererProps) {
   const accept = Array.isArray(p.props.accept) ? p.props.accept.map(String) : []
   const multiple = p.props.multiple !== false
   const disabled = !!p.props.disabled
+  const original = p.props.original === true
   // an upload that ends after the page was drawn again goes to its handler as it is now
   const emit = useRef(p.emit)
   emit.current = p.emit
 
   const drop = useCallback((key: number) => setItems((all) => all.filter((i) => i.key !== key)), [])
   const upload = useCallback(async (item: Item) => {
-    setItems((all) => all.map((i) => (i.key === item.key ? { ...i, error: undefined } : i)))
+    setItems((all) => all.map((i) => (i.key === item.key ? { ...i, error: undefined, done: undefined } : i)))
     try {
-      const { file } = await Records.upload(entity, await redraw(item.file))
+      const { file } = await Records.upload(entity, original ? item.file : await redraw(item.file), (done) => setItems((all) => all.map((i) => (i.key === item.key ? { ...i, done } : i))))
       drop(item.key)
       if (file) emit.current('upload', { file })
     } catch (err) {
       setItems((all) => all.map((i) => (i.key === item.key ? { ...i, error: (err as Error).message || 'The upload failed.' } : i)))
     }
-  }, [drop, entity])
+  }, [drop, entity, original])
 
   const add = async (picked: File[]) => {
     if (disabled || picked.length === 0) return
@@ -90,7 +92,7 @@ export default function FileDrop(p: RendererProps) {
             <Typography variant="body2" noWrap>{i.file.name}</Typography>
             {i.error
               ? <Typography variant="caption" color="error" role="alert">{i.error}</Typography>
-              : <LinearProgress aria-label={`Uploading ${i.file.name}`} />}
+              : <LinearProgress aria-label={`Uploading ${i.file.name}`} variant={i.done === undefined ? 'indeterminate' : 'determinate'} value={(i.done ?? 0) * 100} />}
           </Box>
           {i.error && (
             <>

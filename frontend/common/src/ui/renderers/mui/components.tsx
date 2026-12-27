@@ -326,19 +326,32 @@ function useValue<T>(p: P, initial: T, send: (v: T) => void = (v) => p.emit('cha
 }
 
 // A change sent once typing pauses for debounce milliseconds (every
-// change when it is 0)
-function useDebounced(p: P, event: string): (v: unknown) => void {
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+// change when it is 0), or at once with flush: when the field is left or
+// submitted, so that a button pressed right after typing comes after it
+function useDebounced(p: P, event: string): { send: (v: unknown) => void; flush: () => void } {
+  const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; value: unknown }>(undefined)
   const ms = Number(p.props.debounce ?? 0)
-  return (v) => {
-    clearTimeout(timer.current)
-    if (ms > 0) timer.current = setTimeout(() => p.emit(event, { value: v }), ms)
-    else p.emit(event, { value: v })
+  const flush = () => {
+    if (!waiting.current) return
+    clearTimeout(waiting.current.timer)
+    const { value } = waiting.current
+    waiting.current = undefined
+    p.emit(event, { value })
+  }
+  return {
+    send: (value) => {
+      clearTimeout(waiting.current?.timer)
+      waiting.current = undefined
+      if (ms > 0) waiting.current = { timer: setTimeout(flush, ms), value }
+      else p.emit(event, { value })
+    },
+    flush,
   }
 }
 
 export function MuiTextField(p: P) {
-  const [value, setValue] = useValue<string>(p, '', useDebounced(p, 'change'))
+  const change = useDebounced(p, 'change')
+  const [value, setValue] = useValue<string>(p, '', change.send)
   const multiline = !!p.props.multiline
   const mentions = (p.props.mentions as Mentionable[] | undefined) ?? []
   const anchor = useRef<HTMLDivElement>(null)
@@ -384,6 +397,7 @@ export function MuiTextField(p: P) {
         onFocus={withEmoji ? warmEmoji : undefined}
         onBlur={() => {
           emoji.close()
+          change.flush()
           p.emit('blur', { value })
         }}
         slotProps={withEmoji && !compact ? { input: { endAdornment: <Box sx={{ alignSelf: multiline ? 'flex-end' : 'center', mr: -0.5 }}><EmojiButton disabled={!!p.props.disabled} onPick={emoji.insert} /></Box> } } : undefined}
@@ -409,6 +423,7 @@ export function MuiTextField(p: P) {
           }
           if (e.key === 'Enter' && (!multiline || e.ctrlKey || e.metaKey)) {
             e.preventDefault()
+            change.flush()
             p.emit('submit', { value })
             // The payload was read as it was sent (forge 18c: a message box)
             if (p.props.clearOnSubmit) setValue('')

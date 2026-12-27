@@ -61,7 +61,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: kind != \"user\" ? \"only a person changes the stock\" : state == nil || state.active == false ? \"there is no such thing\" : args.expect != nil \u0026\u0026 int(args.expect) != int(state.stock ?? 0) ? \"one was sold or came back while you typed: there \" + (int(state.stock ?? 0) == 1 ? \"is 1\" : \"are \" + string(int(state.stock ?? 0))) + \" now\" : \"\", set: {stock: args.stock}}"
+        "expr": "{problem: kind != \"user\" ? \"only a person changes the stock\" : state == nil || state.active == false ? \"there is no such thing\" : state.keyed == true ? \"there are as many of it as it has keys: add keys to it\" : args.expect != nil \u0026\u0026 int(args.expect) != int(state.stock ?? 0) ? \"one was sold or came back while you typed: there \" + (int(state.stock ?? 0) == 1 ? \"is 1\" : \"are \" + string(int(state.stock ?? 0))) + \" now\" : \"\", set: {stock: args.stock}}"
       }
     },
     {
