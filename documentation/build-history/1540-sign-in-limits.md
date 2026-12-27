@@ -1,0 +1,1 @@
+**Sign-in limits** (forge 88l-1, 2026-12-27; `documentation/MultiTenant.md` › *Changed in forge 88l-1*): `features/identity/limits` counts wrong passwords by account and address across processes, wired by `wiring/signinlimits.go`; `guest/rate.go` moved there. A new place that checks a member's password asks `limits.Installed().Try` first.

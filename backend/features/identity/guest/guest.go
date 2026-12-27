@@ -23,6 +23,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/limits"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/rest"
@@ -325,11 +326,11 @@ func IssueCode(ctx context.Context, d Deps, ip, email string, message func(code 
 		log.Error(ctx, log.Wrap(err), "cannot read the guest rate limits")
 		return &Failure{http.StatusServiceUnavailable, "unavailable", "try again in a minute"}
 	}
-	if ok, _, err := take(ctx, rates, "ip."+emailKey(ip), d.Limits.CodesPerHourPerIP/3600, d.Limits.CodesPerHourPerIP, at); err == nil && !ok {
+	if ok, _, err := limits.Take(ctx, rates, "ip."+emailKey(ip), d.Limits.CodesPerHourPerIP/3600, d.Limits.CodesPerHourPerIP, at); err == nil && !ok {
 		return &Failure{http.StatusTooManyRequests, "too_many_codes", "too many codes were asked for from here; try again later"}
 	}
 	ek := emailKey(email)
-	if ok, _, err := take(ctx, rates, "email."+ek, d.Limits.CodesPer10Min/600, d.Limits.CodesPer10Min, at); err == nil && !ok {
+	if ok, _, err := limits.Take(ctx, rates, "email."+ek, d.Limits.CodesPer10Min/600, d.Limits.CodesPer10Min, at); err == nil && !ok {
 		return &Failure{http.StatusTooManyRequests, "too_many_codes", "several codes were sent a moment ago; use the latest one, or wait ten minutes"}
 	}
 	k, kerr := key(ctx, d.JetStream)
@@ -490,11 +491,11 @@ func SignedIn(c *gin.Context, d Deps, u identity.User, extra ...gin.H) {
 // 68c-2). Tokens left are given for a page that shows a challenge when
 // they run low.
 func Take(ctx context.Context, kv jetstream.KeyValue, id string, rate, burst float64, now time.Time) (bool, float64, error) {
-	ok, _, err := take(ctx, kv, id, rate, burst, now)
+	ok, _, err := limits.Take(ctx, kv, id, rate, burst, now)
 	if err != nil || !ok {
 		return ok, 0, err
 	}
-	left, _ := level(ctx, kv, id, rate, burst, now)
+	left, _ := limits.Level(ctx, kv, id, rate, burst, now)
 	return ok, left, nil
 }
 
@@ -562,7 +563,7 @@ func (s *Server) login(c *gin.Context) {
 		fail(c, http.StatusServiceUnavailable, "unavailable", "try again in a minute")
 		return
 	}
-	if ok, _, err := take(ctx, rates, "login."+emailKey(req.Email), 10.0/3600, 10, d.now()); err == nil && !ok {
+	if ok, _, err := limits.Take(ctx, rates, "login."+emailKey(req.Email), 10.0/3600, 10, d.now()); err == nil && !ok {
 		fail(c, http.StatusTooManyRequests, "too_many_tries", "too many wrong passwords; sign in with an email code instead")
 		return
 	}
@@ -717,5 +718,5 @@ func setCookie(c *gin.Context, name, value, path string, expires time.Time) {
 
 // Level is a bucket's tokens now, without taking one (forge 68c-2).
 func Level(ctx context.Context, kv jetstream.KeyValue, id string, rate, burst float64, now time.Time) (float64, error) {
-	return level(ctx, kv, id, rate, burst, now)
+	return limits.Level(ctx, kv, id, rate, burst, now)
 }

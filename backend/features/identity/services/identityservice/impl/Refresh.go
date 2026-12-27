@@ -28,6 +28,7 @@ func (s *service) Refresh(args identityservice.RefreshArgs) identityservice.Refr
 	case err != nil:
 		return identityservice.RefreshResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
+	s.limits().Seen(args.Context(), session.User.Username, args.Visitor)
 	return identityservice.RefreshResponse{Common: features.OK(), Session: session}
 }
 

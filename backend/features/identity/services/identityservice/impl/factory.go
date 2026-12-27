@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/limits"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/identityservice"
 	"gorm.io/gorm"
 )
@@ -26,6 +27,14 @@ func WithAuthenticator(a *identity.Authenticator) Option {
 	}
 }
 
+// WithLimits sets the sign-in limits, for tests; the server's
+// (limits.Installed) otherwise.
+func WithLimits(l *limits.Limiter) Option {
+	return func(s *service) {
+		s.limits = func() *limits.Limiter { return l }
+	}
+}
+
 var (
 	instance *service
 	once     sync.Once
@@ -41,7 +50,7 @@ func CreateService(opts ...Option) identityservice.Service {
 }
 
 func newService(opts ...Option) *service {
-	s := &service{}
+	s := &service{limits: limits.Installed}
 	for _, opt := range opts {
 		opt(s)
 	}
