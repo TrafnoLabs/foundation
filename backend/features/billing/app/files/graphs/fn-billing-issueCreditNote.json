@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-issueCreditNote",
   "name": "Credit an invoice",
-  "description": "Takes an amount off an open invoice with a credit note (forge 55c), as the caller: one journal entry debits the invoice's first income account (4000 Sales) and credits Accounts receivable (1100), and the same commit records the credit note and lowers the invoice's balance. The tax already posted stays as it was (credit tax with a manual entry). Answers {creditNote, invoice, amount} or {error}. Without a date it counts on today in the business's time zone (forge 55g-2).",
+  "description": "Takes an amount off an open invoice with a credit note (forge 55c), as the caller: one journal entry debits the invoice's first income account (4000 Sales) and credits Accounts receivable (1100), and the same commit records the credit note and lowers the invoice's balance. The tax already posted stays as it was (credit tax with a manual entry). Answers {creditNote, invoice, amount} or {error}. Without a date it counts on today in the business's time zone (forge 55g-2). It gives back its share of the sales tax and of each income account of the invoice (forge 55l-2, Split payments), so no tax is kept for what was never paid.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",
@@ -99,7 +99,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let zs = string(s?.zone ?? \"\"); let today = date(clock).In(timezone(zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\")).Format(\"2006-01-02\");\nlet cid = \"cn-\" + string(fresh);\nlet d = string(day ?? \"\") != \"\" ? string(day) : today;\nlet acct = len(i?.lines ?? []) > 0 ? string(i.lines[0].account ?? \"4000\") : \"4000\";\nlet amt = string(amount ?? \"\");\n{error: i == nil ? \"there is no invoice \" + string(id ?? \"\") : \"\",\n target: cid,\n args: {date: d, memo: \"Credit note for \" + string(i?.number ?? id) + (string(reason ?? \"\") != \"\" ? \": \" + string(reason) : \"\"), sourceKind: \"creditNote\", sourceId: cid,\n        lines: [{account: acct, debit: amt, memo: string(reason ?? \"\")}, {account: \"1100\", credit: amt, memo: string(i?.number ?? \"\")}],\n        effects: {apply: {invoice: string(id ?? \"\"), amount: amt, kind: \"credit\"}, record: {entity: \"billingCreditNote\", id: cid, values: {reason: string(reason ?? \"\")}}}},\n answer: {creditNote: cid, invoice: string(id ?? \"\"), amount: amt}}"
+        "expr": "let zs = string(s?.zone ?? \"\"); let today = date(clock).In(timezone(zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\")).Format(\"2006-01-02\");\nlet cid = \"cn-\" + string(fresh);\nlet d = string(day ?? \"\") != \"\" ? string(day) : today;\nlet back = groupBy(filter(parts ?? [], #.id == \"new\"), #.account);\nlet amt = string(amount ?? \"\");\n{error: i == nil ? \"there is no invoice \" + string(id ?? \"\") : !(amt matches \"^[0-9]+([.][0-9]+)?$\") || decCmp(amt, 0) <= 0 ? \"the amount is a number above zero, such as 120.00\" : string(i.status ?? \"\") in [\"open\", \"partial\"] && decCmp(amt, i.balance ?? \"0\") > 0 ? \"the invoice \" + string(i.number ?? \"\") + \" has \" + dec(i.balance ?? \"0\", 2) + \" left to pay, less than \" + amt : !(string(i.status ?? \"\") in [\"open\", \"partial\"]) ? \"the invoice \" + string(i.number ?? \"\") + \" is \" + string(i.status ?? \"draft\") + \", so nothing is left to credit\" : \"\",\n target: cid,\n args: {date: d, memo: \"Credit note for \" + string(i?.number ?? id) + (string(reason ?? \"\") != \"\" ? \": \" + string(reason) : \"\"), sourceKind: \"creditNote\", sourceId: cid,\n        lines: concat(map(sort(keys(back)), ({account: #, debit: dec(decSum(back[#], \"amount\"), 2), memo: string(reason ?? \"\")})), [{account: \"1100\", credit: amt, memo: string(i?.number ?? \"\")}]),\n        effects: {apply: {invoice: string(id ?? \"\"), amount: amt, kind: \"credit\"}, record: {entity: \"billingCreditNote\", id: cid, values: {reason: string(reason ?? \"\")}}}},\n answer: {creditNote: cid, invoice: string(id ?? \"\"), amount: amt}}"
       }
     },
     {
@@ -247,6 +247,87 @@
           }
         ]
       }
+    },
+    {
+      "id": "onQ",
+      "type": "data.expression",
+      "config": {
+        "type": "json",
+        "expr": "{where: {invoice: string(id ?? \"none\")}, limit: 1000}",
+        "inputs": [
+          "id"
+        ]
+      },
+      "position": {
+        "x": 360,
+        "y": 300
+      }
+    },
+    {
+      "id": "pays",
+      "type": "records.query",
+      "config": {
+        "entity": "billingPayment"
+      },
+      "position": {
+        "x": 360,
+        "y": 420
+      },
+      "title": "What was paid on it"
+    },
+    {
+      "id": "creds",
+      "type": "records.query",
+      "config": {
+        "entity": "billingCreditNote"
+      },
+      "position": {
+        "x": 360,
+        "y": 540
+      },
+      "title": "What was credited before"
+    },
+    {
+      "id": "allCreds",
+      "type": "data.expression",
+      "config": {
+        "type": "json",
+        "expr": "concat(creds ?? [], [{_id: \"new\", invoice: string(id ?? \"\"), amount: string(amount ?? \"\") matches \"^[0-9]+([.][0-9]+)?$\" ? string(amount) : \"0\"}])",
+        "inputs": [
+          "creds",
+          "id",
+          "amount"
+        ]
+      },
+      "position": {
+        "x": 360,
+        "y": 660
+      }
+    },
+    {
+      "id": "invs",
+      "type": "data.expression",
+      "config": {
+        "type": "json",
+        "expr": "i == nil ? [] : [i]",
+        "inputs": [
+          "i"
+        ]
+      },
+      "position": {
+        "x": 360,
+        "y": 780
+      }
+    },
+    {
+      "id": "parts",
+      "type": "billing.splitPayments",
+      "config": {},
+      "position": {
+        "x": 360,
+        "y": 900
+      },
+      "title": "Which part is income and which is tax"
     }
   ],
   "edges": [
@@ -508,6 +589,116 @@
       "to": {
         "node": "plan",
         "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "invoice"
+      },
+      "to": {
+        "node": "onQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "onQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pays",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "onQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "creds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "creds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "allCreds",
+        "pin": "creds"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "invoice"
+      },
+      "to": {
+        "node": "allCreds",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "amount"
+      },
+      "to": {
+        "node": "allCreds",
+        "pin": "amount"
+      }
+    },
+    {
+      "from": {
+        "node": "inv",
+        "pin": "record"
+      },
+      "to": {
+        "node": "invs",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "invs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "parts",
+        "pin": "invoices"
+      }
+    },
+    {
+      "from": {
+        "node": "pays",
+        "pin": "records"
+      },
+      "to": {
+        "node": "parts",
+        "pin": "payments"
+      }
+    },
+    {
+      "from": {
+        "node": "allCreds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "parts",
+        "pin": "credits"
+      }
+    },
+    {
+      "from": {
+        "node": "parts",
+        "pin": "parts"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "parts"
       }
     }
   ]
