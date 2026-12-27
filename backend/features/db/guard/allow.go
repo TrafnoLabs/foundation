@@ -113,6 +113,7 @@ var Allow = []Row{
 	{Package: "features/nexus/invites", Owner: "nexus", Storage: "open invites' codes (services KV nexus_invite_codes)", Imports: []string{jsImp}},
 	{Package: "features/notifications/push", Owner: "notifications", Storage: "people's push browsers, settings and sent keys (services KV push_*), the PUSH work queue", Imports: []string{jsImp}},
 	{Package: "features/reader", Owner: "reader", Storage: "each person's place in a book and how they have books drawn (tenant KV reader_<tenant>)", Imports: []string{jsImp}},
+	{Package: "features/store/public", Owner: "store", Storage: "a shop's pictures made small (tenant object store store_pictures_<tenant>)", Imports: []string{jsImp}},
 	{Package: "features/web/search", Owner: "web", Storage: "search cache (tenant KV)", Imports: []string{jsImp}},
 	{Package: "features/wiring", Owner: "serve (wiring)", Storage: "hands features their stores", Imports: []string{gormImp, jsImp}},
 	{Package: "features/workflows/hooks", Owner: "workflows", Storage: "workflow webhooks' rate limits (tenant KV)", Imports: []string{jsImp}},

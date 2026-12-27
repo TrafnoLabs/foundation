@@ -689,7 +689,7 @@
       "graph": "fn-gtm-landingDraft",
       "title": "Draft a landing page",
       "effect": "write",
-      "description": "Makes a draft landing page from sections (hero, benefits, pricing, testimonials, questions, sign-up form, call to action, text, image, footer), its address, title and description for search results and theme, or changes a page's draft, and says what Render landing page left out; visitors see nothing until a marketer publishes it. Gives the page's id and the problems"
+      "description": "Makes a draft landing page from sections (hero, benefits, pricing, testimonials, questions, sign-up form, call to action, the shop's products or a collection of them, text, image, footer), its address, title and description for search results and theme, or changes a page's draft, and says what Render landing page left out; visitors see nothing until a marketer publishes it. Gives the page's id and the problems"
     },
     {
       "name": "newSequence",

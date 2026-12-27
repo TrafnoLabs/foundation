@@ -113,12 +113,19 @@ func (s *Server) image(c *gin.Context) {
 		c.Status(http.StatusNotFound)
 		return
 	}
-	a, ok := ReadAssets(ctx, d.Records, tenant, []string{id})[id]
+	ServeAsset(c, d.Records, d.Files, tenant, id)
+}
+
+// ServeAsset answers with one uploaded image that the caller has checked a
+// published page names (a shop's front page does too, forge 74a-2).
+func ServeAsset(c *gin.Context, d data.Deps, files Opener, tenant uint64, id string) {
+	ctx := c.Request.Context()
+	a, ok := ReadAssets(ctx, d, tenant, []string{id})[id]
 	if !ok {
 		c.Status(http.StatusNotFound)
 		return
 	}
-	rc, ref, ok, err := d.Files(ctx, tenant, a.File)
+	rc, ref, ok, err := files(ctx, tenant, a.File)
 	if err != nil || !ok {
 		c.Status(http.StatusNotFound)
 		return

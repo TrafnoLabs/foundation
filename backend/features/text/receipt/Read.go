@@ -8,12 +8,9 @@ package receipt
 import (
 	"bytes"
 	"compress/zlib"
-	"encoding/binary"
 	"errors"
 	"image"
-	"image/color"
 	"image/jpeg"
-	_ "image/png" // a decoder
 	"io"
 	"regexp"
 	"sort"
@@ -22,9 +19,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/SgtFlame/foundation/backend/features/text/picture"
 	"github.com/ledongthuc/pdf"
-	"golang.org/x/image/draw"
-	_ "golang.org/x/image/webp" // a decoder
 )
 
 // Limits on a receipt.
@@ -36,7 +32,6 @@ const (
 	MaxPictures     = 3
 	MaxPictureBytes = 360 << 10
 
-	maxPixels  = 64 << 20 // of a photo; a phone's largest are 50 million
 	maxPages   = 20
 	side       = 1600 // a picture's longest side
 	tallEnough = 2.2  // taller than this many widths, a picture is cut in parts
@@ -80,8 +75,8 @@ func Kind(b []byte) string {
 var (
 	ErrKind     = errors.New("this file is not a photo (JPEG, PNG or WebP) or a PDF")
 	ErrHEIC     = errors.New("this photo is in Apple's HEIC format, which cannot be read here: send it as a JPEG, or take a screenshot of it")
-	ErrTooLarge = errors.New("this picture is too large to read")
-	ErrPicture  = errors.New("this picture is damaged and could not be read")
+	ErrTooLarge = picture.ErrTooLarge
+	ErrPicture  = picture.ErrDamaged
 	ErrPDF      = errors.New("this PDF is damaged and could not be read")
 	ErrLocked   = errors.New("this PDF is locked with a password")
 	ErrNothing  = errors.New("this PDF holds no text and no picture that can be read: take a photo of the receipt instead")
@@ -117,28 +112,7 @@ func Open(raw []byte) (r Read, err error) {
 }
 
 // decode is a photo's pixels, turned the way it was held.
-func decode(raw []byte) (image.Image, error) {
-	c, format, err := image.DecodeConfig(bytes.NewReader(raw))
-	if err != nil {
-		return nil, ErrPicture
-	}
-	most := maxPixels
-	if format != "jpeg" {
-		most /= 2 // four bytes a pixel, where a JPEG is decoded into one or two
-	}
-	if c.Width <= 0 || c.Height <= 0 || c.Width > most/c.Height {
-		return nil, ErrTooLarge
-	}
-	img, _, err := image.Decode(bytes.NewReader(raw))
-	if err != nil {
-		return nil, ErrPicture
-	}
-	img = shrink(img, maxSide(img))
-	if format == "jpeg" {
-		img = turn(img, orientation(raw))
-	}
-	return img, nil
-}
+func decode(raw []byte) (image.Image, error) { return picture.Decode(raw, maxSide) }
 
 // maxSide is how long the longest side may stay: a till roll is kept longer,
 // since it is cut into parts that are each made side long.
@@ -149,21 +123,6 @@ func maxSide(img image.Image) int {
 		return side * MaxPictures
 	}
 	return side
-}
-
-// shrink draws img on white with its longest side at most n; a smaller
-// picture keeps its size.
-func shrink(img image.Image, n int) *image.RGBA {
-	b := img.Bounds()
-	w, h := b.Dx(), b.Dy()
-	if long := max(w, h); long > n {
-		w, h = max(1, w*n/long), max(1, h*n/long)
-	}
-	out := image.NewRGBA(image.Rect(0, 0, w, h))
-	draw.Draw(out, out.Bounds(), image.NewUniform(color.White), image.Point{}, draw.Src)
-	// Text stays legible only when every pixel counts, as CatmullRom does
-	draw.CatmullRom.Scale(out, out.Bounds(), img, b, draw.Over, nil)
-	return out
 }
 
 // parts cuts a picture much taller than wide, such as a long till roll, into
@@ -206,7 +165,7 @@ func pictures(imgs []image.Image) []Picture {
 
 func encode(img image.Image, most int) []byte {
 	for n := side; ; n = n * 3 / 4 {
-		small := shrink(img, n)
+		small := picture.Shrink(img, n)
 		for _, q := range []int{82, 70, 55} {
 			var b bytes.Buffer
 			if err := jpeg.Encode(&b, small, &jpeg.Options{Quality: q}); err != nil {
@@ -217,77 +176,6 @@ func encode(img image.Image, most int) []byte {
 			}
 		}
 	}
-}
-
-// orientation is how a JPEG's EXIF says it was held, 1 to 8; 1 without one.
-func orientation(b []byte) int {
-	for i := 2; i+4 <= len(b) && b[i] == 0xff; {
-		marker, n := b[i+1], int(binary.BigEndian.Uint16(b[i+2:]))
-		if marker == 0xda || n < 2 || i+2+n > len(b) {
-			break
-		}
-		seg := b[i+4 : i+2+n]
-		i += 2 + n
-		if marker != 0xe1 || len(seg) < 14 || string(seg[:6]) != "Exif\x00\x00" {
-			continue
-		}
-		t := seg[6:]
-		var o binary.ByteOrder = binary.LittleEndian
-		if string(t[:2]) == "MM" {
-			o = binary.BigEndian
-		}
-		at := int(o.Uint32(t[4:]))
-		if at < 8 || at+2 > len(t) {
-			break
-		}
-		for k, count := at+2, int(o.Uint16(t[at:])); count > 0 && k+12 <= len(t); k, count = k+12, count-1 {
-			if o.Uint16(t[k:]) == 0x0112 {
-				if v := int(o.Uint16(t[k+8:])); v >= 1 && v <= 8 {
-					return v
-				}
-				return 1
-			}
-		}
-		break
-	}
-	return 1
-}
-
-// turn is img as it was seen, from an EXIF orientation.
-func turn(img image.Image, o int) image.Image {
-	if o <= 1 || o > 8 {
-		return img
-	}
-	b := img.Bounds()
-	w, h := b.Dx(), b.Dy()
-	ow, oh := w, h
-	if o >= 5 {
-		ow, oh = h, w
-	}
-	out := image.NewRGBA(image.Rect(0, 0, ow, oh))
-	for y := range h {
-		for x := range w {
-			var tx, ty int
-			switch o {
-			case 2:
-				tx, ty = w-1-x, y
-			case 3:
-				tx, ty = w-1-x, h-1-y
-			case 4:
-				tx, ty = x, h-1-y
-			case 5:
-				tx, ty = y, x
-			case 6:
-				tx, ty = h-1-y, x
-			case 7:
-				tx, ty = h-1-y, w-1-x
-			case 8:
-				tx, ty = y, w-1-x
-			}
-			out.Set(tx, ty, img.At(b.Min.X+x, b.Min.Y+y))
-		}
-	}
-	return out
 }
 
 // openPDF reads a PDF's text, and its scanned pages when it has next to none.
@@ -432,18 +320,18 @@ func scans(raw []byte) []image.Image {
 			n[string(m[1])], _ = strconv.Atoi(string(m[2]))
 		}
 		w, h := n["Width"], n["Height"]
-		if w < 300 || h < 300 || w > maxPixels/h {
+		if w < 300 || h < 300 || w > picture.MaxPixels/h {
 			continue
 		}
 		var img image.Image
 		switch {
 		case bytes.HasPrefix(body, []byte{0xff, 0xd8, 0xff}):
 			img, _ = decode(body)
-		case bytes.Contains(dict, []byte("FlateDecode")) && !bytes.Contains(dict, []byte("/Indexed")) && w <= maxPixels/2/h:
+		case bytes.Contains(dict, []byte("FlateDecode")) && !bytes.Contains(dict, []byte("/Indexed")) && w <= picture.MaxPixels/2/h:
 			img = unpacked(body, w, h, n["BitsPerComponent"], n["Predictor"] >= 10)
 		}
 		if img != nil {
-			out = append(out, shrink(img, maxSide(img)))
+			out = append(out, picture.Shrink(img, maxSide(img)))
 		}
 	}
 	return out

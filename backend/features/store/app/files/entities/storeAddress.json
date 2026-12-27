@@ -2,7 +2,7 @@
   "id": "storeAddress",
   "owner": "app:store",
   "name": "Address in the shop",
-  "description": "One address a product or collection has or had (forge 74a-1), its id made of the shop, what it is of and the address, so no two share one. An old one stays and leads to where it is now.",
+  "description": "One address a product, a collection or the shop has or had (forge 74a-1), its id made of the shop, what it is of and the address, so no two share one. An old one stays and leads to where it is now.",
   "fields": [
     {
       "id": "shop",
@@ -24,6 +24,10 @@
         {
           "id": "collection",
           "name": "A collection"
+        },
+        {
+          "id": "shop",
+          "name": "The shop"
         }
       ],
       "required": true
@@ -32,7 +36,7 @@
       "id": "of",
       "name": "Of",
       "type": "text",
-      "description": "The id of the product or collection",
+      "description": "The id of the product, collection or shop",
       "required": true
     },
     {
@@ -70,7 +74,8 @@
       "store.product.save",
       "store.product.delete",
       "store.collection.save",
-      "store.collection.remove"
+      "store.collection.remove",
+      "store.shop.save"
     ]
   }
 }
