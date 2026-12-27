@@ -2,7 +2,7 @@ import type { Held, Making } from '../craft/Making.ts'
 import { wordsOf, type Say } from '../story/Words.ts'
 import type { Body } from '../story/World.ts'
 
-// The body's needs (forge 360 V10, a thin 362e): air, how well fed and
+// The body's needs: air, how well fed and
 // health, each 0 to 100. Air drains in vacuum and fills again in a
 // planet's air, a ship or the outpost; hunger drains always and a ration
 // answers it; health falls with no air or no food and comes back slowly
@@ -14,7 +14,7 @@ export interface Needs {
   health: number
 }
 
-// V22: the suit's needs with the tools a player carries, one of which may
+// the suit's needs with the tools a player carries, one of which may
 // hold more air
 export function ratesFor(m: Making, tools: Held, body: Body): Body {
   const air = m.air(tools)

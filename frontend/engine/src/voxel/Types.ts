@@ -2,14 +2,13 @@
 // metres: negative inside solid ground, positive in empty space, zero on
 // the surface. Each sample also has a material id.
 
-// Material ids. V1 has two placeholder materials; V8 adds ore, found only
-// off the moon (the asteroids), which bigger ships need
+// Material ids. Ore is found only where the world says so
 export const MATERIAL_DUST = 0
 export const MATERIAL_ROCK = 1
 export const MATERIAL_ORE = 2
-// V9: the living soil of a planet with air, where the moon has dust
+// the living soil of a planet with air, where the moon has dust
 export const MATERIAL_SOIL = 3
-// V29: what veins through the rock takes the ids from here on, in the order
+// what veins through the rock takes the ids from here on, in the order
 // of the game's veins. Each is rock to dig, counted by its own name.
 export const MATERIAL_VEIN = 4
 
@@ -41,11 +40,11 @@ export interface MoonParams {
   craterMaxRadius: number
   // Depth below the surface (metres) where dust gives way to rock
   dustDepth: number
-  // Small asteroids floating near the moon (forge 360 V2), 0 to 8
+  // Small asteroids floating near the moon, 0 to 8
   asteroids?: number
-  // How much of the rock is ore, 0 to 1 (V8): none on the moon itself
+  // How much of the rock is ore, 0 to 1: none on the moon itself
   ore?: number
-  // Soil in place of dust (V9): a planet with air
+  // Soil in place of dust: a planet with air
   soil?: boolean
 }
 
@@ -94,7 +93,7 @@ export interface ChunkMesh {
   normals: Float32Array
   // Rock fraction of each vertex, 0 (dust) to 1 (rock)
   rock: Float32Array
-  // V29: each vertex's mineral tint and its weight (r, g, b, w); w 0 for none
+  // each vertex's mineral tint and its weight (r, g, b, w); w 0 for none
   mineral: Float32Array
   indices: Uint16Array | Uint32Array
 }

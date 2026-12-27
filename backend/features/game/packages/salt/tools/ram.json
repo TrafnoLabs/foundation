@@ -1,0 +1,10 @@
+{
+  "digs": {
+    "bite": 5,
+    "every": 0.08,
+    "power": 12
+  },
+  "id": "ram",
+  "line": "goes through rock as through bread",
+  "title": "ram"
+}

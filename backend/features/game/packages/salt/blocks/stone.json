@@ -1,0 +1,10 @@
+{
+  "assembled": true,
+  "color": "#b9b3a4",
+  "cost": {
+    "brick": 1
+  },
+  "id": "stone",
+  "mass": 250,
+  "title": "Glazed brick"
+}

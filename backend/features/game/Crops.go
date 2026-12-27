@@ -9,7 +9,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// Crops (forge 360 V9): food planted in the soil of the planet with air, a
+// Crops: food planted in the soil of the planet with air, a
 // short flight from the moon. game.plant (cmd-game-plant) emits planted on
 // the world's terrain target, game.harvest (cmd-game-harvest) harvested
 // once the crop is ripe, with a pack change of food that game.packs folds.
@@ -22,7 +22,7 @@ const (
 	EventPlanted = "planted"
 	// EventHarvested is a ripe crop harvested: {crop, pack: {food}}.
 	EventHarvested = "harvested"
-	// EventAte is a ration eaten from the pack (V10, game.eat): {pack: {food: -1}}.
+	// EventAte is a ration eaten from the pack (game.eat): {pack: {food: -1}}.
 	EventAte = "ate"
 )
 

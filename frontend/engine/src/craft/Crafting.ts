@@ -3,7 +3,7 @@ import type { Held, Making, PackLike } from './Making.ts'
 import { listed } from './Making.ts'
 import { wordsOf, type Say } from '../story/Words.ts'
 
-// Crafting at a field bench (forge 360 V14): a bench makes tools, one after
+// Crafting at a field bench: a bench makes tools, one after
 // another, from what the pack holds. The server decides (game.craft); this
 // says what comes next and what is short.
 

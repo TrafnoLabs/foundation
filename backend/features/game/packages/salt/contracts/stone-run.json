@@ -1,0 +1,13 @@
+{
+  "description": "Any time: 2 m³ of rock in one hold.",
+  "id": "stone-run",
+  "job": true,
+  "needs": {
+    "hold": {
+      "rock": 2
+    }
+  },
+  "skill": "trade",
+  "title": "Stone for the path",
+  "xp": 100
+}

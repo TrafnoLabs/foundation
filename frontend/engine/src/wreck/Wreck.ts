@@ -1,7 +1,7 @@
 import type { Wrecks } from '../story/World.ts'
 import { mulberry32 } from '../voxel/Noise.ts'
 
-// Wrecks on the moon (forge 360 V15; the play design's scavenging: "wrecks
+// Wrecks on the moon (the play design's scavenging: "wrecks
 // hold containers and salvageable blocks; tearing down a block yields part
 // of its materials, so salvage and mining feed the same chain"). Those the
 // game has, k0, k1 and so on, lie half buried a walk from the outpost,

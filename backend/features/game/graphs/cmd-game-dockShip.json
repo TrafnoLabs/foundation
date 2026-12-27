@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.dockShip",
     "title": "Park a ship on a bay",
-    "description": "Parks a ship whose design needs a bay back on a free bay floor (forge 360 V41); the target is the ship's id and bay the bay floor's. The bay's docking clamp holds the ship again (it is launched with game.launchShip before it flies), the bay floor holds it, and its pilot stands up. Refused for a ship whose design needs no bay, a ship already clamped, a ship someone else is flying, a ship still moving faster than 2 m/s, a bay floor that is not finished, holds another ship, is in another world or is more than 12 m from the ship.",
+    "description": "Parks a ship whose design needs a bay back on a free bay floor; the target is the ship's id and bay the bay floor's. The bay's docking clamp holds the ship again (it is launched with game.launchShip before it flies), the bay floor holds it, and its pilot stands up. Refused for a ship whose design needs no bay, a ship already clamped, a ship someone else is flying, a ship still moving faster than 2 m/s, a bay floor that is not finished, holds another ship, is in another world or is more than 12 m from the ship.",
     "args": {
       "type": "object",
       "properties": {

@@ -6,8 +6,8 @@
   "version": 1,
   "spec": {
     "command": "game.takeFabricated",
-    "title": "Take a circuit board from a fabricator",
-    "description": "Takes the finished work from the fabricator of a building (V23) into the sender's pack: what its recipe gives (game.package), as many as the material's most lets a pack carry; the target is the building's id. Refused while the work is still going (the recipe's seconds) or when the fabricator is empty.",
+    "title": "Take what a fabricator made",
+    "description": "Takes the finished work from the fabricator of a building into the sender's pack: what its recipe gives (game.package), as many as the material's most lets a pack carry; the target is the building's id. Refused while the work is still going (the recipe's seconds) or when the fabricator is empty.",
     "args": {
       "type": "object",
       "properties": {}

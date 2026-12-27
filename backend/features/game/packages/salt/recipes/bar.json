@@ -1,0 +1,14 @@
+{
+  "at": "forge",
+  "gives": {
+    "bar": 8
+  },
+  "id": "bar",
+  "load": "tin",
+  "order": 2,
+  "seconds": 2,
+  "takes": {
+    "tin": 1
+  },
+  "title": "tin bars"
+}

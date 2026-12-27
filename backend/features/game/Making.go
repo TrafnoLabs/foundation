@@ -107,7 +107,7 @@ func number(v float64) string {
 	return fmt.Sprint(math.Round(v*1000) / 1000)
 }
 
-// amount is so much of a material in words: 2 m³ of ore, a jump coil.
+// amount is so much of a material in words: 2 m³ of ore, a spring.
 func amount(id string, n float64, of map[string]material) string {
 	m, ok := of[id]
 	switch {
@@ -167,7 +167,7 @@ func contributeMaking(reg *extensions.Registry) {
 
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: BillID, Source: source, Order: 982}, Title: "Bill", Category: "Game",
-		Description: "Whether what is held pays for something: what it is short of, in the materials' order, and the whole bill and the shortage in words (1 m³ of iron and 2 circuit boards).",
+		Description: "Whether what is held pays for something: what it is short of, in the materials' order, and the whole bill and the shortage in words (1 m³ of ore and 2 bars).",
 		Example:     "Bill, a recipe's takes against what the pack holds; short's length refuses it",
 		Tags:        []string{"game", "materials", "cost"},
 		Sample:      cognition.Values{"short": []any{"brick"}, "line": "1 m³ of clay and 4 bricks", "shortLine": "bricks"},

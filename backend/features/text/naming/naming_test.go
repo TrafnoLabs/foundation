@@ -10,7 +10,7 @@ import (
 
 func TestSyllables(t *testing.T) {
 	for word, want := range map[string]string{
-		"Marrowmere": "mar row mere", "Tolland": "tol land", "Wickham": "wick ham", "Ashby": "ash by", "Stonebridge": "stone bridge",
+		"Marrowmere": "mar row mere", "Tolland": "tol land", "Wickham": "wick ham", "Oakby": "oak by", "Stonebridge": "stone bridge",
 		"Haverford": "ha ver ford", "Yarrow": "yar row", "Quillon": "quil lon", "Okafor": "o ka for", "Rudd": "rudd", "Ælfric": "æl fric", "Zoë": "zoë", "Brrn": "", "Llyr": "llyr",
 	} {
 		if got := strings.Join(Syllables(word), " "); got != want {
@@ -19,7 +19,7 @@ func TestSyllables(t *testing.T) {
 	}
 }
 
-var twenty = strings.Fields("Marrowmere Tolland Wickham Ashby Haverford Yarrow Stonebridge Dunmore Kestrel Fenwick Harrowgate Selby Thornbury Aldwick Brannock Corwen Lindale Orrin Pellmoor Redcliffe")
+var twenty = strings.Fields("Marrowmere Tolland Wickham Oakby Haverford Yarrow Stonebridge Dunmore Kestrel Fenwick Harrowgate Selby Thornbury Aldwick Tarnwick Corwen Lindale Orrin Pellmoor Redcliffe")
 
 func TestMake(t *testing.T) {
 	got := Make(Args{Like: twenty, Count: 12, Seed: 1})

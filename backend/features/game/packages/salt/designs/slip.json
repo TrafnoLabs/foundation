@@ -1,0 +1,87 @@
+{
+  "blockSize": 1,
+  "blocks": [
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "type": "hook"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        0,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        0,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        0,
+        1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        0,
+        1
+      ],
+      "type": "plank"
+    }
+  ],
+  "can": {
+    "bay": {
+      "at": "hook"
+    }
+  },
+  "chip": true,
+  "description": "A deck with a mooring hook, where a bigger ship is built and kept.",
+  "id": "slip",
+  "static": true,
+  "title": "Slip"
+}

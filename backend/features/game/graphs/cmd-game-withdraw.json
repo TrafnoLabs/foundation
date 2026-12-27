@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.withdraw",
     "title": "Take stock out of storage",
-    "description": "Moves components and materials from a finished storage building (forge 360 V36; a building whose design can store) into the sender's pack; the target is the storage's id. Refused for more than the storage holds or than the pack has room for (components take no room). V37: finished blocks are block:<type> (block:armor), a count.",
+    "description": "Moves components and materials from a finished storage building (a building whose design can store) into the sender's pack; the target is the storage's id. Refused for more than the storage holds or than the pack has room for (components take no room). Finished blocks are block:<type>, a count.",
     "args": {
       "type": "object",
       "properties": {

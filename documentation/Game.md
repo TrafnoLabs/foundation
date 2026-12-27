@@ -1,10 +1,10 @@
 # Game engine and game worlds
 
-The web game engine (Forge plans 300 to 347) and the games built on it (350 to 390). This document covers what is built: **V1**, the voxel game's first tracer bullet ([forge 360-VoxelRPG.md › V1](../../forge/documentation/plans/archive/360-VoxelRPG.md#the-first-tracer-bullet-v1-in-detail)), in which two people fly over a generated moon and dig and fill it together, with the server deciding every edit.
+The web game engine (Forge plans 300 to 347) and the games built on it (350 to 390). This document covers what is built: worlds of ground that people dig and build in together, with the server deciding every edit, areas laid out from pieces in which a story is played, and games as people's own definitions, which say what is in either.
 
 In a deployment that packages the `gamebuilder` application, everything under `game.*` is there only in tenants that have it installed (forge 394a, [RBAC.md](RBAC.md)).
 
-## Built in V1 (forge 360)
+## The engine and a world's ground
 
 ### The engine package, `@foundation/engine`
 
@@ -22,7 +22,7 @@ In a deployment that packages the `gamebuilder` application, everything under `g
 
 ### Smooth voxels
 
-- **Density and material.** Terrain is a signed distance field, negative inside, sampled at `voxelSize` (0.5 m, the user's decision) in chunks of 32³ cells (16 m). A chunk samples from index -1 to 32, so its mesh reaches its neighbour's and seams match.
+- **Density and material.** Terrain is a signed distance field, negative inside, sampled at `voxelSize` (0.5 m, as decided) in chunks of 32³ cells (16 m). A chunk samples from index -1 to 32, so its mesh reaches its neighbour's and seams match.
 - **Surface nets** (`SurfaceNets.ts`) put one vertex per cell that the surface crosses, with normals from the density's gradient, and make a quad per crossing edge the chunk owns, wound from solid to empty.
 - **The moon generator** (`MoonGenerator.ts`): a sphere of `radius` with fractal simplex hills (`amplitude`, `frequency`, `octaves`) and `craters` of up to `craterMaxRadius`, all from `seed`; dust above `dustDepth`, rock below it and on rough ground. Hills are sampled on a lattice twice the voxel size and interpolated, and craters are culled per chunk. A chunk samples in about 7.6 ms and meshes in about 2 ms in Node.
 - **Edits** are smooth spheres: a dig is a smooth max with the brush, a fill a smooth min, in the server's order (`seq`). `ChunkSampler.ts` applies the edits that touch a chunk. The tests check that chunk samples equal the point function, that neighbouring chunks share seam vertices, that faces wind with the gradient, and that digging removes and filling adds ground.
@@ -41,7 +41,7 @@ In a deployment that packages the `gamebuilder` application, everything under `g
 - **Terrain edits** are play, not definitions: the `game` area, target type `terrain`, target the world's id, event `edited`. They are decided by **`game.editTerrain`, a built-in editable command graph** (`graphs/cmd-game-editTerrain.json`). It reads the world, refuses a missing world, a kind other than dig or fill, a radius outside 0.5 to 6 m and a brush far from the moon, then emits the edit.
   - `game.terrain` keeps a summary per world (`terrain.<id>`: count, last seq).
   - `game.terrainCells` keeps the edits **per 16 m edit cell** (`<world>.<cx>_<cy>_<cz>`, by the edit's centre; a reader of a cell also reads its neighbours, since a brush is at most 6 m). Each edit holds `seq`, `by` and `cmd`.
-  - The live `game.terrainEdits {world}` gives a world's cells and then each changed cell. V1 subscribes to all of a world's cells; per-chunk subscriptions come with streaming (360d).
+  - The live `game.terrainEdits {world}` gives a world's cells and then each changed cell. A window subscribes to all of a world's cells; per-chunk subscriptions come with streaming (360d).
 - **Tools**: `game.describeWorld {id}` gives the definition and a summary of its edits (`game.read`). The view itself is shown by Forge's chat client tool `game.screenshot`, and as a picture by the forge CLI's `game_screenshot`.
 - `serve.go` calls `game.ContributeAccess` and `game.Contribute(registry, func() game.Deps)` with the projections. `apps/ops`' `TestEveryOpUndoes` and `apps/tools`' `TestMetadata` include the feature.
 
@@ -99,398 +99,70 @@ A story game is laid out as areas, edited together and walked at night or by day
 `game.reachStory` (`cmd-game-reachStory`) on the target `story.<areaId>` saves it, the story being known by its starting area: `{step, area, x, z}`, with `item` and `spot` (gathered, each spot once), `use` (one spent, refused unless held), `body`, `clock` and `told`. An empty step saves only the rest. It is refused for a step, item or answer the story does not have, a missing area or a point outside it. `game.stories` folds it per player, keyed `<areaId>.<userId>`; `game.story {story}` gives `{done, last, area, at, items, picked, body, clock, told}`; `game.storyLog`, keyed by target, is the command's own state. What a step gives and spends counts the first time it is reached, as its event says; an event from before 0.5 does not say, and gives nothing when it is folded again.
 
 
-## Built in V2 (forge 360)
+## A world and how it is played
 
-The voxel game's second tracer bullet: walk on the moon, fly to an asteroid with a thrust pack, carry what you dug.
+A world is a moon with hills and craters, and whatever its game adds: asteroids, a planet with air, an outpost, wrecks, ships and buildings to lay out, things to dig, make and hand in. What there is, what it is called and every number of it are the game's parts ([below](#a-world-of-a-game-forge-393l-2)); this is what the engine and the server do for any of them.
 
-- **Bodies** (`voxel/Bodies.ts`, a thin 361a): `WorldGenerator` joins the moon and the generator's `asteroids` (0 to 8, default 2 for new worlds) into one terrain, the smallest signed distance of each body's own `MoonGenerator`. A seed places each asteroid, 8 to 16 m in radius, 50 to 90 m above the moon; the first floats over the north pole, in sight of a new player. The chunk sampler, the mesh workers and collisions all read the joined terrain. `VoxelWorld.densityAt` and `sampleAt` give the terrain at a point with the edits that reach it.
-- **Gravity** (361b, thin): each body pulls toward its centre with its surface pull (the moon 1.62 m/s² at 100 m, scaling with radius; an asteroid at least 0.35 m/s²) up to its highest ground, falling off as the 7th power of distance beyond it, so an asteroid's own pull wins a short way up.
-- **The walker** (`character/Walker.ts`, a thin 362a and 362b): a character of three spheres that walks on whichever body pulls it, its up turning toward away-from-the-pull, with ground snapping so it does not launch off crests in the low pull. Space jumps; X turns the thrust pack on, which flies in the view's direction (Space up, C down) with dampeners that stop it when let go. It reads only a terrain (density and gravity), so its tests run in Node.
-- **`VoxelViewport`** has two modes: **fly** (the editor's camera, as in V1) and **walk** (G switches; `setMode`, `onModeChange`). Walking, the brush reaches 8 m from the eyes, and each dig or fill sends what it takes (`took: {dust, rock}`) or needs (`needs`), reckoned from the terrain with `VoxelWorld.contentsOf`. A panel shows the pack, the pull, the speed and the thrust pack.
-- **The pack** (a thin 362d and 363d): the `cmd-game-editTerrain` blueprint now reads the sender's pack (`game.packs`, keyed `<worldId>.<userId>`). A dig adds what it took, bounded by its sphere's volume, and is refused when the pack (4 m³) would overflow; a fill spends dust first, then rock, is made of whichever it spent more of, and is refused when the pack holds too little. Edits without `took` or `needs`, the editor's, leave the pack alone. Each edit carries the pack's change as `pack: {dust, rock}`. `game.pack {world}` gives the caller's own pack. The engine's `LocalEditLog` (the demo) runs the same rules.
-- The edit's distance limit now reaches the asteroids: the moon's radius plus its hills plus 150 m.
+### Bodies, gravity and the walker
 
-## Built in V3 (forge 360)
+- **Bodies** (`voxel/Bodies.ts`): `WorldGenerator` joins the moon, the generator's `asteroids` (0 to 8, placed by the seed, the first over the north pole) and the game's planet into one terrain, the smallest signed distance of each. The chunk sampler, the workers and collisions read the joined terrain; `VoxelWorld.densityAt` and `sampleAt` give it with the edits. A planet's ground is soil, its hollows hold a sea, and going down into its air turns the sky blue.
+- **Veins**: each body's rock is veined by the materials its game says are found there. A mesh carries a tint and weight per vertex, so veins show on outcrops and in dug walls.
+- **Gravity**: each body pulls toward its centre with its own surface pull up to its highest ground, falling off as the 7th power of distance beyond, so an asteroid's own pull wins a short way up.
+- **The walker** (`character/Walker.ts`): three spheres walking on whichever body pulls, up turning away from the pull, with ground snapping. Space jumps, X turns on the thrust pack, whose dampeners stop it when let go. It reads only a terrain, so its tests run in Node. A building's placed blocks are solid to it (`buildingDistance`), but for a door.
+- **`VoxelViewport`** has two modes: **fly**, the editor's camera, and **walk** (G; `setMode`, `onModeChange`).
+- **Landing**: the first walk in a world with no saved place brings the player down in a pod near the outpost, if the game has one. `game.standAt` saves where they stand, and their body's air, food and health, every 15 s and when the tab closes; `game.player` has no `at` until they have landed. After a blackout they wake at home (the building whose bed they last slept in, `game.sleep`), else at the outpost.
 
-The voxel game's third tracer bullet: lay out a small ship from a premade design, place its blocks one by one, sit in its cockpit and fly it.
+### Digging and the pack
 
-- **Designs** are JSON files embedded from `features/game/packages/world/designs/` (parts of a game since forge 393l-2) (`skiff.json` first), read with the `game.shipDesigns` query: a grid of 1 m blocks (`armor`, `cockpit`, `gyro`, `light`, `thruster` with the way it pushes), x right, y up and -z forward. The skiff has 27 blocks: a cockpit at the nose, a gyroscope, two lights, three lift thrusters below and one thruster each other way. `ShipDesign.Check` refuses a design without exactly one cockpit or with two blocks in one cell.
-- **Ships** are play on the `game` area, not ops (target type `gameShip`), decided by three blueprints:
-  - `game.startShip {world, design, x, y, z, q}` (`cmd-game-startShip`) starts a ship with no block placed; the sender makes its id. It is refused when the ship exists, the world does not, the design is unknown or the point is far from the world's bodies.
-  - `game.placeBlock {index}` (`cmd-game-placeBlock`) places one block of the design, in any order; it is refused for an index outside the design or a block already placed.
-  - `game.flyShip {x, y, z, q, v?, pilot}` (`cmd-game-flyShip`) sets where it is, how it moves and whether the sender sits in it. It needs the cockpit placed and is refused while someone else flies it.
-  - `game.ships` folds them by ship, and `game.worldShips {world}` lists a world's ships from `game.worldShips` (keyed `<worldId>.<shipId>`).
-- **The flight model** (`ship/Ship.ts`, `ShipBody`, a thin 364 and 365) runs in the pilot's browser and in Node tests. Only placed blocks count: their mass, the thrust each way of the placed thrusters (6 kN each), and turning only with the gyroscope. Inertial dampeners hold the ship still against the pull of the nearest body when the helm is let go, within what its thrusters can give, so a skiff without lift thrusters falls. It rests on the ground, lifted along up from its lowest block faces. `lookQuat`, `rotate` and `blockWorld` are its quaternion helpers.
-- **In the viewport** (`ship/ShipLayer.ts`): placed blocks are boxes, thrusters with a nozzle; blocks still to place are a translucent outline. Walking, an outline block within 8 m and nearer than the ground lights up, and a left click places it (`onShipIntent({kind: 'place'})`). F within 3 m of a placed cockpit sits in it. Flying, W and S push forward and back, A and D sideways, Space up, C down, the mouse turns and Q and E roll. A chase camera follows it, and its place goes to the server four times a second. F leaves the seat, standing beside the cockpit. Other people's ships are eased toward the server's place, carried on by their velocity. `startShip(design)` lays a ship out a few metres ahead on the ground, facing the player's way; `sit(id)`, `leaveSeat()`, `setShips`, `setShipDesigns` serve hosts and tests, and stats add `ships` and `piloting`.
+- **Digging takes time** (`craft/Mining.ts`): on foot, holding the button on a spot works it. Each material takes work by its hardness, the tool in hand brings work each second, and when the bite has had its work it comes away as one `game.editTerrain`. A ring round the crosshair fills meanwhile. Tearing a block off a wreck and harvesting use the same hold. A fill, and a dig from the flying camera, act at once.
+- **The pack** (`game.packs`, keyed `<worldId>.<userId>`; `game.pack {world}` gives the caller's): 4 m³. The edit carries what a dig took or a fill spent, bounded by the brush's sphere, and is refused over the pack's room or below what it holds. A fill spends dust, then rock. Edits from the editor leave the pack alone. The engine's `LocalEditLog` (the demo) runs the same rules.
 
-## Built in V4 (forge 360)
+### Ships
 
-The voxel game's fourth tracer bullet: power and a hold on the ship, and refining ore aboard.
+Ships and buildings are play on the `game` area, not ops (target type `gameShip`), folded by `game.ships` and listed by `game.worldShips {world}`.
 
-- **The prospector** (`packages/world/designs/prospector.json`, 32 blocks) is the skiff with a battery, a cargo hold, a refinery and two solar panels. `ShipDesign.Check` knows the new block types.
-- **Power** (`ship/Ship.ts`, a thin 367): a design with a battery or panels counts power; the skiff does not. Thrusters draw by how hard they push (10 kW each at full push), the gyroscope 2 kW while turning, and each panel gives 2 kW. A battery stores 3 MJ. When it runs flat, or with no battery placed, the ship gets only what the panels give, so a prospector sinks to the ground. The pilot's window sends the charge with `game.flyShip` (`charge`). Sitting down adds what the panels gave while it stood, from `updatedAt` (`ShipBody.recharge`).
-- **The hold**: `game.loadShip {}` (`cmd-game-loadShip`) empties the sender's pack into the ship's hold, dust first, up to 6 m³ per cargo block placed. Its `loaded` event carries the hold's gain and the pack's loss. `game.packs` also folds ship `loaded` events, keyed by the loader, so one event changes both and no second target is needed.
-- **Refining**: `game.refineShip {}` (`cmd-game-refineShip`) runs the refinery once. Up to 1 m³ of rock becomes half as much iron, for a tenth of the battery. It is refused while someone flies the ship, so the pilot's charge never overwrites it.
-- `Ship` adds `cargo {dust, rock, iron}` and `charge` (a new ship starts charged).
-- **In the viewport**: within 4 m of a ship, L loads the pack into its hold and R refines (`onShipIntent({kind: 'load' | 'refine'})`). The panel in the corner shows the ship's charge, power and hold while near it or flying it.
+- **Laying out and placing.** `game.startShip` lays out a design's outline where the sender stands, `game.placeBlock` places its blocks one by one, in any order. A design built from parts (`chip`) keeps its block types on the ship and each block takes its components from the pack, or one finished block of its type. The rest are free.
+- **Flying** (`ship/Ship.ts`, `ShipBody`) runs in the pilot's browser and in Node tests. Only placed blocks count: their mass, the thrust each way of what pushes, and turning only with a block that turns. Dampeners hold the ship within what its thrusters give. `game.flyShip` keeps where it is, four times a second, from one pilot at a time; others see it eased.
+- **Power**: a design with something that stores or gives power counts it. Pushing and turning draw, a battery stores 3 MJ, and with a flat one the ship gets only what its panels give.
+- **The hold**: `game.loadShip` empties the pack into it, 6 m³ a hold, up to what its thrusters lift (`lift`, more with each fitting). A m³ weighs 300 kg in flight, so a full ship may not climb. `game.refineShip` runs a ship's refinery once, for a tenth of its battery, by its pilot's absence or its crew.
+- **Crashes**: a landing harder than 5 m/s breaks some of the blocks that struck, all of them at 12 m/s. The pilot's window sends `game.damageShip`; placing them again repairs it.
+- **Crew**: `game.crewShip` boards a finished ship as its crew, who ride along and may refine while it flies.
+- **Fittings**: `game.fitKit` fits what adds thrust, `game.fitDrive` what lets a ship jump. A jump (M in the seat, `ship/Jump.ts`) takes it from one body to above another for part of its battery.
+- **Bays, launches and pads** (`ship/Bay.ts`, `Dock.ts`, `Pad.ts`): a design that needs a bay is laid out only on a finished, empty one within 12 m, whose clamp holds it until `game.launchShip`; one that launches from a tower needs an open port near. `game.dockShip` parks it on a bay again. A ship resting on a finished pad charges, faster on a port's. `game.openPort` opens a port at a tower over one or two pads, once storage near it holds the fuel.
 
-## Built in V5 (forge 360)
+### Buildings and making
 
-The voxel game's fifth tracer bullet: crash a ship, lose blocks, repair it.
+What a building offers is what its design `can` do; U uses the nearest.
 
-- **Crashes** (`ship/Ship.ts`, a thin 366b and 366e): a landing harder than 5 m/s along up breaks some of the blocks that struck the ground, the deepest first, and every one of them at 12 m/s or more. `ShipBody` refits at once (mass, thrust, gyroscope, power) and gives the broken indices through `takeBroken()`.
-- **`game.damageShip {blocks}`** (`cmd-game-damageShip`) is sent by the pilot's window, like movement. Only the ship's pilot may send it, and indices not placed are ignored. Its `damaged` event takes the blocks out of `placed`, so they show in the outline again. A broken cockpit seats nobody.
-- **Repair** is placing them again from the outline with `game.placeBlock`.
-- **In the viewport**: pieces of each broken block fly off and fade (`ShipLayer.debris`), and the hint says how many broke. A smashed cockpit throws the pilot clear beside the ship. Stats add `crashes`.
+- **A bench** makes tools (`game.craft`), one after another in the recipes' order; a tool may need an earlier one or a manual found in a wreck.
+- **A forge** takes a load and works on it (`game.smelt`, then `game.takeIngots` once it is ready), faster with a fuel. One that is `fed` takes its load from a storage building within 30 m and may put what it made there.
+- **A fabricator** makes one thing at a time and needs power (`game.fabricate`, `game.takeFabricated`).
+- **Storage** (`game.store`, `game.withdraw`) holds any amount of components, materials and finished blocks, shared by everyone.
+- **An assembler** makes finished blocks from storage near it (`game.assemble`), first those the outlines nearby still want (`ship/Assembly.ts`).
+- **Arms** place up to 8 finished blocks a turn on a ship laid out on a bay near them (`game.armBuild`).
+- One command that changes several things (a ship and its bay, a building and a store) emits an event on each in one batch; *Emit event* takes a `target` for it.
+- **A tool that `scans`** (`craft/Scanner.ts`) sends a pulse that marks pockets of ore and veins through the rock, in the browser alone.
 
-## Built in V6 (forge 360)
+### The outpost, wild things and the sky
 
-The voxel game's sixth tracer bullet: an outpost, a quartermaster, contracts and skills (a thin 372 and the 350 candidates for quests and skills).
+- **The outpost** stands at the moon's north pole, with a beacon, a pad and whoever speaks for it. T beside them opens the contracts. `game.handIn` takes a contract with a ship parked within 40 m: what it needs, it takes from the hold or the pack, and it pays experience, a level every 100. A contract is done once; a `job` again and again. Piloting levels make thrusters answer harder.
+- **Goals** are a panel beside the view, worked out from what the server keeps and what the window saw ([below](#goals-and-words-of-a-world-forge-393l-4b)).
+- **The body** (`survival/Needs.ts`): air drains where there is none and fills in a planet's air, aboard a ship and by the outpost; food drains slowly and a ration answers it (`game.eat`); at no health the player blacks out.
+- **Food**: `game.plant` and `game.harvest` for a crop, and `game.forage` for fish and the herd, all on the planet. Grazers are placed and moved from the world's seed, so everyone sees the same ones, and one taken is gone for everyone for a while (`game.wildlife`).
+- **Wrecks** (`wreck/Wreck.ts`) lie at places from the seed. `game.salvage` tears off a block for what it gives, once for everyone (`game.wrecks`), and a named block may hold a thing or a manual.
+- **Surges** (`surge/Surge.ts`): at set times by the clock, drones come down at the player, shown ahead. `game.downDrone` pays for one shot down, once a player (`game.surges`). A player whose tool `guards` sets a turret down with `game.placeTurret`. Drones are each player's own.
 
-- **The outpost** (`outpost/Outpost.ts`): a beacon mast with a blinking lamp, a landing pad and the quartermaster stand on the ground at each moon's north pole. The server reckons the beacon at `(0, radius + amplitude, 0)`; a ship within 40 m of it counts as parked there.
-- **Contracts** (`features/game/packages/world/contracts/`, the `game.contracts` query): the quartermaster's name, title and line, and each contract's id, title, description, skill and experience. V6 has two: `first-flight` (bring a ship with every block placed; piloting 100 xp) and `beacon-iron` (hand over 1 m³ of iron from a ship's hold; prospecting 100 xp).
-- **`game.handIn {contract}`** (`cmd-game-handIn`) targets the ship being handed in. It is refused when the ship is not parked at the beacon, the contract is unknown or already done by the sender, or its need is not met. Its `handedIn` event is folded twice: `game.ships` takes the iron out of the hold, and `game.players` (keyed `<worldId>.<userId>`) marks the contract done and adds the experience, so one event changes both.
-- **Skills** (`game.player {world}`): `{done, xp, levels}`, a level per 100 xp from level 1. Each piloting level past the first makes thrusters answer a tenth harder (`thrustFor`, `ShipBody.thrustScale`).
-- **In the viewport**: T beside the quartermaster opens the contracts panel (`data-contracts`), which says what each contract still needs from the ships parked at the beacon; Esc frees the mouse to click *Hand in* (`data-hand-in=<id>`). A level gained shows in the hint. Stats add `outpost` and `levels`.
+### Trying it: the salt moon
 
-## Built in V7 (forge 360)
+The built-in world, `packages/salt`, is an invented one kept small enough to try each part of all this: two ships, six buildings, five contracts. A world that belongs to no game plays it. **Plays** (`testdata/plays/*.txt`) are written commands with what the server answers each, every event they make and what is held at the end; `TestPlays` plays them on a server of their own:
 
-The voxel game's seventh tracer bullet: a second player crews the ship (a thin 373).
+```bash
+go test ./features/game -run TestPlays                       # as they are written
+GAME_RECORD=1 go test ./features/game -run TestPlays/^wreck$   # write its answers again
+GAME_PLAYS=<folder> GAME_FILES=<folder> go test ./features/game -run TestPlays   # another game's, on its files
+```
 
-- **`game.crewShip {aboard}`** (`cmd-game-crewShip`): boards a finished ship as its crew, or leaves it. Each design has one crew seat. It is refused for an unfinished ship, for its pilot, for someone already aboard, when the seat is taken, and for leaving a ship the sender is not aboard. Its `crewed` event keeps the ship's `crew` (user ids); whoever takes the pilot's seat leaves the crew seat.
-- **The crew's job**: `game.refineShip` now also runs while the ship is flown when its sender is the crew, so one player flies and the other refines.
-- **In the viewport**: B beside a finished ship boards it. The rider's camera follows the ship as others see it move (`ShipLayer.ride`), R refines and B leaves, standing on the ship's right (`ShipLayer.exitOf`). The pack panel shows the ship's line. Stats add `crew`.
-
-## Built in V8, first part (forge 360)
-
-The start of "the first hour above, end to end": a guide that leads a new player through V1 to V7's play.
-
-- **`objectives/FirstHour.ts`**: `firstHour(input)` works out nine steps (set foot on the moon, dig, lay out a skiff, build it, fly it, report to the outpost, build a prospector, refine iron, bring iron for the beacon) from what the server already keeps (the pack, the world's ships, `game.player`) and what this window saw (walking, flying). A later step done counts the earlier ones, so the list only moves forward. Nothing new is stored on the server.
-- **The panel** (`FirstHourPanel`, `data-first-hour`, a row per step with `data-step` and `data-done`) shows while walking, flying or riding, with the current step's how-to; J hides it. Stats add `firstHour`, the ids done.
-
-## Built in V8, second part (forge 360)
-
-The landing and the saved place.
-
-- **`game.standAt {x, y, z}`** (`cmd-game-standAt`, on the world's terrain target): saves where the sender stands. Its `stood` event is folded by `game.players` into `at`, so `game.player` gives `at` once the player has landed and not before. Refused for a missing world or a point far from its bodies.
-- **The drop pod** (`landing/DropPod.ts`): the first walk in a world with no `at` brings the player down in a pod that falls 160 m over 9 s onto the ground near the outpost, braking with its retro rocket at the end, watched from beside the landing point; the player steps out of the hatch and the place is saved. Later walks start where they last stood.
-- **Saving**: while walking, the place is saved every 15 s when the player has moved 3 m and stands on the ground, and when the tab closes. Stats add `landing`.
-
-## Built in V8, third part (forge 360)
-
-A reason to leave the moon (the user, 2026-11-26: the moon has what a first ship needs, not what bigger ships need).
-
-- **Ore** (`MATERIAL_ORE`, voxel material 2): `MoonParams.ore` (0 to 1) puts veins of ore in a body's rock; the moon has none and the asteroids `0.6`. Surface nets pass `(rocky + ore) / solid` per vertex, so the terrain material blends dust, rock and a blue-grey speckled ore. A dig's `took`, the pack (`game.pack`'s `ore`) and a ship's hold (`cargo.ore`) carry ore; fills never spend it; `game.loadShip` loads ore first.
-- **Contracts with needs and unlocks** (`packages/world/contracts/`): each contract may give `needs` (`complete`, `iron`, `ore`), `design` (the ship it must be handed in from) and `unlocks` (a design). `game.handIn` reads them from one table, takes the iron and ore from the hold and records the unlock, which `game.players` folds into `unlocked` on `game.player`. Two new contracts: *Cobalt for the shipyard* (2 ore, Mining, unlocks the hauler) and *Ore haul* (12 ore, from a hauler, Mining).
-- **The hauler** (`packages/world/designs/hauler.json`): 58 blocks with six holds (36 m³) and a refinery; `game.startShip` refuses it until the sender has it unlocked, and the ship graphs know its holds, refinery and crew seat.
-- The first-hour guide has twelve steps: mine ore on an asteroid, hand in the cobalt, build a hauler.
-
-## Built in V9 (forge 360)
-
-A thin first step off the moon to a planet with air (the user's progression, 2026-11-26: plant food, fish and hunt, build a cabin).
-
-- **The planet** (`Bodies.PLANET`, `planetOf`): a body of kind `planet` in every world, 1600 m along x from the moon, 140 m in radius with gentle hills and no craters. Its ground is **soil** (`MATERIAL_SOIL`, 3; `MoonParams.soil`), which the mesher passes as a negative attribute, so the terrain material blends a grassy green; dug soil goes into the pack as dust. Its pull is its own (2.27 m/s² at the surface), and the moon's gravity test allows its far, tiny pull.
-- **The sky**: from afar the planet is a sphere just under its lowest ground with a thin glow of air; going down into its air (60 m) turns the background blue and hides the stars (`stats().air`).
-- **Crops**: `game.plant {x, y, z}` (`cmd-game-plant`) plants barley on the planet's surface, refused off it or within 1.5 m of another crop; `game.harvest {crop}` (`cmd-game-harvest`) takes a ripe one (90 s, `RipeSeconds`) as a ration of food, which `game.packs` folds (`Pack.Food`). `game.crops` keeps each world's crops, keyed `terrain.<worldId>`, and the `game.crops {world}` query lists them. `editTerrain`, `standAt` and `startShip` allow points near the planet.
-- **In the viewport**: walking, P plants where the player looks on the planet's soil and H harvests the ripe crop beside them; crops grow from small and green to full and gold. The pack line shows food, and the first-hour guide adds *Grow food on the green planet* (thirteen steps). Stats add `crops`.
-
-## Built in V10 (forge 360)
-
-The voxel game's tenth tracer bullet: the body's needs, a thin 362e (the user, 2026-11-26: full survival).
-
-- **`survival/Needs.ts`**: `Needs {air, fed, health}` (0 to 100), `stepNeeds(needs, {breathable}, dt)` with the rates in `NEEDS` (a suit holds 240 s of air and refills at 25 a second; full to hungry in 30 minutes; no air costs 6 health a second, starving 0.25; health comes back at 0.5 a second while fed above 20), `eat` (a ration gives 35), `warning` and the `NeedsHud` (three bars at the bottom right).
-- **In the viewport**: the needs run while the player walks, flies a ship or rides as crew. Air fills in the planet's air, aboard a ship and within 14 m of the outpost's quartermaster; E eats a ration from the pack (`ShipIntent` `eat`). At no health the player blacks out and wakes by the outpost with full air and 60 health. The needs go with each saved place (`stand` carries `needs`) and come back from `game.player`. Stats add `needs`, `breathable` and `blackouts`.
-- **Server**: `game.eat {}` (`cmd-game-eat`, target the world) refuses an empty pack and emits `ate {pack: {food: -1}}`, which `game.packs` folds; `game.standAt` takes `needs {air, fed, health}` (each rounded and clamped), which `game.players` keeps as `needs` (a stand without them keeps the last).
-
-## Built in V11 (forge 360)
-
-The voxel game's eleventh tracer bullet: the job board (the user, 2026-11-26: the job board asks for larger and larger ships, and some skills rise only from jobs).
-
-- **Jobs** are contracts with `job: true` in `packages/world/contracts/`, done again and again: *Rock for the landing pads* (3 m³ of rock), *An ore run* (8 m³ of ore, more than a prospector holds), *Bulk ore for the smelter* (30 m³, Trade 2) and *Ore for the new station* (50 m³, Trade 3, only a freighter holds it). Each pays **Trade**, a skill no other work teaches; `level` is the Trade level a job needs.
-- **`game.handIn`** (`cmd-game-handIn`) knows the jobs: it refuses a job above the sender's Trade level and checks rock in the hold; it emits `job: true` and `rock`, and once the Trade experience reaches 200 (level 3) it unlocks the **freighter**. `game.players` counts each job in `jobs` instead of marking it done; the ship's hold gives up the rock.
-- **The freighter** (`packages/world/designs/freighter.json`, 82 blocks, eleven holds): `game.startShip` refuses it until unlocked.
-- **Engine**: `handInProblem` never calls a job done and checks its Trade level and rock; the quartermaster's panel shows a *Job board* section with how many times each was done, the skills line Trade, and scrolls when long.
-
-## Built in V12 (forge 360)
-
-The voxel game's twelfth tracer bullet: fishing and hunting on the planet with air (the user's progression: plant food, fish, hunt).
-
-- **The sea**: a sphere of water at `SEA_RADIUS` (the planet's radius less 2.5 m) fills its hollows (`wildlife/Wildlife.ts`, `seaMesh`).
-- **Fishing**: N while looking at the water within 14 m casts a float (`Fishing`, a small state machine: a bite comes after 3 to 8 s and lasts 1.6 s); N again strikes. A strike in the bite catches a fish (one ration), too early comes up empty, too late the fish gets away.
-- **The herd**: twelve grazers in three groups from the world's seed (`herdOf`, ids `g00` to `g23`), each walking a slow circle round its home (`grazerDir`); they show where the ground is above the sea, and run along their circle when the player comes within 9 m. V within 2.6 m hunts one (three rations).
-- **`game.forage`** (`cmd-game-forage`, area `game`, target the world's terrain) takes `{kind: fish|hunt, animal, x, y, z}`: refused away from the planet (120 to 160 m from its centre), for an unknown grazer, or one taken less than 300 s ago; it emits `foraged` with `pack: {food}`, which `game.packs` adds to the sender's pack. The `game.wildlife` projector (keyed `terrain.<world>`, folding **every** terrain event so the command's expected sequence holds) keeps `{taken, fish, hunted}`; the live `game.wildlife {world}` query sends it to every player, so a grazer one person hunts is gone for everyone until it comes back.
-- The first hour's *Grow food* step counts only once the hauler is built, so a fish never finishes the guide.
-
-## Built in V13 (forge 360)
-
-The voxel game's thirteenth tracer bullet: a cabin on the planet with air (the user's progression: a cabin), and the engine's first **buildings**.
-
-- **Static designs**: a `ShipDesign` with `static: true` is a building: no cockpit (`ShipDesign.Check`), never flown, and its placed blocks are **solid to the walker** (`buildingDistance` in `ship/Ship.ts`, a box distance per placed block, taken as the lesser with the terrain's in the viewport's walker terrain), so walls stop the player and a roof holds them up; `door` blocks stay open. New block types `log`, `door` (an open frame) and `bed` (a slab half a block high with a pillow).
-- **The cabin** (`packages/world/designs/cabin.json`, 74 blocks): walls three logs high with a doorway at the front, a roof with a lamp, and a bed (block 73). `game.startShip` builds it only on the planet (120 to 160 m from its centre).
-- **`game.sleep`** (`cmd-game-sleep`, target the cabin) refuses a ship that is not a cabin or a cabin without its bed; it emits `slept`, which `game.players` folds into `home` and full health. In play, F by the bed sleeps (*F: sleep in the bed*), and a blackout wakes the player by their home's bed instead of at the outpost.
-- Fixed on the way: a player who has only stood or slept somewhere has no `levels`, which broke the viewport's progress (it now fills the empty maps).
-- Known: a building is placed as a ship is (ahead of the player, its lowest blocks half sunk), so on a slope its downhill side floats a little, and a second building started where one stands goes on its roof.
-
-## Built in V14 (forge 360)
-
-The voxel game's fourteenth tracer bullet: the crafting ladder's first rung (the play design's *hand → field bench*) and its first moment, "crafting the first drill and tearing through rock that took minutes by hand".
-
-- **Digging on foot depends on tools** (`craft/Crafting.ts`, `digLimits`): bare hands dig a brush of at most 1.25 m, a bite every 0.35 s; with a **hand drill** up to 4 m, a bite every 0.12 s. The hint says *Left: dig by hand* or *Left: drill*. Flying the camera digs as before (up to 6 m).
-- **The field bench**: a new block type `bench` (a table on four legs with a vice), block 74 of the cabin (now 75 blocks). In play, U at a placed bench crafts (*U: craft a hand drill (2 m³ ore, 1 m³ rock)*), refused with the reason when the pack lacks the materials.
-- **`game.craft {item}`** (`cmd-game-craft`, target the cabin) refuses a ship that is not a cabin, a cabin whose bench is not placed, any item but `drill`, a drill the sender already has, or a pack without 2 m³ of ore and 1 m³ of rock; it emits `crafted {world, item, pack}`, which `game.packs` folds (the materials spent) and `game.players` folds into `tools: {drill: true}`. The recipe is in the engine's `RECIPES` and the graph alike. `TestCraftDrill` covers it.
-
-## Built in V15 (forge 360)
-
-The voxel game's fifteenth tracer bullet: scavenging (the play design's "wrecks hold salvageable blocks; tearing down a block yields part of its materials, so salvage and mining feed the same chain").
-
-- **Two wrecks** (`wreck/Wreck.ts`): derelict skiffs `k0` and `k1` lie half buried on the moon, 30° to 45° from its top on opposite sides (a walk of about 50 to 80 m from the outpost), placed from the world's seed (`wreckSites`) so every player sees them in the same place; drawn from the skiff's design in rust colours, each block a little askew. They are scenery to the walker (not solid yet).
-- **Salvage**: by a wreck, Z tears off the nearest block still there (`nearestSalvage`, within 2.6 m; *Z: salvage scrap from the wreck*), and its scrap goes into the pack as 0.25 m³ of **ore**, so a wreck feeds the refinery and the drill's recipe as an asteroid does.
-- **`game.salvage {wreck, index, x, y, z}`** (`cmd-game-salvage`, target the world) refuses a point off the moon, an unknown wreck or block (0 to 26), a block already salvaged or a full pack; it emits `salvaged`, which `game.packs` folds (the ore) and the new `game.wrecks` projection folds per world (`{salvaged: {<wreck>.<index>: true}, count}`; it folds every event on the terrain target, so the command's expected sequence is the target's). The `game.wrecks` query keeps the World tab current: a block salvaged is gone for everyone. `TestSalvage` covers it.
-
-## Built in V16 (forge 360)
-
-The voxel game's sixteenth tracer bullet: the first threat on a schedule (the play design's base defence: "a swarm surge when the Silent Fleet's drones wake on a cycle, shown in the HUD ahead").
-
-- **The schedule** (`surge/Surge.ts`): a surge every 12 minutes of real time (`SURGE_PERIOD`; index = Unix ms / 720 000), lasting 75 s, the same for every player. On the moon a pill at the top of the view counts down (*Next swarm surge in 8:41*, amber in the last minute) and, during one, counts the drones left.
-- **Drones**: eight a surge (`dronesOf(index)`), each waking at its own time, appearing 30 m up and 30 m off on its side of the sky and diving at the player at 6 to 9 m/s. One that reaches you takes 8 health (`DRONE_HIT`) and is spent. They are glowing red octahedrons, each player's own (they chase whoever sees them).
-- **Q shoots** a bolt along the look (`shotHits`: within 1.1 m of the line, 45 m range): the drone falls and gives 0.1 m³ of ore scrap, so surviving a surge pays in salvage.
-- **`game.downDrone {surge, drone}`** (`cmd-game-downDrone`, target the world) refuses a surge that is neither the current nor the last one, a drone outside 0 to 7, one the sender already downed or a full pack; it emits `downed`, which `game.packs` folds and the new `game.surges` projection keeps per world (`{downed: {<surge>.<drone>.<userId>: true}, count}`, a query too). `TestDownDrone` covers it.
-- Known: drones are not shared between players and pass through walls; there are no turrets or shelters yet.
-
-## Built in V17 (forge 360)
-
-The voxel game's seventeenth tracer bullet: the base defence's second step, a turret that holds the line while you work.
-
-- **The recipe**: the cabin's field bench now knows two recipes (`craft/Crafting.ts` `RECIPES`, `nextRecipe`): the hand drill, then the **sentry turret** (2 m³ of ore and 1.5 m³ of rock, so it fits one pack). U at the bench makes the next one not made yet. `game.craft {item: "turret"}` decides it (`cmd-game-craft`), and `game.player` then gives `tools.turret`.
-- **Setting it down**: on the moon, Y sets your one turret down 3 m ahead of you, or moves it there. `game.placeTurret {x, y, z}` (`cmd-game-placeTurret`, target the world, projection `game.surges`) refuses a player without a turret or a point off the moon (more than 130 m from its centre) and emits `turretPlaced`; `game.surges` keeps the turrets by user id (`turrets: {<userId>: {x, y, z}}`), so every player sees every turret.
-- **Firing**: during a surge each turret turns its head to the nearest drone within 28 m (`turretPick`, `TURRET_RANGE`) and shoots every 2.2 s (`TURRET_RELOAD`), a yellow tracer. A drone a turret downs counts as yours (`game.downDrone`), so its scrap goes to your pack.
-- `TestTurret` covers crafting, the refusals and moving the turret.
-- Known: drones are still each player's own, so a turret fires in each player's view at that player's drones; turrets cannot be damaged and need no power or ammunition.
-
-## Built in V18 (forge 360)
-
-The voxel game's eighteenth tracer bullet: a manual found while scavenging teaches a recipe outright (the play design's *perks and manuals*), and the mining ladder's next rung, the powered drill.
-
-- **The manual**: block 13 of each moon wreck (`ManualBlock`, the engine's `MANUAL_BLOCK`), a cockpit plate, glows faintly green through its seams. Salvaging it with Z gives its scrap and a fabricator's manual: `cmd-game-salvage` adds `manual: "powerDrill"` to the `salvaged` event, and `game.players` folds it into `manuals` (`game.player` gives `manuals: {powerDrill: true}`). Each wreck holds one, so two players can each find one.
-- **The powered drill**: the bench's third recipe (`RECIPES` `powerDrill`, with `manual` and `builtOn: 'drill'`; `nextRecipe(tools, manuals)` offers it only once the manual is found and the hand drill made), 2.5 m³ of ore and 1 m³ of rock. `game.craft {item: "powerDrill"}` refuses a sender without the manual or a hand drill. With it, digging on foot takes up to a 6 m brush every 0.07 s (`digLimits`).
-- Before the manual, the bench says *a wreck may hold a manual for more*.
-- `TestPowerDrill` covers it.
-
-## Built in V19 (forge 360)
-
-Working the ground by holding (the user, 2026-11-26: "use a tool to harvest resources over time by holding down the action button", as in Space Engineers and 7 Days to Die). Engine only; the server's commands are unchanged.
-
-- **Mining** (`craft/Mining.ts`): on foot, holding the dig button on a spot works it. Each material takes work per m³ by its hardness (`HARDNESS`: dust 1, rock 3, ore 5), and the tool in hand brings work each second (`toolPower`: bare hands 1, hand drill 6, powered drill 16). When the bite under the brush has had its work (`workFor` over `VoxelWorld.contentsOf`), it comes away as one `game.editTerrain`, and the next bite starts. A bigger brush is a longer hold; turning to another spot starts over (`Hold`, `spotKey`). A ring around the crosshair fills in the colour of what is mostly there (ore blue, rock tan, dust pale), with *drill · rock · 1.4 s* under it, and chips fly from the tool.
-- **Hold actions**: holding Z cuts a wreck's plate free (3 s by hand, under a second with the powered drill), and holding H cuts a ripe crop (1.5 s), with the same ring.
-- Filling (right button) and digging from the flying camera act at once, as before.
-
-## Built in V20 (forge 360)
-
-The forge: ore becomes iron over time, the second rung of the crafting ladder after the bench.
-
-- The cabin gains a forge (block 75, `forge`; 76 blocks now). A cabin started before keeps working: `game.placeBlock` lets a cabin place up to the design's 76, and the fold raises `blocks`.
-- `game.smelt` (`cmd-game-smelt`, target the cabin): puts up to 2 m³ of the pack's ore in the forge (event `smelting {world, ore, at, pack}`), refused while it holds ore. The cabin keeps it as `forge {ore, at}` on `game.ships` and `game.worldShips`.
-- `game.takeIngots` (`cmd-game-takeIngots`): once 45 s a m³ have passed (`SmeltMs`), takes 0.8 m³ of iron a m³ of ore (`IronYield`) into the pack (event `ingots {world, iron, pack}`); refused while smelting or without room. The pack gains `iron`, which counts against its 4 m³ in `game.editTerrain`, `game.salvage` and `game.downDrone`.
-- Engine: `craft/Forge.ts` (`forgeAction`, `smeltLeft`, `ironFrom`), the forge's mesh (a stone furnace with a glowing mouth and a chimney), `ShipLayer.forgeNear`, and U at the forge in `VoxelViewport` (`forgeAt`, `forgeHint`: "The forge is smelting: n s left"). `TestForge` covers it.
-
-## Built in V21 (forge 360)
-
-The ore scanner: the first thing made from the forge's iron.
-
-- `game.craft` knows a fourth recipe, `scanner` (1 m³ of iron and 0.5 m³ of ore from the pack); the refusal names iron when the pack is short ("a scanner takes 1 m³ of iron and 0.5 m³ of ore from your pack"). `game.player` then gives `tools.scanner`.
-- Engine only for the pulse: `craft/Scanner.ts` (`scan`, `scanLine`) samples the voxel world on a 2.5 m grid within 36 m, gathers solid ore samples into 8 m pockets and returns the nearest six. In `VoxelViewport`, K with a scanner sends a pulse (6 s to recharge), draws a wireframe octahedron through the rock at each pocket, sized by how rich it looks, for 12 s, and says how many pockets it found and how far the nearest is. `Recipe.needs` and `Carried` take `iron`; `missing` says "an" before a vowel.
-- `TestForge` checks the scanner's refusal; `Scanner.test.ts` and `Crafting.test.ts` the rest.
-
-## Built in V22 (forge 360)
-
-The iron air tank: the suit's first upgrade (the play design: gear answers the environment; a cheap suit forces short trips).
-
-- `game.craft` knows a fifth recipe, `airTank` (1.5 m³ of iron and 0.5 m³ of rock). The refusal now names every material the item needs, iron first, joined with *and* (`join(filter(…))` in `cmd-game-craft`), so the older messages read as before.
-- Engine: `survival/Needs.ts` `ratesFor(tools)` gives the suit's rates, with `AIR_TANK_SECONDS` (480, twice the plain suit's 240) when the player has the tank; `VoxelViewport` steps the needs and shows the air warning ("Air low: n s left") with them. The bench's hint once everything is made says so.
-- `TestForge` checks the refusal; `Crafting.test.ts` and `Needs.test.ts` the rest.
-
-## Built in V23 (forge 360)
-
-The fabricator: the third rung of the crafting ladder ("fabricator (powered; electronics, thrusters, advanced blocks)"), thin: power from a solar panel and one product, the circuit board.
-
-- The cabin gains a **fabricator** (block 76, type `fabricator`, across from the forge) and a **solar panel** on the roof (block 77, `solar`); 78 blocks now. `game.placeBlock` lets a cabin place up to 78, so cabins started before can add them.
-- `game.fabricate` (`cmd-game-fabricate`, target the cabin): refused until both are placed ("the fabricator has no power: place the solar panel on the roof"), while it is at work, or without 0.5 m³ of iron and 0.25 m³ of ore in the pack; otherwise event `fabricating {world, item: "circuit", at, pack}`, kept as `fab {item, at}` on the ship.
-- `game.takeFabricated` (`cmd-game-takeFabricated`): after 30 s (`FabMs`), event `fabricated {world, item, pack: {circuits: 1}}`. The pack gains `circuits`, a count that takes no room (at most 20).
-- Engine: `craft/Fabricator.ts` (`fabAction`, `fabLeft`), the fabricator's mesh (a grey cabinet with a green screen and a tool arm), `ShipLayer.fabricatorNear` and `hasPlaced`, and U at the fabricator in `VoxelViewport` (`fabAt`, `fabHint`), the forge taking U when nearer. Circuit boards are for what the fabricator builds next (thrusters, bigger ships).
-- `TestFabricator` checks the refusals and `TestCabin` the design; `Fabricator.test.ts` the engine's view.
-
-## Built in V24 (forge 360)
-
-Ion thruster kits: the fabricator's second product, the first ship part, a step towards the bigger ships the job board needs.
-
-- `game.fabricate` takes `item`: `circuit` (the default, as in V23) or `ionKit`, 1 m³ of iron and 2 circuit boards, 60 s. `game.takeFabricated` gives a kit into the pack's `kits` (a count).
-- `game.fitKit` (`cmd-game-fitKit`, target a ship): fits a kit from the pack, event `kitFitted {world, boost: 0.25, pack: {kits: -1}}`; the ship keeps `boost` (at most 0.5, two kits). Refused for a building, a ship with two, or a pack without a kit.
-- Engine: `craft/Fabricator.ts` gains the kit (`KIT_MS`, `KIT_IRON`, `KIT_CIRCUITS`, `KIT_BOOST`, `MAX_BOOST`; `fabAction(…, item)`); at the fabricator U makes a circuit board and I a kit, the hint offering what the pack can make; by a ship, O fits a kit (`canFitKit`, `fitKit`). A ship's thrust is the pilot's skill times 1 + its boost (`thrustOf`).
-- `TestFabricator` checks the refusals; `Fabricator.test.ts` the kit's timing and needs.
-
-## Built in V25 (forge 360)
-
-The ore barge: the job board's biggest ship, the first that needs ion thruster kits.
-
-- `packages/world/designs/barge.json` (112 blocks): the freighter lengthened by five rows to 21 cargo holds (126 m³), with no more thrusters. A design's `lift` (`ShipDesign.Lift`, the barge's 0.5) is the share of its holds its stock thrusters lift; each kit's boost adds to it, so two kits lift a full hold.
-- `game.startShip` takes `barge` once the player's Trade reaches 4 (`game.handIn` unlocks it at 300 trade xp, as it unlocks the freighter at 200).
-- `game.loadShip` loads the barge up to `holds × 6 × min(1, lift + boost)` and then refuses with *the barge's stock thrusters lift only N of its M m³: fit ion thruster kits*. It also loads the freighter's eleven holds, which were missing from the blueprint since V11 (the *Ore for the new station* job could not be done).
-- A new job, *Ore for the refinery* (`refinery-ore`, 100 m³ of ore, Trade 4, 200 xp), needs a barge.
-- Engine: `liftOf(design, boost)` in `ship/Ship.ts`; a ship's line shows what its thrusters lift when that is less than its holds.
-- `TestBarge` checks the unlock, the lift refusal and the freighter's holds; `Ship.test.ts` the lift and that the empty barge hovers.
-
-## Built in V26 (forge 360)
-
-Cargo weighs in flight: the barge's lift (V25) as physics, not only a loading rule.
-
-- `ship/Ship.ts`: `CARGO_KG` (300 kg a m³) and `cargoOf(state)`; `ShipBody` takes `load` (m³) and adds it to its mass (`setLoad`), and `canLift(g)` says whether its thrusters, at the pilot's scale (skill times 1 + kits' boost), climb against a pull. `ShipLayer.sit` weighs the hold when a ship is taken.
-- At 300 kg a m³ the ore barge climbs off the moon with half its hold on its stock thrusters, and with a full hold only with two kits; the freighter climbs full off the moon, the hauler and prospector full off the planet with air. A full barge cannot climb off the planet (2.27 m/s²) even with kits.
-- While piloting, the ship's line says *too heavy to climb here* when the pull is more than its thrusters give.
-- `Ship.test.ts` checks the weights and each ship's climb.
-
-## Built in V27 (forge 360)
-
-The jump drive: the first part made from something the moon's ground does not give.
-
-- **The jump coil**: block 26 of each moon wreck is its drive core (`DRIVE_CORE_BLOCK` in `wreck/Wreck.ts`); salvaging it (`cmd-game-salvage`) also puts a jump coil in the pack (`Pack.Coils`), so a world holds two.
-- **Making it**: `game.fabricate {item: "jumpDrive"}` takes a jump coil, 1 m³ of iron, 1 m³ of ore and 2 circuit boards, and 90 s (`DRIVE_MS` in `craft/Fabricator.ts`, which now has `fabTime(item)`); `game.takeFabricated` puts it in the pack as `drives` (`Pack.Drives`); a finished drive or kit is taken whatever boards the pack holds.
-- **Fitting it**: `game.fitDrive` (`cmd-game-fitDrive`, event `driveFitted`, `Ship.Jump`) fits one from the pack to a powered ship, refused for a cabin, the skiff (no battery), a ship that has one or a pack without one.
-- **Jumping**: `ship/Jump.ts` (`jumpTarget`, `canJump`): from the cockpit, M jumps a ship with a drive and at least half its battery (`JUMP_CHARGE`) to `JUMP_HEIGHT` (60 m) above the other body's top, the planet from the moon and the moon from the planet, spending half its charge; the pilot saves the place with `game.flyShip`, which has never limited distance.
-- Keys: M at the fabricator makes a drive, M by a ship fits it, M in the seat jumps. `TestJumpDrive` checks the coil and the refusals; `Jump.test.ts` and the Fabricator test the rest.
-
-## Built in V28 (forge 360)
-
-The jump trial: the outpost's first contract that needs a jump drive.
-
-- `contracts.json` gains `jump-trial` (Piloting, 150 xp, once): a ship with a jump drive fitted and 2 m³ of iron in its hold; a contract's `needs.jump` asks for `Ship.jump`.
-- `cmd-game-handIn` refuses it with *this job needs a ship with a jump drive fitted*; `handInProblem` in `outpost/Outpost.ts` says the same on the contract board.
-- Tests: `TestJumpDrive` (the refusal), `Outpost.test.ts` (the board's reasons), the contract count in `TestOutpost`.
-
-## Built in V29 (forge 360)
-
-Minerals in the ground: the first step of the user's *Ships from blocks* (forge `360-VoxelRPGDesign.md`), ships made from mined and refined materials rather than unlocked whole.
-
-- `voxel/Types.ts`: six minerals as materials 4 to 9 (`MINERALS`, `mineralMaterial`, `mineralOf`, `MINERAL_TINT`): ferrite, silica and ice on the moon (`MOON_MINERALS`), malachite, wolframite and spodumene on the asteroids (`ASTEROID_MINERALS`, beside V8's generic ore); `MoonParams.minerals` gives each a share of the rock, veined by its own noise in `MoonGenerator.rockOrOre`.
-- The mesher gives each vertex a `mineral` attribute (tint and weight); `terrainMaterial` tints the rock's grain toward it, so veins show on outcrops and in dug walls.
-- `VoxelWorld.contentsOf` counts minerals by name; a dig's `took.minerals` goes to `cmd-game-editTerrain`, which keeps only the six names, bounds them by the sphere and the pack's room (minerals count against it), and adds them to the pack (`Pack.Minerals`, m³ by name).
-- Mining: `HARDNESS.mineral` (4), and the work ring and label name the main mineral in its colour (`mineralsIn`, `workFor`). The scanner (K) finds minerals as well as ore, in pockets per kind, marked in each mineral's colour.
-- Tests: `TestMinerals`, `Bodies.test.ts` (which minerals each body holds), `Mining.test.ts`, `Scanner.test.ts`.
-
-## Built in V30 (forge 360)
-
-Refining: the second step of *Ships from blocks*. The cabin's forge refines V29's minerals into components, the parts ship blocks will cost (V31).
-
-- `game.smelt` takes `what`: `ore` (the default, into iron as in V20), a mineral or `rock`. A load is one kind, up to 2 m³, kept on the forge as `{ore, at, kind}`. `game.takeIngots` gives iron for ore, otherwise `parts` (counts that take no room, kept in `Pack.Parts`).
-- Yields (`game.Refines`, the engine's `REFINES` and both blueprints agree): ferrite → 8 steel plates a m³, malachite → 10 copper wire, silica → 4 solar cells, wolframite → 3 tungsten nozzles, spodumene → 4 battery cells, all at 60 s a m³; rock → 6 bags of cement at 30 s a m³. Ice is not refined yet. A load too small to make one component is refused.
-- Engine: `craft/Forge.ts` (`nextLoad`: ore first, then the mineral the pack holds most of, then rock of at least `CEMENT_MIN`; `forgeAction` gives `takeParts`; `partsFrom`, `msPer`, `PART_NAMES`). U at the forge loads and takes; the pack line lists the components.
-- Tests: `TestRefine`, `Forge.test.ts`.
-
-## Built in V31 (forge 360)
-
-Blueprints from design chips: the third step of *Ships from blocks*, as the user chose ("blueprints first"). A design earned as a chip lays its outline out as a ghost, and each block costs components (V30) taken from the pack.
-
-- `ShipDesign.Chip` marks such a design; the first is the **cutter** (`packages/world/designs/cutter.json`, 20 blocks: cockpit, two lights, six armour, gyroscope, battery, solar panel, eight thrusters). `game.startShip` refuses it until the sender's `unlocked.cutter`, and its `started` event carries `types`, the block types by index, kept on the ship (`Ship.Types`; `TestCutter` checks the blueprint's list against the design file).
-- `game.placeBlock` reads the sender's pack for a ship with types: each block costs `game.BlockCosts` (armour 2 plates; cockpit 3 plates and 2 wire; thruster a nozzle, a plate and a wire; gyroscope 2 plates and 3 wire; battery 2 battery cells and a wire; solar panel 2 solar cells and a wire; light a wire; cargo 4 plates), taken with the `placed` event's `pack`, and is refused naming what the pack is short of. Other designs' blocks stay free until free building replaces them.
-- The chip is earned by the outpost's new **cutter-chip** contract: 4 steel plates and 2 copper wire from the sender's pack (`needs.parts`; `game.handIn` reads the pack and its `handedIn` carries the pack's change), paying prospecting and unlocking the cutter.
-- The contract formerly called *Cobalt for the shipyard* is now *Asteroid ore for the shipyard* (its id `cobalt-shipyard` is kept): the user asked not to use cobalt.
-- Engine: `ship/Blueprint.ts` (`BLOCK_COSTS`, `blockCost`, `shortOf`, `costLine`, `pay`, `billFor`); the viewport's outline hint names a chip block's cost, a click on one the pack cannot pay is refused in place, and `handInProblem` checks a contract's parts in the pack.
-- Tests: `TestCutter`, `Blueprint.test.ts`.
-
-## Built in V32 (forge 360)
-
-The hauler, freighter and barge become design chips: their outlines carry `types` (`cmd-game-startShip`'s `chips` table) and each block costs components like the cutter's; the contract and Trade levels that unlocked them now give the chip. A refinery block costs 6 plates and 4 wire. Ships started before V32 keep free outlines. `TestChipDesigns` checks every chip's list against its file; the test helper `refineParts` refines components in parallel cabins. The editor's *Start* tooltip gives a chip ship's whole bill (`billFor`).
-
-## Built in V33 (forge 360)
-
-Lime, coal and the landing pad.
-
-- Two more minerals, under the green planet's soil (`PLANET_MINERALS`): **limestone** (material 10) and **coal** (11), dug into the pack by name (`cmd-game-editTerrain`'s names).
-- The forge burns limestone into **lime** (6 sacks a m³, 30 s a m³). **Cement now takes lime**: 2 sacks a m³ of rock (`CEMENT_LIME`, `limeFor`), the load bounded by the lime carried. **Coal is fuel**: with 0.1 m³ in the pack a load burns it and is done twice as fast (`forge.rate` 2, `FUEL_COAL`, `FUEL_RATE`); coal is never a load.
-- The **landing pad** (`packages/world/designs/pad.json`): a static chip design anyone may lay out, 25 `concrete` blocks (2 bags of cement each) and four lamps. A ship resting on a finished pad charges its battery (`ship/Pad.ts`, `padUnder`, `PAD_RATE`).
-- Tests: `TestLimeAndPad`, `Forge.test.ts`, `Pad.test.ts`.
-
-## Built in V34 (forge 360)
-
-The bay floor (the user, 2026-11-27: small ships are hand-built only on a bay floor, whose docking clamp holds them, so ships need no wheels; an early building blueprint).
-
-- `packages/world/designs/bay.json`: a static chip anyone may lay out: a `clamp` (4 plates, 2 wire) in a deck of 34 `deck` blocks (1 plate each) and four lamps.
-- `game.startShip` takes `bay`: the cutter, hauler, freighter and barge are refused unless it names a finished bay floor of the same world within 12 m (`BAY_REACH`). The skiff, prospector and buildings stay free of bays.
-- Engine `ship/Bay.ts`: `needsBay`, `bayNear`, `clamped`. The viewport's `startShip` stands a chip ship on the nearest finished bay's deck and names it (or says to lay one out); while flying, a ship resting on a bay with its helm idle is held by the clamp (`stepClamp`). A pad or bay floor is laid on the ground, not 2 m above it.
-- Not built: one ship per bay (an empty bay), the outpost's own bay floor for the starting skiff.
-- Tests: `TestBayFloor`, `Bay.test.ts`; the hauler, freighter, barge and cutter tests lay a bay first (`layBay`), and `refineParts` refines four components a load.
-
-## Built in V35 (forge 360)
-
-The refinery, the first industry building (360-VoxelRPGDesign.md › *Industry*).
-
-- `packages/world/designs/refinehouse.json` (*Refinery*): a static chip of 12 concrete, a back wall of 4 armour, two `kiln`s (3 plates, 2 cement), a `control` block (2 plates, 3 wire) and two lamps; laid out once the `refinery-chip` contract (6 plates, 4 wire, 2 cement) unlocks `refinehouse`.
-- Finished, its kilns smelt and refine like a cabin's forge (`game.smelt`, `game.takeIngots` on the building), but take loads of up to 8 m³ at rate 2, 4 with coal. Unfinished, it is refused.
-- Engine: `ForgeSpec`, `forgeSpec(design)` (`craft/Forge.ts`; `nextLoad` takes the cap), `ShipLayer.kilnNear` (a finished refinery's kiln, found by `forgeNear`).
-- Not built: two lines at once, feeding from storage (the pack still bounds a load).
-- Tests: `TestRefinery` (`refineCement`), `Forge.test.ts`.
-
-## Built in V36 (forge 360)
-
-Storage, the second industry building.
-
-- `packages/world/designs/depot.json` (*Storage*): a static chip of 12 concrete, four `rack`s (3 plates each) and two lamps; its blueprint comes with the refinery's chip or Trade level 2.
-- `game.store {stock}` and `game.withdraw {stock}` move components (by count) and ore, rock, iron, dust and minerals (m³) between the sender's pack and a finished storage building's `stock` (event `stored`, folded into `Ship.Stock`; the pack's change rides on it). A withdrawal must fit the pack.
-- `game.smelt {from}` feeds a refinery's kilns from a finished storage building within 30 m (minerals only, up to 8 m³; the pack still gives the coal), and `game.takeIngots {into}` puts what a forge made into one. Each also emits a `stored` event on the storage: Foundation's *Emit event* (`live.emit`) now takes a `target` pin and a `projection` config, so a command graph commits an event on another target of its type and area in the same batch, the commit expecting that target unchanged (`Decision.Read`).
-- Engine: `storable`, `components`, `stockLoad` and `forgeAction`'s `stock` (`craft/Forge.ts`), `ShipLayer.depotNear`. In the viewport, U at a rack puts the pack in (all but the coal), H takes the components out, and a refinery with storage near is fed from it and puts its output into it.
-- Not built: two kiln lines, the block works.
-- Tests: `TestStorage`, `Forge.test.ts`.
-
-## Built in V37 (forge 360)
-
-The block works, the third industry building.
-
-- `packages/world/designs/blockworks.json` (*Block works*): a static chip of 12 concrete, an `assembler` (4 plates, 3 wire, a nozzle), a `press` (6 plates, 2 cement), two robot `arm`s (2 plates, 2 wire, a cell each) and two lamps, laid out from the `blockworks-chip` contract (10 plates, 6 wire, 2 cells).
-- `game.assemble {block, count, from}` (1 to 100 of armor, cockpit, thruster, gyro, battery, solar, light, cargo, concrete or deck) at a finished block works takes the block's components times `count` from a finished storage building within 30 m and puts `block:<type>` into its stock (events `assembled` on the works, `stored` on the storage, one batch).
-- Storage keeps finished blocks as `block:<type>`; `game.store`/`game.withdraw` move them to and from `Pack.Blocks` (no room taken). `game.placeBlock` on a chip design's block takes one finished block of its type from the pack, when there is one, in place of its components.
-- Engine: `ship/BlockWorks.ts` (`nextAssembly`: the block the blueprints laid out still want most that storage pays for, at most 10 a press; `wantedBlocks`, `affordable`), `blockCost(types, index, blocks)`, `ShipLayer.assemblerNear`. In the viewport, U at the assembler assembles from storage near it; H at storage takes blocks with the components; a ghost block says *place a finished armor from your pack*.
-- Not built: robot arms placing blocks on a ship themselves (the shipyard, next).
-- Tests: `TestBlockWorks`, `BlockWorks.test.ts`.
-
-## Built in V38 (forge 360)
-
-The shipyard, the fourth industry building (the user, 2026-11-27: arms build only a ship laid out on a bay in the yard).
-
-- `packages/world/designs/shipyard.json` (*Shipyard*): a static chip of 12 concrete, two `crane` pillars (6 plates, 2 wire each), four robot `arm`s and two lamps, laid out from the `shipyard-chip` contract (12 plates, 8 wire, 4 cells, 2 nozzles).
-- `game.armBuild {ship, from}` at a finished shipyard places up to 8 blocks of a cutter, hauler, freighter or barge (the designs only laid out on a bay) within 25 m of it, in block order, each taking one `block:<type>` from a finished storage building within 30 m. Events: `armsWorked` on the shipyard, `armPlaced {indices}` on the ship, `stored` on the storage, in one batch.
-- Engine: `yardShip` and `armPicks` (`ship/BlockWorks.ts`, agreeing with the server), `ShipLayer.craneNear`. In the viewport, U at a crane sets the arms to the nearest unfinished ship the yard builds.
-- Not built: arms that move, arms working on their own over time, and the spaceport.
-- Tests: `TestShipyard`, `BlockWorks.test.ts`. The refining helpers of the game tests retry a smelt whose dig the pack does not hold yet (`smeltSettled`), seen once under load.
-
-## Built in V39 (forge 360)
-
-The spaceport tower, the first part of the spaceport (the user's industry plan: pads from blueprints, lights, generators and refuelling before it is operational).
-
-- `packages/world/designs/tower.json` (*Spaceport tower*): a static chip of 9 concrete, a control desk, two fuel `tank`s (5 plates, a wire each), two solar generators and four lamps, laid out from the `spaceport-chip` contract (10 plates, 6 wire, 4 solar cells).
-- `game.openPort {pad, pad2?, from}` at a finished tower opens a port over one or two finished landing pads within 40 m once a finished storage building within 30 m holds 10 m³ of ice for fuel (the ice stays). Event `portOpened {pads}`, folded into `Ship.Port`.
-- Engine: `portOf`, `portPads`, `padCharge(charge, dt, rate)` (`ship/Pad.ts`), `ShipLayer.towerNear`. U at a tank opens the port over the nearest finished pads; a ship resting on an open port's pad charges three times as fast.
-- Not built: launching the larger ships from the port, docking bays, fuel burned by flights.
-- Tests: `TestSpaceport`, `Pad.test.ts`.
-
-## Built in V40 (forge 360)
-
-Docking bays and launches (the user's industry plan: a new ship needs an empty docking bay; the larger ships launch only from a spaceport).
-
-- A chip ship (cutter, hauler, freighter, barge) started on a bay floor is held by its docking clamp: `started` carries `bay` (`Ship.Bay`), and `game.startShip` also emits `docked {ship}` on the bay floor (`Ship.Holds`) in the same batch. A bay floor that holds a ship refuses another (*already holds*).
-- `game.launchShip {tower?}` lets a finished ship go: `launched` on the ship (clears `Bay`) and `undocked {ship}` on its bay floor (clears `Holds`). A cutter or hauler launches anywhere; a freighter or barge only through a spaceport tower within 40 m whose port is open (V39).
-- `game.flyShip` refuses a pilot in a ship still clamped (*launch it first*).
-- Engine: `ship/Dock.ts` (`docked`, `launchPlan`, `launchTower`, `bayFree`). F at a clamped ship's cockpit launches it (through the nearest open tower for a freighter or barge) and sits; the hint says why when it cannot.
-- Not built: the shipyard's own bay launching the hauler, fuel burned by launches (parking back on a bay is V41).
-- Tests: `TestDocking`, `Dock.test.ts`.
-
-## Built in V41 (forge 360)
-
-Parking back on a bay: a flown cutter, hauler, freighter or barge brought slowly over a free bay floor parks on it, so a ship comes home to the yard.
-
-- `game.dockShip {bay}` (target the ship): `parked {bay}` on the ship (sets `Bay`, clears `Pilot` and `V`) and `docked {ship}` on the bay floor (`Holds`) in one batch. Refused for a ship that is not a chip ship, one already clamped, one someone else flies, one moving faster than 2 m/s, or a bay floor that is unfinished, full, in another world or more than 12 m away.
-- A parked ship is clamped as in V40: `game.flyShip` refuses it until `game.launchShip`, and no new ship starts on its bay.
-- Engine: `ship/Dock.ts` (`freeBayNear`, `parkPlan`, `PARK_SPEED`). While flying near a free bay floor the hint offers *P: park* (or asks to slow down); P stands the pilot up beside the cockpit and sends the `dock` intent.
-- Not built: the shipyard's own bay launching the hauler, fuel burned by launches.
-- Tests: `TestDocking` (parking), `Dock.test.ts`.
+A command written with no answer takes whatever comes when it is recorded, which is how a play is made. A change to a blueprint shows in them as a changed answer or event; record again only what was meant to change.
 
 ## A story as data (forge 393b-1)
 
@@ -624,18 +296,9 @@ A game has branches, commits and merges as an app does ([Apps.md](Apps.md) › *
 
 Tests: `features/game` `TestGameBranchesMerge`, `TestGameBranchConflicts`, `TestGameBranchBounds`; `features/apps/ops` `TestUndoOnGameBranch`.
 
-## Recording play (forge 393l-1)
-With `GAME_RECORDING=<folder>` the package's tests write what they played, one file a test: every command with its answer, every event of the `game` stream, and the ships, packs, players, crops, wildlife, wrecks and surges at the end. Ids made on the way and times are written by their order, so two runs of the same game give the same files, and `diff -r` shows what a change did to it:
-
-```bash
-GAME_RECORDING=/tmp/before go test -count=1 -timeout 25m ./features/game
-```
-
-A test sends one command after another as a player does, so `stack.ok` waits until what the command changed can be read. The tests of ships and crops run beside each other: most of their time is waiting for a forge.
-
 ## A world of a game (forge 393l-2)
 
-A world plays a game as an area does. `gameWorld` has `game`, set by `game.createWorld` or `game.setWorld` and refused for a game there is not; an empty one takes it out. A world without a game, and every world made before, plays the built-in package. What is built in a world stays when its game changes; a ship of a design the game does not have is not drawn.
+A world plays a game as an area does. `gameWorld` has `game`, set by `game.createWorld` or `game.setWorld` and refused for a game there is not; an empty one takes it out. A world without a game, and every world made before, plays the built-in one, the salt moon. What is built in a world stays when its game changes; a ship of a design the game does not have is not drawn.
 
 **The parts.** Four more kinds in `story.Kinds`, each with its form in the Game Builder and its schema from the same struct (`story/World.go`):
 
@@ -655,13 +318,13 @@ A game with a `world` may have no `play` and no `rules`: it is a world alone, an
 
 **Where it is read.** The *Story package* node takes a `world` and gives the `designs`, `blocks` and `contracts` of the game it belongs to, worked out for a command to decide by (the indices of the blocks a use is done at, the seat, the holds). The engine reads the same package through `game.package`: `VoxelViewport.setPackage`, with `story/World.ts` for what follows from it (`opened`, `finished`, `contractList`). `game.shipDesigns {world}` and `game.contracts {world}` stay for tools.
 
-**Names that are left** are listed in `TestGraphsNameNoDesign`; the list may only get shorter. 
+**No blueprint names a design** (`TestGraphsNameNoDesign`).
 
 Tests: `features/game` `TestWorldsOfGames`, `TestWorldInGame`, `TestGraphsNameNoDesign`; `story` `TestWorldAlone`; the engine's `story/World.test.ts`.
 
 ## What a world gives and what is made of it (forge 393l-3)
 
-Three more kinds of a game's parts, beside those of *A world of a game* (`story/Making.go`, each with its form and its schema). What is dug, refined and made is read from these by the blueprints and by the engine, neither of which names any. The constants the V sections above speak of (`RECIPES`, `REFINES`, `MINERALS`, `PART_NAMES` and their like) are gone; what they held is in `packages/world`.
+Three more kinds of a game's parts, beside those of *A world of a game* (`story/Making.go`, each with its form and its schema). What is dug, refined and made is read from these by the blueprints and by the engine, neither of which names any.
 
 | File | Kind | Holds |
 |---|---|---|
@@ -682,7 +345,7 @@ Tests: `story` `World_test.go`; `features/game` `TestWorldsOfGames` (a game with
 
 ## The world itself (forge 393l-4a)
 
-`world.json` also says how a world is made beside its moon and what there is in it (`story/Land.go`, where each number is described; the form and the schema come from it). A world's moon stays its own, the generator set in the World tab. The constants the V sections above speak of (`PLANET`, `RipeSeconds`, `SurgePeriodMs`, `NEEDS` and their like) are gone; what they held is in `packages/world/world.json`.
+`world.json` also says how a world is made beside its moon and what there is in it (`story/Land.go`, where each number is described; the form and the schema come from it). A world's moon stays its own, the generator set in the World tab.
 
 | Key | What it is | Left out |
 |---|---|---|
@@ -731,16 +394,16 @@ Tests: `story` `TestWorldGoals` and the tests of conditions; the engine's `objec
 ## Decisions to review after seeing it
 
 - A terrain edit is a command graph of the existing `command` kind, not a new `game.command` kind; a game kind comes with the Node runner (346), when rules run per tick.
-- Edits are kept per 16 m cell and V1 reads them all. Streaming (360d) reads only the cells in view.
+- Edits are kept per 16 m cell and a window reads them all. Streaming (360d) reads only the cells in view.
 - Undo covers world definitions only; digging is play and is not an op.
 - Play walks on a 1 m grid rather than a Recast navigation mesh, and moves the character in the browser. Recast comes with height levels; the server takes movement over later.
 - The moons are drawn in a corner of the view rather than in the sky, since the camera looks down. Bloom is left out until it is needed.
-- V2's pack trusts the browser's reckoning of what a dig takes or a fill needs, bounded by the brush's volume. The server reckons it itself once the generator runs on the server (346).
+- The pack trusts the browser's reckoning of what a dig takes or a fill needs, bounded by the brush's volume. The server reckons it itself once the generator runs on the server (346).
 - Asteroids are generated from the world's seed, not placed one by one; bodies as their own definitions come with 361a.
 - People stand still; schedules and routines come later. Editing dialogues in Forge comes with the dialogue editor.
 - Travel through a door reads the other area in the browser and shows it as it was read; the server holds the player's area when play moves to the server.
 - A fight runs in the browser and nothing of it is stored. The Node runner (346) takes it to the server, with the same `Combat` rules. Skills are fixed at the start, but for what steps teach, until there is a character sheet.
-- V3's pilot's browser decides where the ship is and the server keeps what it sends (one pilot at a time); the Node runner (346) takes the flight model to the server. Blocks are placed from the design for free; costing them from the pack comes with crafting (363).
+- The pilot's browser decides where the ship is and the server keeps what it sends (one pilot at a time); the Node runner (346) takes the flight model to the server.
 - A night of holding a house runs in the browser on a fixed timeline, nothing of it stored. One house only.
-- V4's power is counted in the pilot's browser and stored as one charge; a power network per grid (367a) replaces it. Refining is one run per command rather than a queue that works over time (368c). The block indices of a design's hold and refinery are written in the two blueprints, as the block counts are in `cmd-game-startShip`.
-- V5 trusts the pilot's window to say what a crash broke, as it trusts where the ship is; the Node runner (346) decides it on the server. A block is whole or broken, with no integrity in between (366a), and a ship never splits in two (366d). Repair costs nothing until crafting (363, 368).
+- Power is counted in the pilot's browser and stored as one charge; a power network per grid (367a) replaces it. Refining is one run per command rather than a queue that works over time (368c).
+- The server trusts the pilot's window to say what a crash broke, as it trusts where the ship is; the Node runner (346) decides it on the server. A block is whole or broken, with no integrity in between (366a), and a ship never splits in two (366d).

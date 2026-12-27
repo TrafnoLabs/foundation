@@ -1,0 +1,102 @@
+# What the green planet feeds, and what comes out of the sky of the moon.
+game.createWorld "" by 1 {"name":"wilds"}
+  -> 200 <1>
+game.eat "<1>" by 1 {}
+  -> 422 there is no food in your pack: harvest a crop on the planet first
+game.plant "<1>" by 1 {"x":0,"y":103,"z":0}
+  -> 422 crops grow only in the soil of the planet with air, on its surface
+game.plant "<1>" by 1 {"x":1200,"y":101,"z":0}
+  -> 200
+game.plant "<1>" by 1 {"x":1200.5,"y":101,"z":0.5}
+  -> 422 another crop grows within 1.5 m
+game.plant "<1>" by 1 {"x":1203,"y":101,"z":0}
+  -> 200
+game.harvest "<1>" by 1 {"crop":"c9"}
+  -> 422 there is no crop c9
+game.harvest "<1>" by 1 {"crop":"c1"}
+  -> 422 the crop is not ripe yet: <time> to go
+game.harvest "<1>" by 1 {"crop":"c0"}
+  -> 200
+game.forage "<1>" by 1 {"kind":"fish","x":0,"y":101,"z":0}
+  -> 422 fish and hunt on the planet with air
+game.forage "<1>" by 1 {"kind":"fish","x":1200,"y":101,"z":0}
+  -> 200
+game.forage "<1>" by 1 {"animal":"g12","kind":"hunt","x":1200,"y":101,"z":0}
+  -> 200
+game.forage "<1>" by 1 {"animal":"g12","kind":"hunt","x":1200,"y":101,"z":0}
+  -> 422 that goose was taken <time> ago
+game.forage "<1>" by 1 {"animal":"g99","kind":"hunt","x":1200,"y":101,"z":0}
+  -> 422 there is no goose g99
+game.eat "<1>" by 1 {}
+  -> 200
+game.standAt "<1>" by 1 {"needs":{"air":41.6,"fed":130,"health":-3},"x":0,"y":101,"z":0}
+  -> 200
+game.standAt "<1>" by 1 {"x":0,"y":102,"z":0}
+  -> 200
+# a storm of kites pays for each brought down once
+game.downDrone "<1>" by 1 {"drone":1,"surge":<surge-5>}
+  -> 422 that surge is over
+game.downDrone "<1>" by 1 {"drone":6,"surge":<surge>}
+  -> 422 a surge's drones are 0 to 5
+game.downDrone "<1>" by 1 {"drone":1,"surge":<surge>}
+  -> 200
+game.downDrone "<1>" by 1 {"drone":1,"surge":<surge>}
+  -> 422 you already shot that drone down
+game.downDrone "<1>" by 1 {"drone":2,"surge":<surge>}
+  -> 200
+# a scarecrow stands guard
+game.placeTurret "<1>" by 1 {"x":0,"y":104,"z":0}
+  -> 422 craft a turret at a field bench first
+game.startShip "h1" by 1 {"design":"hut","q":[0,0,0,1],"world":"<1>","x":1200,"y":102,"z":20}
+  -> 200
+game.placeBlock "h1" by 1 {"index":1}
+  -> 200
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"ore":0.9,"rock":1},"x":0,"y":100,"z":30}
+  -> 200
+game.craft "h1" by 1 {"item":"scarecrow"}
+  -> 200
+game.placeTurret "<1>" by 1 {"x":1200,"y":102,"z":0}
+  -> 422 the turret guards the moon: set it down there
+game.placeTurret "<1>" by 1 {"x":0,"y":104,"z":0}
+  -> 200
+game.placeTurret "<1>" by 1 {"x":2,"y":103,"z":1}
+  -> 200
+
+Events
+evt.1.game.terrain.<1>.planted {"id":"c0","x":1200,"y":101,"z":0}
+evt.1.game.terrain.<1>.planted {"id":"c1","x":1203,"y":101,"z":0}
+evt.1.game.terrain.<1>.harvested {"crop":"c0","pack":{"food":1}}
+evt.1.game.terrain.<1>.foraged {"animal":"","kind":"fish","pack":{"food":1}}
+evt.1.game.terrain.<1>.foraged {"animal":"g12","kind":"hunt","pack":{"food":2}}
+evt.1.game.terrain.<1>.ate {"pack":{"food":-1}}
+evt.1.game.terrain.<1>.stood {"needs":{"air":42,"fed":100,"health":0},"x":0,"y":101,"z":0}
+evt.1.game.terrain.<1>.stood {"x":0,"y":102,"z":0}
+evt.1.game.terrain.<1>.downed {"drone":1,"pack":{"ore":0.1},"surge":<surge>}
+evt.1.game.terrain.<1>.downed {"drone":2,"pack":{"ore":0.1},"surge":<surge>}
+evt.1.game.gameShip.h1.started {"blocks":44,"design":"hut","q":[0,0,0,1],"world":"<1>","x":1200,"y":102,"z":20}
+evt.1.game.gameShip.h1.placed {"index":1,"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"ore":0.9,"rock":1},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.crafted {"item":"scarecrow","pack":{"ore":-1,"rock":-1},"world":"<1>"}
+evt.1.game.terrain.<1>.turretPlaced {"x":0,"y":104,"z":0}
+evt.1.game.terrain.<1>.turretPlaced {"x":2,"y":103,"z":1}
+
+game.ships
+gameShip.h1 {"id":"h1","world":"<1>","design":"hut","blocks":44,"placed":[1],"x":1200,"y":102,"z":20,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{},"charge":1,"seq":12,"updatedAt":"<time>"}
+
+game.packs
+<1>.1 {"capacity":4,"dust":0,"food":3,"ore":0.1,"rock":0}
+
+game.players
+<1>.1 {"done":null,"xp":null,"levels":null,"at":[0,102,0],"needs":{"air":42,"fed":100,"health":0},"tools":{"scarecrow":true}}
+
+game.crops
+terrain.<1> {"crops":{"c1":{"x":1203,"y":101,"z":0,"at":<time>,"by":"1"}},"next":2}
+
+game.wildlife
+terrain.<1> {"taken":{"g12":<time>},"fish":1,"hunted":1}
+
+game.wrecks
+terrain.<1> {"salvaged":{},"count":0}
+
+game.surges
+terrain.<1> {"downed":{"<surge>.1.1":true,"<surge>.2.1":true},"count":2,"turrets":{"1":{"x":2,"y":103,"z":1}}}

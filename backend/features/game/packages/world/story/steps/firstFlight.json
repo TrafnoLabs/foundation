@@ -1,6 +1,0 @@
-{
-  "how": "Park within 40 m of the beacon at the north pole, press T by the quartermaster and hand in A ship that flies.",
-  "id": "firstFlight",
-  "reached": "handedIn['first-flight']",
-  "title": "Report to the outpost"
-}

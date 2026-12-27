@@ -1,0 +1,12 @@
+{
+  "assembled": true,
+  "color": "#5fae6c",
+  "cost": {
+    "bar": 1,
+    "glaze": 1
+  },
+  "does": "store",
+  "id": "jar",
+  "mass": 140,
+  "title": "Lightning jar"
+}

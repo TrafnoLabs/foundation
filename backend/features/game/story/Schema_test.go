@@ -33,7 +33,7 @@ func TestSchema(t *testing.T) {
 		}
 		names(k.ID, s)
 	}
-	for _, of := range []string{"sample", "world"} {
+	for _, of := range []string{"sample", "salt"} {
 		_, parts, err := story.Files(os.DirFS("../packages/" + of))
 		if err != nil {
 			t.Fatal(err)

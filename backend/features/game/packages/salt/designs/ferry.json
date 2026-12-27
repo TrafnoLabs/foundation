@@ -1,0 +1,244 @@
+{
+  "blockSize": 1,
+  "blocks": [
+    {
+      "at": [
+        0,
+        1,
+        -3
+      ],
+      "type": "seat"
+    },
+    {
+      "at": [
+        0,
+        1,
+        -2
+      ],
+      "type": "top"
+    },
+    {
+      "at": [
+        -1,
+        1,
+        -2
+      ],
+      "type": "jar"
+    },
+    {
+      "at": [
+        1,
+        1,
+        -2
+      ],
+      "type": "sail"
+    },
+    {
+      "at": [
+        -1,
+        1,
+        -1
+      ],
+      "type": "crate"
+    },
+    {
+      "at": [
+        1,
+        1,
+        -1
+      ],
+      "type": "crate"
+    },
+    {
+      "at": [
+        -1,
+        1,
+        0
+      ],
+      "type": "crate"
+    },
+    {
+      "at": [
+        1,
+        1,
+        0
+      ],
+      "type": "crate"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        -3
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        0,
+        -3
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        0,
+        -3
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        -2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        0,
+        -2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        0,
+        -2
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        0,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        0,
+        -1
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        0,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "type": "plank"
+    },
+    {
+      "at": [
+        -1,
+        -1,
+        -1
+      ],
+      "push": "up",
+      "type": "jet"
+    },
+    {
+      "at": [
+        1,
+        -1,
+        -1
+      ],
+      "push": "up",
+      "type": "jet"
+    },
+    {
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "push": "down",
+      "type": "jet"
+    },
+    {
+      "at": [
+        0,
+        0,
+        1
+      ],
+      "push": "forward",
+      "type": "jet"
+    },
+    {
+      "at": [
+        0,
+        0,
+        -4
+      ],
+      "push": "back",
+      "type": "jet"
+    },
+    {
+      "at": [
+        2,
+        0,
+        -1
+      ],
+      "push": "left",
+      "type": "jet"
+    },
+    {
+      "at": [
+        -2,
+        0,
+        -1
+      ],
+      "push": "right",
+      "type": "jet"
+    }
+  ],
+  "chip": true,
+  "crew": 1,
+  "description": "Four crates and only two jets under them: it lifts them half full until vanes are fitted.",
+  "id": "ferry",
+  "launchesFrom": "tower",
+  "lift": 0.5,
+  "needsBay": true,
+  "opens": {
+    "level": 3,
+    "says": "Pim keeps the ferry's plans with his yard's: bring him what they cost, or trade until he trusts you (Trade 3)",
+    "skill": "trade",
+    "with": [
+      "yard"
+    ]
+  },
+  "title": "Ferry"
+}

@@ -1,0 +1,63 @@
+{
+  "blockSize": 1,
+  "blocks": [
+    {
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "type": "rack"
+    },
+    {
+      "at": [
+        1,
+        1,
+        0
+      ],
+      "type": "rack"
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        0,
+        0,
+        1
+      ],
+      "type": "stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        1
+      ],
+      "type": "stone"
+    }
+  ],
+  "can": {
+    "store": {
+      "at": "rack"
+    }
+  },
+  "chip": true,
+  "description": "Racks on four bricks: holds what a pack cannot.",
+  "id": "barn",
+  "static": true,
+  "title": "Barn"
+}

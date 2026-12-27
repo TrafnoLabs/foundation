@@ -1,0 +1,10 @@
+{
+  "color": "#8a4430",
+  "cost": {
+    "brick": 2
+  },
+  "id": "kiln",
+  "mass": 400,
+  "shape": "furnace",
+  "title": "Kiln"
+}

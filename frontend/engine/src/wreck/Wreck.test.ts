@@ -12,7 +12,7 @@ test('two wrecks, the same for every player, a walk from the top', () => {
   for (const w of a) {
     assert.ok(Math.abs(Math.hypot(w.dir.x, w.dir.y, w.dir.z) - 1) < 1e-9)
     const polar = (Math.acos(w.dir.y) * 180) / Math.PI
-    assert.ok(polar >= 30 && polar <= 45, `polar ${polar}`)
+    assert.ok(polar >= wrecks.near && polar <= wrecks.far, `polar ${polar}`)
   }
   // as many as the game says, spread round the top
   assert.deepEqual(wreckSites(7, { ...wrecks, count: 3 }).map((w) => w.id), ['k0', 'k1', 'k2'])

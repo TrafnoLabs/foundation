@@ -60,7 +60,7 @@ export class Making {
     return this.materials[id]?.many ?? this.materials[id]?.title ?? id
   }
 
-  // So much of a material in words: 2 m³ of ore, a jump coil, 3 steel plates
+  // So much of a material in words: 2 m³ of ore, a spring, 3 tin bars
   amount(id: string, n: number, of = ' of'): string {
     if (this.room(id)) return `${round3(n)} m³${of} ${this.several(id)}`
     return n === 1 && this.materials[id] ? aName(this.materials[id].title) : `${round3(n)} ${this.several(id)}`

@@ -3,9 +3,9 @@ import { mulberry32 } from '../voxel/Noise.ts'
 import type { Herd } from '../story/World.ts'
 import type { Globe } from '../voxel/Bodies.ts'
 
-// Wildlife and water on the planet with air (forge 360 V12): a sea that
+// Wildlife and water on the planet with air: a sea that
 // fills its hollows, fish to catch from the shore, and herds of grazers
-// to hunt (the user, 2026-11-26: plant food, fish and hunt on planets with
+// to hunt (plant food, fish and hunt on planets with
 // air). The grazers are the same for everyone, placed and moved from the
 // world's seed and the clock; one taken is gone for everyone a while (the
 // server's game.wildlife).
