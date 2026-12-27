@@ -8,6 +8,7 @@ import (
 	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/branches"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
+	"github.com/SgtFlame/foundation/backend/features/connectors/connections"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	gamerepo "github.com/SgtFlame/foundation/backend/features/game/repo"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
@@ -43,6 +44,11 @@ func init() {
 						return nil, connectors.Errorf(connectors.CodeUnavailable, "there are no connectors here")
 					}
 					return dp.Call(args, c)
+				}
+				d.MayUse = func(args foundation.ServiceArgs, id string) bool {
+					cd := env.Connections()
+					c, ok, err := connections.Get(args.Context(), cd.Projections, args.Principal.TenantID, id)
+					return err == nil && ok && cd.CheckUse(args, c) == nil
 				}
 				d.Name = func(args foundation.ServiceArgs, user uint64) string {
 					if records.Users == nil {

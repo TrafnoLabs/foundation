@@ -42,6 +42,8 @@ type Deps struct {
 	// Changes are the parts a branch changed since a commit
 	// (branches.ChangesOf).
 	Changes func(args features.ServiceArgs, b live.Branch, head string) ([]branches.PartRef, error)
+	// MayUse is whether somebody may use a connection themselves.
+	MayUse func(args features.ServiceArgs, connection string) bool
 	// Name is a person's name, as commits made for them give it.
 	Name func(args features.ServiceArgs, user uint64) string
 }
