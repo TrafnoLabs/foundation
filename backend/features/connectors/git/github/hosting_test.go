@@ -113,15 +113,15 @@ func withToken(t *testing.T) (*githubtest.Server, contracttest.Caller) {
 func TestSuiteForEachCredential(t *testing.T) {
 	t.Run("signed in, one repository", func(t *testing.T) {
 		_, _, call := signedIn(t, github.Settings{Owner: "acme", Repo: "site"})
-		contracttest.Run(t, call, contracttest.Options{Review: true})
+		contracttest.Run(t, call, contracttest.Options{Review: true, Merging: true})
 	})
 	t.Run("signed in, several", func(t *testing.T) {
 		_, _, call := signedIn(t, github.Settings{})
-		contracttest.Run(t, call, contracttest.Options{Review: true, Repository: "acme/site"})
+		contracttest.Run(t, call, contracttest.Options{Review: true, Merging: true, Repository: "acme/site"})
 	})
 	t.Run("token, several", func(t *testing.T) {
 		_, call := withToken(t)
-		contracttest.Run(t, call, contracttest.Options{Review: true, Repository: "acme/site"})
+		contracttest.Run(t, call, contracttest.Options{Review: true, Merging: true, Repository: "acme/site"})
 	})
 }
 
@@ -133,7 +133,7 @@ func TestHosting(t *testing.T) {
 			t.Fatalf("%d repositories were made, want 3", fake.Made)
 		}
 		// One just made takes commits and pull requests as any other
-		contracttest.Run(t, call, contracttest.Options{Review: true, Repository: made[1]})
+		contracttest.Run(t, call, contracttest.Options{Review: true, Merging: true, Repository: made[1]})
 	})
 	t.Run("token", func(t *testing.T) {
 		fake, call := withToken(t)
@@ -321,6 +321,6 @@ func TestRealHosting(t *testing.T) {
 	run := "-" + time.Now().UTC().Format("20060102-150405")
 	for _, r := range contracttest.RunHosting(t, call, contracttest.HostingOptions{Accounts: strings.Split(accounts, ","), Run: run}) {
 		t.Logf("made %s", r)
-		contracttest.Run(t, call, contracttest.Options{Review: true, Repository: r, Run: run})
+		contracttest.Run(t, call, contracttest.Options{Review: true, Merging: true, Repository: r, Run: run})
 	}
 }

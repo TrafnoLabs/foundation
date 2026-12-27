@@ -56,7 +56,12 @@ func TestSuite(t *testing.T) {
 	sess, ctx := open(t, s, "site", user(2))
 	call := contracttest.SessionCaller(sess, ctx)
 	contracttest.Run(t, call, contracttest.Options{
-		Review: true,
+		Review:  true,
+		Merging: true,
+		Check: func(branch, name, state string) error {
+			_, err := call(gittest.ControlRef, "check", map[string]any{"ref": branch, "name": name, "state": state})
+			return err
+		},
 		Push: func(branch string) (string, error) {
 			raw, err := call(gittest.ControlRef, "push", map[string]any{"branch": branch})
 			var r struct{ SHA string }
@@ -284,7 +289,7 @@ func TestHosting(t *testing.T) {
 	sess, ctx := open(t, s, "site", user(2))
 	call := contracttest.SessionCaller(sess, ctx)
 	made := contracttest.RunHosting(t, call, contracttest.HostingOptions{Accounts: []string{gittest.Tester, gittest.Guild}, Closed: gittest.Sealed})
-	contracttest.Run(t, call, contracttest.Options{Review: true, Repository: made[1]})
+	contracttest.Run(t, call, contracttest.Options{Review: true, Merging: true, Repository: made[1]})
 	// The control operations reach it too, and another connection does not
 	if _, err := call(gittest.ControlRef, "push", map[string]any{"repository": made[1]}); err != nil {
 		t.Fatal(err)

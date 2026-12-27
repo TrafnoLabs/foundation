@@ -115,6 +115,18 @@ type CommitArgs struct {
 	Author     *Author     `json:"author,omitempty"`
 	Changes    []ChangeArg `json:"changes"`
 	Key        string      `json:"key,omitempty"`
+	// Parents are the commits it follows: the branch's head and, for a
+	// merge commit, the one merged into it (forge 393f)
+	Parents []string `json:"parents,omitempty"`
+}
+
+// Merging is the commit a merge commit merges into the branch, "" for an
+// ordinary commit.
+func (a CommitArgs) Merging() string {
+	if len(a.Parents) == 2 {
+		return a.Parents[1]
+	}
+	return ""
 }
 
 // CommitResult is commit's result.
@@ -139,6 +151,14 @@ type PullRequest struct {
 	Base      string `json:"base"`
 	HeadSHA   string `json:"headSha,omitempty"`
 	UpdatedAt string `json:"updatedAt,omitempty"`
+	Author    string `json:"author,omitempty"`
+	// Repository is given in events (forge 393f), and the rest by
+	// getPullRequest alone
+	Repository string  `json:"repository,omitempty"`
+	MergeSHA   string  `json:"mergeSha,omitempty"`
+	Mergeable  string  `json:"mergeable,omitempty"`
+	Checks     *Checks `json:"checks,omitempty"`
+	Review     string  `json:"review,omitempty"`
 }
 
 // Pushed is the payload of git.repo's pushed event.
@@ -147,6 +167,8 @@ type Pushed struct {
 	Before string   `json:"before,omitempty"`
 	After  string   `json:"after"`
 	Paths  []string `json:"paths"`
+	// Repository is owner/name, when the host names it (forge 393f)
+	Repository string `json:"repository,omitempty"`
 }
 
 // Write is one change ready to commit: a path with its new content, or
@@ -218,7 +240,19 @@ func Decode(ctx adapter.Context, files Files, a *CommitArgs) ([]Write, error) {
 	if strings.TrimSpace(a.Message) == "" {
 		return nil, connectors.Errorf(connectors.CodeInvalid, "a commit needs a message")
 	}
-	if len(a.Changes) == 0 {
+	if len(a.Parents) > 2 {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "a commit follows at most two commits, not %d", len(a.Parents))
+	}
+	if len(a.Parents) > 0 { // the first is the branch's head
+		if a.ExpectHead != "" && a.ExpectHead != a.Parents[0] {
+			return nil, connectors.Errorf(connectors.CodeInvalid, "the first of parents is the branch's head, so it is what expectHead says")
+		}
+		a.ExpectHead = a.Parents[0]
+		if a.ExpectHead == "" || a.Merging() == a.ExpectHead || len(a.Parents) == 2 && a.Merging() == "" {
+			return nil, connectors.Errorf(connectors.CodeInvalid, "parents names the branch's head and another commit")
+		}
+	}
+	if len(a.Changes) == 0 && a.Merging() == "" {
 		return nil, connectors.Errorf(connectors.CodeInvalid, "a commit needs changes")
 	}
 	seen := map[string]bool{}

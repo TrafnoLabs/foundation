@@ -25,6 +25,8 @@ export interface ConnectorOperation {
   examples: ConnectorExample[]
   effect: 'read' | 'write' | 'send'
   destructive?: boolean
+  /** Only a person may ask for it, at the moment they ask: never an agent, an app, a job or the chat. */
+  person?: boolean
   key?: string
   errors?: string[]
   callbacks?: { event: string; correlate: { result: string; event: string } }[]
