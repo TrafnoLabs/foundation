@@ -26,6 +26,7 @@ import (
 	jobsnodes "github.com/SgtFlame/foundation/backend/features/jobs/nodes"
 	"github.com/SgtFlame/foundation/backend/features/notifications"
 	toolsnodes "github.com/SgtFlame/foundation/backend/features/tools/nodes"
+	"github.com/nats-io/nats.go/jetstream"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps"
@@ -80,6 +81,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/retrieval/services/retrievalservice"
 	"github.com/SgtFlame/foundation/backend/features/text/archive"
 	"github.com/SgtFlame/foundation/backend/features/text/docx"
+	"github.com/SgtFlame/foundation/backend/features/text/epub"
 	textnodes "github.com/SgtFlame/foundation/backend/features/text/nodes"
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice"
 	parseimpl "github.com/SgtFlame/foundation/backend/features/text/services/parseservice/impl"
@@ -109,6 +111,7 @@ type stack struct {
 	graphs  map[string]cognition.Graph
 	pol     *authz.Policy
 	jobs    jobs.Deps
+	js      jetstream.JetStream
 	files   *recordsfiles.Store // versions' documents (35b-4)
 	volumes volumeservice.Service
 	collab  collabservice.Service // the page rooms, once rooms() made them
@@ -214,7 +217,8 @@ func newStack(t *testing.T) *stack {
 	chroniclenodes.Contribute(reg, func() chroniclenodes.Deps { return chroniclenodes.Deps{Entries: s.entries} })
 	story.Settle = 50 * time.Millisecond
 	storyDeps := func() story.Deps {
-		return story.Deps{Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab}, Chronicle: func() chronicleservice.Service { return s.entries }, Changes: s.changes}
+		return story.Deps{Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab, Files: s.files}, Chronicle: func() chronicleservice.Service { return s.entries }, Changes: s.changes, Epub: epub.InProcess,
+			Base: func(context.Context, uint64) string { return "https://axiom.example.com" }}
 	}
 	story.Contribute(reg, storyDeps)
 	kbnodes.ContributeMakeVolume(reg, func() volumeservice.Service { return volumes })
@@ -259,6 +263,7 @@ func newStack(t *testing.T) *stack {
 	t.Cleanup(func() { data.SetClosedVolumes(nil) })
 	srv := natsd.StartTest(t)
 	p := project.New(srv.JS(), reg)
+	s.js = srv.JS()
 	s.files = recordsfiles.New(srv.JS())
 	uploads := filesimpl.New(filesimpl.WithStore(s.files))
 	s.parse = parseimpl.New(parseimpl.WithFiles(func() filesservice.Service { return uploads }), parseimpl.WithDocx(docx.InProcess), parseimpl.WithZip(archive.InProcess))

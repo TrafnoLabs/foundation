@@ -1,4 +1,5 @@
-{{template "head" .}}</head>
+{{template "head" .}}{{if .Cover}}<link rel="apple-touch-icon" href="{{.Base}}/cover">
+{{end}}</head>
 <body class="list" data-refresh="{{.Refresh}}">
 <main>
 <div class="about">{{if .Cover}}<img src="{{.Base}}/cover" alt="">{{end}}<div>
@@ -9,7 +10,10 @@
 <nav aria-label="Contents"><h2>Contents</h2><ul>
 {{range .Lines}}<li class="l{{.Level}}"><a href="{{.Href}}"{{if .Here}} aria-current="true"{{end}}>{{.Title}}{{if .Here}} <span class="small">you are here</span>{{end}}</a></li>
 {{end}}</ul></nav>
-{{range .Warnings}}<p class="small">{{.}}</p>
+{{with .Download}}<p class="take"><a href="{{.}}">Download the book</a>, for an app that reads EPUB files.</p>
+{{end}}{{with .Note}}<p class="small">{{.}}</p>
+{{end}}{{with .Home}}<p class="small">{{.}}</p>
+{{end}}{{range .Warnings}}<p class="small">{{.}}</p>
 {{end}}</main>
 </body>
 </html>

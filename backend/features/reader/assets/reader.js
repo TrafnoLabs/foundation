@@ -88,6 +88,7 @@
     }
     return Math.max(0, blocks.length - 1)
   }
+  var far = 0
   function tell() {
     var within
     if (paged) within = (col + 1) / cols
@@ -96,7 +97,8 @@
       within = h > 0 ? Math.min(1, window.pageYOffset / h) : 1
     }
     var p = all ? 100 * (before + within * words) / all : 0
-    document.getElementById('percent').textContent = Math.max(0, Math.min(100, Math.floor(p + 0.0001))) + '%'
+    far = Math.max(0, Math.min(100, Math.floor(p + 0.0001)))
+    document.getElementById('percent').textContent = far + '%'
   }
   var waiting = 0, kept = -1
   function keep() {
@@ -107,14 +109,14 @@
       waiting = 0
       // loaded again, the page opens here
       if (window.history && history.replaceState) history.replaceState(null, '', location.pathname + '?at=' + at + '#b' + at)
-      if (at !== kept) { kept = at; post('/place', form({ page: page, block: at })) }
+      if (at !== kept) { kept = at; post('/place', form({ page: page, block: at, percent: far })) }
     }, 700)
   }
   window.addEventListener('pagehide', function () {
     if (!waiting || at === kept) return
     clearTimeout(waiting)
     waiting = 0
-    if (navigator.sendBeacon) navigator.sendBeacon(data.base + '/place', new Blob([form({ page: page, block: at })], { type: 'application/x-www-form-urlencoded' }))
+    if (navigator.sendBeacon) navigator.sendBeacon(data.base + '/place', new Blob([form({ page: page, block: at, percent: far })], { type: 'application/x-www-form-urlencoded' }))
   })
 
   function show(n) {
@@ -270,6 +272,11 @@
   else show(0)
   at = kept = seen()
   if (name === 'end' || (begin && !/^b\d+$/.test(name))) { kept = -1; keep() }
+  else {
+    // the page before may still be telling where it was left
+    var first = begin ? +name.slice(1) : at
+    waiting = setTimeout(function () { waiting = 0; post('/place', form({ page: page, block: first, percent: far })) }, 700)
+  }
   tell()
   // the fonts and pictures that come later move the text
   function settle() { var k = at; lay(); if (name === 'end' && paged) { show(cols - 1); at = seen() } else to(blocks[k] || begin); tell() }

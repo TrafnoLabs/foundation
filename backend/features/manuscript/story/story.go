@@ -1,6 +1,7 @@
 package story
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +20,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/manuscript"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	"github.com/SgtFlame/foundation/backend/features/text/epub"
 	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
 )
 
@@ -30,6 +32,11 @@ type Deps struct {
 	// Price is about what a model asked at the default level costs the
 	// caller for so many tokens, in dollars; 0 when there is no telling
 	Price func(args features.ServiceArgs, in, out int) float64
+	// Epub opens an EPUB file somebody gave: a child process in a server
+	Epub epub.Reader
+	// Base is where a tenant's public pages are reached, "" when it is not
+	// known
+	Base func(ctx context.Context, tenant uint64) string
 }
 
 // ErrNone says that there is no such story for the reader.

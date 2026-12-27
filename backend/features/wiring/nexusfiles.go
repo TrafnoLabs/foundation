@@ -65,11 +65,15 @@ func init() {
 	})
 }
 
-// books is the EPUB reader, opening each book in a child process.
+// books is the process's one EPUB reader, which keeps the books read lately
+// open, opening each in a child process.
 func books(env *Env) *reader.Server {
-	return reader.New(func() reader.Deps {
-		return reader.Deps{Read: epub.ChildReader(env.Executable()), JetStreamFor: env.JetStreamFor}
+	env.reader.once.Do(func() {
+		env.reader.books = reader.New(func() reader.Deps {
+			return reader.Deps{Read: epub.ChildReader(env.Executable()), JetStreamFor: env.JetStreamFor}
+		})
 	})
+	return env.reader.books
 }
 
 func nexusFiles(env *Env) nexusfiles.Deps {
