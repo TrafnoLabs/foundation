@@ -484,3 +484,6 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **A game in a repository** (forge 393g, `documentation/Game.md` › *A game in its repository*): a linked game's files are written to and read from its git repository only by the keyed `game-repoSync` job, worked out from the pair of commits both sides hold; commit in Axiom first, on a branch, since `main` changes only by the repository's pull requests, and show what stops a branch from `game.repo`'s `problem` as it is.
+
+
+**The EPUB reader** (`features/reader`, `features/text/epub`, forge 81n-1, `documentation/Reader.md`): a book is opened only by `epub.ChildReader` and shown only by `reader.Server.Mount`, whose `find` decides **for every request** whether this person may read it, so a new place for books is another `find`, never another page. Its script and styles must run on Safari 12 (`TestOldPhones`) and everything must work with no script.
