@@ -13,22 +13,25 @@ import { hasReveal, subscribeReveals, takeReveal } from '../reveal.ts'
 import { emojiShortcodes } from '../../../emoji/codemirror.ts'
 import { openOutside } from '../../../components/markdown/links.ts'
 import { livePreview } from './livePreview.ts'
+import type { PictureOf } from './pictures.ts'
+import { onTableSelection } from './tables.ts'
 import { obsidianTheme } from './obsidianTheme.ts'
 import { Tag, WikiLink } from './obsidianSyntax.ts'
 
 // Obsidian-style Live Preview in CodeMirror 6, bound to the session's shared
 // text. onLink hears a followed link first (a plain click where the file is
 // read only, else Ctrl/Cmd-click), and returns true when it opened it.
-function LivePreviewView({ session, onLink }: { session: CollabSession; onLink?: (href: string) => boolean }) {
+// picture finds the pictures beside the file.
+function LivePreviewView({ session, onLink, picture }: { session: CollabSession; onLink?: (href: string) => boolean; picture?: PictureOf }) {
   const theme = useTheme()
   const state = useCollabState(session)
   const parent = useRef<HTMLDivElement>(null)
   const [compartments] = useState(() => ({ theme: new Compartment(), readOnly: new Compartment() }))
   const [view, setView] = useState<EditorView>()
   const closed = state.status === 'closed' || state.readOnly
-  const links = useRef({ onLink, closed })
+  const links = useRef({ onLink, picture, closed })
   useEffect(() => {
-    links.current = { onLink, closed }
+    links.current = { onLink, picture, closed }
   })
 
   useEffect(() => {
@@ -50,12 +53,17 @@ function LivePreviewView({ session, onLink }: { session: CollabSession; onLink?:
               openOutside(href)
               return true
             },
+            picture: (url) => links.current.picture?.(url),
           }),
           EditorView.lineWrapping,
           EditorView.updateListener.of((u) => {
             if (!u.selectionSet && !u.docChanged) return
             const { from, to, empty } = u.state.selection.main
             session.setSelection(empty ? undefined : [u.state.doc.lineAt(from).number, u.state.doc.lineAt(to).number])
+          }),
+          onTableSelection((from, to) => {
+            const { doc } = created.state
+            session.setSelection([doc.lineAt(from).number, doc.lineAt(to).number])
           }),
           compartments.theme.of([]),
           compartments.readOnly.of([]),

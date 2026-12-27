@@ -60,33 +60,44 @@ func (s Sessions) memberOf(c *gin.Context) (features.Principal, *features.Servic
 	return args.Principal, failed
 }
 
+// Groups are the routes under guest, for guests, and under member, for
+// signed-in members, each path followed by :tenant: a request that gets past
+// them runs as Principal. The library's pictures use them too (forge 170j-11).
+func (s Sessions) Groups(router gin.IRouter, guest, member string) []*gin.RouterGroup {
+	return []*gin.RouterGroup{
+		router.Group(guest, func(c *gin.Context) {
+			p, err := s.guestOf(c)
+			var r refusal
+			if errors.As(err, &r) {
+				c.AbortWithStatusJSON(r.status, Response{Status: rest.Status{Message: r.message, ErrorCode: r.code}})
+				return
+			}
+			c.Set(principalKey, p)
+		}),
+		router.Group(member, rest.RequireUser(), func(c *gin.Context) {
+			p, failed := s.memberOf(c)
+			if failed != nil {
+				c.AbortWithStatusJSON(int(failed.Code), Response{Status: rest.StatusFrom(*failed)})
+				return
+			}
+			c.Set(principalKey, p)
+		}),
+	}
+}
+
 // Register adds the routes: POST …/<tenant>/upload (multipart: channel,
 // file) and GET …/<tenant>/<message>/<file>.
 func Register(router gin.IRouter, deps func() Deps, s Sessions) {
-	guest := router.Group(GuestPath, func(c *gin.Context) {
-		p, err := s.guestOf(c)
-		var r refusal
-		if errors.As(err, &r) {
-			c.AbortWithStatusJSON(r.status, Response{Status: rest.Status{Message: r.message, ErrorCode: r.code}})
-			return
-		}
-		c.Set(principalKey, p)
-	})
-	member := router.Group(MemberPath, rest.RequireUser(), func(c *gin.Context) {
-		p, failed := s.memberOf(c)
-		if failed != nil {
-			c.AbortWithStatusJSON(int(failed.Code), Response{Status: rest.StatusFrom(*failed)})
-			return
-		}
-		c.Set(principalKey, p)
-	})
-	for _, g := range []*gin.RouterGroup{guest, member} {
+	for _, g := range s.Groups(router, GuestPath, MemberPath) {
 		g.POST(":tenant/upload", func(c *gin.Context) { upload(c, deps()) })
 		g.GET(":tenant/:message/:file", func(c *gin.Context) { open(c, deps()) })
 	}
 }
 
 const principalKey = "nexus.files.principal"
+
+// Principal is who a request past Groups runs as.
+func Principal(c *gin.Context) features.Principal { return principal(c) }
 
 func principal(c *gin.Context) features.Principal {
 	p, _ := c.Get(principalKey)

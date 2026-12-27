@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,8 +16,12 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/nexus"
+	"github.com/SgtFlame/foundation/backend/features/nexus/files"
+	"github.com/SgtFlame/foundation/backend/features/nexus/library"
+	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"github.com/SgtFlame/foundation/backend/features/retrieval/services/retrievalservice"
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 	"sync"
 )
@@ -68,6 +74,37 @@ func makeVolume(t *testing.T, root, name string, id uint64, files map[string]str
 	}
 }
 
+// libraryPictures asks the library's picture routes for lib's pictures, as a
+// guest or a member.
+func (s *stack) libraryPictures() func(as features.ServiceArgs, path string) *httptest.ResponseRecorder {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	who := func(r *http.Request) (features.Principal, error) {
+		p := features.AnonymousPrincipal()
+		_ = json.Unmarshal([]byte(r.Header.Get("X-Principal")), &p)
+		return p, nil
+	}
+	r.Use(rest.Middleware(rest.WithAuthenticate(who)))
+	library.RegisterPictures(r, func() library.Deps { return library.Deps{Records: s.data, Root: s.kb} }, files.Sessions{Guest: who,
+		Member: func(args features.ServiceArgs, _ string) (features.ServiceArgs, *features.ServiceResponse) {
+			return args, nil
+		}})
+	return func(as features.ServiceArgs, path string) *httptest.ResponseRecorder {
+		at := library.MemberPicturePath
+		if as.Principal.Guest {
+			at = library.GuestPicturePath
+		}
+		req := httptest.NewRequest(http.MethodGet, at+"1/lib/"+path, nil)
+		if as.Principal.UserID != 0 {
+			raw, _ := json.Marshal(as.Principal)
+			req.Header.Set("X-Principal", string(raw))
+		}
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		return w
+	}
+}
+
 // Forge 68s-2: a space attaches Volumes read only. Only its owner or a
 // tenant administrator attaches them, and only Volumes they read
 // themselves; whoever reads the space then reads them (guests included),
@@ -87,8 +124,9 @@ func TestSpaceLibrary(t *testing.T) {
 		"guides/.hidden.md": "hidden",
 		"top.md":            "Top",
 		"picture.png":       "png",
+		"guides/board.png":  pngHead,
 	})
-	makeVolume(t, root, "secret", 9002, map[string]string{"plan.md": "# Plan\n"})
+	makeVolume(t, root, "secret", 9002, map[string]string{"plan.md": "# Plan\n", "plan.png": pngHead})
 	if _, err := s.pol.Grant(context.Background(), nil, authz.GrantArgs{UserID: ana, RoleID: authz.RoleViewer, Resource: "tenant:1/volume:9001"}); err != nil {
 		t.Fatal(err)
 	}
@@ -194,6 +232,27 @@ func TestSpaceLibrary(t *testing.T) {
 	for _, bad := range []string{"guides/.hidden.md", "picture.png", "../secret/plan.md", "guides"} {
 		if file(guest, bad)["refused"] == nil {
 			t.Fatalf("%s was shown", bad)
+		}
+	}
+
+	// Its pages' pictures, for the same readers (forge 170j-11)
+	pictures := s.libraryPictures()
+	for _, c := range []struct {
+		as     features.ServiceArgs
+		path   string
+		status int
+	}{
+		{guest, "9001/guides/board.png", 200}, {user(bo), "9001/guides/board.png", 200},
+		{user(dee), "9001/guides/board.png", 404}, {features.ServiceArgs{}, "9001/guides/board.png", 401},
+		{guest, "9002/plan.png", 404}, {guest, "9001/picture.png", 404}, {guest, "9001/guides/welcome.md", 404},
+		{guest, "9001/guides/..%2F..%2Fsecret%2Fplan.png", 404}, {guest, "9001/.volume.json", 404},
+	} {
+		w := pictures(c.as, c.path)
+		if w.Code != c.status {
+			t.Errorf("%s for user %d is %d, not %d", c.path, c.as.Principal.UserID, w.Code, c.status)
+		}
+		if w.Code == 200 && (w.Header().Get("Content-Type") != "image/png" || w.Header().Get("X-Content-Type-Options") != "nosniff" || w.Body.String() != pngHead) {
+			t.Errorf("%s: %v", c.path, w.Header())
 		}
 	}
 

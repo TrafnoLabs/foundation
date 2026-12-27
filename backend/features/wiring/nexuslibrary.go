@@ -16,10 +16,7 @@ func init() {
 		Name: "nexuslibrary",
 		Contribute: func(reg *extensions.Registry, env *Env) error {
 			root := func() string { return env.Knowledge().Root }
-			deps := func() library.Deps {
-				kb := env.Knowledge()
-				return library.Deps{Records: env.RecordDeps(), Root: kb.Root, Retrieval: kb.Retrieval}
-			}
+			deps := func() library.Deps { return nexusLibrary(env) }
 			kbnodes.ContributeVolumes(reg, root)
 			kbnodes.ContributeMakeVolume(reg, func() volumeservice.Service { return env.Knowledge().Volumes })
 			library.Contribute(reg, deps)
@@ -29,4 +26,9 @@ func init() {
 			return nil
 		},
 	})
+}
+
+func nexusLibrary(env *Env) library.Deps {
+	kb := env.Knowledge()
+	return library.Deps{Records: env.RecordDeps(), Root: kb.Root, Retrieval: kb.Retrieval}
 }

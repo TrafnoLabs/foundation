@@ -5,6 +5,8 @@ import { Compartment, EditorState, Prec, StateEffect, StateField } from '@codemi
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view'
 import { alpha, Box, useTheme } from '@mui/material'
 import { livePreview } from '../../editors/markdown/live/livePreview.ts'
+import { type PictureOf, refreshPictures } from '../../editors/markdown/live/pictures.ts'
+import { tableMarks, tablePos } from '../../editors/markdown/live/tables.ts'
 import { Tag, WikiLink } from '../../editors/markdown/live/obsidianSyntax.ts'
 import { obsidianTheme } from '../../editors/markdown/live/obsidianTheme.ts'
 import { citationChips, markCitations, type Citations } from './citations.ts'
@@ -17,7 +19,9 @@ import { findPassage } from './passage.ts'
 // first, and returns true when it followed it. highlight marks a passage
 // (its exact text; the occurrence nearest line wins) and scrolls to it
 // (forge 68t-1); onSelectText hears the Markdown of what is selected, with
-// the words around it, or '' when the selection is cleared.
+// the words around it, or '' when the selection is cleared. picture says
+// where a relative picture of the text is (forge 170j-11); without it, or when
+// it knows none, the picture's description stands in its place.
 export interface SelectedText {
   text: string
   context: string
@@ -32,15 +36,16 @@ const passageField = StateField.define<DecorationSet>({
     for (const e of tr.effects) if (e.is(setPassage)) deco = e.value && e.value.to > e.value.from ? Decoration.set([passageMark.range(e.value.from, e.value.to)]) : Decoration.none
     return deco
   },
-  provide: (f) => EditorView.decorations.from(f),
+  provide: (f) => [EditorView.decorations.from(f), tableMarks.of((state) => state.field(f))],
 })
 
-function MarkdownText({ text, citations, onLink, highlight, onSelectText }: {
+function MarkdownText({ text, citations, onLink, highlight, onSelectText, picture }: {
   text: string
   citations?: Citations
   onLink?: (url: string) => boolean
   highlight?: { text: string; line?: number }
   onSelectText?: (s: SelectedText) => void
+  picture?: PictureOf
 }) {
   const theme = useTheme()
   const parent = useRef<HTMLDivElement>(null)
@@ -48,9 +53,11 @@ function MarkdownText({ text, citations, onLink, highlight, onSelectText }: {
   const [view, setView] = useState<EditorView>()
   const cites = useRef(citations)
   const links = useRef(onLink)
+  const pictures = useRef(picture)
   useEffect(() => {
     cites.current = citations
     links.current = onLink
+    pictures.current = picture
   })
 
   useEffect(() => {
@@ -60,7 +67,7 @@ function MarkdownText({ text, citations, onLink, highlight, onSelectText }: {
       state: EditorState.create({
         extensions: [
           markdown({ base: markdownLanguage, codeLanguages: languages, extensions: [WikiLink, Tag] }),
-          livePreview({ revealSelection: false, onLink: (url) => links.current?.(url) ?? false }),
+          livePreview({ revealSelection: false, onLink: (url) => links.current?.(url) ?? false, picture: (url) => pictures.current?.(url) }),
           EditorView.lineWrapping,
           EditorState.readOnly.of(true),
           EditorView.editable.of(false),
@@ -73,6 +80,7 @@ function MarkdownText({ text, citations, onLink, highlight, onSelectText }: {
               '&': { height: 'auto', backgroundColor: 'transparent' },
               '.cm-content': { maxWidth: 'none', margin: 0, padding: 0 },
               '.cm-line': { padding: 0 },
+              '.cm-lp-table': { padding: '0.5em 0' },
               '.cm-quoted-passage': { backgroundColor: 'var(--quote-bg)', borderRadius: '2px' },
             }),
           ),
@@ -103,6 +111,10 @@ function MarkdownText({ text, citations, onLink, highlight, onSelectText }: {
     )
   }, [view, shown])
 
+  useEffect(() => {
+    view?.dispatch({ effects: refreshPictures.of(null) })
+  }, [view, picture])
+
   const passage = highlight?.text ?? ''
   const passageLine = highlight?.line
   useEffect(() => {
@@ -124,8 +136,9 @@ function MarkdownText({ text, citations, onLink, highlight, onSelectText }: {
     let context = ''
     if (sel && sel.rangeCount > 0 && !sel.isCollapsed && view.dom.contains(sel.anchorNode) && view.dom.contains(sel.focusNode)) {
       try {
-        const a = view.posAtDOM(sel.anchorNode!, sel.anchorOffset)
-        const b = view.posAtDOM(sel.focusNode!, sel.focusOffset)
+        const at = (node: Node, offset: number) => tablePos(view, node, offset) ?? view.posAtDOM(node, offset)
+        const a = at(sel.anchorNode!, sel.anchorOffset)
+        const b = at(sel.focusNode!, sel.focusOffset)
         const from = Math.min(a, b)
         const to = Math.max(a, b)
         const doc = view.state.doc

@@ -7,7 +7,9 @@ import type { EditorProps } from '../../workbench/points.ts'
 import type { CollabSession } from './collab/CollabSession.ts'
 import { useCollabSession, useCollabState } from './collab/useCollabSession.ts'
 import { log } from '../../logging/index.ts'
-import { headingLine, linkedFile } from './links.ts'
+import { addressOf, headingLine, linkedFile, linkedPicture } from './links.ts'
+import type { PictureOf } from './live/pictures.ts'
+import { API_BASE } from '../../services/http/client.ts'
 import { openMarkdownAt } from './openMarkdown.ts'
 import { revealLines } from './reveal.ts'
 import MarkdownStatusBar from './MarkdownStatusBar.tsx'
@@ -40,13 +42,19 @@ const json: IJsonModel = {
 
 const loading = <CircularProgress size={28} sx={{ m: 2 }} />
 
+interface ViewProps {
+  session: CollabSession
+  onLink: (href: string) => boolean
+  picture: PictureOf
+}
+
 // Each view binds to the session's shared document; views appear once it has loaded
-function MarkdownView({ session, component, onLink }: { session: CollabSession; component: string; onLink: (href: string) => boolean }) {
+function MarkdownView({ session, component, onLink, picture }: ViewProps & { component: string }) {
   switch (component) {
     case 'live':
       return (
         <Suspense fallback={loading}>
-          <LivePreviewView session={session} onLink={onLink} />
+          <LivePreviewView session={session} onLink={onLink} picture={picture} />
         </Suspense>
       )
     case 'source':
@@ -58,7 +66,7 @@ function MarkdownView({ session, component, onLink }: { session: CollabSession; 
     case 'wysiwyg':
       return (
         <Suspense fallback={loading}>
-          <WysiwygView session={session} />
+          <WysiwygView session={session} picture={picture} />
         </Suspense>
       )
     default:
@@ -66,13 +74,13 @@ function MarkdownView({ session, component, onLink }: { session: CollabSession; 
   }
 }
 
-function SessionLayout({ session, onLink }: { session: CollabSession; onLink: (href: string) => boolean }) {
+function SessionLayout({ session, onLink, picture }: ViewProps) {
   // One model per editor, unlike DevToolsTab's single module-level model
   const model = useMemo(() => Model.fromJson(json), [])
   const state = useCollabState(session)
   const factory = useCallback(
-    (node: TabNode) => <MarkdownView session={session} component={node.getComponent() ?? ''} onLink={onLink} />,
-    [session, onLink],
+    (node: TabNode) => <MarkdownView session={session} component={node.getComponent() ?? ''} onLink={onLink} picture={picture} />,
+    [session, onLink, picture],
   )
 
   return (
@@ -135,7 +143,14 @@ function MarkdownEditor({ object, registry, tabId }: EditorProps<MarkdownObject>
     },
     [fileId, path, registry, session],
   )
-  return <SessionLayout session={session} onLink={onLink} />
+  const picture = useCallback(
+    (url: string) => {
+      const file = linkedPicture(path, url)
+      return file && `${API_BASE}/kb/volumes/pictures/${addressOf(file)}`
+    },
+    [path],
+  )
+  return <SessionLayout session={session} onLink={onLink} picture={picture} />
 }
 
 export default MarkdownEditor

@@ -1,7 +1,16 @@
+import { linkedPicture } from '../editors/markdown/links.ts'
+
 // A message file's path under the API (forge 68v), apart so it is tested
 // without a browser. A member's tab naming no tenant means their own.
 export function filePath(guest: boolean, tenant: string | undefined, ...parts: string[]): string {
   return [guest ? '/guest/files' : '/nexus/files', tenant || 'own', ...parts].map((x, i) => (i === 0 ? x : encodeURIComponent(x))).join('/')
+}
+
+// Where a picture beside a file of a space's library is read (forge
+// 170j-11): file and href as the library's page and its text give them.
+export function libraryPicturePath(guest: boolean, tenant: string | undefined, at: { space: string; volume: string; path: string }, href: string): string | undefined {
+  const picture = linkedPicture(at.path.split('/'), href)
+  return picture && [guest ? '/guest/library' : '/nexus/library', tenant || 'own', at.space, at.volume, ...picture.split('/')].map((x, i) => (i === 0 ? x : encodeURIComponent(x))).join('/')
 }
 
 // Where an EPUB file of a message is read (forge 81n-1).
