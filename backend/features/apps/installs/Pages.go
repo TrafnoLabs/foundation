@@ -47,10 +47,11 @@ const (
 // frameProps are the props the runtime gives a frame, each only when the
 // frame declares it: the page's title, the app's name, the nav items as
 // mui.list items ({id: route, primary, icon}), the selected item's route,
+// the route shown whether the navigation has it or not (forge 7s-5),
 // the presence object of the page's subject, whether back and forward go
 // anywhere, and the link to the app's documentation (forge 170j-8), which a
 // frame that does not declare it has as the last of its nav items.
-var frameProps = []string{"title", "appName", "nav", "selected", "subject", "canBack", "canForward", "formFactor", "documentation"}
+var frameProps = []string{"title", "appName", "nav", "selected", "route", "subject", "canBack", "canForward", "formFactor", "documentation"}
 
 // frames are the app's frames: on a desktop or tablet, and on a phone
 // (forge 87a-1), each with the props it declares; an empty id is none.
@@ -528,7 +529,7 @@ func mainPage(page ui.Page, src manifestOf, fr frames, docs string) ui.Page {
 		if formFactor == "" {
 			formFactor = ui.FormDesktop
 		}
-		all := map[string]any{"title": titleAt(m, pg, props), "appName": m.Name, "nav": items, "selected": selected,
+		all := map[string]any{"title": titleAt(m, pg, props), "appName": m.Name, "nav": items, "selected": selected, "route": route,
 			"subject": subjectAt(m, pg, route, props).Object, "canBack": len(back) > 0, "canForward": len(forward) > 0, "formFactor": formFactor, "documentation": docs}
 		given := map[string]any{}
 		for _, p := range frameProps {

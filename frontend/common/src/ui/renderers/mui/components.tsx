@@ -77,6 +77,7 @@ import { fileText } from './fileText.ts'
 import { formatValue, type Format } from '../../../components/charts/chartData.ts'
 import { useMembers } from '../../../people/usePeople.ts'
 import type { Favorite } from '../../../favorites/favorites.ts'
+import { useCatch } from '../../../components/order/useCarry.ts'
 import { useRowOrder } from '../../../components/order/useRowOrder.ts'
 import { ItemAction, moreOn, useItemMenu, type ListAction } from './itemMenu.tsx'
 import { PeopleName } from '../../../people/PeopleName.tsx'
@@ -676,6 +677,8 @@ interface ListItemDef {
   action?: ListAction
   favorite?: Favorite
   drag?: string
+  // The rows of another list it takes, by their word (forge 7s-5)
+  accepts?: string
 }
 
 // How many items or rows a list or table has before it offers a search
@@ -686,6 +689,7 @@ const offers = (p: P, needed: boolean) => p.props.search === true || (needed && 
 export function MuiList(p: P) {
   const given = (p.props.items as ListItemDef[]) ?? []
   const order = useRowOrder(given.map((i) => ({ id: i.id, group: i.drag || undefined, item: i })), (m) => p.emit('move', { ...m }))
+  const caught = useCatch((id, c) => p.emit('drop', { id, dropped: c.ids, next: c.next }))
   const items = order.rows.map((r) => r.item)
   const compact = useCompact()
   const frame = useRef<HTMLDivElement>(null)
@@ -723,7 +727,7 @@ export function MuiList(p: P) {
             onClick={() => !itemMenu.pressed() && p.emit('select', { id: i.id })}
             onDoubleClick={() => p.emit('open', { id: i.id })}
             {...itemMenu.on(i)}
-            {...(searching ? {} : order.on({ id: i.id, group: i.drag || undefined }))}
+            {...caught(i.id, i.accepts, searching ? {} : order.on({ id: i.id, group: i.drag || undefined }))}
           >
             {i.icon && (
               <ListItemIcon sx={{ minWidth: 36 }}>

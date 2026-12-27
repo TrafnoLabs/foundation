@@ -22,6 +22,10 @@
 // row offers. It acts on the whole selection when the row is part of it, else
 // on that row alone, leaving the selection as it is.
 //
+// dragAs (forge 7s-5) lets rows be carried onto an item of another list that
+// accepts them: the whole selection when the row is part of it. The server
+// sends each window row's word as dragWords.
+//
 // dayDivider (forge 26l-1): the server sends each window row's value of
 // the field it names as days, and the list draws a day chip above a row
 // whose local date, in the viewer's zone, differs from the row above it,
@@ -35,6 +39,8 @@ import type { RendererProps } from '../../points.ts'
 import { PressedRow } from '../../rowContext.ts'
 import { TableCellValue, type Column } from '../mui/components.tsx'
 import { after } from './rowAfter.ts'
+import { wordOf } from '../../../components/order/carry.ts'
+import { carryOf } from '../../../components/order/useCarry.ts'
 import { useItemMenu, type ListAction } from '../mui/itemMenu.tsx'
 import { dayKey } from '../../../time/format.ts'
 import { DayDivider } from '../../../time/TimeStamp.tsx'
@@ -407,8 +413,16 @@ export function MuiVirtualList(p: RendererProps) {
     const row = w.scroller.current?.querySelector(`[data-row="${w.focus}"]`)?.getBoundingClientRect()
     if (row) menu.open(target(w.focus), row.left + 24, row.bottom)
   }
+  const words = Array.isArray(p.props.dragWords) ? (p.props.dragWords as unknown[]).map(str) : []
+  const carry = (id: string) => {
+    const { selected, next } = acted(w, id)
+    return { as: wordOf(selected, new Map(w.ids.map((x, k) => [x, words[k] ?? '']))), ids: selected, next, taken: () => p.emit('taken', { ids: selected, next }) }
+  }
   const rowProps = (i: number) => {
-    const row = w.rowProps(i)
+    const row = {
+      ...w.rowProps(i),
+      ...(w.loaded(i) && words[i - w.offset] ? carryOf(() => carry(w.ids[i - w.offset] ?? ''), p.props.dragNoun as { one?: string; many?: string } | undefined) : {}),
+    }
     if (entries.length === 0 || !w.loaded(i)) return row
     const on = menu.on(target(i))
     return {
