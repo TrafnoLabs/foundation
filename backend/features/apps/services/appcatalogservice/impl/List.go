@@ -48,20 +48,27 @@ func (s *service) items(args features.ServiceArgs, tenant uint64) ([]appcatalogs
 	if err != nil {
 		return nil, err
 	}
-	var copies []catalog.Copy
-	if err := s.db.WithContext(ctx).Where("tenant_id = ?", tenant).Find(&copies).Error; err != nil {
-		return nil, err
-	}
-	digests := map[string]string{}
-	for _, c := range copies {
-		digests[c.AppID] = c.Digest
-	}
 	grants, err := s.grants(ctx, tenant)
 	if err != nil {
 		return nil, err
 	}
 	find := func(id string) (catalog.Package, bool) { return catalog.Find(d.Registry, id) }
 	installed := func(id string) bool { return all[id].Installed() }
+	behind, err := s.behind(ctx, tenant, find)
+	if err != nil {
+		return nil, err
+	}
+	// The libraries under an installed app are updated with it; one under
+	// none has its own update
+	under := map[string]bool{}
+	update := func(id string) bool {
+		out := behind(id)
+		for _, l := range libraries(id, find) {
+			under[l] = true
+			out = out || installed(l) && behind(l)
+		}
+		return out
+	}
 	name := func(id string) string {
 		if p, ok := find(id); ok {
 			return p.Title
@@ -103,7 +110,7 @@ func (s *service) items(args features.ServiceArgs, tenant uint64) ([]appcatalogs
 		switch {
 		case installed(p.ID):
 			running(&it)
-			it.Update = p.Offerable() && digests[p.ID] != "" && digests[p.ID] != p.Digest
+			it.Update = p.Offerable() && update(p.ID)
 		case !p.Offerable():
 			continue
 		default:
@@ -119,6 +126,11 @@ func (s *service) items(args features.ServiceArgs, tenant uint64) ([]appcatalogs
 			}))
 		}
 		out = append(out, it)
+	}
+	for i := range out {
+		if it := &out[i]; it.Kind == catalog.KindLibrary && !under[it.App] {
+			it.Update = behind(it.App)
+		}
 	}
 	// The tenant's own apps, and those the server installs itself, which no
 	// person made

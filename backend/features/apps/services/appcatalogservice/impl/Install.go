@@ -53,6 +53,31 @@ func needs(app string, find func(string) (catalog.Package, bool), installed func
 	return out
 }
 
+// libraries are the library apps an app needs, each after what it needs
+// itself: they are never offered, so a tenant's copies of them are updated
+// with the apps built on them (forge 099-080).
+func libraries(app string, find func(string) (catalog.Package, bool)) []string {
+	return slices.DeleteFunc(needs(app, find, func(string) bool { return false }), func(id string) bool {
+		p, ok := find(id)
+		return !ok || p.Kind != catalog.KindLibrary
+	})
+}
+
+// behind tells which of the tenant's copies are of older definitions than
+// the deployment's packages; one whose digest was never recorded is not.
+func (s *service) behind(ctx context.Context, tenant uint64, find func(string) (catalog.Package, bool)) (func(string) bool, error) {
+	var copies []catalog.Copy
+	if err := s.db.WithContext(ctx).Where("tenant_id = ?", tenant).Find(&copies).Error; err != nil {
+		return nil, err
+	}
+	old := map[string]bool{}
+	for _, c := range copies {
+		p, ok := find(c.AppID)
+		old[c.AppID] = ok && c.Digest != "" && c.Digest != p.Digest
+	}
+	return func(id string) bool { return old[id] }, nil
+}
+
 // Install installs or updates an application in a tenant.
 func (s *service) Install(args appcatalogservice.InstallArgs) appcatalogservice.InstallResponse {
 	refuse := func(f *features.ServiceResponse) appcatalogservice.InstallResponse {
@@ -74,7 +99,7 @@ func (s *service) Install(args appcatalogservice.InstallArgs) appcatalogservice.
 	find := func(id string) (catalog.Package, bool) { return catalog.Find(d.Registry, id) }
 	p, isPackage := find(args.App)
 	here := all[args.App].Installed()
-	if isPackage && !p.Offerable() {
+	if isPackage && !p.Offerable() && !(p.Kind == catalog.KindLibrary && here && args.Update) {
 		return refuse(fail(args.ServiceArgs, http.StatusConflict, "app_included", "%s comes with the applications that need it", p.Title))
 	}
 	if isPackage && !here {
@@ -94,16 +119,32 @@ func (s *service) Install(args appcatalogservice.InstallArgs) appcatalogservice.
 	case args.Update && !isPackage:
 		return refuse(fail(args.ServiceArgs, http.StatusConflict, "app_not_packaged", "the tenant made this application: upgrade it in the Applications editor"))
 	}
-	order := append(needs(args.App, find, func(id string) bool { return all[id].Installed() }), args.App)
+	behind, err := s.behind(ctx, args.TenantID, find)
+	if err != nil {
+		return refuse(internal(args.ServiceArgs, err))
+	}
+	// Its definitions may name what only the newest libraries have, so those
+	// the tenant has an older copy of are updated first
+	first := needs(args.App, find, func(id string) bool { return all[id].Installed() })
+	updates := map[string]bool{args.App: args.Update}
+	for _, id := range libraries(args.App, find) {
+		updates[id] = all[id].Installed() && behind(id)
+		if !all[id].Installed() && !slices.Contains(first, id) {
+			first = append(first, id) // what an installed app has come to need
+		}
+	}
+	order := append(slices.DeleteFunc(needs(args.App, find, func(string) bool { return false }), func(id string) bool {
+		return !updates[id] && !slices.Contains(first, id)
+	}), args.App)
 	as := asTenant(args.ServiceArgs, args.TenantID)
 	done := []string{}
 	for _, id := range order {
-		if err := s.install(as, id, args.Update && id == args.App); err != nil {
+		if err := s.install(as, id, updates[id]); err != nil {
 			return appcatalogservice.InstallResponse{Common: *fail(args.ServiceArgs, http.StatusConflict, "install_failed", "%s could not be installed: %v", id, err), Installed: done}
 		}
 		done = append(done, id)
 		kind := "install"
-		if args.Update && id == args.App {
+		if updates[id] {
 			kind = "update"
 		}
 		s.audit(args.ServiceArgs, kind, args.TenantID, id, "")
