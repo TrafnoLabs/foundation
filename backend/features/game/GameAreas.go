@@ -66,6 +66,13 @@ func hasPart(d live.Decision, game, kind, id, path string) []live.Problem {
 
 // AreasOf are a game's areas as they are now, by the part each is.
 func AreasOf(ctx context.Context, store live.Store, tenant uint64, game string) (map[string]GameArea, error) {
+	stand, err := standing(ctx, store, tenant, game)
+	return byPart(stand), err
+}
+
+// standing are a game's areas as they are now by their own ids, those of no
+// part too.
+func standing(ctx context.Context, store live.Store, tenant uint64, game string) (map[string]GameArea, error) {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	entries, err := store.Watch(ctx, tenant, AreasProjector, AreaType+".*")
@@ -75,9 +82,11 @@ func AreasOf(ctx context.Context, store live.Store, tenant uint64, game string) 
 	stand := map[string]GameArea{}
 	for e := range entries {
 		if e == nil {
-			return byPart(stand), nil
+			return stand, nil
 		}
-		takeArea(game, e, stand)
+		if a, ok := areaOf(game, e); ok {
+			stand[a.ID] = a
+		}
 	}
 	return nil, ctx.Err()
 }

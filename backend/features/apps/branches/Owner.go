@@ -50,6 +50,9 @@ type Owner struct {
 	// Cleared, when set, hears that what was not committed on a branch went
 	// to a new one, so nothing of it waits there any more.
 	Cleared func(d live.Decision, id, branch string) []live.Problem
+	// Whole are the types whose states a comparison gives whole, both sides,
+	// beside what changed (forge 393h-2): an area is drawn, not told.
+	Whole []string
 	// Commands and Queries are its own, by their names without the noun
 	// (branch.create, history); one left out is not offered.
 	Commands, Queries map[string]Text

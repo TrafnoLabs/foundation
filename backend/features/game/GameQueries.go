@@ -225,18 +225,27 @@ func takeArea(id string, e *live.Entry, stand map[string]GameArea) bool {
 	key := strings.TrimPrefix(e.Key, AreaType+".")
 	_, was := stand[key]
 	delete(stand, key)
-	var a GameArea
-	if e.Deleted || json.Unmarshal(e.Value.Value, &a) != nil || a.Deleted || a.Game != id || a.Part == "" {
+	a, ok := areaOf(id, e)
+	if !ok || a.Part == "" {
 		return was
 	}
 	stand[key] = a
 	return true
 }
 
+// areaOf is an entry of the areas' projection as an area of the game id.
+func areaOf(id string, e *live.Entry) (a GameArea, ok bool) {
+	ok = !e.Deleted && json.Unmarshal(e.Value.Value, &a) == nil && !a.Deleted && a.Game == id
+	return a, ok
+}
+
 // byPart are areas by the part each is; of two for one part, the first by id.
 func byPart(stand map[string]GameArea) map[string]GameArea {
 	out := map[string]GameArea{}
 	for _, a := range stand {
+		if a.Part == "" {
+			continue
+		}
 		if had, ok := out[a.Part]; !ok || a.ID < had.ID {
 			out[a.Part] = a
 		}

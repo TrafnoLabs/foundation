@@ -569,6 +569,8 @@ func steps() []step {
 			"areas/mill.json":  m{"id": "mill", "title": "The mill", "start": true, "layout": m{"pieceSet": "farmland", "width": 7, "depth": 6, "pieces": []m{{"id": "oak", "piece": "tree", "x": 3, "z": 3}}}},
 			"areas/spare.json": nil,
 		}}),
+		// The commit made before it is run, then changed (forge 393h-2)
+		s("game.bringBack", "the-mill", m{"commit": ""}),
 		s("game.delete", "the-mill", m{}),
 		s("game.restore", "the-mill", m{}),
 		// Guides (forge 170k-2)
@@ -611,6 +613,9 @@ func TestEveryOpUndoes(t *testing.T) {
 		if a, ok := st.args.(m); ok {
 			if _, ok := a["rev"]; ok {
 				a["rev"] = f.rev(st.command, st.target, 0)
+			}
+			if st.command == "game.bringBack" {
+				a["commit"] = f.commitThenChange(st.target)
 			}
 		}
 		target := st.target
@@ -668,6 +673,21 @@ func TestEveryOpUndoes(t *testing.T) {
 			t.Errorf("no step runs %s", c.ID)
 		}
 	}
+}
+
+// commitThenChange commits a game and changes its title, a part and an area,
+// for a step that brings the commit back.
+func (f *fixture) commitThenChange(id string) string {
+	f.t.Helper()
+	f.ok("game.commit", "", m{"game": id, "message": "As it was"})
+	rec, ok := branches.GetRecord(context.Background(), f.p, 1, game.BranchOwner(id), live.Main)
+	if !ok || rec.Head == "" {
+		f.t.Fatal("the game has no commit")
+	}
+	f.ok("game.set", id, m{"title": "Another mill"})
+	f.ok("game.putFiles", id, m{"files": m{"items/rope.json": nil}})
+	f.ok("game.removePiece", id+"_mill", m{"id": "oak"})
+	return rec.Head
 }
 
 // irreversible are the commands no op undoes: publishing and installs,
