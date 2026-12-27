@@ -42,6 +42,14 @@ type pull struct {
 	Base     string
 	MergedAt string
 	Updated  time.Time
+	Author   string
+	HeadSHA  string // where the head is, or was when it closed
+	MergeSHA string
+	reviews  []map[string]any
+	comments []map[string]any // about the whole of it
+	inline   []map[string]any // about its files
+	asked    bool             // its mergeability was asked for: GitHub works it out then
+	merge    *merge
 }
 
 type fault struct {
@@ -65,6 +73,7 @@ type repo struct {
 	protected   map[string]bool
 	pulls       []*pull
 	clock       *clock
+	merging
 }
 
 // clock moves on a second each time it is read.
@@ -102,7 +111,7 @@ func Start(owner, name, token string) *Server {
 
 func newRepo(owner, name string, c *clock) *repo {
 	r := &repo{Owner: owner, Repo: name, blobs: map[string][]byte{}, trees: map[string]map[string]string{}, commits: map[string]*commit{},
-		refs: map[string]string{}, protected: map[string]bool{}, clock: c}
+		refs: map[string]string{}, protected: map[string]bool{}, clock: c, merging: newMerging()}
 	tree := r.putTree(map[string]string{"README.md": r.putBlob([]byte("# Site\n"))})
 	r.refs["main"] = r.putCommit(tree, nil, "Initial commit", "Tony")
 	return r
@@ -147,15 +156,7 @@ func (s *repo) putCommit(tree string, parents []string, message, author string) 
 func (s *Server) Push(branch, path, content string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	parent := s.refs[branch]
-	if parent == "" {
-		parent = s.refs["main"]
-	}
-	files := copyMap(s.trees[s.commits[parent].tree])
-	files[path] = s.putBlob([]byte(content))
-	sha := s.putCommit(s.putTree(files), []string{parent}, "Outside push", "Someone")
-	s.refs[branch] = sha
-	return sha
+	return s.PushLocked(branch, path, content)
 }
 
 // Protect refuses updates of a branch.
@@ -177,10 +178,7 @@ func (s *Server) Fail(method, prefix string, status, times int) {
 func (s *Server) Merge(number int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	p := s.pulls[number-1]
-	head := s.commits[s.refs[p.Head]]
-	s.refs[p.Base] = s.putCommit(head.tree, []string{s.refs[p.Base], head.sha}, "Merge pull request #"+strconv.Itoa(number), "Reviewer")
-	p.State, p.MergedAt, p.Updated = "closed", s.now().Format(time.RFC3339), s.repo.clock.t
+	s.repo.mergeInto(s.pulls[number-1], "merge", "", "", "Reviewer")
 }
 
 func copyMap(m map[string]string) map[string]string {
@@ -222,9 +220,16 @@ func (s *repo) pullJSON(p *pull) map[string]any {
 	if p.MergedAt != "" {
 		merged = p.MergedAt
 	}
-	return map[string]any{"number": p.Number, "html_url": fmt.Sprintf("https://github.com/%s/%s/pull/%d", s.Owner, s.Repo, p.Number), "state": p.State, "draft": p.Draft,
+	if sha := s.refs[p.Head]; sha != "" && p.State == "open" {
+		p.HeadSHA = sha
+	}
+	var sha any
+	if p.MergeSHA != "" {
+		sha = p.MergeSHA
+	}
+	return map[string]any{"node_id": fmt.Sprintf("PR_%d_%d", s.id, p.Number), "user": map[string]string{"login": p.Author}, "merge_commit_sha": sha, "number": p.Number, "html_url": fmt.Sprintf("https://github.com/%s/%s/pull/%d", s.Owner, s.Repo, p.Number), "state": p.State, "draft": p.Draft,
 		"title": p.Title, "body": p.Body, "merged_at": merged, "updated_at": p.Updated.Format(time.RFC3339),
-		"head": map[string]string{"ref": p.Head, "sha": s.refs[p.Head]}, "base": map[string]string{"ref": p.Base}}
+		"head": map[string]string{"ref": p.Head, "sha": p.HeadSHA}, "base": map[string]string{"ref": p.Base}}
 }
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
@@ -264,6 +269,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case in != nil:
 		in.serve(w, r, strings.TrimPrefix(path, "/repos/"+in.Owner+"/"+in.Repo))
+	case path == "/graphql":
+		s.serveGraph(w, r)
 	case strings.HasPrefix(path, "/user") || strings.HasPrefix(path, "/orgs/"):
 		s.serveHost(w, r, path)
 	default:
@@ -286,17 +293,7 @@ func (s *repo) serve(w http.ResponseWriter, r *http.Request, path string) {
 	switch {
 	case r.Method == http.MethodGet && path == "":
 		write(w, 200, s.json())
-	case r.Method == http.MethodGet && path == "/commits":
-		var out []map[string]any
-		n, _ := strconv.Atoi(q.Get("per_page"))
-		for c := s.resolve(q.Get("sha")); c != nil && len(out) < max(n, 1); {
-			out = append(out, s.commitJSON(c))
-			if len(c.parents) == 0 {
-				break
-			}
-			c = s.commits[c.parents[0]]
-		}
-		write(w, 200, out)
+	case s.serveMerging(w, r, path, body):
 	case r.Method == http.MethodGet && strings.HasPrefix(path, "/commits/"):
 		c := s.resolve(strings.TrimPrefix(path, "/commits/"))
 		if c == nil {
@@ -440,11 +437,11 @@ func (s *repo) serve(w http.ResponseWriter, r *http.Request, path string) {
 			return
 		}
 		c := s.commits[str("sha")]
-		if c == nil || len(c.parents) == 0 || c.parents[0] != head {
+		if c == nil || !s.holds(c, head) {
 			fail(w, 422, "Update is not a fast forward")
 			return
 		}
-		s.refs[branch] = c.sha
+		s.moved(branch, c.sha, head, nil)
 		write(w, 200, map[string]any{"ref": "refs/heads/" + branch, "object": map[string]string{"sha": c.sha}})
 	case r.Method == http.MethodPost && path == "/git/refs":
 		branch := strings.TrimPrefix(str("ref"), "refs/heads/")
@@ -452,7 +449,7 @@ func (s *repo) serve(w http.ResponseWriter, r *http.Request, path string) {
 			fail(w, 422, "Reference already exists")
 			return
 		}
-		s.refs[branch] = str("sha")
+		s.moved(branch, str("sha"), "", nil)
 		write(w, 201, map[string]any{"ref": str("ref"), "object": map[string]string{"sha": str("sha")}})
 	case r.Method == http.MethodGet && path == "/pulls":
 		out := []map[string]any{}
@@ -482,16 +479,10 @@ func (s *repo) serve(w http.ResponseWriter, r *http.Request, path string) {
 		}
 		var draft bool
 		_ = json.Unmarshal(body["draft"], &draft)
-		p := &pull{Number: len(s.pulls) + 1, State: "open", Draft: draft, Title: str("title"), Body: str("body"), Head: str("head"), Base: str("base"), Updated: s.now()}
+		p := &pull{Number: len(s.pulls) + 1, State: "open", Draft: draft, Title: str("title"), Body: str("body"), Head: str("head"), Base: str("base"), Updated: s.now(), Author: me}
 		s.pulls = append(s.pulls, p)
+		s.pulled(p, "opened")
 		write(w, 201, s.pullJSON(p))
-	case r.Method == http.MethodGet && strings.HasPrefix(path, "/pulls/"):
-		n, _ := strconv.Atoi(strings.TrimPrefix(path, "/pulls/"))
-		if n < 1 || n > len(s.pulls) {
-			fail(w, 404, "Not Found")
-			return
-		}
-		write(w, 200, s.pullJSON(s.pulls[n-1]))
 	default:
 		fail(w, 404, "Not Found")
 	}

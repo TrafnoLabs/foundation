@@ -546,6 +546,9 @@ func (s *Session) compare(ctx context.Context, base, head string) (git.Compariso
 
 // commit builds the commit in memory and pushes it without force.
 func (s *Session) commit(ctx context.Context, a git.CommitArgs, writes []git.Write) (git.CommitResult, error) {
+	if a.Merging() != "" {
+		return git.CommitResult{}, connectors.Errorf(connectors.CodeNotSupported, "a repository reached over git's own protocol takes no merge commits yet: merge it with git, or connect it through GitHub")
+	}
 	adv, def, err := s.advertised(ctx)
 	if err != nil {
 		return git.CommitResult{}, err

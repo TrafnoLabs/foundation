@@ -169,6 +169,9 @@ func OpenAPI(c Contract) json.RawMessage {
 		if op.Destructive {
 			o["x-destructive"] = true
 		}
+		if op.Person {
+			o["x-person"] = true
+		}
 		if op.Key != "" {
 			o["x-idempotency-key"] = op.Key
 		}

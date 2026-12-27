@@ -3,7 +3,7 @@
 // 393e) git.hosting@1 over repositories it keeps in memory, one per
 // connection and those made through it (hosting.go), with its own
 // contract gittest.control@1 to push from outside, inject faults, protect
-// branches, merge pull requests and read the log. Every git part is tested
+// branches, check, review and merge pull requests and read the log. Every git part is tested
 // against it without a host.
 //
 // A fresh connection's repository has one commit on its default branch
@@ -46,7 +46,7 @@ func Type() connectors.Type {
 	return connectors.Type{
 		ID: TypeID, Contracts: []string{git.RepoRef, git.ReviewRef, git.HostingRef, ControlRef}, Source: connectors.SourceBuiltin, Settings: json.RawMessage(settings),
 		Services: []string{"files"},
-		Meta:     connectors.Meta{Title: "Git test server", Description: "A pretend git host in memory: each connection is a repository with git.repo@1 and git.review@1 (branches, files, commits, pull requests) and makes more with git.hosting@1, named by repository, and gittest.control@1 pushes from outside, fails calls, protects branches and merges pull requests. For tests and trying the git connector by hand; nothing leaves the server.", Tags: []string{"git", "test"}},
+		Meta:     connectors.Meta{Title: "Git test server", Description: "A pretend git host in memory: each connection is a repository with git.repo@1 and git.review@1 (branches, files, commits, pull requests) and makes more with git.hosting@1, named by repository, and gittest.control@1 pushes from outside, fails calls, protects branches and checks, reviews and merges pull requests. For tests and trying the git connector by hand; nothing leaves the server.", Tags: []string{"git", "test"}},
 	}
 }
 
@@ -58,7 +58,7 @@ var ok = j(`{"type":"object","properties":{"ok":{"type":"boolean","description":
 func ControlContract() connectors.Contract {
 	c := connectors.Contract{
 		ID: ControlID, Version: 1,
-		Meta: connectors.Meta{Title: "Git test server control", Description: "Drives the Git test server from outside: push a commit or a tag as someone else would, fail the next calls of an operation, protect a branch, merge a pull request, and read a repository's branches, log and pull requests. For tests only.", Tags: []string{"git", "test"}},
+		Meta: connectors.Meta{Title: "Git test server control", Description: "Drives the Git test server from outside: push a commit or a tag as someone else would, fail the next calls of an operation, protect a branch, open a pull request that conflicts, report a check, review and merge a pull request, and read a repository's branches, log and pull requests. For tests only.", Tags: []string{"git", "test"}},
 		Operations: []connectors.Operation{
 			{
 				ID: "push", Title: "Push from outside", Description: "Commits to a branch as someone outside Axiom would, raising git.repo's pushed event. Without changes it writes pushes/<n>.md.",
@@ -103,12 +103,44 @@ func ControlContract() connectors.Contract {
 				Result: ok, Examples: []connectors.Example{{Args: j(`{"branch":"main"}`), Result: j(`{"ok":true}`)}},
 			},
 			{
-				ID: "merge", Title: "Merge a pull request", Description: "Merges an open pull request as a reviewer would: its base takes the head's files in a merge commit, raising pushed and pullRequestChanged.",
+				ID: "merge", Title: "Merge a pull request", Description: "Merges an open pull request from outside, as a reviewer at the host would: its base takes the head's changes in a merge commit, raising pushed and pullRequestChanged.",
 				Effect:   connectors.EffectWrite,
 				Args:     j(`{"type":"object","properties":{"number":{"type":"integer","description":"The pull request's number"}},"required":["number"]}`),
 				Result:   j(`{"type":"object","properties":{"sha":{"type":"string","description":"The merge commit"}},"required":["sha"]}`),
 				Examples: []connectors.Example{{Args: j(`{"number":1}`), Result: j(`{"sha":"1f2e3d4c5b6a79881f2e3d4c5b6a79881f2e3d4c"}`)}},
-				Errors:   []string{connectors.CodeNotFound, connectors.CodeConflict},
+				Errors:   []string{connectors.CodeNotFound, connectors.CodeConflict, connectors.CodeInvalid},
+			},
+			{
+				ID: "conflict", Title: "Open a conflicting pull request", Description: "Opens a pull request from outside whose branch and the default branch have both changed README.md since they parted, so it cannot merge until that is settled (forge 393f).",
+				Effect:   connectors.EffectWrite,
+				Args:     j(`{"type":"object","properties":{}}`),
+				Result:   j(`{"type":"object","properties":{"number":{"type":"integer","description":"The pull request's number"},"branch":{"type":"string","description":"The branch it merges from"}},"required":["number","branch"]}`),
+				Examples: []connectors.Example{{Args: j(`{}`), Result: j(`{"number":2,"branch":"outside/readme-1"}`)}},
+			},
+			{
+				ID: "check", Title: "Report a check", Description: "Reports a check of a pull request's last commit, or of the commit a ref names, as a build at the host would, raising checked (forge 393f).",
+				Effect: connectors.EffectWrite,
+				Args: j(`{"type":"object","properties":{
+  "number":{"type":"integer","description":"The pull request whose last commit was checked"},
+  "ref":{"type":"string","description":"Or the branch or commit that was; the default branch when both are left out"},
+  "name":{"type":"string","description":"The check's name; build when left out"},
+  "state":{"type":"string","enum":["pending","passed","failed"],"description":"How it stands; failed when left out"}}}`),
+				Result:   j(`{"type":"object","properties":{"sha":{"type":"string","description":"The commit checked"}},"required":["sha"]}`),
+				Examples: []connectors.Example{{Args: j(`{"number":1,"state":"failed"}`), Result: j(`{"sha":"1f2e3d4c5b6a79881f2e3d4c5b6a79881f2e3d4c"}`)}},
+				Errors:   []string{connectors.CodeNotFound},
+			},
+			{
+				ID: "review", Title: "Review from outside", Description: "Reviews a pull request as somebody at the host would, or comments on it when no verdict is given, raising reviewed (forge 393f).",
+				Effect: connectors.EffectWrite,
+				Args: j(`{"type":"object","properties":{
+  "number":{"type":"integer","description":"The pull request's number"},
+  "verdict":{"type":"string","enum":["approved","changesRequested","commented"],"description":"The verdict; a plain comment when left out"},
+  "body":{"type":"string","description":"What they say"},
+  "path":{"type":"string","description":"For a comment, the file it is about"},
+  "line":{"type":"integer","description":"And the line"}},"required":["number"]}`),
+				Result:   j(`{"type":"object","properties":{"id":{"type":"string","description":"The review's or comment's id"}},"required":["id"]}`),
+				Examples: []connectors.Example{{Args: j(`{"number":1,"verdict":"changesRequested","body":"The gate is too narrow."}`), Result: j(`{"id":"1"}`)}},
+				Errors:   []string{connectors.CodeNotFound, connectors.CodeInvalid},
 			},
 			{
 				ID: "log", Title: "Read the log", Description: "A repository's branches, the commits of one branch newest first, its pull requests and the faults still to happen.",
@@ -134,7 +166,12 @@ func ControlContract() connectors.Contract {
     "state":{"type":"string","description":"open, closed or merged"},
     "title":{"type":"string","description":"Its title"},
     "head":{"type":"string","description":"From"},
-    "base":{"type":"string","description":"Into"}},"required":["number","state"]}},
+    "base":{"type":"string","description":"Into"},
+    "headSha":{"type":"string","description":"Its last commit"},
+    "draft":{"type":"boolean","description":"True while it is a draft"},
+    "mergeable":{"type":"string","description":"yes, conflict or blocked, while open"},
+    "checks":{"type":"string","description":"What its checks come to"},
+    "review":{"type":"string","description":"What its reviews come to"}},"required":["number","state"]}},
   "faults":{"type":"array","description":"Faults still to happen","items":{"type":"object","properties":{
     "operation":{"type":"string","description":"The operation"},
     "times":{"type":"integer","description":"Calls left to fail"},
@@ -146,7 +183,11 @@ func ControlContract() connectors.Contract {
 	const open = `{"type":"object","properties":{`
 	for i := range c.Operations {
 		op := &c.Operations[i]
-		op.Args = j(open + repositoryArg + "," + strings.TrimPrefix(string(op.Args), open))
+		rest := strings.TrimPrefix(string(op.Args), open)
+		if !strings.HasPrefix(rest, "}") {
+			rest = "," + rest
+		}
+		op.Args = j(open + repositoryArg + rest)
 	}
 	return c
 }
@@ -197,6 +238,7 @@ type commit struct {
 	Message string
 	Author  git.Author
 	Time    time.Time
+	made    int // the order commits were made in
 }
 
 type fault struct {
@@ -210,7 +252,11 @@ type event struct {
 	payload json.RawMessage
 }
 
-type pr struct{ git.PullRequest }
+type pr struct {
+	git.PullRequest
+	reviews  []git.Review
+	comments []git.Comment
+}
 
 type repo struct {
 	def       string
@@ -224,6 +270,8 @@ type repo struct {
 	events    []event
 	wake      chan struct{}
 	pushes    int
+	checks    map[string][]git.Check // commit → its checks (forge 393f)
+	said      int                    // reviews and comments so far
 	// about is what git.hosting@1 says of a repository made through it,
 	// and key the call that made it (forge 393e)
 	about *git.Repository
@@ -259,13 +307,14 @@ func (r *repo) make(c *commit) string {
 	}
 	fmt.Fprintf(h, "parents %s\nauthor %s <%s> %d\n\n%s", strings.Join(c.Parents, " "), c.Author.Name, c.Author.Email, c.Time.UnixNano(), c.Message)
 	c.SHA = hex.EncodeToString(h.Sum(nil))
+	c.made = len(r.commits) + 1
 	r.commits[c.SHA] = c
 	return c.SHA
 }
 
 func newRepo() *repo {
 	return &repo{def: "main", blobs: map[string][]byte{}, commits: map[string]*commit{}, refs: map[string]string{}, tags: map[string]string{},
-		protected: map[string]bool{}, faults: map[string]*fault{}, wake: make(chan struct{})}
+		protected: map[string]bool{}, faults: map[string]*fault{}, checks: map[string][]git.Check{}, wake: make(chan struct{})}
 }
 
 func (s *Server) repo(tenant uint64, conn string) *repo {
@@ -383,7 +432,7 @@ type session struct {
 
 func (x *session) Close() error { return nil }
 
-// Watch reports pushed and pullRequestChanged in order, resuming after
+// Watch reports pushed, pullRequestChanged, reviewed and checked in order, resuming after
 // the cursor (the last event's number).
 func (x *session) Watch(ctx adapter.Context, cursor json.RawMessage, emit func(adapter.Event) error) error {
 	from := 0
@@ -391,7 +440,6 @@ func (x *session) Watch(ctx adapter.Context, cursor json.RawMessage, emit func(a
 		_ = json.Unmarshal(cursor, &from)
 	}
 	repoDef, _ := git.RepoContract().Event(git.EventPush)
-	prDef, _ := git.ReviewContract().Event(git.EventPR)
 	for {
 		x.s.mu.Lock()
 		r := x.s.repo(x.tenant, x.conn)
@@ -402,8 +450,9 @@ func (x *session) Watch(ctx adapter.Context, cursor json.RawMessage, emit func(a
 		x.s.mu.Unlock()
 		for _, e := range pending {
 			contract, def := git.RepoRef, repoDef
-			if e.name == git.EventPR {
-				contract, def = git.ReviewRef, prDef
+			if e.name != git.EventPush {
+				contract = git.ReviewRef
+				def, _ = git.ReviewContract().Event(e.name)
 			}
 			c, _ := json.Marshal(e.seq)
 			if err := emit(adapter.Event{Contract: contract, Name: e.name, ID: connectors.EventID(def, contract, e.payload), Payload: e.payload, At: now, Cursor: c}); err != nil {
@@ -588,8 +637,8 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 			return nil, connectors.Errorf(connectors.CodeInvalid, "a pull request needs two branches")
 		}
 		n := len(r.prs) + 1
-		p := &pr{git.PullRequest{Number: n, URL: fmt.Sprintf("gittest://%s/pull/%d", x.conn, n), State: "open", Draft: a.Draft, Title: a.Title, Body: a.Body,
-			Head: a.Head, Base: a.Base, HeadSHA: head, UpdatedAt: x.s.now().UTC().Format(time.RFC3339Nano)}}
+		p := &pr{PullRequest: git.PullRequest{Number: n, URL: fmt.Sprintf("gittest://%s/pull/%d", x.conn, n), State: "open", Draft: a.Draft, Title: a.Title, Body: a.Body,
+			Head: a.Head, Base: a.Base, HeadSHA: head, Author: Tester, UpdatedAt: x.s.now().UTC().Format(time.RFC3339Nano)}}
 		r.prs = append(r.prs, p)
 		r.emit(git.EventPR, p.PullRequest)
 		res := mustJSON(p.PullRequest)
@@ -603,7 +652,7 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		if a.Number < 1 || a.Number > len(r.prs) {
 			return nil, connectors.Errorf(connectors.CodeNotFound, "there is no pull request %d", a.Number)
 		}
-		return git.Result(r.prs[a.Number-1].PullRequest)
+		return git.Result(r.aboutPull(r.prs[a.Number-1]))
 	case "listPullRequests":
 		var a struct{ State, Head, Base string }
 		if err := git.Unmarshal(args, &a); err != nil {
@@ -621,7 +670,7 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		}
 		return git.Result(map[string]any{"pullRequests": out})
 	}
-	return nil, connectors.Errorf(connectors.CodeNotSupported, "no operation %q", op)
+	return x.merging(ctx, r, op, args)
 }
 
 func mustJSON(v any) json.RawMessage {
@@ -675,7 +724,7 @@ func (x *session) commit(r *repo, a git.CommitArgs, writes []git.Write) (git.Com
 		}
 		tree[w.Path] = r.put(w.Data)
 	}
-	if exists && len(git.Diff(parent.Tree, tree)) == 0 {
+	if exists && a.Merging() == "" && len(git.Diff(parent.Tree, tree)) == 0 {
 		return git.CommitResult{SHA: head, Branch: a.Branch, Before: head, Unchanged: true}, nil
 	}
 	au := git.Author{Name: "Axiom", Email: "axiom@example.invalid"}
@@ -683,6 +732,12 @@ func (x *session) commit(r *repo, a git.CommitArgs, writes []git.Write) (git.Com
 		au = *a.Author
 	}
 	c := &commit{Parents: []string{parent.SHA}, Tree: tree, Message: git.WithKey(a.Message, a.Key), Author: au, Time: x.s.now().UTC()}
+	if m := a.Merging(); m != "" {
+		if r.commits[m] == nil {
+			return git.CommitResult{}, connectors.Errorf(connectors.CodeNotFound, "there is no commit %s to merge", short(m))
+		}
+		c.Parents = append(c.Parents, m)
+	}
 	sha := r.make(c)
 	r.move(a.Branch, sha)
 	return git.CommitResult{SHA: sha, Branch: a.Branch, Before: head, Created: !exists}, nil
@@ -817,36 +872,79 @@ func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) 
 		if err := git.Unmarshal(args, &a); err != nil {
 			return nil, err
 		}
-		if a.Number < 1 || a.Number > len(r.prs) {
-			return nil, connectors.Errorf(connectors.CodeNotFound, "there is no pull request %d", a.Number)
+		p, err := r.pull(a.Number)
+		if err != nil {
+			return nil, err
 		}
-		p := r.prs[a.Number-1]
 		if p.State != "open" {
 			return nil, connectors.Errorf(connectors.CodeConflict, "pull request %d is %s", a.Number, p.State)
 		}
-		head, base := r.commits[r.refs[p.Head]], r.commits[r.refs[p.Base]]
-		tree := map[string]string{}
-		for path, sha := range base.Tree {
-			tree[path] = sha
+		// A reviewer outside takes a draft and a protected base in stride
+		draft, guarded := p.Draft, r.protected[p.Base]
+		p.Draft = false
+		delete(r.protected, p.Base)
+		m, err := x.s.merge(r, p, git.MergeArgs{ExpectHead: p.HeadSHA, Method: git.MethodMerge}, git.Author{Name: Outsider, Email: "reviewer@example.invalid"})
+		if guarded {
+			r.protected[p.Base] = true
 		}
-		// The head's changes since it left the base win; the test server
-		// has no real merge, only what tests need
-		fork := mergeBase(r, head, base)
-		for _, ch := range git.Diff(fork, head.Tree) {
-			if ch.Status == git.Deleted {
-				delete(tree, ch.Path)
-			} else {
-				tree[ch.Path] = head.Tree[ch.Path]
+		if err != nil {
+			p.Draft = draft
+			return nil, err
+		}
+		return git.Result(map[string]any{"sha": m.SHA})
+	case "conflict":
+		return x.conflict(r)
+	case "check":
+		var a struct {
+			Number           int
+			Ref, Name, State string
+		}
+		if err := git.Unmarshal(args, &a); err != nil {
+			return nil, err
+		}
+		sha := ""
+		if a.Number > 0 {
+			p, err := r.pull(a.Number)
+			if err != nil {
+				return nil, err
 			}
+			sha = p.HeadSHA
+		} else {
+			c, err := r.resolve(a.Ref)
+			if err != nil {
+				return nil, err
+			}
+			sha = c.SHA
 		}
-		c := &commit{Parents: []string{base.SHA, head.SHA}, Tree: tree, Message: fmt.Sprintf("Merge pull request #%d from %s\n\n%s", p.Number, p.Head, p.Title),
-			Author: git.Author{Name: "A reviewer", Email: "reviewer@example.invalid"}, Time: x.s.now().UTC()}
-		sha := r.make(c)
-		p.State = "merged"
-		p.UpdatedAt = c.Time.Format(time.RFC3339Nano)
-		r.emit(git.EventPR, p.PullRequest)
-		r.move(p.Base, sha)
+		if a.Name == "" {
+			a.Name = "build"
+		}
+		if a.State == "" {
+			a.State = git.CheckFailed
+		}
+		x.s.check(r, sha, git.Check{Name: a.Name, State: a.State})
 		return git.Result(map[string]any{"sha": sha})
+	case "review":
+		var a struct {
+			Number              int
+			Verdict, Body, Path string
+			Line                int
+		}
+		if err := git.Unmarshal(args, &a); err != nil {
+			return nil, err
+		}
+		p, err := r.pull(a.Number)
+		if err != nil {
+			return nil, err
+		}
+		if a.Verdict == "" { // a comment
+			c, err := x.s.addComment(r, p, Outsider, git.CommentArgs{Body: a.Body, Path: a.Path, Line: a.Line})
+			if err != nil {
+				return nil, err
+			}
+			return git.Result(map[string]any{"id": c.ID})
+		}
+		return git.Result(map[string]any{"id": x.s.addReview(r, p, Outsider, a.Verdict, a.Body).ID})
 	case "log":
 		var a struct {
 			Branch string
@@ -884,7 +982,8 @@ func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) 
 		prs := []map[string]any{}
 		for i := len(r.prs) - 1; i >= 0; i-- {
 			p := r.prs[i]
-			prs = append(prs, map[string]any{"number": p.Number, "state": p.State, "title": p.Title, "head": p.Head, "base": p.Base})
+			prs = append(prs, map[string]any{"number": p.Number, "state": p.State, "title": p.Title, "head": p.Head, "base": p.Base, "headSha": p.HeadSHA, "draft": p.Draft,
+				"mergeable": r.aboutPull(p).Mergeable, "checks": git.ChecksOf(r.checks[p.HeadSHA]).State, "review": git.ReviewState(p.reviews)})
 		}
 		faults := []map[string]any{}
 		ops := make([]string, 0, len(r.faults))
@@ -900,19 +999,4 @@ func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) 
 		return nil, connectors.Errorf(connectors.CodeNotSupported, "no operation %q", op)
 	}
 	return json.RawMessage(`{"ok":true}`), nil
-}
-
-// mergeBase is the newest commit on the base's first-parent line that the
-// head's first-parent line also holds: the tree the head forked from.
-func mergeBase(r *repo, head, base *commit) map[string]string {
-	onBase := map[string]bool{}
-	for sha := base.SHA; sha != ""; sha = first(r.commits[sha].Parents) {
-		onBase[sha] = true
-	}
-	for sha := head.SHA; sha != ""; sha = first(r.commits[sha].Parents) {
-		if onBase[sha] {
-			return r.commits[sha].Tree
-		}
-	}
-	return map[string]string{}
 }
