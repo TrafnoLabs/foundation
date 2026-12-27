@@ -97,7 +97,10 @@
     "commands": [
       "store.product.save",
       "store.product.delete",
-      "store.variant.follow"
+      "store.variant.follow",
+      "store.checkout.start",
+      "store.order.release",
+      "store.order.paid"
     ]
   }
 }

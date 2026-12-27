@@ -38,6 +38,7 @@ type Deps struct {
 	Script func(ctx context.Context, tenant uint64) string
 	Joins  gtmlanding.Joins
 	Assets gtmlanding.AssetsFunc
+	Call   Caller           // reaches Stripe through Billing's connection
 	Now    func() time.Time // time.Now when nil, for tests
 }
 
@@ -69,6 +70,11 @@ func Register(router gin.IRouter, deps func() Deps) {
 	at.GET("/sitemap.xml", s.page(sitemap))
 	at.GET("/i/:product/:file", s.picture)
 	at.GET("/a/:asset", s.asset)
+	at.GET("/cart", s.page(cartPage))
+	at.POST("/cart", s.form("cart", 1, 40, changeCart))
+	at.POST("/cart/add", s.form("cart", 1, 40, addToCart))
+	at.POST("/checkout", s.form("checkout", 1.0/120, 8, checkout))
+	at.GET("/o/:order", s.page(orderPage))
 }
 
 // visit is one request for a page of an open shop.
@@ -99,7 +105,7 @@ func (s *server) reach(c *gin.Context, d Deps, kind string, rate, burst float64)
 		trouble(c, err)
 		return nil
 	}
-	if v.shop == nil || !v.Open {
+	if v.shop == nil || !v.Open && c.Param("order") == "" { // a buyer keeps their order's page
 		say(c, http.StatusNotFound, storehtml.Site{}, "Shop not found", "There is no shop here, or it is closed for now.")
 		return nil
 	}
@@ -138,6 +144,10 @@ func (v *visit) send(res landinghtml.Result, script string) {
 		return
 	}
 	gtmlanding.Headers(v.c, script, v.base, len(res.Forms) > 0)
+	if v.sells() { // Add to cart
+		h := v.c.Writer.Header()
+		h.Set("Content-Security-Policy", strings.Replace(h.Get("Content-Security-Policy"), "form-action 'none'", "form-action 'self'", 1))
+	}
 	v.c.String(http.StatusOK, res.HTML)
 }
 

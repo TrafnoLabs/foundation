@@ -1,0 +1,2220 @@
+{
+  "id": "store-settle",
+  "name": "See whether an order is paid",
+  "description": "Asks Stripe about an order's payment page and does what it says (forge 74b-1): paid, still on its way, over, or, when its time is up, closed. It runs for each of Stripe's events and once when the time is up, one at a time for an order, and changes nothing the second time.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "order",
+            "type": "string",
+            "description": "The order's id"
+          },
+          {
+            "id": "session",
+            "type": "string",
+            "description": "The Checkout session an event names, for an order that does not know its own yet",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "order",
+      "type": "records.get",
+      "title": "The order",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let p = string(o?.payment ?? \"\"); let own = string(o?.session ?? \"\"); let sid = own != \"\" ? own : string(given ?? \"\"); let over = o?.expiresAt != nil \u0026\u0026 date(time) \u003e= date(string(o.expiresAt));\n  {go: p in [\"pending\", \"processing\", \"dropped\"] \u0026\u0026 sid != \"\", drop: p in [\"pending\", \"processing\"] \u0026\u0026 sid == \"\" \u0026\u0026 over, over: over, session: sid, connection: string(o?.connection ?? \"\")}"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a.go"
+      }
+    },
+    {
+      "id": "drop",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a.drop"
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "a.connection"
+      }
+    },
+    {
+      "id": "sid",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "a.session"
+      }
+    },
+    {
+      "id": "nothing",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{}"
+      }
+    },
+    {
+      "id": "ifGo",
+      "type": "flow.branch",
+      "title": "Is there a page to ask about?",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "ifDrop",
+      "type": "flow.branch",
+      "title": "Never got a page, and its time is over",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "noneW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"nothing\""
+      }
+    },
+    {
+      "id": "none",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "nothing, paid, waiting, released or closed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dropped",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "command": "store.order.release"
+      }
+    },
+    {
+      "id": "droppedDW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"released\""
+      }
+    },
+    {
+      "id": "droppedD",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "nothing, paid, waiting, released or closed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "droppedM",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "droppedA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "read",
+      "type": "connector.call",
+      "title": "Read a Checkout session",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "operation": "checkout.get",
+        "inputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The session's id"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The session's id, cs_..."
+          },
+          {
+            "id": "url",
+            "name": "Url",
+            "type": "string",
+            "description": "The page to send the customer to, while it is open"
+          },
+          {
+            "id": "mode",
+            "name": "Mode",
+            "type": "string",
+            "description": "payment for a one-off payment, subscription to start a subscription"
+          },
+          {
+            "id": "status",
+            "name": "Status",
+            "type": "string",
+            "description": "open until the customer pays or it expires"
+          },
+          {
+            "id": "paymentStatus",
+            "name": "PaymentStatus",
+            "type": "string",
+            "description": "Whether the money was taken; noPaymentRequired for a free trial"
+          },
+          {
+            "id": "customer",
+            "name": "Customer",
+            "type": "string",
+            "description": "The customer's id, once known"
+          },
+          {
+            "id": "customerEmail",
+            "name": "CustomerEmail",
+            "type": "string",
+            "description": "The email address given"
+          },
+          {
+            "id": "paymentIntent",
+            "name": "PaymentIntent",
+            "type": "string",
+            "description": "The payment's id, in payment mode"
+          },
+          {
+            "id": "subscription",
+            "name": "Subscription",
+            "type": "string",
+            "description": "The subscription's id, in subscription mode once complete"
+          },
+          {
+            "id": "invoice",
+            "name": "Invoice",
+            "type": "string",
+            "description": "The invoice's id, when one was made"
+          },
+          {
+            "id": "amountTotal",
+            "name": "AmountTotal",
+            "type": "number",
+            "description": "The total in the currency's smallest unit"
+          },
+          {
+            "id": "currency",
+            "name": "Currency",
+            "type": "string",
+            "description": "Lowercase ISO currency"
+          },
+          {
+            "id": "clientReference",
+            "name": "ClientReference",
+            "type": "string",
+            "description": "Our id for what is paid for, as given"
+          },
+          {
+            "id": "metadata",
+            "name": "Metadata",
+            "type": "json",
+            "description": "Our own keys and values kept on the object, e.g. the invoice's record id"
+          },
+          {
+            "id": "expiresAt",
+            "name": "ExpiresAt",
+            "type": "string",
+            "description": "When an open session expires, RFC 3339"
+          },
+          {
+            "id": "amountSubtotal",
+            "name": "AmountSubtotal",
+            "type": "number",
+            "description": "The lines alone, before discount, shipping and tax"
+          },
+          {
+            "id": "amountDiscount",
+            "name": "AmountDiscount",
+            "type": "number",
+            "description": "What was taken off"
+          },
+          {
+            "id": "amountShipping",
+            "name": "AmountShipping",
+            "type": "number",
+            "description": "What sending it costs"
+          },
+          {
+            "id": "amountTax",
+            "name": "AmountTax",
+            "type": "number",
+            "description": "The tax Stripe worked out; 0 until the customer has said where they are"
+          },
+          {
+            "id": "customerName",
+            "name": "CustomerName",
+            "type": "string",
+            "description": "The name the customer gave"
+          },
+          {
+            "id": "customerPhone",
+            "name": "CustomerPhone",
+            "type": "string",
+            "description": "Their phone number, when it was asked for"
+          },
+          {
+            "id": "billingAddress",
+            "name": "BillingAddress",
+            "type": "json",
+            "description": "An address"
+          },
+          {
+            "id": "shipTo",
+            "name": "ShipTo",
+            "type": "json",
+            "description": "Who it is sent to, when it is sent"
+          },
+          {
+            "id": "shipping",
+            "name": "Shipping",
+            "type": "json",
+            "description": "The way of sending it the customer chose"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "amountTotal": 12000,
+          "clientReference": "inv-1042",
+          "currency": "usd",
+          "customer": "cus_1",
+          "id": "cs_1",
+          "mode": "payment",
+          "paymentIntent": "pi_1",
+          "paymentStatus": "paid",
+          "status": "complete"
+        }
+      }
+    },
+    {
+      "id": "readM",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Stripe could not say whether it is paid: \" + string(e?.message ?? \"\")"
+      }
+    },
+    {
+      "id": "readF",
+      "type": "jobs.fail",
+      "position": {
+        "x": 2380,
+        "y": 400
+      }
+    },
+    {
+      "id": "paid",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "st == \"complete\" \u0026\u0026 string(ps ?? \"\") in [\"paid\", \"noPaymentRequired\"]"
+      }
+    },
+    {
+      "id": "ifPaid",
+      "type": "flow.branch",
+      "title": "Paid?",
+      "position": {
+        "x": 2380,
+        "y": 600
+      }
+    },
+    {
+      "id": "session",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{session: {id: xid, paymentStatus: xpaymentStatus, amountTotal: xamountTotal, amountShipping: xamountShipping, amountTax: xamountTax, amountDiscount: xamountDiscount, currency: xcurrency, customerEmail: xcustomerEmail, customerName: xcustomerName, customerPhone: xcustomerPhone, billingAddress: xbillingAddress, shipTo: xshipTo, shipping: xshipping, paymentIntent: xpaymentIntent}}"
+      }
+    },
+    {
+      "id": "pay",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "command": "store.order.paid"
+      }
+    },
+    {
+      "id": "payDW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"paid\""
+      }
+    },
+    {
+      "id": "payD",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "nothing, paid, waiting, released or closed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "payM",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "payA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "expired",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(st ?? \"\") == \"expired\""
+      }
+    },
+    {
+      "id": "ifExpired",
+      "type": "flow.branch",
+      "title": "Over?",
+      "position": {
+        "x": 2720,
+        "y": 400
+      }
+    },
+    {
+      "id": "over",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "command": "store.order.release"
+      }
+    },
+    {
+      "id": "overDW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"released\""
+      }
+    },
+    {
+      "id": "overD",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "nothing, paid, waiting, released or closed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "overM",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "overA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "finished",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(st ?? \"\") == \"complete\""
+      }
+    },
+    {
+      "id": "ifFinished",
+      "type": "flow.branch",
+      "title": "Finished, not paid yet?",
+      "position": {
+        "x": 3060,
+        "y": 600
+      }
+    },
+    {
+      "id": "late",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "a.over"
+      }
+    },
+    {
+      "id": "ifLate",
+      "type": "flow.branch",
+      "title": "Is its time over?",
+      "position": {
+        "x": 3400,
+        "y": 600
+      }
+    },
+    {
+      "id": "openW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"nothing\""
+      }
+    },
+    {
+      "id": "open",
+      "type": "flow.return",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "nothing, paid, waiting, released or closed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "type": "connector.call",
+      "title": "Close a Checkout session",
+      "position": {
+        "x": 3740,
+        "y": 400
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "operation": "checkout.expire",
+        "inputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The session's id"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The session's id, cs_..."
+          },
+          {
+            "id": "url",
+            "name": "Url",
+            "type": "string",
+            "description": "The page to send the customer to, while it is open"
+          },
+          {
+            "id": "mode",
+            "name": "Mode",
+            "type": "string",
+            "description": "payment for a one-off payment, subscription to start a subscription"
+          },
+          {
+            "id": "status",
+            "name": "Status",
+            "type": "string",
+            "description": "open until the customer pays or it expires"
+          },
+          {
+            "id": "paymentStatus",
+            "name": "PaymentStatus",
+            "type": "string",
+            "description": "Whether the money was taken; noPaymentRequired for a free trial"
+          },
+          {
+            "id": "customer",
+            "name": "Customer",
+            "type": "string",
+            "description": "The customer's id, once known"
+          },
+          {
+            "id": "customerEmail",
+            "name": "CustomerEmail",
+            "type": "string",
+            "description": "The email address given"
+          },
+          {
+            "id": "paymentIntent",
+            "name": "PaymentIntent",
+            "type": "string",
+            "description": "The payment's id, in payment mode"
+          },
+          {
+            "id": "subscription",
+            "name": "Subscription",
+            "type": "string",
+            "description": "The subscription's id, in subscription mode once complete"
+          },
+          {
+            "id": "invoice",
+            "name": "Invoice",
+            "type": "string",
+            "description": "The invoice's id, when one was made"
+          },
+          {
+            "id": "amountTotal",
+            "name": "AmountTotal",
+            "type": "number",
+            "description": "The total in the currency's smallest unit"
+          },
+          {
+            "id": "currency",
+            "name": "Currency",
+            "type": "string",
+            "description": "Lowercase ISO currency"
+          },
+          {
+            "id": "clientReference",
+            "name": "ClientReference",
+            "type": "string",
+            "description": "Our id for what is paid for, as given"
+          },
+          {
+            "id": "metadata",
+            "name": "Metadata",
+            "type": "json",
+            "description": "Our own keys and values kept on the object, e.g. the invoice's record id"
+          },
+          {
+            "id": "expiresAt",
+            "name": "ExpiresAt",
+            "type": "string",
+            "description": "When an open session expires, RFC 3339"
+          },
+          {
+            "id": "amountSubtotal",
+            "name": "AmountSubtotal",
+            "type": "number",
+            "description": "The lines alone, before discount, shipping and tax"
+          },
+          {
+            "id": "amountDiscount",
+            "name": "AmountDiscount",
+            "type": "number",
+            "description": "What was taken off"
+          },
+          {
+            "id": "amountShipping",
+            "name": "AmountShipping",
+            "type": "number",
+            "description": "What sending it costs"
+          },
+          {
+            "id": "amountTax",
+            "name": "AmountTax",
+            "type": "number",
+            "description": "The tax Stripe worked out; 0 until the customer has said where they are"
+          },
+          {
+            "id": "customerName",
+            "name": "CustomerName",
+            "type": "string",
+            "description": "The name the customer gave"
+          },
+          {
+            "id": "customerPhone",
+            "name": "CustomerPhone",
+            "type": "string",
+            "description": "Their phone number, when it was asked for"
+          },
+          {
+            "id": "billingAddress",
+            "name": "BillingAddress",
+            "type": "json",
+            "description": "An address"
+          },
+          {
+            "id": "shipTo",
+            "name": "ShipTo",
+            "type": "json",
+            "description": "Who it is sent to, when it is sent"
+          },
+          {
+            "id": "shipping",
+            "name": "Shipping",
+            "type": "json",
+            "description": "The way of sending it the customer chose"
+          }
+        ],
+        "connection": true,
+        "effect": "write",
+        "sample": {
+          "amountTotal": 12000,
+          "currency": "usd",
+          "id": "cs_2",
+          "mode": "payment",
+          "paymentStatus": "unpaid",
+          "status": "expired"
+        }
+      }
+    },
+    {
+      "id": "closedM",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"its page was closed\""
+      }
+    },
+    {
+      "id": "closed",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "closeM",
+      "type": "data.expression",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"its page changed while it was closed: \" + string(e?.message ?? \"\")"
+      }
+    },
+    {
+      "id": "closeF",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "pi",
+      "type": "connector.call",
+      "title": "Read a payment",
+      "position": {
+        "x": 3400,
+        "y": 800
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "operation": "payment.get",
+        "inputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The payment's id"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The payment's id, pi_..."
+          },
+          {
+            "id": "status",
+            "name": "Status",
+            "type": "string",
+            "description": "succeeded, processing, requiresPaymentMethod, requiresConfirmation, requiresAction, requiresCapture or canceled"
+          },
+          {
+            "id": "amount",
+            "name": "Amount",
+            "type": "number",
+            "description": "The amount asked, in the currency's smallest unit"
+          },
+          {
+            "id": "amountReceived",
+            "name": "AmountReceived",
+            "type": "number",
+            "description": "The amount taken"
+          },
+          {
+            "id": "currency",
+            "name": "Currency",
+            "type": "string",
+            "description": "Lowercase ISO currency"
+          },
+          {
+            "id": "customer",
+            "name": "Customer",
+            "type": "string",
+            "description": "The customer's id"
+          },
+          {
+            "id": "metadata",
+            "name": "Metadata",
+            "type": "json",
+            "description": "Our own keys and values kept on the object, e.g. the invoice's record id"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "amount": 12000,
+          "amountReceived": 12000,
+          "currency": "usd",
+          "customer": "cus_1",
+          "id": "pi_1",
+          "status": "succeeded"
+        }
+      }
+    },
+    {
+      "id": "piM",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Stripe could not say what became of the payment: \" + string(e?.message ?? \"\")"
+      }
+    },
+    {
+      "id": "piF",
+      "type": "jobs.fail",
+      "position": {
+        "x": 4080,
+        "y": 400
+      }
+    },
+    {
+      "id": "failed",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(st ?? \"\") in [\"requiresPaymentMethod\", \"canceled\"]"
+      }
+    },
+    {
+      "id": "ifFailed",
+      "type": "flow.branch",
+      "title": "Did it fail?",
+      "position": {
+        "x": 4080,
+        "y": 600
+      }
+    },
+    {
+      "id": "lost",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "command": "store.order.release"
+      }
+    },
+    {
+      "id": "lostDW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"released\""
+      }
+    },
+    {
+      "id": "lostD",
+      "type": "flow.return",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "nothing, paid, waiting, released or closed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "lostM",
+      "type": "data.expression",
+      "position": {
+        "x": 4760,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "lostA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "wait",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 4420,
+        "y": 400
+      },
+      "config": {
+        "command": "store.order.wait"
+      }
+    },
+    {
+      "id": "waitDW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 2000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"waiting\""
+      }
+    },
+    {
+      "id": "waitD",
+      "type": "flow.return",
+      "position": {
+        "x": 4760,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "nothing, paid, waiting, released or closed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "waitM",
+      "type": "data.expression",
+      "position": {
+        "x": 4760,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "waitA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 5100,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "order",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "session"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "given"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "drop",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sid",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifGo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifGo",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGo",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifDrop",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "drop",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifDrop",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifDrop",
+        "pin": "false"
+      },
+      "to": {
+        "node": "none",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noneW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "none",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "ifDrop",
+        "pin": "true"
+      },
+      "to": {
+        "node": "dropped",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "dropped",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "nothing",
+        "pin": "value"
+      },
+      "to": {
+        "node": "dropped",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "dropped",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "droppedD",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "droppedDW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "droppedD",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "dropped",
+        "pin": "message"
+      },
+      "to": {
+        "node": "droppedM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "dropped",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "droppedA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "droppedM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "droppedA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGo",
+        "pin": "true"
+      },
+      "to": {
+        "node": "read",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "error"
+      },
+      "to": {
+        "node": "readM",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "readF",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "readM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "readF",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "status"
+      },
+      "to": {
+        "node": "paid",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "paymentStatus"
+      },
+      "to": {
+        "node": "paid",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifPaid",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "paid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifPaid",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "id"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xid"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "paymentStatus"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xpaymentStatus"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "amountTotal"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xamountTotal"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "amountShipping"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xamountShipping"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "amountTax"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xamountTax"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "amountDiscount"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xamountDiscount"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "currency"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xcurrency"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "customerEmail"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xcustomerEmail"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "customerName"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xcustomerName"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "customerPhone"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xcustomerPhone"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "billingAddress"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xbillingAddress"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "shipTo"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xshipTo"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "shipping"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xshipping"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "paymentIntent"
+      },
+      "to": {
+        "node": "session",
+        "pin": "xpaymentIntent"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPaid",
+        "pin": "true"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "session",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pay",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "payD",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "payDW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payD",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "message"
+      },
+      "to": {
+        "node": "payM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "payA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "payM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "status"
+      },
+      "to": {
+        "node": "expired",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "ifPaid",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifExpired",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "expired",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifExpired",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifExpired",
+        "pin": "true"
+      },
+      "to": {
+        "node": "over",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "over",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "nothing",
+        "pin": "value"
+      },
+      "to": {
+        "node": "over",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "over",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "overD",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "overDW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "overD",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "over",
+        "pin": "message"
+      },
+      "to": {
+        "node": "overM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "over",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "overA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "overM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "overA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "status"
+      },
+      "to": {
+        "node": "finished",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "ifExpired",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifFinished",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "finished",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifFinished",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "late",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "ifFinished",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifLate",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "late",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifLate",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifLate",
+        "pin": "false"
+      },
+      "to": {
+        "node": "open",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "openW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "ifLate",
+        "pin": "true"
+      },
+      "to": {
+        "node": "close",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "close",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "sid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "close",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "close",
+        "pin": "then"
+      },
+      "to": {
+        "node": "closed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "closedM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "closed",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "close",
+        "pin": "error"
+      },
+      "to": {
+        "node": "closeM",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "close",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "closeF",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "closeM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "closeF",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "ifFinished",
+        "pin": "true"
+      },
+      "to": {
+        "node": "pi",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pi",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "paymentIntent"
+      },
+      "to": {
+        "node": "pi",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pi",
+        "pin": "error"
+      },
+      "to": {
+        "node": "piM",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "pi",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "piF",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "piM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "piF",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "pi",
+        "pin": "status"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "pi",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifFailed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifFailed",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifFailed",
+        "pin": "true"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "nothing",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lost",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "lost",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "lostD",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lostDW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lostD",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "lost",
+        "pin": "message"
+      },
+      "to": {
+        "node": "lostM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "lost",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "lostA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lostM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lostA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "ifFailed",
+        "pin": "false"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "nothing",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "wait",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "waitD",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "waitDW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "waitD",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "wait",
+        "pin": "message"
+      },
+      "to": {
+        "node": "waitM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "wait",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "waitA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "waitM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "waitA",
+        "pin": "message"
+      }
+    }
+  ]
+}

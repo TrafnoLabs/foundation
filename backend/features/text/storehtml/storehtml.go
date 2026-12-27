@@ -31,6 +31,7 @@ type Site struct {
 	Theme    landinghtml.Theme
 	Sitemap  string
 	Script   string // the tracking snippet's address, or empty
+	Sells    bool   // whether it has a cart: cards can be taken
 	Preview  bool   // drawn for the shop's own people: search engines are kept out
 	FormBase string // for a form section
 	Joins    map[string]string
@@ -87,6 +88,7 @@ type Picture struct{ Small, Large, Alt string }
 
 // Choice is one variant of a product.
 type Choice struct {
+	ID    string // the variant's
 	Name  string // Small, Blue; empty when there is nothing to choose
 	Price string // an exact amount, such as 24.00
 	Was   string
@@ -174,6 +176,7 @@ func Page(s Site, p Product) landinghtml.Result {
 		}
 		b.WriteString(`</tbody></table>`)
 	}
+	b.WriteString(p.buy(s))
 	b.WriteString(`<ul class="after">`)
 	for _, a := range p.after() {
 		b.WriteString(`<li>` + esc(a) + `</li>`)
@@ -255,7 +258,7 @@ func Message(s Site, title, text string) landinghtml.Result {
 }
 
 func (s Site) draw(title, description, url string, f landinghtml.Frame, sections []landinghtml.Section) landinghtml.Result {
-	f.CSS, f.Header, f.Footer = css, s.header(), s.footer()
+	f.CSS, f.Header, f.Footer = css+cartCSS, s.header(), s.footer()
 	return landinghtml.Render(landinghtml.Page{Title: title, Description: description, Sections: sections, Theme: s.Theme},
 		landinghtml.Options{Canonical: url, NoIndex: s.Preview, Script: s.Script, FormBase: s.FormBase, Joins: s.Joins, Assets: s.Assets, Goods: s.Goods, Frame: f})
 }
@@ -265,8 +268,12 @@ func (s Site) header() string {
 		return ""
 	}
 	out := `<header class="shop-head"><div class="wrap"><a class="brand" href="` + esc(s.Home) + `">` + esc(s.Name) + `</a>`
-	if len(s.Nav) > 0 {
-		out += `<nav aria-label="Shop">` + links(s.Nav, "") + `</nav>`
+	nav := s.Nav
+	if s.Sells {
+		nav = append(append([]Link{}, nav...), Link{Title: "Cart", Href: s.Home + "/cart"})
+	}
+	if len(nav) > 0 {
+		out += `<nav aria-label="Shop">` + links(nav, "") + `</nav>`
 	}
 	return out + "</div></header>\n"
 }
