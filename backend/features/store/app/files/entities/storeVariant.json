@@ -1,0 +1,103 @@
+{
+  "id": "storeVariant",
+  "owner": "app:store",
+  "name": "Variant",
+  "description": "What is really sold (forge 74a-1): one combination of a product's options, with its price, stock and weight. A product with nothing to choose has one, which buyers never see named. One taken away stays, no longer active, for the orders that name it.",
+  "fields": [
+    {
+      "id": "product",
+      "name": "Product",
+      "type": "relation",
+      "description": "The product it is of",
+      "relation": {
+        "entity": "storeProduct"
+      },
+      "required": true
+    },
+    {
+      "id": "option1",
+      "name": "First option",
+      "type": "text",
+      "description": "Its first choice, such as Small"
+    },
+    {
+      "id": "option2",
+      "name": "Second option",
+      "type": "text",
+      "description": "Its second choice, such as Blue"
+    },
+    {
+      "id": "price",
+      "name": "Price",
+      "type": "decimal",
+      "description": "What it costs, in the business's currency. Billing's item has the same: a change in either changes the other",
+      "scale": 2
+    },
+    {
+      "id": "was",
+      "name": "Was",
+      "type": "decimal",
+      "description": "What it cost before, shown struck through",
+      "scale": 2
+    },
+    {
+      "id": "sku",
+      "name": "SKU",
+      "type": "text",
+      "description": "The shop's own code for it"
+    },
+    {
+      "id": "weight",
+      "name": "Weight",
+      "type": "number",
+      "description": "What it weighs packed, in grams"
+    },
+    {
+      "id": "stock",
+      "name": "In stock",
+      "type": "number",
+      "description": "How many there are; empty when they are not counted"
+    },
+    {
+      "id": "at",
+      "name": "Place",
+      "type": "number",
+      "description": "Its place among the product's variants, from 0"
+    },
+    {
+      "id": "active",
+      "name": "Active",
+      "type": "bool",
+      "description": "Whether it is still offered",
+      "default": true
+    },
+    {
+      "id": "item",
+      "name": "Billing's item",
+      "type": "text",
+      "description": "The id of the Billing item with its name and price"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byProduct",
+      "fields": [
+        "product",
+        "at"
+      ]
+    },
+    {
+      "id": "byItem",
+      "fields": [
+        "item"
+      ]
+    }
+  ],
+  "access": {
+    "commands": [
+      "store.product.save",
+      "store.product.delete",
+      "store.variant.follow"
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "storeCollection",
+  "owner": "app:store",
+  "name": "Collection",
+  "description": "A group of products shown together (forge 74a-1), such as Prints or Under $20. A product may be in many.",
+  "fields": [
+    {
+      "id": "shop",
+      "name": "Shop",
+      "type": "text",
+      "description": "The id of the shop it is in",
+      "required": true
+    },
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "What it is called",
+      "required": true
+    },
+    {
+      "id": "slug",
+      "name": "Address",
+      "type": "text",
+      "description": "The last part of its page's address"
+    },
+    {
+      "id": "description",
+      "name": "Description",
+      "type": "longText",
+      "description": "What it holds, as Markdown"
+    },
+    {
+      "id": "rank",
+      "name": "Place",
+      "type": "rank",
+      "description": "Its place among the shop's collections",
+      "scope": "shop"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byRank",
+      "fields": [
+        "shop",
+        "rank"
+      ]
+    }
+  ],
+  "access": {
+    "commands": [
+      "store.collection.save",
+      "store.collection.move",
+      "store.collection.remove"
+    ]
+  },
+  "titleField": "title"
+}

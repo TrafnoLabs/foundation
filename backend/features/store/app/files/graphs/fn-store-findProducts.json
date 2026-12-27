@@ -1,0 +1,251 @@
+{
+  "id": "fn-store-findProducts",
+  "name": "Find products",
+  "description": "Finds what the shop sells, by words in the title, status or kind (forge 74a-1).",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "text",
+            "type": "string",
+            "description": "Words in its title",
+            "optional": true
+          },
+          {
+            "id": "status",
+            "type": "string",
+            "description": "draft, active, soldOut or hidden",
+            "optional": true
+          },
+          {
+            "id": "kind",
+            "type": "string",
+            "description": "digital, physical or service",
+            "optional": true
+          },
+          {
+            "id": "limit",
+            "type": "number",
+            "description": "How many (50 when left out)",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{text: string(text ?? \"\"), status: string(status ?? \"\"), kind: string(what ?? \"\"), limit: int((n ?? 0) == 0 ? 50 : n)}"
+      }
+    },
+    {
+      "id": "q",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "store.products"
+      }
+    },
+    {
+      "id": "products",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(data?.products ?? [], ({id: #.id, title: #.title, kind: #.kind, status: #.status, price: #.from == nil ? \"none yet\" : #.from == #.to ? #.from : #.from + \" to \" + #.to, link: \"workbench:storeProduct/\" + #.id}))"
+      }
+    },
+    {
+      "id": "currency",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "upper(string(data?.currency ?? \"usd\"))"
+      }
+    },
+    {
+      "id": "summary",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let n = len(l ?? []); n == 0 ? \"Nothing like that in the shop\" : n == 1 ? \"1 product\" : string(n) + \" products\""
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "products",
+            "type": "json"
+          },
+          {
+            "id": "currency",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "text"
+      },
+      "to": {
+        "node": "params",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "status"
+      },
+      "to": {
+        "node": "params",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "params",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "limit"
+      },
+      "to": {
+        "node": "params",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "products",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "currency",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "products",
+        "pin": "value"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "products",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "products"
+      }
+    },
+    {
+      "from": {
+        "node": "currency",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "currency"
+      }
+    },
+    {
+      "from": {
+        "node": "summary",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    }
+  ]
+}

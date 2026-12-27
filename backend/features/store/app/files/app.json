@@ -1,0 +1,215 @@
+{
+  "id": "store",
+  "name": "Store",
+  "icon": "storefront",
+  "description": "What a small shop sells (forge 74): products to download, to post or to be done for someone, each with its options, prices, pictures and files. A price is one price: it is the item Billing puts on an invoice too. Nothing is on sale until a person says so, and until it has what a buyer needs.",
+  "entities": [
+    "storeShop",
+    "storeProduct",
+    "storeVariant",
+    "storeCollection",
+    "storeFile",
+    "storeAddress",
+    "billingItem",
+    "billingSettings"
+  ],
+  "commands": [
+    {
+      "type": "shop.save",
+      "graph": "cmd-store-shop-save",
+      "action": "entity:storeShop.update",
+      "title": "Set the shop up",
+      "description": "Makes or changes the shop (forge 74a-1), the target main: its name, address, introduction, email, policies and where it sells to. Only what is given changes. While anything is on sale its returns policy cannot be emptied."
+    },
+    {
+      "type": "product.save",
+      "graph": "cmd-store-product-save",
+      "action": "entity:storeProduct.update",
+      "title": "Make or change a product",
+      "description": "Makes a product, a draft nobody sees (forge 74a-1), or changes only what is given of one, with its prices, options and pictures, in one commit. Each price is kept in Billing's item too, so an invoice charges the same. A price changed here changes no order already placed. One on sale is refused a change that would leave it without what a buyer needs. What it is, to download, post or a service, changes only while it is a draft."
+    },
+    {
+      "type": "product.setStatus",
+      "graph": "cmd-store-product-setStatus",
+      "action": "entity:storeProduct.update",
+      "title": "Put a product on sale or take it off",
+      "description": "Puts a product on sale, says it is sold out, hides it, or makes it a draft again (forge 74a-1). It goes on sale only with what a buyer needs, and a refusal says everything it still lacks: a price, a picture with words for it, the file of a download, the weight of something posted, the shop's returns policy."
+    },
+    {
+      "type": "product.move",
+      "graph": "cmd-store-product-move",
+      "action": "entity:storeProduct.update",
+      "title": "Move a product",
+      "description": "Moves a product to another place in the shop (forge 74a-1), after one and before another."
+    },
+    {
+      "type": "product.delete",
+      "graph": "cmd-store-product-delete",
+      "action": "entity:storeProduct.update",
+      "title": "Delete a draft",
+      "description": "Deletes a product that was never on sale (forge 74a-1), with its files. One that was on sale is hidden in place of deleted, since orders name it. Billing's items stay, no longer used for new invoices."
+    },
+    {
+      "type": "variant.follow",
+      "graph": "cmd-store-variant-follow",
+      "action": "entity:storeVariant.update",
+      "title": "Keep a price as Billing has it",
+      "description": "Sets a variant's price to that of its Billing item (forge 74a-1), when somebody changed it there. The app sends it; it reads the item itself, so a late one does no harm."
+    },
+    {
+      "type": "file.save",
+      "graph": "cmd-store-file-save",
+      "action": "entity:storeFile.update",
+      "title": "Add or replace a file people buy",
+      "description": "Adds a file to a digital product (forge 74a-1), or gives one it has a new version or name. Buyers of the one before get the new one from the same link."
+    },
+    {
+      "type": "file.remove",
+      "graph": "cmd-store-file-remove",
+      "action": "entity:storeFile.update",
+      "title": "Remove a file people buy",
+      "description": "Removes a file from a digital product (forge 74a-1). The last file of one on sale stays until it is hidden."
+    },
+    {
+      "type": "collection.save",
+      "graph": "cmd-store-collection-save",
+      "action": "entity:storeCollection.update",
+      "title": "Make or change a collection",
+      "description": "Makes a collection of products, after the others, or changes only what is given of one (forge 74a-1)."
+    },
+    {
+      "type": "collection.move",
+      "graph": "cmd-store-collection-move",
+      "action": "entity:storeCollection.update",
+      "title": "Move a collection",
+      "description": "Moves a collection to another place in the shop (forge 74a-1), after one and before another."
+    },
+    {
+      "type": "collection.remove",
+      "graph": "cmd-store-collection-remove",
+      "action": "entity:storeCollection.update",
+      "title": "Remove a collection",
+      "description": "Removes a collection (forge 74a-1). Its products stay in the shop."
+    }
+  ],
+  "queries": [
+    {
+      "name": "shop",
+      "graph": "qry-store-shop",
+      "description": "The shop: {there (whether it was set up), name, slug, intro, email, returns, shipping, privacy, countries, weightUnit, saves, currency (Billing's), billing (whether Billing is set up), stripe (whether it has a Stripe connection), collections: [{id, title, slug, description}]}."
+    },
+    {
+      "name": "products",
+      "graph": "qry-store-products",
+      "description": "The shop's products in their order: {products: [{id, title, slug, kind, status, from, to (the lowest and highest price), image, alt, tags, collections}], currency, next}; params {status? draft|active|soldOut|hidden, kind? digital|physical|service, collection?, text? (in the title), limit? (100, at most 200), cursor? (next of the page before)}."
+    },
+    {
+      "name": "product",
+      "graph": "qry-store-product",
+      "description": "One product whole: {id, title, slug, description, kind, status, images: [{file, alt}], tags, collections, options, from, to, taxCode, note, madeIn, serviceHow, bookingPage, length, saves, onceOnSale, currency, variants: [{id, option1, option2, price, was, sku, weight (grams), stock, item (Billing's)}], files: [{id, name, file}], missing: [what it needs before it can be sold]}, or null when there is none; params {id}."
+    }
+  ],
+  "roles": [
+    {
+      "id": "owner",
+      "title": "Shop owner",
+      "installer": true,
+      "description": "Everything in the shop: what it sells, at what price, and what is on sale",
+      "actions": [
+        "entity:storeShop.*",
+        "entity:storeProduct.*",
+        "entity:storeVariant.*",
+        "entity:storeCollection.*",
+        "entity:storeFile.*",
+        "entity:storeAddress.*",
+        "entity:billingItem.create",
+        "entity:billingItem.read",
+        "entity:billingItem.update",
+        "entity:billingSettings.read"
+      ]
+    },
+    {
+      "id": "helper",
+      "title": "Shop helper",
+      "description": "Sees what the shop sells and has in stock; changes no price and puts nothing on sale",
+      "actions": [
+        "entity:storeShop.read",
+        "entity:storeProduct.read",
+        "entity:storeVariant.read",
+        "entity:storeCollection.read",
+        "entity:storeFile.read",
+        "entity:storeAddress.read",
+        "entity:billingSettings.read"
+      ]
+    },
+    {
+      "id": "viewer",
+      "title": "Shop viewer",
+      "description": "Sees what the shop sells",
+      "actions": [
+        "entity:storeShop.read",
+        "entity:storeProduct.read",
+        "entity:storeVariant.read",
+        "entity:storeCollection.read",
+        "entity:storeFile.read",
+        "entity:storeAddress.read",
+        "entity:billingSettings.read"
+      ]
+    },
+    {
+      "id": "keeper",
+      "title": "Shop keeper",
+      "byApp": true,
+      "description": "Held by the app itself (not given to people): keeps prices the same as Billing's",
+      "actions": [
+        "entity:storeShop.*",
+        "entity:storeProduct.*",
+        "entity:storeVariant.*",
+        "entity:storeCollection.*",
+        "entity:storeFile.*",
+        "entity:storeAddress.*",
+        "entity:billingItem.create",
+        "entity:billingItem.read",
+        "entity:billingItem.update",
+        "entity:billingSettings.read"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "findProducts",
+      "graph": "fn-store-findProducts",
+      "title": "Find products",
+      "effect": "read",
+      "description": "Lists what the shop sells, in its order, each with its id, title, kind, status and price: text (words in its title), status (draft, active for on sale, soldOut, hidden), kind (digital, physical, service), limit (50). Leave all out for everything. For what do I sell, how much is, which are drafts."
+    },
+    {
+      "name": "getProduct",
+      "graph": "fn-store-getProduct",
+      "title": "Read a product",
+      "effect": "read",
+      "description": "Reads one product by its id (from store.findProducts): its description, options, every price with its stock, its files' names, and missing, what it still needs before it can be put on sale."
+    },
+    {
+      "name": "draftProduct",
+      "graph": "fn-store-draftProduct",
+      "title": "Draft a product",
+      "effect": "write",
+      "description": "Drafts something to sell, or changes a draft: title, kind (digital to download, physical to post, service), description as Markdown, price like 24.00, weight in grams, tags, or for one with choices options (names, at most 2) and variants [{option1, option2?, price, weight?, stock?}]; id only to change a draft there is. Say only what the person said about it: never make up a price, a size, a material or a claim. It is not on sale until the person puts it there themselves. The reply names what it still needs."
+    }
+  ],
+  "triggers": [
+    {
+      "id": "onItem",
+      "title": "A price changed in Billing",
+      "description": "When the rate of an item the shop sells changes in Billing, the shop's price follows (forge 74a-1): there is one price.",
+      "graph": "store-onItem"
+    }
+  ],
+  "requires": {
+    "primitives": [],
+    "apps": [
+      "billing"
+    ]
+  }
+}

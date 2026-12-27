@@ -1,0 +1,628 @@
+{
+  "id": "cmd-store-product-delete",
+  "name": "store.product.delete",
+  "description": "Deletes a product that was never on sale (forge 74a-1), with its files. One that was on sale is hidden in place of deleted, since orders name it. Billing's items stay, no longer used for new invoices.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "product.delete",
+    "title": "Delete a draft",
+    "description": "Deletes the target product, only when it was never on sale: args {}. Hide one that was, with product.setStatus.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "storeProduct",
+    "projection": "records.record",
+    "action": "entity:storeProduct.update",
+    "events": [
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "ofQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {product: id}, sort: [{field: \"at\"}], limit: 300}"
+      }
+    },
+    {
+      "id": "has",
+      "type": "records.query",
+      "title": "Its variants",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "files",
+      "type": "records.query",
+      "title": "Its files",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeFile"
+      }
+    },
+    {
+      "id": "filesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {product: id}, limit: 50}"
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "addrQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {of: id}, limit: 100}"
+      }
+    },
+    {
+      "id": "addrs",
+      "type": "records.query",
+      "title": "Its addresses",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeAddress"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : state == nil ? \"there is no product \" + target : state.publishedAt != nil ? \"it was on sale once, so it is kept for its orders: hide it\" : \"\",\n   items: map(filter(has ?? [], #.item != nil \u0026\u0026 #.active != false), ({id: string(#.item), set: {active: false}})), variants: map(has ?? [], ({id: string(#._id), delete: true})), files: map(files ?? [], ({id: string(#._id), delete: true})), addresses: map(addrs ?? [], ({id: string(#._id), delete: true}))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "itemsList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.items"
+      }
+    },
+    {
+      "id": "items",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingItem"
+      }
+    },
+    {
+      "id": "varsList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.variants"
+      }
+    },
+    {
+      "id": "vars",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "fsList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.files"
+      }
+    },
+    {
+      "id": "fs",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeFile"
+      }
+    },
+    {
+      "id": "addrList",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.addresses"
+      }
+    },
+    {
+      "id": "addr",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeAddress"
+      }
+    },
+    {
+      "id": "del",
+      "type": "records.delete",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "ofQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "filesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ofQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "has",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "filesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "addrQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "addrQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addrs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "has"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "addrs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "addrs"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "itemsList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "items",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "itemsList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "items",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "varsList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "items",
+        "pin": "then"
+      },
+      "to": {
+        "node": "vars",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "varsList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vars",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fsList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "vars",
+        "pin": "then"
+      },
+      "to": {
+        "node": "fs",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fsList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fs",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addrList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "fs",
+        "pin": "then"
+      },
+      "to": {
+        "node": "addr",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "addrList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addr",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "addr",
+        "pin": "then"
+      },
+      "to": {
+        "node": "del",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "del",
+        "pin": "id"
+      }
+    }
+  ]
+}

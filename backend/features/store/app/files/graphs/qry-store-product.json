@@ -1,0 +1,342 @@
+{
+  "id": "qry-store-product",
+  "name": "product",
+  "description": "One product whole, live, with its variants, files, and what it still needs before it can be sold (forge 74a-1).",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "query": "product",
+    "title": "A product",
+    "description": "One product whole: {id, title, slug, description, kind, status, images: [{file, alt}], tags, collections, options, from, to, taxCode, note, madeIn, serviceHow, bookingPage, length, saves, onceOnSale, currency, variants: [{id, option1, option2, price, was, sku, weight (grams), stock, item (Billing's)}], files: [{id, name, file}], missing: [what it needs before it can be sold]}, or null when there is none; params {id}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The product's id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "biz",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "business",
+      "type": "records.get",
+      "title": "Billing's settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "(id ?? \"\") == \"\" ? \"none\" : string(id)"
+      }
+    },
+    {
+      "id": "product",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "ofQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {product: id, active: true}, sort: [{field: \"at\"}], limit: 300}"
+      }
+    },
+    {
+      "id": "filesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {product: id}, limit: 50}"
+      }
+    },
+    {
+      "id": "has",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "files",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeFile"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let vs = has ?? []; let lacks = p == nil ? [] : concat(\n      len(vs) == 0 || any(vs, #.price == nil) ? [len(vs) \u003e 1 ? \"a price on every option\" : \"a price\"] : any(vs, decCmp(#.price, \"0.50\") \u003c 0) ? [\"a price of at least 0.50, the least a card is charged\"] : [],\n      len(p.images ?? []) == 0 ? [\"a picture\"] : any(p.images, trim(string((p.alts ?? {})[string(#.id)] ?? \"\")) == \"\") ? [\"words for every picture, for those who cannot see it\"] : [],\n      p.kind == \"digital\" \u0026\u0026 len(files ?? []) == 0 ? [\"the file people buy\"] : [],\n      p.kind == \"physical\" \u0026\u0026 any(vs, float(#.weight ?? 0) \u003c= 0) ? [len(vs) \u003e 1 ? \"a weight on every option\" : \"its weight\"] : [],\n      p.kind == \"service\" \u0026\u0026 p.serviceHow == \"book\" \u0026\u0026 trim(string(p.bookingPage ?? \"\")) == \"\" ? [\"the booking page people choose a time on\"] : [],\n      trim(string(shop?.returns ?? \"\")) == \"\" ? [\"the shop's returns policy\"] : []); p == nil ? nil : {id: string(p._id), title: p.title, slug: string(p.slug ?? \"\"), kind: p.kind, status: p.status, from: p.from, to: p.to, image: len(p.images ?? []) \u003e 0 ? p.images[0] : nil, alt: len(p.images ?? []) \u003e 0 ? string((p.alts ?? {})[string(p.images[0].id)] ?? \"\") : \"\", tags: p.tags ?? [], collections: p.collections ?? [], description: string(p.description ?? \"\"), images: map(p.images ?? [], ({file: #, alt: string((p.alts ?? {})[string(#.id)] ?? \"\")})), options: p.options ?? [], taxCode: string(p.taxCode ?? \"\"), note: string(p.note ?? \"\"), madeIn: p.madeIn, serviceHow: string(p.serviceHow ?? \"contact\"), bookingPage: string(p.bookingPage ?? \"\"), length: p.length,\n   saves: int(p.saves ?? 0), onceOnSale: p.publishedAt != nil, currency: string(b?.currency ?? \"usd\"), variants: map(vs, ({id: string(#._id), option1: string(#.option1 ?? \"\"), option2: string(#.option2 ?? \"\"), price: #.price, was: #.was, sku: string(#.sku ?? \"\"), weight: #.weight, stock: #.stock, item: string(#.item ?? \"\")})),\n   files: map(files ?? [], ({id: string(#._id), name: #.name, file: #.file})), missing: len(lacks) == 0 ? [] : lacks}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "biz",
+        "pin": "value"
+      },
+      "to": {
+        "node": "business",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "id",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "product",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ofQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "filesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ofQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "has",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "filesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "has"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "shop"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}
