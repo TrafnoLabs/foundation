@@ -41,6 +41,7 @@ type Caller func(args features.ServiceArgs, c connectors.Call) (json.RawMessage,
 const (
 	maxLines = 30 // different things in one cart
 	maxEach  = 20 // of one of them
+	tries    = 12 // how often a command is sent while others change the same thing
 	maxLooks = 15 // how often an unpaid order's page looks again by itself
 
 	cartCookie  = "shop_cart"
@@ -307,7 +308,7 @@ func (v *visit) price(c cart, own *order) priced {
 			}
 		}
 	}
-	sum, taxable, grams := new(big.Rat), new(big.Rat), 0.0
+	sum, sent, taxable, grams := new(big.Rat), new(big.Rat), new(big.Rat), 0.0
 	out.items = nil
 	for _, it := range c.items {
 		x, ok := variants[it.variant]
@@ -383,6 +384,7 @@ func (v *visit) price(c cart, own *order) priced {
 		}
 		if p.Kind == "physical" {
 			out.physical = true
+			sent.Add(sent, total)
 			grams += x.Weight * float64(it.quantity)
 		}
 		out.items = append(out.items, it)
@@ -390,7 +392,7 @@ func (v *visit) price(c cart, own *order) priced {
 	}
 	out.page.Pays = out.page.Pays && len(out.items) > 0
 	total := new(big.Rat).Set(sum)
-	place := v.post(&out, sum, taxable, total, grams)
+	place := v.post(&out, sent, taxable, total, grams)
 	switch v.Tax {
 	case "rates":
 		tax, name := v.tax(place, taxable)
@@ -415,13 +417,13 @@ func (v *visit) price(c cart, own *order) priced {
 
 // post works out how the cart reaches its buyer, adds what that costs, and
 // gives the place its sales tax is that of.
-func (v *visit) post(out *priced, sum, taxable, total *big.Rat, grams float64) (place string) {
+func (v *visit) post(out *priced, sent, taxable, total *big.Rat, grams float64) (place string) {
 	place = out.cart.place
 	if !out.physical || len(out.items) == 0 {
 		out.cart.way = ""
 		return place
 	}
-	offers, wrong := v.Postage.Offers(place, v.sellsTo(), grams, sum)
+	offers, wrong := v.Postage.Offers(place, v.sellsTo(), grams, sent)
 	collects := v.Postage.Collects()
 	chosen := v.Postage.Choose(offers, out.cart.way)
 	if chosen == nil { // a way there is not to this place
@@ -565,6 +567,8 @@ func addToCart(v *visit, f url.Values) {
 		var p product
 		if there, err := one(v.shop, entityProduct, x.Product, &p); err != nil {
 			v.fail(err)
+		} else if !p.visible() { // a draft's address is nobody's business
+			ok = false
 		} else if there && p.timed() {
 			v.to(v.at("p", p.Slug) + "/times?variant=" + url.QueryEscape(id))
 			return
@@ -832,10 +836,10 @@ func (v *visit) command(typ, target string, args map[string]any) bus.Result {
 func (v *visit) sendAs(as features.ServiceArgs, app, typ, target string, args map[string]any) bus.Result {
 	raw, _ := json.Marshal(args)
 	var res bus.Result
-	for try := range 6 {
+	for try := range tries {
 		res = v.d.Records.Bus.Execute(bus.Request{ServiceArgs: as, ID: fmt.Sprintf("shop-%s-%d-%d", target, try, features.NewTSID()), Type: typ, Target: target, Args: raw, App: app})
 		if code := res.Common.ErrorCode; res.Common.Code < 300 || code != "record_changed" && code != "conflict" {
-			break
+			return res
 		}
 		select {
 		case <-v.args.Context().Done():
@@ -843,6 +847,8 @@ func (v *visit) sendAs(as features.ServiceArgs, app, typ, target string, args ma
 		case <-time.After(time.Duration(20*(try+1)+mathrand.IntN(60)) * time.Millisecond):
 		}
 	}
+	// what changed is no use to a buyer, and they need only press again
+	res.Common.Message = "a lot of people are buying at this moment: nothing was changed or charged, so try again"
 	return res
 }
 

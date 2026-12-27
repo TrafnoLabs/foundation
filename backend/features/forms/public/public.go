@@ -21,7 +21,6 @@ import (
 	"html/template"
 	"io"
 	"math"
-	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -35,6 +34,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/gin-gonic/gin"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -466,7 +466,7 @@ func (s *Server) post(c *gin.Context) {
 		return
 	}
 	values := c.Request.PostForm
-	visitor := visitorOf(c.Request, p.tenant)
+	visitor := visitorOf(c, p.tenant)
 	now := s.now(d)
 	perVisitor := l.PerVisitor
 	if r := spamOf(p).RatePerMinute; r > 0 {
@@ -652,12 +652,10 @@ func pageOf(v string) string {
 	return u.String()
 }
 
-func visitorOf(r *http.Request, tenant uint64) string {
-	ip := r.RemoteAddr
-	if h, _, err := net.SplitHostPort(ip); err == nil {
-		ip = h
-	}
-	sum := sha256.Sum256([]byte(fmt.Sprintf("forms|%d|%s", tenant, ip)))
+// visitorOf tells one visitor of a tenant's forms from another, without
+// keeping their address.
+func visitorOf(c *gin.Context, tenant uint64) string {
+	sum := sha256.Sum256([]byte(fmt.Sprintf("forms|%d|%s", tenant, rest.Visitor(c))))
 	return hex.EncodeToString(sum[:12])
 }
 

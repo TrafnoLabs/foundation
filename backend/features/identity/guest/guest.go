@@ -25,6 +25,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	"github.com/SgtFlame/foundation/backend/features/logging"
+	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/gin-gonic/gin"
 	"github.com/nats-io/nats.go/jetstream"
 	"gorm.io/gorm"
@@ -296,13 +297,6 @@ func guestUser(ctx context.Context, gdb *gorm.DB, email string) (identity.User, 
 	return identity.User{}, false
 }
 
-func clientIP(c *gin.Context) string {
-	if f := c.GetHeader("X-Forwarded-For"); f != "" {
-		return strings.TrimSpace(strings.Split(f, ",")[0])
-	}
-	return c.ClientIP()
-}
-
 // Failure is why a code was not issued or not accepted: an HTTP status,
 // an error code and a message for the person.
 type Failure struct {
@@ -392,7 +386,7 @@ func (s *Server) code(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "bad_email", "give an email address")
 		return
 	}
-	f := IssueCode(ctx, d, clientIP(c), req.Email, func(n string) *Message {
+	f := IssueCode(ctx, d, ClientIP(c), req.Email, func(n string) *Message {
 		u, ok := guestUser(ctx, d.DB, req.Email)
 		if !ok {
 			return nil
@@ -519,7 +513,7 @@ func GuestUser(ctx context.Context, gdb *gorm.DB, email string) (identity.User, 
 }
 
 // ClientIP is the request's client address, as the guest routes count it.
-func ClientIP(c *gin.Context) string { return clientIP(c) }
+func ClientIP(c *gin.Context) string { return rest.Visitor(c) }
 
 // OnHost answers 403 wrong_host and reports false off the guest hosts.
 func OnHost(c *gin.Context) bool { return onHost(c) }
