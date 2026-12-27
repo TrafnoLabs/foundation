@@ -13,7 +13,7 @@ Answered before building ([forge 001-ServerUI.md › TODO](../../forge/documenta
   - A render function reads view state and query data through `ui.Render`, which records what each `r.Region(key, fn)` read. A change renders again only the regions that read it, outermost first, and diffs each against its old subtree by key. Reads outside any region belong to the root.
 - **Sessions in NATS KV** (question 2).
   - A session's record (id, user, tenant, page, params, view state, revision) lives in `ui_sessions_<tenant>`. Records last 10 minutes and are stored again every 3 minutes while open.
-  - The browser picks the session id and keeps it in its tab, so a reload, a reconnect or a server restart resumes the view state.
+  - The browser picks the session id and keeps it in its tab (since forge 099-071 with the window's own tag after it), so a reload, a reconnect or a server restart resumes the view state.
   - The rendered tree and the region index are a cache in memory, rebuilt by rendering.
 - **A user's own flexlayout arrangement** is kept per user and page (question 3), in the `ui.layouts` section at the user scope. Each entry is `{id: "<page>/<layout key path>", model}`, and the section is shown as Workbench › Application layouts.
 - **No plain route** for pages outside the workbench (question 4).
@@ -53,7 +53,7 @@ Client actions (`ui.Action`) that are built: `toast`, `openEditor`, `rename`, `c
 
   Each example validates (`components_test.go`).
 - **`services/uiservice`** has `Components` and `EditorKinds` (REST), and the Go-only `Open`, `Event` and `Close`.
-  - A session open on another connection moves to the new one.
+  - A session open on another connection moves to the new one, and that one is told (`session_moved`, forge 099-071).
   - A stored record of another user is refused (`session_taken`).
   - A record is resumed only for the same page and params.
 - **`rest/uihandlers`**:
@@ -892,3 +892,15 @@ The browser has a session's tree a moment before the server has finished opening
 - **`mui.box` takes `upTo`**, a percentage: as tall as its content up to that share of its parent, then it scrolls.
 - **`mui.textField` with `debounce`** knows its own words when they come back from the server, and no longer replaces newer typing with them. Bind such a field's `value` with an expression (`=state.subject`): a plain `state.subject` binding shows the server's value alone, so typing is lost until it returns.
 - ***Close tab*** (`ui.closeTab`) closes the tab the page is open in, never an app's main tab. It does not ask. Open what should be in front before it.
+
+## Changed in forge 099-071: each window has its own session
+
+A person with the same workspace in two windows ran one session in both, since the workspace keeps the tab's id: the newer window took it and the older one's presses were never answered. In every app.
+
+- **A session is a window's.** Its id is the tab's id and the window's tag (`ui/windowTag.ts`, in `sessionStorage`), so a reload or a lost connection resumes it, and another window runs its own. Pages, other apps' panels and the guest client's channels all get it from `UiSession`.
+- **A window begins where the tab was last used.** `ui.open` also carries `tab`, the id the windows share. After each event the view state is stored under it too, and a session with no record of its own begins from that one: an app open on a laptop opens on a phone at the same page, and from there each goes its own way. A tab closed for good forgets both records.
+- **A session taken by another connection says so.** A duplicated browser tab starts with a copy of its original's tag, so it opens the same session. The original gets `ui.error` `session_moved`, takes a new tag and goes on in a session of its own, where it was. What is asked of a session that was taken is refused (`session_not_open`), never ignored.
+- **A page loaded before the upgrade** still shares its session until it is reloaded; it now shows *This page is open in another window*, and its next press takes the session back.
+- Each process knows only its own sessions, so with several a duplicated tab's original is not told; both then run, each answering its own window, and share the stored record until one reloads.
+
+`TestTwoWindowsOfOnePerson` and `TestADuplicatedWindow` (`ui/hello`), `windowTag.test.ts`, and forge's walk `documentation/walks/099-071.cjs`.

@@ -13,11 +13,14 @@ import (
 // OpenFrame → ui.open: opens (or resumes) Session, an id the browser
 // chose and keeps in its tab, on Page.
 type OpenFrame struct {
-	Session string          `json:"session"`
-	Page    string          `json:"page"`
-	Params  json.RawMessage `json:"params,omitempty"`
-	Client  ui.Client       `json:"client,omitempty"`
-	Trace   string          `json:"trace,omitempty"`
+	Session string `json:"session"`
+	// Tab is the id the workspace keeps for the tab, the same in every
+	// window of its person showing it; Session is this window's own.
+	Tab    string          `json:"tab,omitempty"`
+	Page   string          `json:"page"`
+	Params json.RawMessage `json:"params,omitempty"`
+	Client ui.Client       `json:"client,omitempty"`
+	Trace  string          `json:"trace,omitempty"`
 	// Tenant is the tenant a guest's session opens in (forge 68d-1); the
 	// session's later frames run there too.
 	Tenant string `json:"tenant,omitempty"`
