@@ -53,3 +53,10 @@ A page is a stranger's file, so it is parsed only in a child process of the serv
 ## Changed in forge 74e-1
 
 `Fetcher.Picture(ctx, tenant, url)` fetches one picture (JPEG, PNG, WebP or GIF, at most 15 MB) with the same guard on every address and redirect, and a shorter turn per site (0.3 s). It does not ask robots.txt, since it is only for addresses a person gave of their own pictures, one at a time, such as those in their Etsy export: never use it for a page's pictures or an address a model chose. Whatever it returns is a stranger's file: draw it again with `text/picture` in its child process before keeping it.
+
+## Changed in forge 099-086: profiles
+
+- **`features/web/social`** is pure: `Recognize(address)` gives the profile an address is, in one form per network (LinkedIn, X, GitHub, Hacker News, Bluesky, Mastodon, Facebook, Instagram, YouTube, TikTok); share links, posts and searches are none, and a repository gives its owner. `Company` and `Person` pick from one page the profiles that are the company's own, or one person's: those in its structured data (`sameAs`) first, then links whose handle, words or surroundings fit the name. A site maker's link, a colleague's, or two that fit equally give none. Nothing is guessed and no profile is read.
+- The nodes ***Company's profiles*** (`web.companyProfiles`) and ***Person's profiles*** (`web.personProfiles`) run them on a read page; `have` carries what earlier pages gave, so a loop over pages keeps the best.
+- A page's links to other hosts have **`near`**, the words around them (at most 300 characters), which the `web.read` tool leaves out.
+- `webtest`: the site links its own `Profiles` and its leaders' (`People`), beside a share link and its makers' own; its newest release came out ten days ago whenever it is read.

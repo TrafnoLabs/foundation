@@ -121,7 +121,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let v = first(views ?? []); let share = args.shared != nil \u0026\u0026 args.shared != (state?.shared ?? false); let rule = (state?.kind ?? \"\") == \"rule\";\nlet set = fromPairs(filter([[\"name\", args.name == nil ? nil : trim(args.name)], [\"description\", args.description], [\"shared\", args.shared], [\"view\", args.view], [\"keptBy\", args.keptBy]], #[1] != nil));\n{problem: state == nil ? \"there is no group \" + target : (state.keptBy ?? \"\") != \"\" \u0026\u0026 kind != \"app\" ? \"this group is kept by another app, which puts its people in and takes them out\"\n   : args.name != nil \u0026\u0026 trim(args.name) == \"\" ? \"give the group a name\"\n   : args.keptBy != nil \u0026\u0026 kind != \"app\" ? \"only an app keeps a group\"\n   : args.view != nil \u0026\u0026 !rule ? \"people are put into this group one by one; make another for a rule\"\n   : args.view != nil \u0026\u0026 (v == nil || v.entity != \"crmContact\") ? \"there is no saved view over contacts \" + args.view\n   : share \u0026\u0026 args.shared \u0026\u0026 rule \u0026\u0026 args.view != nil \u0026\u0026 !(v?.shared ?? false) ? \"share the saved view first\"\n   : share \u0026\u0026 len(members ?? []) \u003e 900 ? \"a group of more than 900 people cannot be shared or taken back\" : \"\",\n groups: len(set) == 0 ? [] : [{id: target, set: set}],\n people: share ? map(members ?? [], ({id: #._id, set: {shared: args.shared}})) : []}",
+        "expr": "let v = first(views ?? []); let share = args.shared != nil && args.shared != (state?.shared ?? false); let rule = (state?.kind ?? \"\") == \"rule\";\nlet set = fromPairs(filter([[\"name\", args.name == nil ? nil : trim(args.name)], [\"description\", args.description], [\"shared\", args.shared], [\"view\", args.view], [\"keptBy\", args.keptBy]], #[1] != nil));\n{problem: state == nil ? \"there is no group \" + target : (state.keptBy ?? \"\") != \"\" && kind != \"app\" ? \"this group is kept by another app, which puts its people in and takes them out\"\n   : args.name != nil && trim(args.name) == \"\" ? \"give the group a name\"\n   : args.keptBy != nil && kind != \"app\" ? \"only an app keeps a group\"\n   : args.view != nil && !rule ? \"people are put into this group one by one; make another for a rule\"\n   : args.view != nil && (v == nil || v.entity != \"crmContact\") ? \"there is no saved view over contacts \" + args.view\n   : share && args.shared && rule && args.view != nil && !(v?.shared ?? false) ? \"share the saved view first\"\n   : share && len(members ?? []) > 900 ? \"a group of more than 900 people cannot be shared or taken back\" : \"\",\n groups: len(set) == 0 ? [] : [{id: target, set: set}],\n people: share ? map(members ?? [], ({id: #._id, set: {shared: args.shared}})) : []}",
         "type": "json"
       }
     },
@@ -173,64 +173,20 @@
         "y": 400
       },
       "config": {
-        "expr": "plan.groups ?? []",
+        "expr": "map(plan.groups ?? [], ({id: #.id, set: #.set}))",
         "type": "json"
       }
     },
     {
       "id": "w0",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "update crmGroup (groups)",
       "position": {
         "x": 2040,
         "y": 200
-      }
-    },
-    {
-      "id": "w0id",
-      "type": "data.expression",
-      "position": {
-        "x": 2380,
-        "y": 0
-      },
-      "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w0w",
-      "type": "records.update",
-      "position": {
-        "x": 2720,
-        "y": 0
       },
       "config": {
         "entity": "crmGroup"
-      }
-    },
-    {
-      "id": "w0s",
-      "type": "data.expression",
-      "position": {
-        "x": 2380,
-        "y": 200
-      },
-      "config": {
-        "expr": "item.set",
-        "type": "json"
-      }
-    },
-    {
-      "id": "w0x",
-      "type": "data.expression",
-      "position": {
-        "x": 2380,
-        "y": 400
-      },
-      "config": {
-        "expr": "item.expect",
-        "type": "number"
       }
     },
     {
@@ -241,64 +197,44 @@
         "y": 600
       },
       "config": {
-        "expr": "plan.people ?? []",
+        "expr": "map(take(plan.people ?? [], 500), ({id: #.id, set: #.set}))",
         "type": "json"
       }
     },
     {
       "id": "w1",
-      "type": "flow.forEach",
+      "type": "records.writeMany",
       "title": "update crmGroupMember (people)",
       "position": {
         "x": 2380,
-        "y": 600
-      }
-    },
-    {
-      "id": "w1id",
-      "type": "data.expression",
-      "position": {
-        "x": 2720,
         "y": 200
-      },
-      "config": {
-        "expr": "item.id",
-        "type": "string"
-      }
-    },
-    {
-      "id": "w1w",
-      "type": "records.update",
-      "position": {
-        "x": 3060,
-        "y": 0
       },
       "config": {
         "entity": "crmGroupMember"
       }
     },
     {
-      "id": "w1s",
+      "id": "w1blist",
       "type": "data.expression",
       "position": {
-        "x": 2720,
-        "y": 400
+        "x": 1360,
+        "y": 800
       },
       "config": {
-        "expr": "item.set",
+        "expr": "let l = plan.people ?? []; map(l[min(500, len(l)):], ({id: #.id, set: #.set}))",
         "type": "json"
       }
     },
     {
-      "id": "w1x",
-      "type": "data.expression",
+      "id": "w1b",
+      "type": "records.writeMany",
+      "title": "update crmGroupMember (people), past 500",
       "position": {
         "x": 2720,
-        "y": 600
+        "y": 200
       },
       "config": {
-        "expr": "item.expect",
-        "type": "number"
+        "entity": "crmGroupMember"
       }
     }
   ],
@@ -490,77 +426,7 @@
       },
       "to": {
         "node": "w0",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "then"
-      }
-    },
-    {
-      "from": {
-        "node": "w0id",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0s",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0s",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "set"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "expect"
+        "pin": "writes"
       }
     },
     {
@@ -576,7 +442,7 @@
     {
       "from": {
         "node": "w0",
-        "pin": "completed"
+        "pin": "then"
       },
       "to": {
         "node": "w1",
@@ -590,77 +456,37 @@
       },
       "to": {
         "node": "w1",
-        "pin": "list"
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1blist",
+        "pin": "plan"
       }
     },
     {
       "from": {
         "node": "w1",
-        "pin": "item"
+        "pin": "then"
       },
       "to": {
-        "node": "w1id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w1",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w1w",
+        "node": "w1b",
         "pin": "then"
       }
     },
     {
       "from": {
-        "node": "w1id",
+        "node": "w1blist",
         "pin": "value"
       },
       "to": {
-        "node": "w1w",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "w1",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w1s",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w1s",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w1w",
-        "pin": "set"
-      }
-    },
-    {
-      "from": {
-        "node": "w1",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w1x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w1x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w1w",
-        "pin": "expect"
+        "node": "w1b",
+        "pin": "writes"
       }
     }
   ]

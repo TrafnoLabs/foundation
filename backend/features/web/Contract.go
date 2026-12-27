@@ -25,7 +25,8 @@ const linkSchema = `{"type":"object","description":"A link","properties":{
   "url":{"type":"string","description":"Its absolute address"},
   "text":{"type":"string","description":"Its text"},
   "rel":{"type":"string","description":"Its rel, or a feed's media type"},
-  "area":{"type":"string","description":"Where on the page it is: nav, header, footer or main"}},"required":["url"]}`
+  "area":{"type":"string","description":"Where on the page it is: nav, header, footer or main"},
+  "near":{"type":"string","description":"For a link to another site in the page's content: the text beside it, such as the card it stands on"}},"required":["url"]}`
 
 var pageResult = `{"type":"object","properties":{
   "url":{"type":"string","description":"The address asked for"},
