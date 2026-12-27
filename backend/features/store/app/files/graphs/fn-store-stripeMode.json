@@ -144,14 +144,22 @@
             "name": "Livemode",
             "type": "bool",
             "description": "Whether the key moves real money"
+          },
+          {
+            "id": "embeds",
+            "name": "Embeds",
+            "type": "bool",
+            "description": "Whether the payment form can be shown inside a page of one's own: the connection has a publishable key"
           }
         ],
         "connection": true,
         "effect": "read",
         "sample": {
+          "embeds": true,
           "livemode": false,
           "ok": true
-        }
+        },
+        "title": "Check"
       }
     },
     {

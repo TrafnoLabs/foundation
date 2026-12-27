@@ -380,6 +380,15 @@ func (s *Sim) route(w http.ResponseWriter, r *http.Request, a *Account) {
 		}
 		s.expire(a, cs)
 		reply(w, public(cs))
+	case p[0] == "payment_method_domains" && len(p) == 1 && r.Method == "POST":
+		name := f.Get("domain_name")
+		if name == "" {
+			invalid(w, "domain_name", "Missing required param: domain_name.")
+			return
+		}
+		o := map[string]any{"id": "pmd_" + name, "object": "payment_method_domain", "domain_name": name, "enabled": true}
+		a.objects["pmd_"+name] = o // registering one again gives the one there is
+		reply(w, o)
 	case p[0] == "payment_intents" && len(p) == 2 && r.Method == "GET":
 		get(p[1], "payment_intent")
 	case p[0] == "refunds" && len(p) == 1 && r.Method == "POST":
@@ -455,8 +464,18 @@ func (s *Sim) createSession(w http.ResponseWriter, a *Account, f url.Values) {
 		invalid(w, "mode", "Invalid mode: must be one of payment, setup or subscription")
 		return
 	}
-	if f.Get("success_url") == "" {
-		invalid(w, "success_url", "Missing required param: success_url.")
+	embed, back := f.Get("ui_mode") == "embedded_page", "success_url"
+	if embed {
+		back = "return_url"
+	}
+	for _, p := range []string{"success_url", "cancel_url", "return_url"} {
+		if f.Get(p) != "" && (p == "return_url") != embed {
+			invalid(w, p, "`"+p+"` cannot be used with this `ui_mode`.")
+			return
+		}
+	}
+	if f.Get(back) == "" {
+		invalid(w, back, "Missing required param: "+back+".")
 		return
 	}
 	if c := f.Get("customer"); c != "" && a.objects[c] == nil {
@@ -530,6 +549,9 @@ func (s *Sim) createSession(w http.ResponseWriter, a *Account, f url.Values) {
 		return
 	}
 	id := a.id("cs_test")
+	if strings.HasPrefix(a.Key, "sk_live_") {
+		id = a.id("cs_live")
+	}
 	trial, _ := num(f, "subscription_data[trial_period_days]")
 	o := map[string]any{"id": id, "object": "checkout.session", "url": s.base() + "/c/pay/" + id, "mode": mode, "status": "open", "payment_status": "unpaid",
 		"customer": nilIfEmpty(f.Get("customer")), "customer_email": nilIfEmpty(f.Get("customer_email")), "payment_intent": nil, "subscription": nil, "invoice": nil,
@@ -537,7 +559,10 @@ func (s *Sim) createSession(w http.ResponseWriter, a *Account, f url.Values) {
 		"expires_at": expires, "success_url": f.Get("success_url"), "cancel_url": f.Get("cancel_url"),
 		"amount_subtotal": total, "total_details": map[string]any{"amount_discount": int64(0), "amount_shipping": int64(0), "amount_tax": int64(0)},
 		"automatic_tax": map[string]any{"enabled": f.Get("automatic_tax[enabled]") == "true", "status": nil}, "shipping_cost": nil, "collected_information": nil,
-		"_lines": lines, "_trial": trial, "_countries": countries, "_rates": rates}
+		"ui_mode": "hosted_page", "_lines": lines, "_trial": trial, "_countries": countries, "_rates": rates}
+	if embed { // a form in the seller's page has no page of its own
+		o["ui_mode"], o["url"], o["client_secret"], o["return_url"] = "embedded_page", nil, id+"_secret_sim", f.Get("return_url")
+	}
 	a.objects[id] = o
 	reply(w, public(o))
 }

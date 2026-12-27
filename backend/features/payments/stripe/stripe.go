@@ -3,7 +3,8 @@
 // Tony, 2026-12-10), pinned to one API version.
 //
 // A connection's settings are secretKey (a secret: a restricted or secret
-// key, test or live) and an optional webhookSecret (an endpoint made by
+// key, of a sandbox or live), an optional publishableKey of the same (for
+// the payment form in one's own page) and an optional webhookSecret (an endpoint made by
 // hand in Stripe's dashboard). Requests are form encoded with bracketed
 // keys; a keyed operation sends its key as Stripe's Idempotency-Key, so a
 // retried call makes one object. Replies are read in both shapes Stripe
@@ -28,6 +29,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 
@@ -50,6 +52,7 @@ const BaseURL = "https://api.stripe.com"
 // SettingsSchema is stripe.api's settings.
 const SettingsSchema = `{"type":"object","properties":{
   "secretKey":{"type":"secret","title":"Secret key","description":"A Stripe secret or restricted key (sk_ or rk_, test or live) allowed to read and write customers, products, prices, Checkout sessions, payment intents, refunds, invoices, subscriptions, portal sessions, webhook endpoints, balance transactions, disputes and events"},
+  "publishableKey":{"type":"string","title":"Publishable key","description":"The key beside it on Stripe's API keys page (pk_test_ or pk_live_, of the same sandbox or account). It is no secret. With it, buyers pay in a form inside your own shop's page; without it they are taken to a page of Stripe's"},
   "webhookSecret":{"type":"secret","title":"Webhook signing secret","description":"Only for an endpoint made by hand in Stripe's dashboard (whsec_); left empty, Axiom registers its own endpoint and keeps its secret"}},
   "required":["secretKey"]}`
 
@@ -65,9 +68,10 @@ func Type() connectors.Type {
 
 // Settings are what a connection resolves to.
 type Settings struct {
-	SecretKey     string `json:"secretKey"`
-	WebhookSecret string `json:"webhookSecret"`
-	HookSecret    string `json:"hookSecret"` // the registered endpoint's, kept by Foundation
+	SecretKey      string `json:"secretKey"`
+	PublishableKey string `json:"publishableKey"`
+	WebhookSecret  string `json:"webhookSecret"`
+	HookSecret     string `json:"hookSecret"` // the registered endpoint's, kept by Foundation
 }
 
 // Options are for tests: BaseURL Stripe's address, HTTP the client, Now
@@ -133,14 +137,37 @@ func Open(conn adapter.Connection, o Options) (*Session, error) {
 	if st.SecretKey == "" {
 		return nil, connectors.Errorf(connectors.CodeAuth, "the connection needs a Stripe secret key").NotRetryable()
 	}
+	st.PublishableKey = strings.TrimSpace(st.PublishableKey)
+	if err := matching(st); err != nil {
+		return nil, err
+	}
 	return &Session{o: o, st: st, hc: o.client()}, nil
+}
+
+// matching refuses a publishable key that cannot be the secret key's: a
+// buyer would find out, on a form that does not open.
+func matching(st Settings) error {
+	pk := st.PublishableKey
+	live := func(k string) bool { return strings.Contains(k, "_live_") }
+	switch {
+	case pk == "":
+		return nil
+	case !strings.HasPrefix(pk, "pk_"):
+		// it is not repeated: it may be a secret key pasted into the wrong field
+		return connectors.Errorf(connectors.CodeInvalid, "the publishable key starts with pk_test_ or pk_live_; the one that starts with sk_ or rk_ is the secret key").NotRetryable()
+	case live(pk) != live(st.SecretKey):
+		return connectors.Errorf(connectors.CodeInvalid, "one key is for a sandbox and the other moves real money: copy both from the same page of Stripe's").NotRetryable()
+	}
+	return nil
 }
 
 // Session is one connection's Stripe account.
 type Session struct {
-	o  Options
-	st Settings
-	hc *http.Client
+	o    Options
+	st   Settings
+	hc   *http.Client
+	mu   sync.Mutex
+	told map[string]bool // web domains Stripe knows the form is shown on
 }
 
 func (x *Session) Close() error { return nil }
@@ -349,6 +376,7 @@ const sessionPath = "/v1/checkout/sessions/"
 type sSession struct {
 	ID              string `json:"id"`
 	URL             string `json:"url"`
+	ClientSecret    string `json:"client_secret"`
 	Mode            string `json:"mode"`
 	Status          string `json:"status"`
 	PaymentStatus   string `json:"payment_status"`
@@ -659,7 +687,7 @@ func (x *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 			Livemode bool `json:"livemode"`
 		}
 		err = x.call(ctx, http.MethodGet, "/v1/balance", nil, "", &b)
-		out = map[string]any{"ok": true, "livemode": b.Livemode}
+		out = map[string]any{"ok": true, "livemode": b.Livemode, "embeds": x.st.PublishableKey != ""}
 	case "customer.create":
 		out, err = x.customerCreate(ctx, args)
 	case "customer.get":
@@ -817,8 +845,16 @@ func (x *Session) checkoutCreate(ctx adapter.Context, args json.RawMessage) (any
 	}
 	f := form{}
 	f.set("mode", in.Mode)
-	f.set("success_url", in.SuccessURL)
-	f.set("cancel_url", in.CancelURL)
+	key, embed := "checkout-"+in.Key, in.Embed && x.st.PublishableKey != ""
+	if embed {
+		x.tell(ctx, in.SuccessURL)
+		key += "-embed" // the same key with other parameters would be refused
+		f.set("ui_mode", "embedded_page")
+		f.set("return_url", in.SuccessURL)
+	} else {
+		f.set("success_url", in.SuccessURL)
+		f.set("cancel_url", in.CancelURL)
+	}
 	f.set("customer", in.Customer)
 	if in.Customer == "" {
 		f.set("customer_email", in.CustomerEmail)
@@ -898,10 +934,39 @@ func (x *Session) checkoutCreate(ctx adapter.Context, args json.RawMessage) (any
 		f.metadata("payment_intent_data[metadata]", in.Metadata)
 	}
 	var s sSession
-	if err := x.call(ctx, http.MethodPost, "/v1/checkout/sessions", url.Values(f), "checkout-"+in.Key, &s); err != nil {
+	if err := x.call(ctx, http.MethodPost, "/v1/checkout/sessions", url.Values(f), key, &s); err != nil {
 		return nil, err
 	}
-	return s.ours(), nil
+	return x.opened(s, embed), nil
+}
+
+// opened is a session with what opens its form, when that was asked for.
+func (x *Session) opened(s sSession, embed bool) payments.Session {
+	out := s.ours()
+	if embed && s.Status == "open" && s.ClientSecret != "" && x.st.PublishableKey != "" {
+		out.ClientSecret, out.PublishableKey = s.ClientSecret, x.st.PublishableKey
+	}
+	return out
+}
+
+// tell registers the web domain a form is shown on, without which Stripe
+// offers no Apple Pay, Google Pay or Link there. It is best effort: a
+// restricted key may not be allowed to, and cards work without it.
+func (x *Session) tell(ctx adapter.Context, page string) {
+	u, err := url.Parse(page)
+	if err != nil || u.Scheme != "https" || !strings.Contains(u.Hostname(), ".") {
+		return
+	}
+	x.mu.Lock()
+	known := x.told[u.Hostname()]
+	if x.told == nil {
+		x.told = map[string]bool{}
+	}
+	x.told[u.Hostname()] = true
+	x.mu.Unlock()
+	if !known {
+		_ = x.call(ctx, http.MethodPost, "/v1/payment_method_domains", url.Values{"domain_name": {u.Hostname()}}, "", nil)
+	}
 }
 
 // shippingTaxCode is Stripe's tax code for sending something.
@@ -918,7 +983,10 @@ func lineCurrency(ls []payments.Line) string {
 }
 
 func (x *Session) checkoutGet(ctx adapter.Context, args json.RawMessage) (payments.Session, error) {
-	in, err := decode[byID](args)
+	in, err := decode[struct {
+		ID    string `json:"id"`
+		Embed bool   `json:"embed"`
+	}](args)
 	if err != nil {
 		return payments.Session{}, err
 	}
@@ -928,7 +996,7 @@ func (x *Session) checkoutGet(ctx adapter.Context, args json.RawMessage) (paymen
 	}
 	var s sSession
 	err = x.call(ctx, http.MethodGet, sessionPath+id+"?expand[]=shipping_cost.shipping_rate", nil, "", &s)
-	return s.ours(), err
+	return x.opened(s, in.Embed), err
 }
 
 func (x *Session) checkoutExpire(ctx adapter.Context, args json.RawMessage) (any, error) {

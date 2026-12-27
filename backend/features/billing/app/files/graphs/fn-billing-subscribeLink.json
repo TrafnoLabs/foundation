@@ -393,6 +393,13 @@
             "type": "string",
             "optional": true,
             "description": "When it can no longer be paid, RFC 3339, 30 minutes to 24 hours from now; 24 hours when left out"
+          },
+          {
+            "id": "embed",
+            "name": "Embed",
+            "type": "bool",
+            "optional": true,
+            "description": "Ask for Stripe's payment form inside a page of your own, opened with the clientSecret and publishableKey given back, instead of a page of Stripe's. The customer comes back to successUrl once done. A connection without a publishable key gives a url as ever"
           }
         ],
         "outputs": [
@@ -539,6 +546,18 @@
             "name": "Shipping",
             "type": "json",
             "description": "The way of sending it the customer chose"
+          },
+          {
+            "id": "clientSecret",
+            "name": "ClientSecret",
+            "type": "string",
+            "description": "What opens the payment form in this customer's browser, when it was asked for with embed; show it to nobody else and keep it nowhere"
+          },
+          {
+            "id": "publishableKey",
+            "name": "PublishableKey",
+            "type": "string",
+            "description": "The account's public key, which the form is opened with; empty when the connection has none"
           }
         ],
         "connection": true,

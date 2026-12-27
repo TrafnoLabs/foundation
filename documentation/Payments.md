@@ -70,3 +70,9 @@ go test ./features/payments/...
 ## Changed in forge 74b-2: refunds and disputes are told
 
 `payments.stripe@1` has the events `refundCreated`, `refundUpdated`, `refundFailed` (`object` `{id, amount, currency, status, paymentIntent, reason}`), `disputeOpened` and `disputeClosed` (`{id, amount, currency, status, reason, paymentIntent, dueBy}`). The Stripe test server fails a refund that was made (`failRefund`), disputes a payment (`dispute`, with Stripe's fee) and decides it (`closeDispute`), each moving the balance as Stripe does.
+
+## Changed in forge 74g-1: a form in one's own page
+
+`checkout.create {embed: true}` asks for Stripe's payment form inside a page of the caller's. The session then has `clientSecret` and `publishableKey` in place of `url`, and the buyer comes back to `successUrl` when done. It needs the connection's `publishableKey` (setting, public, beside the secret key); **a connection without one gives a `url` as ever**, so a caller handles both, and `check` says which in `embeds`. `checkout.get {id, embed: true}` gives the two again while the session is open: ask each time the page is shown, and keep the secret nowhere, since it opens this buyer's payment.
+
+`stripe.api` makes the session with `ui_mode=embedded_page` and registers the page's domain with Stripe once, for Apple Pay, Google Pay and Link; a restricted key needs write access to *Payment Method Domains* for that, and takes cards without it. A publishable key that is none, or is of a sandbox beside a live secret key, is refused without being repeated. The test server has the settings `embeds` (a publishable key) and `live` (a live key); its form is not real, so a browser test answers `https://js.stripe.com/**` itself. Every payments type passes *a form in one's own page*.

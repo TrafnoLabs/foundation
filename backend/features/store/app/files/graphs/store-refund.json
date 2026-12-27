@@ -76,7 +76,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "r?.status == \"pending\" \u0026\u0026 o != nil"
+        "expr": "r?.status == \"pending\" && o != nil"
       }
     },
     {
@@ -263,7 +263,8 @@
           "paymentIntent": "pi_1",
           "reason": "requestedByCustomer",
           "status": "succeeded"
-        }
+        },
+        "title": "Refund a payment"
       }
     },
     {
@@ -607,7 +608,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let has = map(chart ?? [], string(#._id)); let own = string(b?.incomeAccount ?? \"\"); let inc = own in has ? own : \"4000\"; let post = \"4200\" in has ? \"4200\" : inc; let taxAt = string(rate?.account ?? \"\") in has ? string(rate.account) : \"2100\"; let back = \"4800\" in has ? \"4800\" : inc; let label = \"Refund for shop order \" + string(int(o?.number ?? 0)); let id = string(re ?? \"\");\n  let sides = [{account: back, v: r.goods ?? \"0\"}, {account: post, v: r.shipping ?? \"0\"}, {account: taxAt, v: r.tax ?? \"0\"}, {account: \"1050\", v: decNeg(r.amount ?? \"0\")}];\n  concat(also ?? [], [{command: \"billing.entry.post\", target: \"refund-\" + id, args: {date: day, memo: label, sourceKind: \"saleRefund\", sourceId: id, lines: map(filter(sides, decCmp(#.v, 0) != 0), (decCmp(#.v, 0) \u003e 0 ? {account: #.account, debit: dec(#.v, 2), memo: label} : {account: #.account, credit: dec(decNeg(#.v), 2), memo: label})),\n     effects: {record: {entity: \"billingTaking\", id: id, values: {label: label, kind: \"refund\", payment: string(o?.paymentIntent ?? \"\"), amount: r.amount, tax: r.tax, taxed: r.taxed, taxRate: o?.taxHow == \"rates\" ? string(o?.taxRate ?? \"\") : \"\", taxName: string(rate?.name ?? \"\"), taxPercent: string(rate?.percent ?? \"\")}}}}}])"
+        "expr": "let has = map(chart ?? [], string(#._id)); let own = string(b?.incomeAccount ?? \"\"); let inc = own in has ? own : \"4000\"; let post = \"4200\" in has ? \"4200\" : inc; let taxAt = string(rate?.account ?? \"\") in has ? string(rate.account) : \"2100\"; let back = \"4800\" in has ? \"4800\" : inc; let label = \"Refund for shop order \" + string(int(o?.number ?? 0)); let id = string(re ?? \"\");\n  let sides = [{account: back, v: r.goods ?? \"0\"}, {account: post, v: r.shipping ?? \"0\"}, {account: taxAt, v: r.tax ?? \"0\"}, {account: \"1050\", v: decNeg(r.amount ?? \"0\")}];\n  concat(also ?? [], [{command: \"billing.entry.post\", target: \"refund-\" + id, args: {date: day, memo: label, sourceKind: \"saleRefund\", sourceId: id, lines: map(filter(sides, decCmp(#.v, 0) != 0), (decCmp(#.v, 0) > 0 ? {account: #.account, debit: dec(#.v, 2), memo: label} : {account: #.account, credit: dec(decNeg(#.v), 2), memo: label})),\n     effects: {record: {entity: \"billingTaking\", id: id, values: {label: label, kind: \"refund\", payment: string(o?.paymentIntent ?? \"\"), amount: r.amount, tax: r.tax, taxed: r.taxed, taxRate: o?.taxHow == \"rates\" ? string(o?.taxRate ?? \"\") : \"\", taxName: string(rate?.name ?? \"\"), taxPercent: string(rate?.percent ?? \"\")}}}}}])"
       }
     },
     {
