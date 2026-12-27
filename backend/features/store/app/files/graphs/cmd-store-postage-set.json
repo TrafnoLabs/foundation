@@ -1,0 +1,462 @@
+{
+  "id": "cmd-store-postage-set",
+  "name": "store.postage.set",
+  "description": "Sets where the shop posts to and what each way costs a buyer (forge 74c-2), in place of what it said, and whether orders can be collected. A state's own zone comes before its country's, and that before everywhere else.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "postage.set",
+    "title": "Say what posting costs",
+    "description": "Sets what posting costs, the target main, replacing all of it: args {zones: [{name?, to: [US, GB, US-TX or * for everywhere else it sells to], ways: [{name, price, or steps: [{upTo: grams, price}], free?: goods from which it costs nothing}]}], pickup? {on, words: where and when, state: the state it is collected in, for the sales tax}, expect?: the shop's saves as you saw it}. Read the shop query first and send every zone it has, changed or not.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "zones": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "Where it posts to, each place in one zone only",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "What the shop calls it, such as Texas"
+              },
+              "to": {
+                "type": "array",
+                "maxItems": 250,
+                "items": {
+                  "type": "string"
+                },
+                "description": "Countries by two letters such as US or GB, states such as US-TX, or * for everywhere else the shop sells to"
+              },
+              "ways": {
+                "type": "array",
+                "maxItems": 6,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "What a buyer reads, such as Standard"
+                    },
+                    "price": {
+                      "type": "string",
+                      "description": "What it costs, such as 5.00; 0 for nothing. Leave it out when it goes by weight"
+                    },
+                    "steps": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "upTo": {
+                            "type": "number",
+                            "description": "The most it may weigh for this price, in grams"
+                          },
+                          "price": {
+                            "type": "string",
+                            "description": "What it costs then, such as 5.00"
+                          }
+                        },
+                        "required": [
+                          "upTo",
+                          "price"
+                        ]
+                      },
+                      "description": "A price for each weight, when it goes by weight; heavier than the last cannot be posted"
+                    },
+                    "free": {
+                      "type": "string",
+                      "description": "The price of the goods from which it costs nothing, such as 50.00; left out for never"
+                    }
+                  }
+                },
+                "description": "The ways of posting there, the one offered first, first"
+              }
+            },
+            "required": [
+              "to",
+              "ways"
+            ]
+          }
+        },
+        "pickup": {
+          "type": "object",
+          "description": "Whether buyers may collect an order, at no cost",
+          "properties": {
+            "on": {
+              "type": "boolean",
+              "description": "Whether they may"
+            },
+            "words": {
+              "type": "string",
+              "description": "Where and when, as a buyer reads it"
+            },
+            "state": {
+              "type": "string",
+              "description": "The state it is collected in, two letters, for the sales tax"
+            }
+          }
+        },
+        "expect": {
+          "type": "integer",
+          "description": "The shop's saves as you saw it"
+        }
+      },
+      "required": [
+        "zones"
+      ]
+    },
+    "area": "rec",
+    "targetType": "storeShop",
+    "projection": "records.record",
+    "action": "entity:storeShop.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "given",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{zones: args.zones ?? [], pickup: args.pickup}"
+      }
+    },
+    {
+      "id": "check",
+      "type": "store.checkPostage",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "saleQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"status\", op: \"in\", value: [\"active\", \"soldOut\"]}, {field: \"kind\", value: \"physical\"}]}, limit: 1, fields: [\"title\"]}"
+      }
+    },
+    {
+      "id": "sale",
+      "type": "records.query",
+      "title": "Is anything posted on sale?",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let p = checked ?? {zones: []}; {problem: kind != \"user\" ? \"only a person changes the shop\" : target != \"main\" || state == nil ? \"set the shop up first\" : args.expect != nil \u0026\u0026 int(args.expect) != int(state.saves ?? 0) ? \"the shop was changed since you opened it: look at it again before you save\" : wrong != \"\" ? wrong\n   : p.pickup?.on == true \u0026\u0026 state.tax == \"rates\" \u0026\u0026 string(p.pickup.state ?? \"\") == \"\" ? \"say in which state orders are collected, for the sales tax\" : len(p.zones ?? []) == 0 \u0026\u0026 p.pickup?.on != true \u0026\u0026 len(selling ?? []) \u003e 0 ? string(selling[0].title) + \" is on sale and is posted, so the shop has to say what that costs\" : \"\",\n  set: {postage: p, saves: int(state?.saves ?? 0) + 1}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "updateV",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "given",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "given",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "postage"
+      }
+    },
+    {
+      "from": {
+        "node": "saleQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sale",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "postage"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "checked"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "wrong"
+      }
+    },
+    {
+      "from": {
+        "node": "sale",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "selling"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateV",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "updateV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

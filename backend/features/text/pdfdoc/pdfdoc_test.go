@@ -105,3 +105,20 @@ func TestChild(t *testing.T) {
 		t.Fatal("child drew a bad document")
 	}
 }
+
+// Address labels are 4 by 6 inches, one to a page; a new page does not
+// start inside a column.
+func TestLabels(t *testing.T) {
+	d := Doc{Size: "label", Title: "Labels", Blocks: []Block{{Type: "text", Text: "Pat Doe\n1 Main St"}, {Type: "page"}, {Type: "text", Text: "Sam Roe\n2 Main St"}}}
+	b, err := PDF(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := bytes.Count(b, []byte("/Type /Page\n")); n != 2 || !bytes.Contains(b, []byte("288.00 432.00")) {
+		t.Errorf("%d pages, or not 4 by 6 inches", n)
+	}
+	in := Doc{Blocks: []Block{{Type: "columns", Columns: [][]Block{{{Type: "page"}}}}}}
+	if err := Check(in); err == nil || !strings.Contains(err.Error(), "inside a column") {
+		t.Errorf("a page inside a column: %v", err)
+	}
+}

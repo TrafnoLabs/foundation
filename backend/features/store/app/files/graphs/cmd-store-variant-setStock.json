@@ -1,14 +1,14 @@
 {
   "id": "cmd-store-variant-setStock",
   "name": "store.variant.setStock",
-  "description": "Sets how many there are of a thing (forge 74d-1), or that they are not counted. Given how many the person saw, it refuses when one was sold in the meantime, so a sale is never counted away.",
+  "description": "Sets how many there are of a thing (forge 74d-1), or that they are not counted. Given how many the person saw, it refuses when one was sold in the meantime, so a sale is never counted away. The change is written down with why and by whom (forge 74c-2).",
   "kind": "command",
   "version": 1,
   "owner": "app:store",
   "spec": {
     "command": "variant.setStock",
     "title": "Change how many there are",
-    "description": "Sets the stock of the target variant: args {stock (how many there are now; left out, they are not counted), expect? (how many there were when you looked)}.",
+    "description": "Sets the stock of the target variant: args {stock (how many there are now; left out, they are not counted), expect? (how many there were when you looked), why? (received: more came in; corrected: counted again, the default; gone: broken, lost or given away), note?}. Every change is kept, with who made it: the stock query gives them.",
     "args": {
       "type": "object",
       "properties": {
@@ -21,6 +21,19 @@
         "expect": {
           "type": "integer",
           "description": "How many there were when you looked"
+        },
+        "why": {
+          "type": "string",
+          "description": "Why it changed: received, corrected or gone",
+          "enum": [
+            "received",
+            "corrected",
+            "gone"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "description": "What to remember about it"
         }
       }
     },
@@ -125,6 +138,43 @@
       },
       "config": {
         "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "olds",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "[state]"
+      }
+    },
+    {
+      "id": "changes",
+      "type": "data.expression",
+      "title": "What changed in the count",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "let had = olds ?? []; map(filter(map([{id: target, set: p.set}] ?? [], { let w = #; let v = w.values ?? w.set ?? {}; let old = find(had, string(#?._id ?? \"\") == string(w.id)); ({id: string(w.id), product: string(old?.product ?? v.product ?? \"\"), to: any(toPairs(v), #[0] == \"stock\") ? v.stock : old?.stock, was: old?.stock}) }), int(#.to ?? 0) != int(#.was ?? 0)),\n  ({values: fromPairs(filter([[\"variant\", #.id], [\"product\", #.product], [\"by\", int(#.to ?? 0) - int(#.was ?? 0)], [\"left\", #.to == nil ? nil : int(#.to)], [\"why\", string(args.why ?? \"corrected\")], [\"order\", \"\"], [\"who\", kind == \"user\" ? string(me ?? \"\") : \"\"], [\"note\", trim(string(args.note ?? \"\"))]], #[1] != nil))}))"
+      }
+    },
+    {
+      "id": "history",
+      "type": "records.writeMany",
+      "title": "Written down",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeStock"
       }
     }
   ],
@@ -257,6 +307,96 @@
       "to": {
         "node": "update",
         "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "olds",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "olds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "olds"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "history",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "changes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "history",
+        "pin": "writes"
       }
     }
   ]

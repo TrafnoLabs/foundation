@@ -1,0 +1,129 @@
+{
+  "id": "storeStock",
+  "owner": "app:store",
+  "name": "Stock change",
+  "description": "One change of how many there are of a thing (forge 74c-2), written in the same moment as the count itself, so that the changes of a thing always add up to what is in stock. Nobody changes or removes one.",
+  "fields": [
+    {
+      "id": "variant",
+      "name": "Of",
+      "type": "text",
+      "description": "The id of the variant",
+      "required": true
+    },
+    {
+      "id": "product",
+      "name": "Product",
+      "type": "text",
+      "description": "The id of its product"
+    },
+    {
+      "id": "by",
+      "name": "By",
+      "type": "number",
+      "description": "How many more there are, or fewer when below nothing",
+      "required": true
+    },
+    {
+      "id": "left",
+      "name": "Left",
+      "type": "number",
+      "description": "How many there were then; empty when they are no longer counted"
+    },
+    {
+      "id": "why",
+      "name": "Why",
+      "type": "enum",
+      "description": "What changed it",
+      "options": [
+        {
+          "id": "set",
+          "name": "Typed on the product"
+        },
+        {
+          "id": "received",
+          "name": "More came in"
+        },
+        {
+          "id": "corrected",
+          "name": "Counted again"
+        },
+        {
+          "id": "gone",
+          "name": "Broken, lost or given away"
+        },
+        {
+          "id": "held",
+          "name": "Sold"
+        },
+        {
+          "id": "back",
+          "name": "Not paid after all"
+        },
+        {
+          "id": "returned",
+          "name": "Came back"
+        },
+        {
+          "id": "keys",
+          "name": "Keys added or taken back"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "order",
+      "name": "Order",
+      "type": "text",
+      "description": "The id of the order that took it or gave it back"
+    },
+    {
+      "id": "who",
+      "name": "By whom",
+      "type": "text",
+      "description": "The user id of who changed it; empty when the shop did it itself"
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "text",
+      "description": "What they wrote about it"
+    },
+    {
+      "id": "at",
+      "name": "When",
+      "type": "createdAt",
+      "description": "When it changed"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byVariant",
+      "fields": [
+        "variant",
+        "at"
+      ]
+    },
+    {
+      "id": "byOrder",
+      "fields": [
+        "order"
+      ]
+    }
+  ],
+  "access": {
+    "update": "false",
+    "delete": "false",
+    "commands": [
+      "store.product.save",
+      "store.variant.setStock",
+      "store.checkout.start",
+      "store.order.release",
+      "store.order.paid",
+      "store.order.deliver",
+      "store.refund.done",
+      "store.keys.add",
+      "store.keys.remove"
+    ]
+  }
+}
