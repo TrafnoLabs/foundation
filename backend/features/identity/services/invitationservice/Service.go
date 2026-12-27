@@ -190,12 +190,14 @@ type AcceptArgs struct {
 	Username    string // for someone without a password yet
 	DisplayName string
 	Password    string
+	Visitor     string // who asks, for the limits (rest.Visitor)
 }
 
 type AcceptResponse struct {
-	Common  features.ServiceResponse
-	Session identity.Session
-	Account identityservice.Account
+	Common     features.ServiceResponse
+	Session    identity.Session
+	Account    identityservice.Account
+	RetryAfter time.Duration // with 429 too_many_attempts
 }
 
 type SweepArgs struct {

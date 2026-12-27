@@ -1,6 +1,8 @@
 package identityservice
 
 import (
+	"time"
+
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 )
@@ -66,19 +68,23 @@ type LoginArgs struct {
 	Username string
 	Password string
 	TenantID uint64 // optional: where to start
+	Visitor  string // who asks, for the limits (rest.Visitor)
 }
 
 // LoginResponse is 401 bad_credentials for a wrong username or password,
-// 403 account_disabled, and 403 no_tenant for a user in no tenant.
+// 403 account_disabled, 403 no_tenant for a user in no tenant, and 429
+// too_many_attempts with how long to wait (features/identity/limits).
 type LoginResponse struct {
-	Common  features.ServiceResponse
-	Session identity.Session
-	Account Account
+	Common     features.ServiceResponse
+	Session    identity.Session
+	Account    Account
+	RetryAfter time.Duration
 }
 
 type RefreshArgs struct {
 	features.ServiceArgs
-	Token string // the refresh cookie
+	Token   string // the refresh cookie
+	Visitor string // who asks (rest.Visitor)
 }
 
 type RefreshResponse struct {
@@ -116,11 +122,14 @@ type UpdateAccountArgs struct {
 	Email           *string
 	CurrentPassword string
 	NewPassword     string
+	Visitor         string // who asks, for the limits (rest.Visitor)
 }
 
-// UpdateAccountResponse has a Session only when the password changed.
+// UpdateAccountResponse has a Session only when the password changed, and
+// RetryAfter with 429 too_many_attempts.
 type UpdateAccountResponse struct {
-	Common  features.ServiceResponse
-	Account Account
-	Session *identity.Session
+	RetryAfter time.Duration
+	Common     features.ServiceResponse
+	Account    Account
+	Session    *identity.Session
 }

@@ -1,4 +1,4 @@
-package guest
+package limits
 
 import (
 	"context"
@@ -17,13 +17,18 @@ type bucket struct {
 	At     time.Time `json:"at"`
 }
 
-// take takes one token from a bucket refilled at rate a second up to
-// burst, by compare-and-set so every process shares it.
-func take(ctx context.Context, kv jetstream.KeyValue, id string, rate, burst float64, now time.Time) (bool, time.Duration, error) {
+// tries is how often a bucket is tried again when others change it at the
+// same time; after the last it is refused.
+const tries = 20
+
+// Take takes one token from a bucket refilled at rate a second up to
+// burst, by compare-and-set so every process shares it. Refused, it gives
+// how long until there is one again.
+func Take(ctx context.Context, kv jetstream.KeyValue, id string, rate, burst float64, now time.Time) (bool, time.Duration, error) {
 	if rate <= 0 {
 		return true, 0, nil
 	}
-	for try := 0; try < 5; try++ {
+	for try := 0; try < tries; try++ {
 		var b bucket
 		var rev uint64
 		e, err := kv.Get(ctx, id)
@@ -58,15 +63,20 @@ func take(ctx context.Context, kv jetstream.KeyValue, id string, rate, burst flo
 			}
 			return false, time.Duration((1 - b.Tokens) / rate * float64(time.Second)), nil
 		}
-		if !errors.Is(err, jetstream.ErrKeyExists) && !strings.Contains(err.Error(), "wrong last sequence") {
+		if !moved(err) {
 			return false, 0, err
 		}
 	}
 	return false, 0, nil
 }
 
-// level is the tokens left in a bucket, without taking one.
-func level(ctx context.Context, kv jetstream.KeyValue, id string, rate, burst float64, now time.Time) (float64, error) {
+// moved tells whether a write lost to another of the same key.
+func moved(err error) bool {
+	return errors.Is(err, jetstream.ErrKeyExists) || strings.Contains(err.Error(), "wrong last sequence")
+}
+
+// Level is the tokens left in a bucket, without taking one.
+func Level(ctx context.Context, kv jetstream.KeyValue, id string, rate, burst float64, now time.Time) (float64, error) {
 	e, err := kv.Get(ctx, id)
 	if errors.Is(err, jetstream.ErrKeyNotFound) {
 		return burst, nil

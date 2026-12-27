@@ -9,6 +9,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/limits"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/invitationservice"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"gorm.io/gorm"
@@ -17,6 +18,7 @@ import (
 type service struct {
 	db     *gorm.DB
 	signer *identity.Signer
+	limits func() *limits.Limiter
 	deps   func() Deps
 	waits  []time.Duration
 	now    func() time.Time
