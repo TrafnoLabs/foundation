@@ -47,42 +47,48 @@ func editDistance(a, b []rune) int {
 	return prev[len(b)]
 }
 
-// SimilarNames are the pairs of names too alike: one or two letters apart
-// for their length (one under seven letters, two from seven), or one the
-// other's start (Kael and Kaelen), ignoring case and accents. Each pair
-// once, in the names' order; the same name twice is not a pair.
+// Alike says why two names are too alike to tell apart, empty when they
+// are not: one or two letters apart for their length (one under seven
+// letters, two from seven), or one the other's start (Kael and Kaelen),
+// ignoring case and accents. A name is not alike to itself.
+func Alike(x, y string) string {
+	a, b := foldName(x), foldName(y)
+	short := min(len(a), len(b))
+	if short < 3 || string(a) == string(b) {
+		return ""
+	}
+	limit := 1
+	if short >= 7 {
+		limit = 2
+	}
+	switch d := editDistance(a, b); {
+	case d == 1:
+		return "one letter apart"
+	case d <= limit:
+		return "two letters apart"
+	case short >= 4 && (strings.HasPrefix(string(a), string(b)) || strings.HasPrefix(string(b), string(a))):
+		return "one begins the other"
+	}
+	return ""
+}
+
+// SimilarNames are the pairs of names that are Alike, each pair once, in
+// the names' order; the same name twice is not a pair.
 func SimilarNames(names []string) []NamePair {
 	var out []NamePair
 	seen := map[string]bool{}
 	var kept []string
 	for _, n := range names {
 		n = strings.TrimSpace(n)
-		k := string(foldName(n))
-		if len([]rune(k)) < 3 || seen[k] {
-			continue
+		if k := string(foldName(n)); !seen[k] {
+			seen[k] = true
+			kept = append(kept, n)
 		}
-		seen[k] = true
-		kept = append(kept, n)
 	}
-	for i := 0; i < len(kept); i++ {
-		a := foldName(kept[i])
-		for j := i + 1; j < len(kept); j++ {
-			b := foldName(kept[j])
-			short := min(len(a), len(b))
-			limit := 1
-			if short >= 7 {
-				limit = 2
-			}
-			if d := editDistance(a, b); d <= limit {
-				why := "one letter apart"
-				if d == 2 {
-					why = "two letters apart"
-				}
-				out = append(out, NamePair{A: kept[i], B: kept[j], Why: why})
-				continue
-			}
-			if short >= 4 && (strings.HasPrefix(string(a), string(b)) || strings.HasPrefix(string(b), string(a))) {
-				out = append(out, NamePair{A: kept[i], B: kept[j], Why: "one begins the other"})
+	for i, a := range kept {
+		for _, b := range kept[i+1:] {
+			if why := Alike(a, b); why != "" {
+				out = append(out, NamePair{A: a, B: b, Why: why})
 			}
 		}
 	}

@@ -51,6 +51,10 @@ Each is a tool and a live call; the nodes *Change mail service* and *Change mail
 1. **`mailservice.Sender(tenant, mailbox, from)`**: that the service and the mailbox are on and the address is the mailbox's own. It reads the record each time.
 2. **`mailservice.Take(service, people)`**: a share of the hour. Counts are kept per minute in the root tenant's JetStream and changed by compare-and-set, so several processes stay within one limit. Each **recipient** counts as one, as the sending service counts and bills them. Past the tenant's hour, or the deployment's less its reserve, the answer is `*Busy` with when to ask again. `CountOwn` counts the deployment's own mail and never makes it wait.
 
+**A letter to a group** (forge 7r-4) asks with `mailservice.TakeLater` instead: it takes at most two thirds of the tenant's hour and of the deployment's, so ordinary mail sent meanwhile still goes at once, and waits for the next hour when its part is used. One message to more people than that part may go when the hour is empty. The adapter tells such a message by its `Precedence: bulk` header.
+
+**How many people one message may go to** (forge 7r-5): `mailservice.Most(ctx, deps, domain's service)` gives two numbers, recipients of an ordinary message and of one that may wait, each what the server would take from a tenant that has sent nothing this hour. `mail.service` gives them for each domain as `most` and `mostLater` (24 and 20 with the limits a deployment starts with), so a page can say before sending that a message has too many people, and Mail splits a letter to a group into copies that go.
+
 The deployment's own connection (`identity.mail`, reached through `wiring.Env.MailRelay`) then sends. A tenant never holds its password, which could send as every domain.
 
 What is sent is counted as usage of the tenant's with no price (feature `mail`): `send` with its bytes, `received` for each message that arrived, and `mailboxes` once a day with how many are on ([Usage.md](Usage.md)).

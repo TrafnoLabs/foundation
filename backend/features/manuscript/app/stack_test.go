@@ -81,6 +81,7 @@ import (
 	uicomponents "github.com/SgtFlame/foundation/backend/features/ui/components"
 	uinodes "github.com/SgtFlame/foundation/backend/features/ui/nodes"
 	"github.com/SgtFlame/foundation/backend/features/ui/prefabs"
+	"github.com/SgtFlame/foundation/backend/features/web/search"
 )
 
 const volumeID = "7340032000"
@@ -207,10 +208,14 @@ func newStack(t *testing.T) *stack {
 	chroniclenodes.Contribute(reg, func() chroniclenodes.Deps { return chroniclenodes.Deps{Entries: s.entries} })
 	story.Settle = 50 * time.Millisecond
 	story.Contribute(reg, func() story.Deps {
-		return story.Deps{Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data}, Chronicle: func() chronicleservice.Service { return s.entries }, Changes: s.changes}
+		return story.Deps{Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab}, Chronicle: func() chronicleservice.Service { return s.entries }, Changes: s.changes}
 	})
 	manuscriptnodes.Contribute(reg, func() imports.Deps {
 		return imports.Deps{Parse: s.parse, Files: s.files, Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab}}
+	})
+	// Web search, on no connection: looking a name up says so (forge 81b-4)
+	search.ContributeNodes(reg, func() search.Deps {
+		return search.Deps{Connectors: cxDeps, Default: func(features.ServiceArgs) string { return "" }}
 	})
 	textnodes.Contribute(reg) // Plausibility, for the sci-fi checks (forge 35f-4)
 	// The docs tools and Check continuity (35f-3), which the app's tools use

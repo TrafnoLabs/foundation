@@ -159,11 +159,12 @@ func init() {
 type Text struct {
 	words []word
 	plain string // for scripts without words apart; empty for others
+	spots []spot // the places it speaks of without a name (forge 81b-4)
 }
 
 // Read splits a plain text.
 func Read(plain string) Text {
-	t := Text{words: split(plain)}
+	t := Text{words: split(plain), spots: spots(plain)}
 	if unspaced(plain) {
 		t.plain = plain
 	}
