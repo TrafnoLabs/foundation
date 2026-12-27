@@ -25,6 +25,9 @@ type Books interface {
 	Announcements(ctx context.Context) ([]Announcement, error)
 	PutDiscovered(ctx context.Context, tenant uint64, connection string, c Contract) (Discovered, error)
 	LedgerPut(ctx context.Context, tenant uint64, connection, op, key string, e LedgerEntry) error
+	// LedgerBegin notes when work with a key first began and gives that
+	// time, the same for every retry (forge 393e).
+	LedgerBegin(ctx context.Context, tenant uint64, connection, op, key string) (time.Time, error)
 	// Lock takes a connection's exclusive lock, trying until ctx ends.
 	Lock(ctx context.Context, tenant uint64, connection, holder string) (release func(), err error)
 	// Sources sends the event sources, then their changes, until ctx
@@ -128,6 +131,10 @@ func (b jsBooks) PutDiscovered(ctx context.Context, tenant uint64, connection st
 
 func (b jsBooks) LedgerPut(ctx context.Context, tenant uint64, connection, op, key string, e LedgerEntry) error {
 	return LedgerPut(ctx, b.js, tenant, connection, op, key, e)
+}
+
+func (b jsBooks) LedgerBegin(ctx context.Context, tenant uint64, connection, op, key string) (time.Time, error) {
+	return LedgerBegin(ctx, b.js, tenant, connection, op, key)
 }
 
 func (b jsBooks) Lock(ctx context.Context, tenant uint64, connection, holder string) (func(), error) {

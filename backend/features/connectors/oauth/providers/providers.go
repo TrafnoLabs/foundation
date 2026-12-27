@@ -1,6 +1,6 @@
 // Package providers holds the OAuth providers Foundation knows (forge
 // 26a-2, documentation/Connectors.md › Built in forge 26a-2): Google,
-// Microsoft, Slack, Meta (forge 66d-2), LinkedIn (forge 62h-3a) and X (forge 62h-3b). Each is metadata only; connector types name one in
+// Microsoft, Slack, Meta (forge 66d-2), LinkedIn (forge 62h-3a) X (forge 62h-3b) and GitHub (forge 393e). Each is metadata only; connector types name one in
 // Type.OAuth, or let a connection choose one (Type.OAuth.Field).
 package providers
 
@@ -17,6 +17,7 @@ const (
 	Meta      = "meta"
 	LinkedIn  = "linkedin"
 	X         = "x"
+	GitHub    = "github"
 )
 
 // MetaGraph is the Graph API version Meta's sign-in and the social.meta
@@ -218,9 +219,37 @@ func XProvider() connectors.OAuthProvider {
 	}
 }
 
+// GitHubOffline is the scope that asks GitHub for an expiring token with a
+// refresh token.
+const GitHubOffline = "offline_access"
+
+// GitHubProvider is GitHub's sign-in through a GitHub App (forge 393e),
+// never an OAuth App: what the person's token may do is what the App was
+// given (contents, pull requests, making repositories) on the accounts
+// that installed it, so no scope names it. The token lasts eight hours
+// and the refresh token, replaced at each use, six months. AppPage is
+// where an account installs the App or chooses more repositories for it.
+func GitHubProvider() connectors.OAuthProvider {
+	return connectors.OAuthProvider{
+		ID: GitHub, Title: "GitHub",
+		AuthorizeURL:  "https://github.com/login/oauth/authorize",
+		TokenURL:      "https://github.com/login/oauth/access_token",
+		PKCE:          true,
+		DefaultScopes: []string{GitHubOffline},
+		Scopes: map[string]string{
+			GitHubOffline: "Keeps the sign-in with a refresh token; what Axiom may do is what its GitHub App was allowed on each account",
+		},
+		UserInfoURL:  "https://api.github.com/user",
+		AccountField: "login",
+		Register:     "https://github.com/settings/apps/new",
+		AppPage:      "https://github.com/apps/{app}/installations/new",
+		Expired:      []string{"bad_refresh_token"},
+	}
+}
+
 // All are every provider here.
 func All() []connectors.OAuthProvider {
-	return []connectors.OAuthProvider{GoogleProvider(), MicrosoftProvider(), SlackProvider(), MetaProvider(), LinkedInProvider(), XProvider()}
+	return []connectors.OAuthProvider{GoogleProvider(), MicrosoftProvider(), SlackProvider(), MetaProvider(), LinkedInProvider(), XProvider(), GitHubProvider()}
 }
 
 // Contribute registers them.

@@ -44,6 +44,9 @@ type Options struct {
 	Watch func(t *testing.T, emit func(adapter.Event)) (stop func())
 	// Review is set when the type implements git.review@1.
 	Review bool
+	// Repository names the repository of every call, on a connection that
+	// reaches several (forge 393e).
+	Repository string
 	// Run names the run, so its branches differ from an earlier run's on
 	// a real host; empty for a fresh repository.
 	Run string
@@ -67,6 +70,9 @@ func Run(t *testing.T, call Caller, o Options) {
 	t.Helper()
 	if o.Prefix == "" {
 		o.Prefix = "suite/"
+	}
+	if o.Repository != "" {
+		call = Within(call, o.Repository)
 	}
 	branch := func(name string) string { return o.Prefix + name + o.Run }
 	repo := func(op string, args any, into any) {

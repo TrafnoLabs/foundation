@@ -276,3 +276,21 @@ func TestTags(t *testing.T) {
 		t.Fatalf("pushed events: %v", got)
 	}
 }
+
+// The test server passes the hosting suite, and a repository made through
+// it the repository suite (forge 393e).
+func TestHosting(t *testing.T) {
+	s := gittest.New(nil)
+	sess, ctx := open(t, s, "site", user(2))
+	call := contracttest.SessionCaller(sess, ctx)
+	made := contracttest.RunHosting(t, call, contracttest.HostingOptions{Accounts: []string{gittest.Tester, gittest.Guild}, Closed: gittest.Sealed})
+	contracttest.Run(t, call, contracttest.Options{Review: true, Repository: made[1]})
+	// The control operations reach it too, and another connection does not
+	if _, err := call(gittest.ControlRef, "push", map[string]any{"repository": made[1]}); err != nil {
+		t.Fatal(err)
+	}
+	other, octx := open(t, s, "other", user(2))
+	if _, err := contracttest.SessionCaller(other, octx)(git.HostingRef, "getRepository", map[string]any{"repository": made[1]}); connectors.AsError(err).Code != connectors.CodeNotFound {
+		t.Fatalf("another connection's repository: %v", err)
+	}
+}

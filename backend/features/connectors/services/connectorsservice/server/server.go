@@ -18,6 +18,7 @@ func Ops(svc connectorsservice.Service) map[string]services.Handler {
 		"Announcements": services.Unary(svc.Announcements),
 		"PutDiscovered": services.Unary(svc.PutDiscovered),
 		"LedgerPut":     services.Unary(svc.LedgerPut),
+		"LedgerBegin":   services.Unary(svc.LedgerBegin),
 		"TryLock":       services.Unary(svc.TryLock),
 		"Unlock":        services.Unary(svc.Unlock),
 		"Sources":       services.Streamed(svc.Sources),

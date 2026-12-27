@@ -2,7 +2,9 @@
 // documentation/GitConnector.md): repositories as connector contracts.
 // git.repo@1 reads a repository's refs, trees and files, compares two
 // commits, commits changes to a branch and reports pushes; git.review@1
-// opens and reads pull requests where the host has them. The types that
+// opens and reads pull requests where the host has them; git.hosting@1
+// (forge 393e) lists the accounts and repositories a connection reaches
+// and makes private repositories. The types that
 // implement them are gittest.repo (the Git test server, package gittest),
 // git.github (24b) and git.https (24c); the suite every type passes is
 // package contracttest.
@@ -10,6 +12,7 @@ package git
 
 import (
 	"encoding/json"
+	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -23,6 +26,8 @@ const (
 	ReviewRef  = "git.review@1"
 	KeyID      = "git.key"
 	KeyRef     = "git.key@1"
+	HostingID  = "git.hosting"
+	HostingRef = "git.hosting@1"
 	EventPush  = "pushed"
 	EventPR    = "pullRequestChanged"
 	Source     = "git"
@@ -74,6 +79,24 @@ const pullRequest = `{"type":"object","properties":{
 // examplePR is a pull request as the examples show it.
 const examplePR = `{"number":7,"url":"https://github.com/acme/site/pull/7","state":"open","draft":true,"title":"Publish: Castles in the air","body":"A new post from Docs.","head":"docs/castles-in-the-air","base":"main","headSha":"5b1f0c2e9d8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c","updatedAt":"2026-11-27T18:04:11Z"}`
 
+// repositoryArg is the optional argument every git.repo and git.review
+// operation takes (forge 393e): which repository, on a connection that
+// reaches several.
+const repositoryArg = `"repository":{"type":"string","description":"Which repository, owner/name, on a connection that reaches several (git.hosting listRepositories names them); left out on a connection for one repository"}`
+
+// inRepository adds repositoryArg to each operation.
+func inRepository(ops []connectors.Operation) []connectors.Operation {
+	const open = `{"type":"object","properties":{`
+	for i, op := range ops {
+		rest := strings.TrimPrefix(string(op.Args), open)
+		if !strings.HasPrefix(strings.TrimSpace(rest), "}") {
+			rest = "," + rest
+		}
+		ops[i].Args = j(open + repositoryArg + rest)
+	}
+	return ops
+}
+
 // RepoContract is git.repo@1: a repository's refs, trees and files, and
 // commits to its branches.
 func RepoContract() connectors.Contract {
@@ -81,13 +104,14 @@ func RepoContract() connectors.Contract {
 	return connectors.Contract{
 		ID: RepoID, Version: 1,
 		Meta: connectors.Meta{Title: "Git repository", Description: "A git repository at a host: list its branches and tags, read its tree and files at any ref, compare two commits, and commit changes to a branch (creating the branch from a base when it is missing). Reports each push to a branch. Use it to read code or documentation, or to publish files (a Hugo page bundle, docs/ Markdown) as a commit on a branch that a pull request then merges.", Tags: tags},
-		Operations: []connectors.Operation{
+		Operations: inRepository([]connectors.Operation{
 			{
-				ID: "check", Title: "Check the connection", Description: "Checks that the connection reaches the repository with its credentials, and gives the repository's default branch and whether the connection allows committing to it.",
+				ID: "check", Title: "Check the connection", Description: "Checks that the connection reaches the repository with its credentials, and gives the repository's default branch and whether the connection allows committing to it. On a connection that reaches several repositories, and with none named, checks only the credentials and gives whose they are (account).",
 				Effect: connectors.EffectRead,
 				Args:   j(`{"type":"object","properties":{}}`),
 				Result: j(`{"type":"object","properties":{
-  "ok":{"type":"boolean","description":"True when the repository answered"},
+  "ok":{"type":"boolean","description":"True when the repository, or the host, answered"},
+  "account":{"type":"string","description":"Whose credentials they are, when no repository was checked"},
   "defaultBranch":{"type":"string","description":"The repository's default branch"},
   "canWrite":{"type":"boolean","description":"True when the credentials may push"},
   "allowDefaultBranch":{"type":"boolean","description":"True when the connection lets the git tools and nodes commit straight to the default branch (its allowDefaultBranch setting); they commit to other branches otherwise"}},"required":["ok"]}`),
@@ -179,7 +203,7 @@ func RepoContract() connectors.Contract {
 				}},
 				Errors: []string{connectors.CodeConflict, connectors.CodeNotFound, connectors.CodeInvalid, connectors.CodeAuth, connectors.CodeRateLimited, connectors.CodeUnavailable},
 			},
-		},
+		}),
 		Events: []connectors.EventDef{{
 			ID: EventPush, Title: "Pushed", Description: "A branch moved: someone pushed to it, a pull request merged into it, or it was created. paths lists the files that changed.",
 			Payload: j(`{"type":"object","properties":{
@@ -199,7 +223,7 @@ func ReviewContract() connectors.Contract {
 	return connectors.Contract{
 		ID: ReviewID, Version: 1,
 		Meta: connectors.Meta{Title: "Git pull requests", Description: "Pull requests at a git host that has them (GitHub): open one from a branch, read one, list them. Use it after committing to a branch with git.repo commit, so a person reviews and merges the change.", Tags: append([]string{"review"}, tags...)},
-		Operations: []connectors.Operation{
+		Operations: inRepository([]connectors.Operation{
 			{
 				ID: "openPullRequest", Title: "Open a pull request", Description: "Opens a pull request from head into base. When one is already open from head into base it is given instead, so a retry opens one.",
 				Effect: connectors.EffectWrite, Key: "key",
@@ -235,7 +259,7 @@ func ReviewContract() connectors.Contract {
 				Examples: []connectors.Example{{Args: j(`{"state":"open"}`), Result: j(`{"pullRequests":[` + examplePR + `]}`)}},
 				Errors:   []string{connectors.CodeAuth, connectors.CodeUnavailable},
 			},
-		},
+		}),
 		Events: []connectors.EventDef{{
 			ID: EventPR, Title: "Pull request changed", Description: "A pull request was opened, pushed to, marked ready, closed or merged.",
 			Payload:  j(pullRequest),
@@ -286,9 +310,9 @@ func KeyContract() connectors.Contract {
 	}
 }
 
-// Contracts are git.repo@1, git.review@1 and git.key@1.
+// Contracts are git.repo@1, git.review@1, git.key@1 and git.hosting@1.
 func Contracts() []connectors.Contract {
-	return []connectors.Contract{RepoContract(), ReviewContract(), KeyContract()}
+	return []connectors.Contract{RepoContract(), ReviewContract(), KeyContract(), HostingContract()}
 }
 
 // Contribute registers the git contracts (their types register

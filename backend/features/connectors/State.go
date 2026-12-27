@@ -285,6 +285,37 @@ func LedgerPut(ctx context.Context, js jetstream.JetStream, tenant uint64, conne
 	return err
 }
 
+// LedgerBegin notes when work with a key first began and gives that time:
+// now for a first try, the first try's for a retry. An operation that
+// makes something its service cannot find by the key again (a repository
+// by its name) calls it before asking the service, so a retry after a
+// crash knows what the first try may have made (forge 393e).
+func LedgerBegin(ctx context.Context, js jetstream.JetStream, tenant uint64, connection, op, key string) (time.Time, error) {
+	kv, err := ledgerKV(ctx, js, tenant)
+	if err != nil {
+		return time.Time{}, err
+	}
+	k := LedgerKey(connection, op, key) + ".began"
+	now := time.Now().UTC()
+	raw, _ := json.Marshal(LedgerEntry{At: now})
+	_, err = kv.Create(ctx, k, raw)
+	if err == nil {
+		return now, nil
+	}
+	if !errors.Is(err, jetstream.ErrKeyExists) {
+		return time.Time{}, err
+	}
+	e, err := kv.Get(ctx, k)
+	if err != nil {
+		return time.Time{}, err
+	}
+	var le LedgerEntry
+	if err := json.Unmarshal(e.Value(), &le); err != nil {
+		return time.Time{}, err
+	}
+	return le.At, nil
+}
+
 // Lock takes the exclusive lock on a connection (a type whose service
 // allows one session at a time), trying until ctx ends; release gives it
 // back. A holder that dies loses it after LockTTL.
