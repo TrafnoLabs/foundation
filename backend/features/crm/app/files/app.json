@@ -473,19 +473,19 @@
     {
       "id": "onContactDeleted",
       "title": "A contact was deleted",
-      "description": "Takes it out of its deals, groups and activities (forge 099-084)",
+      "description": "Takes it out of its deals, groups and activities (forge 099-085)",
       "graph": "crm-onContactDeleted"
     },
     {
       "id": "onCompanyDeleted",
       "title": "A company was deleted",
-      "description": "Takes it off its contacts, deals and activities, and removes its news (forge 099-084)",
+      "description": "Takes it off its contacts, deals and activities, and removes its news (forge 099-085)",
       "graph": "crm-onCompanyDeleted"
     },
     {
       "id": "onDealDeleted",
       "title": "A deal was deleted",
-      "description": "Takes it off its activities (forge 099-084)",
+      "description": "Takes it off its activities (forge 099-085)",
       "graph": "crm-onDealDeleted"
     }
   ]

@@ -844,7 +844,7 @@ export interface Column {
   editable?: boolean
   recordField?: Field
   actions?: { id: string; label?: string; icon?: string }[]
-  menu?: boolean // the actions behind one ⋮ (forge 099-084)
+  menu?: boolean // the actions behind one ⋮ (forge 099-085)
   options?: { value: string; label?: string }[]
   // A number's format, as mui.chart's (number groups digits: 109,000), and
   // currency; without one the value shows as it is
@@ -862,7 +862,7 @@ function at(row: Record<string, unknown>, path: string): unknown {
   return v
 }
 
-// A row's actions behind one ⋮ (forge 099-084). A press on it, its menu or
+// A row's actions behind one ⋮ (forge 099-085). A press on it, its menu or
 // what is behind the menu never reaches the row, which would open it.
 function RowMenu({ actions, run }: { actions: NonNullable<Column['actions']>; run: (action: string) => void }) {
   const compact = useCompact()

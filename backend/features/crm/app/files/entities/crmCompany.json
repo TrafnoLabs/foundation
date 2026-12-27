@@ -240,7 +240,7 @@
       "id": "archived",
       "name": "Archived",
       "type": "dateTime",
-      "description": "When it was put out of the CRM's lists without being deleted (forge 099-084). Empty: it is in them. It keeps its deals, groups and activities"
+      "description": "When it was put out of the CRM's lists without being deleted (forge 099-085). Empty: it is in them. It keeps its deals, groups and activities"
     }
   ],
   "indexes": [
