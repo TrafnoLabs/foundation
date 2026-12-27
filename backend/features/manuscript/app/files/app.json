@@ -10,6 +10,8 @@
     "msDay",
     "msImport",
     "msNaming",
+    "msMap",
+    "msMapChange",
     "docsPage",
     "peopleProfile"
   ],
@@ -181,6 +183,34 @@
       "action": "entity:msNaming.update",
       "title": "Keep the names that came",
       "description": "Keeps the names an AI gave for an entry, or what the web has under a name (forge 81b-4); only its own jobs send it. Refused once something else was asked."
+    },
+    {
+      "type": "map.make",
+      "graph": "cmd-manuscript-map-make",
+      "action": "entity:msMap.update",
+      "title": "Make a map",
+      "description": "Makes a map of a story's world, or of one place of it (forge 81b-5), with its first change; or brings one back that was put away and draws it again. Refused unless the sender may change the page the story bible belongs to, or when there is such a map already."
+    },
+    {
+      "type": "map.set",
+      "graph": "cmd-manuscript-map-set",
+      "action": "entity:msMap.update",
+      "title": "Name a map",
+      "description": "Names a map of a story's world, gives it the author's own picture, or puts it away (forge 81b-5); one put away comes back with manuscript.map.make. Refused unless the sender may change the page the story bible belongs to."
+    },
+    {
+      "type": "map.edit",
+      "graph": "cmd-manuscript-map-edit",
+      "action": "entity:msMapChange.update",
+      "title": "Change a map",
+      "description": "Changes what is on a map of a story's world (forge 81b-5): one gesture, kept as it was made, so everyone who has the map open sees it and its maker can take it back. Refused unless the sender may change the page the story bible belongs to."
+    },
+    {
+      "type": "map.undo",
+      "graph": "cmd-manuscript-map-undo",
+      "action": "entity:msMapChange.update",
+      "title": "Take back a change to a map",
+      "description": "Takes back one change somebody made to a map of a story's world, or makes it again (forge 81b-5), and leaves what others did after it. Refused for another's change."
     }
   ],
   "queries": [
@@ -222,6 +252,8 @@
         "entity:msSection.*",
         "entity:msImport.*",
         "entity:msNaming.*",
+        "entity:msMap.*",
+        "entity:msMapChange.*",
         "entity:msDay.read",
         "entity:docsPage.read"
       ]
@@ -237,6 +269,8 @@
         "entity:msSection.*",
         "entity:msImport.*",
         "entity:msNaming.*",
+        "entity:msMap.*",
+        "entity:msMapChange.*",
         "entity:msDay.read",
         "entity:docsPage.read"
       ],
@@ -255,6 +289,8 @@
         "entity:msSection.*",
         "entity:msImport.*",
         "entity:msNaming.*",
+        "entity:msMap.*",
+        "entity:msMapChange.*",
         "entity:msDay.*",
         "entity:docsPage.read",
         "entity:peopleProfile.read"
@@ -366,6 +402,13 @@
       "title": "Ask for names",
       "effect": "write",
       "description": "Asks for a dozen names, each with why it fits, for a place, person or people of a story bible; or with lookup, what the web has under a name. project (the book's or series' page id), entry, style? (whose names to sound like: a society's or place's entry id, all, or typed), like? (names to sound like, for style typed), meaning? (what it should say). Then read the story.names query for the entry: asked.names or looked.results. The author chooses; name nothing for them."
+    },
+    {
+      "name": "drawMap",
+      "graph": "fn-manuscript-drawMap",
+      "title": "Draw a map",
+      "effect": "write",
+      "description": "Draws a map for a story, from nothing or again: land, coast, rivers, hills and the places of its story bible, so that what the books say of where they are holds as far as it can. project (the book's or series' page id), map? (draw this one again), place? (for a new map, the place it is a map of, by entry id), shape? (island, islands, coast, inland, blank or picture), seed? (another number, other land), keep? ([{at: [x, y], radius}] to leave as they are), put? (places to put on the map as it is, by entry id, in place of drawing). Then read the story.atlas query: bearings with state broken or clash are what does not fit."
     }
   ],
   "triggers": [
