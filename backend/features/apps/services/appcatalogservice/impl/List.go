@@ -93,6 +93,10 @@ func (s *service) items(args features.ServiceArgs, tenant uint64) ([]appcatalogs
 		if !o.itself(p.ID, tenant) {
 			it.OfferedWith = o.with(p.ID, tenant)
 		}
+		it.ByHand = o.byHand(p.ID, tenant)
+		if sub := o.paying(p.ID, tenant); sub != nil && p.Offerable() {
+			it.Paid = &sub.paid
+		}
 		if p.Kind == catalog.KindBundle {
 			it.Contains = names(p.Requires)
 		}
@@ -123,7 +127,7 @@ func (s *service) items(args features.ServiceArgs, tenant uint64) ([]appcatalogs
 			continue
 		}
 		it := appcatalogservice.Item{App: id, Name: dr.Manifest.Name, Description: dr.Manifest.Description, Icon: dr.Manifest.Icon,
-			Kind: appcatalogservice.SourceTenant, State: appcatalogservice.StateAvailable, Offered: true, Included: dr.CreatedBy == 0, Contains: []string{}, Installs: []string{}, NeededBy: []string{}}
+			Kind: appcatalogservice.SourceTenant, State: appcatalogservice.StateAvailable, Offered: true, ByHand: true, Included: dr.CreatedBy == 0, Contains: []string{}, Installs: []string{}, NeededBy: []string{}}
 		if dr.Manifest.Bundle() {
 			it.Contains = names(dr.Manifest.Requires.Apps)
 		}

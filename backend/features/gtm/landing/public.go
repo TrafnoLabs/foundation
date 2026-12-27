@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
 	gtmprefs "github.com/SgtFlame/foundation/backend/features/gtm/prefs"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
@@ -95,7 +96,7 @@ func str(r data.Record, field string) string {
 // Find reads the page published at slug in tenant, as the app: the slug's
 // claim names the page, which must still be published under that slug.
 func Find(ctx context.Context, d Deps, tenant uint64, slug string) (string, *Published, bool) {
-	if !ValidSlug(slug) {
+	if !ValidSlug(slug) || authz.HeldWhy(tenant, App) != "" {
 		return "", nil, false
 	}
 	as := features.ServiceArgs{Ctx: ctx, Principal: features.AppPrincipal(tenant, App)}

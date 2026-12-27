@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"sync"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/apps/installs"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
@@ -24,6 +25,17 @@ type Deps struct {
 	Member func(ctx context.Context, tenant, user uint64) (bool, error)
 	// Changed announces a change to offers; nil tells nobody.
 	Changed func()
+	// Always are the apps every tenant has whatever is offered, which are
+	// never held.
+	Always []string
+	// Selling reads the seller's subscription items and its customers'
+	// names, by id, in its Billing.
+	Selling func(ctx context.Context, seller uint64) ([]appcatalogservice.SaleItem, map[string]string, error)
+	// PayLink makes a link in the seller's Billing where the subscription
+	// is paid, or, where it ended, a new one for the same item is begun.
+	PayLink func(ctx context.Context, seller uint64, subscription, customer, item string, ended bool) (string, error)
+	// Now is the clock; nil is the real one.
+	Now func() time.Time
 }
 
 // Option configures the service created by CreateService.

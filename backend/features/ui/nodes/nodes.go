@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -90,6 +91,7 @@ func (r Runner) RunHandler(h *ui.Handle, id string) (bool, error) {
 	if !ok || g.Kind != KindHandler {
 		return false, nil
 	}
+	h.Ctx = authz.InApp(h.Context(), h.Page().App)
 	trace := engine.TraceFailures
 	if d.Presence != nil && d.Presence.Here(h.Context(), h.Principal.TenantID, "graph."+id) {
 		trace = engine.TraceAll
@@ -121,6 +123,7 @@ func (r Runner) RunLogic(h *ui.Handle, id, event string) (bool, error) {
 	if !ok || g.Kind != KindPrefab || !slices.ContainsFunc(g.Nodes, func(n cognition.Node) bool { return n.Type == event }) {
 		return false, nil
 	}
+	h.Ctx = authz.InApp(h.Context(), h.Page().App)
 	trace := engine.TraceFailures
 	if d.Presence != nil && d.Presence.Here(h.Context(), h.Principal.TenantID, "graph."+id) {
 		trace = engine.TraceAll

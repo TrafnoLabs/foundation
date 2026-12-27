@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
@@ -130,7 +131,7 @@ func (s *Server) open(c *gin.Context) (Deps, *contact, bool) {
 		return d, nil, false
 	}
 	p := &contact{Tenant: tenant, ID: id, Name: str(people[0], "name"), Email: strings.ToLower(strings.TrimSpace(str(people[0], "email"))), token: token,
-		readAs: read, writeAs: features.ServiceArgs{Ctx: ctx, Principal: features.AppPrincipal(tenant, App)}}
+		readAs: read, writeAs: features.ServiceArgs{Ctx: authz.DespiteHolds(ctx), Principal: features.AppPrincipal(tenant, App)}}
 	p.load(d)
 	return d, p, true
 }

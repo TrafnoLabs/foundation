@@ -46,6 +46,9 @@ type Options struct {
 	// AckWait is how long a job a runner took stays with it after the
 	// runner stops answering, before another runner takes it: 30s.
 	AckWait time.Duration
+	// HeldWait is how long a held app's job waits before it is looked at
+	// again (forge 88j-3); 0 is a minute
+	HeldWait time.Duration
 	// Discover is how often a runner looks for queues, areas with jobs
 	// and tenants it has not seen: 5s.
 	Discover time.Duration
@@ -94,6 +97,10 @@ type tenant struct {
 	// schedules are the On schedule triggers whose ticks are checked, by
 	// <app>.<trigger> (forge 099-026)
 	schedules map[string]*scheduled
+	// held are the installed apps last reconciled, and whether each was
+	// held then (authz.Holds, forge 88j-3): one that is no longer as it was
+	// is reconciled again on the next discovery
+	held map[string]bool
 }
 
 // New makes a runner; Serve starts it on a tenant.
@@ -101,6 +108,9 @@ func New(d Deps, o Options) *Runner {
 	if o.Name == "" {
 		host, _ := os.Hostname()
 		o.Name = fmt.Sprintf("%s-%d", host, os.Getpid())
+	}
+	if o.HeldWait <= 0 {
+		o.HeldWait = time.Minute
 	}
 	if o.AckWait <= 0 {
 		o.AckWait = 30 * time.Second
@@ -255,6 +265,11 @@ func (r *Runner) discover(t *tenant) {
 	ctx := r.ctx
 	t.mu.Lock()
 	pending := slices.Collect(maps.Keys(t.pending))
+	for app, was := range t.held {
+		if was != (authz.HeldWhy(t.id, app) != "") && !t.pending[app] {
+			pending = append(pending, app)
+		}
+	}
 	t.mu.Unlock()
 	for _, app := range pending {
 		in, ok := installs.Get(ctx, r.d.Projections, t.id, app)
@@ -363,7 +378,9 @@ func (r *Runner) dispatch(t *tenant, e live.Event) error {
 		return err
 	}
 	m := nats.NewMsg(RunSubject(t.id, j.Queue, j.Key))
-	m.Data, _ = json.Marshal(work{ID: j.ID, Trace: e.Trace, Step: e.Step})
+	dispatched := workOf(j)
+	dispatched.Trace, dispatched.Step = e.Trace, e.Step
+	m.Data, _ = json.Marshal(dispatched)
 	m.Header.Set(jetstream.MsgIDHeader, fmt.Sprintf("%s#%d", j.ID, j.Dispatch))
 	if time.Until(j.RunAt) > 500*time.Millisecond {
 		// Delayed: the server puts it on its queue when it is due
@@ -378,7 +395,7 @@ func (r *Runner) dispatch(t *tenant, e live.Event) error {
 // place of one it has already.
 func delayed(tenant uint64, j Job) *nats.Msg {
 	m := nats.NewMsg(AtSubject(tenant, j.ID))
-	m.Data, _ = json.Marshal(work{ID: j.ID})
+	m.Data, _ = json.Marshal(workOf(j))
 	// Schedules are by the second: never before the job is due
 	at := j.RunAt.UTC()
 	if at.Truncate(time.Second) != at {
@@ -533,6 +550,20 @@ func (r *Runner) handle(t *tenant, msg jetstream.Msg) {
 			_ = msg.Ack()
 			return
 		}
+	}
+	// A held app's jobs wait until it is not: what they would write is
+	// refused meanwhile, and nothing is lost (forge 88j-3)
+	if app := w.app(); app != "" && authz.HeldWhy(t.id, app) != "" {
+		if w.Tick == nil {
+			_ = msg.NakWithDelay(r.o.HeldWait)
+			return
+		}
+		// a time that passes while it is held is skipped, not made up for
+		if err := r.tickSeen(t, *w.Tick, md.Timestamp.UTC()); err != nil && r.ctx.Err() == nil {
+			log.With("appId", app, "trigger", w.Tick.Trigger).Error(r.ctx, err, "jobs: cannot note a tick of the trigger %s of %s", w.Tick.Trigger, app)
+		}
+		_ = msg.Ack()
+		return
 	}
 	// Jobs with one key run in order: this one only when no earlier one is
 	// left on its subject (running or waiting)

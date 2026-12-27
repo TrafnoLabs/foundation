@@ -27,6 +27,10 @@ func (h *AppCatalogHandler) Register(router gin.IRouter, service appcatalogservi
 	group.POST("/offer-tenant", h.OfferTenant)
 	group.POST("/install", h.Install)
 	group.POST("/uninstall", h.Uninstall)
+	group.POST("/set-seller", h.SetSeller)
+	group.POST("/set-sale", h.SetSale)
+	group.POST("/join-subscription", h.JoinSubscription)
+	group.POST("/pay-link", h.PayLink)
 }
 
 // List handles POST /api/v1/apps/catalog/list.
