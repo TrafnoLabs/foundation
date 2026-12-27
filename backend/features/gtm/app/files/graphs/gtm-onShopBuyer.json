@@ -30,7 +30,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "string(chg?.buyer ?? \"\") != \"\" \u0026\u0026 record?.news == true \u0026\u0026 record?.payment != \"pending\""
+        "expr": "string(chg?.buyer ?? \"\") != \"\" \u0026\u0026 record?.news == true \u0026\u0026 record?.shop != \"sandbox\" \u0026\u0026 record?.payment != \"pending\""
       }
     },
     {

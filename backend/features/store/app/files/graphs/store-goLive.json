@@ -1,0 +1,620 @@
+{
+  "id": "store-goLive",
+  "name": "Carry the sandbox to the live shop",
+  "description": "Goes through the sandbox's products a hundred at a time (forge 74g-2) and has each that is not in the live shop as it is now carried there by itself, so that one that cannot be holds up no other.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "n",
+            "type": "string",
+            "description": "Which press of Go Live it is for"
+          },
+          {
+            "id": "after",
+            "type": "string",
+            "description": "Where the last hundred ended",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat([[\"filter\", {field: \"shop\", value: \"sandbox\"}], [\"sort\", [{field: \"rank\"}]], [\"limit\", 100]], string(c ?? \"\") == \"\" ? [] : [[\"cursor\", string(c)]]))"
+      }
+    },
+    {
+      "id": "box",
+      "type": "records.query",
+      "title": "The sandbox's",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "ofQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"source\", op: \"in\", value: concat([\"none\"], map(ps ?? [], string(#._id)))}, limit: 200}"
+      }
+    },
+    {
+      "id": "twins",
+      "type": "records.query",
+      "title": "As they are live",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "fQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"product\", op: \"in\", value: concat([\"none\"], map(ps ?? [], string(#._id)))}, limit: 1000}"
+      }
+    },
+    {
+      "id": "files",
+      "type": "records.query",
+      "title": "Their files",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeFile"
+      }
+    },
+    {
+      "id": "todo",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(filter(map(ps ?? [], { let p = #; let t = find(twins ?? [], string(#.source) == string(p._id)); let as = (string(p.status) in [\"active\", \"soldOut\"] ? \"on|\" + string(int(p.saves ?? 0)) + \"|\" + string(p.rank ?? \"\") + \"|\" + join(sort(map(filter(files ?? [], string(#.product) == string(p._id)) ?? [], string(#._id) + \":\" + string(int(#.version ?? 1)) + \":\" + string(#.name ?? \"\"))), \",\") : \"off|\" + string(p.slug ?? \"\")); ({id: string(p._id), go: t == nil ? as startsWith \"on|\" : string(t.carried?.as ?? \"\") != as}) }), #.go), #.id)"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each to carry",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "jid",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"store-carry-\" + n + \"-\" + p"
+      }
+    },
+    {
+      "id": "jkey",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"store-carry-\" + p"
+      }
+    },
+    {
+      "id": "jin",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{product: p}"
+      }
+    },
+    {
+      "id": "carry",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "graph": "store-carry"
+      }
+    },
+    {
+      "id": "more",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(n ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "ifMore",
+      "type": "flow.branch",
+      "title": "More of them?",
+      "position": {
+        "x": 2380,
+        "y": 600
+      }
+    },
+    {
+      "id": "allW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"carried\""
+      }
+    },
+    {
+      "id": "all",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nid",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"store-goLive-\" + n + \"-after-\" + string(len(ps ?? []) == 0 ? \"\" : ps[len(ps) - 1]._id)"
+      }
+    },
+    {
+      "id": "nin",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{n: n, after: c}"
+      }
+    },
+    {
+      "id": "next",
+      "type": "jobs.enqueue",
+      "title": "The next hundred",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "graph": "store-goLive"
+      }
+    },
+    {
+      "id": "nextDW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"carried\""
+      }
+    },
+    {
+      "id": "nextD",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "after"
+      },
+      "to": {
+        "node": "q",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "box",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "box",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ofQ",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "ofQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "twins",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "box",
+        "pin": "records"
+      },
+      "to": {
+        "node": "fQ",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "fQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "box",
+        "pin": "records"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "twins",
+        "pin": "records"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "twins"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "todo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "n"
+      },
+      "to": {
+        "node": "jid",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "jid",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "jkey",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "jin",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "carry",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "carry",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jkey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "carry",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "jin",
+        "pin": "value"
+      },
+      "to": {
+        "node": "carry",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "box",
+        "pin": "next"
+      },
+      "to": {
+        "node": "more",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "ifMore",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "more",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifMore",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMore",
+        "pin": "false"
+      },
+      "to": {
+        "node": "all",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "allW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "all",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "n"
+      },
+      "to": {
+        "node": "nid",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "box",
+        "pin": "records"
+      },
+      "to": {
+        "node": "nid",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "n"
+      },
+      "to": {
+        "node": "nin",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "box",
+        "pin": "next"
+      },
+      "to": {
+        "node": "nin",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMore",
+        "pin": "true"
+      },
+      "to": {
+        "node": "next",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "nin",
+        "pin": "value"
+      },
+      "to": {
+        "node": "next",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "then"
+      },
+      "to": {
+        "node": "nextD",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nextDW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nextD",
+        "pin": "status"
+      }
+    }
+  ]
+}

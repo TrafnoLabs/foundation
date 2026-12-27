@@ -4,6 +4,7 @@ import type { RendererProps } from '../../points.ts'
 import {
   MuiActions,
   MuiAlert,
+  MuiCorner,
   MuiAutocomplete,
   MuiAvatar, MuiAudio, MuiImage,
   MuiBadge,
@@ -73,6 +74,7 @@ export const muiRenderers: Record<string, ComponentType<RendererProps>> = {
   'mui.drawer': MuiDrawer,
   'mui.progress': MuiProgress,
   'mui.alert': MuiAlert,
+  'mui.corner': MuiCorner,
   'mui.tooltip': MuiTooltip,
   'mui.emojiPicker': MuiEmojiPicker,
   'mui.empty': MuiEmpty,

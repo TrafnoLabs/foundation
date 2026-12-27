@@ -1,0 +1,1244 @@
+{
+  "id": "cmd-store-product-carry",
+  "name": "store.product.carry",
+  "description": "Makes a product of the sandbox in the live shop, or makes the one there as the sandbox's is now (forge 74g-2), with its prices, Billing's items, pictures, files and address, in one commit. The first time it takes the sandbox's stock; later the live shop's own count stays. Orders placed keep what they were.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "product.carry",
+    "title": "Make a product live",
+    "description": "The app sends it for each product Go Live carries: args {from: the id of the sandbox's product, files: {the id of each picture and file there: its copy}}, the target the live one.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "The id of the sandbox's product"
+        },
+        "files": {
+          "type": "object",
+          "description": "The copies made for it: {a picture's or file's id in the sandbox: the copy, as uploaded}"
+        }
+      },
+      "required": [
+        "from",
+        "files"
+      ]
+    },
+    "area": "rec",
+    "targetType": "storeProduct",
+    "projection": "records.record",
+    "action": "entity:storeProduct.update",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "fromId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(get(args, \"from\") ?? \"none\")"
+      }
+    },
+    {
+      "id": "product",
+      "type": "records.get",
+      "title": "In the sandbox",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "boxQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {product: id, active: true}, sort: [{field: \"at\"}], limit: 300}"
+      }
+    },
+    {
+      "id": "box",
+      "type": "records.query",
+      "title": "What it comes in there",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "boxFQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {product: id}, limit: 50}"
+      }
+    },
+    {
+      "id": "boxFiles",
+      "type": "records.query",
+      "title": "Its files there",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeFile"
+      }
+    },
+    {
+      "id": "twinQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {source: id}, limit: 2, fields: [\"title\"]}"
+      }
+    },
+    {
+      "id": "twins",
+      "type": "records.query",
+      "title": "Carried before?",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "ofQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {product: id}, sort: [{field: \"at\"}], limit: 300}"
+      }
+    },
+    {
+      "id": "has",
+      "type": "records.query",
+      "title": "Its variants",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "files",
+      "type": "records.query",
+      "title": "Its files",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "entity": "storeFile"
+      }
+    },
+    {
+      "id": "filesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {product: id}, limit: 50}"
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "claimQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {shop: \"main\", what: \"product\", slug: string(p?.slug ?? \"-\")}, limit: 1}"
+      }
+    },
+    {
+      "id": "claims",
+      "type": "records.query",
+      "title": "Who has its address",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeAddress"
+      }
+    },
+    {
+      "id": "itemQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], map(box ?? [], \"store-\" + target + \"-\" + last(split(string(#._id), \"-\"))), map(has ?? [], \"store-\" + string(#._id)))}, limit: 700, fields: [\"name\", \"rate\", \"active\"]}"
+      }
+    },
+    {
+      "id": "items",
+      "type": "records.query",
+      "title": "Billing's items for it",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingItem"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let copies = args.files ?? {}; let on = p != nil \u0026\u0026 string(p.status) in [\"active\", \"soldOut\"]; let vs = box ?? []; let as = (string(p.status) in [\"active\", \"soldOut\"] ? \"on|\" + string(int(p.saves ?? 0)) + \"|\" + string(p.rank ?? \"\") + \"|\" + join(sort(map(boxFiles ?? [], string(#._id) + \":\" + string(int(#.version ?? 1)) + \":\" + string(#.name ?? \"\"))), \",\") : \"off|\" + string(p.slug ?? \"\")); let live = state?.status in [\"active\", \"soldOut\"];\nlet needs = !on ? [] : concat(map(p.images ?? [], string(#.id)), map(boxFiles ?? [], string(#.file?.id ?? \"\"))); let lacks = !on ? [] : concat(\n    len(vs) == 0 || any(vs, #.price == nil) ? [len(vs) \u003e 1 ? \"a price on every option\" : \"a price\"] : any(vs, decCmp(#.price, \"0.50\") \u003c 0) ? [\"a price of at least 0.50, the least a card is charged\"] : p.kind == \"service\" \u0026\u0026 p.deposit != nil \u0026\u0026 any(vs, decCmp(decMul(#.price, decMul(string(p.deposit), \"0.01\"), 2), \"0.50\") \u003c 0) ? [\"a deposit of at least 0.50, the least a card is charged\"] : [],\n    len(p.images ?? []) == 0 ? [\"a picture\"] : any(p.images, trim(string((p.alts ?? {})[string(#.id)] ?? \"\")) == \"\") ? [\"words for every picture, for those who cannot see it\"] : [],\n    p.kind == \"digital\" \u0026\u0026 len(boxFiles ?? []) == 0 \u0026\u0026 none(vs, #.keyed == true) \u0026\u0026 trim(string(p.snippet ?? \"\")) == \"\" ? [\"what people get: a file, keys, or something to copy\"] : [],\n    p.kind == \"physical\" \u0026\u0026 any(vs, float(#.weight ?? 0) \u003c= 0) ? [len(vs) \u003e 1 ? \"a weight on every option\" : \"its weight\"] : [],\n    p.kind == \"service\" \u0026\u0026 p.serviceHow == \"book\" \u0026\u0026 trim(string(p.bookingPage ?? \"\")) == \"\" ? [\"the booking page people choose a time on\"] : [],\n    p.kind == \"physical\" \u0026\u0026 !(len(shop?.postage?.zones ?? []) \u003e 0 || shop?.postage?.pickup?.on == true) ? [\"what posting costs, in the shop's settings\"] : [],\n    trim(string(shop?.returns ?? \"\")) == \"\" ? [\"the shop's returns policy\"] : []);\nlet slug = string(p?.slug ?? \"\"); let had = string(state?.slug ?? \"\"); let claim = len(claims ?? []) == 0 ? nil : claims[0]; let other = claim != nil \u0026\u0026 string(claim.of) != target \u0026\u0026 claim.now == true;\nlet want = !on ? [] : map(vs, { let v = #; let id = target + \"-\" + last(split(string(v._id), \"-\")); let old = find(has ?? [], string(#.source ?? \"\") == string(v._id)) ?? find(has ?? [], string(#._id) == id); let lid = old != nil ? string(old._id) : id;\n  let says = trim(join(filter([string(v.option1 ?? \"\"), string(v.option2 ?? \"\")], # != \"\"), \", \"));\n  ({id: lid, old: old, item: \"store-\" + lid, name: string(p.title) + (says == \"\" ? \"\" : \" (\" + says + \")\"), rate: decRound(v.price, 2),\n    v: concat([[\"product\", target], [\"source\", string(v._id)], [\"option1\", string(v.option1 ?? \"\")], [\"option2\", string(v.option2 ?? \"\")], [\"price\", v.price], [\"was\", v.was], [\"sku\", v.sku], [\"weight\", v.weight], [\"at\", v.at], [\"active\", true], [\"item\", \"store-\" + lid]],\n      old == nil ? [[\"stock\", v.keyed == true ? 0 : v.stock], [\"keyed\", v.keyed == true ? true : nil]] : v.keyed == true \u0026\u0026 old.keyed != true ? [[\"stock\", 0], [\"keyed\", true]] : [])}) });\nlet gone = !on ? [] : filter(has ?? [], { let o = #; #.active != false \u0026\u0026 none(want, #.id == string(o._id)) });\nlet bf = !on ? [] : map(boxFiles ?? [], { let f = #; ({f: f, ref: copies[string(f.file?.id ?? \"\")], old: find(files ?? [], string(#.from ?? \"\") == string(f._id))}) });\nlet still = on \u0026\u0026 (state?.status in [\"active\", \"soldOut\"] || state == nil || state.hid == true);\n{problem: kind != \"app\" ? \"the shop carries products itself, when somebody presses Go Live\" : p == nil || string(p.shop ?? \"\") != \"sandbox\" ? \"there is no such product in the sandbox\" : state != nil \u0026\u0026 string(state.source ?? \"\") != string(p._id) ? \"the live shop has another product with this id\" : any(twins ?? [], string(#._id) != target) ? \"it is in the live shop already, as another product\"\n   : len(lacks) \u003e 0 ? \"before it can be sold it needs \" + join(lacks, \", \") : any(needs, copies[#] == nil) ? \"its pictures and files are not all copied yet\" : (on || state != nil) \u0026\u0026 other ? \"another product of the live shop still has the address \" + slug : \"\",\n same: state == nil \u0026\u0026 !on || state != nil \u0026\u0026 string(state.carried?.as ?? \"\") == as, create: state == nil,\n addresses: !on \u0026\u0026 state == nil || slug == had \u0026\u0026 claim != nil ? [] : concat(had == \"\" || had == slug ? [] : [{id: \"main-p-\" + had, set: {now: false}}], [claim != nil ? {id: string(claim._id), set: {of: target, now: true}} : {id: \"main-p-\" + slug, values: {shop: \"main\", what: \"product\", of: target, slug: slug, now: true}}]),\n values: fromPairs(filter(concat(on ? map([\"title\", \"description\", \"kind\", \"tags\", \"collections\", \"options\", \"from\", \"to\", \"taxCode\", \"noTax\", \"note\", \"madeIn\", \"serviceHow\", \"bookingPage\", \"length\", \"snippet\", \"downloads\", \"downloadDays\", \"deposit\", \"notice\", \"brief\"], [#, get(p, #)]) : [], [[\"slug\", slug], [\"place\", on ? join(map(split(string(p.rank ?? \"\"), \"\"), string(10 + indexOf(\"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\", #)))) : string(state?.place ?? \"\")], [\"saves\", int(state?.saves ?? 0) + 1]],\n   on ? [[\"images\", map(p.images ?? [], copies[string(#.id)])], [\"alts\", fromPairs(map(p.images ?? [], [string(copies[string(#.id)]?.id ?? \"\"), string((p.alts ?? {})[string(#.id)] ?? \"\")]))]] : [],\n   [[\"carried\", {as: as, at: time, files: on ? fromPairs(map(needs, [#, copies[#]])) : (state?.carried?.files ?? {})}]],\n   state == nil ? [[\"shop\", \"main\"], [\"source\", string(p?._id ?? \"\")], [\"status\", \"active\"], [\"publishedAt\", time], [\"hid\", false]] : on \u0026\u0026 state.hid == true ? [[\"status\", \"active\"], [\"hid\", false]] : !on \u0026\u0026 live ? [[\"status\", \"hidden\"], [\"hid\", true]] : []), state != nil || #[1] != nil)),\n variants: concat(map(want, { let w = #; w.old == nil ? {id: w.id, values: fromPairs(filter(w.v, #[1] != nil))} : {id: w.id, set: fromPairs(w.v)} }), map(gone, ({id: string(#._id), set: {active: false}}))),\n items: concat(filter(map(want, { let w = #; let it = find(items ?? [], string(#._id) == w.item); it == nil ? {id: w.item, values: {name: w.name, rate: w.rate, active: true}} : string(it.name) == w.name \u0026\u0026 decCmp(it.rate ?? \"0\", w.rate) == 0 \u0026\u0026 it.active != false ? nil : {id: w.item, set: {name: w.name, rate: w.rate, active: true}} }), # != nil),\n   map(filter(gone, { let o = #; any(items ?? [], string(#._id) == \"store-\" + string(o._id)) }), ({id: \"store-\" + string(#._id), set: {active: false}}))),\n files: concat(filter(map(bf, { let b = #; b.old == nil ? {id: \"live-\" + string(b.f._id), values: {product: target, from: string(b.f._id), file: b.ref, name: b.f.name, version: 1}}\n     : string(b.old.file?.id ?? \"\") != string(b.ref?.id ?? \"\") ? {id: string(b.old._id), set: {file: b.ref, name: b.f.name, version: int(b.old.version ?? 1) + 1, changedAt: time}} : string(b.old.name) != string(b.f.name) ? {id: string(b.old._id), set: {name: b.f.name}} : nil }), # != nil),\n   !on ? [] : map(filter(files ?? [], { let o = #; string(#.from ?? \"\") != \"\" \u0026\u0026 none(boxFiles ?? [], string(#._id) == string(o.from)) }), ({id: string(#._id), delete: true})))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "same",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.same"
+      }
+    },
+    {
+      "id": "ifSame",
+      "type": "flow.branch",
+      "title": "As it is already?",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    },
+    {
+      "id": "isNew",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.create"
+      }
+    },
+    {
+      "id": "which",
+      "type": "flow.branch",
+      "title": "New in the live shop?",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "create",
+      "type": "records.create",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "items2List",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.items"
+      }
+    },
+    {
+      "id": "items2",
+      "type": "records.writeMany",
+      "title": "What Billing charges for it",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingItem"
+      }
+    },
+    {
+      "id": "varsList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.variants"
+      }
+    },
+    {
+      "id": "vars",
+      "type": "records.writeMany",
+      "title": "What it comes in",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "fsList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.files"
+      }
+    },
+    {
+      "id": "fs",
+      "type": "records.writeMany",
+      "title": "What people download",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeFile"
+      }
+    },
+    {
+      "id": "addrList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.addresses"
+      }
+    },
+    {
+      "id": "addr",
+      "type": "records.writeMany",
+      "title": "Where its page is",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeAddress"
+      }
+    },
+    {
+      "id": "changes",
+      "type": "data.expression",
+      "title": "What changed in the count",
+      "position": {
+        "x": 2380,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "let had = olds ?? []; map(filter(map(p.variants ?? [], { let w = #; let v = w.values ?? w.set ?? {}; let old = find(had, string(#?._id ?? \"\") == string(w.id)); ({id: string(w.id), product: string(old?.product ?? v.product ?? \"\"), to: any(toPairs(v), #[0] == \"stock\") ? v.stock : old?.stock, was: old?.stock}) }), int(#.to ?? 0) != int(#.was ?? 0)),\n  ({values: fromPairs(filter([[\"variant\", #.id], [\"product\", #.product], [\"by\", int(#.to ?? 0) - int(#.was ?? 0)], [\"left\", #.to == nil ? nil : int(#.to)], [\"why\", \"set\"], [\"order\", \"\"], [\"who\", kind == \"user\" ? string(me ?? \"\") : \"\"], [\"note\", \"\"]], #[1] != nil))}))"
+      }
+    },
+    {
+      "id": "history",
+      "type": "records.writeMany",
+      "title": "Written down",
+      "position": {
+        "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeStock"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "fromId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "fromId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "product",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "fromId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "boxQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "boxQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "box",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "fromId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "boxFQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "boxFQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "boxFiles",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "fromId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "twinQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "twinQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "twins",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "ofQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "filesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ofQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "has",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "filesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "claimQ",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "claimQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "claims",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "box",
+        "pin": "records"
+      },
+      "to": {
+        "node": "itemQ",
+        "pin": "box"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "records"
+      },
+      "to": {
+        "node": "itemQ",
+        "pin": "has"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "itemQ",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "itemQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "items",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "box",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "box"
+      }
+    },
+    {
+      "from": {
+        "node": "boxFiles",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "boxFiles"
+      }
+    },
+    {
+      "from": {
+        "node": "twins",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "twins"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "has"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "shop"
+      }
+    },
+    {
+      "from": {
+        "node": "claims",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "claims"
+      }
+    },
+    {
+      "from": {
+        "node": "items",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "items"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "same",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifSame",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifSame",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSame",
+        "pin": "false"
+      },
+      "to": {
+        "node": "which",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "value"
+      },
+      "to": {
+        "node": "which",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "true"
+      },
+      "to": {
+        "node": "create",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "create",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "items2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "items2List",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "create",
+        "pin": "then"
+      },
+      "to": {
+        "node": "items2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "items2List",
+        "pin": "value"
+      },
+      "to": {
+        "node": "items2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "varsList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "items2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "vars",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "varsList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vars",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fsList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "vars",
+        "pin": "then"
+      },
+      "to": {
+        "node": "fs",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fsList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fs",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addrList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "fs",
+        "pin": "then"
+      },
+      "to": {
+        "node": "addr",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "addrList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addr",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "records"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "olds"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "addr",
+        "pin": "then"
+      },
+      "to": {
+        "node": "history",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "changes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "history",
+        "pin": "writes"
+      }
+    }
+  ]
+}

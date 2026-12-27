@@ -14,6 +14,9 @@ export interface UiHost {
   // The tenant the page runs in when not the user's own (forge 68f-2), for
   // a renderer that opens a document there
   tenant?: string
+  // The tab's lower right corner, over what scrolls, where mui.corner draws
+  // what it holds (forge 74g-3); null until the tab is drawn
+  corner?: HTMLElement | null
 }
 
 export const UiHostContext = createContext<UiHost>({ others: [], setPresence: () => {} })

@@ -195,7 +195,7 @@ func (v *visit) hold(id string, p priced) (map[int]map[string]any, string) {
 			return nil, goneTime
 		}
 		page := v.bookingPage(what)
-		if page == nil || !v.take(holdKey(id, i), page.ID, x.at) {
+		if page == nil || !v.sandboxed() && !v.take(holdKey(id, i), page.ID, x.at) {
 			drop()
 			return nil, goneTime
 		}
@@ -213,6 +213,9 @@ func (v *visit) take(key, page string, at pick) bool {
 }
 
 func (v *visit) unhold(order string, i int) {
+	if v.sandboxed() { // a trial holds no real time
+		return
+	}
 	if err := v.asBooking("gtm.slot.release", holdKey(order, i), map[string]any{}); err != nil {
 		// it is free again by itself when its hold runs out
 		log.With("order", order).Warn(v.args.Context(), "a held time was not let go: %v", err)
@@ -422,9 +425,11 @@ func moveTime(v *visit, f url.Values) {
 	}
 	start := at.start.Format(time.RFC3339)
 	key := holdKey(o.ID, i)
-	if free && l.Time.State == "booked" {
+	switch {
+	case !free || v.sandboxed(): // a trial books nothing
+	case l.Time.State == "booked":
 		free = at.rep == l.Time.Rep && v.asBooking("gtm.booking.move", l.Time.Booking, map[string]any{"start": start, "token": key}) == nil
-	} else if free {
+	default:
 		if free = v.take(key, page.ID, at); free {
 			// paid already, so it is booked on the spot
 			l.Time.Booking = "so-" + key

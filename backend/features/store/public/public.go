@@ -2,6 +2,7 @@ package storepublic
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/xml"
 	"fmt"
 	"math"
@@ -113,36 +114,56 @@ type visit struct {
 func (s *server) reach(c *gin.Context, d Deps, kind string, rate, burst float64) *visit {
 	ctx := c.Request.Context()
 	tenant, err := strconv.ParseUint(c.Param("tenant"), 10, 64)
-	slug := c.Param("shop")
-	if err != nil || tenant == 0 || !gtmlanding.ValidSlug(slug) {
+	slug, key, sandbox := strings.Cut(c.Param("shop"), "~")
+	none := func() *visit {
 		say(c, http.StatusNotFound, storehtml.Site{}, "Shop not found", "There is no shop here, or it is closed for now.")
 		return nil
+	}
+	if err != nil || tenant == 0 || !gtmlanding.ValidSlug(slug) {
+		return none()
+	}
+	side := Main
+	if sandbox {
+		side = Sandbox
 	}
 	if !allow(c, d, tenant, kind, rate, burst) {
 		return nil
 	}
 	v := &visit{c: c, d: d, tenant: tenant, base: d.base(ctx, tenant)}
-	if v.shop, err = open(asVisitor(ctx, tenant), d.Records, v.base, false); err != nil {
+	if v.shop, err = open(asVisitor(ctx, tenant), d.Records, v.base, side, false); err != nil {
 		trouble(c, err)
 		return nil
 	}
-	if v.shop == nil || (!v.Open || authz.HeldWhy(tenant, App) != "") && c.Param("order") == "" && c.Param("token") == "" { // a buyer keeps their order's page and its files
-		say(c, http.StatusNotFound, storehtml.Site{}, "Shop not found", "There is no shop here, or it is closed for now.")
-		return nil
+	if v.shop == nil {
+		return none()
+	}
+	held := authz.HeldWhy(tenant, App) != ""                     // its subscription ended: neither side sells
+	browsing := c.Param("order") == "" && c.Param("token") == "" // a buyer keeps their order's page and its files, whatever became of the shop
+	rest := strings.TrimPrefix(c.Request.URL.EscapedPath(), Path+c.Param("tenant")+"/"+c.Param("shop"))
+	if q := c.Request.URL.RawQuery; q != "" {
+		rest += "?" + q
+	}
+	if sandbox { // open to whoever has its address, whether the shop is or not
+		if v.SandboxKey == "" || subtle.ConstantTimeCompare([]byte(key), []byte(v.SandboxKey)) != 1 || held && browsing {
+			return none()
+		}
+		if v.Slug != slug { // the shop has another address since
+			away(c, v.home+rest)
+			return nil
+		}
+		return v
+	}
+	if (!v.Open || held) && browsing {
+		return none()
 	}
 	if v.Slug == slug {
 		return v
 	}
 	if old := moved[shopRecord](v.shop, entityShop, "s", slug); old != nil {
-		rest := strings.TrimPrefix(c.Request.URL.EscapedPath(), Path+c.Param("tenant")+"/"+slug)
-		if q := c.Request.URL.RawQuery; q != "" {
-			rest += "?" + q
-		}
 		away(c, v.home+rest)
 		return nil
 	}
-	say(c, http.StatusNotFound, storehtml.Site{}, "Shop not found", "There is no shop here, or it is closed for now.")
-	return nil
+	return none()
 }
 
 func (s *server) page(draw func(*visit)) gin.HandlerFunc {
@@ -169,6 +190,10 @@ func (v *visit) send(res landinghtml.Result, script string) {
 		h := v.c.Writer.Header()
 		h.Set("Content-Security-Policy", strings.Replace(h.Get("Content-Security-Policy"), "form-action 'none'", "form-action 'self'", 1))
 	}
+	if v.sandboxed() {
+		v.c.Header("Cache-Control", "no-store") // somebody is trying what they just changed
+		v.c.Header("X-Robots-Tag", "noindex")
+	}
 	v.c.String(http.StatusOK, res.HTML)
 }
 
@@ -178,7 +203,7 @@ func (v *visit) dressed() storehtml.Site {
 		theme = v.Published.Theme
 	}
 	site := v.site(theme)
-	if v.d.Script != nil {
+	if v.d.Script != nil && !v.sandboxed() { // a trial is no visit
 		site.Script = v.d.Script(v.c.Request.Context(), v.tenant)
 	}
 	return site
@@ -262,6 +287,10 @@ func aPolicy(v *visit) {
 }
 
 func sitemap(v *visit) {
+	if v.sandboxed() {
+		v.missing("Page")
+		return
+	}
 	type entry struct {
 		Loc string `xml:"loc"`
 	}

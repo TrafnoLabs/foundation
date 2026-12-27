@@ -69,19 +69,19 @@
       "id": "go",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1020,
         "y": 0
       },
       "config": {
         "type": "bool",
-        "expr": "l != \"\" \u0026\u0026 len(sh?.tell ?? []) \u003e 0"
+        "expr": "l != \"\" \u0026\u0026 len(sh?.tell ?? []) \u003e 0 \u0026\u0026 p?.shop != \"sandbox\""
       }
     },
     {
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 1020,
+        "x": 1360,
         "y": 0
       }
     },
@@ -102,7 +102,7 @@
       "type": "records.get",
       "position": {
         "x": 680,
-        "y": 200
+        "y": 0
       },
       "config": {
         "entity": "storeVariant"
@@ -125,7 +125,7 @@
       "type": "records.get",
       "position": {
         "x": 680,
-        "y": 400
+        "y": 200
       },
       "config": {
         "entity": "storeProduct"
@@ -136,7 +136,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 600
+        "y": 400
       },
       "config": {
         "type": "json",
@@ -160,7 +160,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 800
+        "y": 600
       },
       "config": {
         "type": "string",
@@ -172,7 +172,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 1000
+        "y": 800
       },
       "config": {
         "type": "string",
@@ -184,7 +184,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 1200
+        "y": 1000
       },
       "config": {
         "type": "string",
@@ -195,7 +195,7 @@
       "id": "tell",
       "type": "notify.send",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 0
       },
       "config": {
@@ -242,6 +242,16 @@
       "to": {
         "node": "go",
         "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "go",
+        "pin": "p"
       }
     },
     {

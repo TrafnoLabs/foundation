@@ -60,6 +60,7 @@ import {
 } from '@mui/material'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import MarkdownText from '../../../components/markdown/MarkdownText.tsx'
 import type { RendererProps } from '../../points.ts'
 import { ErrorBox } from '../../UiRenderer.tsx'
@@ -1158,6 +1159,27 @@ export function MuiAlert(p: P) {
       {p.props.title !== undefined && <AlertTitle>{str(p.props.title)}</AlertTitle>}
       {p.props.markdown ? <MarkdownText text={str(p.props.text)} /> : str(p.props.text)}
     </Alert>
+  )
+}
+
+// The tab's lower right corner (forge 74g-3): drawn over the page there,
+// outside what scrolls, with as much room left at the page's end. Where
+// there is no tab (a prefab's preview) it is drawn in place.
+export function MuiCorner(p: P) {
+  const { corner } = useUiHost()
+  const held = (
+    <Paper elevation={corner ? 4 : 0} variant={corner ? 'elevation' : 'outlined'} role="group" aria-label={p.props.label ? str(p.props.label) : undefined} sx={{ px: 1.5, py: 0.75, width: 'fit-content', ml: 'auto' }}>
+      <Stack direction="row" spacing={1.5} useFlexGap sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+        {p.children}
+      </Stack>
+    </Paper>
+  )
+  if (!corner) return held
+  return (
+    <>
+      <Box aria-hidden sx={{ height: 64, flexShrink: 0 }} />
+      {createPortal(held, corner)}
+    </>
   )
 }
 

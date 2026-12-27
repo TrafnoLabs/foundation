@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -28,6 +29,9 @@ const (
 	CountryID      = "store.countryName"
 )
 
+// keyPattern is what a sandbox's address ends in.
+var keyPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{20,64}$`)
+
 // Contribute registers the shop's nodes. deps is read when one runs.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	etsy.Contribute(reg, func() etsy.Deps { return deps().Bring })
@@ -46,6 +50,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				in("page", "Page", "string", "home (when left out), product, collection or policy"),
 				in("id", "Of", "string", "The product's or collection's id, or returns, shipping or privacy"),
 				in("sections", "Sections", "json", "For home: the sections to draw in place of the shop's saved ones"),
+				in("shop", "Shop", "string", "main, the live shop, or sandbox; for a product its own when left out, else main"),
 				in("theme", "Theme", "json", "The theme to draw in place of the shop's saved one: {background, surface, text, muted, accent, buttonText (#rrggbb), font, width, radius}"),
 			},
 			Out: []cognition.Pin{
@@ -58,7 +63,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			page, _ := in["page"].(string)
 			id, _ := in["id"].(string)
-			res, url, err := render(x, deps(), strings.TrimSpace(page), strings.TrimSpace(id), in["sections"], in["theme"])
+			side, _ := in["shop"].(string)
+			res, url, err := render(x, deps(), strings.TrimSpace(page), strings.TrimSpace(id), strings.TrimSpace(side), in["sections"], in["theme"])
 			if err != nil {
 				return nil, "", err
 			}
@@ -76,7 +82,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Tags:        []string{"store", "shop", "address", "link", "url"},
 		Sample:      cognition.Values{"url": "https://axiom.example/s/1/owls"},
 		Pins: cognition.Pins{
-			In: []cognition.Pin{in("shop", "Shop", "string", "The shop's address's last part"), in("product", "Product", "string", "A product's address's last part, for its page"), in("collection", "Collection", "string", "A collection's address's last part, for its page")},
+			In: []cognition.Pin{in("shop", "Shop", "string", "The shop's address's last part, or for its sandbox that, ~ and the sandbox's key"), in("product", "Product", "string", "A product's address's last part, for its page"), in("collection", "Collection", "string", "A collection's address's last part, for its page")},
 			Out: []cognition.Pin{
 				cognition.DataPin("url", "Address", "string", "The public address"),
 			},
@@ -84,7 +90,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			slug, _ := in["shop"].(string)
 			base := deps().base(x.Context(), x.Principal.TenantID)
-			if base == "" || !gtmlanding.ValidSlug(slug) {
+			name, key, sandbox := strings.Cut(slug, "~")
+			if base == "" || !gtmlanding.ValidSlug(name) || sandbox && !keyPattern.MatchString(key) {
 				return cognition.Values{"url": ""}, "", nil
 			}
 			s := &shop{home: URL(base, x.Principal.TenantID, slug)}
@@ -217,7 +224,7 @@ func again(v, to any) error {
 	return json.Unmarshal(raw, to)
 }
 
-func render(x *cognition.Exec, d Deps, page, id string, sections, theme any) (landinghtml.Result, string, error) {
+func render(x *cognition.Exec, d Deps, page, id, side string, sections, theme any) (landinghtml.Result, string, error) {
 	none := func(msg string) (landinghtml.Result, string, error) {
 		return landinghtml.Result{Problems: []landinghtml.Problem{{Path: "page", Message: msg}}}, "", nil
 	}
@@ -226,7 +233,18 @@ func render(x *cognition.Exec, d Deps, page, id string, sections, theme any) (la
 	}
 	ctx, tenant := x.Context(), x.Principal.TenantID
 	base := d.base(ctx, tenant)
-	s, err := open(features.ServiceArgs{Ctx: ctx, Principal: x.Principal}, d.Records, base, true)
+	args := features.ServiceArgs{Ctx: ctx, Principal: x.Principal}
+	if side == "" && page == "product" {
+		var p product
+		if _, err := one(&shop{d: d.Records, args: args}, entityProduct, id, &p); err != nil {
+			return landinghtml.Result{}, "", err
+		}
+		side = p.Shop
+	}
+	if side != Sandbox {
+		side = Main
+	}
+	s, err := open(args, d.Records, base, side, true)
 	if err != nil {
 		return landinghtml.Result{}, "", err
 	}
