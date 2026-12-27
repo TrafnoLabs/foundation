@@ -2780,3 +2780,6 @@ Built 2026-12-26 ([Game.md](Game.md) › *The world itself*): the planet, astero
 
 ### Forge 393l-4b: a world's goals and words
 Built 2026-12-26 ([Game.md](Game.md) › *Goals and words of a world*): the goals beside the view are a line of the game's steps, reached by conditions over what a player built, carries and handed in, and every line the world view says is a word a game may say its own way. Later parts: a new line goes in `story/WorldWords.ts` and `words.json`, a new fact a goal may read in both `Condition.go` and `Condition.ts` with a case in `testdata/conditions.json`.
+
+### Forge 55k-1: billing's days and tools
+Built 2026-12-26: Stripe's payments, periods and balance changes dated by the business's day, `billing.me`'s `zone`, a line's `tax` in `billing.createInvoice`, and optional inputs on Billing's tools ([Billing.md](Billing.md#changed-in-forge-55k-1-the-businesss-day-and-tools-a-model-can-call)). Iteration 55 is done but for accounting sync and seats.
