@@ -1,0 +1,75 @@
+{
+  "id": "storeProposal",
+  "owner": "app:store",
+  "name": "Words proposed",
+  "description": "Words the shop helper wrote for a product (forge 74e-2), beside what the product says now until somebody uses them, part by part, or drops them. Its id is the product's, so there is one for each. It never holds a price, and nothing of it is seen by a buyer.",
+  "fields": [
+    {
+      "id": "product",
+      "name": "Product",
+      "type": "relation",
+      "description": "The product it is for",
+      "relation": {
+        "entity": "storeProduct"
+      },
+      "required": true
+    },
+    {
+      "id": "title",
+      "name": "Name",
+      "type": "text",
+      "description": "The name proposed"
+    },
+    {
+      "id": "description",
+      "name": "Description",
+      "type": "longText",
+      "description": "The description proposed, as Markdown"
+    },
+    {
+      "id": "tags",
+      "name": "Tags",
+      "type": "list",
+      "description": "The tags proposed, in place of all it has",
+      "items": {
+        "id": "item",
+        "name": "Tag",
+        "type": "text",
+        "description": "Tag"
+      }
+    },
+    {
+      "id": "alts",
+      "name": "Picture words",
+      "type": "json",
+      "description": "What pictures show, by the picture's file id"
+    },
+    {
+      "id": "why",
+      "name": "Why",
+      "type": "longText",
+      "description": "What it changes and why, in a sentence or two"
+    },
+    {
+      "id": "saves",
+      "name": "Made on",
+      "type": "number",
+      "description": "The product's saves when it was written"
+    },
+    {
+      "id": "at",
+      "name": "Proposed",
+      "type": "updatedAt",
+      "description": "When it was last written"
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "commands": [
+      "store.proposal.make",
+      "store.proposal.drop",
+      "store.product.delete"
+    ]
+  },
+  "titleField": "title"
+}
