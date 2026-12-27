@@ -19,6 +19,8 @@ import (
 type chat struct {
 	*stack
 	who, id, round uint64
+	// about makes it an agent's piece of work for who (forge 393i-3)
+	about string
 }
 
 func (c *chat) call(name string, args obj) (obj, tools.Result, error) {
@@ -31,6 +33,11 @@ func (c *chat) call(name string, args obj) (obj, tools.Result, error) {
 		raw, _ := json.Marshal(args)
 		a := user(c.who)
 		a.Meta = features.Meta{ConversationID: c.id, RoundID: c.id*1000 + c.round}
+		if c.about != "" {
+			a.Principal = features.AgentPrincipal(1, 900, c.who)
+			a.Principal.Reach = c.about
+			a.Meta = features.Meta{RunID: c.id*1000 + c.round}
+		}
 		res, err := t.Run(tools.Call{ServiceArgs: a, Args: raw, ID: fmt.Sprintf("c%d", c.round)})
 		var out obj
 		b, _ := json.Marshal(res.Content)
@@ -49,6 +56,26 @@ func (c *chat) does(name string, args obj) obj {
 		c.t.Fatalf("%s: %v", name, err)
 	}
 	return out
+}
+
+// finish finishes the work on a branch, with the job that writes a commit
+// to the repository running beside it.
+func (c *chat) finish(b, message string) obj {
+	c.t.Helper()
+	done, over := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(over)
+		for {
+			select {
+			case <-done:
+				return
+			case <-time.After(50 * time.Millisecond):
+				_, _ = gamerepo.Sync(user(1), c.deps, "the-mill", b, "")
+			}
+		}
+	}()
+	defer func() { close(done); <-over }()
+	return c.does("game.finish", obj{"branch": b, "message": message, "title": "She speaks of the flood", "body": "Talk to her twice."})
 }
 
 func (c *chat) refused(why, name string, args obj) {
@@ -224,20 +251,7 @@ func TestBuildInARepository(t *testing.T) {
 	c.refused("nothing was changed", "game.finish", obj{"branch": b, "message": "m", "title": "t", "body": ""})
 	finish := func(message string) obj {
 		t.Helper()
-		done, over := make(chan struct{}), make(chan struct{})
-		go func() { // the job a commit enqueues
-			defer close(over)
-			for {
-				select {
-				case <-done:
-					return
-				case <-time.After(50 * time.Millisecond):
-					_, _ = gamerepo.Sync(user(1), st.deps, "the-mill", b, "")
-				}
-			}
-		}()
-		defer func() { close(done); <-over }()
-		return c.does("game.finish", obj{"branch": b, "message": message, "title": "She speaks of the flood", "body": "Talk to her twice."})
+		return c.finish(b, message)
 	}
 	c.does("game.apply", obj{"branch": b, "ops": []obj{greet("The water took much.")}})
 	out := finish("She speaks of the flood")
@@ -262,5 +276,71 @@ func TestBuildInARepository(t *testing.T) {
 	}
 	if w := st.now("", "greet"); !strings.HasPrefix(w, "You're not") {
 		t.Fatalf("main says %q", w)
+	}
+}
+
+// An agent given a piece of work has a branch of its own for it, the same
+// in each of its turns, and answers a review of it; nothing else is its to
+// change, and what it did can be taken back by whom it works for.
+func TestBuildAsAnAgent(t *testing.T) {
+	st := newStack(t)
+	st.linked()
+	flood := &chat{stack: st, who: 2, id: 31, about: "asgAssignment:tk-1"}
+	again := &chat{stack: st, who: 2, id: 32, about: "asgAssignment:tk-1"} // a later turn
+	other := &chat{stack: st, who: 2, id: 33, about: "asgAssignment:tk-1-k1"}
+	loose := &chat{stack: st, who: 2, id: 34, about: "nexusChannel:work nexusMessage:m1"}
+	ben := &chat{stack: st, who: 2, id: 35}
+
+	b := flood.does("game.work", obj{"title": "The flood"})["branch"].(string)
+	if w := again.does("game.work", obj{}); w["branch"] != b || w["made"] != false {
+		t.Fatalf("its next turn works on %v, want %s", w, b)
+	}
+	if w := other.does("game.work", obj{"title": "The flood"}); w["branch"] == b {
+		t.Fatal("two pieces of work are on one branch")
+	}
+	loose.refused("about no one piece of work", "game.work", obj{"title": "The flood"})
+	flood.does("game.apply", obj{"branch": b, "ops": []obj{greet("The water took much.")}})
+	for _, c := range []*chat{other, loose} {
+		c.refused("not the branch of this piece of work", "game.apply", obj{"branch": b, "asked": true, "ops": []obj{greet("Mine now.")}})
+		c.refused("not the branch of this piece of work", "game.finish", obj{"branch": b, "asked": true, "message": "m", "title": "t", "body": ""})
+		c.refused("not the branch of this piece of work", "game.undo", obj{"branch": b})
+	}
+	flood.refused("only a person changes it", "game.apply", obj{"branch": "main", "ops": []obj{greet("Straight in.")}})
+
+	// It takes back what it did
+	flood.does("game.apply", obj{"branch": b, "ops": []obj{greet("Too much.")}})
+	if out := again.does("game.undo", obj{"branch": b}); out["status"] != "done" {
+		t.Fatalf("took back %v", out)
+	}
+	if w := st.now(b, "greet"); w != "The water took much." {
+		t.Fatalf("the branch says %q", w)
+	}
+
+	pull, _ := flood.finish(b, "She speaks of the flood")["pull"].(obj)
+	if pull == nil {
+		t.Fatal("it opened no pull request")
+	}
+	n := int(pull["number"].(float64))
+	if v := st.read(1, n); v.Pull == nil || !v.Pull.Draft || !strings.Contains(v.Pull.Body, "an agent, for Ben in Axiom") {
+		t.Fatalf("the pull request is %+v", v.Pull)
+	}
+
+	// A comment on it, answered with another commit and a word
+	if _, err := gamerepo.Do(user(1), st.deps, "comment", gamerepo.PullArgs{Game: "the-mill", Number: n, Kind: "dialogue", ID: "miller", Body: s("Say whom it took"), Key: "k1"}); err != nil {
+		t.Fatal(err)
+	}
+	read := again.does("game.pull.read", obj{"number": n})
+	raw, _ := json.Marshal(read)
+	if !strings.Contains(string(raw), "Say whom it took") {
+		t.Fatalf("it reads %s", raw)
+	}
+	again.does("game.apply", obj{"branch": b, "ops": []obj{greet("The water took my brother.")}})
+	if p, _ := again.finish(b, "Says who")["pull"].(obj); p == nil || int(p["number"].(float64)) != n {
+		t.Fatalf("the answer went to %v, want %d", p, n)
+	}
+	again.does("game.pull.comment", obj{"number": n, "kind": "dialogue", "id": "miller", "body": "It says my brother now."})
+	raw, _ = json.Marshal(ben.does("game.pull.read", obj{"number": n}))
+	if !strings.Contains(string(raw), "my brother now") || !strings.Contains(string(raw), "an agent, for Ben in Axiom") {
+		t.Fatalf("Ben reads %s", raw)
 	}
 }

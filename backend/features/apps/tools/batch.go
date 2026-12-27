@@ -96,8 +96,18 @@ func LastOfChat(args features.ServiceArgs, store ops.Store, subs *subscribe.Subs
 	b, _ := json.Marshal(data)
 	var s ops.Stack
 	_ = json.Unmarshal(b, &s)
-	if i := slices.IndexFunc(s.Undo, func(it ops.StackItem) bool { return it.Actor == "chat" }); i >= 0 {
+	if i := slices.IndexFunc(s.Undo, func(it ops.StackItem) bool { return ByChat(args.Principal, it.Actor) }); i >= 0 {
 		return s.Undo[i].Request, nil
 	}
 	return "", nil
+}
+
+// ByChat tells whether a request's actor is the chat, for the person who
+// asks, or for an agent that asks (forge 393i-3) an agent working for the
+// same person: what either may take back without being asked again.
+func ByChat(p features.Principal, actor string) bool {
+	if p.Kind == features.PrincipalAgent {
+		return actor == "agent"
+	}
+	return actor == "chat"
 }

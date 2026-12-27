@@ -300,10 +300,11 @@ func aPull(as features.ServiceArgs, d Deps, r *game.Repo, op string, in map[stri
 // it.
 func signed(args features.ServiceArgs, d Deps, r *game.Repo, body, verb string) string {
 	body = strings.TrimSpace(body)
-	if args.Principal.UserID == r.LinkedBy || d.Name == nil {
-		return body
+	user, agent := args.Principal.UserID, uint64(0)
+	if args.Principal.Kind == features.PrincipalAgent {
+		user, agent = args.Principal.OnBehalfOf, args.Principal.AgentID
 	}
-	name := strings.NewReplacer("*", "", "_", "", "\n", " ", "@", "").Replace(strings.TrimSpace(d.Name(args, args.Principal.UserID)))
+	name := strings.NewReplacer("*", "", "_", "", "\n", " ", "@", "").Replace(whose(args, d, r, user, agent))
 	if name == "" {
 		return body
 	}

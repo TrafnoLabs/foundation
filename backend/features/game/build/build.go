@@ -202,6 +202,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		}
 		out := map[string]any{"branch": b.branch, "request": request, "seq": t.Seq, "results": results, "check": check}
 		says := fmt.Sprintf("Changed %s on %s in %d steps", b.id, b.branch, len(results))
+		if len(results) == 1 {
+			says = fmt.Sprintf("Changed %s on %s", b.id, b.branch)
+		}
 		if !check.OK {
 			says += "; not whole yet: " + wrong(check)
 		}
@@ -226,8 +229,12 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	}, func(b *building, call tools.Call) (tools.Result, error) {
 		var a struct{ Request string }
 		_ = json.Unmarshal(call.Args, &a)
-		if _, err := b.open(); err != nil {
+		rec, err := b.open()
+		if err != nil {
 			return tools.Result{}, err
+		}
+		if b.byAgent() && !b.isMine(*rec) {
+			return tools.Result{}, fmt.Errorf("%s is not the branch of this piece of work", b.branch)
 		}
 		owner := game.BranchOwner(b.id)
 		last, err := apptools.LastOfChat(call.ServiceArgs, b.d.Store, b.d.Subscriptions, owner, b.branch)
@@ -245,8 +252,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		if err != nil {
 			return tools.Result{}, b.failed(err, "what was changed cannot be read")
 		}
-		if !slices.ContainsFunc(stack.Undo, func(i ops.StackItem) bool { return i.Request == a.Request && i.Actor == "chat" }) {
-			return tools.Result{}, fmt.Errorf("%q is no change a chat made for you on %s that can still be taken back", a.Request, b.branch)
+		if !slices.ContainsFunc(stack.Undo, func(i ops.StackItem) bool { return i.Request == a.Request && apptools.ByChat(call.Principal, i.Actor) }) {
+			return tools.Result{}, fmt.Errorf("%q is no change you made on %s that can still be taken back", a.Request, b.branch)
 		}
 		res, fail := ops.Undo(call.ServiceArgs, ops.Deps{Bus: b.d.Bus, Store: b.d.Store}, ops.UndoArgs{Request: a.Request}, false, livetools.ActorOf(call))
 		if fail != nil {
@@ -287,16 +294,31 @@ func (b *building) request(id string) bus.Request {
 	return bus.Request{ServiceArgs: b.call.ServiceArgs, ID: id, RequestID: livetools.RequestOf(b.call), App: game.BranchOwner(b.id), Branch: b.branch, Actor: livetools.ActorOf(b.call)}
 }
 
-// chat is the conversation the call is made in, "" outside one.
+// chat is what the call's work is for, whose branch is its own: the
+// conversation it is made in, or for an agent the one thing its run is
+// confined to (forge 393i-3), such as an assignment ("asgAssignment:tk-1"),
+// the same in each of its turns. "" outside both.
 func (b *building) chat() string {
+	if b.byAgent() {
+		if keys := b.call.Principal.ReachKeys(); len(keys) == 1 {
+			return keys[0]
+		}
+		return ""
+	}
 	if id := b.call.Meta.ConversationID; id != 0 {
 		return fmt.Sprint(id)
 	}
 	return ""
 }
 
+func (b *building) byAgent() bool { return b.call.Principal.Kind == features.PrincipalAgent }
+
 func (b *building) isMine(r branches.Record) bool {
-	return b.chat() != "" && r.Chat == b.chat() && r.CreatedBy == b.call.Principal.UserID && r.Status == branches.StatusOpen
+	who := b.call.Principal.UserID
+	if b.byAgent() {
+		who = b.call.Principal.OnBehalfOf
+	}
+	return b.chat() != "" && r.Chat == b.chat() && r.CreatedBy == who && r.Status == branches.StatusOpen
 }
 
 // records are the game's branches.
@@ -357,6 +379,9 @@ func (b *building) mine(asked bool) (*branches.Record, error) {
 	if err != nil {
 		return nil, err
 	}
+	if b.byAgent() && !b.isMine(*r) {
+		return nil, fmt.Errorf("%s is not the branch of this piece of work, and nobody is here to approve changing another: use the one game.work gives", b.branch)
+	}
 	if !asked && !b.isMine(*r) {
 		return nil, fmt.Errorf("%s is not this conversation's branch: use the one game.work gives, or, when the person said to work on this one, give asked: true", b.branch)
 	}
@@ -394,6 +419,9 @@ func nameFor(title string, all []branches.Record) string {
 // make makes this conversation's branch, from main as last committed.
 func (b *building) make(title string) (*branches.Record, error) {
 	title = strings.TrimSpace(title)
+	if b.byAgent() && b.chat() == "" {
+		return nil, fmt.Errorf("this run is about no one piece of work, so it has no branch of its own: take the work on as an assignment")
+	}
 	if title == "" {
 		return nil, fmt.Errorf("this conversation has no branch of the game yet: say in title what the work is, in a few words, to make one")
 	}

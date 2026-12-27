@@ -361,6 +361,16 @@ Later parts: never write a game's files to a repository but by this job; call th
 - **People see it work**: the round is in the presence of `game.<id>` with the branch and part it is on, as the Builder beside its user.
 - `game.describe` lists a game's areas too, and `game.describeArea` reads one on a branch.
 
+### An agent building a game (forge 393i-3)
+
+An agent uses the same tools, as itself:
+
+- **Its branch is its piece of work's.** The branch's `chat` is then the one thing the run is confined to (`Principal.Reach`), such as `asgAssignment:tk-1`, so each turn of an assignment works on the same branch and a sub-assignment has another. A run about nothing in particular, or about several things (an answer in a channel), has no branch and changes nothing.
+- **No other branch is its to change**, `asked` or not: nobody is there to approve it. `main` is refused as for anybody.
+- **What it does is its person's**: the branch, its commits and the requests on the undo stack are of whom it works for (`Commit.agent` names the agent; app branches keep the same), and commits, pull requests and comments in the repository say *the agent Game maker, for Ben*.
+- ***Game author*** (`game.RoleAuthor`, 140) is the role to give it: `game.read`, `game.write` and `game.play` in the tenant, and nothing else.
+- **A review is answered** by it, and by a person's chat, with `game.pull.read`, `game.apply` and `game.finish` on the pull request's branch, which adds a commit to the same pull request, and `game.pull.comment`.
+
 ## A world of a game (forge 393l-2)
 
 A world plays a game as an area does. `gameWorld` has `game`, set by `game.createWorld` or `game.setWorld` and refused for a game there is not; an empty one takes it out. A world without a game, and every world made before, plays the built-in one, the salt moon. What is built in a world stays when its game changes; a ship of a design the game does not have is not drawn.

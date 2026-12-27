@@ -80,7 +80,8 @@ type Record struct {
 	// Requirements is the requirements branch it answers (forge 19h), as
 	// <space>:<branch>.
 	Requirements string `json:"requirements,omitempty"`
-	// Chat is the conversation it was made for (forge 393i): what the chat
+	// Chat is the conversation it was made for, or the piece of work an agent
+	// made it for ("asgAssignment:tk-1", forge 393i-3): what the chat
 	// does there goes on it, and another conversation has its own.
 	Chat string `json:"chat,omitempty"`
 	// Head is its latest commit, its base's commit before its first.
@@ -128,7 +129,9 @@ type Commit struct {
 	Parts       []PartRef `json:"parts"`
 	Message     string    `json:"message"`
 	Author      uint64    `json:"author,string"`
-	CreatedAt   time.Time `json:"createdAt"`
+	// Agent is the agent that made it for its author (forge 393i-3).
+	Agent     uint64    `json:"agent,omitempty,string"`
+	CreatedAt time.Time `json:"createdAt"`
 	// Structured is each changed part's structured diff (forge 19d),
 	// Semantic what it means; each is set once.
 	Structured json.RawMessage `json:"structured,omitempty"`
@@ -221,7 +224,7 @@ func foldBranch(f live.Fold) (json.RawMessage, error) {
 			return nil, err
 		}
 		r = v
-		r.CreatedBy, r.CreatedAt = e.UserID, e.Time
+		r.CreatedBy, r.CreatedAt = forWhom(e), e.Time
 	case EventCommitted:
 		v, err := decode[struct{ Commit string }](e.Data)
 		if err != nil {
@@ -261,7 +264,7 @@ func foldCommit(f live.Fold) (json.RawMessage, error) {
 			return nil, err
 		}
 		c = v
-		c.Author, c.CreatedAt = e.UserID, e.Time
+		c.Author, c.Agent, c.CreatedAt = forWhom(e), e.AgentID, e.Time
 		if c.Parts == nil {
 			c.Parts = []PartRef{}
 		}
@@ -302,4 +305,12 @@ func foldCommit(f live.Fold) (json.RawMessage, error) {
 	c.Kinds = KindsOf(c)
 	c.Approved, c.Waiting = ApprovalStatus(c)
 	return json.Marshal(c)
+}
+
+// forWhom is the person an event was made by, or for when an agent made it.
+func forWhom(e live.Event) uint64 {
+	if e.AgentID != 0 {
+		return e.OnBehalfOf
+	}
+	return e.UserID
 }
