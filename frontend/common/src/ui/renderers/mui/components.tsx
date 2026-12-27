@@ -381,7 +381,7 @@ export function MuiTextField(p: P) {
   }
   return (
     <>
-      <TextField ref={anchor} size="small" fullWidth={!!p.props.fullWidth} label={p.props.label as string} placeholder={p.props.placeholder as string} value={value ?? ''}
+      <TextField ref={anchor} size="small" autoFocus={p.props.autoFocus === true} fullWidth={!!p.props.fullWidth} label={p.props.label as string} placeholder={p.props.placeholder as string} value={value ?? ''}
         multiline={multiline} minRows={multiline ? ((p.props.rows as number) ?? 3) : undefined} maxRows={multiline ? (p.props.maxRows as number | undefined) : undefined}
         helperText={p.props.helperText as string} error={!!p.props.error} disabled={!!p.props.disabled}
         onChange={(e) => {
@@ -688,6 +688,7 @@ export function MuiList(p: P) {
   const order = useRowOrder(given.map((i) => ({ id: i.id, group: i.drag || undefined, item: i })), (m) => p.emit('move', { ...m }))
   const items = order.rows.map((r) => r.item)
   const compact = useCompact()
+  const frame = useRef<HTMLDivElement>(null)
   // An item is found by its section's title too, which stands under it while
   // searching, since what is found is ordered by how well it matches
   const section = new Map<string, string>()
@@ -744,8 +745,19 @@ export function MuiList(p: P) {
   )
   if (!offers(p, needed)) return <>{list}{itemMenu.menu}</>
   return (
-    <Box>
-      <ListSearchBox {...box} sx={{ mb: 1 }} />
+    <Box ref={frame}>
+      <ListSearchBox {...box} sx={{ mb: 1 }} autoFocus={p.props.autoFocus === true}
+        onKeyDown={(e) => {
+          // Enter takes what was found first; the arrow goes into the list
+          const first = searching ? shown[0] : undefined
+          if (e.key === 'Enter' && first) {
+            e.preventDefault()
+            p.emit('select', { id: first.id })
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault()
+            frame.current?.querySelector<HTMLElement>('.MuiListItemButton-root')?.focus()
+          }
+        }} />
       {list}
       {itemMenu.menu}
     </Box>

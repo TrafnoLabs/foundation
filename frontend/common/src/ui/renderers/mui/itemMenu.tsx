@@ -38,7 +38,15 @@ const DRIFT = 10
 // Gives the handlers that open an item's menu, and the menu to draw once.
 // pressed tells whether the click that ends a long press is still to come,
 // so it does not choose the item too.
-export function useItemMenu(run: (id: string, action: string) => void): { on: (i: MenuTarget) => ItemHandlers; pressed: () => boolean; more: (i: MenuTarget) => ReactNode; menu: ReactNode } {
+export function useItemMenu(run: (id: string, action: string) => void): {
+  on: (i: MenuTarget) => ItemHandlers
+  open: (i: MenuTarget, left: number, top: number) => void
+  close: () => void
+  shownFor?: string // the id of the item whose menu is open
+  pressed: () => boolean
+  more: (i: MenuTarget) => ReactNode
+  menu: ReactNode
+} {
   const [at, setAt] = useState<{ left: number; top: number; item: MenuTarget }>()
   const [shown, setShown] = useState(false)
   const favorites = useFavoriteError()
@@ -149,7 +157,7 @@ export function useItemMenu(run: (id: string, action: string) => void): { on: (i
         <NamedIcon name="more_vert" sx={{ fontSize: 18 }} />
       </IconButton>
     )
-  return { on, pressed, more, menu }
+  return { on, open, close: () => setShown(false), shownFor: shown ? item?.id : undefined, pressed, more, menu }
 }
 
 // The styles of an item with a ⋮: shown under the pointer and in focus, and
