@@ -399,16 +399,17 @@
         "inputs": [
           {
             "id": "users",
+            "name": "users",
             "type": "json",
-            "description": "The people, user ids"
+            "description": "The people's user ids"
           }
         ],
         "outputs": [
           {
             "id": "count",
+            "name": "count",
             "type": "number",
-            "optional": true,
-            "description": "How many were queued"
+            "optional": true
           }
         ]
       }
