@@ -526,7 +526,7 @@ func checkout(v *visit, f url.Values) {
 		v.drawCart(v.price(c, nil), sentence(res.Common.Message), http.StatusConflict)
 		return
 	}
-	o := v.written(id, res.Seq)
+	o := v.written(id)
 	if o == nil {
 		trouble(v.c, errors.Join(v.failed, errors.New("an order just made could not be read")))
 		return
@@ -586,9 +586,11 @@ func (v *visit) close(o *order) (finished bool) {
 	return false
 }
 
-// written is an order once the records show it.
-func (v *visit) written(id string, seq uint64) *order {
-	if _, err := v.d.Records.Projections.WaitFor(v.args.Context(), v.tenant, data.Projector, entityOrder+"."+id, seq, 5*time.Second); err != nil {
+// written is a new order once the records show it. Any version of it will
+// do: the command's own sequence is its batch's last event, which is a
+// variant's, and waiting for the order to reach that waits in vain.
+func (v *visit) written(id string) *order {
+	if _, err := v.d.Records.Projections.WaitFor(v.args.Context(), v.tenant, data.Projector, entityOrder+"."+id, 1, 5*time.Second); err != nil {
 		v.fail(err)
 		return nil
 	}

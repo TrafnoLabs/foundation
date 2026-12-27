@@ -246,7 +246,8 @@
       "store.product.move",
       "store.product.delete",
       "store.collection.remove",
-      "store.variant.follow"
+      "store.variant.follow",
+      "store.products.change"
     ]
   },
   "titleField": "title"

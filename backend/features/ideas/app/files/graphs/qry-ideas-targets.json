@@ -197,16 +197,49 @@
       },
       "config": {
         "type": "string",
-        "expr": "\"tenant:\" + tenant + \"/app:tasks/entity:tasksProject\""
+        "expr": "\"tenant:\" + tenant + \"/app:store/entity:storeProduct\""
       }
     },
     {
       "id": "may4",
       "type": "authz.can",
-      "title": "tasksProject",
+      "title": "storeProduct",
       "position": {
         "x": 680,
         "y": 800
+      }
+    },
+    {
+      "id": "act5",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"record.create\""
+      }
+    },
+    {
+      "id": "res5",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant:\" + tenant + \"/app:tasks/entity:tasksProject\""
+      }
+    },
+    {
+      "id": "may5",
+      "type": "authz.can",
+      "title": "tasksProject",
+      "position": {
+        "x": 680,
+        "y": 1000
       }
     },
     {
@@ -214,7 +247,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 1600
+        "y": 1800
       },
       "config": {
         "type": "json",
@@ -227,7 +260,7 @@
       "title": "The Volumes they may add to",
       "position": {
         "x": 340,
-        "y": 1000
+        "y": 1200
       },
       "config": {
         "query": "kb.volumes",
@@ -240,7 +273,7 @@
       "title": "Go to market is optional, so the type is named here",
       "position": {
         "x": 0,
-        "y": 1800
+        "y": 2000
       },
       "config": {
         "type": "json",
@@ -252,7 +285,7 @@
       "type": "records.query",
       "position": {
         "x": 340,
-        "y": 1200
+        "y": 1400
       },
       "config": {
         "quiet": true
@@ -267,7 +300,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let vs = fromJSON(toJSON(vols ?? {})); let places = {volume: map(filter(vs.volumes ?? [], #.writes ?? false), ({id: string(#.id), name: #.name})), plan: map(plans ?? [], ({id: string(#._id), name: string(#.name)}))};\nlet may = fromPairs([[\"docs/entity:docsPage\", m0], [\"forms/entity:formsForm\", m1], [\"gtm/entity:gtmContentItem\", m2], [\"gtm/entity:gtmLandingPage\", m3], [\"tasks/entity:tasksProject\", m4]]);\nlet entries = [{\"id\": \"project\", \"title\": \"A project\", \"icon\": \"checklist\", \"about\": \"A project in Tasks, named after it, to work out what comes first.\", \"where\": \"Tasks\", \"needs\": \"\", \"apps\": [\"tasks\", \"taskboard\"], \"may\": [\"tasks/entity:tasksProject\"]}, {\"id\": \"page\", \"title\": \"A page\", \"icon\": \"article\", \"about\": \"A page in Docs with its words and links, to write on.\", \"where\": \"Docs\", \"needs\": \"volume\", \"apps\": [\"docs\", \"docsapp\"], \"may\": [\"docs/entity:docsPage\"]}, {\"id\": \"post\", \"title\": \"A post\", \"icon\": \"campaign\", \"about\": \"A draft on your content calendar. Nothing is posted.\", \"where\": \"Go to market\", \"needs\": \"plan\", \"apps\": [\"gtm\", \"gtmapp\"], \"may\": [\"gtm/entity:gtmContentItem\"]}, {\"id\": \"landing\", \"title\": \"A landing page\", \"icon\": \"public\", \"about\": \"A draft page with its words and picture. Nobody sees it until you publish it.\", \"where\": \"Go to market\", \"needs\": \"\", \"apps\": [\"gtm\", \"gtmapp\"], \"may\": [\"gtm/entity:gtmLandingPage\"]}, {\"id\": \"try\", \"title\": \"Try it small\", \"icon\": \"science\", \"about\": \"A draft page that asks: would you want this? The answers are counted here. It takes no money, and nobody sees it until you publish it.\", \"where\": \"Go to market\", \"needs\": \"\", \"apps\": [\"gtm\", \"gtmapp\", \"forms\"], \"may\": [\"gtm/entity:gtmLandingPage\", \"forms/entity:formsForm\"]}];\n{targets: map(filter(entries, all(#.apps, # in on) \u0026\u0026 all(#.may, may[#]) \u0026\u0026 (#.needs == \"\" || len(places[#.needs]) \u003e 0)), ({id: #.id, title: #.title, icon: #.icon, about: #.about, where: #.where, needs: #.needs, places: #.needs == \"\" ? [] : places[#.needs]}))}"
+        "expr": "let vs = fromJSON(toJSON(vols ?? {})); let places = {volume: map(filter(vs.volumes ?? [], #.writes ?? false), ({id: string(#.id), name: #.name})), plan: map(plans ?? [], ({id: string(#._id), name: string(#.name)}))};\nlet may = fromPairs([[\"docs/entity:docsPage\", m0], [\"forms/entity:formsForm\", m1], [\"gtm/entity:gtmContentItem\", m2], [\"gtm/entity:gtmLandingPage\", m3], [\"store/entity:storeProduct\", m4], [\"tasks/entity:tasksProject\", m5]]);\nlet entries = [{\"id\": \"project\", \"title\": \"A project\", \"icon\": \"checklist\", \"about\": \"A project in Tasks, named after it, to work out what comes first.\", \"where\": \"Tasks\", \"needs\": \"\", \"apps\": [\"tasks\", \"taskboard\"], \"may\": [\"tasks/entity:tasksProject\"]}, {\"id\": \"page\", \"title\": \"A page\", \"icon\": \"article\", \"about\": \"A page in Docs with its words and links, to write on.\", \"where\": \"Docs\", \"needs\": \"volume\", \"apps\": [\"docs\", \"docsapp\"], \"may\": [\"docs/entity:docsPage\"]}, {\"id\": \"post\", \"title\": \"A post\", \"icon\": \"campaign\", \"about\": \"A draft on your content calendar. Nothing is posted.\", \"where\": \"Go to market\", \"needs\": \"plan\", \"apps\": [\"gtm\", \"gtmapp\"], \"may\": [\"gtm/entity:gtmContentItem\"]}, {\"id\": \"landing\", \"title\": \"A landing page\", \"icon\": \"public\", \"about\": \"A draft page with its words and picture. Nobody sees it until you publish it.\", \"where\": \"Go to market\", \"needs\": \"\", \"apps\": [\"gtm\", \"gtmapp\"], \"may\": [\"gtm/entity:gtmLandingPage\"]}, {\"id\": \"try\", \"title\": \"Try it small\", \"icon\": \"science\", \"about\": \"A draft page that asks: would you want this? The answers are counted here. It takes no money, and nobody sees it until you publish it.\", \"where\": \"Go to market\", \"needs\": \"\", \"apps\": [\"gtm\", \"gtmapp\", \"forms\"], \"may\": [\"gtm/entity:gtmLandingPage\", \"forms/entity:formsForm\"]}, {\"id\": \"product\", \"title\": \"A product\", \"icon\": \"sell\", \"about\": \"A draft product in your shop with its words and pictures. Nobody can buy it until you give it a price and put it on sale.\", \"where\": \"Store\", \"needs\": \"\", \"apps\": [\"store\", \"storeapp\"], \"may\": [\"store/entity:storeProduct\"]}];\n{targets: map(filter(entries, all(#.apps, # in on) \u0026\u0026 all(#.may, may[#]) \u0026\u0026 (#.needs == \"\" || len(places[#.needs]) \u003e 0)), ({id: #.id, title: #.title, icon: #.icon, about: #.about, where: #.where, needs: #.needs, places: #.needs == \"\" ? [] : places[#.needs]}))}"
       }
     },
     {
@@ -440,6 +473,36 @@
     },
     {
       "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "res5",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "act5",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may5",
+        "pin": "action"
+      }
+    },
+    {
+      "from": {
+        "node": "res5",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may5",
+        "pin": "resource"
+      }
+    },
+    {
+      "from": {
         "node": "none",
         "pin": "value"
       },
@@ -536,6 +599,16 @@
       "to": {
         "node": "answer",
         "pin": "m4"
+      }
+    },
+    {
+      "from": {
+        "node": "may5",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "m5"
       }
     },
     {

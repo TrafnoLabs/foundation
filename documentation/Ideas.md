@@ -92,3 +92,9 @@ Measured: 400 lines looked over in about a second and made in four; 1000 made in
 - `ideaBecame` and `ideaAnswer` are removed with their idea. What the idea became stays in its own app.
 - For every app: the node *Installed apps* (`apps.installed`, `Apps.md`), and `writes` on `kb.volumes` for a Volume the caller may add to.
 - Tests: `features/ideas/app/becomes_test.go`; every target against the real apps in forge's `starter/crm` `TestIdeaBecomes`.
+
+## Changed in forge 74d-1: a product
+
+- **`product`** is among what an idea may become: `fn-ideas-intoProduct` sends `store.product.save` with the idea's title, words, links and pictures (copied into the product, each named after the idea until somebody says what it shows). It is a draft without a price, so nobody can buy it.
+- It is offered where the Store and its pages (`storeapp`) are installed, there is a shop, and the caller may change what it sells (`store.me`). The app names `store` in `requires.optionalApps`.
+- The Idea companion's prompt names it too.

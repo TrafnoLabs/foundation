@@ -124,7 +124,7 @@ var Lists = []List{
 		Update:   `{"route":"/mine","title":"Mine"}`,
 		Describe: "a route to a prefab; the route's params become the prefab's props. Renaming a route (rename) renames it in the navigation, home, editor kinds and phone section too"},
 	{Item: "editorKind", Field: "editorKinds", Key: "kind", Title: "editor kind", Required: []string{"page", "title"},
-		Props:    `"kind":{"type":"string","description":"The kind's name, unique in the app, such as task"},"page":{"type":"string","description":"A page's route"},"title":{"type":"string","description":"A template over the page's data, such as {record.title}"},"icon":{"type":"string","description":"A Material icon name"},"subject":{"type":"object","description":"What the chat's workbench context says the tab shows: {type, label}, label a template"}`,
+		Props:    `"kind":{"type":"string","description":"The kind's name, unique in the app, such as task"},"page":{"type":"string","description":"A page's route"},"title":{"type":"string","description":"A template over the page's data, such as {record.title}"},"icon":{"type":"string","description":"A Material icon name"},"subject":{"type":"object","description":"What the chat's workbench context says the tab shows: {type, label, id?, details?}, label a template; id, a template too, is given in place of the record's id when that is a secret"}`,
 		Example:  `{"kind":"task","page":"/task/:id","title":"{record.title}","subject":{"type":"task","label":"{record.title}"}}`,
 		Update:   `{"kind":"task","icon":"checklist"}`,
 		Describe: "a page that opens as its own top-level workbench tab"},

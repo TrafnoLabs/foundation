@@ -2814,3 +2814,6 @@ Built 2026-12-27 ([Game.md](Game.md) › *A game in its repository*): `game.repo
 
 ### Forge 82g-3: a theme on what customers see
 Built 2026-12-27 (`Themes.md` › *Themes on public pages*). Landing pages, emails, forms and invoices take a copy of a made theme, and `themes.pages` finds the copies. **Later parts**: a page customers see that has a look of its own gets a `themeFrom` field, `theme.pageLook` in its editor and a line in `themes/pages.Kinds` (the shop's designer, 74d-1, is next); a prefab query another app's role decides is `optional`, or the page fails for people without that role.
+
+### Forge part 74d-1: the Store app
+Built 2026-12-27 (`Store.md` › *Built in forge 74d-1*). What the Store app's pages ask and send, *a product* among what an idea becomes (`Ideas.md`), and a manifest subject's `id`, which the chat is given in place of a record's id that must stay secret (`Apps.md`). Later parts extend `store.order.send` with a parcel (74c-2) and `store.golive` with postage.

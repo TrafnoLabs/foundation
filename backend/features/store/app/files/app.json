@@ -207,6 +207,34 @@
       "action": "entity:storeOrder.update",
       "title": "A payment is disputed",
       "description": "Keeps what a buyer's bank says of an order it took back or asks about (forge 74b-2). The money itself is Billing's to post once a person said what it is."
+    },
+    {
+      "type": "order.send",
+      "graph": "cmd-store-order-send",
+      "action": "entity:storeOrder.update",
+      "title": "Mark an order as sent",
+      "description": "Says that what was bought is on its way, or the service done (forge 74d-1), with a note such as a tracking number. A second press is told that it was said already."
+    },
+    {
+      "type": "order.looked",
+      "graph": "cmd-store-order-looked",
+      "action": "entity:storeOrder.update",
+      "title": "Say an order was looked at",
+      "description": "Takes away what a person was asked to look at on an order (forge 74d-1), once they have, and keeps what it said."
+    },
+    {
+      "type": "variant.setStock",
+      "graph": "cmd-store-variant-setStock",
+      "action": "entity:storeVariant.update",
+      "title": "Change how many there are",
+      "description": "Sets how many there are of a thing (forge 74d-1), or that they are not counted. Given how many the person saw, it refuses when one was sold in the meantime, so a sale is never counted away."
+    },
+    {
+      "type": "products.change",
+      "graph": "cmd-store-products-change",
+      "action": "entity:storeProduct.update",
+      "title": "Change several products",
+      "description": "Changes the status or the prices of up to 50 products at once (forge 74d-1), all of them or none: when one of them cannot, nothing changes and it says which and why. A sale keeps the old price to show struck through, and ending it brings that price back."
     }
   ],
   "queries": [
@@ -218,12 +246,42 @@
     {
       "name": "products",
       "graph": "qry-store-products",
-      "description": "The shop's products in their order: {products: [{id, title, slug, kind, status, from, to (the lowest and highest price), image, alt, tags, collections}], currency, next}; params {status? draft|active|soldOut|hidden, kind? digital|physical|service, collection?, text? (in the title), limit? (100, at most 200), cursor? (next of the page before)}."
+      "description": "The shop's products in their order: {products: [{id, title, slug, kind, status, from, to (the lowest and highest price), image, alt, tags, collections}], currency, next}; params {status? draft|active|soldOut|hidden (or all), part? (the status when status is left out), kind? digital|physical|service, collection?, text? (in the title), limit? (100, at most 200), cursor? (next of the page before)}."
     },
     {
       "name": "product",
       "graph": "qry-store-product",
       "description": "One product whole: {id, title, slug, description, kind, status, images: [{file, alt}], tags, collections, options, from, to, taxCode, noTax, note, madeIn, serviceHow, bookingPage, length, saves, onceOnSale, currency, variants: [{id, option1, option2, price, was, sku, weight (grams), stock, item (Billing's)}], files: [{id, name, file}], missing: [what it needs before it can be sold]}, or null when there is none; params {id}."
+    },
+    {
+      "name": "me",
+      "graph": "qry-store-me",
+      "description": "What the caller may do in the shop, and what its pages show everywhere: {there (whether there is a shop), name, url, open, change (products, prices and the shop itself), refund, orders (sees them), work (marks them sent, changes the stock), currency, today, billing (whether Billing is set up)}. No params."
+    },
+    {
+      "name": "orders",
+      "graph": "qry-store-orders",
+      "description": "The shop's orders with what to do next: params {show? (todo, the default: disputes, what must be looked at, then what waits to be sent, oldest first; all: paid orders, newest first; returned: with money given back; waiting: payments not through yet), text? (words in the buyer's name, address or what they bought, or an order number)}. Gives {orders: [{id, number, name, email, at, what, total, refunded, currency, payment, fulfilment, next (dispute, look, send, serve or empty), why}], todo (how many have something to do), more (whether there are more than are shown)}."
+    },
+    {
+      "name": "order",
+      "graph": "qry-store-order",
+      "description": "One order in full: params {id}. Gives what the orders query gives and lines [{line, title, options, quantity, price, total, back, kind, image, alt}], subtotal, shipping, tax, taxName, left (what can still be given back) and leftShipping, billTo, shipTo, phone, refunds, sent, looked, check, dispute, receipt, mailed, mailProblem, page (the buyer's own page, to send them again)."
+    },
+    {
+      "name": "home",
+      "graph": "qry-store-home",
+      "description": "The shop at a glance, no params: {todo: the first ten orders with something to do, as the orders query gives them, waiting: how many there are, month: {name, orders, total, refunded, fees (what Stripe took, for those who may see the books; null otherwise), after (total less what was given back, sales tax and fees), tax}, low: [{variant, product, title, options, stock}], few or none left, drafts: how many products are not on sale yet, selling: how many are}. Fees count once Stripe has told Billing of them, within the hour."
+    },
+    {
+      "name": "preview",
+      "graph": "qry-store-preview",
+      "description": "A page of the shop drawn as visitors see it, kept current: params {page: home, product, collection or policy, id? (the product or collection, or returns, shipping or privacy), sections?, theme? (to draw the front page with these in place of the saved ones)}. Gives {html, problems: [{path, message}], url}."
+    },
+    {
+      "name": "golive",
+      "graph": "qry-store-golive",
+      "description": "What a new shop still has to do before it opens, no params: {steps: [{id, title, done, must, why}], left: how many that must be done are not, open, tested: whether a test order was made}. A step that must is refused by the shop's opening or by the page; the others are advice."
     }
   ],
   "roles": [
@@ -247,13 +305,14 @@
         "entity:storeOrder.read",
         "entity:storeOrder.update",
         "entity:storeRefund.create",
-        "entity:storeRefund.read"
+        "entity:storeRefund.read",
+        "entity:billingStripeTxn.read"
       ]
     },
     {
       "id": "helper",
       "title": "Shop helper",
-      "description": "Sees what the shop sells, what is in stock and its orders; changes no price and puts nothing on sale",
+      "description": "Sees what the shop sells and does its orders: marks them sent and changes how many there are of a thing; changes no price, puts nothing on sale and gives no money back",
       "actions": [
         "entity:storeShop.read",
         "entity:storeProduct.read",
@@ -263,7 +322,9 @@
         "entity:storeAddress.read",
         "entity:billingSettings.read",
         "entity:storeOrder.read",
-        "entity:storeRefund.read"
+        "entity:storeRefund.read",
+        "entity:storeOrder.update",
+        "entity:storeVariant.update"
       ]
     },
     {

@@ -3,6 +3,7 @@ import AccountBalanceIcon from '@mui/icons-material/AccountBalance'
 import AddIcon from '@mui/icons-material/Add'
 // The map of a story's world (forge 81b-5)
 import MapIcon from '@mui/icons-material/Map'
+import PaletteIcon from '@mui/icons-material/Palette'
 import PlaceIcon from '@mui/icons-material/Place'
 import RouteIcon from '@mui/icons-material/Route'
 // Monitoring's alerts (forge 72d-1)
@@ -12,6 +13,7 @@ import NotificationsPausedIcon from '@mui/icons-material/NotificationsPaused'
 import NotificationsOffIcon from '@mui/icons-material/NotificationsOff'
 import PreviewIcon from '@mui/icons-material/Preview'
 import RestoreIcon from '@mui/icons-material/Restore'
+import SellIcon from '@mui/icons-material/Sell'
 import ShowChartIcon from '@mui/icons-material/ShowChart'
 // The Explorer (forge 72c-2)
 import BookmarkAddIcon from '@mui/icons-material/BookmarkAdd'
@@ -28,6 +30,7 @@ import NewReleasesIcon from '@mui/icons-material/NewReleases'
 import SaveIcon from '@mui/icons-material/Save'
 // Block mode's slash menu (forge 35c-2)
 import NotesIcon from '@mui/icons-material/Notes'
+import StorefrontIcon from '@mui/icons-material/Storefront'
 import TitleIcon from '@mui/icons-material/Title'
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted'
 import FormatListNumberedIcon from '@mui/icons-material/FormatListNumbered'
@@ -460,6 +463,9 @@ export const icons: Record<string, ComponentType<SvgIconProps>> = {
   search_off: SearchOffIcon,
   school: SchoolIcon,
   radio_button_unchecked: RadioButtonUncheckedIcon,
+  palette: PaletteIcon,
+  sell: SellIcon,
+  storefront: StorefrontIcon,
   visibility_off: VisibilityOffIcon,
   system_update_alt: SystemUpdateAltIcon,
   refresh: RefreshIcon,

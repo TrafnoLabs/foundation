@@ -241,12 +241,36 @@
       }
     },
     {
-      "id": "q_tasksProject",
+      "id": "q_storeProduct",
       "type": "data.expression",
       "title": "The other app is optional, so the type is named here",
       "position": {
         "x": 1360,
         "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"storeProduct\", filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], map(filter(l ?? [], #.entity == \"storeProduct\"), string(#.of)))}}"
+      }
+    },
+    {
+      "id": "of_storeProduct",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "q_tasksProject",
+      "type": "data.expression",
+      "title": "The other app is optional, so the type is named here",
+      "position": {
+        "x": 1360,
+        "y": 1000
       },
       "config": {
         "type": "json",
@@ -258,7 +282,7 @@
       "type": "records.query",
       "position": {
         "x": 1700,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "quiet": true
@@ -273,7 +297,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let there = fromPairs(map(filter(concat(docsPage ?? [], gtmContentItem ?? [], gtmLandingPage ?? [], tasksProject ?? []), #.trashedAt == nil), [string(#._id), string(#.title ?? #.name ?? \"\")])); let kinds = {\"project\": [\"A project\", \"checklist\", \"Tasks\"], \"page\": [\"A page\", \"article\", \"Docs\"], \"post\": [\"A post\", \"campaign\", \"Go to market\"], \"landing\": [\"A landing page\", \"public\", \"Go to market\"], \"try\": [\"A page that asks\", \"science\", \"Go to market\"]}; sortBy(map(l ?? [], ({what: #.target, kind: kinds[#.target][0], icon: kinds[#.target][1], where: kinds[#.target][2], entity: #.entity, id: string(#.of), link: \"workbench:\" + #.entity + \"/\" + string(#.of), title: there[string(#.of)] ?? string(#.title ?? \"\"), at: #.at, gone: there[string(#.of)] == nil})), string(#.at))"
+        "expr": "let there = fromPairs(map(filter(concat(docsPage ?? [], gtmContentItem ?? [], gtmLandingPage ?? [], storeProduct ?? [], tasksProject ?? []), #.trashedAt == nil), [string(#._id), string(#.title ?? #.name ?? \"\")])); let kinds = {\"project\": [\"A project\", \"checklist\", \"Tasks\"], \"page\": [\"A page\", \"article\", \"Docs\"], \"post\": [\"A post\", \"campaign\", \"Go to market\"], \"landing\": [\"A landing page\", \"public\", \"Go to market\"], \"try\": [\"A page that asks\", \"science\", \"Go to market\"], \"product\": [\"A product\", \"sell\", \"Store\"]}; sortBy(map(l ?? [], ({what: #.target, kind: kinds[#.target][0], icon: kinds[#.target][1], where: kinds[#.target][2], entity: #.entity, id: string(#.of), link: \"workbench:\" + #.entity + \"/\" + string(#.of), title: there[string(#.of)] ?? string(#.title ?? \"\"), at: #.at, gone: there[string(#.of)] == nil})), string(#.at))"
       }
     },
     {
@@ -329,7 +353,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 1000
+        "y": 1200
       },
       "config": {
         "type": "json",
@@ -532,6 +556,26 @@
         "pin": "records"
       },
       "to": {
+        "node": "q_storeProduct",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "q_storeProduct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "of_storeProduct",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "became",
+        "pin": "records"
+      },
+      "to": {
         "node": "q_tasksProject",
         "pin": "l"
       }
@@ -584,6 +628,16 @@
       "to": {
         "node": "made",
         "pin": "gtmLandingPage"
+      }
+    },
+    {
+      "from": {
+        "node": "of_storeProduct",
+        "pin": "records"
+      },
+      "to": {
+        "node": "made",
+        "pin": "storeProduct"
       }
     },
     {
