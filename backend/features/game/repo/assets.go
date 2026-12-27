@@ -196,7 +196,7 @@ func (s *syncing) lend(b blob) (records.FileRef, error) {
 		return records.FileRef{}, err
 	}
 	if !ok {
-		return records.FileRef{}, stopped(ProblemRefused, "%s is not kept here: put the file in again, and commit", b.path)
+		return records.FileRef{}, stopped(ProblemRefused, "%s is not here: put the file in again and commit, or have it sent to where it was taken from (git lfs push --all)", b.path)
 	}
 	defer r.Close()
 	return s.d.Files.Put(ctx, tenant, s.args.Principal.UserID, path.Base(b.path), "application/octet-stream", r, git.MaxFileBytes)
@@ -214,7 +214,8 @@ func filled(args features.ServiceArgs, d Deps, connection, repository, sha strin
 		at, same := known[b.path]
 		if !same {
 			var err error
-			if at, err = fetched(args, d, connection, repository, sha, b.path, keep); err != nil {
+			at, err = fetched(args, d, connection, repository, sha, b.path, keep)
+			if no, ok := err.(*refusal); err != nil && !(ok && no.Code == codeMissing) {
 				return err
 			}
 		}
@@ -229,7 +230,8 @@ func filled(args features.ServiceArgs, d Deps, connection, repository, sha strin
 
 // fetched is a file at a commit of a repository, nothing when it holds none
 // there. What Git LFS keeps is asked for first, so a file that is here
-// already is not fetched again.
+// already is not fetched again; one whose content does not come is refused
+// with codeMissing, and told of all the same.
 func fetched(args features.ServiceArgs, d Deps, connection, repository, sha, p string, keep bool) (blob, error) {
 	ctx, tenant := args.Context(), args.Principal.TenantID
 	in := map[string]any{"ref": sha, "path": p, "pointer": true}
@@ -253,7 +255,7 @@ func fetched(args features.ServiceArgs, d Deps, connection, repository, sha, p s
 			if e.Retryable() {
 				return blob{}, trouble(repository, e)
 			}
-			return blob{}, refused("repository_wrong", "%s", e.Message)
+			return b, refused(codeMissing, "%s", e.Message)
 		}
 	}
 	r, done, err := contentOf(args, d, f)
