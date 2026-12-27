@@ -260,3 +260,42 @@ The reading of a scene that finds contradictions (81b-2) also notes what the sce
 ### Not covered
 
 The model's own explanation of a finding across books is not kept, since it could quote the other book. The order of books is by their place in the story (`storyNumber`); books whose times overlap are read one after the other.
+
+## Built in forge 81b-4: names, and questions that build a world
+
+Built 2026-12-26 (`features/text/naming`; `features/manuscript/story/world.go`, `naming.go`, `uses.go`, `questions.go`). A story has places its people speak of and nobody has named, and a world its author has not been asked about. Everything here works with AI off; a model is called only by *Ask the AI*, and the web only when somebody looks a name up.
+
+### What has no name
+
+`story.world {page}` lists the places the text only calls what they are (*the harbour*, *her uncle's town*), found from the words themselves with their scenes and quotes, most spoken of first. One leaves the list when an entry of the bible has the words as its name or among what it is also called, or when the author says it needs none (kept on the book, `manuscript.finding.set`). It also lists the people, places and peoples of the bible whose name is only a description (*the harbour*, *the smuggler*). *The harbour* of two towns is two places when the author makes a second entry with the same words; a scene then asks which one is meant (81b-1).
+
+### Names
+
+`naming.Make {Like, Count, Seed, Avoid}` learns the beginnings, middles and endings of the names given and puts them together in new ways. The same seed gives the same names; none is one of those given, or much like one, or hard to say. It is pure.
+
+`story.names {entry, from, like, seed, check}` gives a dozen for one entry. What they sound like is one of the *styles* the story offers: a people's (its members' names, and how its *Speech and names* says they sound), a region's, every place's or person's, or names typed. Made names are not stored. Each name, made, asked for or typed, comes with its marks, which forbid nothing:
+
+| Mark | Means |
+|---|---|
+| `used` | Something in the bible is called that |
+| `alike` | Easy to mix up with a name of the bible, or with one only the text has (`text.Alike`) |
+| `text` | The words are in the text already, and where first |
+| `hard` | Hard to say aloud, and why |
+
+The tool `manuscript.suggestNames` asks for more, or looks one up. It writes an `msNaming` record (id `<project>_<entry>`), whose keyed job `manuscript-naming` calls the graph `manuscript-nameMaker` with what *Name brief* (`manuscript.nameBrief`) gathers (what the bible says, the first sentences that name it, the style, names taken, the rules of the world), or searches the web with `web.search@1`. Only the app writes what came back. Nothing but the name itself goes to a search.
+
+### Putting it in
+
+Naming an entry keeps what it was called among its other names, so everything found by those words still is. `story.uses {entry, words?}` lists where the scenes still say it, with the words around each place and what it would become; a settled book only gives a count. *Use name in text* (`manuscript.useName`) changes one place, as the person, through the scene's document (`prosemirror.ReplaceText`, `Docs.Replace` with the hash it was read at), so an open editor takes it and a place that has moved since is refused.
+
+### Questions
+
+`questions.json` has 12 questions about a place, 11 about a people and 12 about the whole world; five more are for a people that is real or modelled on a real one, about what is kept and what is changed. `story.questions {page | entry, skip, again}` gives the next one. A question a book seems to answer, by a sentence or a noted fact with one of its words, is not asked: the quote is shown, and it can be asked anyway. An answer goes in the author's words into the field it is about, else into the entry's notes under the question; one about the world makes a *Rule of the world*, which the check (81b-2) then holds the book to.
+
+### Tests
+
+`text/naming` (names from 20 given share their parts, repeat none, and are the same for a seed); `manuscript/app/world_test.go` (`TestWhatHasNoName`, `TestNamesWithoutAModel`, which also shows no model is called, `TestUseTheName`, `TestQuestionsThatBuildAWorld`, `TestAskForNames` with a scripted model). **No real model and no real web search has been tried.**
+
+### Not covered
+
+Places are found by English words for them (`placeNouns`), so a book in another language gets an empty list; names, uses and questions still work. A question is asked in English.

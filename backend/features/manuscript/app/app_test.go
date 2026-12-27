@@ -155,7 +155,8 @@ func TestDocument(t *testing.T) {
 	need = append(need, "manuscript-importRead", "manuscript-importHelp", "manuscript-importHelper", "manuscript-importMake", "fn-manuscript-importPages",
 		"manuscript-importList", "manuscript-importFetch", "fn-manuscript-importCopy", // a drive's folder (forge 81a-4)
 		"manuscript-storyLook", "manuscript-storyFinder", // who is new in a story (forge 81b-1)
-		"manuscript-storyCheck", "manuscript-sceneChecker") // what contradicts what (forge 81b-2)
+		"manuscript-storyCheck", "manuscript-sceneChecker", // what contradicts what (forge 81b-2)
+		"manuscript-naming", "manuscript-nameMaker") // names an AI gives (forge 81b-4)
 	slices.Sort(graphs)
 	slices.Sort(need)
 	if !slices.Equal(graphs, need) {

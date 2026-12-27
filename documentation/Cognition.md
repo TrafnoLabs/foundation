@@ -309,3 +309,8 @@ A value is somebody else's text: it goes in as one line of at most 200 character
 ## Changed in forge 55h-1: a called graph's missing outputs
 
 *Call graph* gives null for each declared output that the graph it called returned no value for. In a loop such a pin used to keep the value of an earlier turn, so a second receipt could show the first one's error. Test: `cognition/engine` `TestCallGraphInALoopForgetsTheLastCall`.
+
+## Changed in forge 7r-4: a text for several people, and who presses
+
+- ***Fill fields*** takes `people`, a list of values, and gives `filled`, `[{text, missing, unknown}]` in the same order, so a command can settle what every person of a group gets in one step.
+- ***Current user*** gives `byChat`: the run was asked for by a chat round. A command that only a person's press may start refuses it, as well as any `kind` but `user`.

@@ -1,0 +1,297 @@
+{
+  "id": "fn-manuscript-suggestNames",
+  "name": "Ask for names",
+  "description": "Asks an AI for names for an entry of a story bible, or looks one up on the web (forge 81b-4), as the caller and in the background. It names nothing.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "project",
+            "type": "string",
+            "description": "The page the story bible belongs to"
+          },
+          {
+            "id": "entry",
+            "type": "string",
+            "description": "The entry, by id"
+          },
+          {
+            "id": "style",
+            "type": "string",
+            "description": "Whose names to sound like",
+            "optional": true
+          },
+          {
+            "id": "like",
+            "type": "string",
+            "description": "Names to sound like, with commas between",
+            "optional": true
+          },
+          {
+            "id": "meaning",
+            "type": "string",
+            "description": "What the name should say",
+            "optional": true
+          },
+          {
+            "id": "lookup",
+            "type": "string",
+            "description": "A name to look up, in place of asking",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(project) + \"_\" + string(entry)"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter([[\"project\", project], [\"entry\", entry], [\"from\", style], [\"like\", like], [\"meaning\", meaning], [\"lookup\", lookup]], #[1] != nil \u0026\u0026 #[1] != \"\"))"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.naming.ask"
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "same",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id)"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "id",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "entry"
+      },
+      "to": {
+        "node": "id",
+        "pin": "entry"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "args",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "entry"
+      },
+      "to": {
+        "node": "args",
+        "pin": "entry"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "style"
+      },
+      "to": {
+        "node": "args",
+        "pin": "style"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "like"
+      },
+      "to": {
+        "node": "args",
+        "pin": "like"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "meaning"
+      },
+      "to": {
+        "node": "args",
+        "pin": "meaning"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "lookup"
+      },
+      "to": {
+        "node": "args",
+        "pin": "lookup"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "message"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "entry"
+      },
+      "to": {
+        "node": "same",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "id"
+      }
+    }
+  ]
+}

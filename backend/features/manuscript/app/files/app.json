@@ -9,6 +9,7 @@
     "msSection",
     "msDay",
     "msImport",
+    "msNaming",
     "docsPage",
     "peopleProfile"
   ],
@@ -166,6 +167,20 @@
       "action": "entity:msSection.update",
       "title": "Settle what a book says",
       "description": "Says of something a check noted in a scene (forge 81b-3) that it is not so (struck), that no other book will tell it (untold), or that it stands after all; or puts it in the author's own words. What is struck out holds no other book to it, and stays struck when the scene is read again, while its words are there. It changes nothing in the book. Refused unless the sender may change the page."
+    },
+    {
+      "type": "naming.ask",
+      "graph": "cmd-manuscript-naming-ask",
+      "action": "entity:msNaming.update",
+      "title": "Ask for names",
+      "description": "Asks an AI for a dozen names that mean something in the story's world for one entry of a story bible, or looks a name up on the web (forge 81b-4), in the background and as the sender. The answer is kept in this record, for the author to choose from; nothing is named by it. Asking again replaces what was asked before. Refused unless the sender may change the page the story bible belongs to."
+    },
+    {
+      "type": "naming.answered",
+      "graph": "cmd-manuscript-naming-answered",
+      "action": "entity:msNaming.update",
+      "title": "Keep the names that came",
+      "description": "Keeps the names an AI gave for an entry, or what the web has under a name (forge 81b-4); only its own jobs send it. Refused once something else was asked."
     }
   ],
   "queries": [
@@ -206,6 +221,7 @@
         "entity:msBook.*",
         "entity:msSection.*",
         "entity:msImport.*",
+        "entity:msNaming.*",
         "entity:msDay.read",
         "entity:docsPage.read"
       ]
@@ -220,6 +236,7 @@
         "entity:msBook.*",
         "entity:msSection.*",
         "entity:msImport.*",
+        "entity:msNaming.*",
         "entity:msDay.read",
         "entity:docsPage.read"
       ],
@@ -237,6 +254,7 @@
         "entity:msBook.*",
         "entity:msSection.*",
         "entity:msImport.*",
+        "entity:msNaming.*",
         "entity:msDay.*",
         "entity:docsPage.read",
         "entity:peopleProfile.read"
@@ -341,6 +359,13 @@
       "title": "Check a story for contradictions",
       "effect": "write",
       "description": "Checks a book (or only page, a part, chapter or scene of it) for contradictions, plot holes and continuity mistakes: with its story bible, between its scenes, who knows what, who is dead, customs, the rules of its world, and with the books of its series marked settled, which are the truth: a prequel is held to what they say comes after. The settled books are read first, once. It costs a model call for each scene that is new or changed, so say how many (run in the story.findings query: read, and canon of the settled books) before starting, unless asked to go ahead. book, page?, again to read unchanged scenes too, stop to stop. Then read the story.findings query."
+    },
+    {
+      "name": "suggestNames",
+      "graph": "fn-manuscript-suggestNames",
+      "title": "Ask for names",
+      "effect": "write",
+      "description": "Asks for a dozen names, each with why it fits, for a place, person or people of a story bible; or with lookup, what the web has under a name. project (the book's or series' page id), entry, style? (whose names to sound like: a society's or place's entry id, all, or typed), like? (names to sound like, for style typed), meaning? (what it should say). Then read the story.names query for the entry: asked.names or looked.results. The author chooses; name nothing for them."
     }
   ],
   "triggers": [

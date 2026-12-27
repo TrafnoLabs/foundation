@@ -131,24 +131,65 @@ func (d Deps) counted(ctx context.Context, set func(sent) error) error {
 // again: its own hour is full, or the deployment's but for what is kept for
 // the deployment's own mail. back takes it back, for one that did not go.
 func Take(ctx context.Context, d Deps, s Service, n int) (back func(), err error) {
+	return take(ctx, d, s, n, false)
+}
+
+// TakeLater is Take for a message that may wait, one of a letter to a group
+// (forge 7r-4): it takes at most two thirds of an hour, so what people write
+// meanwhile still goes.
+func TakeLater(ctx context.Context, d Deps, s Service, n int) (back func(), err error) {
+	return take(ctx, d, s, n, true)
+}
+
+// most is how many people one message may go to.
+func most(st Settings, s Service) int {
+	return min(s.HourlyLimit, max(1, st.Hourly-st.Reserve), max(1, st.PerMinute-st.PerMinute/5))
+}
+
+// mostLater is how many people one message that may wait goes to without
+// needing an hour of its own (forge 7r-5).
+func mostLater(st Settings, s Service) int {
+	return min(most(st, s), max(1, s.HourlyLimit*2/3), max(1, (st.Hourly-st.Reserve)*2/3))
+}
+
+// Most is how many people one message of a service may go to, and one of a
+// letter to a group.
+func Most(ctx context.Context, d Deps, s Service) (one, later int) {
+	st := d.settings(ctx)
+	return most(st, s), mostLater(st, s)
+}
+
+func take(ctx context.Context, d Deps, s Service, n int, later bool) (back func(), err error) {
 	st, at, n := d.settings(ctx), "", max(1, n)
+	// share is what of a limit this message may fill; one that is larger than
+	// the share by itself goes when nothing else did
+	share := func(limit int) int {
+		if later {
+			return max(n, limit*2/3)
+		}
+		return limit
+	}
 	if s.HourlyLimit <= 0 {
 		return nil, refuse("sending_off", "%s may send no messages: ask whoever runs this Axiom", s.Domain)
 	}
 	// One that never fits must not wait for ever
-	if n > min(s.HourlyLimit, max(1, st.Hourly-st.Reserve), max(1, st.PerMinute-st.PerMinute/5)) {
+	if n > most(st, s) {
 		return nil, refuse("too_many_recipients", "it goes to %d people, more than %s may write to at once: send it to fewer", n, s.Domain)
 	}
 	err = d.counted(ctx, func(c sent) error {
 		now := d.now()
-		if mine, _ := c.sum(now, s.ID); mine+n > s.HourlyLimit {
-			return &Busy{After: c.frees(now, s.ID, s.HourlyLimit-n+1), Why: fmt.Sprintf("%s sent its %d messages of this hour; it goes on by itself", s.Domain, s.HourlyLimit)}
+		if mine, _ := c.sum(now, s.ID); mine+n > share(s.HourlyLimit) {
+			why := fmt.Sprintf("%s sent its %d messages of this hour; it goes on by itself", s.Domain, s.HourlyLimit)
+			if later {
+				why = fmt.Sprintf("%s may send %d messages an hour, and a letter leaves some of them for other mail; it goes on by itself", s.Domain, s.HourlyLimit)
+			}
+			return &Busy{After: c.frees(now, s.ID, share(s.HourlyLimit)-n+1), Why: why}
 		}
 		all, minute := c.sum(now, "")
 		if minute+n > max(1, st.PerMinute-st.PerMinute/5) {
 			return &Busy{After: now.Truncate(time.Minute).Add(time.Minute).Sub(now) + time.Second, Why: "Axiom's mail server is sending as fast as it may; it goes on by itself"}
 		}
-		if limit := max(1, st.Hourly-st.Reserve); all+n > limit {
+		if limit := share(max(1, st.Hourly-st.Reserve)); all+n > limit {
 			return &Busy{After: c.frees(now, "", limit-n+1), Why: "Axiom's mail server sent what it may in this hour; it goes on by itself"}
 		}
 		at = c.add(now, s.ID, n)
