@@ -1,7 +1,7 @@
 {
   "id": "fn-ideas-makeInto",
   "name": "Make something of an idea",
-  "description": "Makes something in another app from one of the caller's ideas (forge 73d-1), as them: a project, a page, a post, a landing page, or a page that asks whether people would want it. Drafts only, each once: asked again it gives the one there is, and makes another only when that one is gone.",
+  "description": "Makes something in another app from one of the caller's ideas (forge 73d-1), as them: a project, a page, a post, a landing page, a page that asks whether people would want it, or a product. Drafts only, each once: asked again it gives the one there is, and makes another only when that one is gone.",
   "kind": "function",
   "version": 1,
   "owner": "app:ideas",
@@ -33,7 +33,7 @@
           {
             "id": "what",
             "type": "string",
-            "description": "project, page, post, landing or try"
+            "description": "project, page, post, landing, try or product"
           },
           {
             "id": "place",
@@ -132,7 +132,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{entity: {\"project\": \"tasksProject\", \"page\": \"docsPage\", \"post\": \"gtmContentItem\", \"landing\": \"gtmLandingPage\", \"try\": \"gtmLandingPage\"}[string(what)] ?? \"ideaBecame\", where: {_id: string(k?.of ?? \"none\")}, limit: 1}"
+        "expr": "{entity: {\"project\": \"tasksProject\", \"page\": \"docsPage\", \"post\": \"gtmContentItem\", \"landing\": \"gtmLandingPage\", \"try\": \"gtmLandingPage\", \"product\": \"storeProduct\"}[string(what)] ?? \"ideaBecame\", where: {_id: string(k?.of ?? \"none\")}, limit: 1}"
       }
     },
     {
@@ -156,7 +156,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let t = find(ts?.targets ?? [], #.id == string(what)); let mine = idea != nil \u0026\u0026 string(idea.owner) == me \u0026\u0026 idea.trashedAt == nil;\nlet ps = t?.places ?? []; let chosen = trim(string(place ?? \"\")) != \"\" ? trim(string(place)) : len(ps) == 1 ? ps[0].id : \"\";\nlet there = len(filter(old ?? [], #.trashedAt == nil)) \u003e 0;\nlet n = int(k?.n ?? 0) + 1; let entity = {\"project\": \"tasksProject\", \"page\": \"docsPage\", \"post\": \"gtmContentItem\", \"landing\": \"gtmLandingPage\", \"try\": \"gtmLandingPage\"}[string(what)] ?? \"\";\nlet clean = replace(replace(string(idea?.title ?? \"\"), \"[\", \"(\"), \"]\", \")\");\nlet links = map(idea?.links ?? [], { let u = string(#.url); let tx = trim(replace(replace(string(#.title ?? \"\"), \"[\", \"(\"), \"]\", \")\")); \"- [\" + (tx == \"\" ? u : tx) + \"](\" + replace(replace(u, \"(\", \"%28\"), \")\", \"%29\") + \")\" });\nlet words = trim(trim(string(idea?.body ?? \"\")) + (len(links) == 0 ? \"\" : \"\\n\\n\" + join(links, \"\\n\")));\n{problem: !mine ? \"there is no idea \" + id + \" of yours\" : there ? \"\" : t == nil ? \"an idea cannot become that here: \" + (len(ts?.targets ?? []) == 0 ? \"none of the apps for it is there for you\" : \"it can become \" + join(map(ts.targets, #.id), \", \"))\n   : t.needs != \"\" \u0026\u0026 !any(ps, #.id == chosen) ? \"say which \" + (t.needs == \"volume\" ? \"Volume\" : \"plan\") + \" as place: \" + join(map(ps, #.name + \" (\" + #.id + \")\"), \", \") : \"\",\n there: there, id: there ? string(k.of) : string(what) == \"page\" ? (id matches \"^[0-9]{1,18}$\" ? string(int(id) + n - 1) : id) : \"idea-\" + id + \"-\" + string(what) + (n \u003e 1 ? \"-\" + string(n) : \"\"), entity: entity, place: chosen, what: string(what), kind: lower(string(t?.title ?? \"\")),\n idea: {id: id, title: string(idea?.title ?? \"\"), body: string(idea?.body ?? \"\"), words: words, back: \"From the idea [\" + clean + \"](workbench:idea/\" + id + \")\", links: idea?.links ?? [], images: idea?.images ?? []}}"
+        "expr": "let t = find(ts?.targets ?? [], #.id == string(what)); let mine = idea != nil \u0026\u0026 string(idea.owner) == me \u0026\u0026 idea.trashedAt == nil;\nlet ps = t?.places ?? []; let chosen = trim(string(place ?? \"\")) != \"\" ? trim(string(place)) : len(ps) == 1 ? ps[0].id : \"\";\nlet there = len(filter(old ?? [], #.trashedAt == nil)) \u003e 0;\nlet n = int(k?.n ?? 0) + 1; let entity = {\"project\": \"tasksProject\", \"page\": \"docsPage\", \"post\": \"gtmContentItem\", \"landing\": \"gtmLandingPage\", \"try\": \"gtmLandingPage\", \"product\": \"storeProduct\"}[string(what)] ?? \"\";\nlet clean = replace(replace(string(idea?.title ?? \"\"), \"[\", \"(\"), \"]\", \")\");\nlet links = map(idea?.links ?? [], { let u = string(#.url); let tx = trim(replace(replace(string(#.title ?? \"\"), \"[\", \"(\"), \"]\", \")\")); \"- [\" + (tx == \"\" ? u : tx) + \"](\" + replace(replace(u, \"(\", \"%28\"), \")\", \"%29\") + \")\" });\nlet words = trim(trim(string(idea?.body ?? \"\")) + (len(links) == 0 ? \"\" : \"\\n\\n\" + join(links, \"\\n\")));\n{problem: !mine ? \"there is no idea \" + id + \" of yours\" : there ? \"\" : t == nil ? \"an idea cannot become that here: \" + (len(ts?.targets ?? []) == 0 ? \"none of the apps for it is there for you\" : \"it can become \" + join(map(ts.targets, #.id), \", \"))\n   : t.needs != \"\" \u0026\u0026 !any(ps, #.id == chosen) ? \"say which \" + (t.needs == \"volume\" ? \"Volume\" : \"plan\") + \" as place: \" + join(map(ps, #.name + \" (\" + #.id + \")\"), \", \") : \"\",\n there: there, id: there ? string(k.of) : string(what) == \"page\" ? (id matches \"^[0-9]{1,18}$\" ? string(int(id) + n - 1) : id) : \"idea-\" + id + \"-\" + string(what) + (n \u003e 1 ? \"-\" + string(n) : \"\"), entity: entity, place: chosen, what: string(what), kind: lower(string(t?.title ?? \"\")),\n idea: {id: id, title: string(idea?.title ?? \"\"), body: string(idea?.body ?? \"\"), words: words, back: \"From the idea [\" + clean + \"](workbench:idea/\" + id + \")\", links: idea?.links ?? [], images: idea?.images ?? []}}"
       }
     },
     {
@@ -985,11 +985,123 @@
       }
     },
     {
-      "id": "keepArgs",
+      "id": "isProduct",
       "type": "data.expression",
       "position": {
         "x": 2380,
         "y": 2800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.what == \"product\""
+      }
+    },
+    {
+      "id": "ifProduct",
+      "type": "flow.branch",
+      "title": "A product",
+      "position": {
+        "x": 5440,
+        "y": 800
+      }
+    },
+    {
+      "id": "makeProduct",
+      "type": "flow.callGraph",
+      "position": {
+        "x": 5780,
+        "y": 600
+      },
+      "config": {
+        "graph": "fn-ideas-intoProduct",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string",
+            "description": "The id of what is to be made"
+          },
+          {
+            "id": "idea",
+            "name": "idea",
+            "type": "json",
+            "description": "The idea: {id, title, words, back, links, images}"
+          },
+          {
+            "id": "place",
+            "name": "place",
+            "type": "string",
+            "optional": true,
+            "description": "The Volume or plan it goes in"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "note",
+            "name": "note",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "okProduct",
+      "type": "data.expression",
+      "position": {
+        "x": 6120,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(error ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "didProduct",
+      "type": "flow.branch",
+      "position": {
+        "x": 6460,
+        "y": 400
+      }
+    },
+    {
+      "id": "notProduct",
+      "type": "flow.return",
+      "position": {
+        "x": 6800,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "message",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "keepArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 3000
       },
       "config": {
         "type": "json",
@@ -1002,7 +1114,7 @@
       "title": "It became something",
       "position": {
         "x": 6800,
-        "y": 0
+        "y": 200
       },
       "config": {
         "command": "ideas.idea.became"
@@ -1025,7 +1137,7 @@
       "type": "data.expression",
       "position": {
         "x": 2380,
-        "y": 3000
+        "y": 3200
       },
       "config": {
         "type": "string",
@@ -2332,6 +2444,156 @@
         "pin": "value"
       },
       "to": {
+        "node": "isProduct",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifTry",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifProduct",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isProduct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifProduct",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifProduct",
+        "pin": "true"
+      },
+      "to": {
+        "node": "makeProduct",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "toId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeProduct",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "it",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeProduct",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "at",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeProduct",
+        "pin": "place"
+      }
+    },
+    {
+      "from": {
+        "node": "makeProduct",
+        "pin": "error"
+      },
+      "to": {
+        "node": "okProduct",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "makeProduct",
+        "pin": "then"
+      },
+      "to": {
+        "node": "didProduct",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "okProduct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "didProduct",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "didProduct",
+        "pin": "false"
+      },
+      "to": {
+        "node": "notProduct",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "makeProduct",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "notProduct",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notProduct",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "makeProduct",
+        "pin": "error"
+      },
+      "to": {
+        "node": "notProduct",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "makeProduct",
+        "pin": "error"
+      },
+      "to": {
+        "node": "notProduct",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
         "node": "keepArgs",
         "pin": "plan"
       }
@@ -2390,6 +2652,16 @@
       "from": {
         "node": "holdNote",
         "pin": "then"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "didProduct",
+        "pin": "true"
       },
       "to": {
         "node": "keep",

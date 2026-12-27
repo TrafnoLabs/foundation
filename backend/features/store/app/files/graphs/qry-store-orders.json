@@ -1,0 +1,295 @@
+{
+  "id": "qry-store-orders",
+  "name": "orders",
+  "description": "Orders as the Store app lists them (forge 74d-1), with the one thing to do next.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "query": "orders",
+    "title": "The shop's orders",
+    "description": "The shop's orders with what to do next: params {show? (todo, the default: disputes, what must be looked at, then what waits to be sent, oldest first; all: paid orders, newest first; returned: with money given back; waiting: payments not through yet), text? (words in the buyer's name, address or what they bought, or an order number)}. Gives {orders: [{id, number, name, email, at, what, total, refunded, currency, payment, fulfilment, next (dispute, look, send, serve or empty), why}], todo (how many have something to do), more (whether there are more than are shown)}.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "show": {
+          "type": "string",
+          "description": "todo, all, returned or waiting"
+        },
+        "text": {
+          "type": "string",
+          "description": "Words or an order number"
+        }
+      }
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "show",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "text",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "sendQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"shop\", value: \"main\"}, {field: \"fulfilment\", op: \"in\", value: [\"todo\", \"partly\"]}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\"]}]}, limit: 300, fields: [\"number\", \"name\", \"email\", \"paidAt\", \"placedAt\", \"total\", \"refunded\", \"currency\", \"payment\", \"fulfilment\", \"lines\", \"check\", \"dispute\", \"shipTo\"]}"
+      }
+    },
+    {
+      "id": "send",
+      "type": "records.query",
+      "title": "What waits to be sent",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "lastQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"shop\", value: \"main\"}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\", \"refunded\"]}]}, sort: [{field: \"paidAt\", desc: true}], limit: 200, fields: [\"number\", \"name\", \"email\", \"paidAt\", \"placedAt\", \"total\", \"refunded\", \"currency\", \"payment\", \"fulfilment\", \"lines\", \"check\", \"dispute\", \"shipTo\"]}"
+      }
+    },
+    {
+      "id": "last",
+      "type": "records.query",
+      "title": "The latest orders",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "todo",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = map(waits ?? [], (let ro = #; let rd = ro.dispute; let ropen = rd != nil \u0026\u0026 !(string(rd.status ?? \"\") in [\"won\", \"lost\"]); let rlook = ro.check ?? []; let rl = ro.lines ?? []; let rpaid = string(ro.payment) in [\"paid\", \"partRefunded\"]; let rsend = rpaid \u0026\u0026 string(ro.fulfilment ?? \"none\") in [\"todo\", \"partly\"]; let rposted = any(rl, #.kind == \"physical\");\n   {id: string(ro._id), number: int(ro.number ?? 0), name: string(ro.name ?? \"\"), email: string(ro.email ?? \"\"), at: ro.paidAt ?? ro.placedAt, total: ro.total, refunded: string(ro.refunded ?? \"0.00\"), currency: string(ro.currency ?? \"usd\"), payment: string(ro.payment), fulfilment: string(ro.fulfilment ?? \"none\"),\n    what: join(map(rl[:min(2, len(rl))], (int(#.quantity ?? 1) \u003e 1 ? string(int(#.quantity)) + \" × \" : \"\") + string(#.title ?? \"\")), \", \") + (len(rl) \u003e 2 ? \" and \" + string(len(rl) - 2) + \" more\" : \"\"),\n    todo: ropen || len(rlook) \u003e 0 || rsend, next: ropen ? \"dispute\" : len(rlook) \u003e 0 ? \"look\" : rsend ? (rposted ? \"send\" : \"serve\") : \"\",\n    why: ropen ? \"The buyer's bank asks about this payment\" + (string(rd.dueBy ?? \"\") == \"\" ? \"\" : \": answer on Stripe by \" + date(string(rd.dueBy)).Format(\"January 2\")) : len(rlook) \u003e 0 ? string(rlook[0]) : rsend ? (rposted ? \"To send\" + (string(ro.shipTo?.address?.city ?? \"\") == \"\" ? \"\" : \" to \" + string(ro.shipTo.address.city)) : \"A service to do\") : ro.payment == \"processing\" ? \"The payment is on its way\" : \"\"})); let have = map(a, #.id); let b = filter(map(filter(latest ?? [], !(string(#._id) in have)), (let ro = #; let rd = ro.dispute; let ropen = rd != nil \u0026\u0026 !(string(rd.status ?? \"\") in [\"won\", \"lost\"]); let rlook = ro.check ?? []; let rl = ro.lines ?? []; let rpaid = string(ro.payment) in [\"paid\", \"partRefunded\"]; let rsend = rpaid \u0026\u0026 string(ro.fulfilment ?? \"none\") in [\"todo\", \"partly\"]; let rposted = any(rl, #.kind == \"physical\");\n   {id: string(ro._id), number: int(ro.number ?? 0), name: string(ro.name ?? \"\"), email: string(ro.email ?? \"\"), at: ro.paidAt ?? ro.placedAt, total: ro.total, refunded: string(ro.refunded ?? \"0.00\"), currency: string(ro.currency ?? \"usd\"), payment: string(ro.payment), fulfilment: string(ro.fulfilment ?? \"none\"),\n    what: join(map(rl[:min(2, len(rl))], (int(#.quantity ?? 1) \u003e 1 ? string(int(#.quantity)) + \" × \" : \"\") + string(#.title ?? \"\")), \", \") + (len(rl) \u003e 2 ? \" and \" + string(len(rl) - 2) + \" more\" : \"\"),\n    todo: ropen || len(rlook) \u003e 0 || rsend, next: ropen ? \"dispute\" : len(rlook) \u003e 0 ? \"look\" : rsend ? (rposted ? \"send\" : \"serve\") : \"\",\n    why: ropen ? \"The buyer's bank asks about this payment\" + (string(rd.dueBy ?? \"\") == \"\" ? \"\" : \": answer on Stripe by \" + date(string(rd.dueBy)).Format(\"January 2\")) : len(rlook) \u003e 0 ? string(rlook[0]) : rsend ? (rposted ? \"To send\" + (string(ro.shipTo?.address?.city ?? \"\") == \"\" ? \"\" : \" to \" + string(ro.shipTo.address.city)) : \"A service to do\") : ro.payment == \"processing\" ? \"The payment is on its way\" : \"\"})), #.todo); let rank = {\"dispute\": 0, \"look\": 1, \"send\": 2, \"serve\": 3}; sortBy(concat(a, b), string(rank[#.next] ?? 9) + string(#.at ?? \"\"))"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = string(show ?? \"\"); let words = trim(string(text ?? \"\")); let num = words matches \"^#?[0-9]{1,9}$\" ? int(replace(words, \"#\", \"\")) : 0; {filter: {\"and\": concat([{field: \"shop\", value: \"main\"}, {field: \"payment\", op: \"in\", value: num \u003e 0 || words != \"\" ? [\"processing\", \"paid\", \"partRefunded\", \"refunded\"] : s == \"returned\" ? [\"partRefunded\", \"refunded\"] : s == \"waiting\" ? [\"processing\"] : [\"paid\", \"partRefunded\", \"refunded\"]}], num \u003e 0 ? [{field: \"number\", value: num}] : [])}, sort: [{field: s == \"waiting\" ? \"placedAt\" : \"paidAt\", desc: true}], limit: words != \"\" ? 500 : 200, fields: [\"number\", \"name\", \"email\", \"paidAt\", \"placedAt\", \"total\", \"refunded\", \"currency\", \"payment\", \"fulfilment\", \"lines\", \"check\", \"dispute\", \"shipTo\"]}"
+      }
+    },
+    {
+      "id": "found",
+      "type": "records.query",
+      "title": "Orders",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let words = filter(split(lower(trim(string(text ?? \"\"))), \" \"), # != \"\"); let num = trim(string(text ?? \"\")) matches \"^#?[0-9]{1,9}$\"; let s = string(show ?? \"\") == \"\" ? \"todo\" : string(show); let rows = len(words) \u003e 0 \u0026\u0026 !num ? filter(found ?? [], { let o = #; let hay = lower(string(o.name ?? \"\") + \" \" + string(o.email ?? \"\") + \" \" + join(map(o.lines ?? [], string(#.title) + \" \" + string(#.options ?? \"\")), \" \")); all(words, hay contains #) }) : found ?? [];\n  {orders: s == \"todo\" \u0026\u0026 len(words) == 0 ? todo : map(rows[:min(200, len(rows))], (let ro = #; let rd = ro.dispute; let ropen = rd != nil \u0026\u0026 !(string(rd.status ?? \"\") in [\"won\", \"lost\"]); let rlook = ro.check ?? []; let rl = ro.lines ?? []; let rpaid = string(ro.payment) in [\"paid\", \"partRefunded\"]; let rsend = rpaid \u0026\u0026 string(ro.fulfilment ?? \"none\") in [\"todo\", \"partly\"]; let rposted = any(rl, #.kind == \"physical\");\n   {id: string(ro._id), number: int(ro.number ?? 0), name: string(ro.name ?? \"\"), email: string(ro.email ?? \"\"), at: ro.paidAt ?? ro.placedAt, total: ro.total, refunded: string(ro.refunded ?? \"0.00\"), currency: string(ro.currency ?? \"usd\"), payment: string(ro.payment), fulfilment: string(ro.fulfilment ?? \"none\"),\n    what: join(map(rl[:min(2, len(rl))], (int(#.quantity ?? 1) \u003e 1 ? string(int(#.quantity)) + \" × \" : \"\") + string(#.title ?? \"\")), \", \") + (len(rl) \u003e 2 ? \" and \" + string(len(rl) - 2) + \" more\" : \"\"),\n    todo: ropen || len(rlook) \u003e 0 || rsend, next: ropen ? \"dispute\" : len(rlook) \u003e 0 ? \"look\" : rsend ? (rposted ? \"send\" : \"serve\") : \"\",\n    why: ropen ? \"The buyer's bank asks about this payment\" + (string(rd.dueBy ?? \"\") == \"\" ? \"\" : \": answer on Stripe by \" + date(string(rd.dueBy)).Format(\"January 2\")) : len(rlook) \u003e 0 ? string(rlook[0]) : rsend ? (rposted ? \"To send\" + (string(ro.shipTo?.address?.city ?? \"\") == \"\" ? \"\" : \" to \" + string(ro.shipTo.address.city)) : \"A service to do\") : ro.payment == \"processing\" ? \"The payment is on its way\" : \"\"})), todo: len(todo), more: len(rows) \u003e= 200}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "sendQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "lastQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "last",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "records"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "waits"
+      }
+    },
+    {
+      "from": {
+        "node": "last",
+        "pin": "records"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "latest"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "show"
+      },
+      "to": {
+        "node": "q",
+        "pin": "show"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "text"
+      },
+      "to": {
+        "node": "q",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "found",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "todo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "todo"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "show"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "show"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "text"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

@@ -195,6 +195,12 @@
       "name": "Mail is from",
       "type": "text",
       "description": "The address buyers' mail is from; the shop's own when empty"
+    },
+    {
+      "id": "taxSaid",
+      "name": "Knows about sales tax",
+      "type": "bool",
+      "description": "Whether somebody said they know that registering for sales tax, collecting it and filing it is theirs to do, as a marketplace did it for them"
     }
   ],
   "indexes": [],

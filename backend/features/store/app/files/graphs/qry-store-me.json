@@ -1,0 +1,533 @@
+{
+  "id": "qry-store-me",
+  "name": "me",
+  "description": "What whoever asks may do in the shop, for its pages (forge 74d-1).",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "query": "me",
+    "title": "What a person may do",
+    "description": "What the caller may do in the shop, and what its pages show everywhere: {there (whether there is a shop), name, url, open, change (products, prices and the shop itself), refund, orders (sees them), work (marks them sent, changes the stock), currency, today, billing (whether Billing is set up)}. No params.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "mainId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "biz",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "business",
+      "type": "records.get",
+      "title": "The business",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "id": "mChangeA",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"record.update\""
+      }
+    },
+    {
+      "id": "mChangeR",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant:\" + tenant + \"/app:store/entity:storeProduct\""
+      }
+    },
+    {
+      "id": "mChange",
+      "type": "authz.can",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "mRefundA",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"record.create\""
+      }
+    },
+    {
+      "id": "mRefundR",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant:\" + tenant + \"/app:store/entity:storeRefund\""
+      }
+    },
+    {
+      "id": "mRefund",
+      "type": "authz.can",
+      "position": {
+        "x": 680,
+        "y": 200
+      }
+    },
+    {
+      "id": "mOrdersA",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"record.read\""
+      }
+    },
+    {
+      "id": "mOrdersR",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant:\" + tenant + \"/app:store/entity:storeOrder\""
+      }
+    },
+    {
+      "id": "mOrders",
+      "type": "authz.can",
+      "position": {
+        "x": 680,
+        "y": 400
+      }
+    },
+    {
+      "id": "mWorkA",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"record.update\""
+      }
+    },
+    {
+      "id": "mWorkR",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"tenant:\" + tenant + \"/app:store/entity:storeOrder\""
+      }
+    },
+    {
+      "id": "mWork",
+      "type": "authz.can",
+      "position": {
+        "x": 680,
+        "y": 600
+      }
+    },
+    {
+      "id": "slug",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(sh?.slug ?? \"\")"
+      }
+    },
+    {
+      "id": "where",
+      "type": "store.address",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let loc = timezone(string(b?.zone ?? \"\") matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? string(b.zone) : \"UTC\"); {there: sh != nil, name: string(sh?.name ?? \"\"), url: string(url ?? \"\"), open: sh?.open == true, change: change == true, refund: refund == true, orders: orders == true, work: work == true, currency: string(b?.currency ?? \"usd\"), billing: b != nil \u0026\u0026 (string(b.startedAt ?? \"\") != \"\" || string(b.name ?? \"\") != \"My business\"), today: date(time).In(loc).Format(\"2006-01-02\")}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "mainId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "value"
+      },
+      "to": {
+        "node": "business",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "mChangeR",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "mChangeA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mChange",
+        "pin": "action"
+      }
+    },
+    {
+      "from": {
+        "node": "mChangeR",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mChange",
+        "pin": "resource"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "mRefundR",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "mRefundA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mRefund",
+        "pin": "action"
+      }
+    },
+    {
+      "from": {
+        "node": "mRefundR",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mRefund",
+        "pin": "resource"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "mOrdersR",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "mOrdersA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mOrders",
+        "pin": "action"
+      }
+    },
+    {
+      "from": {
+        "node": "mOrdersR",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mOrders",
+        "pin": "resource"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "mWorkR",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "mWorkA",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mWork",
+        "pin": "action"
+      }
+    },
+    {
+      "from": {
+        "node": "mWorkR",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mWork",
+        "pin": "resource"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "slug",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "slug",
+        "pin": "value"
+      },
+      "to": {
+        "node": "where",
+        "pin": "shop"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "url"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "url"
+      }
+    },
+    {
+      "from": {
+        "node": "mChange",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "change"
+      }
+    },
+    {
+      "from": {
+        "node": "mRefund",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "refund"
+      }
+    },
+    {
+      "from": {
+        "node": "mOrders",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "orders"
+      }
+    },
+    {
+      "from": {
+        "node": "mWork",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "work"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

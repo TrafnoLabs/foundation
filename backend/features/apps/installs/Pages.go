@@ -292,6 +292,15 @@ func subjectOf(app, path, entity string, params map[string]any, label string) *u
 	return &ui.Subject{Type: "appPage", ID: app + path, Label: label, Object: "app_" + app + "." + pathKey(path)}
 }
 
+// spoken is a subject under the name its app gives the chat in place of its
+// record's id (apps.Subject.ID), or while there is none its page's route.
+func spoken(sub *ui.Subject, app, route, entity, id string) *ui.Subject {
+	if sub.ID = entity + "." + id; entity == "" || id == "" {
+		sub.Type, sub.ID = "appPage", app+route
+	}
+	return sub
+}
+
 var unsafe = regexp.MustCompile(`[^A-Za-z0-9_-]+`)
 
 // pathKey is a path as a token: /task/123 is task_123, / is home.
@@ -388,6 +397,9 @@ func kindPage(page ui.Page, v apps.Version, k apps.EditorKind) ui.Page {
 			label = firstOf(fill(k.Subject.Label, data), title)
 		}
 		sub := subjectOf(page.App, apps.FillRoute(k.Page, asStrings(params)), entityOf(m, &k, params), params, label)
+		if k.Subject != nil && k.Subject.ID != "" {
+			sub = spoken(sub, page.App, k.Page, k.Subject.Type, fill(k.Subject.ID, data))
+		}
 		if k.Subject != nil && len(k.Subject.Details) > 0 {
 			for name, tmpl := range k.Subject.Details {
 				if v := fill(tmpl, data); v != "" {
@@ -470,7 +482,12 @@ func mainPage(page ui.Page, src manifestOf, fr frames, docs string) ui.Page {
 		if kind, ok := m.KindFor(pg.Route); ok {
 			k = &kind
 		}
-		return subjectOf(page.App, route, entityOf(m, k, props), props, m.Name+" › "+titleAt(m, pg, props))
+		sub := subjectOf(page.App, route, entityOf(m, k, props), props, m.Name+" › "+titleAt(m, pg, props))
+		if k != nil && k.Subject != nil && k.Subject.ID != "" {
+			// The app's own tab does not hold the record, so it names none
+			sub = spoken(sub, page.App, pg.Route, "", "")
+		}
+		return sub
 	}
 	out := ui.AppPage(func(r *ui.Render) *ui.Node {
 		m := src.render(r)

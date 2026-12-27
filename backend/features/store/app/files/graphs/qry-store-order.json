@@ -1,0 +1,286 @@
+{
+  "id": "qry-store-order",
+  "name": "order",
+  "description": "An order with everything its page shows (forge 74d-1): what was bought, who for, its refunds and what to do next.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "query": "order",
+    "title": "One order",
+    "description": "One order in full: params {id}. Gives what the orders query gives and lines [{line, title, options, quantity, price, total, back, kind, image, alt}], subtotal, shipping, tax, taxName, left (what can still be given back) and leftShipping, billTo, shipTo, phone, refunds, sent, looked, check, dispute, receipt, mailed, mailProblem, page (the buyer's own page, to send them again).",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The order's id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pid",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(id ?? \"\") == \"\" ? \"none\" : string(id)"
+      }
+    },
+    {
+      "id": "order",
+      "type": "records.get",
+      "title": "The order",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "refQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {order: id}, sort: [{field: \"askedAt\", desc: true}], limit: 100}"
+      }
+    },
+    {
+      "id": "refunds",
+      "type": "records.query",
+      "title": "Money given back",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeRefund"
+      }
+    },
+    {
+      "id": "mainId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "slug",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(sh?.slug ?? \"\")"
+      }
+    },
+    {
+      "id": "where",
+      "type": "store.address",
+      "position": {
+        "x": 1020,
+        "y": 200
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "order == nil ? nil : (let t = order; let o = order; let b = o?.back ?? {}; let paid = {ship: dec(string(o?.shipping ?? \"0\"), 2), tax: dec(string(o?.tax ?? \"0\"), 2)}; let G = decSub(decSub(o?.total ?? \"0\", paid.ship), paid.tax);\n  let rg = dec(decSub(G, b.goods ?? \"0\"), 2); let rs = dec(decSub(paid.ship, b.shipping ?? \"0\"), 2); let rt = dec(decSub(paid.tax, b.tax ?? \"0\"), 2); let rx = dec(decSub(o?.taxed ?? \"0\", b.taxed ?? \"0\"), 2); let left = dec(decAdd(decAdd(rg, rs), rt), 2);\n let row = (let ro = t; let rd = ro.dispute; let ropen = rd != nil \u0026\u0026 !(string(rd.status ?? \"\") in [\"won\", \"lost\"]); let rlook = ro.check ?? []; let rl = ro.lines ?? []; let rpaid = string(ro.payment) in [\"paid\", \"partRefunded\"]; let rsend = rpaid \u0026\u0026 string(ro.fulfilment ?? \"none\") in [\"todo\", \"partly\"]; let rposted = any(rl, #.kind == \"physical\");\n   {id: string(ro._id), number: int(ro.number ?? 0), name: string(ro.name ?? \"\"), email: string(ro.email ?? \"\"), at: ro.paidAt ?? ro.placedAt, total: ro.total, refunded: string(ro.refunded ?? \"0.00\"), currency: string(ro.currency ?? \"usd\"), payment: string(ro.payment), fulfilment: string(ro.fulfilment ?? \"none\"),\n    what: join(map(rl[:min(2, len(rl))], (int(#.quantity ?? 1) \u003e 1 ? string(int(#.quantity)) + \" × \" : \"\") + string(#.title ?? \"\")), \", \") + (len(rl) \u003e 2 ? \" and \" + string(len(rl) - 2) + \" more\" : \"\"),\n    todo: ropen || len(rlook) \u003e 0 || rsend, next: ropen ? \"dispute\" : len(rlook) \u003e 0 ? \"look\" : rsend ? (rposted ? \"send\" : \"serve\") : \"\",\n    why: ropen ? \"The buyer's bank asks about this payment\" + (string(rd.dueBy ?? \"\") == \"\" ? \"\" : \": answer on Stripe by \" + date(string(rd.dueBy)).Format(\"January 2\")) : len(rlook) \u003e 0 ? string(rlook[0]) : rsend ? (rposted ? \"To send\" + (string(ro.shipTo?.address?.city ?? \"\") == \"\" ? \"\" : \" to \" + string(ro.shipTo.address.city)) : \"A service to do\") : ro.payment == \"processing\" ? \"The payment is on its way\" : \"\"}); fromPairs(concat(toPairs(row), toPairs({lines: map(t.lines ?? [], ({line: #index + 1, title: string(#.title), options: string(#.options ?? \"\"), quantity: int(#.quantity ?? 1), price: #.price, total: #.total, back: int(#.back ?? 0), kind: string(#.kind ?? \"\"), product: string(#.product ?? \"\")})), subtotal: t.subtotal, shipping: string(t.shipping ?? \"0.00\"), tax: string(t.tax ?? \"0.00\"), taxName: string(t.taxName ?? \"\"), left: decCmp(left, 0) \u003e 0 \u0026\u0026 t.payment in [\"paid\", \"partRefunded\"] ? left : \"0.00\", leftShipping: rs,\n   billTo: t.billTo, shipTo: t.shipTo, phone: string(t.phone ?? \"\"), placedAt: t.placedAt, paidAt: t.paidAt, sent: t.sent ?? [], looked: t.looked ?? [], check: t.check ?? [], dispute: t.dispute, receipt: t.receipt, mailed: t.mailed ?? {}, mailProblem: string(t.mailProblem ?? \"\"), stripe: string(t.paymentIntent ?? \"\"), test: string(t.session ?? \"\") startsWith \"cs_test\", page: string(url ?? \"\") == \"\" ? \"\" : string(url) + \"/o/\" + string(t._id),\n   refunds: map(refs ?? [], ({id: string(#._id), amount: #.amount, status: #.status, how: #.how, reason: #.reason, note: string(#.note ?? \"\"), who: string(#.who ?? \"\"), at: #.doneAt ?? #.askedAt, error: string(#.error ?? \"\"), lines: #.lines ?? []}))}))))"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "order",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "refQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refunds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "mainId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "slug",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "slug",
+        "pin": "value"
+      },
+      "to": {
+        "node": "where",
+        "pin": "shop"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "order"
+      }
+    },
+    {
+      "from": {
+        "node": "refunds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "refs"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "url"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "url"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}
