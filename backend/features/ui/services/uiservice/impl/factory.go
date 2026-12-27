@@ -22,7 +22,13 @@ type service struct {
 	recorder ui.Recorder
 
 	mu       sync.Mutex
-	sessions map[string]*ui.Session // open in this instance
+	sessions map[string]openSession // open in this instance
+}
+
+type openSession struct {
+	*ui.Session
+	connection string
+	send       func(frame any)
 }
 
 type Option func(*service)
@@ -61,7 +67,7 @@ func CreateService(opts ...Option) uiservice.Service {
 
 // New builds a service that is not the singleton, for tests.
 func New(opts ...Option) uiservice.Service {
-	s := &service{sessions: map[string]*ui.Session{}}
+	s := &service{sessions: map[string]openSession{}}
 	for _, o := range opts {
 		o(s)
 	}
@@ -77,7 +83,7 @@ func (s *service) touch() {
 		s.mu.Lock()
 		open := make([]*ui.Session, 0, len(s.sessions))
 		for _, sess := range s.sessions {
-			open = append(open, sess)
+			open = append(open, sess.Session)
 		}
 		s.mu.Unlock()
 		for _, sess := range open {

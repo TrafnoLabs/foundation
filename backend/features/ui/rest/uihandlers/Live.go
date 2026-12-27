@@ -183,7 +183,7 @@ func (u *uiConn) Handle(frameType string, raw json.RawMessage) {
 		u.opening[f.Session].opens++
 		u.mu.Unlock()
 		go func() {
-			resp := u.service.Open(uiservice.OpenArgs{ServiceArgs: withTrace(base, f.Trace), Session: f.Session, Page: f.Page, Params: f.Params, Client: f.Client, Send: u.c.Send})
+			resp := u.service.Open(uiservice.OpenArgs{ServiceArgs: withTrace(base, f.Trace), Session: f.Session, Tab: f.Tab, Connection: u.c.ID(), Page: f.Page, Params: f.Params, Client: f.Client, Send: u.c.Send})
 			if resp.Common.Code >= 300 {
 				u.c.Send(ui.ErrorFrame{Type: "ui.error", Session: f.Session, Code: resp.Common.Code, Message: resp.Common.Message, ErrorCode: resp.Common.ErrorCode})
 				resp.Session = nil
@@ -231,7 +231,7 @@ func (u *uiConn) Handle(frameType string, raw json.RawMessage) {
 			delete(u.sessions, f.Session)
 			delete(u.tenants, f.Session)
 			u.mu.Unlock()
-			if s != nil {
+			if s != nil && !s.Closed() {
 				u.service.Close(uiservice.CloseArgs{ServiceArgs: args, Session: s, Forget: true})
 			}
 		}
@@ -241,10 +241,16 @@ func (u *uiConn) Handle(frameType string, raw json.RawMessage) {
 	}
 }
 
+// session is an open session of the connection; one another connection
+// took is not, so what is asked of it is refused rather than ignored.
 func (u *uiConn) session(id string) *ui.Session {
 	u.mu.Lock()
-	defer u.mu.Unlock()
-	return u.sessions[id]
+	s := u.sessions[id]
+	u.mu.Unlock()
+	if s != nil && s.Closed() {
+		return nil
+	}
+	return s
 }
 
 func (u *uiConn) Close() {

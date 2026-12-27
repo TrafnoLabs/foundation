@@ -3,7 +3,9 @@ import { newSessionId } from './UiSession.ts'
 
 // An application page open as a top-level workbench tab, of the editor kind
 // app:<appId>:<kind>; the tab id is app:<appId>:<kind>:<id>. The session id
-// travels with the tab, so a reload resumes the session's view state.
+// travels with the tab, in every window of its person that shows it; each
+// window runs a session of its own under it (UiSession), which a reload
+// resumes.
 export class AppEditorObject implements EditableObject {
   readonly kind: string
   readonly id: string

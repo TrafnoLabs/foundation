@@ -166,6 +166,9 @@ type HandlerRunner interface {
 
 // Options are what a session runs with.
 type Options struct {
+	// Tab is the id the person's windows showing the same tab share: its
+	// record holds where the page was last used in any of them.
+	Tab string
 	// Client is what the browser said about itself on opening (forge
 	// 87a-1); it replaces a resumed session's.
 	Client    Client
@@ -359,25 +362,48 @@ func (s *Session) Close(forget bool) {
 	s.mu.Unlock()
 	s.cancel()
 	if forget && s.o.Store != nil {
-		_ = s.o.Store.Delete(context.WithoutCancel(s.ctx), s.principal.TenantID, s.id)
+		for _, id := range []string{s.id, s.o.Tab} {
+			if id != "" {
+				_ = s.o.Store.Delete(context.WithoutCancel(s.ctx), s.principal.TenantID, id)
+			}
+		}
 	}
 }
 
-// Touch stores the record again, so it outlives the store's age while the
-// session is open.
+// Closed reports whether the session ended, or moved to another connection.
+func (s *Session) Closed() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.closed
+}
+
+// Touch stores the record again, and its tab's as it is, so they outlive
+// the store's age while the session is open.
 func (s *Session) Touch() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.save()
-}
-
-func (s *Session) save() {
-	if s.o.Store == nil {
+	if s.closed {
 		return
 	}
-	rec := Record{ID: s.id, UserID: s.principal.UserID, TenantID: s.principal.TenantID, Page: s.page.ID, Params: s.params, State: s.state, Rev: s.rev}
+	s.save()
+	if s.o.Store == nil || s.o.Tab == "" {
+		return
+	}
+	ctx := context.WithoutCancel(s.ctx)
+	if r, err := s.o.Store.Load(ctx, s.principal.TenantID, s.o.Tab); err == nil && r != nil {
+		_ = s.o.Store.Save(ctx, *r)
+	}
+}
+
+func (s *Session) save() { s.saveAs(s.id) }
+
+func (s *Session) saveAs(id string) {
+	if s.o.Store == nil || id == "" {
+		return
+	}
+	rec := Record{ID: id, UserID: s.principal.UserID, TenantID: s.principal.TenantID, Page: s.page.ID, Params: s.params, State: s.state, Rev: s.rev}
 	if err := s.o.Store.Save(context.WithoutCancel(s.ctx), rec); err != nil {
-		Log.Error(s.ctx, err, "cannot store UI session %s", s.id)
+		Log.Error(s.ctx, err, "cannot store UI session %s", id)
 	}
 }
 
@@ -442,6 +468,7 @@ func (s *Session) Event(args features.ServiceArgs, handler string, path []string
 	args.Ctx = ctx
 	s.failed = false
 	defer func() {
+		s.saveAs(s.o.Tab) // what the person did here is where their other windows begin
 		outcome := "ok"
 		if s.failed {
 			outcome = "failed"
