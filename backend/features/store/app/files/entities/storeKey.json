@@ -1,0 +1,83 @@
+{
+  "id": "storeKey",
+  "owner": "app:store",
+  "name": "Licence key",
+  "description": "A key the shop gives with one thing sold (forge 74c-1): the shop pastes a list of them, each is given to one buyer once, and none twice.",
+  "fields": [
+    {
+      "id": "variant",
+      "name": "Sold as",
+      "type": "text",
+      "description": "The id of the variant it is given with",
+      "required": true
+    },
+    {
+      "id": "key",
+      "name": "Key",
+      "type": "text",
+      "description": "The key itself",
+      "required": true
+    },
+    {
+      "id": "given",
+      "name": "Given",
+      "type": "bool",
+      "description": "Whether a buyer has it",
+      "default": false
+    },
+    {
+      "id": "order",
+      "name": "Order",
+      "type": "text",
+      "description": "The id of the order it was given with"
+    },
+    {
+      "id": "line",
+      "name": "Line",
+      "type": "number",
+      "description": "The place in that order, from 1"
+    },
+    {
+      "id": "at",
+      "name": "Given on",
+      "type": "dateTime",
+      "description": "When it was given"
+    },
+    {
+      "id": "rank",
+      "name": "Place",
+      "type": "number",
+      "description": "Its place in the list, so that they are given in order"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byFree",
+      "fields": [
+        "variant",
+        "given",
+        "rank"
+      ]
+    },
+    {
+      "id": "byKey",
+      "fields": [
+        "variant",
+        "key"
+      ]
+    },
+    {
+      "id": "byOrder",
+      "fields": [
+        "order"
+      ]
+    }
+  ],
+  "access": {
+    "commands": [
+      "store.keys.add",
+      "store.keys.remove",
+      "store.order.deliver"
+    ]
+  }
+}

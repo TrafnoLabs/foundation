@@ -41,34 +41,38 @@ type Store struct {
 	acc natsd.Accounts
 
 	mu      sync.Mutex
-	buckets map[uint64]jetstream.ObjectStore
+	buckets map[string]jetstream.ObjectStore
 }
 
 // New keeps files in js's object stores.
 func New(js jetstream.JetStream) *Store {
-	return &Store{js: js, buckets: map[uint64]jetstream.ObjectStore{}}
+	return &Store{js: js, buckets: map[string]jetstream.ObjectStore{}}
 }
 
 // Bucket is a tenant's bucket name.
 func Bucket(tenant uint64) string { return fmt.Sprintf("FILES_%d", tenant) }
 
 func (s *Store) bucket(ctx context.Context, tenant uint64) (jetstream.ObjectStore, error) {
+	return s.open(ctx, tenant, jetstream.ObjectStoreConfig{
+		Bucket: Bucket(tenant), Description: "Files of records' file fields", Storage: jetstream.FileStorage,
+	})
+}
+
+func (s *Store) open(ctx context.Context, tenant uint64, cfg jetstream.ObjectStoreConfig) (jetstream.ObjectStore, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if b, ok := s.buckets[tenant]; ok {
+	if b, ok := s.buckets[cfg.Bucket]; ok {
 		return b, nil
 	}
 	js, err := natsd.For(ctx, s.acc, s.js, tenant)
 	if err != nil {
 		return nil, log.Wrap(err)
 	}
-	b, err := js.CreateOrUpdateObjectStore(ctx, natsd.Object(jetstream.ObjectStoreConfig{
-		Bucket: Bucket(tenant), Description: "Files of records' file fields", Storage: jetstream.FileStorage,
-	}))
+	b, err := js.CreateOrUpdateObjectStore(ctx, natsd.Object(cfg))
 	if err != nil {
-		return nil, log.Wrapf(err, "cannot open the file bucket of tenant %d", tenant)
+		return nil, log.Wrapf(err, "cannot open the bucket %s", cfg.Bucket)
 	}
-	s.buckets[tenant] = b
+	s.buckets[cfg.Bucket] = b
 	return b, nil
 }
 

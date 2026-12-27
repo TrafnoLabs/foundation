@@ -29,6 +29,13 @@ type Service interface {
 	// reference a record's field is then set to.
 	//svc:local
 	Upload(args UploadArgs) UploadResponse
+	// UploadPiece keeps one piece of a file too large for one request
+	// (forge 74c-1).
+	//svc:local
+	UploadPiece(args UploadPieceArgs) UploadPieceResponse
+	// JoinPieces makes the file of an upload's pieces, as Upload does.
+	//svc:local
+	JoinPieces(args JoinPiecesArgs) UploadResponse
 	// OpenFile reads a file a record's field holds, for someone who can
 	// read the record.
 	//svc:local
@@ -165,6 +172,29 @@ type UploadArgs struct {
 type UploadResponse struct {
 	Common features.ServiceResponse
 	File   records.FileRef
+}
+
+// UploadPieceArgs are the piece at Index, from 0, of an upload whose id its
+// sender made: data.PieceSize bytes, the last one fewer.
+type UploadPieceArgs struct {
+	features.ServiceArgs
+	Entity  string
+	Upload  string
+	Index   int
+	Content io.Reader
+}
+
+type UploadPieceResponse struct {
+	Common features.ServiceResponse
+}
+
+type JoinPiecesArgs struct {
+	features.ServiceArgs
+	Entity      string
+	Upload      string
+	Name        string
+	ContentType string
+	Size        int64 // the whole file's, checked
 }
 
 // OpenFileArgs name a file by the record field holding it.

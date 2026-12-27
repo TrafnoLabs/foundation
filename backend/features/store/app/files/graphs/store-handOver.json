@@ -1,0 +1,311 @@
+{
+  "id": "store-handOver",
+  "name": "Give the keys that were owed",
+  "description": "When keys are added, gives them to the buyers who wait for one (forge 74c-1), who paid first, first.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "order",
+            "type": "string",
+            "description": "The order's id"
+          },
+          {
+            "id": "since",
+            "type": "string",
+            "description": "When the keys were added",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "order",
+      "type": "records.get",
+      "title": "The order",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "give",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let had = o?.delivered ?? []; map(filter(map(o?.lines ?? [], ({line: #index + 1, l: #})), { let n = #.line; let h = find(had, int(#.line) == n); #.l.kind == \"digital\" \u0026\u0026 string(o?.payment ?? \"\") in [\"paid\", \"partRefunded\"] \u0026\u0026 (h == nil || int(h.short ?? 0) \u003e 0) }), #.line)"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "What was bought to download",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "token",
+      "type": "data.randomToken",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "dArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{line: int(line), token: token, since: string(since ?? \"\")}"
+      }
+    },
+    {
+      "id": "deliver",
+      "type": "live.sendCommand",
+      "title": "What the buyer gets",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "store.order.deliver"
+      }
+    },
+    {
+      "id": "deliverM",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "deliverA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "doneW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"given\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "order",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "give",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "dArgs",
+        "pin": "line"
+      }
+    },
+    {
+      "from": {
+        "node": "token",
+        "pin": "token"
+      },
+      "to": {
+        "node": "dArgs",
+        "pin": "token"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "since"
+      },
+      "to": {
+        "node": "dArgs",
+        "pin": "since"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "deliver",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "deliver",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "dArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "deliver",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "deliver",
+        "pin": "message"
+      },
+      "to": {
+        "node": "deliverM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "deliver",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "deliverA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "deliverM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "deliverA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "doneW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "status"
+      }
+    }
+  ]
+}

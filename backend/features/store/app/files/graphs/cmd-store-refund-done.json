@@ -114,7 +114,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let gave = dec(decAdd(order?.refunded ?? \"0\", state?.amount ?? \"0\"), 2);\n {problem: kind != \"app\" ? \"the shop does this itself, when a buyer pays\" : state == nil ? \"there is no such refund\" : order == nil ? \"its order is gone\" : state.status == \"failed\" ? \"it failed\" : \"\", same: state?.status == \"done\", refund: {status: \"done\", stripe: args.stripe, doneAt: time, error: \"\"}, order: {refunded: gave, payment: decCmp(gave, 0) \u003c= 0 ? \"paid\" : decCmp(gave, order?.total ?? \"0\") \u003e= 0 ? \"refunded\" : \"partRefunded\"},\n  stock: map(filter(vs ?? [], #.stock != nil), { let v = #; ({id: string(v._id), expect: v._seq, set: {stock: int(v.stock) + sum(map(filter(state?.lines ?? [], string(#.variant) == string(v._id)), int(#.quantity)))}}) })}"
+        "expr": "let gave = dec(decAdd(order?.refunded ?? \"0\", state?.amount ?? \"0\"), 2);\n {problem: kind != \"app\" ? \"the shop does this itself, when a buyer pays\" : state == nil ? \"there is no such refund\" : order == nil ? \"its order is gone\" : state.status == \"failed\" ? \"it failed\" : \"\", same: state?.status == \"done\", refund: {status: \"done\", stripe: args.stripe, doneAt: time, error: \"\"}, order: {refunded: gave, payment: decCmp(gave, 0) \u003c= 0 ? \"paid\" : decCmp(gave, order?.total ?? \"0\") \u003e= 0 ? \"refunded\" : \"partRefunded\"},\n  stock: map(filter(vs ?? [], #.stock != nil \u0026\u0026 #.keyed != true), { let v = #; ({id: string(v._id), expect: v._seq, set: {stock: int(v.stock) + sum(map(filter(state?.lines ?? [], string(#.variant) == string(v._id)), int(#.quantity)))}}) })}"
       }
     },
     {

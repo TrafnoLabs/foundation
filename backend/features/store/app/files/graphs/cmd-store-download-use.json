@@ -1,0 +1,485 @@
+{
+  "id": "cmd-store-download-use",
+  "name": "store.download.use",
+  "description": "Counts one download of a file by a buyer (forge 74c-1), before its first byte is sent. The same visitor starting again within ten minutes is not counted twice.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "download.use",
+    "title": "Count a download",
+    "description": "The app sends it as a download starts: args {file: the file's id, by: who downloads, a word made of where they are}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The file's id"
+        },
+        "by": {
+          "type": "string",
+          "description": "Who downloads it, a word that is the same for the same visitor"
+        }
+      },
+      "required": [
+        "file",
+        "by"
+      ]
+    },
+    "area": "rec",
+    "targetType": "storeDownload",
+    "projection": "records.record",
+    "action": "entity:storeDownload.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "orderId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.order ?? \"none\")"
+      }
+    },
+    {
+      "id": "order",
+      "type": "records.get",
+      "title": "The order",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "line",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let i = int(link?.line ?? 0) - 1; i \u003c 0 || i \u003e= len(o?.lines ?? []) ? nil : o.lines[i]"
+      }
+    },
+    {
+      "id": "fileId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.file ?? \"none\")"
+      }
+    },
+    {
+      "id": "file",
+      "type": "records.get",
+      "title": "The file",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeFile"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let k = string(args.file) + \":\" + string(int(f?.version ?? 1)); let n = int((state?.used ?? {})[k] ?? 0); let mine = (state?.seen ?? {})[k] ?? {}; let before = mine[string(args.by)]; let just = before != nil \u0026\u0026 date(time) \u003c date(string(before)) + duration(\"10m\");\n  let keep = filter(toPairs(mine), #[0] != string(args.by) \u0026\u0026 date(time) \u003c date(string(#[1])) + duration(\"24h\")); let few = keep[max(0, len(keep) - 20):];\n  {problem: kind != \"app\" ? \"the shop does this itself, when a buyer pays\" : state == nil ? \"there is no such link\" : (string(o?.payment ?? \"\") == \"refunded\" || string(o?.dispute?.status ?? \"\") == \"lost\" || l == nil || int(l.back ?? 0) \u003e= int(l.quantity ?? 1)) ? \"the money for it was given back\" : f == nil || string(f.product) != string(state.product) ? \"there is no such file\" : state.until != nil \u0026\u0026 date(time) \u003e= date(string(state.until)) ? \"its time is over\" : !just \u0026\u0026 n \u003e= int(state.limit) ? \"it was downloaded as often as it may be\" : \"\",\n   same: just, set: {used: fromPairs(concat(filter(toPairs(state?.used ?? {}), #[0] != k), [[k, n + 1]])), seen: fromPairs(concat(filter(toPairs(state?.seen ?? {}), #[0] != k), [[k, fromPairs(concat(few, [[string(args.by), time]]))]]))}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "same",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.same"
+      }
+    },
+    {
+      "id": "ifSame",
+      "type": "flow.branch",
+      "title": "Counted just now?",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "updateV",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeDownload"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "orderId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "orderId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "order",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "line",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "line",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "fileId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "fileId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "file",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "line",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "same",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifSame",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifSame",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateV",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSame",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "updateV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

@@ -325,6 +325,18 @@
       "name": "Looked at",
       "type": "json",
       "description": "What a person had to look at and has: [{what, at, who}]"
+    },
+    {
+      "id": "delivered",
+      "name": "Handed over",
+      "type": "json",
+      "description": "What the buyer got for each line that is not posted: [{line, download (the id of their link), keys (the last characters of each key), short (how many keys are still owed)}]"
+    },
+    {
+      "id": "short",
+      "name": "Keys owed",
+      "type": "bool",
+      "description": "Whether the buyer waits for a key the shop had none of"
     }
   ],
   "indexes": [
@@ -361,6 +373,12 @@
         "email",
         "paidAt"
       ]
+    },
+    {
+      "id": "byShort",
+      "fields": [
+        "short"
+      ]
     }
   ],
   "access": {
@@ -379,7 +397,10 @@
       "store.refund.failed",
       "store.refund.found",
       "store.order.send",
-      "store.order.looked"
+      "store.order.looked",
+      "store.order.deliver",
+      "store.download.ask",
+      "store.download.renew"
     ]
   }
 }

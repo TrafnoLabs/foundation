@@ -76,6 +76,9 @@ func Register(router gin.IRouter, deps func() Deps) {
 	at.POST("/checkout", s.form("checkout", 1.0/120, 8, checkout))
 	at.GET("/o/:order", s.page(orderPage))
 	at.GET("/o/:order/receipt", s.page(orderReceipt))
+	at.GET("/d/:token/:file", s.download)
+	at.HEAD("/d/:token/:file", s.download)
+	at.POST("/d/:token/ask", s.form("ask", 1.0/60, 5, askAgain))
 }
 
 // visit is one request for a page of an open shop.
@@ -106,7 +109,7 @@ func (s *server) reach(c *gin.Context, d Deps, kind string, rate, burst float64)
 		trouble(c, err)
 		return nil
 	}
-	if v.shop == nil || !v.Open && c.Param("order") == "" { // a buyer keeps their order's page
+	if v.shop == nil || !v.Open && c.Param("order") == "" && c.Param("token") == "" { // a buyer keeps their order's page and its files
 		say(c, http.StatusNotFound, storehtml.Site{}, "Shop not found", "There is no shop here, or it is closed for now.")
 		return nil
 	}

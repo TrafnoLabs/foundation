@@ -159,11 +159,15 @@ type order struct {
 	ShipTo   *struct {
 		Address payments.Address `json:"address"`
 	} `json:"shipTo"`
-	News       bool   `json:"news"`
-	Connection string `json:"connection"`
-	Session    string `json:"session"`
-	PayURL     string `json:"payUrl"`
-	ExpiresAt  string `json:"expiresAt"`
+	News       bool     `json:"news"`
+	Connection string   `json:"connection"`
+	Session    string   `json:"session"`
+	PayURL     string   `json:"payUrl"`
+	ExpiresAt  string   `json:"expiresAt"`
+	Delivered  []handed `json:"delivered"`
+	Dispute    *struct {
+		Status string `json:"status"`
+	} `json:"dispute"`
 }
 
 type orderLine struct {
@@ -178,6 +182,7 @@ type orderLine struct {
 	TaxCode  string  `json:"taxCode"`
 	Image    string  `json:"image"`
 	Counted  bool    `json:"counted"`
+	Back     float64 `json:"back"`
 }
 
 // mine is the order this visitor went to pay last, or nil.
@@ -258,7 +263,7 @@ func (v *visit) price(c cart, own *order) priced {
 			return out
 		}
 		most := maxEach
-		if p.Kind == "digital" {
+		if p.Kind == "digital" && !x.Keyed {
 			most, it.quantity = 1, 1
 		}
 		l := storehtml.CartLine{Variant: it.variant, Title: p.Title, Options: x.options(), Href: v.at("p", p.Slug), Quantity: it.quantity, Price: x.Price}
@@ -689,12 +694,11 @@ func orderPage(v *visit) {
 		return
 	}
 	page := storehtml.Order{Number: int(o.Number), State: o.Payment, Pay: o.PayURL, Currency: o.Currency, Subtotal: o.Subtotal, Shipping: o.Shipping, Discount: o.Discount, Tax: o.Tax, TaxName: o.TaxName, Total: o.Total, Back: o.Refunded, Email: masked(o.Email)}
-	if n, _ := strconv.Atoi(v.c.Query("look")); o.Payment == "pending" && n >= 0 && n < maxLooks {
-		page.Next = v.home + "/o/" + o.ID + "?look=" + strconv.Itoa(n+1)
-	}
 	notes := map[string]product{}
+	waits := false
 	paid := o.Payment != "pending" && o.Payment != "processing" && o.Payment != "dropped"
-	for _, l := range o.Lines {
+	keys := v.keys(o)
+	for i, l := range o.Lines {
 		p, known := notes[l.Product]
 		if !known && paid {
 			if _, err := one(v.shop, entityProduct, l.Product, &p); err != nil {
@@ -702,7 +706,17 @@ func orderPage(v *visit) {
 			}
 			notes[l.Product] = p
 		}
-		page.Lines = append(page.Lines, storehtml.OrderLine{Title: l.Title, Options: l.Options, Quantity: int(l.Quantity), Total: l.Total, Note: p.Note, After: after(l.Kind, int(p.MadeIn))})
+		line := storehtml.OrderLine{Title: l.Title, Options: l.Options, Quantity: int(l.Quantity), Total: l.Total, Note: p.Note, After: after(l.Kind, int(p.MadeIn))}
+		if l.Kind == "digital" && (o.Payment == "paid" || o.Payment == "partRefunded") {
+			var ready bool
+			if line.Got, line.After, ready = v.got(o, i, p, keys); !ready {
+				waits = true
+			}
+		}
+		page.Lines = append(page.Lines, line)
+	}
+	if n, _ := strconv.Atoi(v.c.Query("look")); (o.Payment == "pending" || waits) && n >= 0 && n < maxLooks {
+		page.Next = v.home + "/o/" + o.ID + "?look=" + strconv.Itoa(n+1)
 	}
 	if a := o.ShipTo; paid && o.Post && a != nil {
 		page.SentTo = strings.Join(slices.DeleteFunc([]string{a.Address.City, a.Address.State, a.Address.Country}, func(s string) bool { return s == "" }), ", ")
@@ -720,7 +734,7 @@ func orderPage(v *visit) {
 		page.Receipt = v.home + "/o/" + o.ID + "/receipt"
 	}
 	res := storehtml.OrderPage(v.dressed(), page)
-	v.own("no-referrer", "'none'")
+	v.own("same-origin", "'self'") // its address is a secret, and it has a form
 	v.c.String(http.StatusOK, res.HTML)
 }
 
@@ -755,8 +769,6 @@ func orderReceipt(v *visit) {
 
 func after(kind string, days int) string {
 	switch kind {
-	case "digital":
-		return "The shop sends you the file."
 	case "service":
 		return "The shop writes to you to arrange it."
 	}

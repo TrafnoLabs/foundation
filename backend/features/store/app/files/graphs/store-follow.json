@@ -230,7 +230,7 @@
         "y": 0
       },
       "config": {
-        "count": 4
+        "count": 5
       }
     },
     {
@@ -263,6 +263,83 @@
       }
     },
     {
+      "id": "give",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "let had = o?.delivered ?? []; map(filter(map(o?.lines ?? [], ({line: #index + 1, l: #})), { let n = #.line; let h = find(had, int(#.line) == n); #.l.kind == \"digital\" \u0026\u0026 string(o?.payment ?? \"\") in [\"paid\", \"partRefunded\"] \u0026\u0026 (h == nil || int(h.short ?? 0) \u003e 0) }), #.line)"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "What was bought to download",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "token",
+      "type": "data.randomToken",
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "id": "dArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{line: int(line), token: token}"
+      }
+    },
+    {
+      "id": "deliver",
+      "type": "live.sendCommand",
+      "title": "What the buyer gets",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "command": "store.order.deliver"
+      }
+    },
+    {
+      "id": "deliverM",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "deliverA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
       "id": "makeB",
       "type": "data.expression",
       "position": {
@@ -280,7 +357,7 @@
       "title": "A new contact?",
       "position": {
         "x": 2720,
-        "y": 0
+        "y": 200
       }
     },
     {
@@ -301,7 +378,7 @@
       "title": "The buyer in the CRM",
       "position": {
         "x": 3060,
-        "y": 0
+        "y": 200
       },
       "config": {
         "command": "record.create"
@@ -312,7 +389,7 @@
       "type": "data.expression",
       "position": {
         "x": 3400,
-        "y": 0
+        "y": 200
       },
       "config": {
         "type": "string",
@@ -325,7 +402,7 @@
       "title": "Again in a moment",
       "position": {
         "x": 3740,
-        "y": 0
+        "y": 200
       },
       "config": {
         "retryable": true
@@ -349,7 +426,7 @@
       "title": "Keep who bought it?",
       "position": {
         "x": 3400,
-        "y": 200
+        "y": 400
       }
     },
     {
@@ -369,7 +446,7 @@
       "type": "live.sendCommand",
       "position": {
         "x": 3740,
-        "y": 200
+        "y": 400
       },
       "config": {
         "command": "store.order.keep"
@@ -380,7 +457,7 @@
       "type": "data.expression",
       "position": {
         "x": 4080,
-        "y": 0
+        "y": 200
       },
       "config": {
         "type": "string",
@@ -417,7 +494,7 @@
       "title": "Draw the receipt?",
       "position": {
         "x": 2720,
-        "y": 200
+        "y": 400
       }
     },
     {
@@ -425,7 +502,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "type": "json",
@@ -458,7 +535,7 @@
       "title": "Could it be drawn?",
       "position": {
         "x": 3060,
-        "y": 200
+        "y": 400
       }
     },
     {
@@ -466,7 +543,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 1000
+        "y": 1200
       },
       "config": {
         "type": "string",
@@ -478,7 +555,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "type": "string",
@@ -490,7 +567,7 @@
       "type": "records.uploadFile",
       "position": {
         "x": 3400,
-        "y": 400
+        "y": 600
       },
       "config": {
         "entity": "storeOrder",
@@ -502,7 +579,7 @@
       "type": "data.expression",
       "position": {
         "x": 3740,
-        "y": 400
+        "y": 600
       },
       "config": {
         "type": "json",
@@ -514,7 +591,7 @@
       "type": "live.sendCommand",
       "position": {
         "x": 4080,
-        "y": 200
+        "y": 400
       },
       "config": {
         "command": "store.order.keep"
@@ -574,7 +651,7 @@
       "title": "Write to the buyer?",
       "position": {
         "x": 2720,
-        "y": 400
+        "y": 600
       }
     },
     {
@@ -582,7 +659,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 1200
+        "y": 1400
       },
       "config": {
         "type": "string",
@@ -594,7 +671,7 @@
       "type": "data.getVariable",
       "position": {
         "x": 0,
-        "y": 1000
+        "y": 1200
       },
       "config": {
         "variable": "receipt",
@@ -610,7 +687,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let given = split(trim(string(o?.name ?? \"\")), \" \")[0]; let hi = \"Hi \" + (given matches \"^[\\\\pL'’-]{1,30}$\" ? given : \"there\") + \",\\n\\n\"; let cur = upper(string(o?.currency ?? \"usd\")); let name = string(sh?.name ?? \"The shop\"); let num = string(int(o?.number ?? 0)); let page = string(url ?? \"\") == \"\" ? \"\" : \"\\n\\n[See your order](\" + string(url) + \"/o/\" + order + \"). Keep that address to yourself: whoever has it can see the order.\";\n  let plain = string(sh?.mailFrom ?? \"\") != \"\" ? string(sh.mailFrom) : string(sh?.email ?? \"\"); let host = plain contains \"@\" ? split(plain, \"@\")[1] : \"shop.invalid\"; let ref = refId != \"none\"; let bye = \"\\n\\nQuestions? Just reply\" + (string(sh?.email ?? \"\") == \"\" ? \".\" : \", or write to \" + string(sh.email) + \".\") + \"\\n\\n\" + name;\n  let what = join(map(o?.lines ?? [], \"- \" + string(int(#.quantity ?? 1)) + \" × \" + string(#.title ?? \"\") + (string(#.options ?? \"\") == \"\" ? \"\" : \", \" + string(#.options)) + \": \" + string(#.total ?? \"\") + \" \" + cur), \"\\n\");\n  let body = ref ? hi + \"We gave you back **\" + string(r?.amount ?? \"\") + \" \" + cur + \"** for order \" + num + \". Your bank usually shows it within 5 to 10 days.\" + page + bye : hi + \"Thank you for your order. Here is what you bought:\\n\\n\" + what + \"\\n\\n**Paid: \" + string(o?.total ?? \"\") + \" \" + cur + \"**\" + (o?.post == true ? \"\\n\\nIt will be posted to the address you gave.\" : \"\") + page + bye;\n  let rc = o?.receipt ?? kept;\n  fromPairs(concat([[\"messageId\", \"store-\" + p.what + \"-\" + string(o?.paymentIntent ?? \"\") + \"@\" + host], [\"to\", [{address: string(o?.email ?? \"\")}]], [\"subject\", ref ? \"Your refund for order \" + num : \"Your order \" + num + \" from \" + name], [\"format\", \"markdown\"], [\"body\", body]],\n    [[\"from\", {address: plain, name: name}]], string(sh?.email ?? \"\") == \"\" ? [] : [[\"replyTo\", [{address: string(sh.email)}]]],\n    ref || rc == nil ? [] : [[\"attachments\", [{file: {id: string(rc.id), name: string(rc.name), size: rc.size, contentType: string(rc.contentType), heldBy: {entity: \"storeOrder\", record: order, field: \"receipt\"}}}]]]))"
+        "expr": "let given = split(trim(string(o?.name ?? \"\")), \" \")[0]; let hi = \"Hi \" + (given matches \"^[\\\\pL'’-]{1,30}$\" ? given : \"there\") + \",\\n\\n\"; let cur = upper(string(o?.currency ?? \"usd\")); let name = string(sh?.name ?? \"The shop\"); let num = string(int(o?.number ?? 0)); let page = string(url ?? \"\") == \"\" ? \"\" : \"\\n\\n[See your order](\" + string(url) + \"/o/\" + order + \"). Keep that address to yourself: whoever has it can see the order.\";\n  let plain = string(sh?.mailFrom ?? \"\") != \"\" ? string(sh.mailFrom) : string(sh?.email ?? \"\"); let host = plain contains \"@\" ? split(plain, \"@\")[1] : \"shop.invalid\"; let ref = refId != \"none\"; let bye = \"\\n\\nQuestions? Just reply\" + (string(sh?.email ?? \"\") == \"\" ? \".\" : \", or write to \" + string(sh.email) + \".\") + \"\\n\\n\" + name;\n  let what = join(map(o?.lines ?? [], \"- \" + string(int(#.quantity ?? 1)) + \" × \" + string(#.title ?? \"\") + (string(#.options ?? \"\") == \"\" ? \"\" : \", \" + string(#.options)) + \": \" + string(#.total ?? \"\") + \" \" + cur), \"\\n\");\n  let dig = filter(o?.lines ?? [], #.kind == \"digital\"); let got = len(dig) \u003e 0 \u0026\u0026 page != \"\" ? \" What you download, copy or enter as a key is there too.\" : \"\"; let body = ref ? hi + \"We gave you back **\" + string(r?.amount ?? \"\") + \" \" + cur + \"** for order \" + num + \". Your bank usually shows it within 5 to 10 days.\" + page + bye : hi + \"Thank you for your order. Here is what you bought:\\n\\n\" + what + \"\\n\\n**Paid: \" + string(o?.total ?? \"\") + \" \" + cur + \"**\" + (o?.post == true ? \"\\n\\nIt will be posted to the address you gave.\" : \"\") + got + page + bye;\n  let rc = o?.receipt ?? kept;\n  fromPairs(concat([[\"messageId\", \"store-\" + p.what + \"-\" + string(o?.paymentIntent ?? \"\") + \"@\" + host], [\"to\", [{address: string(o?.email ?? \"\")}]], [\"subject\", ref ? \"Your refund for order \" + num : \"Your order \" + num + \" from \" + name], [\"format\", \"markdown\"], [\"body\", body]],\n    [[\"from\", {address: plain, name: name}]], string(sh?.email ?? \"\") == \"\" ? [] : [[\"replyTo\", [{address: string(sh.email)}]]],\n    ref || rc == nil ? [] : [[\"attachments\", [{file: {id: string(rc.id), name: string(rc.name), size: rc.size, contentType: string(rc.contentType), heldBy: {entity: \"storeOrder\", record: order, field: \"receipt\"}}}]]]))"
       }
     },
     {
@@ -619,7 +696,7 @@
       "title": "Send a message",
       "position": {
         "x": 3060,
-        "y": 400
+        "y": 600
       },
       "config": {
         "contract": "mail.transport@1",
@@ -692,7 +769,7 @@
       "type": "live.sendCommand",
       "position": {
         "x": 3400,
-        "y": 600
+        "y": 800
       },
       "config": {
         "command": "store.order.keep"
@@ -703,7 +780,7 @@
       "type": "data.expression",
       "position": {
         "x": 3740,
-        "y": 600
+        "y": 800
       },
       "config": {
         "type": "string",
@@ -716,7 +793,7 @@
       "title": "Again in a moment",
       "position": {
         "x": 4080,
-        "y": 400
+        "y": 600
       },
       "config": {
         "retryable": true
@@ -727,7 +804,7 @@
       "type": "data.expression",
       "position": {
         "x": 3400,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "type": "json",
@@ -739,7 +816,7 @@
       "type": "live.sendCommand",
       "position": {
         "x": 3740,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "command": "store.order.keep"
@@ -750,7 +827,7 @@
       "type": "data.expression",
       "position": {
         "x": 4080,
-        "y": 600
+        "y": 800
       },
       "config": {
         "type": "string",
@@ -787,7 +864,7 @@
       "title": "Tell the shop?",
       "position": {
         "x": 2720,
-        "y": 600
+        "y": 800
       }
     },
     {
@@ -795,7 +872,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 1400
+        "y": 1600
       },
       "config": {
         "type": "json",
@@ -819,7 +896,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 1600
+        "y": 1800
       },
       "config": {
         "type": "string",
@@ -855,7 +932,7 @@
       "type": "notify.send",
       "position": {
         "x": 3060,
-        "y": 600
+        "y": 800
       },
       "config": {
         "kind": "store"
@@ -1105,6 +1182,116 @@
     },
     {
       "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "give",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "steps",
+        "pin": "then1"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "dArgs",
+        "pin": "line"
+      }
+    },
+    {
+      "from": {
+        "node": "token",
+        "pin": "token"
+      },
+      "to": {
+        "node": "dArgs",
+        "pin": "token"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "deliver",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "deliver",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "dArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "deliver",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "deliver",
+        "pin": "message"
+      },
+      "to": {
+        "node": "deliverM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "deliver",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "deliverA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "deliverM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "deliverA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
         "node": "plan",
         "pin": "value"
       },
@@ -1116,7 +1303,7 @@
     {
       "from": {
         "node": "steps",
-        "pin": "then1"
+        "pin": "then2"
       },
       "to": {
         "node": "makeIf",
@@ -1326,7 +1513,7 @@
     {
       "from": {
         "node": "steps",
-        "pin": "then2"
+        "pin": "then3"
       },
       "to": {
         "node": "drawIf",
@@ -1566,7 +1753,7 @@
     {
       "from": {
         "node": "steps",
-        "pin": "then3"
+        "pin": "then4"
       },
       "to": {
         "node": "mailIf",
@@ -1856,7 +2043,7 @@
     {
       "from": {
         "node": "steps",
-        "pin": "then4"
+        "pin": "then5"
       },
       "to": {
         "node": "tellIf",

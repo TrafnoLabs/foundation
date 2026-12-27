@@ -1,0 +1,822 @@
+{
+  "id": "cmd-store-order-deliver",
+  "name": "store.order.deliver",
+  "description": "Gives a buyer what they paid for that is not posted (forge 74c-1): a link to its files that works a number of times until a day, and a key for each one bought. Once for each line however often it is sent; when there were too few keys the rest is given once there are.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "order.deliver",
+    "title": "Hand over what is not posted",
+    "description": "The app sends it once an order is paid, for each digital line: args {line: its place in the order from 1, token: a random token of 43 characters, the new link's id, since?: when keys were added, for a buyer who waited for them}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Its place in the order, from 1"
+        },
+        "token": {
+          "type": "string",
+          "description": "A new random token, which becomes the id of the link"
+        },
+        "since": {
+          "type": "string",
+          "description": "When the keys were added that this gives; it is refused until they can be seen"
+        }
+      },
+      "required": [
+        "line",
+        "token"
+      ]
+    },
+    "area": "rec",
+    "targetType": "storeOrder",
+    "projection": "records.record",
+    "action": "entity:storeOrder.update",
+    "events": [
+      "updated",
+      "created"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "line",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let i = int(args.line ?? 0) - 1; i \u003c 0 || i \u003e= len(o?.lines ?? []) ? nil : o.lines[i]"
+      }
+    },
+    {
+      "id": "had",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "find(o?.delivered ?? [], int(#.line) == int(args.line ?? 0))"
+      }
+    },
+    {
+      "id": "productId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(l?.product ?? \"none\")"
+      }
+    },
+    {
+      "id": "product",
+      "type": "records.get",
+      "title": "What it is",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "variantId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(l?.variant ?? \"none\")"
+      }
+    },
+    {
+      "id": "variant",
+      "type": "records.get",
+      "title": "What was chosen",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "needs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "number",
+        "expr": "v?.keyed != true || l == nil ? 0 : h != nil ? int(h.short ?? 0) : int(l.quantity ?? 1)"
+      }
+    },
+    {
+      "id": "freeQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {variant: id, given: false}, sort: [{field: \"rank\"}], limit: max(1, int(n))}"
+      }
+    },
+    {
+      "id": "free",
+      "type": "records.query",
+      "title": "The next keys",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeKey"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let l = line; let n = int(needs); let ks = n == 0 ? [] : (free ?? []); let short = n - len(ks); let again = had != nil; let sent = had?.keys ?? []; let ends = map(ks, { let k = string(#.key); len(k) \u003e 8 ? k[len(k) - 4:] : \"\" }); let i = int(args.line);\n  let entry = {line: i, download: again ? had.download : args.token, keys: concat(sent, ends), short: short}; let all2 = concat(filter(state?.delivered ?? [], int(#.line) != i), [entry]); let owed = \"There were not enough keys for \" + string(l?.title) + \": add keys and the buyer gets theirs\";\n  {problem: kind != \"app\" ? \"the shop does this itself, when a buyer pays\" : state == nil ? \"there is no such order\" : !(string(state.payment) in [\"paid\", \"partRefunded\"]) ? (state.payment == \"refunded\" ? \"all of its money was given back\" : \"it is not paid\") : l == nil ? \"the order has no such line\" : l.kind != \"digital\" ? \"it is not something to download\" : !again \u0026\u0026 !(string(args.token) matches \"^[A-Za-z0-9_-]{43}$\") ? \"the link's id is not a random token\" : string(args.since ?? \"\") != \"\" \u0026\u0026 string(v?.keysAt ?? \"\") \u003c string(args.since) || again \u0026\u0026 short \u003e 0 \u0026\u0026 int(v?.stock ?? 0) \u003e 0 ? \"its keys are still being put in the list\" : \"\",\n   same: again \u0026\u0026 (n == 0 || len(ks) == 0), link: again ? [] : [{id: args.token, values: {order: target, line: i, product: string(l?.product ?? \"\"), limit: int(p?.downloads ?? 10) * int(l?.quantity ?? 1), until: (date(time) + duration(string(int(p?.downloadDays ?? 365) * 24) + \"h\")).UTC().Format(\"2006-01-02T15:04:05Z\"), used: {}, seen: {}}}],\n   keys: map(ks, ({id: string(#._id), expect: #._seq, set: {given: true, order: target, line: i, at: time}})), stock: again \u0026\u0026 len(ks) \u003e 0 ? [{id: string(v?._id), expect: v?._seq, set: {stock: max(0, int(v?.stock ?? 0) - len(ks))}}] : [],\n   set: {delivered: sortBy(all2, int(#.line)), short: any(all2, int(#.short) \u003e 0) ? true : state?.short == nil ? nil : false, check: short \u003e 0 ? (owed in (state?.check ?? []) ? state.check : concat(state?.check ?? [], [owed])) : filter(state?.check ?? [], # != owed)}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "same",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.same"
+      }
+    },
+    {
+      "id": "ifSame",
+      "type": "flow.branch",
+      "title": "Has it already?",
+      "position": {
+        "x": 3400,
+        "y": 200
+      }
+    },
+    {
+      "id": "updateV",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "title": "What the buyer got",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "linkList",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.link"
+      }
+    },
+    {
+      "id": "link",
+      "type": "records.writeMany",
+      "title": "Their link",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeDownload"
+      }
+    },
+    {
+      "id": "keysList",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.keys"
+      }
+    },
+    {
+      "id": "keys",
+      "type": "records.writeMany",
+      "title": "Their keys",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeKey"
+      }
+    },
+    {
+      "id": "stockList",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.stock"
+      }
+    },
+    {
+      "id": "stock",
+      "type": "records.writeMany",
+      "title": "Fewer are left",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "line",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "line",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "had",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "had",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "line",
+        "pin": "value"
+      },
+      "to": {
+        "node": "productId",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "productId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "product",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "line",
+        "pin": "value"
+      },
+      "to": {
+        "node": "variantId",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "variantId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "variant",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "variant",
+        "pin": "record"
+      },
+      "to": {
+        "node": "needs",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "line",
+        "pin": "value"
+      },
+      "to": {
+        "node": "needs",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "had",
+        "pin": "value"
+      },
+      "to": {
+        "node": "needs",
+        "pin": "h"
+      }
+    },
+    {
+      "from": {
+        "node": "variantId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "freeQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "needs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "freeQ",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "freeQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "free",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "line",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "line"
+      }
+    },
+    {
+      "from": {
+        "node": "had",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "had"
+      }
+    },
+    {
+      "from": {
+        "node": "needs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "needs"
+      }
+    },
+    {
+      "from": {
+        "node": "free",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "free"
+      }
+    },
+    {
+      "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "variant",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "same",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifSame",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifSame",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "updateV",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSame",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "updateV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linkList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "link",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "linkList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keysList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keys",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keysList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keys",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stockList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "keys",
+        "pin": "then"
+      },
+      "to": {
+        "node": "stock",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "stockList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stock",
+        "pin": "writes"
+      }
+    }
+  ]
+}

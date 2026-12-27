@@ -555,6 +555,8 @@ var Services = []services.Spec{
 			{Name: "Import"},
 			{Name: "Search"},
 			{Name: "Upload", Local: true},
+			{Name: "UploadPiece", Local: true},
+			{Name: "JoinPieces", Local: true},
 			{Name: "OpenFile", Local: true},
 			{Name: "Create"},
 			{Name: "Update"},
