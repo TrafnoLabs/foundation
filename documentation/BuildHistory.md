@@ -2762,3 +2762,6 @@ Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-3*). Wh
 
 ### Forge 393l-3: materials, recipes and tools are a game's
 Built 2026-12-26 ([Game.md](Game.md) › *What a world gives and what is made of it*): `material`, `recipe` and `tool` as kinds of part; the forge, bench, fabricator, refinery, storage, assembler and contracts decide by them, and so do digging, the ground's veins and what the view says. Later parts: a new thing to dig or make is a file, never a constant; a new way of making gets its `at` in `story/Making.go` and `story/World.ts`; say an amount only with *Bill* or `Making.each`; and a view that reads a pack takes it through `Making.held`, since where a pack keeps something depends on its kind.
+
+### Forge 393l-4a: a world is as its game says
+Built 2026-12-26 ([Game.md](Game.md) › *The world itself*): the planet, asteroids, wrecks, crop, herd, fish, surges, turret, the body's needs, the jump and the landing are the `world` part of a game, read by the blueprints and the engine. Later parts: a new thing in a world is a key of `story/Land.go` and `story/World.ts` that may be left out, never a constant; ask how far a point is from a body only with *Where in a world*; and test a view with a world that has none of it.
