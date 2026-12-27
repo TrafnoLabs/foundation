@@ -189,6 +189,8 @@ type Part struct {
 	Rough   *float64    `json:"rough,omitempty"`
 	Flat    bool        `json:"flat,omitempty"` // not lit
 	Parts   []Part      `json:"parts,omitempty"`
+	Asset   string      `json:"asset,omitempty" of:"asset"`   // a glb, in place of a shape
+	Picture string      `json:"picture,omitempty" of:"asset"` // on a shape
 }
 
 // The shapes, with how many numbers of their size are lengths; the rest
@@ -227,12 +229,18 @@ func checkParts(file string, parts []Part, deep int, count *int) error {
 				return fmt.Errorf("%s: a part's at, turn and scale are at most %g either way", file, maxLength)
 			}
 		}
-		if (p.Shape == "") == (len(p.Parts) == 0) {
-			return fmt.Errorf("%s: a part is a shape or holds parts, one of the two", file)
+		is := 0
+		for _, one := range []bool{p.Shape != "", len(p.Parts) > 0, p.Asset != ""} {
+			if one {
+				is++
+			}
+		}
+		if is != 1 {
+			return fmt.Errorf("%s: a part is a shape, holds parts or shows a file (asset), one of the three", file)
 		}
 		if p.Shape == "" {
-			if p.Size != nil || p.Color != "" || p.Glow != "" || p.Shine != 0 || p.Opacity != nil || p.Rough != nil || p.Flat {
-				return fmt.Errorf("%s: a part holding parts has no size or look of its own", file)
+			if p.Size != nil || p.Color != "" || p.Glow != "" || p.Shine != 0 || p.Opacity != nil || p.Rough != nil || p.Flat || p.Picture != "" {
+				return fmt.Errorf("%s: a part holding parts or showing a file has no size or look of its own", file)
 			}
 			if err := checkParts(file, p.Parts, deep+1, count); err != nil {
 				return err
