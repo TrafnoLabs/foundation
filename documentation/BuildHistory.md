@@ -2850,3 +2850,6 @@ Built 2026-12-27 (`Payments.md` and `Store.md` › *Changed in forge 74g-1*). `c
 
 ### Forge parts 88j-2 and 88j-3: Applications sold by subscription
 Built 2026-12-27 (`Apps.md` › *Built in forge 88j-2* and *88j-3*). `app_seller`, `app_sales` and `app_entitlements` in the application database, `appcatalogservice`'s `Includes`, `Sales`, `Holds`, `Standing` and `PayLink`, the follower and notices in `apps/selling`, holds in `authz/Holds.go`. Later parts: ask `wiring.AppIncluded` for a feature sold with an app, and `authz.HeldFor` in any new way to change an app's things that `authz.Check` does not see.
+
+### Forge parts 74g-2 and 74g-3: a sandbox beside the live shop
+Built 2026-12-27 (`Store.md` and `Records.md` › *Changed in forge 74g-2*, `ServerUI.md` › *Changed in forge 74g-3*). `shop` on products, orders and addresses is `main` (live) or `sandbox`; products are made and changed in the sandbox and carried by *Go Live* to a live twin `live-<id>`; `mui.corner`; *Copy files* of any size; what a browser asks while its UI session opens waits for it, where it was refused before and links to a page got lost (`ServerUI.md`). Later parts: read products and orders with a `shop`, let nothing of a sandbox order reach Billing, the CRM or a calendar, and teach `store.product.carry` any new field of a product.
