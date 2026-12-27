@@ -29,6 +29,10 @@ type Service interface {
 	// LedgerPut writes what an outside service accepted. Go only.
 	//svc:idempotent
 	LedgerPut(args LedgerPutArgs) Response
+	// LedgerBegin notes when work with a key first began and gives that
+	// time (forge 393e). Go only.
+	//svc:idempotent
+	LedgerBegin(args LedgerBeginArgs) LedgerBeginResponse
 	// TryLock tries once to take a connection's exclusive lock. Go only.
 	TryLock(args TryLockArgs) TryLockResponse
 	// Unlock gives it back. Go only.
@@ -95,6 +99,18 @@ type LedgerPutArgs struct {
 	Operation  string
 	Key        string
 	Entry      connectors.LedgerEntry
+}
+
+type LedgerBeginArgs struct {
+	features.ServiceArgs
+	Connection string
+	Operation  string
+	Key        string
+}
+
+type LedgerBeginResponse struct {
+	Common features.ServiceResponse
+	At     time.Time
 }
 
 type TryLockArgs struct {

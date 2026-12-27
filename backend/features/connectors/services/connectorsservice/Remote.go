@@ -63,6 +63,11 @@ func (x remote) LedgerPut(ctx context.Context, tenant uint64, connection, op, ke
 	return failed(x.svc.LedgerPut(LedgerPutArgs{ServiceArgs: as(ctx, tenant), Connection: connection, Operation: op, Key: key, Entry: e}).Common)
 }
 
+func (x remote) LedgerBegin(ctx context.Context, tenant uint64, connection, op, key string) (time.Time, error) {
+	r := x.svc.LedgerBegin(LedgerBeginArgs{ServiceArgs: as(ctx, tenant), Connection: connection, Operation: op, Key: key})
+	return r.At, failed(r.Common)
+}
+
 // Lock tries until ctx ends, as connectors.Lock does; a lock whose holder
 // died ends by the bucket's TTL.
 func (x remote) Lock(ctx context.Context, tenant uint64, connection, holder string) (func(), error) {

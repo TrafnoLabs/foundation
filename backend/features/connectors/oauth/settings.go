@@ -23,6 +23,10 @@ type Registration struct {
 	// common, organizations, consumers or a directory id; common when
 	// empty), for a provider with TenantSegment (forge 26a-2).
 	Tenant string `json:"tenant,omitempty"`
+	// App is the registered app's name in its public address, for a
+	// provider with an AppPage (GitHub's github.com/apps/<app>; forge
+	// 393e).
+	App string `json:"app,omitempty"`
 }
 
 // ContributeSettings registers the connectors.oauth section, with an
@@ -45,6 +49,10 @@ func ContributeSettings(reg *extensions.Registry) {
 		if p.TenantSegment {
 			fields["tenant"] = map[string]any{"type": "string", "title": "Directory",
 				"description": "Which accounts may sign in: common (any), organizations (work and school), consumers (personal) or a directory id; common when empty."}
+		}
+		if p.AppPage != "" {
+			fields["app"] = map[string]any{"type": "string", "title": "App name",
+				"description": "The app's name in its public address (" + p.AppPageFor("your-app") + "), so people can be sent there to let it reach their account."}
 		}
 		props[p.ID] = map[string]any{"type": "object", "title": p.Title, "description": about, "properties": fields}
 	}

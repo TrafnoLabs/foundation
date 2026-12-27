@@ -1,6 +1,8 @@
 // Package githubtest is a stand-in for GitHub's REST API (forge 24b): the
-// endpoints git.github uses, over one repository in memory, served by an
-// httptest server, so the type passes the git contract suite with every
+// endpoints git.github uses, over repositories in memory (the one it
+// starts with, and since forge 393e those made through it, in accounts
+// with a GitHub App's installations, hosting.go), served by an httptest
+// server, so the type passes the git contract suite with every
 // request and answer going over HTTP. Its answers follow GitHub's REST
 // reference (2022-11-28); recordings against a real repository (question
 // 3 of the plan) check it.
@@ -47,40 +49,68 @@ type fault struct {
 	status, times  int
 }
 
-// Server is the fake GitHub.
-type Server struct {
-	Owner, Repo, Token string
-	*httptest.Server
+// repo is one repository.
+type repo struct {
+	Owner, Repo string
 
-	mu        sync.Mutex
-	blobs     map[string][]byte
-	trees     map[string]map[string]string // tree sha → path → blob sha
-	commits   map[string]*commit
-	refs      map[string]string // branch → sha
-	protected map[string]bool
-	pulls     []*pull
-	faults    []*fault
-	clock     time.Time
-	// Requests counts the requests served, by "METHOD path".
+	id          int64
+	private     bool
+	description string
+	created     time.Time
+	readOnly    bool
+	blobs       map[string][]byte
+	trees       map[string]map[string]string // tree sha → path → blob sha
+	commits     map[string]*commit
+	refs        map[string]string // branch → sha
+	protected   map[string]bool
+	pulls       []*pull
+	clock       *clock
+}
+
+// clock moves on a second each time it is read.
+type clock struct{ t time.Time }
+
+func (c *clock) now() time.Time {
+	c.t = c.t.Add(time.Second)
+	return c.t
+}
+
+// Server is the fake GitHub. The repository it starts with is its own
+// (Owner, Repo): Push, Protect, Merge and Fail are about that one.
+type Server struct {
+	Token string
+	*httptest.Server
+	*repo
+
+	mu     sync.Mutex
+	clock  *clock
+	faults []*fault
+	host
+	// Requests counts the requests served, by "METHOD path", the path
+	// after /repos/<owner>/<repo> for the first repository.
 	Requests map[string]int
 }
 
 // Start starts a fake with one commit on main (README.md).
-func Start(owner, repo, token string) *Server {
-	s := &Server{Owner: owner, Repo: repo, Token: token, blobs: map[string][]byte{}, trees: map[string]map[string]string{}, commits: map[string]*commit{},
-		refs: map[string]string{}, protected: map[string]bool{}, clock: time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC), Requests: map[string]int{}}
-	tree := s.putTree(map[string]string{"README.md": s.putBlob([]byte("# Site\n"))})
-	s.refs["main"] = s.putCommit(tree, nil, "Initial commit", "Tony")
+func Start(owner, name, token string) *Server {
+	s := &Server{Token: token, clock: &clock{time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)}, Requests: map[string]int{}, host: newHost()}
+	s.repo = s.add(owner, name)
+	s.repo.private = true
 	s.Server = httptest.NewServer(http.HandlerFunc(s.serve))
 	return s
 }
 
-func (s *Server) now() time.Time {
-	s.clock = s.clock.Add(time.Second)
-	return s.clock
+func newRepo(owner, name string, c *clock) *repo {
+	r := &repo{Owner: owner, Repo: name, blobs: map[string][]byte{}, trees: map[string]map[string]string{}, commits: map[string]*commit{},
+		refs: map[string]string{}, protected: map[string]bool{}, clock: c}
+	tree := r.putTree(map[string]string{"README.md": r.putBlob([]byte("# Site\n"))})
+	r.refs["main"] = r.putCommit(tree, nil, "Initial commit", "Tony")
+	return r
 }
 
-func (s *Server) putBlob(data []byte) string {
+func (s *repo) now() time.Time { return s.clock.now() }
+
+func (s *repo) putBlob(data []byte) string {
 	h := sha1.New()
 	fmt.Fprintf(h, "blob %d\x00", len(data))
 	h.Write(data)
@@ -89,7 +119,7 @@ func (s *Server) putBlob(data []byte) string {
 	return sha
 }
 
-func (s *Server) putTree(files map[string]string) string {
+func (s *repo) putTree(files map[string]string) string {
 	paths := make([]string, 0, len(files))
 	for p := range files {
 		paths = append(paths, p)
@@ -104,7 +134,7 @@ func (s *Server) putTree(files map[string]string) string {
 	return sha
 }
 
-func (s *Server) putCommit(tree string, parents []string, message, author string) string {
+func (s *repo) putCommit(tree string, parents []string, message, author string) string {
 	c := &commit{tree: tree, parents: parents, message: message, author: author, time: s.now()}
 	h := sha1.New()
 	fmt.Fprintf(h, "tree %s\nparents %s\n%s\n%d\n%s", tree, strings.Join(parents, " "), author, c.time.UnixNano(), message)
@@ -150,7 +180,7 @@ func (s *Server) Merge(number int) {
 	p := s.pulls[number-1]
 	head := s.commits[s.refs[p.Head]]
 	s.refs[p.Base] = s.putCommit(head.tree, []string{s.refs[p.Base], head.sha}, "Merge pull request #"+strconv.Itoa(number), "Reviewer")
-	p.State, p.MergedAt, p.Updated = "closed", s.now().Format(time.RFC3339), s.clock
+	p.State, p.MergedAt, p.Updated = "closed", s.now().Format(time.RFC3339), s.repo.clock.t
 }
 
 func copyMap(m map[string]string) map[string]string {
@@ -171,14 +201,14 @@ func fail(w http.ResponseWriter, status int, msg string) {
 	write(w, status, map[string]any{"message": msg, "documentation_url": "https://docs.github.com/rest"})
 }
 
-func (s *Server) resolve(ref string) *commit {
+func (s *repo) resolve(ref string) *commit {
 	if sha, ok := s.refs[strings.TrimPrefix(ref, "refs/heads/")]; ok {
 		return s.commits[sha]
 	}
 	return s.commits[ref]
 }
 
-func (s *Server) commitJSON(c *commit) map[string]any {
+func (s *repo) commitJSON(c *commit) map[string]any {
 	parents := []map[string]string{}
 	for _, p := range c.parents {
 		parents = append(parents, map[string]string{"sha": p})
@@ -187,7 +217,7 @@ func (s *Server) commitJSON(c *commit) map[string]any {
 		"commit": map[string]any{"message": c.message, "tree": map[string]string{"sha": c.tree}, "author": map[string]any{"name": c.author, "date": c.time.Format(time.RFC3339)}}}
 }
 
-func (s *Server) pullJSON(p *pull) map[string]any {
+func (s *repo) pullJSON(p *pull) map[string]any {
 	var merged any
 	if p.MergedAt != "" {
 		merged = p.MergedAt
@@ -204,12 +234,17 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusUnauthorized, "Bad credentials")
 		return
 	}
-	root := "/repos/" + s.Owner + "/" + s.Repo
-	if !strings.HasPrefix(r.URL.Path, root) {
-		fail(w, http.StatusNotFound, "Not Found")
-		return
+	path := r.URL.Path
+	var in *repo
+	if rest, ok := strings.CutPrefix(path, "/repos/"); ok {
+		parts := strings.SplitN(rest, "/", 3)
+		if len(parts) > 1 {
+			in = s.visible(parts[0] + "/" + parts[1])
+		}
+		if in != nil && in == s.repo {
+			path = strings.TrimPrefix(rest, parts[0]+"/"+parts[1])
+		}
 	}
-	path := strings.TrimPrefix(r.URL.Path, root)
 	s.Requests[r.Method+" "+path]++
 	for i, f := range s.faults {
 		if f.method == r.Method && strings.HasPrefix(path, f.prefix) {
@@ -226,6 +261,18 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	switch {
+	case in != nil:
+		in.serve(w, r, strings.TrimPrefix(path, "/repos/"+in.Owner+"/"+in.Repo))
+	case strings.HasPrefix(path, "/user") || strings.HasPrefix(path, "/orgs/"):
+		s.serveHost(w, r, path)
+	default:
+		fail(w, http.StatusNotFound, "Not Found")
+	}
+}
+
+// serve answers a request about the repository; path is what follows it.
+func (s *repo) serve(w http.ResponseWriter, r *http.Request, path string) {
 	var body map[string]json.RawMessage
 	if r.Body != nil {
 		_ = json.NewDecoder(r.Body).Decode(&body)
@@ -238,7 +285,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	switch {
 	case r.Method == http.MethodGet && path == "":
-		write(w, 200, map[string]any{"default_branch": "main", "html_url": "https://github.com/" + s.Owner + "/" + s.Repo, "permissions": map[string]bool{"push": true, "pull": true}})
+		write(w, 200, s.json())
 	case r.Method == http.MethodGet && path == "/commits":
 		var out []map[string]any
 		n, _ := strconv.Atoi(q.Get("per_page"))

@@ -5,6 +5,7 @@
 package oauthtest
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -63,6 +64,9 @@ type Server struct {
 	refresh map[string]string // refresh token → account, while valid
 	access  map[string]string // access token → account
 	Revoked []string
+	// Refused is the error a refused refresh token gets, RFC 6749's
+	// invalid_grant when empty
+	Refused string
 }
 
 // New starts a provider, closed when t ends.
@@ -82,6 +86,7 @@ func New(t testing.TB) *Server {
 func (s *Server) Provider() connectors.OAuthProvider {
 	return connectors.OAuthProvider{ID: ProviderID, Title: "Test provider", AuthorizeURL: s.URL + "/authorize", TokenURL: s.URL + "/token",
 		RevokeURL: s.URL + "/revoke", UserInfoURL: s.URL + "/userinfo", AccountField: "email", PKCE: true,
+		AppPage: "https://example.com/apps/{app}/add", Expired: []string{"bad_refresh_token"},
 		Scopes: map[string]string{"read": "Reads the test service", "write": "Changes the test service"}, Register: "https://example.com/apps"}
 }
 
@@ -157,7 +162,7 @@ func (s *Server) token(w http.ResponseWriter, r *http.Request) {
 	case "refresh_token":
 		a, ok := s.refresh[r.PostForm.Get("refresh_token")]
 		if !ok {
-			fail(w, "invalid_grant")
+			fail(w, cmp.Or(s.Refused, "invalid_grant"))
 			return
 		}
 		delete(s.refresh, r.PostForm.Get("refresh_token")) // rotated
