@@ -10,11 +10,13 @@ import (
 	aisettings "github.com/SgtFlame/foundation/backend/features/ai/settings"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/live/services/liveservice"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/companion"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/imports"
 	manuscriptnodes "github.com/SgtFlame/foundation/backend/features/manuscript/nodes"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/share"
 	"github.com/SgtFlame/foundation/backend/features/manuscript/story"
+	nexusfiles "github.com/SgtFlame/foundation/backend/features/nexus/files"
 	"github.com/SgtFlame/foundation/backend/features/text/epub"
 )
 
@@ -50,7 +52,8 @@ func init() {
 func storyDepsOf(env *Env) func() story.Deps {
 	return func() story.Deps {
 		return story.Deps{Docs: docsDeps(env), Chronicle: env.Chronicle, Changes: env.ChronicleChanges, Price: priceOf(env), Epub: epub.ChildReader(env.Executable()),
-			Base: func(ctx context.Context, tenant uint64) string { return formsBase(ctx, env, tenant) }}
+			Base:     func(ctx context.Context, tenant uint64) string { return formsBase(ctx, env, tenant) },
+			Channels: func() nexusfiles.Deps { return nexusFiles(env) }, Member: liveservice.MemberArgs}
 	}
 }
 

@@ -137,6 +137,12 @@
       "description": "Whether each chapter has its number above its title"
     },
     {
+      "id": "select",
+      "name": "In KDP Select",
+      "type": "bool",
+      "description": "Whether it is in Amazon's KDP Select, which lets an ebook be sold and shared only through KDP and public libraries"
+    },
+    {
       "id": "entries",
       "name": "Entries",
       "type": "json",

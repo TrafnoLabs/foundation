@@ -158,6 +158,7 @@ func TestDocument(t *testing.T) {
 		"manuscript-storyLook", "manuscript-storyFinder", // who is new in a story (forge 81b-1)
 		"manuscript-storyCheck", "manuscript-sceneChecker", // what contradicts what (forge 81b-2)
 		"manuscript-naming", "manuscript-nameMaker", // names an AI gives (forge 81b-4)
+		"manuscript-shareSend", "manuscript-shareNext", // a book in a channel (forge 81n-2)
 		"fn-manuscript-setAi") // a person says it, never a model, so it is no tool (forge 81c-1)
 	slices.Sort(graphs)
 	slices.Sort(need)

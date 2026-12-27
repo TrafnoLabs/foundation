@@ -422,6 +422,20 @@ type BookOptions struct {
 	Numbered bool     // each chapter has its number above its title
 }
 
+// wanted are the printed sections among those chosen by id, each with all
+// that is under it; every one when none is chosen.
+func (b *bookOut) wanted(only []string) []manuscript.Section {
+	all := b.printed()
+	if len(only) == 0 {
+		return all
+	}
+	in := map[string]bool{}
+	return slices.DeleteFunc(all, func(s manuscript.Section) bool {
+		in[s.ID] = slices.Contains(only, s.ID) || in[s.Parent]
+		return !in[s.ID]
+	})
+}
+
 // sections are the pages of the book, or of the chapters wanted, in the
 // order they are read, and how many words they have.
 func (b *bookOut) sections(o BookOptions) ([]docx.BookSection, int, error) {
@@ -433,14 +447,7 @@ func (b *bookOut) sections(o BookOptions) ([]docx.BookSection, int, error) {
 	var sections []docx.BookSection
 	var missing []string
 	words := 0
-	wanted := map[string]bool{}
-	for _, s := range b.printed() {
-		if len(o.Only) > 0 {
-			if !slices.Contains(o.Only, s.ID) && !wanted[s.Parent] {
-				continue
-			}
-			wanted[s.ID] = true
-		}
+	for _, s := range b.wanted(o.Only) {
 		doc, err := readDoc(b.files[s.ID])
 		if err != nil {
 			if s.Words > 0 {
@@ -554,6 +561,7 @@ func runningHead(byline, title string) string {
 
 func contributeBookOut(reg *extensions.Registry, deps func() Deps) {
 	contributeLinks(reg, deps)
+	contributeShares(reg, deps)
 	contributeEditions(reg, deps)
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: BookOutQuery, Source: manuscript.AppID},

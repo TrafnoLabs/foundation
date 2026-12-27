@@ -214,6 +214,7 @@ type pageData struct {
 	Words       int
 	All         int
 	Found       bool
+	Quote       string // where a passage is quoted; empty where none is
 	Description string
 }
 
@@ -233,6 +234,12 @@ func (s *Server) page(c *gin.Context, v Visit, b *opened) {
 	}
 	if n+1 < len(b.Pages) {
 		d.Next = fmt.Sprintf("%s/p/%d", v.Base, n+1)
+	}
+	if v.Quote != nil {
+		d.Quote = fmt.Sprintf("%s/quote?page=%d", v.Base, n)
+	}
+	if v.Opened != nil {
+		v.Opened(c.Request.Context(), p.Part)
 	}
 	// with no script this is all that is known of the place
 	if err := s.keepPlace(c.Request.Context(), v, b, n, d.Block, -1); err != nil {

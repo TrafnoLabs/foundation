@@ -37,3 +37,9 @@ An `.epub` may be attached to a message (`kind.EPUB`), and `chat.attachments` dr
 - `Visit.Moved(percent)` tells the feature how far its reader is, `Note` and `Download` add a line and a link to the contents page.
 - A page tells its own place shortly after it opens, since the page before may still be telling where it was left.
 - One server of the reader per process (`wiring`'s `books`), shared by messages and links.
+
+## Changed in forge 81n-2: talking about a passage
+
+- A `reader.Visit` may take **`Quote`**: *Talk about this* appears when words are selected, and a page of its own takes the passage and what the reader says, so it works with no script too. The words are found in the page before they are posted, never taken as the browser sent them.
+- **`…/at?q=<words>`** opens a book at words quoted from it and marks them; `…/at?part=<n>` opens it where that file of it begins. When the words have changed, it opens at the page they were on.
+- `epub.Chapter.ID` and `epub.Written.Chapters` say which file each chapter of a written book went to, and `epub.Page.Part` which one a page is of.
