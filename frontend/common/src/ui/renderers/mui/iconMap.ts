@@ -1,4 +1,5 @@
 // The Material icons server-described trees may name, by name
+import AccountBalanceIcon from '@mui/icons-material/AccountBalance'
 import AddIcon from '@mui/icons-material/Add'
 // Monitoring's alerts (forge 72d-1)
 import BuildIcon from '@mui/icons-material/Build'
@@ -264,6 +265,7 @@ export const icons: Record<string, ComponentType<SvgIconProps>> = {
   info: InfoIcon,
   inbox: InboxIcon,
   mail: MailIcon,
+  account_balance: AccountBalanceIcon,
   menu_book: MenuBookIcon,
   more_vert: MoreVertIcon,
   person: PersonIcon,

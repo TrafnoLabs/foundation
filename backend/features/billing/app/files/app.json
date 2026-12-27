@@ -237,7 +237,7 @@
       "graph": "cmd-billing-statement-add",
       "action": "entity:billingStatementFile.create",
       "title": "Keep a statement's lines",
-      "description": "Keeps lines of a bank's file, those already here passed over; target the import's id; args {account, name, lines: [{id, date, amount, description, place, balance?}] (at most 400), count, from, to, closings?, map?}. Import a file with the tool importStatement instead."
+      "description": "Keeps lines of a bank's file, those already here passed over; target the import's id; args {account, name, lines: [{id, date, amount, description, place, balance?}] (at most 400), count, from, to, closings?, opening?, map?}. Import a file with the tool importStatement instead."
     },
     {
       "type": "statement.remove",

@@ -22,8 +22,10 @@ type Sums struct {
 	Before        any `json:"before"`
 	BeforeMatched any `json:"beforeMatched"`
 	// Closing is what the bank says the account held at the end of the
-	// month, nil when nobody has said. Known is what it held at the end of
-	// the earliest month somebody has, and KnownLines the lines to its end.
+	// month, nil when nobody has said. Known is what it held before the
+	// first line, when a file says so, with KnownLines zero; else at the end
+	// of the earliest month somebody has, with KnownLines the lines to its
+	// end.
 	Closing    any `json:"closing"`
 	Known      any `json:"known"`
 	KnownLines any `json:"knownLines"`

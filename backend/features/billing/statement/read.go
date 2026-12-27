@@ -84,6 +84,7 @@ type File struct {
 	In       string    `json:"in"`  // the sum of the lines above zero
 	Out      string    `json:"out"` // the sum of those below it, without its sign
 	Closings []Closing `json:"closings"`
+	Opening  string    `json:"opening"` // what the account held before the oldest line, when the balances follow
 }
 
 const dayLayout = "2006-01-02"
@@ -241,6 +242,7 @@ func Read(account string, card bool, rows [][]string, given *Map) File {
 				}
 				end[mo] = kept[i].line.Balance
 			}
+			f.Opening = decimal.String(new(big.Rat).Sub(kept[0].balance, kept[0].amount), 2)
 			for i, mo := range months {
 				// The file's last month may go on after the file ends
 				if i < len(months)-1 || lastDay(kept[len(kept)-1].line.Date) {

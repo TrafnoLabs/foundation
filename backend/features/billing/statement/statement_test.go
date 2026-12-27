@@ -48,6 +48,9 @@ DEBIT,11/30/2026,COFFEE,-4.00,CARD,1000.00,`,
 				if len(f.Closings) != 1 || f.Closings[0] != (Closing{"2026-11", "1000.00"}) {
 					t.Errorf("closings %+v", f.Closings)
 				}
+				if f.Opening != "1004.00" {
+					t.Errorf("opening %q", f.Opening)
+				}
 				if f.Lines[2].Balance != "1087.50" || f.In != "100.00" || f.Out != "16.50" {
 					t.Errorf("balance %q, in %s, out %s", f.Lines[2].Balance, f.In, f.Out)
 				}

@@ -204,6 +204,30 @@
       }
     },
     {
+      "id": "lastQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {account: acct.id}, sort: [{field: \"from\"}, {field: \"at\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "lasts",
+      "type": "records.query",
+      "title": "What the files began with",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingStatementFile"
+      }
+    },
+    {
       "id": "range",
       "type": "data.expression",
       "position": {
@@ -212,7 +236,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let z = string(first(newest ?? [])?.date ?? \"\"); let a0 = string(first(oldest ?? [])?.date ?? \"\"); let m = string(month ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])$\" ? string(month) : z == \"\" ? \"\" : z[0:7]; let mm = m == \"\" ? \"0001-01\" : m; let d = date(mm + \"-01\");\nlet k = first(chk ?? []); let km = string(k?.month ?? \"0001-01\"); let span = a0 == \"\" ? 0 : min(60, (int(z[0:4]) - int(a0[0:4])) * 12 + int(z[5:7]) - int(a0[5:7]) + 1);\n{month: m, \"from\": mm + \"-01\", to: d.AddDate(0, 1, -1).Format(\"2006-01-02\"), start: a0 == \"\" ? \"0001-01-01\" : a0, months: span == 0 ? [] : map(0..span - 1, date(z[0:7] + \"-01\").AddDate(0, -#, 0).Format(\"2006-01\")),\n closing: first(filter(chk ?? [], string(#.month) == m)), known: k == nil ? nil : string(k.closing), knownTo: date(km + \"-01\").AddDate(0, 1, -1).Format(\"2006-01-02\")}"
+        "expr": "let z = string(first(newest ?? [])?.date ?? \"\"); let a0 = string(first(oldest ?? [])?.date ?? \"\"); let m = string(month ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])$\" ? string(month) : z == \"\" ? \"\" : z[0:7]; let mm = m == \"\" ? \"0001-01\" : m; let d = date(mm + \"-01\");\nlet k = first(chk ?? []); let km = string(k?.month ?? \"0001-01\"); let f0 = first(filter(files ?? [], string(#[\"from\"] ?? \"\") == a0 \u0026\u0026 string(#.opening ?? \"\") != \"\")); let span = a0 == \"\" ? 0 : min(60, (int(z[0:4]) - int(a0[0:4])) * 12 + int(z[5:7]) - int(a0[5:7]) + 1);\n{month: m, \"from\": mm + \"-01\", to: d.AddDate(0, 1, -1).Format(\"2006-01-02\"), start: a0 == \"\" ? \"0001-01-01\" : a0, months: span == 0 ? [] : map(0..span - 1, date(z[0:7] + \"-01\").AddDate(0, -#, 0).Format(\"2006-01\")),\n began: f0 == nil ? nil : string(f0.opening), closing: first(filter(chk ?? [], string(#.month) == m)), known: k == nil ? nil : string(k.closing), knownTo: date(km + \"-01\").AddDate(0, 1, -1).Format(\"2006-01-02\")}"
       }
     },
     {
@@ -416,7 +440,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let v = {ledger: first(ledger ?? [])?.values, before: first(before ?? [])?.values}; let by = fromPairs(map(upTo ?? [], [string(#.key), #.values.v])); let sums = map([inMonth, later, earlier, beforeOn, knownTo], string(first(# ?? [])?.values?.v ?? \"0\"));\n{ledger: dec(decSub(v.ledger?.debit ?? \"0\", v.ledger?.credit ?? \"0\"), 2), before: dec(decSub(v.before?.debit ?? \"0\", v.before?.credit ?? \"0\"), 2), lines: dec(decAdd(decAdd(by.open ?? \"0\", by.matched ?? \"0\"), by.ignored ?? \"0\"), 2), open: string(by.open ?? \"0\"), ignored: string(by.ignored ?? \"0\"),\n month: sums[0], later: sums[1], earlier: sums[2], beforeMatched: sums[3], knownLines: sums[4], known: range.known, closing: range.closing == nil ? nil : string(range.closing.closing)}"
+        "expr": "let v = {ledger: first(ledger ?? [])?.values, before: first(before ?? [])?.values}; let by = fromPairs(map(upTo ?? [], [string(#.key), #.values.v])); let sums = map([inMonth, later, earlier, beforeOn, knownTo], string(first(# ?? [])?.values?.v ?? \"0\"));\n{ledger: dec(decSub(v.ledger?.debit ?? \"0\", v.ledger?.credit ?? \"0\"), 2), before: dec(decSub(v.before?.debit ?? \"0\", v.before?.credit ?? \"0\"), 2), lines: dec(decAdd(decAdd(by.open ?? \"0\", by.matched ?? \"0\"), by.ignored ?? \"0\"), 2), open: string(by.open ?? \"0\"), ignored: string(by.ignored ?? \"0\"),\n month: sums[0], later: sums[1], earlier: sums[2], beforeMatched: sums[3], knownLines: range.began != nil ? \"0\" : sums[4], known: range.began ?? range.known, closing: range.closing == nil ? nil : string(range.closing.closing)}"
       }
     },
     {
@@ -677,6 +701,26 @@
     },
     {
       "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lastQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "lastQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lasts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
         "node": "newest",
         "pin": "records"
       },
@@ -713,6 +757,16 @@
       "to": {
         "node": "range",
         "pin": "chk"
+      }
+    },
+    {
+      "from": {
+        "node": "lasts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "range",
+        "pin": "files"
       }
     },
     {

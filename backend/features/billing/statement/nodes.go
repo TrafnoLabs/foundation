@@ -49,7 +49,7 @@ func Contribute(reg *extensions.Registry) {
 			in("account", "Account", "string", "The ledger account the file is of, such as 1000"),
 			in("card", "Card", "bool", "Whether it is an account that is owed on, such as a credit card, whose files often write what was spent as above zero"),
 			in("map", "Map", "json", "Which columns hold what: {date, description, amount | in, out, sign?, balance?, dates: monthFirst|dayFirst, flip, since?}; guessed when left out"),
-		}, Out: []cognition.Pin{cognition.DataPin("file", "File", "json", "{columns: [{name, examples}], map, missing: what the map still needs, unsure: the dates read both ways, lines: [{id, account, date, amount, description, place, balance?}], problems: [{row, why}], early, from, to, in, out, closings: [{month, balance}]}")}},
+		}, Out: []cognition.Pin{cognition.DataPin("file", "File", "json", "{columns: [{name, examples}], map, missing: what the map still needs, unsure: the dates read both ways, lines: [{id, account, date, amount, description, place, balance?}], problems: [{row, why}], early, from, to, in, out, closings: [{month, balance}], opening: what it held before the oldest line, empty when not known}")}},
 		func(v cognition.Values) (cognition.Values, error) {
 			cols, err := to[[]struct{ Name string }](v["columns"])
 			if err != nil {

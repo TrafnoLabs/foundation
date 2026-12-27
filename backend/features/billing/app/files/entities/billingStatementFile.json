@@ -34,6 +34,13 @@
       "description": "Its last day"
     },
     {
+      "id": "opening",
+      "name": "Balance at the start",
+      "type": "decimal",
+      "description": "What the account held before its oldest line, when it says so",
+      "scale": 2
+    },
+    {
       "id": "lines",
       "name": "Lines",
       "type": "number",

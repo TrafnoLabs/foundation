@@ -8,7 +8,7 @@
   "spec": {
     "command": "statement.add",
     "title": "Keep a statement's lines",
-    "description": "Keeps lines of a bank's file, those already here passed over; target the import's id; args {account, name, lines: [{id, date, amount, description, place, balance?}] (at most 400), count, from, to, closings?, map?}. Import a file with the tool importStatement instead.",
+    "description": "Keeps lines of a bank's file, those already here passed over; target the import's id; args {account, name, lines: [{id, date, amount, description, place, balance?}] (at most 400), count, from, to, closings?, opening?, map?}. Import a file with the tool importStatement instead.",
     "args": {
       "type": "object",
       "properties": {
@@ -45,6 +45,10 @@
             "type": "object"
           },
           "description": "What it held at the end of months: {month, balance}"
+        },
+        "opening": {
+          "type": "string",
+          "description": "What the account held before its oldest line"
         },
         "map": {
           "type": "object",
@@ -130,7 +134,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args ?? {}; let ls = a.lines ?? []; let acc = string(a.account ?? \"\"); let num = \"^-?[0-9]+([.][0-9]+)?$\";\nlet bad = filter(ls, !(string(#.id ?? \"\") matches \"^sl-[0-9a-f]{32}$\") || !(string(#.date ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\") || !(string(#.amount ?? \"\") matches num) || !(string(#.amount ?? \"\") matches \"[1-9]\"));\nlet cl = filter(a.closings ?? [], string(#.month ?? \"\") matches \"^[0-9]{4}-[0-9]{2}$\" \u0026\u0026 string(#.balance ?? \"\") matches num);\n{problem: rec == nil ? \"there is no account \" + acc : !(string(rec?.type ?? \"\") in [\"asset\", \"liability\"] \u0026\u0026 !(string(rec?._id ?? \"\") in [\"1100\", \"1050\", \"2000\", \"2100\"])) ? string(rec.name) + \" is no bank account or card\" : state != nil \u0026\u0026 string(state.account ?? \"\") != acc ? \"that import is of another account\"\n   : len(ls) \u003e 400 ? \"at most 400 lines at a time\" : len(bad) \u003e 0 ? \"a line needs an id, a day and an amount, as Read bank statement gives them\" : \"\",\n writes: map(ls, ({id: string(#.id), values: {account: acc, date: string(#.date), amount: dec(string(#.amount), 2), description: string(#.description ?? \"\"), place: int(#.place ?? 1), status: \"open\", file: target,\n   balance: string(#.balance ?? \"\") matches num ? dec(string(#.balance), 2) : nil}})),\n checks: map(cl, ({id: acc + \"-\" + string(#.month), values: {account: acc, month: string(#.month), closing: dec(string(#.balance), 2), source: \"file\"}})),\n mapped: a.map != nil, mapNew: had == nil, mapValues: {account: acc, map: a.map}, mapSet: {map: a.map}, isNew: state == nil,\n file: {name: string(a.name ?? \"\") == \"\" ? \"Pasted\" : string(a.name), account: acc, \"from\": string(a[\"from\"] ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" ? string(a[\"from\"]) : nil, to: string(a.to ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" ? string(a.to) : nil, lines: int(a.count ?? len(ls)), removed: 0, at: clock}}"
+        "expr": "let a = args ?? {}; let ls = a.lines ?? []; let acc = string(a.account ?? \"\"); let num = \"^-?[0-9]+([.][0-9]+)?$\";\nlet bad = filter(ls, !(string(#.id ?? \"\") matches \"^sl-[0-9a-f]{32}$\") || !(string(#.date ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\") || !(string(#.amount ?? \"\") matches num) || !(string(#.amount ?? \"\") matches \"[1-9]\"));\nlet cl = filter(a.closings ?? [], string(#.month ?? \"\") matches \"^[0-9]{4}-[0-9]{2}$\" \u0026\u0026 string(#.balance ?? \"\") matches num);\n{problem: rec == nil ? \"there is no account \" + acc : !(string(rec?.type ?? \"\") in [\"asset\", \"liability\"] \u0026\u0026 !(string(rec?._id ?? \"\") in [\"1100\", \"1050\", \"2000\", \"2100\"])) ? string(rec.name) + \" is no bank account or card\" : state != nil \u0026\u0026 string(state.account ?? \"\") != acc ? \"that import is of another account\"\n   : len(ls) \u003e 400 ? \"at most 400 lines at a time\" : len(bad) \u003e 0 ? \"a line needs an id, a day and an amount, as Read bank statement gives them\" : \"\",\n writes: map(ls, ({id: string(#.id), values: {account: acc, date: string(#.date), amount: dec(string(#.amount), 2), description: string(#.description ?? \"\"), place: int(#.place ?? 1), status: \"open\", file: target,\n   balance: string(#.balance ?? \"\") matches num ? dec(string(#.balance), 2) : nil}})),\n checks: map(cl, ({id: acc + \"-\" + string(#.month), values: {account: acc, month: string(#.month), closing: dec(string(#.balance), 2), source: \"file\"}})),\n mapped: a.map != nil, mapNew: had == nil, mapValues: {account: acc, map: a.map}, mapSet: {map: a.map}, isNew: state == nil,\n file: {name: string(a.name ?? \"\") == \"\" ? \"Pasted\" : string(a.name), account: acc, \"from\": string(a[\"from\"] ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" ? string(a[\"from\"]) : nil, to: string(a.to ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" ? string(a.to) : nil, opening: string(a.opening ?? \"\") matches num ? dec(string(a.opening), 2) : nil, lines: int(a.count ?? len(ls)), removed: 0, at: clock}}"
       }
     },
     {
