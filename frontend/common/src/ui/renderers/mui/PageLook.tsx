@@ -60,7 +60,7 @@ export function PageLookView({ props, emit }: RendererProps) {
   return (
     <>
       <Button size="small" variant="outlined" color="inherit" disabled={disabled} aria-haspopup="dialog" onClick={(e) => setAnchor(e.currentTarget)}
-        startIcon={<PaletteOutlinedIcon />} sx={{ textTransform: 'none', whiteSpace: 'nowrap', ...(compact && { minHeight: TOUCH }) }}>
+        startIcon={<PaletteOutlinedIcon />} sx={{ textTransform: 'none', whiteSpace: 'nowrap', flexShrink: 0, ...(compact && { minHeight: TOUCH }) }}>
         {label}
         <Box aria-hidden sx={{ display: 'flex', ml: 1 }}>
           {colors.slice(0, 5).map(([name]) => <Box key={name} sx={{ width: 14, height: 14, borderRadius: '50%', bgcolor: s[name] as string, border: 1, borderColor: 'divider', ml: -0.5 }} />)}
@@ -109,7 +109,7 @@ export function PageLookView({ props, emit }: RendererProps) {
             <Part title="Shape and letters">
               <TextField select size="small" fullWidth label="Font" value={font} onChange={(e) => set('font', e.target.value)} sx={{ mb: 1.5 }}
                 helperText={kind === 'form' ? undefined : 'A visitor whose computer lacks a font sees the nearest one it has.'}>
-                {!fonts.some((f) => f.value === font) && <MenuItem value={font}>{font === lookKinds[kind].defaults.font ? 'As it comes' : font.split(',')[0]}</MenuItem>}
+                {!fonts.some((f) => f.value === font) && <MenuItem value={font}>{font === lookKinds[kind].defaults.font ? 'As it comes' : font.split(',')[0].replace(/['"]/g, '')}</MenuItem>}
                 {fonts.map((f) => <MenuItem key={f.value} value={f.value}>{f.title}</MenuItem>)}
               </TextField>
               <Typography variant="body2" id="page-look-corners">Corners, {s.radius as number} px</Typography>

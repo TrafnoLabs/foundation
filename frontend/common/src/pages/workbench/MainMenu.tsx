@@ -125,7 +125,7 @@ function MainMenu({ registry, wide, asked }: { registry: EditorRegistry; wide?: 
         <Entry key={s.favorite.link} title={s.title} icon={s.icon} view={!!s.view} wide={wide} guide={s.entry ? guideOf(s.entry) : undefined} onClick={() => runFavorite(s)} onContextMenu={(e) => context.open(e, s.favorite)} />
       ))}
       {shown.length === 0 && (
-        <Typography variant="body2" color="text.secondary" sx={{ pl: 3, pr: 2, pb: 1 }}>Right-click anything in this menu to add it here.</Typography>
+        <Typography variant="body2" sx={{ pl: 3, pr: 2, pb: 1 }}>Right-click anything in this menu to add it here.</Typography>
       )}
     </List>
   )

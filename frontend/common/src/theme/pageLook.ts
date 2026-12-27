@@ -52,7 +52,7 @@ const stacks: Record<string, string> = {
   inter: `Inter, ${sans}`,
   'hanken-grotesk': `Hanken Grotesk, ${sans}`,
   nunito: `Nunito, ${sans}`,
-  'source-serif': `Source Serif 4, ${serif}`,
+  'source-serif': `'Source Serif 4', ${serif}`,
   'instrument-serif': `Instrument Serif, ${serif}`,
 }
 const titles: Record<string, string> = { standard: 'Standard', system: 'The visitor’s own', georgia: 'Georgia' }
