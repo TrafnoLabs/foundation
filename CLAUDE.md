@@ -502,3 +502,6 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **A book in a channel** (forge 81n-2, `documentation/Nexus.md`): what leaves an author's tenant is only a copy made of the chapters chosen, brought in step by `files.ShareBook` from their own `msShare`; read it only through `files.OpenBook`, which decides for every page, and never tell an author who opened it.
+
+
+**A space for authors** (forge 81n-3, `documentation/Nexus.md`): books reach one only from the writing app, whose *Send share* asks at that moment whether the author's tenant has it; a new way to put a book in a channel asks the same, and taking one back must never need the app.
