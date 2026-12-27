@@ -80,6 +80,9 @@ type Record struct {
 	// Requirements is the requirements branch it answers (forge 19h), as
 	// <space>:<branch>.
 	Requirements string `json:"requirements,omitempty"`
+	// Chat is the conversation it was made for (forge 393i): what the chat
+	// does there goes on it, and another conversation has its own.
+	Chat string `json:"chat,omitempty"`
 	// Head is its latest commit, its base's commit before its first.
 	Head       string    `json:"head,omitempty"`
 	Commits    int       `json:"commits"`

@@ -12,6 +12,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/branches"
+	"github.com/SgtFlame/foundation/backend/features/apps/ops"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/drafts"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
@@ -24,6 +25,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/game"
+	gamebuild "github.com/SgtFlame/foundation/backend/features/game/build"
 	gamerepo "github.com/SgtFlame/foundation/backend/features/game/repo"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
@@ -44,6 +46,7 @@ type stack struct {
 	bus  *bus.Bus
 	reg  *extensions.Registry
 	deps gamerepo.Deps
+	subs *subscribe.Subscriptions
 	git  adapter.Session
 	mu   sync.Mutex
 	jobs int // times a command enqueued one
@@ -65,6 +68,11 @@ func newStack(t *testing.T) *stack {
 	game.Contribute(reg, func() game.Deps { return gameDeps })
 	branches.Contribute(reg, func() branches.Deps { return branchDeps })
 	gamerepo.Contribute(reg, func() gamerepo.Deps { return st.deps })
+	ops.Contribute(reg)
+	ops.ContributeUndo(reg, func() ops.Deps { return ops.Deps{Bus: st.bus, Store: st.p} })
+	gamebuild.Contribute(reg, func() gamebuild.Deps {
+		return gamebuild.Deps{Repo: st.deps, Store: st.p, Bus: st.bus, Subscriptions: st.subs}
+	})
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))
 	if err != nil {
 		t.Fatal(err)
@@ -79,7 +87,8 @@ func newStack(t *testing.T) *stack {
 	eng := engine.New(traces.In(gdb), reg, nil)
 	eng.SetSource(drafts.Source{Store: st.p})
 	draftDeps = drafts.Deps{Engine: eng, Projections: st.p}
-	liveDeps = livenodes.Deps{Engine: eng, Bus: st.bus, Subscriptions: subscribe.New(st.p, reg), Store: st.p}
+	st.subs = subscribe.New(st.p, reg)
+	liveDeps = livenodes.Deps{Engine: eng, Bus: st.bus, Subscriptions: st.subs, Store: st.p}
 	st.bus.Resolve = livenodes.CommandFor(func() livenodes.Deps { return liveDeps })
 	gameDeps = game.Deps{Store: st.p, Outbox: func(features.ServiceArgs, live.Area) error { st.jobs++; return nil }}
 	branchDeps = branches.Deps{Projections: st.p}
