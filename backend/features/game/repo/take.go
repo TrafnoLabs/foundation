@@ -56,6 +56,11 @@ func (s *syncing) over(rec branches.Record, ref string) (from, error) {
 		return from{}, stopOf(s.r, e)
 	}
 	have, err := s.read(sha, paths)
+	if err != nil {
+		return from{}, err
+	}
+	// Only what the files there are is asked, since they are written over
+	err = s.wrong(filled(s.args, s.d, s.r.Connection, s.r.Repository, sha, have, nil, false), sha)
 	return from{git: sha, waiting: []branches.Commit{c}, have: have, again: "-" + sha[:min(12, len(sha))]}, err
 }
 
@@ -71,6 +76,9 @@ func (s *syncing) become(rec branches.Record, head string) error {
 	}
 	want, err := s.read(head, paths)
 	if err != nil {
+		return err
+	}
+	if err := s.wrong(filled(s.args, s.d, s.r.Connection, s.r.Repository, head, want, nil, true), head); err != nil {
 		return err
 	}
 	if want, err = whole(s.r.Repository, want); err != nil {
@@ -311,9 +319,15 @@ func (s *syncing) changedThere(have map[string]json.RawMessage, since, head stri
 	if e != nil {
 		return nil, stopOf(s.r, e)
 	}
-	want := maps.Clone(have)
+	want, known := maps.Clone(have), knownIn(have)
+	others := map[string]bool{} // files that are no text, and are not as they were
 	var paths []string
 	for _, f := range c.Changes {
+		if _, _, ok := story.AssetOf(f.Path); ok {
+			others[f.Path] = true
+			delete(known, f.Path)
+			continue
+		}
 		if _, _, ok := story.PartOf(f.Path); !ok && f.Path != story.GameFile {
 			continue
 		}
@@ -325,6 +339,14 @@ func (s *syncing) changedThere(have map[string]json.RawMessage, since, head stri
 	}
 	files, err := s.read(head, paths)
 	if err != nil {
+		return nil, err
+	}
+	for p, raw := range want {
+		if b, ok := blobOf(p, raw); ok && others[b.path] && files[p] == nil {
+			files[p] = raw // the part is as it was, its file is not
+		}
+	}
+	if err := s.wrong(filled(s.args, s.d, s.r.Connection, s.r.Repository, head, files, known, true), head); err != nil {
 		return nil, err
 	}
 	maps.Copy(want, files)

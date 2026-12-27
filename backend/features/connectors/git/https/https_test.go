@@ -1,9 +1,11 @@
 package https_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/cgi"
 	"net/http/httptest"
@@ -20,6 +22,8 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors/git"
 	"github.com/SgtFlame/foundation/backend/features/connectors/git/contracttest"
 	githttps "github.com/SgtFlame/foundation/backend/features/connectors/git/https"
+	"github.com/SgtFlame/foundation/backend/features/connectors/git/lfstest"
+	"github.com/SgtFlame/foundation/backend/features/records"
 )
 
 const backend = "/usr/lib/git-core/git-http-backend"
@@ -61,7 +65,12 @@ func start(t *testing.T) *server {
 	run(t, work, "commit", "-m", "Initial commit")
 	run(t, work, "push", "origin", "HEAD:main")
 	h := &cgi.Handler{Path: backend, Env: []string{"GIT_PROJECT_ROOT=" + root, "GIT_HTTP_EXPORT_ALL=1", "REMOTE_USER=u"}}
+	large := lfstest.New("tok")
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if lfstest.Mine(r.URL.Path) {
+			large.ServeHTTP(w, r)
+			return
+		}
 		if u, p, ok := r.BasicAuth(); !ok || u != "u" || p != "tok" {
 			w.Header().Set("WWW-Authenticate", `Basic realm="git"`)
 			w.WriteHeader(http.StatusUnauthorized)
@@ -98,9 +107,13 @@ func ctxFor(contract, op string) adapter.Context {
 }
 
 func open(t *testing.T, s *server, token string) adapter.Session {
+	return openWith(t, s, token, nil)
+}
+
+func openWith(t *testing.T, s *server, token string, files git.Files) adapter.Session {
 	t.Helper()
 	settings, _ := json.Marshal(githttps.Settings{URL: s.URL, Username: "u", Token: token})
-	sess, err := githttps.Impl(githttps.Options{Poll: 30 * time.Millisecond, AllowHTTP: true}).Open(ctxFor("", ""), adapter.Connection{ID: "c1", Type: githttps.TypeID, Tenant: 1, Settings: settings})
+	sess, err := githttps.Impl(githttps.Options{Poll: 30 * time.Millisecond, AllowHTTP: true, Files: files}).Open(ctxFor("", ""), adapter.Connection{ID: "c1", Type: githttps.TypeID, Tenant: 1, Settings: settings})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,6 +131,7 @@ func TestSuite(t *testing.T) {
 	s := start(t)
 	sess := open(t, s, "tok")
 	contracttest.Run(t, contracttest.SessionCaller(sess, ctxFor), contracttest.Options{
+		LFS:  true,
 		Push: func(branch string) (string, error) { return s.push(branch, "outside.md", "from outside"), nil },
 		Watch: func(t *testing.T, emit func(adapter.Event)) func() {
 			wctx, cancel := context.WithCancel(context.Background())
@@ -198,5 +212,63 @@ func TestShaRef(t *testing.T) {
 	_ = json.Unmarshal(raw, &f)
 	if f.Content != "b" {
 		t.Fatalf("%s", raw)
+	}
+}
+
+// oneFile is a file store that holds the last file put in it.
+type oneFile struct {
+	git.Files
+	data []byte
+}
+
+func (f *oneFile) Put(_ context.Context, _, _ uint64, name, _ string, r io.Reader, _ int64) (records.FileRef, error) {
+	var err error
+	f.data, err = io.ReadAll(r)
+	return records.FileRef{ID: "f1", Name: name, Size: int64(len(f.data))}, err
+}
+
+func (f *oneFile) Uploader(context.Context, uint64, string) (uint64, bool, error) {
+	return 2, true, nil
+}
+
+func (f *oneFile) Open(context.Context, uint64, string) (io.ReadCloser, records.FileRef, bool, error) {
+	return io.NopCloser(bytes.NewReader(f.data)), records.FileRef{ID: "f1"}, true, nil
+}
+
+// A 60 MB file sent here comes out of an ordinary clone, and one pushed from
+// that clone comes back here (forge 393j-2)
+func TestLargeFileInAClone(t *testing.T) {
+	if _, err := exec.LookPath("git-lfs"); err != nil {
+		t.Skip("git-lfs is not installed")
+	}
+	s := start(t)
+	files := &oneFile{data: bytes.Repeat([]byte("castle\x00"), 60<<20/7)}
+	sess := openWith(t, s, "tok", files)
+	if _, err := call(sess, "commit", map[string]any{"branch": "main", "message": "A large file", "changes": []map[string]any{
+		{"path": ".gitattributes", "content": git.Attribute("assets/pump.glb") + "\n"},
+		{"path": "assets/pump.glb", "file": map[string]any{"id": "f1"}, "lfs": true},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	run(t, dir, "clone", "-q", "--no-checkout", strings.Replace(s.URL, "://", "://u:tok@", 1), "w")
+	w := filepath.Join(dir, "w")
+	run(t, w, "lfs", "install", "--local")
+	run(t, w, "checkout", "-q", "main")
+	path := filepath.Join(w, "assets", "pump.glb")
+	if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, files.data) {
+		t.Fatalf("the clone has %d bytes of it: %v", len(got), err)
+	}
+
+	other := bytes.Repeat([]byte("moat\x00"), 60<<20/5)
+	if err := os.WriteFile(path, other, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run(t, w, "commit", "-qam", "Another")
+	run(t, w, "push", "-q", "origin", "main")
+	raw, err := call(sess, "readFile", map[string]any{"ref": "main", "path": "assets/pump.glb"})
+	var f git.File
+	if err != nil || json.Unmarshal(raw, &f) != nil || f.LFS == nil || f.File == nil || !bytes.Equal(files.data, other) {
+		t.Fatalf("read back: %s %v", raw, err)
 	}
 }

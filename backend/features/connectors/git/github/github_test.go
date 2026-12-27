@@ -51,6 +51,7 @@ func TestSuite(t *testing.T) {
 	contracttest.Run(t, contracttest.SessionCaller(sess, ctx), contracttest.Options{
 		Review:  true,
 		Merging: true,
+		LFS:     true,
 		Check:   func(branch, name, state string) error { fake.Check(branch, name, state); return nil },
 		Push:    func(branch string) (string, error) { return fake.Push(branch, "outside.md", "from outside"), nil },
 		Watch: func(t *testing.T, emit func(adapter.Event)) func() {
@@ -158,5 +159,38 @@ func TestRealRepository(t *testing.T) {
 		return adapter.Context{Context: context.Background(), Contract: contract, Operation: op,
 			Args: features.ServiceArgs{Ctx: context.Background(), Principal: features.Principal{Kind: features.PrincipalUser, TenantID: 1, UserID: 2}}}
 	}
-	contracttest.Run(t, contracttest.SessionCaller(sess, ctx), contracttest.Options{Review: true, Merging: true, Run: "-" + time.Now().UTC().Format("20060102-150405")})
+	contracttest.Run(t, contracttest.SessionCaller(sess, ctx), contracttest.Options{Review: true, Merging: true, LFS: true, Run: "-" + time.Now().UTC().Format("20060102-150405")})
+}
+
+// Storage that is used up leaves the repository as it was, and a file that
+// is there already is not sent again (forge 393j-2)
+func TestLargeFiles(t *testing.T) {
+	fake, sess, ctx := open(t, "tok")
+	put := func(content string) error {
+		_, err := call(sess, ctx, git.RepoRef, "commit", map[string]any{"branch": "main", "message": "Big", "changes": []map[string]any{
+			{"path": "note.md", "content": content}, {"path": content + ".bin", "content": content, "lfs": true}}})
+		return err
+	}
+	if err := put("one"); err != nil {
+		t.Fatal(err)
+	}
+	head := func() string {
+		raw, _ := call(sess, ctx, git.RepoRef, "listRefs", map[string]any{"prefix": "refs/heads/main"})
+		return string(raw)
+	}
+	was := head()
+	fake.LFS.Full(true)
+	err := put("two")
+	if ce := code(err); ce.Code != connectors.CodeInvalid || ce.Retryable() || !strings.Contains(ce.Message, "two.bin") || !strings.Contains(ce.Message, "LFS budget") {
+		t.Fatalf("with its storage used up: %+v", ce)
+	}
+	if head() != was {
+		t.Fatal("something was committed")
+	}
+	if _, err := call(sess, ctx, git.RepoRef, "commit", map[string]any{"branch": "main", "message": "The same", "changes": []map[string]any{{"path": "again.bin", "content": "one", "lfs": true}}}); err != nil {
+		t.Fatalf("a file it has: %v", err)
+	}
+	if sent, _ := fake.LFS.Counts(); sent != 1 {
+		t.Fatalf("%d files were sent, want 1", sent)
+	}
 }
