@@ -83,7 +83,7 @@ func (s *service) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.
 	}
 
 	k := max(conf.CandidateFactor*topK, conf.MinCandidates, topK)
-	filter := retrieval.Filter{VolumeIDs: args.VolumeIDs, ExceptVolumeIDs: args.ExceptVolumeIDs, Partitions: args.Partitions, Collections: args.Collections, Closed: args.Closed}
+	filter := retrieval.Filter{VolumeIDs: args.VolumeIDs, ExceptVolumeIDs: args.ExceptVolumeIDs, ExceptPaths: args.ExceptPaths, Partitions: args.Partitions, Collections: args.Collections, Closed: args.Closed}
 	ctx := args.CallContext()
 	ranked := make([][]fuse.Ranked[retrieval.Segment], len(sources))
 	var wg sync.WaitGroup

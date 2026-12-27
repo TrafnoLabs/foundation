@@ -333,7 +333,7 @@ func newStack(t *testing.T) *stack {
 	dataDeps.Search = index
 	// Read-only Volumes in spaces (forge 68s-2), over a knowledge base of
 	// the stack's own
-	libraryDeps := func() library.Deps { return library.Deps{Records: dataDeps, Root: kbBase, Retrieval: libSearch} }
+	libraryDeps := func() library.Deps { return library.Deps{Records: dataDeps, Root: kbBase, Retrieval: libSearch, Guides: libGuides} }
 	library.Contribute(reg, libraryDeps)
 	badges.Contribute(reg, func() data.Deps { return dataDeps })
 	conversations.Contribute(reg, func() conversations.Deps {

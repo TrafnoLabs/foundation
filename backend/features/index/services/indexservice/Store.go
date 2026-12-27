@@ -26,6 +26,9 @@ type Match struct {
 type Filter struct {
 	VolumeIDs       []uint64
 	ExceptVolumeIDs []uint64 // never these volumes
+	// ExceptPaths are never found (forge 170j-12): a file by its path, or
+	// everything in a folder by its path ending in '/'.
+	ExceptPaths []string
 }
 
 // Store keeps the chunks, their embeddings for semantic search and their

@@ -739,7 +739,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		logssettings.Contribute(registry)
 		usagesettings.Contribute(registry)
 		retrievalsettings.Contribute(registry)
-		indexsource.Contribute(registry, indexStores.For, kbRoot)
+		indexsource.Contribute(registry, indexStores.For, kbRoot, wiring.DocumentationGuides(func() *wiring.Env { return wiringEnv })) // the guides of installed applications (forge 170j-12)
 		chroniclesource.Contribute(registry, entries)
 		recordssearch.Contribute(registry, func() *recordssearch.Index { return recordSearch })
 		chroniclecontext.Contribute(registry, func() chroniclecontext.Deps { return chronicleDeps })
