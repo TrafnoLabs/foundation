@@ -8,7 +8,7 @@
   "spec": {
     "query": "statementCheck",
     "title": "A month's check with the bank",
-    "description": "Whether the books agree with the bank at the end of a month: {account, name, owed, currency, month, from, to, months: [the months with lines, newest first], known (the bank's balance is known), said: file or typed or empty, opening, lines, closing, worked (closing is worked out, not said), ledger, difference, agrees, start (held before the first line and not in the books), startDate, startReady (no line of the first five days is still to match, which could change it), missing, open, ignored, later, earlier, extra, openLines: [{id, date, amount, description}], extraEntries: [{id, date, amount, memo}]}. Amounts are above zero for money held or in; a card's are below zero for money owed. The difference is start + missing + open + ignored + later - earlier - extra. params {account?, month?: YYYY-MM, that of the newest line when left out}.",
+    "description": "Whether the books agree with the bank at the end of a month: {account, name, owed, currency, month, from, to, months: [the months with lines, newest first], known (the bank's balance is known), said: file or typed or empty, opening, lines, closing, worked (closing is worked out, not said), ledger, difference, agrees, start (held before the first line and not in the books), startDate, startReady (no line of the first five days is still to match, which could change it), missing, open, ignored, later, earlier, extra, openLines: [{id, date, amount, description}], extraEntries: [{id, date, amount, memo, back: the later day it was taken back, or empty}]}. Amounts are above zero for money held or in; a card's are below zero for money owed. The difference is start + missing + open + ignored + later - earlier - extra. params {account?, month?: YYYY-MM, that of the newest line when left out}.",
     "action": "record.read",
     "params": {
       "type": "object",
@@ -549,7 +549,7 @@
       }
     },
     {
-      "id": "result",
+      "id": "revQ",
       "type": "data.expression",
       "position": {
         "x": 3740,
@@ -557,14 +557,38 @@
       },
       "config": {
         "type": "json",
-        "expr": "let ents = fromPairs(map(ext ?? [], [string(#._id), #])); let here = fromPairs(map(ids ?? [], [#.id, true]));\nlet pairs = filter(ids ?? [], (let e = ents[#.id]; decCmp(#.net, 0) != 0 \u0026\u0026 !(here[string(e?.reversedBy ?? \"\")] == true || here[string(e?.reverses ?? \"\")] == true)));\nlet ex = sortBy(map(pairs, ({id: #.id, date: string(ents[#.id]?.date ?? \"\"), amount: #.net, memo: string(ents[#.id]?.memo ?? \"\")})), #.date);\nfromPairs(concat(toPairs(k), toPairs({account: acct.id, name: acct.name, owed: acct.owed, currency: string(s?.currency ?? \"usd\"), accounts: acct.accounts, month: range.month, \"from\": range[\"from\"], to: range.to, months: range.months, said: string(range.closing?.source ?? \"\"),\n startReady: len(filter(opn ?? [], string(#.date) \u003c= date(range.start).AddDate(0, 0, 5).Format(\"2006-01-02\"))) == 0, startDate: range.start == \"0001-01-01\" ? \"\" : date(range.start).AddDate(0, 0, -1).Format(\"2006-01-02\"), openLines: map(opn ?? [], ({id: string(#._id), date: string(#.date), amount: dec(#.amount, 2), description: string(#.description ?? \"\")})), extraEntries: take(ex, 50)})))"
+        "expr": "let ids = filter(map(ext ?? [], string(#.reversedBy ?? \"\")), # != \"\"); {filter: {field: \"_id\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, limit: 10000}"
+      }
+    },
+    {
+      "id": "rev",
+      "type": "records.query",
+      "title": "What took them back",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingEntry"
+      }
+    },
+    {
+      "id": "result",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ents = fromPairs(map(ext ?? [], [string(#._id), #])); let away = fromPairs(map(rev ?? [], [string(#._id), string(#.date)])); let here = fromPairs(map(ids ?? [], [#.id, true]));\nlet pairs = filter(ids ?? [], (let e = ents[#.id]; decCmp(#.net, 0) != 0 \u0026\u0026 !(here[string(e?.reversedBy ?? \"\")] == true || here[string(e?.reverses ?? \"\")] == true)));\nlet ex = sortBy(map(pairs, ({id: #.id, date: string(ents[#.id]?.date ?? \"\"), amount: #.net, memo: string(ents[#.id]?.memo ?? \"\"), back: string(away[string(ents[#.id]?.reversedBy ?? \"\")] ?? \"\")})), #.date);\nfromPairs(concat(toPairs(k), toPairs({account: acct.id, name: acct.name, owed: acct.owed, currency: string(s?.currency ?? \"usd\"), accounts: acct.accounts, month: range.month, \"from\": range[\"from\"], to: range.to, months: range.months, said: string(range.closing?.source ?? \"\"),\n startReady: len(filter(opn ?? [], string(#.date) \u003c= date(range.start).AddDate(0, 0, 5).Format(\"2006-01-02\"))) == 0, startDate: range.start == \"0001-01-01\" ? \"\" : date(range.start).AddDate(0, 0, -1).Format(\"2006-01-02\"), openLines: map(opn ?? [], ({id: string(#._id), date: string(#.date), amount: dec(#.amount, 2), description: string(#.description ?? \"\")})), extraEntries: take(ex, 50)})))"
       }
     },
     {
       "id": "out",
       "type": "flow.return",
       "position": {
-        "x": 4080,
+        "x": 4760,
         "y": 0
       },
       "config": {
@@ -1217,6 +1241,36 @@
       "to": {
         "node": "ext",
         "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ext",
+        "pin": "records"
+      },
+      "to": {
+        "node": "revQ",
+        "pin": "ext"
+      }
+    },
+    {
+      "from": {
+        "node": "revQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rev",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "rev",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "rev"
       }
     },
     {
