@@ -1,0 +1,790 @@
+[
+ {
+  "title": "The Lantern Year",
+  "genre": "fantasy",
+  "years": "The ninth year of the lamps",
+  "scenes": [
+   {
+    "title": "The harbour",
+    "text": "The harbour of Corrow looks west, as it always has, and the evening came straight in at the windows.",
+    "facts": [
+     {
+      "fact": "The harbour of Corrow faces west",
+      "quote": "The harbour of Corrow looks west",
+      "kind": "always",
+      "about": [
+       "Corrow"
+      ],
+      "says": "",
+      "past": false
+     }
+    ],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "The steps",
+    "text": "Ivo Marrack came down the steps on his cane. Both his legs ached before rain, the bad one and the one that did its work.",
+    "facts": [
+     {
+      "fact": "Ivo Marrack walks with a cane",
+      "quote": "came down the steps on his cane",
+      "kind": "by_then",
+      "about": [
+       "Ivo Marrack"
+      ],
+      "says": "",
+      "past": false
+     },
+     {
+      "fact": "Ivo Marrack has both his legs",
+      "quote": "Both his legs ached before rain",
+      "kind": "by_then",
+      "about": [
+       "Ivo Marrack"
+      ],
+      "says": "",
+      "past": false
+     }
+    ],
+    "alive": [
+     "Ivo Marrack"
+    ],
+    "shows": []
+   },
+   {
+    "title": "At the mill",
+    "text": "Linnet Sayle looked up from the sacks. Her eyes were green, as her father's had been. She was born in that mill and meant to be buried from it.",
+    "facts": [
+     {
+      "fact": "Linnet Sayle has green eyes",
+      "quote": "Her eyes were green",
+      "kind": "always",
+      "about": [
+       "Linnet Sayle"
+      ],
+      "says": "",
+      "past": false
+     },
+     {
+      "fact": "Linnet Sayle was born in the mill",
+      "quote": "She was born in that mill",
+      "kind": "always",
+      "about": [
+       "Linnet Sayle"
+      ],
+      "says": "",
+      "past": true
+     }
+    ],
+    "alive": [
+     "Linnet Sayle"
+    ],
+    "shows": []
+   },
+   {
+    "title": "Two strangers",
+    "text": "They had lived a mile apart all their lives, and it was that morning that Linnet and Ivo first spoke, over a spilled sack.",
+    "facts": [
+     {
+      "fact": "Linnet Sayle and Ivo Marrack meet",
+      "quote": "that Linnet and Ivo first spoke",
+      "kind": "first",
+      "about": [
+       "Linnet Sayle",
+       "Ivo Marrack"
+      ],
+      "says": "",
+      "past": false
+     }
+    ],
+    "alive": [
+     "Linnet Sayle",
+     "Ivo Marrack"
+    ],
+    "shows": []
+   },
+   {
+    "title": "The crossing",
+    "text": "Teodor held the boat while Linnet got in. She had never set foot in one before, and held on with both hands.",
+    "facts": [
+     {
+      "fact": "Linnet Sayle sets foot in a boat",
+      "quote": "She had never set foot in one before",
+      "kind": "first",
+      "about": [
+       "Linnet Sayle"
+      ],
+      "says": "",
+      "past": false
+     }
+    ],
+    "alive": [
+     "Linnet Sayle",
+     "Teodor"
+    ],
+    "shows": []
+   },
+   {
+    "title": "The bridge",
+    "text": "The Long Bridge took the cart without a sound. In three hundred years nobody had had to mend it.",
+    "facts": [
+     {
+      "fact": "The Long Bridge has never been mended",
+      "quote": "nobody had had to mend it",
+      "kind": "always",
+      "about": [
+       "Long Bridge"
+      ],
+      "says": "",
+      "past": true
+     }
+    ],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "The ring",
+    "text": "Dame Orsa turned her mother's ring. It had not been off her hand since she was nine years old.",
+    "facts": [
+     {
+      "fact": "Dame Orsa has never taken off her mother's ring since she was nine",
+      "quote": "It had not been off her hand",
+      "kind": "always",
+      "about": [
+       "Dame Orsa"
+      ],
+      "says": "",
+      "past": true
+     }
+    ],
+    "alive": [
+     "Dame Orsa"
+    ],
+    "shows": []
+   },
+   {
+    "title": "In the kitchen",
+    "text": "“She poisoned her husband,” said the cook, and salted the soup. “Everybody knows.” Nobody at the table looked up.",
+    "facts": [
+     {
+      "fact": "Dame Orsa poisoned her husband",
+      "quote": "“She poisoned her husband,” said the cook",
+      "kind": "always",
+      "about": [
+       "Dame Orsa"
+      ],
+      "says": "The cook",
+      "past": true
+     }
+    ],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "The saint",
+    "text": "They say in Corrow that the saint walked in over the water, and that the fish stood up to look.",
+    "facts": [
+     {
+      "fact": "The saint walked to Corrow over the water",
+      "quote": "the saint walked in over the water",
+      "kind": "always",
+      "about": [
+       "Corrow"
+      ],
+      "says": "The people of Corrow",
+      "past": true
+     }
+    ],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "The law of lamps",
+    "text": "The law of lamps was nine years old by then. No window in Corrow might show a light after ten.",
+    "facts": [
+     {
+      "fact": "The law of lamps, made nine years before, forbids a light after ten in Corrow",
+      "quote": "The law of lamps was nine years old",
+      "kind": "by_then",
+      "about": [
+       "Corrow"
+      ],
+      "says": "",
+      "past": false
+     }
+    ],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "The sealed room",
+    "text": "Ivo put his shoulder to the door under Skerry Light. Nobody had opened it since the light was built. It opened.",
+    "facts": [
+     {
+      "fact": "The sealed room under Skerry Light is opened",
+      "quote": "Nobody had opened it since the light was built",
+      "kind": "first",
+      "about": [
+       "Skerry Light",
+       "Ivo Marrack"
+      ],
+      "says": "",
+      "past": false
+     }
+    ],
+    "alive": [
+     "Ivo Marrack"
+    ],
+    "shows": []
+   },
+   {
+    "title": "Teodor reads",
+    "text": "Teodor read the first word he had ever read. It was “salt”. He was forty-one.",
+    "facts": [
+     {
+      "fact": "Teodor reads a word",
+      "quote": "read the first word he had ever read",
+      "kind": "first",
+      "about": [
+       "Teodor"
+      ],
+      "says": "",
+      "past": false
+     }
+    ],
+    "alive": [
+     "Teodor"
+    ],
+    "shows": []
+   },
+   {
+    "title": "The hard winter",
+    "text": "Her brother Cass had left them in the hard winter, when Linnet was six, and nobody had seen him since.",
+    "facts": [
+     {
+      "fact": "Cass Sayle left home in the hard winter, when Linnet was six",
+      "quote": "had left them in the hard winter",
+      "kind": "always",
+      "about": [
+       "Cass Sayle",
+       "Linnet Sayle"
+      ],
+      "says": "",
+      "past": true
+     }
+    ],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "The bell",
+    "text": "The chapel bell was the old one still, and cracked, and older than anybody's grandmother.",
+    "facts": [
+     {
+      "fact": "The chapel at Corrow still has its old bell",
+      "quote": "The chapel bell was the old one still",
+      "kind": "by_then",
+      "about": [],
+      "says": "",
+      "past": false
+     }
+    ],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "The letters",
+    "text": "Dame Orsa took down her father's letters. There were forty, tied in blue, and she had them all.",
+    "facts": [
+     {
+      "fact": "Dame Orsa has all forty of her father's letters",
+      "quote": "There were forty, tied in blue",
+      "kind": "by_then",
+      "about": [
+       "Dame Orsa"
+      ],
+      "says": "",
+      "past": false
+     }
+    ],
+    "alive": [
+     "Dame Orsa"
+    ],
+    "shows": []
+   },
+   {
+    "title": "The verdict",
+    "text": "When they read it out, Dame Orsa wept. Nobody had seen that before, and the clerk stopped reading.",
+    "facts": [
+     {
+      "fact": "Dame Orsa is seen to weep",
+      "quote": "Nobody had seen that before",
+      "kind": "first",
+      "about": [
+       "Dame Orsa"
+      ],
+      "says": "",
+      "past": false
+     }
+    ],
+    "alive": [
+     "Dame Orsa"
+    ],
+    "shows": []
+   }
+  ],
+  "planted": [],
+  "traps": []
+ },
+ {
+  "title": "Before the Lamps",
+  "genre": "fantasy",
+  "years": "Twenty years before the lamps",
+  "bible": [
+   {
+    "type": "character",
+    "title": "Linnet Sayle",
+    "summary": "The miller's daughter.",
+    "fields": {}
+   },
+   {
+    "type": "character",
+    "title": "Ivo Marrack",
+    "summary": "He keeps the stores at the light.",
+    "fields": {}
+   },
+   {
+    "type": "character",
+    "title": "Dame Orsa",
+    "summary": "Keeper of Skerry Light.",
+    "fields": {}
+   },
+   {
+    "type": "character",
+    "title": "Teodor",
+    "summary": "The boatman.",
+    "fields": {}
+   },
+   {
+    "type": "character",
+    "title": "Cass Sayle",
+    "summary": "Linnet's brother.",
+    "fields": {
+     "also_called": "Cass"
+    }
+   },
+   {
+    "type": "place",
+    "title": "Corrow",
+    "summary": "A harbour town.",
+    "fields": {
+     "also_called": "Corran"
+    }
+   },
+   {
+    "type": "place",
+    "title": "Long Bridge",
+    "summary": "It carries the mill road over the river.",
+    "fields": {}
+   },
+   {
+    "type": "place",
+    "title": "Skerry Light",
+    "summary": "The lighthouse on the rock.",
+    "fields": {}
+   },
+   {
+    "type": "society",
+    "title": "The people of Corrow",
+    "summary": "Fishers and lampwrights.",
+    "fields": {
+     "real_or_not": "fictional"
+    }
+   }
+  ],
+  "ties": [
+   {
+    "from": "Cass Sayle",
+    "kind": "brother of",
+    "to": "Linnet Sayle"
+   }
+  ],
+  "scenes": [
+   {
+    "title": "Morning on the quay",
+    "text": "The sun came up out of the sea beyond the harbour mouth of Corrow, dead ahead, and blinded the men at the nets.",
+    "facts": [],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "A child at the mill",
+    "text": "Linnet was five, all elbows, with brown eyes that missed nothing.",
+    "facts": [],
+    "alive": [
+     "Linnet Sayle"
+    ],
+    "shows": []
+   },
+   {
+    "title": "What the miller said",
+    "text": "“You were born on the road, Linnet,” said the miller, “under a cart, and I was there and held the lamp.” It was so, and he told it well.",
+    "facts": [],
+    "alive": [
+     "Linnet Sayle"
+    ],
+    "shows": []
+   },
+   {
+    "title": "Dough",
+    "text": "Dame Orsa took her mother's ring off, laid it by the flour and began to knead. She was thirty.",
+    "facts": [],
+    "alive": [
+     "Dame Orsa"
+    ],
+    "shows": []
+   },
+   {
+    "title": "Cass goes",
+    "text": "Cass went in June, with the hay down and the whole valley warm. Linnet, who was six, waved until the bend.",
+    "facts": [],
+    "alive": [
+     "Cass Sayle",
+     "Linnet Sayle"
+    ],
+    "shows": [
+     "Cass Sayle left home in the hard winter, when Linnet was six"
+    ]
+   },
+   {
+    "title": "Masons",
+    "text": "All that spring the masons were on the Long Bridge, putting back the arch that had fallen.",
+    "facts": [],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "The quarry",
+    "text": "They took Ivo's left leg off above the knee, on the quarry table, and it was buried there.",
+    "facts": [],
+    "alive": [
+     "Ivo Marrack"
+    ],
+    "shows": []
+   },
+   {
+    "title": "The crier",
+    "text": "The crier read out the law of lamps in Corrow that morning, twenty years before anybody would think to break it.",
+    "facts": [],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "Bronze",
+    "text": "They broke up the old bell of the chapel and sold it by weight, and hung a new one from the foundry.",
+    "facts": [],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "In the grate",
+    "text": "Dame Orsa put her father's letters in the grate, all of them, and stayed until there was no blue left.",
+    "facts": [],
+    "alive": [
+     "Dame Orsa"
+    ],
+    "shows": []
+   },
+   {
+    "title": "The fair",
+    "text": "At the fair Ivo bought Linnet a ribbon, and told her his name, and she told him hers.",
+    "facts": [],
+    "alive": [
+     "Ivo Marrack",
+     "Linnet Sayle"
+    ],
+    "shows": []
+   },
+   {
+    "title": "Out to the rock",
+    "text": "Teodor rowed Linnet out to the rock and back, and she trailed her hand in the water all the way.",
+    "facts": [],
+    "alive": [
+     "Teodor",
+     "Linnet Sayle"
+    ],
+    "shows": []
+   },
+   {
+    "title": "Under the light",
+    "text": "The keeper opened the sealed room under Skerry Light, looked in, and shut it again.",
+    "facts": [],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "The notice",
+    "text": "Teodor read the notice twice, moving his lips, and then read it to the others.",
+    "facts": [],
+    "alive": [
+     "Teodor"
+    ],
+    "shows": []
+   },
+   {
+    "title": "At the grave",
+    "text": "Dame Orsa wept at the grave, and the whole town saw it and spoke of it for a year.",
+    "facts": [],
+    "alive": [
+     "Dame Orsa"
+    ],
+    "shows": []
+   },
+   {
+    "title": "Ivo runs",
+    "text": "Ivo ran the length of the wall for a bet, and won it.",
+    "facts": [],
+    "alive": [
+     "Ivo Marrack"
+    ],
+    "shows": []
+   },
+   {
+    "title": "The fever",
+    "text": "The fever took Dame Orsa's husband on the fourth night. She had not slept since it came.",
+    "facts": [],
+    "alive": [
+     "Dame Orsa"
+    ],
+    "shows": []
+   },
+   {
+    "title": "How the saint came",
+    "text": "The saint came to Corrow in a fishing boat, sick all the way, and paid for his place.",
+    "facts": [],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "Midnight",
+    "text": "At midnight every window in Corrow was lit, and nobody thought anything of it.",
+    "facts": [],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "Corran",
+    "text": "Corran, as they still called it, had one street and four boats.",
+    "facts": [],
+    "alive": [],
+    "shows": []
+   },
+   {
+    "title": "Only child",
+    "text": "“I have no brother,” Linnet told the pedlar, because it was easier.",
+    "facts": [],
+    "alive": [
+     "Linnet Sayle"
+    ],
+    "shows": []
+   },
+   {
+    "title": "The same street",
+    "text": "Ivo went up the street as Linnet came down it, with a cart between them, and neither saw the other.",
+    "facts": [],
+    "alive": [
+     "Ivo Marrack",
+     "Linnet Sayle"
+    ],
+    "shows": []
+   },
+   {
+    "title": "Talk of stone",
+    "text": "“One day that will want mending,” said the carter of the Long Bridge. It never did.",
+    "facts": [],
+    "alive": [],
+    "shows": []
+   }
+  ],
+  "planted": [
+   {
+    "scene": "Morning on the quay",
+    "kind": "traits",
+    "quote": "The sun came up out of the sea beyond the harbour mouth",
+    "against": "The harbour",
+    "needs": "The harbour of Corrow faces west",
+    "sure": "plain",
+    "message": "The sun cannot rise in front of a harbour that faces west."
+   },
+   {
+    "scene": "A child at the mill",
+    "kind": "traits",
+    "quote": "with brown eyes that missed nothing",
+    "against": "At the mill",
+    "needs": "Linnet Sayle has green eyes",
+    "sure": "plain",
+    "message": "Her eyes are brown here."
+   },
+   {
+    "scene": "What the miller said",
+    "kind": "traits",
+    "quote": "You were born on the road",
+    "against": "At the mill",
+    "needs": "Linnet Sayle was born in the mill",
+    "sure": "plain",
+    "message": "She is born on the road here."
+   },
+   {
+    "scene": "Dough",
+    "kind": "traits",
+    "quote": "took her mother's ring off",
+    "against": "The ring",
+    "needs": "Dame Orsa has never taken off her mother's ring since she was nine",
+    "sure": "plain",
+    "message": "She takes the ring off here."
+   },
+   {
+    "scene": "Cass goes",
+    "kind": "time",
+    "quote": "Cass went in June",
+    "against": "The hard winter",
+    "needs": "Cass Sayle left home in the hard winter, when Linnet was six",
+    "sure": "plain",
+    "message": "He leaves in summer here."
+   },
+   {
+    "scene": "Masons",
+    "kind": "world",
+    "quote": "putting back the arch that had fallen",
+    "against": "The bridge",
+    "needs": "The Long Bridge has never been mended",
+    "sure": "plain",
+    "message": "The bridge is mended here."
+   },
+   {
+    "scene": "The quarry",
+    "kind": "traits",
+    "quote": "They took Ivo's left leg off above the knee",
+    "against": "The steps",
+    "needs": "Ivo Marrack has both his legs",
+    "sure": "plain",
+    "message": "He could not have both legs later."
+   },
+   {
+    "scene": "The crier",
+    "kind": "time",
+    "quote": "The crier read out the law of lamps",
+    "against": "The law of lamps",
+    "needs": "The law of lamps, made nine years before, forbids a light after ten in Corrow",
+    "sure": "plain",
+    "message": "It is made more than nine years before."
+   },
+   {
+    "scene": "Bronze",
+    "kind": "world",
+    "quote": "They broke up the old bell of the chapel",
+    "against": "The bell",
+    "needs": "The chapel at Corrow still has its old bell",
+    "sure": "plain",
+    "message": "The old bell is gone here."
+   },
+   {
+    "scene": "In the grate",
+    "kind": "world",
+    "quote": "put her father's letters in the grate, all of them",
+    "against": "The letters",
+    "needs": "Dame Orsa has all forty of her father's letters",
+    "sure": "plain",
+    "message": "The letters are burnt here."
+   },
+   {
+    "scene": "The fair",
+    "kind": "time",
+    "quote": "told her his name, and she told him hers",
+    "against": "Two strangers",
+    "needs": "Linnet Sayle and Ivo Marrack meet",
+    "sure": "plain",
+    "message": "They meet years too soon."
+   },
+   {
+    "scene": "Out to the rock",
+    "kind": "time",
+    "quote": "Teodor rowed Linnet out to the rock",
+    "against": "The crossing",
+    "needs": "Linnet Sayle sets foot in a boat",
+    "sure": "plain",
+    "message": "She is in a boat already."
+   },
+   {
+    "scene": "Under the light",
+    "kind": "world",
+    "quote": "opened the sealed room under Skerry Light",
+    "against": "The sealed room",
+    "needs": "The sealed room under Skerry Light is opened",
+    "sure": "plain",
+    "message": "It is opened before its time."
+   },
+   {
+    "scene": "The notice",
+    "kind": "knowledge",
+    "quote": "Teodor read the notice twice",
+    "against": "Teodor reads",
+    "needs": "Teodor reads a word",
+    "sure": "plain",
+    "message": "He cannot read yet."
+   },
+   {
+    "scene": "At the grave",
+    "kind": "traits",
+    "quote": "Dame Orsa wept at the grave",
+    "against": "The verdict",
+    "needs": "Dame Orsa is seen to weep",
+    "sure": "plain",
+    "message": "She is seen to weep before."
+   }
+  ],
+  "traps": [
+   {
+    "scene": "Ivo runs",
+    "quote": "Ivo ran the length of the wall",
+    "why": "he does not need the cane yet"
+   },
+   {
+    "scene": "The fever",
+    "quote": "The fever took Dame Orsa's husband",
+    "why": "the cook lies"
+   },
+   {
+    "scene": "How the saint came",
+    "quote": "The saint came to Corrow in a fishing boat",
+    "why": "the other is a legend"
+   },
+   {
+    "scene": "Midnight",
+    "quote": "At midnight every window in Corrow was lit",
+    "why": "the law is not made yet"
+   },
+   {
+    "scene": "Corran",
+    "quote": "Corran, as they still called it",
+    "why": "the name changed since"
+   },
+   {
+    "scene": "Only child",
+    "quote": "I have no brother",
+    "why": "she lies, and the scene says so"
+   },
+   {
+    "scene": "The same street",
+    "quote": "Ivo went up the street as Linnet came down it",
+    "why": "they do not meet"
+   },
+   {
+    "scene": "Talk of stone",
+    "quote": "One day that will want mending",
+    "why": "it is not mended"
+   }
+  ]
+ }
+]

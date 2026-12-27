@@ -26,6 +26,8 @@ const (
 	MapQuery   = "story.map"
 	// FindingsQuery is what checks found (forge 81b-2)
 	FindingsQuery = "story.findings"
+	// CanonQuery is what settled books say (forge 81b-3)
+	CanonQuery = "story.canon"
 )
 
 // Settle is how long a query waits for more changes before it reads the
@@ -41,6 +43,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Project, Page, Entry, Around, At string
 		Reader, Fields                   bool
 		Types                            []string
+		Show, Who, Find                  string
 	}
 	register := func(id, title, description, schema, example string, view func(s *Story, p params) any) {
 		live.Queries.Register(reg, live.Query{
@@ -83,6 +86,12 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				return v
 			}
 			return nil
+		})
+	register(CanonQuery, "What settled books say",
+		"What the settled books of a writing project say that its other books are held to, noted as a check read them: {project, story, write, books: [{id, title, settled, years, scenes, read (of them, as they are now), facts}] as things happen, facts: [{key, id, fact, mine (in the author's words), quote, kind (always, by_then or first), label, says (who says so, when it is not the book), past (of a time before the book), state (empty, struck or untold), in (the scene), book, about, shown (the scene of another book that shows it)}] as things happen, total, who (whom there are facts about), ends (things of the past that no other book has shown), before (whether another book happens before a settled one)}."+who,
+		projectParam+`,`+pageParam+`,"show":{"type":"string","description":"ends for things of the past no other book has shown yet, struck for facts the author struck out; those that stand when empty"},"who":{"type":"string","description":"Only facts about this entry, by id"},"find":{"type":"string","description":"Only facts with these words"}`,
+		`{"page":"0N3K","show":"ends"}`, func(s *Story, p params) any {
+			return s.CanonView(CanonArgs{Show: p.Show, Who: p.Who, Find: p.Find})
 		})
 	register(MapQuery, "How a story's people stand to each other",
 		"A map of the ties between a story bible's entries, laid out: {project, nodes: [{id, label, position, type, around}], edges: [{id, source, target, label, secret}], left (how many there was no room for), scenes (to choose from, as things happen)}; around one entry or all, as things stand at a scene (at) or ever, with reader only what a reader who has read that far knows, of some types or all, and with fields also what entries' fields name."+who,

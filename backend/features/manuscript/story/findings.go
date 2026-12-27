@@ -27,8 +27,10 @@ const (
 // quotes are there.
 type Answer struct {
 	Happens  string   `json:"happens"`
-	Facts    []Fact   `json:"facts"`
-	Dies     []string `json:"dies"` // by the entries' short names
+	Facts    []Fact   `json:"facts"` // about whom by the entries' short names
+	Dies     []string `json:"dies"`  // by the same
+	Alive    []string `json:"alive"`
+	Shows    []string `json:"shows"` // by the canon facts' short names
 	Findings []struct {
 		Kind    string `json:"kind"`
 		Quote   string `json:"quote"`
@@ -98,12 +100,7 @@ func clean(s string, most int) string {
 // it was shown, or that the author has said is meant, is dropped.
 func (s *Story) Settle(i int, in CheckInput, a Answer, own []Own) Check {
 	sc := s.Scenes[i]
-	out := Check{Hash: in.Hash(), Text: hashOf(in.Text), Happens: clean(a.Happens, maxHappens), Facts: []Fact{}, Dies: []string{}, Findings: []Finding{}, Skipped: []string{}}
-	for _, f := range a.Facts {
-		if q := inText(in.Text, f.Quote); q != "" && strings.TrimSpace(f.Fact) != "" && len(out.Facts) < maxFacts {
-			out.Facts = append(out.Facts, Fact{Fact: clean(f.Fact, maxQuote), Quote: cut(q, maxQuote)})
-		}
-	}
+	out := Check{Hash: in.Hash(), Text: hashOf(in.Text), Happens: clean(a.Happens, maxHappens), Facts: []Fact{}, Dies: []string{}, Alive: []string{}, Shows: []string{}, Given: []string{}, Findings: []Finding{}, Skipped: []string{}}
 	entries := map[string]string{}
 	for _, list := range [][]CheckEntry{in.Entries, in.Rules, in.Societies} {
 		for _, e := range list {
@@ -111,16 +108,57 @@ func (s *Story) Settle(i int, in CheckInput, a Answer, own []Own) Check {
 		}
 	}
 	ref := func(r string) string { return strings.Trim(strings.TrimSpace(r), "[]()") }
-	for _, d := range a.Dies {
-		if id := entries[ref(d)]; id != "" && !slices.Contains(out.Dies, id) && s.typeOf(id) == "character" {
-			out.Dies = append(out.Dies, id)
+	people := func(refs []string) []string {
+		list := []string{}
+		for _, r := range refs {
+			if id := entries[ref(r)]; id != "" && !slices.Contains(list, id) && s.typeOf(id) == "character" {
+				list = append(list, id)
+			}
+		}
+		return list
+	}
+	for _, f := range a.Facts {
+		q := inText(in.Text, f.Quote)
+		if q == "" || strings.TrimSpace(f.Fact) == "" || len(out.Facts) >= maxFacts {
+			continue
+		}
+		x := Fact{Fact: clean(f.Fact, maxQuote), Quote: cut(q, maxQuote), About: []string{}, Kind: f.Kind, Says: clean(f.Says, 80), Past: f.Past}
+		if FactKinds[x.Kind] == "" {
+			x.Kind = ByThen // the least it can be held to
+		}
+		for _, r := range f.About {
+			if id := entries[ref(r)]; id != "" && !slices.Contains(x.About, id) {
+				x.About = append(x.About, id)
+			}
+		}
+		x.ID = hashOf(strings.ToLower(x.Quote + "|" + x.Fact))[:10]
+		out.Facts = append(out.Facts, x)
+	}
+	out.Dies, out.Alive = people(a.Dies), people(a.Alive)
+	for _, r := range a.Shows {
+		if n := slices.IndexFunc(in.Canon, func(c CanonFact) bool { return c.Ref == ref(r) && c.Past }); n >= 0 {
+			if key := in.Canon[n].Scene + ":" + in.Canon[n].Fact; !slices.Contains(out.Shows, key) {
+				out.Shows = append(out.Shows, key)
+			}
+		}
+	}
+	for _, e := range in.Entries {
+		if e.Here {
+			out.Given = append(out.Given, e.ID)
 		}
 	}
 	// The notes are of the text alone: while it is as it was, so are they,
 	// so that a change to the bible does not have every later scene read
 	// again for a sentence put another way
-	if old := sc.Check; old != nil && old.Text == out.Text && old.Happens != "" {
+	if old := sc.Check; old != nil && old.Given != nil && old.Text == out.Text && old.Happens != "" {
 		out.Happens, out.Facts, out.Dies = old.Happens, append([]Fact{}, old.Facts...), append([]string{}, old.Dies...)
+		for _, id := range old.Alive {
+			if !slices.Contains(out.Alive, id) {
+				out.Alive = append(out.Alive, id)
+			}
+		}
+	} else if old != nil {
+		out.Facts = keepFacts(old.Facts, out.Facts, in.Text)
 	}
 
 	var meant []Finding // here
@@ -137,9 +175,12 @@ func (s *Story) Settle(i int, in CheckInput, a Answer, own []Own) Check {
 			return
 		}
 		f.Quote, f.Message, f.State = cut(f.Quote, maxQuote), clean(f.Message, maxMessage), Open
-		f.ID = hashOf(strings.ToLower(f.Kind + "|" + f.Quote + "|" + f.Entry + "|" + f.Scene))[:12]
+		if at, is := s.scene[f.Scene]; is && s.Scenes[at].Book != sc.Book {
+			f.Other, f.Message = "", "" // that book is not for all who read this one
+		}
+		f.ID = hashOf(strings.ToLower(f.Kind + "|" + f.Quote + "|" + f.Entry + "|" + f.Scene + "|" + f.Fact))[:12]
 		if !slices.ContainsFunc(out.Findings, func(o Finding) bool {
-			return o.ID == f.ID || o.Quote == f.Quote && (o.Entry == f.Entry && o.Scene == f.Scene)
+			return o.ID == f.ID || o.Quote == f.Quote && (o.Entry == f.Entry && o.Scene == f.Scene && o.Fact == f.Fact)
 		}) {
 			out.Findings = append(out.Findings, f)
 		}
@@ -161,7 +202,16 @@ func (s *Story) Settle(i int, in CheckInput, a Answer, own []Own) Check {
 			n := in.Before[at]
 			f.Scene = n.ID
 			if k := slices.IndexFunc(n.Facts, func(x NoteFact) bool { return x.Ref == note+"."+fact }); k >= 0 {
-				f.Other = n.Facts[k].Quote
+				f.Other, f.Fact = n.Facts[k].Quote, n.Facts[k].ID
+			}
+		} else if at := slices.IndexFunc(in.Canon, func(c CanonFact) bool { return c.Ref == against }); at >= 0 {
+			c := in.Canon[at]
+			f.Scene, f.Fact = c.Scene, c.Fact
+			switch {
+			case c.Says != "":
+				f.Severity = Question // somebody says so, and may be wrong
+			case c.Kind == ByThen && f.Severity == Plain:
+				f.Severity = Likely // it may have come about since
 			}
 		} else if id := entries[against]; id != "" {
 			f.Entry = id
@@ -219,7 +269,7 @@ func (s *Story) settled(scene string, meant []Finding, f Finding) bool {
 	quote := strings.ToLower(f.Quote)
 	for _, m := range meant {
 		q := strings.ToLower(m.Quote)
-		if (strings.Contains(q, quote) || strings.Contains(quote, q)) && (m.Kind == f.Kind || m.Entry == f.Entry && m.Scene == f.Scene) {
+		if (strings.Contains(q, quote) || strings.Contains(quote, q)) && (m.Kind == f.Kind && m.Fact == f.Fact || m.Entry == f.Entry && m.Scene == f.Scene && m.Fact == f.Fact) {
 			return true
 		}
 	}
@@ -262,6 +312,7 @@ type Estimate struct {
 	Page   string  `json:"page"`
 	Scenes int     `json:"scenes"` // with a text
 	Read   int     `json:"read"`   // new or changed since their last check
+	Canon  int     `json:"canon"`  // of settled books, read first for what they say
 	Calls  int     `json:"calls"`
 	Tokens int     `json:"tokens"`
 	USD    float64 `json:"usd"` // 0 when there is no telling
@@ -279,16 +330,25 @@ type FindingView struct {
 	At      *SceneRef `json:"at"`
 	Was     *Ref      `json:"was"`
 	Is      *Ref      `json:"is"`
+	// Settled is the settled book it is held to, by title; Both says that
+	// its own is settled too, so there is no telling which is wrong
+	Settled string `json:"settled"`
+	Both    bool   `json:"both"`
 }
 
 // Notice is something to look at that takes no model to see.
 type Notice struct {
 	Key     string    `json:"key"`
-	Kind    string    `json:"kind"` // names, life or tie
+	Kind    string    `json:"kind"` // names, life, tie, early or death
 	Message string    `json:"message"`
 	Who     []Ref     `json:"who"`
 	In      *SceneRef `json:"in"`
 	State   string    `json:"state"` // open or meant
+	// Of a death: whether it cannot be or only the author can tell, where
+	// they are alive, and what is told there of their past
+	Severity string    `json:"severity"`
+	At       *SceneRef `json:"at"`
+	Says     []string  `json:"says"`
 }
 
 // FindingsView is what is found in the story, and what checking a page of
@@ -309,8 +369,13 @@ func (s *Story) FindingsView(page string, checks, alone []string, price func(in,
 			if f.Entry != "" {
 				x.Against = s.known(f.Entry)
 			}
-			if f.Scene != "" && f.Scene != sc.ID {
+			if at, is := s.scene[f.Scene]; f.Scene != "" && f.Scene != sc.ID {
 				x.At = s.sceneRef(f.Scene)
+				if is && s.Scenes[at].Book != sc.Book {
+					s.across(&x, i, at)
+				} else if !is && f.Message == "" {
+					continue // of a book this reader has not got
+				}
 			}
 			if f.Dead != "" {
 				x.Was = s.known(f.Dead)
@@ -343,6 +408,31 @@ func (s *Story) FindingsView(page string, checks, alone []string, price func(in,
 	return v
 }
 
+// across says of a finding against another book what that book says, which
+// is not kept with it: x is of scene i, and at the other book's.
+func (s *Story) across(x *FindingView, i, at int) {
+	mine, theirs := s.Books[s.Scenes[i].Book], s.Books[s.Scenes[at].Book]
+	if theirs.Settled {
+		x.Settled, x.Both = theirs.Title, mine.Settled
+	}
+	f, is := s.fact(x.Scene, x.Fact)
+	switch {
+	case is:
+		x.Other, x.Message = f.Quote, fmt.Sprintf("In “%s”: %s", theirs.Title, said(f))
+	case x.Fact != "":
+		x.Message = "What it did not agree with is no longer said"
+	default:
+		x.Message = fmt.Sprintf("It does not agree with what happens in “%s”", x.At.Label)
+		if c := s.Scenes[at].Check; c != nil && c.Happens != "" {
+			x.Message += ": " + c.Happens
+		}
+	}
+	// Struck out, rewritten there, or no longer the book to go by
+	if x.State == Open && (x.Fact != "" && (!is || f.State == Struck || inText(plain(s.Scenes[at].file), f.Quote) == "") || mine.Settled && !theirs.Settled) {
+		x.State = Fixed
+	}
+}
+
 func (s *Story) known(id string) *Ref {
 	if _, is := s.entry[id]; !is {
 		return nil
@@ -362,13 +452,21 @@ const (
 func (s *Story) estimate(page string, checks, alone []string, price func(in, out int) float64) Estimate {
 	e := Estimate{Page: page}
 	in, out := 0, 0
-	for _, i := range s.toCheck(page) {
-		e.Scenes++
-		c := s.CheckInput(i, checks)
-		if s.checked(i, c) {
+	list, first := s.toRead(page)
+	for n, i := range list {
+		if n < first && s.noted(i) {
 			continue
 		}
-		e.Read++
+		c := s.CheckInput(i, checks)
+		if n < first {
+			e.Canon++
+		} else {
+			e.Scenes++
+			if s.checked(i, c) {
+				continue
+			}
+			e.Read++
+		}
 		raw, _ := json.Marshal(c)
 		in += askTokens + len(raw)/perToken
 		out += answerTokens
@@ -377,7 +475,7 @@ func (s *Story) estimate(page string, checks, alone []string, price func(in, out
 			out += answerTokens / 2
 		}
 	}
-	e.Calls = e.Read * (1 + len(alone))
+	e.Calls = (e.Read + e.Canon) * (1 + len(alone))
 	e.Tokens = in + out
 	if price != nil {
 		e.USD = price(in, out)
@@ -402,8 +500,8 @@ func (s *Story) notices() []Notice {
 			meant[k] = true
 		}
 	}
-	add := func(kind, key, message string, in *SceneRef, who ...string) {
-		n := Notice{Key: kind + "-" + key, Kind: kind, Message: message, In: in, State: Open, Who: []Ref{}}
+	put := func(n Notice, key string, who ...string) {
+		n.Key, n.State, n.Who = n.Kind+"-"+key, Open, []Ref{}
 		for _, id := range who {
 			n.Who = append(n.Who, s.ref(id))
 		}
@@ -412,6 +510,10 @@ func (s *Story) notices() []Notice {
 		}
 		out = append(out, n)
 	}
+	add := func(kind, key, message string, in *SceneRef, who ...string) {
+		put(Notice{Kind: kind, Message: message, In: in}, key, who...)
+	}
+	s.deaths(put)
 	var names []string
 	by := map[string]string{}
 	for _, e := range s.View.Entries {

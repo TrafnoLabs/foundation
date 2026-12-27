@@ -1,7 +1,7 @@
 {
   "id": "cmd-manuscript-section-checked",
   "name": "manuscript.section.checked",
-  "description": "Keeps on a scene what a check of it found and noted for later scenes (forge 81b-2); only the check's own jobs send it. What the author said is meant while it was being read stays so. Refused unless the sender may change the page.",
+  "description": "Keeps on a scene what a check of it found and noted for later scenes (forge 81b-2); only the check's own jobs send it. What the author said of its findings and facts while it was being read stays so. Refused unless the sender may change the page.",
   "kind": "command",
   "version": 1,
   "owner": "app:manuscript",
@@ -104,7 +104,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let old = state?.check?.findings ?? []; let meant = map(filter(old, #.state == \"meant\"), #.id); let new = args.check?.findings ?? []; let ids = map(new, #.id);\n{problem: state == nil ? target + \" is not in a book\" : kind != \"app\" \u0026\u0026 !may ? \"you may not change page \" + target : len(new) \u003e 200 ? \"that is more than one scene holds\" : \"\",\n values: {check: fromPairs(concat(toPairs(args.check), [[\"findings\", map(new, #.id in meant ? fromPairs(concat(toPairs(#), [[\"state\", \"meant\"]])) : #)]]))}}"
+        "expr": "let old = state?.check?.findings ?? []; let meant = map(filter(old, #.state == \"meant\"), #.id); let new = args.check?.findings ?? [];\nlet kept = fromPairs(map(state?.check?.facts ?? [], [string(#.id ?? \"\"), {state: string(#.state ?? \"\"), own: string(#.own ?? \"\")}])); let facts = args.check?.facts ?? [];\n{problem: state == nil ? target + \" is not in a book\" : kind != \"app\" \u0026\u0026 !may ? \"you may not change page \" + target : len(new) \u003e 200 ? \"that is more than one scene holds\" : \"\",\n values: {check: fromPairs(concat(toPairs(args.check), [[\"findings\", map(new, #.id in meant ? fromPairs(concat(toPairs(#), [[\"state\", \"meant\"]])) : #)],\n   [\"facts\", map(facts, fromPairs(concat(toPairs(#), toPairs(kept[string(#.id ?? \"\")] ?? {}))))]]))}}"
       }
     },
     {
