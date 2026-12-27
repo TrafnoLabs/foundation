@@ -1,0 +1,469 @@
+{
+  "id": "cmd-manuscript-matter-place",
+  "name": "manuscript.matter.place",
+  "description": "Moves a page before or after the text of an edition to another place (forge 81d-2). Refused unless the sender may change the book.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "matter.place",
+    "title": "Move a page of an edition",
+    "description": "Moves the target page: args {side, after? (the page it follows, by id; first when left out)}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "side": {
+          "type": "string",
+          "description": "Before or after the text",
+          "enum": [
+            "front",
+            "back"
+          ]
+        },
+        "after": {
+          "type": "string",
+          "description": "The page it follows, by id; first when left out"
+        }
+      },
+      "required": [
+        "side"
+      ]
+    },
+    "area": "rec",
+    "targetType": "msMatter",
+    "projection": "records.record",
+    "action": "entity:msMatter.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "bookId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(of?.book ?? \"none\")"
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "The page",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "volumeId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(page?.volume ?? \"\")"
+      }
+    },
+    {
+      "id": "write",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"write\""
+      }
+    },
+    {
+      "id": "may",
+      "type": "docs.mayUseVolume",
+      "title": "May change the page",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "editionId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.edition ?? \"none\")"
+      }
+    },
+    {
+      "id": "edition",
+      "type": "records.get",
+      "title": "Its edition",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "msEdition"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let front = filter(map(edition?.front ?? [], string(#)), # != target); let back = filter(map(edition?.back ?? [], string(#)), # != target); let toBack = string(args.side) == \"back\"; let rest = (toBack ? back : front) ?? [];\nlet i = findIndex(rest, # == string(args.after ?? \"\")) ?? -1; let moved = concat(rest[:i + 1], [target], rest[i + 1:]);\n{problem: (state == nil || edition == nil || state.kind == \"opening\" ? nil : state) == nil ? \"there is no such page\" : page == nil ? \"the book is gone\" : kind != \"app\" \u0026\u0026 !may ? \"you may not change this book\" :  \"\", lists: {front: toBack ? front ?? [] : moved, back: toBack ? moved : back ?? []}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "lists",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.lists"
+      }
+    },
+    {
+      "id": "list",
+      "type": "records.update",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "msEdition"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "bookId",
+        "pin": "of"
+      }
+    },
+    {
+      "from": {
+        "node": "bookId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "access"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "may",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "editionId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "editionId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "edition",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "edition",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "edition"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lists",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "list",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "editionId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "lists",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "set"
+      }
+    }
+  ]
+}

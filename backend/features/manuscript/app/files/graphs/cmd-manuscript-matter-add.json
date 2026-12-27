@@ -1,0 +1,557 @@
+{
+  "id": "cmd-manuscript-matter-add",
+  "name": "manuscript.matter.add",
+  "description": "Adds a page of the author's own, or a whole page picture, before or after the text of an edition (forge 81d-2). Refused unless the sender may change the book.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "matter.add",
+    "title": "Add a page to an edition",
+    "description": "Adds a page to an edition: the target is a new id, args {edition, side, kind? (page, or picture for a page that is one), title?, picture?, alt?, after? (the page it follows; last when left out)}. Then manuscript.matter.set changes it.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "edition": {
+          "type": "string",
+          "description": "The edition, by id"
+        },
+        "side": {
+          "type": "string",
+          "description": "Before or after the text",
+          "enum": [
+            "front",
+            "back"
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "description": "What it is",
+          "enum": [
+            "page",
+            "picture"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "description": "What stands over it and in the contents"
+        },
+        "picture": {
+          "description": "Its picture, a file the sender uploaded; null for none"
+        },
+        "alt": {
+          "type": "string",
+          "description": "What the picture shows, for who cannot see it"
+        },
+        "after": {
+          "type": "string",
+          "description": "The page it follows, by id; last when left out"
+        }
+      },
+      "required": [
+        "edition",
+        "side"
+      ]
+    },
+    "area": "rec",
+    "targetType": "msMatter",
+    "projection": "records.record",
+    "action": "entity:msMatter.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "editionId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args.edition)"
+      }
+    },
+    {
+      "id": "edition",
+      "type": "records.get",
+      "title": "The edition",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "msEdition"
+      }
+    },
+    {
+      "id": "bookId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(of?.book ?? \"none\")"
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "The page",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "volumeId",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(page?.volume ?? \"\")"
+      }
+    },
+    {
+      "id": "write",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"write\""
+      }
+    },
+    {
+      "id": "may",
+      "type": "docs.mayUseVolume",
+      "title": "May change the page",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let side = string(args.side); let had = map((side == \"back\" ? edition?.back : edition?.front) ?? [], string(#)); let i = findIndex(had, # == string(args.after ?? \"\")) ?? -1; let cut = i \u003c 0 ? len(had) : i + 1;\n{problem: (state == nil ? edition : nil) == nil ? \"there is no such edition\" : page == nil ? \"the book is gone\" : kind != \"app\" \u0026\u0026 !may ? \"you may not change this book\" :  len(had) \u003e= 100 ? \"that is enough pages\" : \"\", values: fromPairs(concat(filter(toPairs(args), #[0] in [\"title\", \"picture\", \"alt\"]), page == nil ? [] : toPairs({volume: string(page?.volume ?? \"\"), scope: concat([string(page._id)], map(page?.ancestors ?? [], string(#))), trashed: page?.trashedAt != nil}), [[\"edition\", string(args.edition)], [\"book\", string(edition?.book ?? \"\")], [\"kind\", string(args.kind ?? \"page\")], [\"on\", true]])),\n lists: fromPairs([[side, concat(had[:cut], [target], had[cut:])]])}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "put",
+      "type": "records.create",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "entity": "msMatter"
+      }
+    },
+    {
+      "id": "lists",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.lists"
+      }
+    },
+    {
+      "id": "list",
+      "type": "records.update",
+      "title": "In its place",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "msEdition"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "editionId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "editionId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "edition",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "edition",
+        "pin": "record"
+      },
+      "to": {
+        "node": "bookId",
+        "pin": "of"
+      }
+    },
+    {
+      "from": {
+        "node": "bookId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "access"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "may",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "edition",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "edition"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "put",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "put",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "put",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lists",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "then"
+      },
+      "to": {
+        "node": "list",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "editionId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "lists",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "set"
+      }
+    }
+  ]
+}

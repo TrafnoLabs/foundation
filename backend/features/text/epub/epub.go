@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"html"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -29,6 +30,16 @@ type Chapter struct {
 	// Above is a line over the title, such as Chapter 3; it is before the
 	// title in the contents too.
 	Above string
+	// Short is its title in the contents, when another than the one over
+	// it; Hidden leaves it out of them.
+	Short  string
+	Hidden bool
+	// Picture stands over the title (forge 81d-2).
+	Picture *Picture
+	// Scenes are the titled scenes of the contents, each at a break of Doc:
+	// a horizontalRule with the scene's id as its "anchor", or the
+	// chapter's beginning when ID is empty.
+	Scenes []SceneTitle
 }
 
 // Book is what Write takes.
@@ -44,6 +55,9 @@ type Book struct {
 	// with no room between paragraphs, stars between scenes, and only the
 	// chapters in the contents, never a heading inside one (forge 81n-4).
 	Novel bool
+	// Edition is how a published book is made; nil for a plain copy to
+	// read (forge 81d-2).
+	Edition *Edition
 }
 
 // Written is a book and what it could not hold.
@@ -90,32 +104,90 @@ func Write(b Book) (Written, error) {
 	}
 	var toc []tocEntry
 	var spine []string
-	if b.Novel {
+	begins := "" // where the text itself does
+	page := func(id, title, body string, linear bool) {
+		items = append(items, item{id: id, href: id + ".xhtml", mediaType: "application/xhtml+xml", data: []byte(xhtml(title, b.Language, body))})
+		if linear {
+			spine = append(spine, id)
+		}
+	}
+	if b.Novel && b.Edition == nil {
 		body := `<section epub:type="titlepage" class="title-page"><h1>` + html.EscapeString(b.Title) + `</h1>`
 		if b.Author != "" {
 			body += `<p>` + html.EscapeString(b.Author) + `</p>`
 		}
-		items = append(items, item{id: "title", href: "title.xhtml", mediaType: "application/xhtml+xml", data: []byte(xhtml(b.Title, b.Language, body+`</section>`))})
-		spine = append(spine, "title")
+		page("title", b.Title, body+`</section>`, true)
 	}
-	for i, ch := range b.Chapters {
-		body := prosemirror.HTML(ch.Doc)
-		// images: data URLs become files of the book; anything else is
-		// left out (a book holds its resources)
+	var kept map[string]string // the pictures in the book, by their hash
+	picture := func(data []byte, ct string) string {
+		sum := fmt.Sprintf("%x", sha256.Sum256(data))
+		if name := kept[sum]; name != "" {
+			return name
+		}
+		if kept == nil {
+			kept = map[string]string{}
+		}
+		images++
+		name := fmt.Sprintf("images/img%d.%s", images, imageExt[ct])
+		items = append(items, item{id: fmt.Sprintf("img%d", images), href: name, mediaType: ct, data: data})
+		kept[sum] = name
+		return name
+	}
+	// images: data URLs become files of the book; anything else is left
+	// out (a book holds its resources)
+	pictures := func(body string) string {
 		body = imgSrc.ReplaceAllStringFunc(body, func(tag string) string {
 			m := imgSrc.FindStringSubmatch(tag)
-			src := html.UnescapeString(m[1])
-			ct, data, ok := dataURL(src)
-			ext := imageExt[ct]
-			if !ok || ext == "" {
+			ct, data, ok := dataURL(html.UnescapeString(m[1]))
+			if !ok || imageExt[ct] == "" {
 				warn("left out a picture that is not part of the page")
 				return ""
 			}
-			images++
-			name := fmt.Sprintf("images/img%d.%s", images, ext)
-			items = append(items, item{id: fmt.Sprintf("img%d", images), href: name, mediaType: ct, data: data})
-			return strings.Replace(tag, `src="`+m[1]+`"`, `src="`+name+`"`, 1)
+			return strings.Replace(tag, `src="`+m[1]+`"`, `src="`+picture(data, ct)+`"`, 1)
 		})
+		return noPicture.ReplaceAllString(body, "")
+	}
+	figure := func(p *Picture, class string) string {
+		if p == nil {
+			return ""
+		}
+		ct := pictureType(p.Data)
+		if ct == "" {
+			warn("left out a picture that is no PNG, JPEG, GIF or WebP")
+			return ""
+		}
+		out := `<figure class="` + class + `"><img src="` + picture(p.Data, ct) + `" alt="` + esc(p.Alt) + `"/>`
+		if p.Caption != "" {
+			out += `<figcaption>` + esc(p.Caption) + `</figcaption>`
+		}
+		return out + `</figure>`
+	}
+	ed := b.Edition
+	set := func(body string) string { return ed.breaks(pictures(body), pictures) }
+	if ed != nil {
+		// what stands before the contents, then the contents, when they are
+		// printed, then what is listed in them
+		listed := slices.IndexFunc(ed.Front, func(p Matter) bool { return p.Listed })
+		if listed < 0 {
+			listed = len(ed.Front)
+		}
+		for i, p := range append(slices.Clone(ed.Front), Matter{}) {
+			if i == listed && ed.PrintContents {
+				spine = append(spine, "nav")
+			}
+			if i == len(ed.Front) {
+				break
+			}
+			id := fmt.Sprintf("front%d", i+1)
+			page(id, p.name(), p.html(set, figure), true)
+			if p.Listed {
+				toc = append(toc, tocEntry{file: id + ".xhtml", title: p.name()})
+			}
+		}
+	}
+	for i, ch := range b.Chapters {
+		body := prosemirror.HTML(ch.Doc)
+		body = pictures(body)
 		file := fmt.Sprintf("chapter%d.xhtml", i+1)
 		h := 0
 		body = heading.ReplaceAllStringFunc(body, func(tag string) string {
@@ -137,7 +209,28 @@ func Write(b Book) (Written, error) {
 			heads = `<h1 class="chapter-title"><span class="above">` + html.EscapeString(ch.Above) + `</span><br/>` + html.EscapeString(title) + `</h1>`
 			title = ch.Above + ": " + title
 		}
-		toc = append(toc, tocEntry{file: file, title: title, level: ch.Level})
+		level := ch.Level
+		if ed != nil {
+			body = ed.breaks(body, pictures)
+			if ed.Design == DesignLiterary && title != "" {
+				body = firstLetter(body)
+			}
+			heads = figure(ch.Picture, "head") + heads
+			if ch.Title == "" {
+				heads = ""
+			}
+		}
+		if ch.Short != "" {
+			title = ch.Short
+		}
+		if !ch.Hidden && (ed == nil || ed.Depth != DepthParts || level == 0) {
+			toc = append(toc, tocEntry{file: file, title: title, level: level})
+		}
+		if ed != nil && ed.Depth == DepthScenes {
+			for _, sc := range ch.Scenes {
+				toc = append(toc, tocEntry{file: file, id: sc.ID, title: sc.Title, level: level + 1})
+			}
+		}
 		for _, m := range headingText.FindAllStringSubmatch(body, -1) {
 			level := int(m[1][0] - '0')
 			if level <= 2 && !b.Novel {
@@ -145,47 +238,61 @@ func Write(b Book) (Written, error) {
 			}
 		}
 		doc := xhtml(title, b.Language, `<section epub:type="chapter">`+heads+body+`</section>`)
+		if i == 0 {
+			begins = file
+		}
 		items = append(items, item{id: fmt.Sprintf("ch%d", i+1), href: file, mediaType: "application/xhtml+xml", data: []byte(doc)})
 		spine = append(spine, fmt.Sprintf("ch%d", i+1))
 	}
-	// the navigation document: chapters, each with its first two levels of headings
+	if ed != nil {
+		for i, p := range ed.Back {
+			id := fmt.Sprintf("back%d", i+1)
+			page(id, p.name(), p.html(set, figure), true)
+			if p.Listed {
+				toc = append(toc, tocEntry{file: id + ".xhtml", title: p.name()})
+			}
+		}
+	}
+	// the navigation document: chapters, each with its first two levels of
+	// headings, or with its scenes
 	var nav strings.Builder
-	nav.WriteString(`<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>`)
-	open := false
-	for i, e := range toc {
+	nav.WriteString(`<nav epub:type="toc" id="toc"><h1>Contents</h1>`)
+	depth := -1 // of the entry written last
+	for _, e := range toc {
 		link := e.file
 		if e.id != "" {
 			link += "#" + e.id
 		}
-		a := `<a href="` + html.EscapeString(link) + `">` + html.EscapeString(e.title) + `</a>`
-		if e.level == 0 {
-			if open {
-				nav.WriteString(`</ol></li>`)
-				open = false
-			}
-			if i > 0 && !strings.HasSuffix(nav.String(), "<ol>") && !strings.HasSuffix(nav.String(), "</li>") {
-				nav.WriteString(`</li>`)
-			}
-			nav.WriteString(`<li>` + a)
-			continue
-		}
-		if !open {
+		level := min(e.level, depth+1) // none is deeper than the one it is under
+		if level > depth {
 			nav.WriteString(`<ol>`)
-			open = true
+		} else {
+			nav.WriteString(`</li>` + strings.Repeat(`</ol></li>`, depth-level))
 		}
-		nav.WriteString(`<li>` + a + `</li>`)
+		nav.WriteString(`<li><a href="` + html.EscapeString(link) + `">` + html.EscapeString(e.title) + `</a>`)
+		depth = level
 	}
-	if open {
-		nav.WriteString(`</ol>`)
+	if depth < 0 {
+		// a list may not be empty
+		nav.WriteString(`<ol><li><a href="` + begins + `">` + html.EscapeString(b.Title) + `</a>`)
+		depth = 0
 	}
-	if len(toc) > 0 {
-		nav.WriteString(`</li>`)
+	nav.WriteString(`</li>` + strings.Repeat(`</ol></li>`, depth) + `</ol></nav>`)
+	if ed != nil && begins != "" {
+		// where a reader opens the book the first time
+		nav.WriteString(`<nav epub:type="landmarks" hidden="hidden"><h2>Guide</h2><ol>`)
+		if ed.PrintContents { // else it is no page to go to
+			nav.WriteString(`<li><a epub:type="toc" href="nav.xhtml">Contents</a></li>`)
+		}
+		nav.WriteString(`<li><a epub:type="bodymatter" href="` + begins + `">Beginning</a></li></ol></nav>`)
 	}
-	nav.WriteString(`</ol></nav>`)
 	items = append(items, item{id: "nav", href: "nav.xhtml", mediaType: "application/xhtml+xml", props: "nav", data: []byte(xhtml("Contents", b.Language, nav.String()))})
 	css := styleCSS
 	if b.Novel {
 		css += novelCSS
+	}
+	if ed != nil {
+		css = styleCSS + ed.css()
 	}
 	items = append(items, item{id: "css", href: "style.css", mediaType: "text/css", data: []byte(css)})
 	if len(b.Cover) > 0 {
@@ -201,10 +308,13 @@ func Write(b Book) (Written, error) {
 	opf.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="` + html.EscapeString(b.Language) + `">`)
 	opf.WriteString(`<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">`)
 	opf.WriteString(`<dc:identifier id="bookid">urn:axiom:` + html.EscapeString(b.ID) + `</dc:identifier>`)
-	opf.WriteString(`<dc:title>` + html.EscapeString(b.Title) + `</dc:title>`)
+	opf.WriteString(`<dc:title id="title">` + html.EscapeString(b.Title) + `</dc:title>`)
 	opf.WriteString(`<dc:language>` + html.EscapeString(b.Language) + `</dc:language>`)
 	if b.Author != "" {
-		opf.WriteString(`<dc:creator>` + html.EscapeString(b.Author) + `</dc:creator>`)
+		opf.WriteString(`<dc:creator id="author">` + html.EscapeString(b.Author) + `</dc:creator>`)
+	}
+	if ed != nil {
+		opf.WriteString(ed.metadata(b))
 	}
 	opf.WriteString(`<meta property="dcterms:modified">` + b.Modified.UTC().Format("2006-01-02T15:04:05Z") + `</meta>`)
 	opf.WriteString(`</metadata><manifest>`)
@@ -260,8 +370,14 @@ var (
 	imgSrc      = regexp.MustCompile(`<img src="([^"]*)"[^>]*/>`)
 	heading     = regexp.MustCompile(`<h[1-6]`)
 	headingText = regexp.MustCompile(`<h([1-6]) id="(h\d+)"[^>]*>(.*?)</h[1-6]>`)
+	noPicture   = regexp.MustCompile(`<p class="image"></p>|<figure class="[^"]*">(<figcaption>[^<]*</figcaption>)?</figure>`)
 	tagText     = regexp.MustCompile(`<[^>]*>`)
 )
+
+// DataURL is a picture as an address, as documents hold their pictures.
+func DataURL(contentType string, data []byte) string {
+	return "data:" + contentType + ";base64," + base64.StdEncoding.EncodeToString(data)
+}
 
 func dataURL(s string) (string, []byte, bool) {
 	if !strings.HasPrefix(s, "data:") {
@@ -294,6 +410,13 @@ table { border-collapse: collapse; }
 td, th { border: 1px solid #888; padding: 0.2em 0.4em; }
 blockquote { margin-left: 1.5em; font-style: italic; }
 img { max-width: 100%; }
+figure { margin: 1.4em 0; text-align: center; page-break-inside: avoid; }
+figcaption { font-size: 0.85em; font-style: italic; margin-top: 0.4em; text-align: center; }
+figure.left { float: left; width: 45%; margin: 0.3em 1em 0.6em 0; }
+figure.right { float: right; width: 45%; margin: 0.3em 0 0.6em 1em; }
+figure.page { page-break-before: always; page-break-after: always; margin: 0; }
+figure.page img { max-height: 95vh; }
+figure.head { margin: 2em 0 1em; }
 aside.footnotes { font-size: 0.85em; border-top: 1px solid #888; margin-top: 2em; }
 `
 
