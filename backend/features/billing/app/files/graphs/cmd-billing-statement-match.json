@@ -1,0 +1,490 @@
+{
+  "id": "cmd-billing-statement-match",
+  "name": "billing.statement.match",
+  "description": "Says that a bank line is an entry of the books (forge 55l-1): the entry is posted, moves exactly the line's amount in its account, and is on no other line of that account. Of two people matching at once one wins and the other is told, since each writes the same billingStatementMatch.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "command": "statement.match",
+    "title": "Match a bank line",
+    "description": "Says that a bank line (target) is an entry already in the books; args {entry}. The entry must move exactly the line's amount in its account and be on no other line.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "entry": {
+          "type": "string",
+          "description": "The entry's id"
+        }
+      },
+      "required": [
+        "entry"
+      ]
+    },
+    "area": "rec",
+    "targetType": "billingStatementLine",
+    "projection": "records.record",
+    "action": "record.update",
+    "events": [
+      "updated",
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "entId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args?.entry ?? \"\") matches \"^[A-Za-z0-9_-]+$\" ? string(args.entry) : \"none\""
+      }
+    },
+    {
+      "id": "ent",
+      "type": "records.get",
+      "title": "The entry",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingEntry"
+      }
+    },
+    {
+      "id": "lineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {entry: id}, limit: 1000}"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "records.query",
+      "title": "What it moved",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "claimId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.account ?? \"none\") + \"-\" + id"
+      }
+    },
+    {
+      "id": "claim",
+      "type": "records.get",
+      "title": "Whether it is on a line already",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingStatementMatch"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let mine = filter(lines ?? [], string(#.account) == string(state?.account ?? \"\")); let net = dec(decSub(decSum(mine, \"debit\"), decSum(mine, \"credit\")), 2);\n{problem: state == nil ? \"that bank line is gone\" : string(state.status ?? \"\") == \"matched\" ? \"somebody matched that bank line already\" : string(state.status ?? \"\") != \"open\" ? \"that bank line was left out: put it back first\" : ent == nil ? \"there is no entry \" + id\n   : string(ent.status ?? \"\") != \"posted\" || string(ent.reverses ?? \"\") != \"\" ? \"that entry was taken back\" : claim != nil ? \"that entry is on another bank line already\" : decCmp(net, state.amount) != 0 ? \"that entry moves \" + net + \" in this account, the bank line \" + dec(state.amount, 2) : \"\",\n set: {status: \"matched\", entry: id, entryDate: ent?.date}, claim: {account: string(state?.account ?? \"\"), entry: id, line: target, date: ent?.date}}"
+      }
+    },
+    {
+      "id": "refusedE",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "set",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "change",
+      "type": "records.update",
+      "title": "The line",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingStatementLine"
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.claim"
+      }
+    },
+    {
+      "id": "take",
+      "type": "records.create",
+      "title": "The entry is on this line",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingStatementMatch"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "entId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "entId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ent",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "entId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "lineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "claimId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "entId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "claimId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "claimId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "claim",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "entId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ent",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ent"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "claim",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "claim"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refusedE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refusedE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "set",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "change",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "change",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "then"
+      },
+      "to": {
+        "node": "take",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "claimId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "take",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "take",
+        "pin": "values"
+      }
+    }
+  ]
+}

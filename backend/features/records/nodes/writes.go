@@ -34,18 +34,18 @@ func deciding(x *cognition.Exec, title, command string) (*livenodes.CommandHost,
 func contributeWriteMany(reg *extensions.Registry, deps func() data.Deps) {
 	node(reg, 646, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "records.writeMany"}, Title: "Write records", Kinds: []string{livenodes.KindCommand},
-		Description: "Creates, changes and deletes many records of one entity type in one node, in the order given (forge 73c-1), where a loop of Create record would run too many nodes. Each is checked as record.create, record.update or record.delete is; the first one refused refuses the command. Their events commit with the command's.",
+		Description: "Creates, changes and deletes many records of one entity type in one node, in the order given (forge 73c-1), where a loop of Create record would run too many nodes. Each is checked as record.create, record.update or record.delete is; the first one refused refuses the command. With Existing set to skip, a create whose id already has a record is passed over, so a list sent twice, or one that overlaps another, makes each record once. Their events commit with the command's.",
 		Example:     "Write records ideaPlace with a create for each idea sorted onto a shelf",
 		Examples:    cognition.ConfigExample("records.writeMany", `{"entity":"task"}`),
 		Tags:        []string{"bulk", "batch", "many", "create", "update", "delete"},
-		Config:      json.RawMessage(`{"type":"object","properties":{` + entityConfig + `},"required":["entity"]}`),
+		Config:      json.RawMessage(`{"type":"object","properties":{` + entityConfig + `,"existing":{"type":"string","enum":["refuse","skip"],"title":"Existing","description":"What to do with a create whose record exists: refuse the command, or skip that create"}},"required":["entity"]}`),
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
 				{ID: "writes", Name: "Writes", Type: cognition.Any, Description: "The writes, a list of at most 500: {id?, values} creates a record, {id, set} changes one, {id, delete: true} deletes one"}},
-			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("ids", "IDs", "json", "The records' ids, in the same order")},
+			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("ids", "IDs", "json", "The records' ids, in the same order"), cognition.DataPin("made", "Made", "json", "The ids of the records created, without those skipped")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
-			var c struct{ Entity string }
+			var c struct{ Entity, Existing string }
 			if err := x.Config(&c); err != nil {
 				return nil, "", err
 			}
@@ -66,12 +66,22 @@ func contributeWriteMany(reg *extensions.Registry, deps func() data.Deps) {
 			if len(writes) > maxWrites {
 				return nil, "", fmt.Errorf("at most %d records are written at a time, not %d", maxWrites, len(writes))
 			}
-			dd, ids := deps().For(x.ServiceArgs), make([]any, 0, len(writes))
+			dd, ids, made := deps().For(x.ServiceArgs), make([]any, 0, len(writes)), []any{}
 			for i, w := range writes {
 				command, args := "", map[string]any{"entity": c.Entity}
 				switch {
 				case w.Values != nil && w.Set == nil && !w.Delete:
 					command, args["values"] = "record.create", w.Values
+					if c.Existing == "skip" && w.ID != "" {
+						there, err := data.GetFor(d, dd, c.Entity, w.ID)
+						if err != nil {
+							return nil, "", err
+						}
+						if there != nil {
+							ids = append(ids, w.ID)
+							continue
+						}
+					}
 				case w.Set != nil && w.Values == nil && !w.Delete:
 					command, args["set"] = "record.update", w.Set
 				case w.Delete && w.Values == nil && w.Set == nil:
@@ -87,8 +97,11 @@ func contributeWriteMany(reg *extensions.Registry, deps func() data.Deps) {
 				}
 				h.Events = append(h.Events, events...)
 				ids = append(ids, id)
+				if command == "record.create" {
+					made = append(made, id)
+				}
 			}
-			return cognition.Values{"ids": ids}, cognition.Then, nil
+			return cognition.Values{"ids": ids, "made": made}, cognition.Then, nil
 		},
 	})
 }

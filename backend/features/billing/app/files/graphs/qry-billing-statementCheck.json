@@ -1,0 +1,1367 @@
+{
+  "id": "qry-billing-statementCheck",
+  "name": "statementCheck",
+  "description": "A month's check of a bank account or a card (forge 55l-1), live, read as the viewer: what the bank says it held against the ledger, the difference, and what every cent of it is (Check bank statement).",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "query": "statementCheck",
+    "title": "A month's check with the bank",
+    "description": "Whether the books agree with the bank at the end of a month: {account, name, owed, currency, month, from, to, months: [the months with lines, newest first], known (the bank's balance is known), said: file or typed or empty, opening, lines, closing, worked (closing is worked out, not said), ledger, difference, agrees, start (held before the first line and not in the books), startDate, startReady (no line of the first five days is still to match, which could change it), missing, open, ignored, later, earlier, extra, openLines: [{id, date, amount, description}], extraEntries: [{id, date, amount, memo, back: the later day it was taken back, or empty}]}. Amounts are above zero for money held or in; a card's are below zero for money owed. The difference is start + missing + open + ignored + later - earlier - extra. params {account?, month?: YYYY-MM, that of the newest line when left out}.",
+    "action": "record.read",
+    "params": {
+      "type": "object",
+      "properties": {
+        "account": {
+          "type": "string",
+          "description": "The account; the first with lines to match when left out"
+        },
+        "month": {
+          "type": "string",
+          "description": "YYYY-MM"
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "account",
+            "type": "string",
+            "description": "The account"
+          },
+          {
+            "id": "month",
+            "type": "string",
+            "description": "The month"
+          }
+        ]
+      }
+    },
+    {
+      "id": "allQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "accts",
+      "type": "records.query",
+      "title": "The chart of accounts",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "openQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {status: \"open\"}, groupBy: \"account\", aggregates: [{op: \"count\", as: \"n\"}]}"
+      }
+    },
+    {
+      "id": "open",
+      "type": "records.aggregate",
+      "title": "Lines to match in each account",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingStatementLine"
+      }
+    },
+    {
+      "id": "acct",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let known = filter(chart ?? [], (string(#?.type ?? \"\") in [\"asset\", \"liability\"] \u0026\u0026 !(string(#?._id ?? \"\") in [\"1100\", \"1050\", \"2000\", \"2100\"])) \u0026\u0026 #.active != false); let ids = map(known, string(#._id)); let has = filter(map(open ?? [], string(#.key)), # in ids);\nlet id = string(want ?? \"\") in ids ? string(want) : len(has) \u003e 0 ? has[0] : \"1000\" in ids ? \"1000\" : len(ids) \u003e 0 ? ids[0] : \"none\"; let a = first(filter(known, string(#._id) == id));\n{id: id, name: string(a?.name ?? \"\"), owed: string(a?.type ?? \"\") == \"liability\", accounts: map(sortBy(known, string(#._id)), (let k = string(#._id); {id: k, name: string(#.name ?? k), owed: string(#.type) == \"liability\", open: int(first(filter(open ?? [], string(.key) == k))?.values?.n ?? 0)}))}"
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "newestQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {account: acct.id}, sort: [{field: \"date\", desc: true}], limit: 1}"
+      }
+    },
+    {
+      "id": "newest",
+      "type": "records.query",
+      "title": "Its newest line",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingStatementLine"
+      }
+    },
+    {
+      "id": "oldestQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {account: acct.id}, sort: [{field: \"date\", desc: false}], limit: 1}"
+      }
+    },
+    {
+      "id": "oldest",
+      "type": "records.query",
+      "title": "Its oldest line",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingStatementLine"
+      }
+    },
+    {
+      "id": "chkQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {account: acct.id}, sort: [{field: \"month\"}], limit: 1000}"
+      }
+    },
+    {
+      "id": "chk",
+      "type": "records.query",
+      "title": "What the bank said",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingStatementCheck"
+      }
+    },
+    {
+      "id": "lastQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {account: acct.id}, sort: [{field: \"from\"}, {field: \"at\"}], limit: 200}"
+      }
+    },
+    {
+      "id": "lasts",
+      "type": "records.query",
+      "title": "What the files began with",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingStatementFile"
+      }
+    },
+    {
+      "id": "range",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let z = string(first(newest ?? [])?.date ?? \"\"); let a0 = string(first(oldest ?? [])?.date ?? \"\"); let m = string(month ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])$\" ? string(month) : z == \"\" ? \"\" : z[0:7]; let mm = m == \"\" ? \"0001-01\" : m; let d = date(mm + \"-01\");\nlet k = first(chk ?? []); let km = string(k?.month ?? \"0001-01\"); let f0 = first(filter(files ?? [], string(#[\"from\"] ?? \"\") == a0 \u0026\u0026 string(#.opening ?? \"\") != \"\")); let span = a0 == \"\" ? 0 : min(60, (int(z[0:4]) - int(a0[0:4])) * 12 + int(z[5:7]) - int(a0[5:7]) + 1);\n{month: m, \"from\": mm + \"-01\", to: d.AddDate(0, 1, -1).Format(\"2006-01-02\"), start: a0 == \"\" ? \"0001-01-01\" : a0, months: span == 0 ? [] : map(0..span - 1, date(z[0:7] + \"-01\").AddDate(0, -#, 0).Format(\"2006-01\")),\n began: f0 == nil ? nil : string(f0.opening), closing: first(filter(chk ?? [], string(#.month) == m)), known: k == nil ? nil : string(k.closing), knownTo: date(km + \"-01\").AddDate(0, 1, -1).Format(\"2006-01-02\")}"
+      }
+    },
+    {
+      "id": "ledgerQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"account\", op: \"eq\", value: acct.id}, {field: \"date\", op: \"lte\", value: range.to}]},  aggregates: [{op: \"sum\", field: \"debit\", as: \"debit\"}, {op: \"sum\", field: \"credit\", as: \"credit\"}]}"
+      }
+    },
+    {
+      "id": "ledger",
+      "type": "records.aggregate",
+      "title": "The books to the end",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "beforeQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"account\", op: \"eq\", value: acct.id}, {field: \"date\", op: \"lt\", value: range.start}]},  aggregates: [{op: \"sum\", field: \"debit\", as: \"debit\"}, {op: \"sum\", field: \"credit\", as: \"credit\"}]}"
+      }
+    },
+    {
+      "id": "before",
+      "type": "records.aggregate",
+      "title": "The books before the first line",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "upToQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"account\", op: \"eq\", value: acct.id}, {field: \"date\", op: \"lte\", value: range.to}]}, groupBy: \"status\", aggregates: [{op: \"sum\", field: \"amount\", as: \"v\"}]}"
+      }
+    },
+    {
+      "id": "upTo",
+      "type": "records.aggregate",
+      "title": "The lines to the end",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingStatementLine"
+      }
+    },
+    {
+      "id": "inMonthQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"account\", op: \"eq\", value: acct.id}, {field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}]},  aggregates: [{op: \"sum\", field: \"amount\", as: \"v\"}]}"
+      }
+    },
+    {
+      "id": "inMonth",
+      "type": "records.aggregate",
+      "title": "The month's lines",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingStatementLine"
+      }
+    },
+    {
+      "id": "laterQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"account\", op: \"eq\", value: acct.id}, {field: \"status\", op: \"eq\", value: \"matched\"}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"entryDate\", op: \"gt\", value: range.to}]},  aggregates: [{op: \"sum\", field: \"amount\", as: \"v\"}]}"
+      }
+    },
+    {
+      "id": "later",
+      "type": "records.aggregate",
+      "title": "In the books after it",
+      "position": {
+        "x": 2380,
+        "y": 800
+      },
+      "config": {
+        "entity": "billingStatementLine"
+      }
+    },
+    {
+      "id": "earlierQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"account\", op: \"eq\", value: acct.id}, {field: \"status\", op: \"eq\", value: \"matched\"}, {field: \"date\", op: \"gt\", value: range.to}, {field: \"entryDate\", op: \"lte\", value: range.to}]},  aggregates: [{op: \"sum\", field: \"amount\", as: \"v\"}]}"
+      }
+    },
+    {
+      "id": "earlier",
+      "type": "records.aggregate",
+      "title": "In the books before the bank had it",
+      "position": {
+        "x": 2380,
+        "y": 1000
+      },
+      "config": {
+        "entity": "billingStatementLine"
+      }
+    },
+    {
+      "id": "beforeOnQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"account\", op: \"eq\", value: acct.id}, {field: \"status\", op: \"eq\", value: \"matched\"}, {field: \"entryDate\", op: \"lt\", value: range.start}]},  aggregates: [{op: \"sum\", field: \"amount\", as: \"v\"}]}"
+      }
+    },
+    {
+      "id": "beforeOn",
+      "type": "records.aggregate",
+      "title": "Lines of entries before the first line",
+      "position": {
+        "x": 2380,
+        "y": 1200
+      },
+      "config": {
+        "entity": "billingStatementLine"
+      }
+    },
+    {
+      "id": "knownToQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"account\", op: \"eq\", value: acct.id}, {field: \"date\", op: \"lte\", value: range.knownTo}]},  aggregates: [{op: \"sum\", field: \"amount\", as: \"v\"}]}"
+      }
+    },
+    {
+      "id": "knownTo",
+      "type": "records.aggregate",
+      "title": "The lines to the first balance known",
+      "position": {
+        "x": 2380,
+        "y": 1400
+      },
+      "config": {
+        "entity": "billingStatementLine"
+      }
+    },
+    {
+      "id": "sums",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let v = {ledger: first(ledger ?? [])?.values, before: first(before ?? [])?.values}; let by = fromPairs(map(upTo ?? [], [string(#.key), #.values.v])); let sums = map([inMonth, later, earlier, beforeOn, knownTo], string(first(# ?? [])?.values?.v ?? \"0\"));\n{ledger: dec(decSub(v.ledger?.debit ?? \"0\", v.ledger?.credit ?? \"0\"), 2), before: dec(decSub(v.before?.debit ?? \"0\", v.before?.credit ?? \"0\"), 2), lines: dec(decAdd(decAdd(by.open ?? \"0\", by.matched ?? \"0\"), by.ignored ?? \"0\"), 2), open: string(by.open ?? \"0\"), ignored: string(by.ignored ?? \"0\"),\n month: sums[0], later: sums[1], earlier: sums[2], beforeMatched: sums[3], knownLines: range.began != nil ? \"0\" : sums[4], known: range.began ?? range.known, closing: range.closing == nil ? nil : string(range.closing.closing)}"
+      }
+    },
+    {
+      "id": "check",
+      "type": "billing.checkStatement",
+      "title": "What every cent of the difference is",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "opnQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"account\", op: \"eq\", value: acct.id}, {field: \"status\", op: \"eq\", value: \"open\"}, {field: \"date\", op: \"lte\", value: range.to}]}, sort: [{field: \"date\"}], limit: 50}"
+      }
+    },
+    {
+      "id": "opn",
+      "type": "records.query",
+      "title": "Lines to match",
+      "position": {
+        "x": 2380,
+        "y": 1600
+      },
+      "config": {
+        "entity": "billingStatementLine"
+      }
+    },
+    {
+      "id": "inQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"account\", op: \"eq\", value: acct.id}, {field: \"date\", op: \"gte\", value: range.start}, {field: \"date\", op: \"lte\", value: range.to}]}, limit: 10000}"
+      }
+    },
+    {
+      "id": "led",
+      "type": "records.query",
+      "title": "The books since the first line",
+      "position": {
+        "x": 2380,
+        "y": 1800
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "clm",
+      "type": "records.query",
+      "title": "Of those, on a line",
+      "position": {
+        "x": 2380,
+        "y": 2000
+      },
+      "config": {
+        "entity": "billingStatementMatch"
+      }
+    },
+    {
+      "id": "extraIds",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let on = fromPairs(map(clm ?? [], [string(#.entry), true])); let by = groupBy(filter(led ?? [], on[string(#.entry)] != true), string(#.entry)); map(keys(by), ({id: #, net: dec(decSub(decSum(by[#], \"debit\"), decSum(by[#], \"credit\")), 2)}))"
+      }
+    },
+    {
+      "id": "extQ",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: len(ids ?? []) == 0 ? [\"none\"] : map(ids, #.id)}, limit: 10000}"
+      }
+    },
+    {
+      "id": "ext",
+      "type": "records.query",
+      "title": "Those entries",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingEntry"
+      }
+    },
+    {
+      "id": "revQ",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = filter(map(ext ?? [], string(#.reversedBy ?? \"\")), # != \"\"); {filter: {field: \"_id\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, limit: 10000}"
+      }
+    },
+    {
+      "id": "rev",
+      "type": "records.query",
+      "title": "What took them back",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingEntry"
+      }
+    },
+    {
+      "id": "result",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ents = fromPairs(map(ext ?? [], [string(#._id), #])); let away = fromPairs(map(rev ?? [], [string(#._id), string(#.date)])); let here = fromPairs(map(ids ?? [], [#.id, true]));\nlet pairs = filter(ids ?? [], (let e = ents[#.id]; decCmp(#.net, 0) != 0 \u0026\u0026 !(here[string(e?.reversedBy ?? \"\")] == true || here[string(e?.reverses ?? \"\")] == true)));\nlet ex = sortBy(map(pairs, ({id: #.id, date: string(ents[#.id]?.date ?? \"\"), amount: #.net, memo: string(ents[#.id]?.memo ?? \"\"), back: string(away[string(ents[#.id]?.reversedBy ?? \"\")] ?? \"\")})), #.date);\nfromPairs(concat(toPairs(k), toPairs({account: acct.id, name: acct.name, owed: acct.owed, currency: string(s?.currency ?? \"usd\"), accounts: acct.accounts, month: range.month, \"from\": range[\"from\"], to: range.to, months: range.months, said: string(range.closing?.source ?? \"\"),\n startReady: len(filter(opn ?? [], string(#.date) \u003c= date(range.start).AddDate(0, 0, 5).Format(\"2006-01-02\"))) == 0, startDate: range.start == \"0001-01-01\" ? \"\" : date(range.start).AddDate(0, 0, -1).Format(\"2006-01-02\"), openLines: map(opn ?? [], ({id: string(#._id), date: string(#.date), amount: dec(#.amount, 2), description: string(#.description ?? \"\")})), extraEntries: take(ex, 50)})))"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json",
+            "description": "The month's check"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "openQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "accts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "acct",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "acct",
+        "pin": "open"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "account"
+      },
+      "to": {
+        "node": "acct",
+        "pin": "want"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newestQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "newestQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "newest",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "oldestQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "oldestQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "oldest",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chkQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "chkQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chk",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lastQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "lastQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lasts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "newest",
+        "pin": "records"
+      },
+      "to": {
+        "node": "range",
+        "pin": "newest"
+      }
+    },
+    {
+      "from": {
+        "node": "oldest",
+        "pin": "records"
+      },
+      "to": {
+        "node": "range",
+        "pin": "oldest"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "month"
+      },
+      "to": {
+        "node": "range",
+        "pin": "month"
+      }
+    },
+    {
+      "from": {
+        "node": "chk",
+        "pin": "records"
+      },
+      "to": {
+        "node": "range",
+        "pin": "chk"
+      }
+    },
+    {
+      "from": {
+        "node": "lasts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "range",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ledgerQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ledgerQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "ledgerQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ledger",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "beforeQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "beforeQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "beforeQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "before",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "upToQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "upToQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "upToQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "upTo",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inMonthQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inMonthQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "inMonthQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inMonth",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "laterQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "laterQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "laterQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "later",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "earlierQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "earlierQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "earlierQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "earlier",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "beforeOnQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "beforeOnQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "beforeOnQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "beforeOn",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "knownToQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "knownToQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "knownToQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "knownTo",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "ledger",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "ledger"
+      }
+    },
+    {
+      "from": {
+        "node": "before",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "before"
+      }
+    },
+    {
+      "from": {
+        "node": "upTo",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "upTo"
+      }
+    },
+    {
+      "from": {
+        "node": "inMonth",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "inMonth"
+      }
+    },
+    {
+      "from": {
+        "node": "later",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "later"
+      }
+    },
+    {
+      "from": {
+        "node": "earlier",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "earlier"
+      }
+    },
+    {
+      "from": {
+        "node": "beforeOn",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "beforeOn"
+      }
+    },
+    {
+      "from": {
+        "node": "knownTo",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "knownTo"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sums",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "sums",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "sums"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "opnQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "opnQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "opnQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "opn",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inQ",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "inQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "led",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "inQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "clm",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "led",
+        "pin": "records"
+      },
+      "to": {
+        "node": "extraIds",
+        "pin": "led"
+      }
+    },
+    {
+      "from": {
+        "node": "clm",
+        "pin": "records"
+      },
+      "to": {
+        "node": "extraIds",
+        "pin": "clm"
+      }
+    },
+    {
+      "from": {
+        "node": "extraIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "extQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "extQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ext",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ext",
+        "pin": "records"
+      },
+      "to": {
+        "node": "revQ",
+        "pin": "ext"
+      }
+    },
+    {
+      "from": {
+        "node": "revQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rev",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "rev",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "rev"
+      }
+    },
+    {
+      "from": {
+        "node": "ext",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "ext"
+      }
+    },
+    {
+      "from": {
+        "node": "extraIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "opn",
+        "pin": "records"
+      },
+      "to": {
+        "node": "result",
+        "pin": "opn"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "check"
+      },
+      "to": {
+        "node": "result",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "acct",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "acct"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "result",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "result",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "result",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "result"
+      }
+    }
+  ]
+}

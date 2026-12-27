@@ -1,0 +1,145 @@
+{
+  "id": "billingStatementLine",
+  "name": "Bank line",
+  "owner": "app:billing",
+  "description": "One line of a statement downloaded from a bank or a card company (forge 55l-1). Its id is made from its account, day, amount, description and place among identical lines of that day, so a file read twice, or one that overlaps another, adds nothing twice. Matched, it names the entry of the books that it is; one entry has at most one line in each account.",
+  "titleField": "description",
+  "fields": [
+    {
+      "id": "account",
+      "name": "Account",
+      "type": "relation",
+      "description": "The account whose statement it is on, such as 1000 Bank",
+      "relation": {
+        "entity": "billingAccount"
+      },
+      "required": true
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "type": "date",
+      "description": "The bank's day for it",
+      "required": true
+    },
+    {
+      "id": "amount",
+      "name": "Amount",
+      "type": "decimal",
+      "description": "Above zero for money that came in, or paid a card; below for money that went out",
+      "scale": 2,
+      "required": true
+    },
+    {
+      "id": "description",
+      "name": "Description",
+      "type": "text",
+      "description": "The bank's words for it",
+      "searchable": true
+    },
+    {
+      "id": "place",
+      "name": "Place",
+      "type": "number",
+      "description": "Its place among identical lines of the day, from 1"
+    },
+    {
+      "id": "balance",
+      "name": "Balance",
+      "type": "decimal",
+      "description": "What the account held after it, when the file says so and the balances follow",
+      "scale": 2
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "open: nobody has said yet what it is; matched: it is the entry named; ignored: left out by a person",
+      "options": [
+        {
+          "id": "open",
+          "name": "To match"
+        },
+        {
+          "id": "matched",
+          "name": "Matched"
+        },
+        {
+          "id": "ignored",
+          "name": "Left out"
+        }
+      ],
+      "default": "open"
+    },
+    {
+      "id": "entry",
+      "name": "Entry",
+      "type": "relation",
+      "description": "The entry of the books that it is",
+      "relation": {
+        "entity": "billingEntry"
+      }
+    },
+    {
+      "id": "entryDate",
+      "name": "Entry date",
+      "type": "date",
+      "description": "That entry's day in the books"
+    },
+    {
+      "id": "file",
+      "name": "File",
+      "type": "relation",
+      "description": "The import that brought it",
+      "relation": {
+        "entity": "billingStatementFile"
+      }
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "text",
+      "description": "Why it was left out"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_account_status",
+      "fields": [
+        "account",
+        "status",
+        "date"
+      ]
+    },
+    {
+      "id": "by_account_date",
+      "fields": [
+        "account",
+        "date"
+      ]
+    },
+    {
+      "id": "by_entry",
+      "fields": [
+        "entry"
+      ]
+    },
+    {
+      "id": "by_file",
+      "fields": [
+        "file"
+      ]
+    }
+  ],
+  "access": {
+    "delete": "record.status == 'open'",
+    "commands": [
+      "billing.statement.add",
+      "billing.statement.match",
+      "billing.statement.unmatch",
+      "billing.statement.ignore",
+      "billing.statement.remove",
+      "billing.entry.post"
+    ]
+  }
+}

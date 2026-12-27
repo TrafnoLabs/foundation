@@ -1,0 +1,68 @@
+{
+  "id": "billingStatementMatch",
+  "name": "Matched entry",
+  "owner": "app:billing",
+  "description": "Says which bank line an entry of the books is, in one account (forge 55l-1). Its id is <account>-<entry>, so an entry is matched once in each account however many people match at once.",
+  "titleField": "line",
+  "fields": [
+    {
+      "id": "account",
+      "name": "Account",
+      "type": "relation",
+      "description": "The account",
+      "relation": {
+        "entity": "billingAccount"
+      },
+      "required": true
+    },
+    {
+      "id": "entry",
+      "name": "Entry",
+      "type": "relation",
+      "description": "The entry",
+      "relation": {
+        "entity": "billingEntry"
+      },
+      "required": true
+    },
+    {
+      "id": "line",
+      "name": "Bank line",
+      "type": "relation",
+      "description": "The line",
+      "relation": {
+        "entity": "billingStatementLine"
+      },
+      "required": true
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "type": "date",
+      "description": "The entry's day"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_entry",
+      "fields": [
+        "entry"
+      ]
+    },
+    {
+      "id": "by_account_date",
+      "fields": [
+        "account",
+        "date"
+      ]
+    }
+  ],
+  "access": {
+    "update": "false",
+    "commands": [
+      "billing.statement.match",
+      "billing.statement.unmatch",
+      "billing.entry.post"
+    ]
+  }
+}

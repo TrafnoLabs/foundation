@@ -355,7 +355,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			cognition.DataPin("reach", "Reach", "json", "An agent run's subjects, [{entity, id}], when its run is confined to them; else an empty list (not confined)"),
 			cognition.DataPin("memoryOf", "Memory of", "string", "The user id whose Chronicle memory an agent's run may search (forge 15a); empty when none, and for every other principal"),
 			cognition.DataPin("owner", "Owner", "bool", "Whether the user holds the tenant's Owner role (or is the Super Administrator), as row rules' principal.owner says"),
-			cognition.DataPin("guest", "Guest", "bool", "Whether the user is a guest of the tenant, as row rules' principal.guest says (forge 68c-2: a guest's messages carry standing guest)")}},
+			cognition.DataPin("guest", "Guest", "bool", "Whether the user is a guest of the tenant, as row rules' principal.guest says (forge 68c-2: a guest's messages carry standing guest)"),
+			cognition.DataPin("byChat", "By the chat", "bool", "Whether a chat round is doing this for the person, through a tool, rather than the person themselves (forge 7r-4): for a step only a person's own press may take")}},
 		Run: func(x *cognition.Exec, _ cognition.Values) (cognition.Values, string, error) {
 			p := x.Principal
 			user, agent := "", ""
@@ -389,7 +390,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				memoryOf = strconv.FormatUint(p.MemoryOf, 10)
 			}
 			return cognition.Values{"user": user, "tenant": strconv.FormatUint(p.TenantID, 10), "kind": string(p.Kind), "agent": agent, "agentRecord": record, "reach": reach,
-				"memoryOf": memoryOf, "owner": authz.IsOwner(x.Context(), p), "guest": p.Guest}, "", nil
+				"memoryOf": memoryOf, "owner": authz.IsOwner(x.Context(), p), "guest": p.Guest, "byChat": x.Meta.RoundID != 0}, "", nil
 		},
 	})
 	node(reg, 560, cognition.NodeType{

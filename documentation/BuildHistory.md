@@ -2751,14 +2751,29 @@ Built 2026-12-26 ([Game.md](Game.md) › *Recording play*): `GAME_RECORDING=<fol
 ### Forge 73d-1: an idea becomes something
 Built 2026-12-26 (`Ideas.md`, `Apps.md` › *Changed in forge 73d-1*). `ideas.makeInto` with `ideas.targets`, `ideas.idea.became`, the entity types `ideaBecame` and `ideaAnswer`, the node *Installed apps* and `writes` on `kb.volumes`. **Later parts**: an app an idea may become adds its entry and its `fn-ideas-into<What>` graph (the Store's product, forge 74a-1); give what a graph makes in another app an id worked out from its source, so that a retry makes it once.
 
+### Forge 7r-4: one email to each person of a group
+Built 2026-12-26 (`Cognition.md` › *Changed in forge 7r-4*, `MailService.md` › *Sending a message*): *Fill fields* for several people, *Current user*'s `byChat`, `mailservice.TakeLater`. **Later parts**: a command only a person may press checks `kind` and `byChat`; a mail that may wait carries `Precedence: bulk`.
+
 ### Forge 393l-2: a world belongs to a game
 Built 2026-12-26 ([Game.md](Game.md) › *A world of a game*): `game` on a `gameWorld`; `world`, `block`, `design` and `contract` as kinds of part; the play blueprints and the engine decide by what a design can do. Later parts: never name a design in a blueprint, in Go or in the engine, but ask `can`, `opens`, `needsBay` or what a block `does`; give a new use its entry in `story/World.go` and `story/World.ts`; a blueprint about a world gets its game's parts from *Story package* given the `world`.
 
 ### Forge 55l-2: simple books
 Built 2026-12-26: reports by cash or accrual with *Split payments*, sales tax, closing and reopening a month, and the accountant's files ([Billing.md](Billing.md#built-in-forge-55l-2-simple-books)); *Zip files* and plain negative numbers in *Format CSV* ([Records.md](Records.md#built-in-forge-55l-2-zip-files-and-numbers-in-csv)). A credit note now gives back its share of the sales tax.
 
+### Forge 7r-5: how many people one message goes to
+Built 2026-12-26 (`MailService.md` › *Sending a message*): `mailservice.Most`, and `most` and `mostLater` in `mail.service`. **Later parts**: a feature that sends to several people through Axiom's servers reads them there, never a number of its own.
+
 ### Forge 81b-3: one book held to another
 Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-3*). What a settled book says is noted by the reading 81b-2 already makes and kept on its scene (`msSection.check` facts); scenes of other books get it as `C1`… in `story.CheckInput`. Read facts through `Story.canon` or `story.canon`, never from the records, since those know whose life a fact is about, what was struck out and what the caller may read; never keep another book's words in a finding. 81b-4 and 81b-5 can take the places and names already said from the same facts.
 
 ### Forge 393l-3: materials, recipes and tools are a game's
 Built 2026-12-26 ([Game.md](Game.md) › *What a world gives and what is made of it*): `material`, `recipe` and `tool` as kinds of part; the forge, bench, fabricator, refinery, storage, assembler and contracts decide by them, and so do digging, the ground's veins and what the view says. Later parts: a new thing to dig or make is a file, never a constant; a new way of making gets its `at` in `story/Making.go` and `story/World.ts`; say an amount only with *Bill* or `Making.each`; and a view that reads a pack takes it through `Making.held`, since where a pack keeps something depends on its kind.
+
+### Forge 55l-1: a bank's statement
+Built 2026-12-26: a bank's or card's CSV read, matched and checked ([Billing.md](Billing.md#built-in-forge-55l-1-a-banks-statement)); *Parse CSV* `asText` and *Write records* `existing: skip` ([Records.md](Records.md#built-in-forge-55l-1-csv-as-text-and-rows-already-there)); `mui.fileDrop` accepts name endings such as `.csv`.
+
+### Forge 81b-4: names, and questions that build a world
+Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-4*). `text/naming` makes names out of the sounds of others with no model; `Story.WorldView`, `NamesView`, `UsesView` and `QuestionsView` find what has no name, what is to be known of a name, where the text still says what a thing was called, and the next question about a world. Text in a scene is changed only through *Use name in text* (`manuscript.useName`, over `prosemirror.ReplaceText` with the document's hash), one place at a time and never in a settled book. 81b-5 takes the places without a name from `story.world`.
+
+### Forge 393l-4a: a world is as its game says
+Built 2026-12-26 ([Game.md](Game.md) › *The world itself*): the planet, asteroids, wrecks, crop, herd, fish, surges, turret, the body's needs, the jump and the landing are the `world` part of a game, read by the blueprints and the engine. Later parts: a new thing in a world is a key of `story/Land.go` and `story/World.ts` that may be left out, never a constant; ask how far a point is from a body only with *Where in a world*; and test a view with a world that has none of it.
