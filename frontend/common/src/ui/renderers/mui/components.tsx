@@ -167,8 +167,12 @@ export function MuiGrid(p: P) {
   )
 }
 
+// upTo: as tall as what it holds, up to a share of the column it is in, then
+// scrolling (forge 099-083)
+const upToOf = (p: P) => (typeof p.props.upTo === 'number' ? { flex: '0 1 auto', minHeight: 0, maxHeight: `${p.props.upTo}%`, overflow: 'auto' } : undefined)
+
 export function MuiBox(p: P) {
-  return <Box sx={{ ...fillOf(p), ...growOf(p), ...sxOf(p) }}>{p.children}</Box>
+  return <Box sx={{ ...fillOf(p), ...growOf(p), ...upToOf(p), ...sxOf(p) }}>{p.children}</Box>
 }
 
 export function MuiCard(p: P) {
@@ -327,13 +331,13 @@ export function MuiBadge(p: P) {
 // An input's value: controlled by its binding when it has one, otherwise
 // held here, starting from the server's value and following it when it
 // changes (a prefab's prop, read at render), so it can still be typed in
-function useValue<T>(p: P, initial: T, send: (v: T) => void = (v) => p.emit('change', { value: v })): [T, (v: T) => void] {
+function useValue<T>(p: P, initial: T, send: (v: T) => void = (v) => p.emit('change', { value: v }), echo?: (server: T | undefined) => boolean): [T, (v: T) => void] {
   const server = p.props.value as T | undefined
   const [own, setOwn] = useState<T>(server ?? initial)
   const [seen, setSeen] = useState(server)
   if (server !== seen) {
     setSeen(server)
-    setOwn(server ?? initial)
+    if (!echo?.(server)) setOwn(server ?? initial)
   }
   const bound = p.node.bind?.value !== undefined
   const value = bound ? ((p.props.value as T) ?? initial) : own
@@ -349,7 +353,7 @@ function useValue<T>(p: P, initial: T, send: (v: T) => void = (v) => p.emit('cha
 // A change sent once typing pauses for debounce milliseconds (every
 // change when it is 0), or at once with flush: when the field is left or
 // submitted, so that a button pressed right after typing comes after it
-function useDebounced(p: P, event: string): { send: (v: unknown) => void; flush: () => void } {
+function useDebounced(p: P, event: string, told?: (v: unknown) => void): { send: (v: unknown) => void; flush: () => void } {
   const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; value: unknown }>(undefined)
   const ms = Number(p.props.debounce ?? 0)
   const flush = () => {
@@ -357,6 +361,7 @@ function useDebounced(p: P, event: string): { send: (v: unknown) => void; flush:
     clearTimeout(waiting.current.timer)
     const { value } = waiting.current
     waiting.current = undefined
+    told?.(value)
     p.emit(event, { value })
   }
   return {
@@ -371,8 +376,15 @@ function useDebounced(p: P, event: string): { send: (v: unknown) => void; flush:
 }
 
 export function MuiTextField(p: P) {
-  const change = useDebounced(p, 'change')
-  const [value, setValue] = useValue<string>(p, '', change.send)
+  // What was told to the server and not yet heard back: its own words come
+  // back late, and must not take away what is typed by then (forge 099-083)
+  const [sent, setSent] = useState<unknown[]>([])
+  const change = useDebounced(p, 'change', (v) => setSent((s) => [...s.slice(-50), v]))
+  const [value, setValue] = useValue<string>(p, '', change.send, (server) => {
+    const at = sent.indexOf(server)
+    setSent(at >= 0 ? sent.slice(at + 1) : [])
+    return at >= 0
+  })
   const multiline = !!p.props.multiline
   const mentions = (p.props.mentions as Mentionable[] | undefined) ?? []
   const anchor = useRef<HTMLDivElement>(null)
