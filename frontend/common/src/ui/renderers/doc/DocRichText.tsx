@@ -24,6 +24,7 @@ import type { Person } from '../../../editors/richtext/CommentsPanel.tsx'
 import type { ChipChoice } from '../../../editors/richtext/chips.ts'
 import { aiMessage, modeOf, type AiRequest } from '../../../editors/richtext/aiActions.ts'
 import { askChat } from '../../../editors/chat/requests.ts'
+import { revealPassage } from '../../../editors/richtext/reveal.ts'
 import { useUserNames } from '../../../components/undo/UndoButtons.tsx'
 import { keeperOf, type KeeperInfo } from '../../../editors/richtext/keepers.ts'
 
@@ -48,12 +49,15 @@ export interface RichTextFieldProps {
   chips?: ChipChoice[]
   mode?: RichTextMode
   toolbar?: boolean
+  bare?: boolean
   outline?: boolean
   quiet?: boolean
   placeholder?: string
   minHeight?: number
   maxHeight?: number
   disabled?: boolean
+  keepPlace?: boolean
+  onPick?(text: string): void
   label?: string
   onSaved?(at: number): void
   onLink?(href: string, text: string): boolean | Promise<boolean>
@@ -94,8 +98,11 @@ export default function DocRichText(p: RendererProps) {
       page={str(p.props.page) || undefined} room={room} people={people}
       chips={Array.isArray(p.props.chips) ? (p.props.chips as ChipChoice[]) : undefined}
       keeper={keeperOf(p.props.keeper)}
-      toolbar={p.props.toolbar !== false} outline={!!p.props.outline} quiet={!!p.props.quiet} placeholder={str(p.props.placeholder) || undefined}
+      toolbar={p.props.toolbar !== false} bare={!!p.props.bare} outline={!!p.props.outline} quiet={!!p.props.quiet} placeholder={str(p.props.placeholder) || undefined}
       minHeight={minHeight} maxHeight={maxHeight} disabled={!!p.props.disabled}
+      keepPlace={!!p.props.keepPlace}
+      // What was pressed is asked for again where it is to be written in (forge 81a-2)
+      onPick={p.handles('pick') ? (text) => { revealPassage(str(p.props.page), text); emit.current('pick', { text }) } : undefined}
       onSaved={(at) => handles.current('saved') && emit.current('saved', { at })}
       onSelection={(s) => handles.current('selection') && emit.current('selection', { ...s })}
       items={Array.isArray(p.props.items) ? (p.props.items as SlashItem[]) : undefined}
@@ -155,7 +162,7 @@ function RoomEditor({ fileId, readOnly, suggestOnly, p, onClosed }: { fileId: st
   // A quiet reader's page is its text alone (forge 81a-2)
   const alone = !!p.quiet && !!p.disabled
   return (
-    <RichTextView session={session} quiet={p.quiet} readOnly={readOnly} mode={p.mode ?? 'compact'} toolbar={p.toolbar} outline={p.outline} placeholder={p.placeholder}
+    <RichTextView session={session} quiet={p.quiet} keepPlace={p.keepPlace} onPick={p.onPick} readOnly={readOnly} mode={p.mode ?? 'compact'} toolbar={p.toolbar} bare={p.bare} outline={p.outline} placeholder={p.placeholder}
       minHeight={p.minHeight} maxHeight={p.maxHeight} label={p.label} page={p.page} onLink={p.onLink} onSelection={p.onSelection}
       items={p.items} onCommand={p.onCommand} suggestOnly={suggestOnly} comments={p.page && !alone ? { page: p.page, people: p.people } : undefined} onAsk={alone ? undefined : p.onAsk} chips={p.chips} keeper={p.keeper} />
   )

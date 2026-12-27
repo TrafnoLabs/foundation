@@ -75,6 +75,7 @@ type Section struct {
 	Subpages int    `json:"subpages"`
 
 	Synopsis  string `json:"synopsis"`
+	Notes     string `json:"notes"` // the author's own; never printed
 	POV       string `json:"pov"`
 	Place     string `json:"place"`
 	StoryTime string `json:"storyTime"`
@@ -126,7 +127,7 @@ func Outlines(books []string, pages, sections []map[string]any) []Outline {
 				r := records[id]
 				s := Section{ID: id, Title: text(p["title"]), Parent: parent, Depth: depth, Kind: text(r["kind"]), Status: text(r["status"]),
 					Export: r["export"] != false, Words: number(p["words"]), Target: number(r["target"]), Subpages: len(under[id]),
-					Synopsis: text(r["synopsis"]), POV: text(r["pov"]), Place: text(r["place"]), StoryTime: text(r["storyTime"]),
+					Synopsis: text(r["synopsis"]), Notes: text(r["notes"]), POV: text(r["pov"]), Place: text(r["place"]), StoryTime: text(r["storyTime"]),
 					StoryRank: text(r["storyRank"]), Rank: text(p["rank"]), SavedAt: text(p["lastSavedAt"])}
 				if s.Kind == "" {
 					s.Kind = KindUnder(parentKind)

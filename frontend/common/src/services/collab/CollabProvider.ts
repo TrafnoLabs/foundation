@@ -12,6 +12,7 @@ import * as syncProtocol from 'y-protocols/sync'
 import type * as Y from 'yjs'
 import { live } from '../../live/LiveConnection.ts'
 import { log } from '../../logging/index.ts'
+import { answerFor } from './answer.ts'
 
 const messageSync = 0
 const messageAwareness = 1
@@ -59,6 +60,9 @@ export class CollabProvider {
   private readonly events: CollabProviderEvents
   private channel?: ReturnType<typeof live.openChannel>
   private joined = false
+  // Every update through the room since joining it, until it asks for this
+  // browser's document, which it does once it has sent its own
+  private known?: Uint8Array[]
   private attempts = 0
   private retryTimer?: ReturnType<typeof setTimeout>
   private destroyed = false
@@ -116,6 +120,7 @@ export class CollabProvider {
     this.channel?.close()
     const channel = live.openChannel((payload) => this.receive(payload))
     this.channel = channel
+    this.known = []
     if (!live.send({ type: 'collab.join', channel: channel.id, fileId: this.fileId })) return // joined on reopen
     this.joined = true
     this.attempts = 0
@@ -161,8 +166,21 @@ export class CollabProvider {
     switch (decoding.readVarUint(decoder)) {
       case messageSync: {
         encoding.writeVarUint(encoder, messageSync)
+        if (decoding.peekVarUint(decoder) === syncProtocol.messageYjsSyncStep1) {
+          decoding.readVarUint(decoder)
+          const answer = answerFor(this.doc, decoding.readVarUint8Array(decoder), this.known ?? [])
+          this.known = undefined
+          encoding.writeVarUint(encoder, syncProtocol.messageYjsSyncStep2)
+          encoding.writeVarUint8Array(encoder, answer)
+          this.channel?.send(encoding.toUint8Array(encoder))
+          break
+        }
+        if (this.known) {
+          const copy = decoding.clone(decoder)
+          decoding.readVarUint(copy)
+          this.known.push(decoding.readVarUint8Array(copy))
+        }
         const subtype = syncProtocol.readSyncMessage(decoder, encoder, this.doc, this)
-        if (encoding.length(encoder) > 1) this.channel?.send(encoding.toUint8Array(encoder))
         if (subtype === syncProtocol.messageYjsSyncStep2) this.events.onSynced()
         break
       }
@@ -194,6 +212,7 @@ export class CollabProvider {
 
   private readonly onDocUpdate = (update: Uint8Array, origin: unknown) => {
     if (origin === this) return
+    if (this.joined) this.known?.push(update)
     this.send((encoder) => {
       encoding.writeVarUint(encoder, messageSync)
       syncProtocol.writeUpdate(encoder, update)

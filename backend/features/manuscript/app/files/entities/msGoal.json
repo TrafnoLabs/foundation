@@ -1,0 +1,38 @@
+{
+  "id": "msGoal",
+  "owner": "app:manuscript",
+  "name": "Goal",
+  "description": "How many words a day one person wants to write of one book (forge 81a-2), its id <user>_<book>. Theirs alone: nobody else reads it, nothing reminds them of it, and no days in a row are counted.",
+  "fields": [
+    {
+      "id": "user",
+      "name": "Person",
+      "type": "text",
+      "description": "Whose it is",
+      "required": true
+    },
+    {
+      "id": "book",
+      "name": "Book",
+      "type": "text",
+      "description": "The book, by page id",
+      "required": true
+    },
+    {
+      "id": "words",
+      "name": "Words a day",
+      "type": "number",
+      "description": "How many; none when empty"
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "read": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "create": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "update": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "commands": [
+      "manuscript.goal.set"
+    ]
+  }
+}
