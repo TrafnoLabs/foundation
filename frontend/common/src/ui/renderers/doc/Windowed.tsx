@@ -18,6 +18,10 @@
 // tall (forge 81n-3) gives a list from the top rows of their own heights
 // too, for rows such as posts, one of which may carry a card.
 //
+// menu (forge 7s-3) is what a right-click, the menu key or a long press on a
+// row offers. It acts on the whole selection when the row is part of it, else
+// on that row alone, leaving the selection as it is.
+//
 // dayDivider (forge 26l-1): the server sends each window row's value of
 // the field it names as days, and the list draws a day chip above a row
 // whose local date, in the viewer's zone, differs from the row above it,
@@ -30,6 +34,8 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import type { RendererProps } from '../../points.ts'
 import { PressedRow } from '../../rowContext.ts'
 import { TableCellValue, type Column } from '../mui/components.tsx'
+import { after } from './rowAfter.ts'
+import { useItemMenu, type ListAction } from '../mui/itemMenu.tsx'
 import { dayKey } from '../../../time/format.ts'
 import { DayDivider } from '../../../time/TimeStamp.tsx'
 import { useViewerZone } from '../../../time/zone.ts'
@@ -50,6 +56,7 @@ interface Windowed {
   loaded(index: number): boolean
   selected: Set<string>
   focus: number
+  setFocus(index: number): void
   // topIndex is the record index of the row at the top of the view, and
   // topStart how far above the view's top it starts (0 when it starts there)
   topIndex: number
@@ -214,7 +221,7 @@ function useWindowed(p: RendererProps, rowHeight: number, reverse = false, tall 
 
   function choose(next: Set<string>, id: string) {
     setSelected(next)
-    emit.current('select', { selected: [...next], id })
+    emit.current('select', { selected: [...next], id, next: after(ids, next) })
   }
 
   function select(i: number, how: { toggle?: boolean; range?: boolean }) {
@@ -307,6 +314,7 @@ function useWindowed(p: RendererProps, rowHeight: number, reverse = false, tall 
     loaded,
     selected,
     focus,
+    setFocus,
     onKeyDown,
     rowProps: (i) => ({
       onClick: (e: MouseEvent) => {
@@ -321,7 +329,7 @@ function useWindowed(p: RendererProps, rowHeight: number, reverse = false, tall 
   }
 }
 
-function Frame({ w, height, width, children, label, header, pinned }: { w: Windowed; height?: number; width?: number; children: ReactNode; label: string; header?: ReactNode; pinned?: ReactNode }) {
+function Frame({ w, height, width, children, label, header, pinned, onContextMenu }: { w: Windowed; onContextMenu?(e: MouseEvent): void; height?: number; width?: number; children: ReactNode; label: string; header?: ReactNode; pinned?: ReactNode }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: height ?? '100%', width: width ?? '100%', minHeight: 120, flexShrink: 0, bgcolor: 'background.paper', color: 'text.primary' }}>
       {header}
@@ -330,7 +338,7 @@ function Frame({ w, height, width, children, label, header, pinned }: { w: Windo
           <Box sx={{ position: 'absolute', top: 4, left: '50%', transform: 'translateX(-50%)', pointerEvents: 'none', '& > *': { pointerEvents: 'auto' } }}>{pinned}</Box>
         </Box>
       )}
-      <Box ref={w.scroller} tabIndex={0} role="listbox" aria-label={label} aria-multiselectable onKeyDown={w.onKeyDown} data-virtual-scroller
+      <Box ref={w.scroller} tabIndex={0} role="listbox" aria-label={label} aria-multiselectable onKeyDown={w.onKeyDown} onContextMenu={onContextMenu} data-virtual-scroller
         sx={{ flex: 1, overflow: 'auto', position: 'relative', outline: 'none', contain: 'strict', '&:focus-visible': { boxShadow: (t) => `inset 0 0 0 2px ${t.palette.primary.main}` } }}>
         <Box sx={{ height: w.total, position: 'relative', width: '100%' }}>{children}</Box>
       </Box>
@@ -361,6 +369,12 @@ function rowStyle(start: number, size: number, measured = false) {
 
 const placeholder = (size: number) => <Skeleton variant="text" sx={{ mx: 1.5, width: '60%', height: size * 0.5 }} />
 
+// The rows a row's menu acts on, and the one to go to once they are gone
+function acted(w: Windowed, id: string): { selected: string[]; next: string } {
+  const on = w.selected.has(id) ? w.selected : new Set([id])
+  return { selected: [...on], next: after(w.ids, on) }
+}
+
 export function MuiVirtualList(p: RendererProps) {
   const rowHeight = num(p.props.rowHeight, 48)
   const reverse = p.props.reverse === true
@@ -368,6 +382,38 @@ export function MuiVirtualList(p: RendererProps) {
   const w = useWindowed(p, rowHeight, reverse, tall)
   const count = num(p.props.count, 0)
   const zone = useViewerZone()
+  const entries = Array.isArray(p.props.menu) ? (p.props.menu as ListAction[]) : []
+  const menu = useItemMenu((id, action) => p.emit('action', { id, action, ...acted(w, id) }))
+  const target = (i: number) => ({ id: w.ids[i - w.offset], primary: 'Row menu', menu: entries })
+  // A row that has gone, archived by someone else, takes its menu with it
+  const gone = menu.shownFor !== undefined && !w.ids.includes(menu.shownFor)
+  useEffect(() => {
+    if (gone) menu.close()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gone])
+  // The menu key reaches the list, which has the focus, not the row
+  const onListMenu = (e: MouseEvent) => {
+    if (e.button === 2 || entries.length === 0 || !w.loaded(w.focus)) return
+    e.preventDefault()
+    const row = w.scroller.current?.querySelector(`[data-row="${w.focus}"]`)?.getBoundingClientRect()
+    if (row) menu.open(target(w.focus), row.left + 24, row.bottom)
+  }
+  const rowProps = (i: number) => {
+    const row = w.rowProps(i)
+    if (entries.length === 0 || !w.loaded(i)) return row
+    const on = menu.on(target(i))
+    return {
+      ...row,
+      ...on,
+      onClick: (e: MouseEvent) => {
+        if (!menu.pressed()) row.onClick(e)
+      },
+      onContextMenu: (e: MouseEvent<HTMLElement>) => {
+        w.setFocus(i)
+        on.onContextMenu?.(e)
+      },
+    }
+  }
   const days = Array.isArray(p.props.days) ? (p.props.days as unknown[]) : undefined
   // A row's local day, '' for none, undefined when the window does not hold it
   const dayAt = (i: number) => (days && w.loaded(i) ? dayKey(days[i - w.offset], zone) : undefined)
@@ -385,11 +431,11 @@ export function MuiVirtualList(p: RendererProps) {
     : undefined
   if (p.props.count === undefined) return <Typography variant="body2" color="error">mui.virtualList is drawn only inside a prefab</Typography>
   return (
-    <Frame w={w} height={p.props.height as number | undefined} width={p.props.width as number | undefined} label="list" pinned={pinned}>
+    <Frame w={w} height={p.props.height as number | undefined} width={p.props.width as number | undefined} label="list" pinned={pinned} onContextMenu={onListMenu}>
       {count === 0 && !p.props.loading && <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>Nothing here</Typography>}
       {w.items.map((v) => {
         return (
-          <Box key={v.key} ref={reverse || tall ? w.measure : undefined} data-index={v.display} role="option" {...w.rowProps(v.index)} data-focused={w.focus === v.index}
+          <Box key={v.key} ref={reverse || tall ? w.measure : undefined} data-index={v.display} role="option" {...rowProps(v.index)} data-focused={w.focus === v.index}
             sx={reverse ? { ...rowSx, alignItems: 'stretch', borderBottom: 0, cursor: 'default', minHeight: rowHeight } : tall ? { ...rowSx, minHeight: rowHeight } : rowSx} style={rowStyle(v.start, v.size, reverse || tall)}>
             <Box sx={{ flex: 1, minWidth: 0, px: 1 }}>
               {days && startsDay(v.index) && <DayDivider value={days[v.index - w.offset]} />}
@@ -400,6 +446,7 @@ export function MuiVirtualList(p: RendererProps) {
           </Box>
         )
       })}
+      {menu.menu}
     </Frame>
   )
 }
