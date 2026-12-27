@@ -24,7 +24,14 @@ func TestCartCookie(t *testing.T) {
 	if c.String() != "TX~!scarf-3:20" {
 		t.Errorf("one taken out: %q", c.String())
 	}
+	sent := cart{place: "in-GB", way: "first-class", news: true}
+	sent.set("owl-1", 1)
+	if got := readCart(sent.String()); got.String() != "in-GB_first-class~!owl-1:1" || got.place != "in-GB" || got.way != "first-class" {
+		t.Errorf("with a way it is read back as %q", got.String())
+	}
 	for raw, want := range map[string]string{
+		"in-IR!a:1":                          "!a:1",
+		"TX_<b>!a:1":                         "TX!a:1",
 		"":                                   "!",
 		"rubbish":                            "!",
 		"!a:1.a:2":                           "!a:2",
@@ -51,8 +58,8 @@ func TestCartCookie(t *testing.T) {
 // and there is time left to pay on it.
 func TestSameOrder(t *testing.T) {
 	now := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
-	o := order{PayURL: "https://pay.test/1", ExpiresAt: "2026-12-27T12:20:00Z", Total: "12.50", Place: "TX", Lines: []orderLine{{Variant: "a", Quantity: 1}}}
-	p := priced{cart: cart{place: "TX", items: []item{{"a", 1}}}, page: storehtml.Cart{Total: "12.50"}}
+	o := order{PayURL: "https://pay.test/1", ExpiresAt: "2026-12-27T12:20:00Z", Total: "12.50", Place: "TX", Way: &way{ID: "standard"}, Lines: []orderLine{{Variant: "a", Quantity: 1}}}
+	p := priced{posted: true, cart: cart{place: "TX", way: "standard", items: []item{{"a", 1}}}, page: storehtml.Cart{Total: "12.50"}}
 	if !o.same(p, now) {
 		t.Fatal("the same cart")
 	}
@@ -61,6 +68,8 @@ func TestSameOrder(t *testing.T) {
 		"another thing":    func(_ *order, p *priced) { p.items = []item{{"b", 1}} },
 		"another price":    func(_ *order, p *priced) { p.page.Total = "13.00" },
 		"another state":    func(_ *order, p *priced) { p.place = "OTHER" },
+		"another way":      func(_ *order, p *priced) { p.way = "fast" },
+		"collected now":    func(_ *order, p *priced) { p.way, p.posted = "pickup", false },
 		"the box ticked":   func(_ *order, p *priced) { p.news = true },
 		"no time left":     func(o *order, _ *priced) { o.ExpiresAt = "2026-12-27T12:01:00Z" },
 		"no page":          func(o *order, _ *priced) { o.PayURL = "" },

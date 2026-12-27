@@ -1,0 +1,840 @@
+{
+  "id": "store-sent",
+  "name": "Write to a buyer about a parcel",
+  "description": "Writes to the buyer that a parcel is on its way with its tracking number, or that their order is ready to be collected (forge 74c-2), once for each.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "order",
+            "type": "string",
+            "description": "The order's id"
+          },
+          {
+            "id": "parcel",
+            "type": "string",
+            "description": "Which one, from 1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "order",
+      "type": "records.get",
+      "title": "The order",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "slug",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(sh?.slug ?? \"\")"
+      }
+    },
+    {
+      "id": "where",
+      "type": "store.address",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "parcel",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let i = int(n) - 1; let s = o?.sent ?? []; i \u003c 0 || i \u003e= len(s) ? nil : s[i]"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{go: o != nil \u0026\u0026 pc?.tell == true \u0026\u0026 string(o.email ?? \"\") != \"\" \u0026\u0026 string(o.payment) in [\"paid\", \"partRefunded\"] \u0026\u0026 string(sh?.mail ?? \"\") != \"\" \u0026\u0026 string(sh?.mailFrom ?? \"\") + string(sh?.email ?? \"\") != \"\" \u0026\u0026 (o.mailed ?? {})[\"sent-\" + n] == nil}"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p.go"
+      }
+    },
+    {
+      "id": "ifGo",
+      "type": "flow.branch",
+      "title": "Anybody to write to?",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "noneW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"nothing\""
+      }
+    },
+    {
+      "id": "none",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(sh?.mail ?? \"\")"
+      }
+    },
+    {
+      "id": "letter",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let given = split(trim(string(o?.name ?? \"\")), \" \")[0]; let hi = \"Hi \" + (given matches \"^[\\\\pL'’-]{1,30}$\" ? given : \"there\") + \",\\n\\n\"; let name = string(sh?.name ?? \"The shop\"); let num = string(int(o?.number ?? 0)); let page = string(url ?? \"\") == \"\" ? \"\" : \"\\n\\n[See your order](\" + string(url) + \"/o/\" + order + \")\";\n  let plain = string(sh?.mailFrom ?? \"\") != \"\" ? string(sh.mailFrom) : string(sh?.email ?? \"\"); let host = plain contains \"@\" ? split(plain, \"@\")[1] : \"shop.invalid\"; let collect = string(o?.way?.id ?? \"\") == \"pickup\"; let rest = o?.fulfilment == \"partly\"; let lines = o?.lines ?? [];\n  let what = join(map(filter(pc?.lines ?? [], lines[int(#.line) - 1]?.kind == \"physical\"), { let l = lines[int(#.line) - 1]; \"- \" + string(int(#.quantity)) + \" × \" + string(l.title) + (string(l.options ?? \"\") == \"\" ? \"\" : \", \" + string(l.options)) }), \"\\n\");\n  let carrier = string(pc?.carrier ?? \"\"); let number = string(pc?.tracking ?? \"\"); let track = collect || number == \"\" ? (carrier == \"\" || collect ? \"\" : \"\\n\\nIt goes with \" + carrier + \".\") : string(pc?.url ?? \"\") != \"\" ? \"\\n\\n[Follow it with \" + carrier + \"](\" + string(pc.url) + \"), tracking number \" + number + \". The number may take a day to work.\" : \"\\n\\nTracking number\" + (carrier == \"\" ? \"\" : \" with \" + carrier) + \": \" + number + \". It may take a day to work.\";\n  let place = trimSuffix(trim(string(sh?.postage?.pickup?.words ?? \"\")), \".\"); let body = hi + (collect ? (rest ? \"Part of your order \" : \"Your order \") + num + \" is ready for you to collect:\" : (rest ? \"Part of your order \" : \"Your order \") + num + \" is on its way:\") + \"\\n\\n\" + what + (collect \u0026\u0026 place != \"\" ? \"\\n\\n\" + place + \".\" : \"\") + track + (rest ? \"\\n\\nThe rest follows, and we write to you then.\" : \"\") + page + \"\\n\\nQuestions? Just reply.\\n\\n\" + name;\n  fromPairs(concat([[\"messageId\", \"store-sent-\" + n + \"-\" + string(o?.paymentIntent ?? \"\") + \"@\" + host], [\"to\", [{address: string(o?.email ?? \"\")}]], [\"subject\", (rest ? \"Part of your order \" : \"Your order \") + num + (collect ? \" is ready to collect\" : \" is on its way\")], [\"format\", \"markdown\"], [\"body\", body], [\"from\", {address: plain, name: name}]], string(sh?.email ?? \"\") == \"\" ? [] : [[\"replyTo\", [{address: string(sh.email)}]]]))"
+      }
+    },
+    {
+      "id": "mail",
+      "type": "connector.call",
+      "title": "Send a message",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "contract": "mail.transport@1",
+        "operation": "send",
+        "inputs": [
+          {
+            "id": "message",
+            "name": "Message",
+            "type": "json",
+            "description": "The message to send"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "accepted",
+            "name": "Accepted",
+            "type": "json",
+            "description": "The addresses the server accepted"
+          },
+          {
+            "id": "messageId",
+            "name": "MessageId",
+            "type": "string",
+            "description": "The sent message's Message-ID"
+          },
+          {
+            "id": "raw",
+            "name": "Raw",
+            "type": "json",
+            "description": "The MIME sent, in the tenant's file store, uploaded as the caller (for a Sent folder)"
+          },
+          {
+            "id": "rejected",
+            "name": "Rejected",
+            "type": "json",
+            "description": "The addresses it refused, each with the server's reason"
+          }
+        ],
+        "connection": true,
+        "effect": "send",
+        "sample": {
+          "accepted": [
+            "ana@example.com"
+          ],
+          "messageId": "r1.7f3a@example.org",
+          "raw": {
+            "contentType": "message/rfc822",
+            "id": "7340040",
+            "name": "message.eml",
+            "size": 2210
+          },
+          "rejected": []
+        }
+      }
+    },
+    {
+      "id": "keepV",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{mailed: \"sent-\" + n, problem: \"\"}"
+      }
+    },
+    {
+      "id": "ks",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "store.order.keep"
+      }
+    },
+    {
+      "id": "ksM",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "ksA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "writtenW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"written\""
+      }
+    },
+    {
+      "id": "written",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noV",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: string(e?.message ?? \"\") == \"\" ? \"the mail was refused\" : string(e.message)}"
+      }
+    },
+    {
+      "id": "kn",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "command": "store.order.keep"
+      }
+    },
+    {
+      "id": "knM",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "knA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "refusedW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"refused\""
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "order",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "slug",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "slug",
+        "pin": "value"
+      },
+      "to": {
+        "node": "where",
+        "pin": "shop"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "parcel"
+      },
+      "to": {
+        "node": "parcel",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "parcel",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "parcel",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "pc"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "parcel"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifGo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifGo",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGo",
+        "pin": "false"
+      },
+      "to": {
+        "node": "none",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noneW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "none",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "parcel",
+        "pin": "value"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "pc"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "parcel"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "url"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "url"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "letter",
+        "pin": "order"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGo",
+        "pin": "true"
+      },
+      "to": {
+        "node": "mail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mail",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "letter",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mail",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "parcel"
+      },
+      "to": {
+        "node": "keepV",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "mail",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ks",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "ks",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "keepV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ks",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "ks",
+        "pin": "message"
+      },
+      "to": {
+        "node": "ksM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "ks",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "ksA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ksM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ksA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "ks",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "written",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writtenW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "written",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "mail",
+        "pin": "error"
+      },
+      "to": {
+        "node": "noV",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "mail",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "kn",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "kn",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "noV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kn",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "kn",
+        "pin": "message"
+      },
+      "to": {
+        "node": "knM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "kn",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "knA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "knM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "knA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "kn",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refusedW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "status"
+      }
+    }
+  ]
+}

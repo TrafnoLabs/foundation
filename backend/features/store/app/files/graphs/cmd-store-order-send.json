@@ -1,20 +1,60 @@
 {
   "id": "cmd-store-order-send",
   "name": "store.order.send",
-  "description": "Says that what was bought is on its way, or the service done (forge 74d-1), with a note such as a tracking number. A second press is told that it was said already.",
+  "description": "Says that what was bought is on its way, ready to be collected, or, for a service, done (forge 74d-1): all that is left, or a parcel with some of it (forge 74c-2), with the carrier and tracking number the buyer follows it by. The buyer is written to unless the shop says not. A second press is told that it was said already.",
   "kind": "command",
   "version": 1,
   "owner": "app:store",
   "spec": {
     "command": "order.send",
     "title": "Mark an order as sent",
-    "description": "Marks a paid order as sent, or its service as done: args {note? (such as the carrier and tracking number)} on the target order.",
+    "description": "Marks a paid order as sent, its service as done, or what the buyer collects as ready, on the target order: args {lines? [{line: its place in the order from 1, quantity}] (what is in this parcel; everything still to send when left out), carrier? (usps, ups, fedex, dhl, or another's name), tracking? (the tracking number), note? (for the shop alone), tell? (false to write the buyer nothing), expect? (how many parcels were sent when you looked)}. It cannot be taken back.",
     "args": {
       "type": "object",
       "properties": {
+        "lines": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "properties": {
+              "line": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Its place in the order, from 1"
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "How many of it"
+              }
+            },
+            "required": [
+              "line",
+              "quantity"
+            ]
+          },
+          "description": "What is in this parcel; everything still to send when left out"
+        },
+        "carrier": {
+          "type": "string",
+          "description": "Who carries it: usps, ups, fedex, dhl, or another carrier's name"
+        },
+        "tracking": {
+          "type": "string",
+          "description": "The tracking number"
+        },
         "note": {
           "type": "string",
-          "description": "What to remember, such as the carrier and the tracking number"
+          "description": "What the shop wants to remember; the buyer does not see it"
+        },
+        "tell": {
+          "type": "boolean",
+          "description": "Whether the buyer is written to; yes when left out"
+        },
+        "expect": {
+          "type": "integer",
+          "description": "How many parcels were sent when you looked"
         }
       }
     },
@@ -63,7 +103,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: kind != \"user\" ? \"only a person says that an order was sent\" : state == nil ? \"there is no such order\" : !(string(state.payment) in [\"paid\", \"partRefunded\"]) ? (state.payment == \"refunded\" ? \"all of its money was given back, so there is nothing to send\" : \"it is not paid yet\") : state.fulfilment == \"done\" ? \"it was marked as sent already\" : string(state.fulfilment ?? \"none\") == \"none\" ? \"there is nothing to send for it\" : \"\",\n  set: {fulfilment: \"done\", sent: concat(state?.sent ?? [], [{at: time, who: string(me ?? \"\"), note: trim(string(args.note ?? \"\"))}])}}"
+        "expr": "let a = args ?? {}; let had = state?.sent ?? []; let rows = map(filter(map(state?.lines ?? [], ({line: #index + 1, l: #})), #.l.kind != \"digital\"), { let u = #; let gone = sum(map(had, { let e = #; e.lines == nil ? 1000000 : sum(map(filter(e.lines, int(#.line) == u.line), int(#.quantity))) })); ({line: u.line, kind: string(u.l.kind), title: string(u.l.title), options: string(u.l.options ?? \"\"), quantity: int(u.l.quantity ?? 1), left: max(0, int(u.l.quantity ?? 1) - int(u.l.back ?? 0) - gone)}) }); let open = filter(rows, #.left \u003e 0); let some = len(a.lines ?? []) \u003e 0; let mine = some ? map(a.lines, ({line: int(#.line), quantity: int(#.quantity)})) : map(open, ({line: #.line, quantity: #.left}));\n  let wrong = filter(mine, { let m = #; let r = find(rows, #.line == m.line); r == nil || r.left \u003c m.quantity }); let carriers = {\"usps\": {\"name\": \"USPS\", \"url\": \"https://tools.usps.com/go/TrackConfirmAction?tLabels=\"}, \"ups\": {\"name\": \"UPS\", \"url\": \"https://www.ups.com/track?tracknum=\"}, \"fedex\": {\"name\": \"FedEx\", \"url\": \"https://www.fedex.com/fedextrack/?trknbr=\"}, \"dhl\": {\"name\": \"DHL\", \"url\": \"https://www.dhl.com/us-en/home/tracking.html?tracking-id=\"}};\n  let who2 = trim(string(a.carrier ?? \"\")); let known = carriers[lower(who2)]; let number = join(split(trim(string(a.tracking ?? \"\")), \" \"), \"\"); let post = any(mine, { let m = #; let r = find(rows, #.line == m.line); r?.kind == \"physical\" });\n  let entry = {at: time, who: string(me ?? \"\"), note: trim(string(a.note ?? \"\")), lines: mine, post: post, carrier: known != nil ? known.name : who2, tracking: number, url: known != nil \u0026\u0026 number != \"\" ? known.url + number : \"\", tell: post \u0026\u0026 a.tell != false}; let after = concat(had, [entry]);\n  {problem: kind != \"user\" ? \"only a person says that an order was sent\" : state == nil ? \"there is no such order\" : !(string(state.payment) in [\"paid\", \"partRefunded\"]) ? (state.payment == \"refunded\" ? \"all of its money was given back, so there is nothing to send\" : \"it is not paid yet\") : a.expect != nil \u0026\u0026 int(a.expect) != len(had) ? \"something was sent since you looked: look at the order again\" : state.fulfilment == \"done\" ? \"it was marked as sent already\" : len(open) == 0 ? \"there is nothing to send for it\"\n     : len(uniq(map(mine, #.line))) \u003c len(mine) ? \"the same thing is named twice\" : len(wrong) \u003e 0 ? (let r = find(rows, #.line == wrong[0].line); r == nil ? \"the order has no line \" + string(wrong[0].line) + \" to send\" : \"there \" + (r.left == 1 ? \"is 1\" : \"are \" + string(r.left)) + \" of \" + r.title + \" left to send\")\n     : len(who2) \u003e 60 ? \"a carrier's name is at most 60 characters\" : number != \"\" \u0026\u0026 !(number matches \"^[A-Za-z0-9-]{4,50}$\") ? \"a tracking number has letters and digits, 4 to 50 of them\" : \"\",\n   set: {fulfilment: (let fs = after; let fu = map(filter(map(state?.lines ?? [], ({line: #index + 1, l: #})), #.l.kind != \"digital\"), { let u = #; let gone = sum(map(fs, { let e = #; e.lines == nil ? 1000000 : sum(map(filter(e.lines, int(#.line) == u.line), int(#.quantity))) })); ({line: u.line, kind: string(u.l.kind), title: string(u.l.title), options: string(u.l.options ?? \"\"), quantity: int(u.l.quantity ?? 1), left: max(0, int(u.l.quantity ?? 1) - int(u.l.back ?? 0) - gone)}) }); len(fu) == 0 ? \"none\" : any(fu, #.left \u003e 0) ? (len(fs) \u003e 0 ? \"partly\" : \"todo\") : len(fs) \u003e 0 ? \"done\" : \"none\"), sent: after}}"
       }
     },
     {

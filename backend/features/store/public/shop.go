@@ -21,6 +21,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/records/entities"
 	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
+	"github.com/SgtFlame/foundation/backend/features/store/postage"
 	"github.com/SgtFlame/foundation/backend/features/text/landinghtml"
 	"github.com/SgtFlame/foundation/backend/features/text/storehtml"
 )
@@ -72,12 +73,16 @@ type shopRecord struct {
 	Published *Design               `json:"published"`
 	Tax       string                `json:"tax"` // none, rates or stripe
 	TaxRates  []taxRate             `json:"taxRates"`
+	Postage   postage.Postage       `json:"postage"`
 	News      string                `json:"news"` // the words beside a box a buyer may tick
 }
 
 // taxRate is a state the shop charges sales tax in, and the Billing tax
 // rate it charges there.
-type taxRate struct{ Place, Rate string }
+type taxRate struct {
+	Place, Rate string
+	Postage     bool // whether postage is taxed there too
+}
 
 type product struct {
 	ID          string            `json:"_id"`
@@ -112,7 +117,8 @@ type variant struct {
 	Price   string   `json:"price"`
 	Was     string   `json:"was"`
 	SKU     string   `json:"sku"`
-	Stock   *float64 `json:"stock"` // nil when it is not counted
+	Weight  float64  `json:"weight"` // packed, in grams
+	Stock   *float64 `json:"stock"`  // nil when it is not counted
 	Active  bool     `json:"active"`
 	Keyed   bool     `json:"keyed"`
 }
@@ -184,6 +190,20 @@ func (s *shop) sells() bool { return s.stripe }
 
 // sendsTo are the countries things are posted to.
 func (s *shop) sendsTo() []string {
+	if len(s.Postage.Zones) == 0 {
+		return s.sellsTo()
+	}
+	var out []string
+	for _, p := range s.Postage.Places(s.sellsTo()) {
+		if c, _ := postage.Split(p); !slices.Contains(out, c) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// sellsTo are the countries the shop says it sells to.
+func (s *shop) sellsTo() []string {
 	if len(s.Countries) == 0 {
 		return []string{"US"}
 	}

@@ -58,6 +58,12 @@ func TestGolden(t *testing.T) {
 		Lines: []CartLine{{Variant: "v1", Title: "Owl print", Options: "A5", Href: base + "/p/owl-print", Image: base + "/i/owl/f1?w=480", Alt: "A barn owl in ink", Quantity: 2, Most: 3, Price: "12.50", Total: "25.00"},
 			{Variant: "v9", Title: "Mug", Href: base + "/p/mug", Quantity: 1, Most: 1, Price: "18.00", Total: "18.00"}}}
 	wrong := Cart{Currency: "usd", Subtotal: "5", Total: "5", Note: `<script>alert(1)</script>`, Lines: []CartLine{{Variant: `"><b>`, Title: `<i onclick="x">`, Quantity: 1, Most: 2, Price: "5", Total: "5", Wrong: "Sold out. Take it out to go on."}}}
+	posted := full
+	posted.Posts, posted.Places, posted.Place, posted.Later = true, []Link{{"Texas", "TX"}, {"United Kingdom", "in-GB"}}, "in-GB", nil
+	posted.Tax, posted.TaxName, posted.Shipping, posted.ShippingName, posted.Total = "", "", "9.50", "Postage, Standard", "52.50"
+	posted.Ways = []Way{{ID: "standard", Name: "Standard", Price: "9.50", Chosen: true}, {ID: "slow", Name: "Slow <boat>", Price: "0.00"}, {ID: "pickup", Name: "I collect it", Price: "0.00", Words: "The market in Austin, <b>Saturdays</b>."}}
+	unsaid := full
+	unsaid.Posts, unsaid.Place, unsaid.Tax, unsaid.TaxName, unsaid.Total, unsaid.Way, unsaid.Only = true, "", "", "", "43.00", "Say where it goes, to see what posting costs.", "standard"
 	order := func(state string) Order {
 		return Order{Number: 1042, State: state, Currency: "usd", Subtotal: "43.00", Shipping: "5.00", Discount: "0.00", Tax: "3.55", TaxName: "Sales tax (Texas)", Total: "51.55", Email: "p…@example.test", SentTo: "Austin, TX, US",
 			Lines: []OrderLine{{Title: "Owl print", Options: "A5", Total: "25.00", Quantity: 2, Note: "Keep it *out of the sun*. <script>alert(1)</script>", After: "It is posted to you."}, {Title: "Mug", Total: "18.00", Quantity: 1, After: "It is posted to you."}}}
@@ -75,10 +81,18 @@ func TestGolden(t *testing.T) {
 		{Title: "Owl counter", Total: "24.00", Quantity: 2, Got: &Got{Asked: true, Keys: []string{"OWL-1", "<b>OWL-2</b>"}, Owed: "One more is to come."}},
 		{Title: "Owl widget", Total: "10.00", Quantity: 1, Got: &Got{Copy: `<script src="https://owls.test/w.js"></script></textarea>`}},
 	}
+	parcels := order("paid")
+	parcels.Parcels = []Parcel{{Day: "December 28, 2026", Carrier: "USPS", Tracking: "9400<b>", Href: "https://tools.usps.com/go/TrackConfirmAction?tLabels=9400"}, {Carrier: "By hand"}}
+	collect := order("paid")
+	collect.SentTo, collect.Shipping, collect.Collect = "", "0.00", "The market in Austin.\nSaturdays, <b>9 to 1</b>."
 	for name, res := range map[string]landinghtml.Result{
 		"buy":             Page(sells, choose),
 		"cart":            CartPage(sells, full),
 		"cart-empty":      CartPage(sells, Cart{}),
+		"cart-post":       CartPage(sells, posted),
+		"cart-where":      CartPage(sells, unsaid),
+		"order-parcels":   OrderPage(sells, parcels),
+		"order-collect":   OrderPage(sells, collect),
 		"cart-wrong":      CartPage(sells, wrong),
 		"order-waiting":   OrderPage(sells, waiting),
 		"order-still":     OrderPage(sells, order("pending")),

@@ -32,7 +32,9 @@
     "billingStatementMatch",
     "crmContact",
     "storeDownload",
-    "storeKey"
+    "storeKey",
+    "storeStock",
+    "storePrint"
   ],
   "commands": [
     {
@@ -215,7 +217,7 @@
       "graph": "cmd-store-order-send",
       "action": "entity:storeOrder.update",
       "title": "Mark an order as sent",
-      "description": "Says that what was bought is on its way, or the service done (forge 74d-1), with a note such as a tracking number. A second press is told that it was said already."
+      "description": "Says that what was bought is on its way, ready to be collected, or, for a service, done (forge 74d-1): all that is left, or a parcel with some of it (forge 74c-2), with the carrier and tracking number the buyer follows it by. The buyer is written to unless the shop says not. A second press is told that it was said already."
     },
     {
       "type": "order.looked",
@@ -229,7 +231,7 @@
       "graph": "cmd-store-variant-setStock",
       "action": "entity:storeVariant.update",
       "title": "Change how many there are",
-      "description": "Sets how many there are of a thing (forge 74d-1), or that they are not counted. Given how many the person saw, it refuses when one was sold in the meantime, so a sale is never counted away."
+      "description": "Sets how many there are of a thing (forge 74d-1), or that they are not counted. Given how many the person saw, it refuses when one was sold in the meantime, so a sale is never counted away. The change is written down with why and by whom (forge 74c-2)."
     },
     {
       "type": "products.change",
@@ -286,13 +288,27 @@
       "action": "entity:storeFile.update",
       "title": "Tell buyers of a new version",
       "description": "Writes to everybody who can still download a file that there is a new version of it (forge 74c-1), once for each version, when a person asks for it."
+    },
+    {
+      "type": "postage.set",
+      "graph": "cmd-store-postage-set",
+      "action": "entity:storeShop.update",
+      "title": "Say what posting costs",
+      "description": "Sets where the shop posts to and what each way costs a buyer (forge 74c-2), in place of what it said, and whether orders can be collected. A state's own zone comes before its country's, and that before everywhere else."
+    },
+    {
+      "type": "print.keep",
+      "graph": "cmd-store-print-keep",
+      "action": "entity:storePrint.create",
+      "title": "Keep what is printed",
+      "description": "Keeps the PDF of packing slips or labels somebody made (forge 74c-2), in place of their last one, so that only they can open it."
     }
   ],
   "queries": [
     {
       "name": "shop",
       "graph": "qry-store-shop",
-      "description": "The shop: {there (whether it was set up), name, slug, intro, email, returns, shipping, privacy, countries, weightUnit, tax (none, rates or stripe), taxRates: [{place, rate}], news, tell (the ids of who is told of an order), mail (the connection buyers are written to through, or empty: then nobody is sent a receipt), mailFrom, saves, currency (Billing's), billing (whether Billing is set up), stripe (whether it has a Stripe connection), collections: [{id, title, slug, description}], url (its public address), open (whether anybody is let in), openMissing: [what it needs before it can open], home: [the front page's sections as saved], theme, themeFrom (the made theme its colours were copied from: {id, title, theme}, or empty), published (whether the front page was published), publishedAt, changed (whether what is saved differs from what visitors see)}."
+      "description": "The shop: {there (whether it was set up), name, slug, intro, email, returns, shipping, privacy, countries, weightUnit, tax (none, rates or stripe), taxRates: [{place, rate, postage}], postage (what posting costs: {zones, pickup}, as postage.set takes them), news, tell (the ids of who is told of an order), mail (the connection buyers are written to through, or empty: then nobody is sent a receipt), mailFrom, saves, currency (Billing's), billing (whether Billing is set up), stripe (whether it has a Stripe connection), collections: [{id, title, slug, description}], url (its public address), open (whether anybody is let in), openMissing: [what it needs before it can open], home: [the front page's sections as saved], theme, themeFrom (the made theme its colours were copied from: {id, title, theme}, or empty), published (whether the front page was published), publishedAt, changed (whether what is saved differs from what visitors see)}."
     },
     {
       "name": "products",
@@ -317,7 +333,7 @@
     {
       "name": "order",
       "graph": "qry-store-order",
-      "description": "One order in full: params {id}. Gives what the orders query gives and lines [{line, title, options, quantity, price, total, back, kind, product, got (for something to download, what the buyer has: {download (the link's id, for download.renew), files: [{name, version, used}], limit, until, asked, keys (the last characters of each), short (keys still owed), over}; null until it is handed over)}], subtotal, shipping, tax, taxName, left (what can still be given back) and leftShipping, billTo, shipTo, phone, refunds, sent, looked, check, dispute, receipt, mailed, mailProblem, page (the buyer's own page, to send them again)."
+      "description": "One order in full: params {id}. Gives what the orders query gives and lines [{line, title, options, quantity, price, total, back, kind, product, got (for something to download, what the buyer has: {download (the link's id, for download.renew), files: [{name, version, used}], limit, until, asked, keys (the last characters of each), short (keys still owed), over}; null until it is handed over)}], subtotal, shipping, tax, taxName, left (what can still be given back) and leftShipping, billTo, shipTo, phone, refunds, sent (its parcels: [{at, who, lines: [{line, quantity}], carrier, tracking, url, note}]), toSend: [{line, kind, title, options, quantity, left}] (what is posted or done, and how many of each are left to send), wayName (how the buyer chose to get it), looked, check, dispute, receipt, mailed, mailProblem, page (the buyer's own page, to send them again)."
     },
     {
       "name": "home",
@@ -333,6 +349,11 @@
       "name": "golive",
       "graph": "qry-store-golive",
       "description": "What a new shop still has to do before it opens, no params: {steps: [{id, title, done, must, why}], left: how many that must be done are not, open, tested: whether a test order was made}. A step that must is refused by the shop's opening or by the page; the others are advice."
+    },
+    {
+      "name": "stock",
+      "graph": "qry-store-stock",
+      "description": "How the stock of one variant changed, newest first: params {variant}. Gives {changes: [{id, at, by (more, or fewer when below nothing), left, why, says (why in words), order (its id), number, who (a user id; empty when the shop did it itself), note}], more: whether there are older ones}."
     }
   ],
   "roles": [
@@ -362,13 +383,18 @@
         "entity:storeDownload.update",
         "entity:storeKey.create",
         "entity:storeKey.read",
-        "entity:storeKey.delete"
+        "entity:storeKey.delete",
+        "entity:storeStock.create",
+        "entity:storeStock.read",
+        "entity:storePrint.create",
+        "entity:storePrint.read",
+        "entity:storePrint.update"
       ]
     },
     {
       "id": "helper",
       "title": "Shop helper",
-      "description": "Sees what the shop sells and does its orders: marks them sent, lets a buyer download again and changes how many there are of a thing; changes no price, puts nothing on sale and gives no money back",
+      "description": "Sees what the shop sells and does its orders: prints their papers, marks them sent, lets a buyer download again and changes how many there are of a thing; changes no price, puts nothing on sale and gives no money back",
       "actions": [
         "entity:storeShop.read",
         "entity:storeProduct.read",
@@ -382,7 +408,12 @@
         "entity:storeOrder.update",
         "entity:storeVariant.update",
         "entity:storeDownload.read",
-        "entity:storeDownload.update"
+        "entity:storeDownload.update",
+        "entity:storeStock.create",
+        "entity:storeStock.read",
+        "entity:storePrint.create",
+        "entity:storePrint.read",
+        "entity:storePrint.update"
       ]
     },
     {
@@ -459,7 +490,9 @@
         "entity:billingStatementLine.read",
         "entity:billingStatementMatch.read",
         "entity:storeDownload.*",
-        "entity:storeKey.*"
+        "entity:storeKey.*",
+        "entity:storeStock.create",
+        "entity:storeStock.read"
       ]
     }
   ],
@@ -609,6 +642,18 @@
       "title": "A buyer asks to download again",
       "description": "When a buyer's downloads are used up and they ask for more, whoever is told of orders is told (forge 74c-1).",
       "graph": "store-onAsked"
+    },
+    {
+      "id": "onStock",
+      "title": "Something runs out",
+      "description": "When buyers leave only a few of a thing, or none, whoever is told of orders is told (forge 74c-2), once a day for each.",
+      "graph": "store-onStock"
+    },
+    {
+      "id": "onSent",
+      "title": "Something was sent",
+      "description": "When a parcel is sent, or an order is ready to be collected, the buyer is written to (forge 74c-2).",
+      "graph": "store-onSent"
     }
   ],
   "requires": {

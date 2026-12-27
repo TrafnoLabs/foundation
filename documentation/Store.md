@@ -171,3 +171,21 @@ A digital product may have **files**, **licence keys**, **something to copy** (`
 Files up to 2 GB go up in pieces ([Records.md](Records.md) › *Changed in forge 74c-1*).
 
 Tested by `go test ./features/store/public` (what a `Range` asks for, when a line is over) and forge's `starter/crm` `TestStoreDownloads` (limits, resuming, asking, a refund, a new version, two buyers and one key, late keys).
+
+## Built in forge 74c-2: what is posted
+
+**What posting costs** is `storeShop.postage`, set whole by `store.postage.set` and put in order by *Check postage* (`store.checkPostage`): zones `{name, to, ways}` and `pickup {on, words, state}`. A zone goes to states (`US-TX`), countries (`GB`) or `*`, everywhere else the shop sells to. A state's own zone comes before its country's, and that before `*`; no place is in two. A way costs one `price`, or goes by `steps [{upTo, price}]` in grams, the step's own weight included, and may be free from an amount of goods. The rules are Go in `features/store/postage`, asked by the shop's pages and by *Work out postage* (`store.postage`) in the command that makes an order, so what a buyer is shown is what they pay.
+
+- **The buyer says where it goes in the cart**, before paying: the total there is the total Stripe takes. Stripe gets that one country and that one way. Somebody who gives an address on Stripe's page in a state that has another zone, or other sales tax, is not stopped; the order asks the shop to look at it.
+- A place in no zone, or an order heavier than the last step, is told so in the cart and cannot pay.
+- **Collecting** costs nothing and says where and when. With the shop's own tax rates it is taxed where the shop says it is collected. With Stripe Tax it is taxed by the buyer's address, since Stripe offers nothing else.
+- Nothing that is posted goes on sale before the shop has said what posting costs (`store.golive`, `store.product`).
+- `taxRates` items say with `postage` whether that state taxes it. In the books postage is income of its own (4200), and giving it back takes it from there.
+
+**Sending** is `store.order.send {lines?, carrier?, tracking?, tell?, note?, expect?}`: one parcel, with everything that is left when `lines` is not given. An order is `partly` sent until nothing is left. `expect` is how many parcels the page showed, so two people who press at once make one. The buyer is written to once for each parcel (`mailed["sent-<n>"]`), and their page has a link to follow it for USPS, UPS, FedEx and DHL. For an order that is collected the same command says it is ready.
+
+**Printing**: the function `fn-store-papers` lays out packing slips (letter) or address labels (4 by 6 inches, `pdfdoc`'s size `label`), at most 50 orders at a time. A page draws them with *Render PDF* and keeps the last ones a person printed in their own `storePrint`, which nobody else reads. An address has its country in full (`countryName`, *Country name*): CA alone could be California. Postage is not bought here.
+
+**Stock has a history.** Every command that changes `storeVariant.stock` writes a `storeStock` in the same commit: by how many, what was left, why (`held`, `back`, `returned`, `received`, `corrected`, `gone`), whose order, who. The changes of a variant add up to its stock. Read them with `store.stock`. A sale that takes a variant to 3 or to none tells the owner once.
+
+Tested by `go test ./features/store/...` (places, steps, what is refused) and forge's `starter/crm` `TestStoreShipping`.
