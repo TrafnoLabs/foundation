@@ -7,17 +7,17 @@
   "spec": {
     "command": "game.downDrone",
     "title": "Shoot down a drone",
-    "description": "Pays scrap for one of a swarm surge's drones shot down on the moon (V16); the target is the world's id. surge is the surge's index (Unix ms / 720000) and drone its drone, 0 to 7; the sender's pack gets 0.1 m³ of ore, once per sender, surge and drone (game.surges). Refused for a surge that is neither the current nor the last one, an unknown drone, one the sender already downed, or a full pack.",
+    "description": "Pays for one of a surge's drones shot down on the moon; the target is the world's id. When surges come, how many drones each has and what one gives are the world's game's (game.package, world.surge): surge is the surge's number (Unix seconds / every, whole) and drone its drone, from 0. What it gives goes into the sender's pack, once per sender, surge and drone (game.surges). Refused where nothing comes, for a surge that is neither the current nor the last one, an unknown drone, one the sender already downed, or a full pack.",
     "args": {
       "type": "object",
       "properties": {
         "surge": {
           "type": "integer",
-          "description": "The surge's index: Unix ms / 720000, rounded down"
+          "description": "The surge's number: Unix seconds / the game's world.surge.every, rounded down"
         },
         "drone": {
           "type": "integer",
-          "description": "The drone, 0 to 7"
+          "description": "The drone, from 0"
         }
       },
       "required": [
@@ -123,7 +123,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let cur = int(now().UnixMilli() / 720000); let k = string(int(surge)) + \".\" + string(int(drone)) + \".\" + user; let held = (pack?.dust ?? 0) + (pack?.rock ?? 0) + (pack?.ore ?? 0) + (pack?.iron ?? 0); surge != cur \u0026\u0026 surge != cur - 1 ? \"that surge is over\" : drone \u003c 0 || drone \u003e 7 || drone != int(drone) ? \"a surge's drones are 0 to 7\" : (state?.downed ?? {})[k] ?? false ? \"you already shot that drone down\" : held + 0.1 \u003e 4 ? \"your pack is full: load it into a ship's hold\" : \"\"",
+        "expr": "let s = land.surge; let cur = int(now().UnixMilli() / ((s?.every ?? 1) * 1000)); let k = string(int(surge)) + \".\" + string(int(drone)) + \".\" + user; s == nil ? \"nothing comes down on this world's moon\" : surge != cur && surge != cur - 1 ? \"that surge is over\" : drone < 0 || drone >= s.drones || drone != int(drone) ? \"a surge's drones are 0 to \" + string(int(s.drones) - 1) : (state?.downed ?? {})[k] ?? false ? \"you already shot that drone down\" : sum(map(filter(keys(give), materials[#]?.room ?? false), give[#])) > room ? \"your pack is full: load it into a ship's hold\" : \"\"",
         "type": "string"
       }
     },
@@ -157,7 +157,7 @@
         "y": 350
       },
       "config": {
-        "expr": "{surge: int(surge), drone: int(drone), pack: {ore: 0.1}}",
+        "expr": "{surge: int(surge), drone: int(drone), pack: pack}",
         "type": "json"
       }
     },
@@ -182,6 +182,46 @@
       "config": {
         "path": "args",
         "fix": "shoot down a drone of the surge that is on now, with room in your pack"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 250,
+        "y": 800
+      }
+    },
+    {
+      "id": "holds",
+      "type": "game.packHolds",
+      "title": "What the pack holds",
+      "position": {
+        "x": 760,
+        "y": 500
+      }
+    },
+    {
+      "id": "give",
+      "type": "data.expression",
+      "title": "What one gives",
+      "position": {
+        "x": 1000,
+        "y": 900
+      },
+      "config": {
+        "expr": "land.surge?.gives ?? {}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "change",
+      "type": "game.packChange",
+      "title": "What the pack pays and gets",
+      "position": {
+        "x": 1300,
+        "y": 700
       }
     }
   ],
@@ -254,16 +294,6 @@
       "to": {
         "node": "check",
         "pin": "state"
-      }
-    },
-    {
-      "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "check",
-        "pin": "pack"
       }
     },
     {
@@ -374,6 +404,116 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "pack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "give",
+        "pin": "land"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "change",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "give"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "check",
+        "pin": "land"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "check",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "room"
+      },
+      "to": {
+        "node": "check",
+        "pin": "room"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "give"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "pack"
+      },
+      "to": {
+        "node": "downed",
+        "pin": "pack"
       }
     }
   ]

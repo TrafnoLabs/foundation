@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DROP_HEIGHT, DROP_SECONDS, dropHeight } from './DropPod.ts'
+import { about } from '../story/World.fixture.ts'
+import { dropHeight } from './DropPod.ts'
+
+const by = about.landing!
 
 test('the pod falls from its height to the ground, slowing at the end', () => {
-  assert.equal(dropHeight(0), DROP_HEIGHT)
-  assert.equal(dropHeight(DROP_SECONDS), 0)
-  const late = dropHeight(DROP_SECONDS - 0.5) - dropHeight(DROP_SECONDS)
-  const early = dropHeight(0) - dropHeight(0.5)
+  assert.equal(dropHeight(0, by), by.height)
+  assert.equal(dropHeight(by.seconds, by), 0)
+  const late = dropHeight(by.seconds - 0.5, by) - dropHeight(by.seconds, by)
+  const early = dropHeight(0, by) - dropHeight(0.5, by)
   assert.ok(late < early / 10, `brakes: ${early} then ${late}`)
 })

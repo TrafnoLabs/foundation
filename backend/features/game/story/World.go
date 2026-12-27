@@ -12,9 +12,21 @@ import (
 // said by its Can, never by its name, so a game may have a forge in
 // anything it likes.
 
-// WorldRules is world.json: what there is in the game's world.
+// WorldRules is world.json: how the game's worlds are made and what there is
+// in them (Land.go).
 type WorldRules struct {
-	Outpost *Outpost `json:"outpost,omitempty"`
+	Outpost   *Outpost   `json:"outpost,omitempty"`
+	Planet    *Planet    `json:"planet,omitempty"`
+	Asteroids *Asteroids `json:"asteroids,omitempty"`
+	Wrecks    *Wrecks    `json:"wrecks,omitempty"`
+	Crop      *Crop      `json:"crop,omitempty"`
+	Herd      *Herd      `json:"herd,omitempty"`
+	Fish      *Fish      `json:"fish,omitempty"`
+	Surge     *Surge     `json:"surge,omitempty"`
+	Turret    *Turret    `json:"turret,omitempty"`
+	Body      *Needs     `json:"body,omitempty"`
+	Jump      *Jump      `json:"jump,omitempty"`
+	Landing   *Landing   `json:"landing,omitempty"`
 }
 
 // Outpost is who offers the contracts, in order.
@@ -227,6 +239,9 @@ func (p *Package) checkWorld() error {
 		if why := p.checkContract(p.Contracts[id]); why != "" {
 			return fmt.Errorf("contracts/%s.json: %s", id, why)
 		}
+	}
+	if why := p.checkLand(); why != "" {
+		return fmt.Errorf("world.json: %s", why)
 	}
 	offered := map[string]bool{}
 	if o := p.World.Outpost; o != nil {

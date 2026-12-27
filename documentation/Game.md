@@ -641,7 +641,7 @@ A world plays a game as an area does. `gameWorld` has `game`, set by `game.creat
 
 | File | Kind | Holds |
 |---|---|---|
-| `world.json` | `world` (one) | the `outpost`: who speaks for it, and its `contracts` in order |
+| `world.json` | `world` (one) | the `outpost`: who speaks for it, and its `contracts` in order; and the world itself ([below](#the-world-itself-forge-393l-4a)) |
 | `blocks/<id>.json` | `block` | `title`, `mass`, `color`, `glow`, `shape` (slab, glass, frame, bed, bench, furnace, desk; else a box), `does` (seat, thrust, turn, store, power, hold, refine), `cost` in components, `assembled` when an assembler makes it |
 | `designs/<id>.json` | `design` | a ship's or building's `blocks`, `static`, `chip`, `lift`, `crew`, and the three below |
 | `contracts/<id>.json` | `contract` | `skill`, `xp`, `needs`, `design`, `unlocks`, `job`, `level` |
@@ -655,7 +655,7 @@ A game with a `world` may have no `play` and no `rules`: it is a world alone, an
 
 **Where it is read.** The *Story package* node takes a `world` and gives the `designs`, `blocks` and `contracts` of the game it belongs to, worked out for a command to decide by (the indices of the blocks a use is done at, the seat, the holds). The engine reads the same package through `game.package`: `VoxelViewport.setPackage`, with `story/World.ts` for what follows from it (`opened`, `finished`, `contractList`). `game.shipDesigns {world}` and `game.contracts {world}` stay for tools.
 
-**Names that are left** are listed in `TestGraphsNameNoDesign`; the list may only get shorter. The wrecks and the first hour still name some in the engine.
+**Names that are left** are listed in `TestGraphsNameNoDesign`; the list may only get shorter. The first hour still names some in the engine.
 
 Tests: `features/game` `TestWorldsOfGames`, `TestWorldInGame`, `TestGraphsNameNoDesign`; `story` `TestWorldAlone`; the engine's `story/World.test.ts`.
 
@@ -670,7 +670,7 @@ Three more kinds of a game's parts, beside those of *A world of a game* (`story/
 | `tools/<id>.json` | `tool` | what having it changes: `digs` (bite, pace, power), `air`, `scans`, `guards` |
 
 - **A material's `kind` says how it is counted.** `ground` is what the engine's ground is made of (`dust`, `rock`, `ore`), a `vein` runs through the rock and `bulk` is made: they are m³ and take room in a pack. A `part` (what blocks cost and a store keeps) and a `thing` are counted and take none. A pack keeps veins under `minerals` and parts under `parts`, as it always did.
-- **A vein** is at `found` of a body's rock (a share, by moon, asteroid or planet) and runs by the pattern of its `order`, so a changed order moves it and two may not share one. A window meshes no ground before its world's game is known, and meshes it again when its veins change (`VoxelWorld.setVeins`).
+- **A vein** is at `found` of a body's rock (a share, by moon, asteroid or planet) and runs by the pattern of its `order`, so a changed order moves it and two may not share one. A window meshes no ground before its world's game is known, and meshes it again when its veins change (`VoxelWorld.setGround`).
 - **Amounts at a forge are for a m³** of its `load`; one forge recipe is `plain`, made when a load is not named. A material with `fuel` burns under any load. A fabricator makes three things at most, one for each of its keys, and a refinery one.
 - **`fits`** is what a material does fitted to a ship: `thrust`, up to `most` for all of them, or `jump`.
 - **A contract's `needs`** are `complete`, `jump`, and amounts by material in the ship's `hold` or in the `pack`. A tower's use says what it `burns`.
@@ -679,6 +679,30 @@ Three more kinds of a game's parts, beside those of *A world of a game* (`story/
 - **Events** `handedIn` and `refined` say what they changed as `cargo {<material>: m³}`, and `ingots` as `gives`. The folds still read the fields of before.
 
 Tests: `story` `World_test.go`; `features/game` `TestWorldsOfGames` (a game with a vein, a tool and a recipe of its own) and the tests of every use; the engine's `craft/*.test.ts` and `voxel/Bodies.test.ts`, over the built-in package (`story/World.fixture.ts`).
+
+## The world itself (forge 393l-4a)
+
+`world.json` also says how a world is made beside its moon and what there is in it (`story/Land.go`, where each number is described; the form and the schema come from it). A world's moon stays its own, the generator set in the World tab. The constants the V sections above speak of (`PLANET`, `RipeSeconds`, `SurgePeriodMs`, `NEEDS` and their like) are gone; what they held is in `packages/world/world.json`.
+
+| Key | What it is | Left out |
+|---|---|---|
+| `planet` | where the planet with air is, its size, hills, soil, air, colour from afar and `sea` | there is none, and `crop`, `herd`, `fish` and `jump` are refused |
+| `asteroids` | the sizes, heights, ore and pull of those a world's generator asks for | there are none |
+| `wrecks` | what lies broken on the moon: a `design`, how many and where, the `work` to tear a block off, what each `gives`, and `finds`, what single blocks hold (material or a manual) and the words for it | there are none |
+| `crop`, `herd`, `fish` | what is grown, hunted and caught on the planet: its `title`, times and the rations it gives | not offered |
+| `surge` | what comes down on the moon at set times, how many, how hard and what one gives | nothing comes |
+| `turret` | how far and how often a tool that `guards` shoots | needed when a tool guards |
+| `body` | how fast air, food and health go and come back | a player needs nothing |
+| `jump` | the battery a jump takes and where it comes out | there is nowhere to jump to |
+| `landing` | the pod a player first comes down in | they stand there |
+| `outpost` | who speaks for the contracts, as before | none is built at the pole |
+
+- **In a blueprint**: *Story package* gives it as `land`, and *Where in a world* (`game.where`) says how high a point is above the moon and the planet and whether it is near enough to either to be played in. No blueprint has a world's distances in it.
+- **In the browser**: `VoxelViewport.setPackage` makes the ground from it (`groundOf`, `VoxelWorld.setGround`) and lays the planet, herd and wrecks again when they change. Nothing is made, and nobody lands, before the game is known.
+- **A pack holds 4 m³** still, a constant (`PackCapacity`): a pack is a projection, which cannot read a game's parts.
+- **A block torn off a wreck** needs room for all it gives that is measured in m³, and is refused in a world there is not.
+
+Tests: `story` `World_test.go`; `features/game` `TestWorldsOfGames` (a game with a planet, wrecks, crop, herd and guard of its own); the engine's `voxel/Bodies.test.ts` and the tests of every piece, over the built-in package.
 
 ## Decisions to review after seeing it
 

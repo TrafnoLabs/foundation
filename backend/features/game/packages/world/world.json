@@ -1,4 +1,46 @@
 {
+  "asteroids": {
+    "from": 50,
+    "least": 8,
+    "most": 16,
+    "ore": 0.5,
+    "pull": 0.35,
+    "to": 90
+  },
+  "body": {
+    "air": 240,
+    "choke": 6,
+    "fed": 30,
+    "ration": 35,
+    "recover": 0.5,
+    "refill": 25,
+    "starve": 0.25
+  },
+  "crop": {
+    "apart": 1.5,
+    "food": 1,
+    "ripe": 90,
+    "title": "barley"
+  },
+  "fish": {
+    "food": 1,
+    "title": "fish"
+  },
+  "herd": {
+    "back": 300,
+    "each": 4,
+    "food": 3,
+    "groups": 3,
+    "title": "grazer"
+  },
+  "jump": {
+    "charge": 0.5,
+    "height": 60
+  },
+  "landing": {
+    "height": 160,
+    "seconds": 9
+  },
   "outpost": {
     "contracts": [
       "first-flight",
@@ -20,5 +62,56 @@
     "line": "Fliers and diggers welcome. The moon gives you enough to build a small ship and not a scrap more; anything bigger is made of what is out there, in the asteroids and what is left of the broken moons. Do me a job and the work will teach you something.",
     "name": "Quartermaster Ines Varga",
     "title": "The Pole Beacon outpost"
+  },
+  "planet": {
+    "air": 60,
+    "at": [
+      1600,
+      0,
+      0
+    ],
+    "color": "#4f6b3a",
+    "hills": 9,
+    "radius": 140,
+    "sea": 2.5,
+    "soil": 1.5
+  },
+  "surge": {
+    "drones": 8,
+    "every": 720,
+    "gives": {
+      "ore": 0.1
+    },
+    "hit": 8,
+    "lasts": 75,
+    "title": "swarm surge"
+  },
+  "turret": {
+    "every": 2.2,
+    "range": 28
+  },
+  "wrecks": {
+    "count": 2,
+    "design": "skiff",
+    "far": 45,
+    "finds": [
+      {
+        "block": 13,
+        "manual": "powerDrill",
+        "says": "Behind the cockpit plate, a waterlogged binder: a fabricator's manual for a powered drill. A cabin's bench can build it now"
+      },
+      {
+        "block": 26,
+        "gives": {
+          "coils": 1
+        },
+        "says": "Inside the drive core, wrapped in scorched foil: a jump coil, still whole. The cabin's fabricator could build a drive around it (M)"
+      }
+    ],
+    "gives": {
+      "ore": 0.25
+    },
+    "near": 30,
+    "work": 3
   }
 }

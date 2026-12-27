@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.placeTurret",
     "title": "Set down a sentry turret",
-    "description": "Sets the sender's sentry turret down on the moon (V17), or moves it there; the target is the world's id and x, y, z the point, metres from the moon's centre. During a swarm surge the turret shoots down drones within 28 m of it. Refused until the sender has crafted a turret at a bench (game.craft turret), or for a point off the moon.",
+    "description": "Sets the sender's sentry turret down on the moon, or moves it there; the target is the world's id and x, y, z the point, metres from the moon's centre. During a surge the turret shoots down the drones near it (game.package, world.turret says how far). Refused until the sender has crafted a tool that guards at a bench (game.craft), or for a point off the moon.",
     "args": {
       "type": "object",
       "properties": {
@@ -108,7 +108,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let r = (x ** 2 + y ** 2 + z ** 2) ** 0.5; none(keys(tools), tools[#].guards && (player?.tools?.[#] ?? false)) ? \"craft a turret at a field bench first\" : r > 130 ? \"the turret guards the moon: set it down there\" : \"\"",
+        "expr": "none(keys(tools), tools[#].guards && (player?.tools?.[#] ?? false)) ? \"craft a turret at a field bench first\" : moon > 24 ? \"the turret guards the moon: set it down there\" : \"\"",
         "type": "string"
       }
     },
@@ -166,7 +166,7 @@
       },
       "config": {
         "path": "args",
-        "fix": "craft a turret with game.craft at a bench (2 m³ of ore, 1.5 m³ of rock), then set it down on the moon"
+        "fix": "craft a tool that guards with game.craft at a bench, then set it down on the moon"
       }
     },
     {
@@ -176,6 +176,40 @@
       "position": {
         "x": 250,
         "y": 600
+      }
+    },
+    {
+      "id": "worldKey",
+      "type": "data.expression",
+      "title": "World key",
+      "position": {
+        "x": 250,
+        "y": 850
+      },
+      "config": {
+        "expr": "\"gameWorld.\" + target",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w",
+      "type": "live.readProjection",
+      "title": "Read the world",
+      "position": {
+        "x": 500,
+        "y": 850
+      },
+      "config": {
+        "projector": "game.worlds"
+      }
+    },
+    {
+      "id": "where",
+      "type": "game.where",
+      "title": "Where the point is",
+      "position": {
+        "x": 560,
+        "y": 1100
       }
     }
   ],
@@ -228,36 +262,6 @@
       "to": {
         "node": "check",
         "pin": "player"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "x"
-      },
-      "to": {
-        "node": "check",
-        "pin": "x"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "y"
-      },
-      "to": {
-        "node": "check",
-        "pin": "y"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "z"
-      },
-      "to": {
-        "node": "check",
-        "pin": "z"
       }
     },
     {
@@ -368,6 +372,86 @@
       "to": {
         "node": "check",
         "pin": "tools"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "worldKey",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "worldKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "w",
+        "pin": "value"
+      },
+      "to": {
+        "node": "where",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "where",
+        "pin": "land"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "x"
+      },
+      "to": {
+        "node": "where",
+        "pin": "x"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "y"
+      },
+      "to": {
+        "node": "where",
+        "pin": "y"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "z"
+      },
+      "to": {
+        "node": "where",
+        "pin": "z"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "moon"
+      },
+      "to": {
+        "node": "check",
+        "pin": "moon"
       }
     }
   ]
