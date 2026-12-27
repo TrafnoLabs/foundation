@@ -60,6 +60,15 @@ section.alt .shot{background:var(--bg)}.shot img{width:100%;height:100%;object-f
 .pages{display:flex;gap:12px;margin-top:40px}.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (max-width:640px){section{padding:40px 0}.hero{padding:56px 0}}
 @media (min-width:900px){.product .wrap{grid-template-columns:1.1fr 1fr}.about{grid-column:1/-1;max-width:760px}.shots{flex-wrap:wrap;overflow:visible}.shots a:not(:only-child){flex-basis:calc(50% - 6px)}.shots a:first-child{flex-basis:100%}}
+button{font:inherit;cursor:pointer}button.btn{min-height:48px}button.plain{background:none;border:0;padding:0;min-height:44px;color:var(--accent);text-decoration:underline}
+select{font:inherit;min-height:44px;padding:8px 12px;max-width:100%;color:var(--text);background:var(--bg);border:1px solid var(--muted);border-radius:var(--radius)}
+.field label{display:block;margin-bottom:6px}.tick{display:flex;gap:12px;align-items:center}.tick input{width:24px;height:24px;flex:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.note{padding:12px 16px;background:var(--surface);border-left:4px solid var(--accent)}
+.cart .wrap{max-width:820px}.lines{list-style:none;margin:24px 0;padding:0}.lines li{display:grid;grid-template-columns:96px 1fr auto;gap:8px 20px;padding:20px 0;border-top:1px solid rgba(127,127,127,.25)}
+.lines .bought{grid-template-columns:1fr auto}.lines img,.blank{width:96px;height:96px;object-fit:contain;background:var(--surface);border-radius:var(--radius)}
+.lines h2{font-size:1.1rem;margin:0 0 4px}.lines h2 a{color:var(--text)}.lines p{margin:0 0 4px}.what{min-width:0;overflow-wrap:anywhere}.many{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.sum{grid-column:3;grid-row:1;font-weight:600;text-align:right}.bought .sum{grid-column:2}
+.totals{width:100%;border-collapse:collapse;margin:24px 0}.totals th{text-align:left;font-weight:400}.totals td{text-align:right}.totals th,.totals td{padding:8px 0}.totals .all th,.totals .all td{font-weight:700;font-size:1.2rem;border-top:1px solid rgba(127,127,127,.4)}
+@media (max-width:640px){.lines li{grid-template-columns:64px 1fr auto}.lines img,.blank{width:64px;height:64px}.many{grid-column:1/-1}}
 </style>
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://axiom.test/s/1/owls/c/prints" />

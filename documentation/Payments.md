@@ -51,6 +51,10 @@ Events arrive two ways, and a trigger may listen to either:
 
 `payments/contracttest.Run` is the suite every type passes: `stripe.api` against the simulator through pushed and through watched events, and `stripe.test`.
 
+## Changed in forge 74b-1
+
+`checkout.create` takes more, all of it optional: a line's `description`, `images` and `taxCode`; `shippingAddress {countries}`, which has Stripe ask for an address; `shippingOptions` `[{name, reference, amount, minDays, maxDays}]`; `automaticTax`; and `expiresAt`, from 30 minutes to 24 hours ahead. A session gives back the customer's name, email and phone, `billingAddress`, `shipTo`, the `shipping` chosen, and `amountShipping`, `amountTax` and `amountDiscount`. `checkout.expire` closes an open session, and answers `conflict` when it is finished already. The test server's `pay` takes `email`, `name`, `phone`, `country`, `state` and `option`; its Stripe Tax charges 8.25% in Texas and nothing in Oregon. Every payments type passes the contract test's new parts, *something sent, with tax* and *a session closed*.
+
 ## Built in forge 55f-1
 
 `balance.list {after?, from?, limit?}` answers `{transactions, cursor, more}`: at most 100 [balance transactions](https://docs.stripe.com/api/balance_transactions/object), oldest first, each `{id, category, type, amount, fee, net, currency, createdAt, availableAt, description, source, paymentIntent}`. `category` is Stripe's reporting category in camelCase (`charge`, `refund`, `payout`, `payoutReversal`, `fee`, `dispute`, `disputeReversal`, `refundFailure`, `otherAdjustment` and the rest); `net` is what the balance changed by, and all of them add up to the balance. Keep `cursor` and ask `after` it; without one, `from` is where to start. Stripe lists newest first, so a start at a time pages back to it, at most 10 000 transactions, and is refused (`invalid`) past that. `payment.invoice {id}` answers the Stripe invoice a payment intent paid (Stripe's invoice payments), which is how a subscription's charge is matched to the invoice it paid. A restricted key needs read access to *Balance* and *Invoices* for them.

@@ -334,6 +334,18 @@ func (p sPrice) ours() payments.Price {
 	return out
 }
 
+type sAddress struct {
+	Line1      string `json:"line1"`
+	Line2      string `json:"line2"`
+	City       string `json:"city"`
+	State      string `json:"state"`
+	PostalCode string `json:"postal_code"`
+	Country    string `json:"country"`
+}
+
+// sessionPath is where a session is, before its id.
+const sessionPath = "/v1/checkout/sessions/"
+
 type sSession struct {
 	ID              string `json:"id"`
 	URL             string `json:"url"`
@@ -343,8 +355,27 @@ type sSession struct {
 	Customer        ref    `json:"customer"`
 	CustomerEmail   string `json:"customer_email"`
 	CustomerDetails *struct {
-		Email string `json:"email"`
+		Email   string    `json:"email"`
+		Name    string    `json:"name"`
+		Phone   string    `json:"phone"`
+		Address *sAddress `json:"address"`
 	} `json:"customer_details"`
+	Collected *struct {
+		Shipping *struct {
+			Name    string   `json:"name"`
+			Address sAddress `json:"address"`
+		} `json:"shipping_details"`
+	} `json:"collected_information"`
+	AmountSubtotal int64 `json:"amount_subtotal"`
+	TotalDetails   *struct {
+		Discount int64 `json:"amount_discount"`
+		Shipping int64 `json:"amount_shipping"`
+		Tax      int64 `json:"amount_tax"`
+	} `json:"total_details"`
+	ShippingCost *struct {
+		Amount int64           `json:"amount_subtotal"`
+		Rate   json.RawMessage `json:"shipping_rate"` // its id, or itself when asked for
+	} `json:"shipping_cost"`
 	PaymentIntent     ref               `json:"payment_intent"`
 	Subscription      ref               `json:"subscription"`
 	Invoice           ref               `json:"invoice"`
@@ -358,9 +389,30 @@ type sSession struct {
 func (s sSession) ours() payments.Session {
 	out := payments.Session{ID: s.ID, URL: s.URL, Mode: s.Mode, Status: s.Status, PaymentStatus: Camel(s.PaymentStatus), Customer: string(s.Customer),
 		CustomerEmail: s.CustomerEmail, PaymentIntent: string(s.PaymentIntent), Subscription: string(s.Subscription), Invoice: string(s.Invoice),
-		AmountTotal: s.AmountTotal, Currency: s.Currency, ClientReference: s.ClientReferenceID, Metadata: nonEmpty(s.Metadata), ExpiresAt: When(s.ExpiresAt)}
+		AmountTotal: s.AmountTotal, AmountSubtotal: s.AmountSubtotal, Currency: s.Currency, ClientReference: s.ClientReferenceID, Metadata: nonEmpty(s.Metadata), ExpiresAt: When(s.ExpiresAt)}
 	if out.CustomerEmail == "" && s.CustomerDetails != nil {
 		out.CustomerEmail = s.CustomerDetails.Email
+	}
+	if d := s.CustomerDetails; d != nil {
+		out.CustomerName, out.CustomerPhone = d.Name, d.Phone
+		if d.Address != nil && *d.Address != (sAddress{}) {
+			a := payments.Address(*d.Address)
+			out.BillingAddress = &a
+		}
+	}
+	if d := s.TotalDetails; d != nil {
+		out.AmountDiscount, out.AmountShipping, out.AmountTax = d.Discount, d.Shipping, d.Tax
+	}
+	if c := s.Collected; c != nil && c.Shipping != nil {
+		out.ShipTo = &payments.Recipient{Name: c.Shipping.Name, Address: payments.Address(c.Shipping.Address)}
+	}
+	if c := s.ShippingCost; c != nil {
+		var rate struct {
+			Name     string            `json:"display_name"`
+			Metadata map[string]string `json:"metadata"`
+		}
+		_ = json.Unmarshal(c.Rate, &rate) // an id alone says nothing more
+		out.Shipping = &payments.ShippingChosen{Name: rate.Name, Reference: rate.Metadata["reference"], Amount: c.Amount}
 	}
 	return out
 }
@@ -597,9 +649,9 @@ func (x *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 	case "checkout.create":
 		out, err = x.checkoutCreate(ctx, args)
 	case "checkout.get":
-		var s sSession
-		err = x.get(ctx, args, "/v1/checkout/sessions/", &s)
-		out = s.ours()
+		out, err = x.checkoutGet(ctx, args)
+	case "checkout.expire":
+		out, err = x.checkoutExpire(ctx, args)
 	case "payment.get":
 		var p sPaymentIntent
 		err = x.get(ctx, args, "/v1/payment_intents/", &p)
@@ -757,12 +809,63 @@ func (x *Session) checkoutCreate(ctx adapter.Context, args json.RawMessage) (any
 			f.set(p+"[price_data][currency]", l.Currency)
 			url.Values(f).Set(p+"[price_data][unit_amount]", strconv.FormatInt(l.UnitAmount, 10))
 			f.set(p+"[price_data][product_data][name]", l.Name)
+			f.set(p+"[price_data][product_data][description]", l.Description)
+			for j, u := range l.Images {
+				f.set(fmt.Sprintf("%s[price_data][product_data][images][%d]", p, j), u)
+			}
+			if in.AutomaticTax {
+				f.set(p+"[price_data][product_data][tax_code]", l.TaxCode)
+				f.set(p+"[price_data][tax_behavior]", "exclusive")
+			}
 		}
 		q := l.Quantity
 		if q == 0 {
 			q = 1
 		}
 		f.num(p+"[quantity]", q)
+	}
+	if in.AutomaticTax {
+		f.set("automatic_tax[enabled]", "true")
+		if in.Customer != "" { // where they are is what they say now
+			f.set("customer_update[address]", "auto")
+			if in.ShippingAddress != nil {
+				f.set("customer_update[shipping]", "auto")
+			}
+		}
+	}
+	if in.ShippingAddress != nil {
+		for i, c := range in.ShippingAddress.Countries {
+			f.set(fmt.Sprintf("shipping_address_collection[allowed_countries][%d]", i), c)
+		}
+	}
+	for i, o := range in.ShippingOptions {
+		p := fmt.Sprintf("shipping_options[%d][shipping_rate_data]", i)
+		f.set(p+"[type]", "fixed_amount")
+		f.set(p+"[display_name]", o.Name)
+		url.Values(f).Set(p+"[fixed_amount][amount]", strconv.FormatInt(o.Amount, 10))
+		f.set(p+"[fixed_amount][currency]", lineCurrency(in.Lines))
+		f.set(p+"[metadata][reference]", o.Reference)
+		if in.AutomaticTax {
+			code := o.TaxCode
+			if code == "" {
+				code = shippingTaxCode
+			}
+			f.set(p+"[tax_code]", code)
+			f.set(p+"[tax_behavior]", "exclusive")
+		}
+		for bound, n := range map[string]int64{"minimum": o.MinDays, "maximum": o.MaxDays} {
+			if n > 0 {
+				f.set(p+"[delivery_estimate]["+bound+"][unit]", "business_day")
+				f.num(p+"[delivery_estimate]["+bound+"][value]", n)
+			}
+		}
+	}
+	if in.ExpiresAt != "" {
+		at, err := time.Parse(time.RFC3339, in.ExpiresAt)
+		if err != nil {
+			return nil, connectors.Errorf(connectors.CodeInvalid, "expiresAt cannot be read: %v", err)
+		}
+		f.num("expires_at", at.Unix())
 	}
 	if in.Mode == "subscription" {
 		f.num("subscription_data[trial_period_days]", int64(in.TrialDays))
@@ -775,6 +878,60 @@ func (x *Session) checkoutCreate(ctx adapter.Context, args json.RawMessage) (any
 		return nil, err
 	}
 	return s.ours(), nil
+}
+
+// shippingTaxCode is Stripe's tax code for sending something.
+const shippingTaxCode = "txcd_92010001"
+
+// lineCurrency is the currency one-off lines are in.
+func lineCurrency(ls []payments.Line) string {
+	for _, l := range ls {
+		if l.Currency != "" {
+			return l.Currency
+		}
+	}
+	return "usd"
+}
+
+func (x *Session) checkoutGet(ctx adapter.Context, args json.RawMessage) (payments.Session, error) {
+	in, err := decode[byID](args)
+	if err != nil {
+		return payments.Session{}, err
+	}
+	id, err := idPath(in.ID)
+	if err != nil {
+		return payments.Session{}, err
+	}
+	var s sSession
+	err = x.call(ctx, http.MethodGet, sessionPath+id+"?expand[]=shipping_cost.shipping_rate", nil, "", &s)
+	return s.ours(), err
+}
+
+func (x *Session) checkoutExpire(ctx adapter.Context, args json.RawMessage) (any, error) {
+	in, err := decode[byID](args)
+	if err != nil {
+		return nil, err
+	}
+	id, err := idPath(in.ID)
+	if err != nil {
+		return nil, err
+	}
+	var s sSession
+	if err = x.call(ctx, http.MethodPost, sessionPath+id+"/expire", nil, "", &s); err == nil {
+		return s.ours(), nil
+	}
+	// Stripe refuses one that is not open: what it became says whether that
+	// is what was asked for
+	now, gerr := x.checkoutGet(ctx, args)
+	switch {
+	case gerr != nil:
+		return nil, err
+	case now.Status == "expired":
+		return now, nil
+	case now.Status == "complete":
+		return nil, connectors.Errorf(connectors.CodeConflict, "the Checkout session %s was completed", in.ID)
+	}
+	return nil, err
 }
 
 var reasons = map[string]bool{"duplicate": true, "fraudulent": true, "requestedByCustomer": true}

@@ -130,7 +130,6 @@
       "config": {
         "contract": "payments.stripe@1",
         "operation": "check",
-        "inputs": [],
         "outputs": [
           {
             "id": "ok",
@@ -150,7 +149,8 @@
         "sample": {
           "livemode": false,
           "ok": true
-        }
+        },
+        "title": "Check"
       }
     },
     {
@@ -387,6 +387,34 @@
             "type": "json",
             "optional": true,
             "description": "Our own keys and values kept on the object, e.g. the invoice's record id"
+          },
+          {
+            "id": "shippingAddress",
+            "name": "ShippingAddress",
+            "type": "json",
+            "optional": true,
+            "description": "Ask where to send it"
+          },
+          {
+            "id": "shippingOptions",
+            "name": "ShippingOptions",
+            "type": "json",
+            "optional": true,
+            "description": "The ways of sending it the customer chooses from, with a shippingAddress"
+          },
+          {
+            "id": "automaticTax",
+            "name": "AutomaticTax",
+            "type": "bool",
+            "optional": true,
+            "description": "Have Stripe Tax add the tax for where the customer is; the account must have it turned on. Prices are then without tax"
+          },
+          {
+            "id": "expiresAt",
+            "name": "ExpiresAt",
+            "type": "string",
+            "optional": true,
+            "description": "When it can no longer be paid, RFC 3339, 30 minutes to 24 hours from now; 24 hours when left out"
           }
         ],
         "outputs": [
@@ -479,6 +507,60 @@
             "name": "ExpiresAt",
             "type": "string",
             "description": "When an open session expires, RFC 3339"
+          },
+          {
+            "id": "amountSubtotal",
+            "name": "AmountSubtotal",
+            "type": "number",
+            "description": "The lines alone, before discount, shipping and tax"
+          },
+          {
+            "id": "amountDiscount",
+            "name": "AmountDiscount",
+            "type": "number",
+            "description": "What was taken off"
+          },
+          {
+            "id": "amountShipping",
+            "name": "AmountShipping",
+            "type": "number",
+            "description": "What sending it costs"
+          },
+          {
+            "id": "amountTax",
+            "name": "AmountTax",
+            "type": "number",
+            "description": "The tax Stripe worked out; 0 until the customer has said where they are"
+          },
+          {
+            "id": "customerName",
+            "name": "CustomerName",
+            "type": "string",
+            "description": "The name the customer gave"
+          },
+          {
+            "id": "customerPhone",
+            "name": "CustomerPhone",
+            "type": "string",
+            "description": "Their phone number, when it was asked for"
+          },
+          {
+            "id": "billingAddress",
+            "name": "BillingAddress",
+            "type": "json",
+            "description": "An address"
+          },
+          {
+            "id": "shipTo",
+            "name": "ShipTo",
+            "type": "json",
+            "description": "Who it is sent to, when it is sent"
+          },
+          {
+            "id": "shipping",
+            "name": "Shipping",
+            "type": "json",
+            "description": "The way of sending it the customer chose"
           }
         ],
         "connection": true,
@@ -495,7 +577,8 @@
           "paymentStatus": "unpaid",
           "status": "open",
           "url": "https://checkout.stripe.com/c/pay/cs_1"
-        }
+        },
+        "title": "Make a Checkout session"
       }
     },
     {
