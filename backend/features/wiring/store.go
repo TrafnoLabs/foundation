@@ -2,7 +2,10 @@ package wiring
 
 import (
 	"context"
+	"encoding/json"
 
+	foundation "github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	gtmlanding "github.com/SgtFlame/foundation/backend/features/gtm/landing"
 	gtmtrack "github.com/SgtFlame/foundation/backend/features/gtm/track"
@@ -45,6 +48,14 @@ func storeDeps(env *Env) storepublic.Deps {
 	}
 	d.Assets = func(ctx context.Context, tenant uint64, ids []string) map[string]gtmlanding.Asset {
 		return gtmlanding.ReadAssets(ctx, env.RecordDeps(), tenant, ids)
+	}
+	// a buyer pays through Billing's Stripe connection (forge 74b-1)
+	d.Call = func(args foundation.ServiceArgs, c connectors.Call) (json.RawMessage, *connectors.Error) {
+		dp := env.Connectors().Dispatcher
+		if dp == nil {
+			return nil, connectors.Errorf(connectors.CodeUnavailable, "there is no connector bus here")
+		}
+		return dp.Call(args, c)
 	}
 	return d
 }

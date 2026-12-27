@@ -49,14 +49,38 @@ func TestGolden(t *testing.T) {
 	hostile.Name = `<b onclick="x">Shop</b>`
 	preview := site()
 	preview.Preview = true
+	sells := site()
+	sells.Sells = true
+	choose := print()
+	choose.Choices = []Choice{{ID: "v1", Name: "A5", Price: "12.50"}, {ID: "v2", Name: "A4", Price: "18.00"}, {ID: "v3", Name: "A3", Price: "40.00", Sold: true}}
+	full := Cart{Currency: "usd", Subtotal: "43.00", Tax: "3.55", TaxName: "Sales tax (Texas)", Total: "46.55", Place: "TX", Places: []Link{{"Texas", "TX"}, {"Utah", "UT"}},
+		Later: []string{"You give the address it is sent to on the payment page."}, News: "Write to me about new prints", Ticks: true, Pays: true,
+		Lines: []CartLine{{Variant: "v1", Title: "Owl print", Options: "A5", Href: base + "/p/owl-print", Image: base + "/i/owl/f1?w=480", Alt: "A barn owl in ink", Quantity: 2, Most: 3, Price: "12.50", Total: "25.00"},
+			{Variant: "v9", Title: "Mug", Href: base + "/p/mug", Quantity: 1, Most: 1, Price: "18.00", Total: "18.00"}}}
+	wrong := Cart{Currency: "usd", Subtotal: "5", Total: "5", Note: `<script>alert(1)</script>`, Lines: []CartLine{{Variant: `"><b>`, Title: `<i onclick="x">`, Quantity: 1, Most: 2, Price: "5", Total: "5", Wrong: "Sold out. Take it out to go on."}}}
+	order := func(state string) Order {
+		return Order{Number: 1042, State: state, Currency: "usd", Subtotal: "43.00", Shipping: "5.00", Discount: "0.00", Tax: "3.55", TaxName: "Sales tax (Texas)", Total: "51.55", Email: "p…@example.test", SentTo: "Austin, TX, US",
+			Lines: []OrderLine{{Title: "Owl print", Options: "A5", Total: "25.00", Quantity: 2, Note: "Keep it *out of the sun*. <script>alert(1)</script>", After: "It is posted to you."}, {Title: "Mug", Total: "18.00", Quantity: 1, After: "It is posted to you."}}}
+	}
+	waiting := order("pending")
+	waiting.Pay, waiting.Email, waiting.SentTo, waiting.Next = "https://checkout.stripe.test/c/1", "", "", base+"/o/abc?look=1"
 	for name, res := range map[string]landinghtml.Result{
-		"home":    Home(site(), "Prints and mugs.", []landinghtml.Section{{Type: "hero", Title: "Owl & Thread", Text: "Things with owls on."}, {Type: "products", Title: "New"}, {Type: "collection", Collection: "prints"}, {Type: "collection", Collection: "gone"}}),
-		"list":    Listing(site(), List{Title: "Prints", Text: "On paper.", URL: base + "/c/prints?page=2", Cards: cards(), Prev: base + "/c/prints", Next: base + "/c/prints?page=3", Page: 2}),
-		"empty":   Listing(preview, List{Title: "Prints", URL: base + "/c/prints", Page: 1}),
-		"product": Page(site(), print()),
-		"hostile": Page(hostile, bad),
-		"policy":  Policy(site(), "Returns", "Within 30 days.\n\n# How\nWrite to us.", base+"/policies/returns"),
-		"message": Message(site(), "Nothing here", "This page does not exist."),
+		"buy":            Page(sells, choose),
+		"cart":           CartPage(sells, full),
+		"cart-empty":     CartPage(sells, Cart{}),
+		"cart-wrong":     CartPage(sells, wrong),
+		"order-waiting":  OrderPage(sells, waiting),
+		"order-still":    OrderPage(sells, order("pending")),
+		"order-paid":     OrderPage(sells, order("paid")),
+		"order-dropped":  OrderPage(sells, order("dropped")),
+		"order-refunded": OrderPage(sells, order("refunded")),
+		"home":           Home(site(), "Prints and mugs.", []landinghtml.Section{{Type: "hero", Title: "Owl & Thread", Text: "Things with owls on."}, {Type: "products", Title: "New"}, {Type: "collection", Collection: "prints"}, {Type: "collection", Collection: "gone"}}),
+		"list":           Listing(site(), List{Title: "Prints", Text: "On paper.", URL: base + "/c/prints?page=2", Cards: cards(), Prev: base + "/c/prints", Next: base + "/c/prints?page=3", Page: 2}),
+		"empty":          Listing(preview, List{Title: "Prints", URL: base + "/c/prints", Page: 1}),
+		"product":        Page(site(), print()),
+		"hostile":        Page(hostile, bad),
+		"policy":         Policy(site(), "Returns", "Within 30 days.\n\n# How\nWrite to us.", base+"/policies/returns"),
+		"message":        Message(site(), "Nothing here", "This page does not exist."),
 	} {
 		t.Run(name, func(t *testing.T) {
 			wellFormed(t, res.HTML)
@@ -78,6 +102,21 @@ func TestGolden(t *testing.T) {
 				t.Errorf("%s differs from what is drawn now (run with -update after a deliberate change)", path)
 			}
 		})
+	}
+}
+
+// A page that is one person's is never counted, listed or kept waiting for
+// longer than it must be.
+func TestPrivatePages(t *testing.T) {
+	s := site()
+	s.Sells, s.Script = true, "https://axiom.test/gtm/t.js"
+	for name, page := range map[string]string{"cart": CartPage(s, Cart{}).HTML, "paid": OrderPage(s, Order{State: "paid"}).HTML, "pending": OrderPage(s, Order{State: "pending", Next: base + "/o/abc?look=1"}).HTML} {
+		if strings.Contains(page, "gtm/t.js") || !strings.Contains(page, "noindex") {
+			t.Errorf("%s is counted or listed", name)
+		}
+		if looks := strings.Contains(page, `http-equiv="refresh"`); looks != (name == "pending") {
+			t.Errorf("%s looks again: %v", name, looks)
+		}
 	}
 }
 

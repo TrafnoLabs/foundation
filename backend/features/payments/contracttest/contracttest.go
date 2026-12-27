@@ -6,8 +6,11 @@ package contracttest
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/payments"
@@ -21,6 +24,9 @@ type Options struct {
 	// Pay pays a Checkout session as its customer would; FailPayment
 	// declines its card; Renew starts a subscription's next period paid.
 	Pay, FailPayment, Renew func(id string) error
+	// PayAs pays one as a customer who types these: name, email, state and
+	// the shipping option chosen. The state TX is taxed 8.25%.
+	PayAs func(id string, typed map[string]string) error
 	// Events gives the contract events seen so far, by name, oldest
 	// first; nil skips the event checks.
 	Events func() ([]string, error)
@@ -222,6 +228,73 @@ func Run(t *testing.T, c Caller, o Options) {
 			t.Fatalf("declined session: %+v", got)
 		}
 		seen("paymentFailed")
+	})
+
+	t.Run("something sent, with tax", func(t *testing.T) {
+		until := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
+		args := map[string]any{"key": k + "-shop", "mode": "payment", "clientReference": "store:o-1", "automaticTax": true, "expiresAt": until.Format(time.RFC3339),
+			"lines":           []map[string]any{{"name": "Linen notebook", "description": "Blue", "images": []string{"https://ledgerly.test/a.webp"}, "taxCode": "txcd_99999999", "unitAmount": 2000, "currency": "usd", "quantity": 2}},
+			"shippingAddress": map[string]any{"countries": []string{"US", "CA"}},
+			"shippingOptions": []map[string]any{{"name": "Standard post", "amount": 500, "reference": "standard", "minDays": 3, "maxDays": 7}, {"name": "Express", "amount": 1500, "reference": "express"}},
+			"successUrl":      "https://ledgerly.test/thanks", "cancelUrl": "https://ledgerly.test/cart"}
+		s := call[payments.Session](t, c, "checkout.create", args)
+		if s.AmountSubtotal != 4000 || s.Status != "open" || s.URL == "" {
+			t.Fatalf("session: %+v", s)
+		}
+		if at, err := time.Parse(time.RFC3339, s.ExpiresAt); err != nil || !at.Equal(until) {
+			t.Fatalf("it expires at %s, not %s", s.ExpiresAt, until)
+		}
+		for what, bad := range map[string]map[string]any{
+			"options without an address": {"shippingAddress": nil},
+			"a country in words":         {"shippingAddress": map[string]any{"countries": []string{"Canada"}}},
+			"six options":                {"shippingOptions": slices.Repeat([]map[string]any{{"name": "Post", "amount": 1}}, 6)},
+			"a time in words":            {"expiresAt": "tomorrow"},
+			"no time to pay":             {"expiresAt": time.Now().Add(time.Minute).UTC().Format(time.RFC3339)},
+		} {
+			a := maps.Clone(args)
+			maps.Copy(a, bad)
+			a["key"] = k + "-shop-" + strings.ReplaceAll(what, " ", "-")
+			if _, err := c("checkout.create", a); Code(err) != connectors.CodeInvalid {
+				t.Fatalf("%s: %v", what, err)
+			}
+		}
+		if o.PayAs == nil {
+			return
+		}
+		if err := o.PayAs(s.ID, map[string]string{"name": "Pat", "state": "TX", "option": "express"}); err != nil {
+			t.Fatal(err)
+		}
+		p := call[payments.Session](t, c, "checkout.get", map[string]any{"id": s.ID})
+		if p.AmountShipping != 1500 || p.AmountTax != 454 || p.AmountTotal != 4000+1500+454 || p.CustomerName != "Pat" ||
+			p.Shipping == nil || p.Shipping.Reference != "express" || p.Shipping.Name != "Express" || p.ShipTo == nil || p.ShipTo.Address.State != "TX" || p.ShipTo.Address.Line1 == "" || p.BillingAddress == nil {
+			t.Fatalf("paid session: %+v", p)
+		}
+	})
+
+	t.Run("a session closed", func(t *testing.T) {
+		open := func(key string) payments.Session {
+			return call[payments.Session](t, c, "checkout.create", map[string]any{"key": k + key, "mode": "payment", "lines": []map[string]any{{"name": "x", "unitAmount": 100, "currency": "usd"}}, "successUrl": "https://ledgerly.test/"})
+		}
+		s := open("-close")
+		for range 2 { // closing it again changes nothing
+			if got := call[payments.Session](t, c, "checkout.expire", map[string]any{"id": s.ID}); got.ID != s.ID || got.Status != "expired" || got.URL != "" {
+				t.Fatalf("closed: %+v", got)
+			}
+		}
+		seen("checkoutExpired")
+		if _, err := c("checkout.expire", map[string]any{"id": "cs_missing"}); Code(err) != connectors.CodeNotFound {
+			t.Fatalf("a missing session: %v", err)
+		}
+		if o.Pay == nil {
+			return
+		}
+		paid := open("-close-paid")
+		if err := o.Pay(paid.ID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c("checkout.expire", map[string]any{"id": paid.ID}); Code(err) != connectors.CodeConflict {
+			t.Fatalf("closing a paid session: %v", err)
+		}
 	})
 
 	t.Run("subscription", func(t *testing.T) {

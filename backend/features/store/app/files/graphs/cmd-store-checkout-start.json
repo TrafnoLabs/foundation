@@ -1,0 +1,798 @@
+{
+  "id": "cmd-store-checkout-start",
+  "name": "store.checkout.start",
+  "description": "Makes an order from what a buyer has in the cart (forge 74b-1), the target its long random id. Every price, the stock, the tax and the total are the shop's own, whatever the buyer's page says; what is counted leaves the stock now and comes back if it is not paid.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "checkout.start",
+    "title": "Start an order",
+    "description": "The app sends it when a buyer goes to pay, the target a new id of 26 letters and digits: args {items: [{variant, quantity}], place? (the state they named, for the shop's own tax rates, or other), news? (whether they ticked the box), total (what the cart showed them: another is refused)}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "description": "What is bought",
+          "items": {
+            "type": "object",
+            "properties": {
+              "variant": {
+                "type": "string",
+                "description": "The variant's id"
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "How many of it"
+              }
+            },
+            "required": [
+              "variant",
+              "quantity"
+            ]
+          }
+        },
+        "place": {
+          "type": "string",
+          "description": "The state the buyer named, as two letters, or other"
+        },
+        "news": {
+          "type": "boolean",
+          "description": "Whether they ticked the box to hear from the shop"
+        },
+        "total": {
+          "type": "string",
+          "description": "The total the cart showed, such as 48.00"
+        }
+      },
+      "required": [
+        "items",
+        "total"
+      ]
+    },
+    "area": "rec",
+    "targetType": "storeOrder",
+    "projection": "records.record",
+    "action": "entity:storeOrder.create",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "biz",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "business",
+      "type": "records.get",
+      "title": "Billing's settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 800
+      }
+    },
+    {
+      "id": "varsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: map(args.items, string(#.variant))}, limit: 30}"
+      }
+    },
+    {
+      "id": "vars",
+      "type": "records.query",
+      "title": "What is bought",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "prodsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], uniq(map(vs ?? [], string(#.product))))}, limit: 30}"
+      }
+    },
+    {
+      "id": "prods",
+      "type": "records.query",
+      "title": "The products they are of",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "rateId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let p = upper(trim(string(args.place ?? \"\"))); let hit = find(sh?.taxRates ?? [], string(#.place) == p); string(sh?.tax ?? \"none\") == \"rates\" \u0026\u0026 hit != nil ? string(hit.rate) : \"none\""
+      }
+    },
+    {
+      "id": "rate",
+      "type": "records.get",
+      "title": "The tax charged there",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingTaxRate"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "data.expression",
+      "title": "The lines as sold",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(args.items, { let w = #; let v = find(vs ?? [], string(#._id) == string(w.variant)); let p = v == nil ? nil : find(ps ?? [], string(#._id) == string(v.product)); let q = int(w.quantity);\n    let name = p == nil ? \"\" : string(p.title) + (string(v.option1 ?? \"\") == \"\" ? \"\" : \" (\" + join(filter([string(v.option1 ?? \"\"), string(v.option2 ?? \"\")], # != \"\"), \", \") + \")\");\n    ({v: v, q: q, wrong: v == nil || p == nil || v.active == false || !(p.status in [\"active\", \"soldOut\"]) || v.price == nil ? \"something in your cart is no longer sold\" + (p != nil \u0026\u0026 p.status in [\"active\", \"soldOut\"] ? \": \" + name : \"\") + \". Take it out to go on\"\n        : p.status == \"soldOut\" || v.stock != nil \u0026\u0026 int(v.stock) \u003c 1 ? name + \" has just sold out\" : v.stock != nil \u0026\u0026 int(v.stock) \u003c q ? \"there \" + (int(v.stock) == 1 ? \"is only 1\" : \"are only \" + string(int(v.stock))) + \" left of \" + name : p.kind == \"digital\" \u0026\u0026 q \u003e 1 ? name + \" is a file, so one is enough\" : \"\",\n      line: v == nil || p == nil || v.price == nil ? {} : {variant: string(v._id), product: string(p._id), title: p.title, options: join(filter([string(v.option1 ?? \"\"), string(v.option2 ?? \"\")], # != \"\"), \", \"), sku: string(v.sku ?? \"\"), kind: p.kind, quantity: q, price: decRound(v.price, 2), total: decMul(v.price, q, 2),\n        taxCode: string(p.taxCode ?? \"\"), noTax: p.noTax == true, image: len(p.images ?? []) \u003e 0 ? string(p.images[0].id) : \"\", alt: len(p.images ?? []) \u003e 0 ? string((p.alts ?? {})[string(p.images[0].id)] ?? \"\") : \"\", counted: v.stock != nil}}) })"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let wrong = filter(lines, #.wrong != \"\"); let sold = map(lines, #.line); let sub = len(wrong) \u003e 0 ? \"0\" : decSum(sold, \"total\"); let how = string(sh?.tax ?? \"none\"); let place = upper(trim(string(args.place ?? \"\")));\nlet taxable = len(wrong) \u003e 0 ? [] : filter(sold, #.noTax != true); let tax = how == \"rates\" \u0026\u0026 rate != nil \u0026\u0026 len(taxable) \u003e 0 ? decDiv(decMul(decSum(taxable, \"total\"), rate.percent ?? \"0\"), 100, 2) : \"0.00\"; let total = decRound(decAdd(sub, tax), 2);\nlet currency = string(b?.currency ?? \"usd\");\n{problem: kind != \"app\" ? \"the shop does this itself, when a buyer pays\" : !(target matches \"^[a-z2-7]{26}$\") ? \"an order's id is 26 random letters and digits\" : state != nil ? \"this order was placed already\" : sh?.open != true ? \"the shop is closed for now\" : string(b?.stripeConnection ?? \"\") == \"\" ? \"the shop cannot take cards yet: write to it instead\"\n   : len(uniq(map(args.items, string(#.variant)))) \u003c len(args.items) ? \"the same thing is in the cart twice\" : len(wrong) \u003e 0 ? wrong[0].wrong : how == \"rates\" \u0026\u0026 !(place matches \"^([A-Z][A-Z]|OTHER)$\") ? \"say which state you are in, for the sales tax\"\n   : decCmp(total, \"0.50\") \u003c 0 ? \"a card is charged at least 0.50\" : !(string(args.total) matches \"^[0-9]{1,9}([.][0-9]{1,2})?$\") || decCmp(args.total, total) != 0 ? \"a price has just changed: look at the cart again before you pay\" : \"\",\n values: {shop: \"main\", payment: \"pending\", lines: sold, post: any(sold, #.kind == \"physical\"), subtotal: decRound(sub, 2), tax: how == \"stripe\" ? nil : tax, taxHow: how, taxRate: rate != nil \u0026\u0026 how == \"rates\" ? string(rate._id) : \"\", taxName: how == \"rates\" \u0026\u0026 rate != nil ? string(rate.name) : \"\", taxPlace: how == \"rates\" ? place : \"\", total: total, currency: currency,\n   news: args.news == true \u0026\u0026 trim(string(sh?.news ?? \"\")) != \"\", newsWords: args.news == true ? string(sh?.news ?? \"\") : \"\", connection: string(b?.stripeConnection ?? \"\"), expiresAt: (date(time) + duration(\"32m\")).UTC().Format(\"2006-01-02T15:04:05Z\")},\n stock: map(filter(lines, #.v?.stock != nil), ({id: string(#.v._id), expect: #.v._seq, set: {stock: int(#.v.stock) - #.q}}))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "create",
+      "type": "records.create",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "stockList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.stock"
+      }
+    },
+    {
+      "id": "stock",
+      "type": "records.writeMany",
+      "title": "Held while they pay",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"store-due-\" + id"
+      }
+    },
+    {
+      "id": "jobIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{order: id}"
+      }
+    },
+    {
+      "id": "due",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "(date(time) + duration(\"33m\")).UTC().Format(\"2006-01-02T15:04:05Z\")"
+      }
+    },
+    {
+      "id": "later",
+      "type": "jobs.enqueue",
+      "title": "Look again when its time is over",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "graph": "store-settle"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "biz",
+        "pin": "value"
+      },
+      "to": {
+        "node": "business",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "varsQ",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "varsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vars",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "vars",
+        "pin": "records"
+      },
+      "to": {
+        "node": "prodsQ",
+        "pin": "vs"
+      }
+    },
+    {
+      "from": {
+        "node": "prodsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "prods",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "rateId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "rateId",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "rateId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rate",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "vars",
+        "pin": "records"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "vs"
+      }
+    },
+    {
+      "from": {
+        "node": "prods",
+        "pin": "records"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "rate",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "rate"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "create",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "create",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "create",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stockList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "create",
+        "pin": "then"
+      },
+      "to": {
+        "node": "stock",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "stockList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stock",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "due",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "stock",
+        "pin": "then"
+      },
+      "to": {
+        "node": "later",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "later",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jobIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "later",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "due",
+        "pin": "value"
+      },
+      "to": {
+        "node": "later",
+        "pin": "runAt"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "later",
+        "pin": "key"
+      }
+    }
+  ]
+}
