@@ -340,6 +340,8 @@ A sequence's email steps run as its workflow's agent, which `workflows.publish` 
 
 ## Changed in forge 68u-1: joining a space from a landing page
 
+A landing page may also show what the tenant's shop sells, with a `products` or a `collection` section (forge 74a-2, [Store.md](Store.md) › *Built in forge 74a-2*).
+
 A landing page may hold a **join section** (`landinghtml.Join`, `{type: "join", title, text, label, invite}`): a button to a Nexus space's open invite, named by the invite's record id. The page never stores the link: *Render landing page* and the public page ask `gtmlanding.Deps.Joins` (`gtmjoin.Links`, wired in `wiring/gtm.go`) for the join links of the invites its sections name, and only an open invite of the page's tenant that is not revoked, used up or expired gets one (`invites.JoinURL` on the deployment's guest hosts); any other is a problem, so publishing refuses a page whose invite stopped working. The button carries `data-axiom-join`, so the tracking snippet adds `axv` and `axp` to it as it does to form links.
 
 The join page (`Nexus.md` › *Changed in forge 68u-1*) hands a join that came with a visitor or ticked topics to **`gtmjoin.Record`**, which sends **`gtm.join.record`** as the app, keyed by the space membership (`gtmjoin-<space>-<user>`), so a second join of the same person does nothing. The command, which only the app may send, writes a **`gtmJoin`** (email, name, user, space, invite, visitor, page, status, the topics asked and the consents ticked among them). Its trigger `onJoin` enqueues **`gtm-joinFollow`** (keyed `gtm-join-<id>`), which:

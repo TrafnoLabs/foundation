@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features/cognition"
@@ -51,6 +52,18 @@ func FormBase(base string) string {
 // name, by invite id (forge 68u-1).
 type Joins func(ctx context.Context, tenant uint64, ids []string) map[string]string
 
+// GoodsFunc gives what the tenant's shop sells to products and collection
+// sections, or nil while it has no open shop (forge 74a-2).
+type GoodsFunc func(ctx context.Context, tenant uint64) func(landinghtml.Section) (landinghtml.Shelf, bool)
+
+// of asks for the shop only when a section shows it.
+func (g GoodsFunc) of(ctx context.Context, tenant uint64, secs []landinghtml.Section) func(landinghtml.Section) (landinghtml.Shelf, bool) {
+	if g == nil || !slices.ContainsFunc(secs, landinghtml.Section.OfShop) {
+		return nil
+	}
+	return g(ctx, tenant)
+}
+
 // InvitesOf are the invites a page's join sections name.
 func InvitesOf(secs []landinghtml.Section) []string {
 	var ids []string
@@ -79,6 +92,7 @@ func ContributeJoins(reg *extensions.Registry, base Base, joins Joins) {
 type Links struct {
 	Joins  Joins
 	Assets AssetsFunc
+	Goods  GoodsFunc // forge 74a-2
 }
 
 // ContributeLinks registers the Render landing page node with links.
@@ -86,7 +100,7 @@ func ContributeLinks(reg *extensions.Registry, base Base, links Links) {
 	joins := links.Joins
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: RenderID, Source: "gtm", Order: 971}, Title: "Render landing page", Category: "Go to market",
-		Description: "Draws a landing page design (forge 62f-1) as the whole HTML page visitors see at /p/<tenant>/<slug>: sections in order with the theme, responsive, no scripts of its own. Section types: hero {title, text, image, alt, label, href, label2, href2, align}, benefits {title, text, items: [{title, text, image}]}, pricing {title, text, items: [{title, price, period, text (a feature a line), label, href, highlight}]}, testimonials {title, items: [{text, title (the person), role, image}]}, faq {title, items: [{title (question), text (answer)}]}, form {title, text, href: an Axiom form's public link}, cta {title, text, label, href, align}, join {title, text, label, invite: an open invite of one of the tenant's Nexus spaces, align} (a button to the invite's join link on the guest host; joiners become CRM contacts with a touch, forge 68u-1), text {title, text}, image {image, alt, text}, footer {text}; text is a small Markdown (# and ## headings, - lists, **bold**, *italic*, [label](address)); links are https://, mailto: or #<section id>, images https:// or an uploaded image as asset:<gtmAsset id> (forge 62f-5). Anything else is left out and named in problems. Also gives url, the page's public address when slug is given.",
+		Description: "Draws a landing page design (forge 62f-1) as the whole HTML page visitors see at /p/<tenant>/<slug>: sections in order with the theme, responsive, no scripts of its own. Section types: hero {title, text, image, alt, label, href, label2, href2, align}, benefits {title, text, items: [{title, text, image}]}, pricing {title, text, items: [{title, price, period, text (a feature a line), label, href, highlight}]}, testimonials {title, items: [{text, title (the person), role, image}]}, faq {title, items: [{title (question), text (answer)}]}, form {title, text, href: an Axiom form's public link}, cta {title, text, label, href, align}, join {title, text, label, invite: an open invite of one of the tenant's Nexus spaces, align} (a button to the invite's join link on the guest host; joiners become CRM contacts with a touch, forge 68u-1), products {title, text, products: [product ids of the tenant's shop, in order; its first ones when left out], count (4)}, collection {title, text, collection: a shop collection's id, count} (what the tenant's open shop sells, each a link to its page, forge 74a-2), text {title, text}, image {image, alt, text}, footer {text}; text is a small Markdown (# and ## headings, - lists, **bold**, *italic*, [label](address)); links are https://, mailto: or #<section id>, images https:// or an uploaded image as asset:<gtmAsset id> (forge 62f-5). Anything else is left out and named in problems. Also gives url, the page's public address when slug is given.",
 		Example:     "Render landing page of the page's sections before publishing it, refusing while problems is not empty",
 		Tags:        []string{"gtm", "landing", "page", "html", "render", "website"},
 		Sample:      cognition.Values{"html": "<!DOCTYPE html>…", "text": "Close your books in an hour", "links": 3, "forms": []any{}, "problems": []any{}, "ok": true, "url": "https://axiom.example/p/1/launch"},
@@ -137,6 +151,7 @@ func ContributeLinks(reg *extensions.Registry, base Base, links Links) {
 			if ids := landinghtml.Assets(p.Sections); links.Assets != nil && len(ids) > 0 {
 				o.Assets = PreviewURLs(links.Assets(x.Context(), x.Principal.TenantID, ids))
 			}
+			o.Goods = links.Goods.of(x.Context(), x.Principal.TenantID, p.Sections)
 			res := landinghtml.Render(p, o)
 			url := ""
 			if b != "" && ValidSlug(slug) {

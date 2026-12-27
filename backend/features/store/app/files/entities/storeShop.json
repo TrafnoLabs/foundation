@@ -89,13 +89,52 @@
       "name": "Saves",
       "type": "number",
       "description": "How many times it was saved: a save says which one it began from, so nobody saves over what they did not see"
+    },
+    {
+      "id": "open",
+      "name": "Open",
+      "type": "bool",
+      "description": "Whether anybody is let in: a closed shop's address says there is none"
+    },
+    {
+      "id": "openedAt",
+      "name": "First opened",
+      "type": "dateTime",
+      "description": "When it was first opened"
+    },
+    {
+      "id": "home",
+      "name": "Front page",
+      "type": "json",
+      "description": "The front page's sections as they are being designed: a landing page's, with products and collection for what is sold"
+    },
+    {
+      "id": "theme",
+      "name": "Theme",
+      "type": "json",
+      "description": "The colours, font, width and corners of its pages, as they are being designed"
+    },
+    {
+      "id": "published",
+      "name": "Front page as visitors see it",
+      "type": "json",
+      "description": "The sections and theme as last published: {sections, theme}. Until there is one, a plain page is drawn"
+    },
+    {
+      "id": "publishedAt",
+      "name": "Published",
+      "type": "dateTime",
+      "description": "When the front page was last published"
     }
   ],
   "indexes": [],
   "access": {
     "delete": "false",
     "commands": [
-      "store.shop.save"
+      "store.shop.save",
+      "store.shop.design",
+      "store.shop.publish",
+      "store.shop.setOpen"
     ]
   },
   "titleField": "name"

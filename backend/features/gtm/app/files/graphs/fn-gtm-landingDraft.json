@@ -55,7 +55,7 @@
             "id": "sections",
             "type": "json",
             "optional": true,
-            "description": "The sections in order: hero {title, text, image, alt, label, href, label2, href2}, benefits {title, text, items: [{title, text, image}]}, pricing {title, text, items: [{title, price, period, text (a feature a line), label, href, highlight}]}, testimonials {title, items: [{text, title (the person), role, image}]}, faq {title, items: [{title (question), text (answer)}]}, form {id: signup, title, text, href: an Axiom form's public link}, cta {title, text, label, href}, text {title, text: small Markdown}, image {image, alt, text}, footer {text}; links https://, mailto: or #\u003csection id\u003e, images https://"
+            "description": "The sections in order: hero {title, text, image, alt, label, href, label2, href2}, benefits {title, text, items: [{title, text, image}]}, pricing {title, text, items: [{title, price, period, text (a feature a line), label, href, highlight}]}, testimonials {title, items: [{text, title (the person), role, image}]}, faq {title, items: [{title (question), text (answer)}]}, form {id: signup, title, text, href: an Axiom form's public link}, cta {title, text, label, href}, products {title, text, products: [ids of products on sale in the shop, in order; its first ones when left out], count}, collection {title, text, collection: the id of a shop collection, count}, text {title, text: small Markdown}, image {image, alt, text}, footer {text}; links https://, mailto: or #\u003csection id\u003e, images https://"
           },
           {
             "id": "theme",

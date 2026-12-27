@@ -21,7 +21,7 @@
   },
   {
     "path": "sections[4].type",
-    "message": "\"marquee\" is not a section type: use one of hero, benefits, pricing, testimonials, faq, form, cta, join, text, image, footer"
+    "message": "\"marquee\" is not a section type: use one of hero, benefits, pricing, testimonials, faq, products, collection, form, cta, join, text, image, footer"
   },
   {
     "path": "sections[5].items[0].title",
