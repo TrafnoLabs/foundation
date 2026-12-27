@@ -68,7 +68,7 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 	}
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "game.describe", Source: source}, Title: "Describe a game", Effect: tools.EffectRead, App: App,
-		Description: "Describes a story game: its title, the ids of its parts by kind (its steps, dialogues, items, places), the order its steps are played in, and whether it is whole, with the first thing wrong when it is not. Without a game, lists the games. Read a part with game.readPart, and change the game with game.putPart, game.changePart and game.removePart.",
+		Description: "Describes a story game: its title, the ids of its parts by kind (its steps, dialogues, items, places), its areas (read one with game.describeArea), the order its steps are played in, and whether it is whole, with the first thing wrong when it is not. Without a game, lists the games. Read a part with game.readPart, and change the game with game.putPart, game.changePart and game.removePart.",
 		Input:       json.RawMessage(`{"type":"object","properties":{"game":{"type":"string","description":"The game's id; leave it out to list the games"},` + branchParam + `}}`),
 		Run: func(call tools.Call) (tools.Result, error) {
 			a, err := tools.Decode[gameParams](call)
@@ -87,7 +87,11 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 				}
 				return tools.Result{Content: content(map[string]any{"games": games}), Summary: fmt.Sprintf("%d games", len(games))}, nil
 			}
-			w, err := ReadGame(call.Context(), onBranch(store, a.Game, a.Branch), call.Principal.TenantID, a.Game)
+			if err := badBranch(a.Branch); err != nil {
+				return tools.Result{}, err
+			}
+			on := onBranch(store, a.Game, a.Branch)
+			w, err := ReadGame(call.Context(), on, call.Principal.TenantID, a.Game)
 			if err != nil {
 				log.Error(call.Context(), err, "cannot read game %s", a.Game)
 				return tools.Result{}, fmt.Errorf("the game cannot be read")
@@ -106,12 +110,17 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 					lines = append(lines, l)
 				}
 			}
+			areas, err := areasOf(call, on, a.Game)
+			if err != nil {
+				log.Error(call.Context(), err, "cannot read the areas of game %s", a.Game)
+				return tools.Result{}, fmt.Errorf("the game's areas cannot be read")
+			}
 			check := w.Check()
 			state := "whole"
 			if !check.OK {
 				state = "not whole: " + strings.TrimPrefix(check.File+": "+check.Message, ": ")
 			}
-			return tools.Result{Content: content(map[string]any{"game": w.Game, "parts": ids, "lines": lines, "check": check}),
+			return tools.Result{Content: content(map[string]any{"game": w.Game, "parts": ids, "areas": areas, "lines": lines, "check": check}),
 				Summary: fmt.Sprintf("**%s**: %d parts, %s", w.Game.Title, len(w.Parts), state)}, nil
 		},
 	})
@@ -131,6 +140,9 @@ func contributeGameTools(reg *extensions.Registry, deps func() Deps) {
 			k, ok := story.KindOf(a.Kind)
 			if !ok || k.Single != (a.ID == "") || !live.ValidToken(PartID(a.Game, a.Kind, a.ID)) {
 				return tools.Result{}, fmt.Errorf("give the game, the kind (game.partKinds lists them) and the part's id, which rules and play do not have")
+			}
+			if err := badBranch(a.Branch); err != nil {
+				return tools.Result{}, err
 			}
 			store = onBranch(store, a.Game, a.Branch)
 			g, ok, err := store.Get(call.Context(), call.Principal.TenantID, GamesProjector, GameType+"."+a.Game)
@@ -196,6 +208,35 @@ func listGames(call tools.Call, store live.Store) ([]Game, error) {
 		var g Game
 		if !e.Deleted && json.Unmarshal(e.Value.Value, &g) == nil && !g.Deleted {
 			out = append(out, g)
+		}
+	}
+	return nil, ctx.Err()
+}
+
+// AreaName is an area of a game in brief.
+type AreaName struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	PieceSet string `json:"pieceSet"`
+	Part     string `json:"part,omitempty"` // the part of the game it is
+}
+
+func areasOf(call tools.Call, store live.Store, game string) ([]AreaName, error) {
+	ctx, stop := context.WithCancel(call.Context())
+	defer stop()
+	w, err := store.Watch(ctx, call.Principal.TenantID, AreasProjector, AreaType+".*")
+	if err != nil {
+		return nil, err
+	}
+	out := []AreaName{}
+	for e := range w {
+		if e == nil {
+			slices.SortFunc(out, func(a, b AreaName) int { return strings.Compare(a.ID, b.ID) })
+			return out, nil
+		}
+		var a GameArea
+		if !e.Deleted && json.Unmarshal(e.Value.Value, &a) == nil && !a.Deleted && a.Game == game {
+			out = append(out, AreaName{ID: a.ID, Name: a.Name, PieceSet: a.PieceSet, Part: a.Part})
 		}
 	}
 	return nil, ctx.Err()

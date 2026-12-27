@@ -16,12 +16,13 @@ import (
 // ActorBuilder is the chat's actor in presence (forge 06g question 1).
 const ActorBuilder = "builder"
 
-// builderPresence puts a chat round in the presence of the app it changes
+// BuilderPresence puts a chat round in the presence of the app it changes
 // and of each part it touches, as the Builder beside its user, with the
 // part it is on (forge 06g). The entries are refreshed while the round
 // lasts and cleared when it ends (the chat.roundEnd hook).
-type builderPresence struct {
+type BuilderPresence struct {
 	store  func() *presence.Presence
+	where  func(app string, op live.Op) []Where
 	mu     sync.Mutex
 	rounds map[uint64]*roundPresence
 }
@@ -34,8 +35,10 @@ type roundPresence struct {
 	stop      chan struct{}
 }
 
-func newBuilderPresence(store func() *presence.Presence) *builderPresence {
-	return &builderPresence{store: store, rounds: map[uint64]*roundPresence{}}
+// NewBuilderPresence shows a round where says an op works (WhereOf for an
+// app; a game has its own, forge 393i).
+func NewBuilderPresence(store func() *presence.Presence, where func(app string, op live.Op) []Where) *BuilderPresence {
+	return &BuilderPresence{store: store, where: where, rounds: map[uint64]*roundPresence{}}
 }
 
 // Where is what one op is working on, in the editors' presence states.
@@ -107,7 +110,7 @@ func WhereOf(appID string, op live.Op) []Where {
 
 // Touch shows the round's Builder where the batch's ops worked: on each
 // object, at the last op's place there.
-func (b *builderPresence) Touch(args features.ServiceArgs, appID string, ops []live.Op) {
+func (b *BuilderPresence) Touch(args features.ServiceArgs, appID string, ops []live.Op) {
 	store := b.store()
 	if store == nil || args.Meta.RoundID == 0 {
 		return
@@ -121,7 +124,7 @@ func (b *builderPresence) Touch(args features.ServiceArgs, appID string, ops []l
 	}
 	changed := map[string]json.RawMessage{}
 	for _, op := range ops {
-		for _, w := range WhereOf(appID, op) {
+		for _, w := range b.where(appID, op) {
 			if !presence.ValidObject(w.Object) {
 				continue
 			}
@@ -140,7 +143,7 @@ func (b *builderPresence) Touch(args features.ServiceArgs, appID string, ops []l
 
 // refresh keeps the round's entries alive until it ends: a model step may
 // take longer than presence's TTL.
-func (b *builderPresence) refresh(r *roundPresence) {
+func (b *BuilderPresence) refresh(r *roundPresence) {
 	t := time.NewTicker(presence.Refresh)
 	defer t.Stop()
 	for {
@@ -162,7 +165,7 @@ func (b *builderPresence) refresh(r *roundPresence) {
 }
 
 // End clears the round's entries.
-func (b *builderPresence) End(args features.ServiceArgs, roundID uint64) {
+func (b *BuilderPresence) End(args features.ServiceArgs, roundID uint64) {
 	b.mu.Lock()
 	r := b.rounds[roundID]
 	delete(b.rounds, roundID)
