@@ -76,6 +76,24 @@ func (c Context) Accepted(result json.RawMessage) error {
 	return c.books.LedgerPut(c, c.Tenant(), c.Connection, c.Operation, c.Key, connectors.LedgerEntry{Result: result, CallID: c.CallID})
 }
 
+// Began notes that work with the call's key begins and gives when it
+// first did: now for a first try, the first try's time for a retry, in
+// any process (forge 393e). Call it before asking the service to make
+// something that cannot be found by the key again; a call without a key
+// begins now.
+func (c Context) Began() (time.Time, error) {
+	if c.Key == "" || c.books == nil {
+		return time.Now().UTC(), nil
+	}
+	return c.books.LedgerBegin(c, c.Tenant(), c.Connection, c.Operation, c.Key)
+}
+
+// WithBooks is c keeping its books in b, for a type's own tests.
+func (c Context) WithBooks(b connectors.Books) Context {
+	c.books = b
+	return c
+}
+
 // Vouched reports whether the dispatcher vouched that the caller may use
 // the file: one held by a record the caller may read, named by the
 // reference's heldBy (forge 07n question 3).

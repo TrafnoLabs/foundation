@@ -40,7 +40,7 @@ func open(t *testing.T, token string) (*githubtest.Server, adapter.Session, func
 }
 
 func TestMetadata(t *testing.T) {
-	cs := map[string]connectors.Contract{git.RepoRef: git.RepoContract(), git.ReviewRef: git.ReviewContract()}
+	cs := map[string]connectors.Contract{git.RepoRef: git.RepoContract(), git.ReviewRef: git.ReviewContract(), git.HostingRef: git.HostingContract()}
 	if ps := connectors.CheckType(github.Type(), func(ref string) (connectors.Contract, bool) { c, ok := cs[ref]; return c, ok }); len(ps) > 0 {
 		t.Fatal(ps)
 	}

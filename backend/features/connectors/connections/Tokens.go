@@ -17,6 +17,9 @@ type Tokens struct {
 	ExpiresAt    time.Time `json:"expiresAt,omitzero"`
 	// Provider is the provider that issued them.
 	Provider string `json:"provider"`
+	// AppPage is TokenSource's, read from the registration each time and
+	// never kept.
+	AppPage string `json:"-"`
 }
 
 // SignInAgain is the last error of a connection whose refresh token was
@@ -27,6 +30,10 @@ const SignInAgain = "signIn: the sign-in expired; sign in again"
 // it when it is about to expire (connectors/oauth.Tokens).
 type TokenSource interface {
 	Access(ctx context.Context, d Deps, tenant uint64, c Connection) (Tokens, error)
+	// AppPage is where an account lets the app registered with provider
+	// reach more, empty when it has no such page or the registration does
+	// not name its app (OAuthProvider.AppPageFor).
+	AppPage(ctx context.Context, d Deps, tenant uint64, provider string) string
 }
 
 // ReadTokens reads a connection's tokens and the version they are kept
@@ -52,6 +59,9 @@ func accessSettings(t Tokens) map[string]any {
 	out := map[string]any{"accessToken": t.AccessToken}
 	if !t.ExpiresAt.IsZero() {
 		out["expiresAt"] = t.ExpiresAt.UTC().Format(time.RFC3339)
+	}
+	if t.AppPage != "" {
+		out["appPage"] = t.AppPage
 	}
 	return out
 }

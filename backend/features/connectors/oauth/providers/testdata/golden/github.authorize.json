@@ -1,0 +1,12 @@
+{
+  "endpoint": "https://github.com/login/oauth/authorize",
+  "query": {
+    "client_id": "h-client",
+    "code_challenge": "xTYRBLTDt1gS3-rw_3FBVafZ0iNg9bZYBbG8fRPvkEs",
+    "code_challenge_method": "S256",
+    "redirect_uri": "https://axiom.example.com/api/v1/connectors/oauth/callback",
+    "response_type": "code",
+    "scope": "offline_access",
+    "state": "state-1"
+  }
+}

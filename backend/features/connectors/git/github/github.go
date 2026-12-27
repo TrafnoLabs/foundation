@@ -4,9 +4,12 @@
 // through the Git Data API (blobs, a tree on the parent's, a commit, then
 // the ref moved with force false, which is the expectHead check); pull
 // requests are git.review@1. pushed and pullRequestChanged are polled at
-// the connection's pollSeconds. Authentication is a fine-grained personal
-// access token (contents and pull requests, read and write, on chosen
-// repositories); Sign in with GitHub comes with 26a-2.
+// the connection's pollSeconds. A connection signs in with GitHub, through
+// the GitHub App of connectors.oauth (forge 393e), or uses a fine-grained
+// personal access token (contents and pull requests, read and write, on
+// chosen repositories). One with an owner and a repository reaches only
+// that; one without reaches those GitHub lets it, each call naming its
+// repository, and has git.hosting@1.
 package github
 
 import (
@@ -27,6 +30,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/connectors/git"
+	"github.com/SgtFlame/foundation/backend/features/connectors/oauth/providers"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 )
 
@@ -40,19 +44,24 @@ const DefaultBase = "https://api.github.com"
 // SettingsSchema is a connection's settings, in Configuration's schema
 // language; the token is a secret.
 const SettingsSchema = `{"type":"object","properties":{
-  "owner":{"type":"string","title":"Owner","description":"The repository's owner, a user or organization (SgtFlame)"},
-  "repo":{"type":"string","title":"Repository","description":"The repository's name (code-and-castles)"},
-  "token":{"type":"secret","title":"Access token","description":"A fine-grained personal access token for the repository, with Contents and Pull requests read and write"},
-  "baseUrl":{"type":"string","title":"API URL","description":"The API's root: https://api.github.com, or https://<host>/api/v3 for GitHub Enterprise Server"},
+  "signIn":{"type":"enum","title":"Sign in with","options":[{"value":"token","label":"An access token"},{"value":"github","label":"GitHub"}],"description":"GitHub signs you in on GitHub's own page, for your account and the organizations that let Axiom in; an access token is one you made on GitHub and paste below"},
+  "owner":{"type":"string","title":"Owner","description":"The repository's owner, a user or organization (SgtFlame), to keep the connection to one repository; leave it and the repository empty to reach every one GitHub allows"},
+  "repo":{"type":"string","title":"Repository","description":"The repository's name (code-and-castles), with its owner"},
+  "token":{"type":"secret","title":"Access token","description":"When you do not sign in: a fine-grained personal access token with Contents and Pull requests read and write"},
+  "baseUrl":{"type":"string","title":"API URL","description":"The API's root: https://api.github.com, or https://<host>/api/v3 for GitHub Enterprise Server, which takes an access token"},
   "pollSeconds":{"type":"integer","minimum":15,"title":"Poll every","description":"Seconds between looks for pushes and pull request changes; 60 when left out"},
-  "allowDefaultBranch":{"type":"boolean","title":"Allow commits to the default branch","description":"Let the git tools and nodes commit straight to the default branch; otherwise they commit to another branch and open a pull request"}},"required":["owner","repo"]}`
+  "allowDefaultBranch":{"type":"boolean","title":"Allow commits to the default branch","description":"Let the git tools and nodes commit straight to the default branch; otherwise they commit to another branch and open a pull request"}}}`
+
+// SignInGitHub is the signIn setting of a connection signed in with GitHub.
+const SignInGitHub = providers.GitHub
 
 // Type is git.github.
 func Type() connectors.Type {
 	return connectors.Type{
-		ID: TypeID, Contracts: []string{git.RepoRef, git.ReviewRef}, Source: connectors.SourceBuiltin, Settings: json.RawMessage(SettingsSchema),
+		ID: TypeID, Contracts: []string{git.RepoRef, git.ReviewRef, git.HostingRef}, Source: connectors.SourceBuiltin, Settings: json.RawMessage(SettingsSchema),
 		Services: []string{"files"},
-		Meta:     connectors.Meta{Title: "GitHub", Description: "A GitHub repository through GitHub's API, with a fine-grained access token: reads branches, trees and files, commits many files at once without cloning, opens and reads pull requests, and notices pushes and pull request changes by polling.", Tags: []string{"git", "github", "code"}, Icon: "github"},
+		OAuth:    &connectors.OAuth{Field: "signIn", Choices: []connectors.OAuthChoice{{Provider: providers.GitHub, Scopes: []string{providers.GitHubOffline}}}},
+		Meta:     connectors.Meta{Title: "GitHub", Description: "GitHub repositories through GitHub's API, signed in with GitHub or with a fine-grained access token: one repository, or every one your accounts let Axiom reach. Reads branches, trees and files, commits many files at once without cloning, opens and reads pull requests, makes private repositories, and notices one repository's pushes and pull request changes by polling.", Tags: []string{"git", "github", "code"}, Icon: "github"},
 	}
 }
 
@@ -69,7 +78,15 @@ type Settings struct {
 	BaseURL            string `json:"baseUrl"`
 	PollSeconds        int    `json:"pollSeconds"`
 	AllowDefaultBranch bool   `json:"allowDefaultBranch"`
+	SignIn             string `json:"signIn"`
+	// AccessToken and AppPage are the sign-in's: the person's token, and
+	// where an account lets the GitHub App reach more.
+	AccessToken string `json:"accessToken"`
+	AppPage     string `json:"appPage"`
 }
+
+// signedIn reports whether the connection signs in with GitHub.
+func (st Settings) signedIn() bool { return st.SignIn == SignInGitHub }
 
 // Options configure the implementation.
 type Options struct {
@@ -99,12 +116,24 @@ type Session struct {
 	hc    *http.Client
 	files git.Files
 	poll  time.Duration
+	// many: the connection has no repository of its own, so each call
+	// names one.
+	many bool
 }
 
 // New makes a session from settings.
 func New(st Settings, o Options) (*Session, error) {
-	if st.Owner == "" || st.Repo == "" {
-		return nil, connectors.Errorf(connectors.CodeInvalid, "a GitHub connection needs an owner and a repository")
+	if (st.Owner == "") != (st.Repo == "") {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "a GitHub connection for one repository needs its owner and its name; leave both empty to reach several")
+	}
+	if st.signedIn() {
+		if b := strings.TrimRight(st.BaseURL, "/"); b != "" && b != DefaultBase {
+			return nil, connectors.Errorf(connectors.CodeInvalid, "signing in with GitHub works with github.com alone: use an access token for %s", b)
+		}
+		if st.AccessToken == "" {
+			return nil, connectors.Errorf(connectors.CodeAuth, "the connection is not signed in with GitHub yet")
+		}
+		st.Token = st.AccessToken
 	}
 	base := strings.TrimRight(st.BaseURL, "/")
 	if base == "" {
@@ -121,7 +150,7 @@ func New(st Settings, o Options) (*Session, error) {
 			poll = time.Minute
 		}
 	}
-	return &Session{st: st, base: base, hc: hc, files: o.Files, poll: poll}, nil
+	return &Session{st: st, base: base, hc: hc, files: o.Files, poll: poll, many: st.Owner == ""}, nil
 }
 
 func (s *Session) Close() error { return nil }
@@ -135,10 +164,14 @@ type apiError struct {
 	} `json:"errors"`
 }
 
-// do sends one request to /repos/<owner>/<repo><path> (or path itself when
-// it starts with //) and decodes the JSON answer into out.
+// do sends one request to /repos/<owner>/<repo><path>.
 func (s *Session) do(ctx context.Context, method, path string, query url.Values, body, out any) (http.Header, error) {
-	u := s.base + "/repos/" + url.PathEscape(s.st.Owner) + "/" + url.PathEscape(s.st.Repo) + path
+	return s.api(ctx, method, "/repos/"+url.PathEscape(s.st.Owner)+"/"+url.PathEscape(s.st.Repo)+path, query, body, out)
+}
+
+// api sends one request to path and decodes the JSON answer into out.
+func (s *Session) api(ctx context.Context, method, path string, query url.Values, body, out any) (http.Header, error) {
+	u := s.base + path
 	if len(query) > 0 {
 		u += "?" + query.Encode()
 	}
@@ -173,7 +206,7 @@ func (s *Session) do(ctx context.Context, method, path string, query url.Values,
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
 	if resp.StatusCode >= 400 {
-		return resp.Header, failure(resp, raw)
+		return resp.Header, s.failure(resp, raw)
 	}
 	if out != nil && len(raw) > 0 {
 		if err := json.Unmarshal(raw, out); err != nil {
@@ -188,7 +221,10 @@ func (s *Session) do(ctx context.Context, method, path string, query url.Values,
 // and other 403s are auth; 404 notFound (GitHub answers 404 for a private
 // repository the token cannot see); 409 conflict; 422 invalid, unless it
 // says a fast-forward failed or a ref exists (conflict); 5xx unavailable.
-func failure(resp *http.Response, raw []byte) *connectors.Error {
+// An auth error stops the whole connection until somebody mends it, so a
+// connection that reaches several repositories gives a 403, which is about
+// one of them, as invalid.
+func (s *Session) failure(resp *http.Response, raw []byte) *connectors.Error {
 	var e apiError
 	_ = json.Unmarshal(raw, &e)
 	msg := e.Message
@@ -213,6 +249,10 @@ func failure(resp *http.Response, raw []byte) *connectors.Error {
 		return ce
 	case strings.Contains(low, "protected branch"):
 		return connectors.Errorf(connectors.CodeInvalid, "GitHub refused: %s", msg)
+	case code == http.StatusUnauthorized && s.st.signedIn():
+		return connectors.Errorf(connectors.CodeAuth, "GitHub no longer accepts the sign-in: sign in again").NotRetryable()
+	case code == http.StatusForbidden && s.many:
+		return connectors.Errorf(connectors.CodeInvalid, "GitHub does not allow it: %s", msg).NotRetryable()
 	case code == http.StatusUnauthorized || code == http.StatusForbidden:
 		return connectors.Errorf(connectors.CodeAuth, "GitHub refused the token: %s", msg)
 	case code == http.StatusNotFound:
@@ -237,9 +277,19 @@ func esc(ref string) string {
 
 // repoInfo is GET /repos/{o}/{r}.
 type repoInfo struct {
-	DefaultBranch string `json:"default_branch"`
-	HTMLURL       string `json:"html_url"`
-	Permissions   struct {
+	ID            int64     `json:"id"`
+	FullName      string    `json:"full_name"`
+	Name          string    `json:"name"`
+	Private       bool      `json:"private"`
+	Description   string    `json:"description"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+	DefaultBranch string    `json:"default_branch"`
+	HTMLURL       string    `json:"html_url"`
+	Owner         struct {
+		Login string `json:"login"`
+	} `json:"owner"`
+	Permissions struct {
 		Push bool `json:"push"`
 	} `json:"permissions"`
 }
@@ -320,8 +370,66 @@ func snapshot(files map[string]git.Entry) map[string]string {
 	return out
 }
 
+// in is the session for the repository a call names. A connection with a
+// repository of its own reaches that one alone; one without needs each
+// call to say which.
+func (s *Session) in(repository string) (*Session, error) {
+	if !s.many {
+		if own := s.st.Owner + "/" + s.st.Repo; repository != "" && !strings.EqualFold(repository, own) {
+			return nil, connectors.Errorf(connectors.CodeInvalid, "this connection is for %s alone, not %s", own, repository)
+		}
+		return s, nil
+	}
+	if repository == "" {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "this connection reaches several repositories: say which one as repository, owner/name")
+	}
+	owner, name, err := git.SplitRepository(repository)
+	if err != nil {
+		return nil, err
+	}
+	one := *s
+	one.st.Owner, one.st.Repo = owner, name
+	return &one, nil
+}
+
 // Call runs one operation.
 func (s *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (json.RawMessage, error) {
+	if ctx.Contract == git.HostingRef {
+		return s.hosting(ctx, op, args)
+	}
+	repository := git.RepositoryOf(args)
+	if s.many && repository == "" && op == "check" {
+		u, err := s.user(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return git.Result(map[string]any{"ok": true, "account": u.Login, "allowDefaultBranch": s.st.AllowDefaultBranch})
+	}
+	one, err := s.in(repository)
+	if err != nil {
+		return nil, err
+	}
+	res, err := one.call(ctx, op, args)
+	if ce := connectors.AsError(err); ce != nil && ce.Code == connectors.CodeNotFound {
+		// GitHub answers 404 for what it does not show too: say so when it
+		// is the whole repository
+		if _, rerr := one.repo(ctx); rerr != nil && connectors.AsError(rerr).Code == connectors.CodeNotFound {
+			return nil, one.gone()
+		}
+	}
+	return res, err
+}
+
+// gone is the error for a repository GitHub does not show.
+func (s *Session) gone() *connectors.Error {
+	msg := fmt.Sprintf("GitHub does not show %s/%s to this connection: it was deleted or renamed, or access to it was taken away", s.st.Owner, s.st.Repo)
+	if s.st.AppPage != "" {
+		msg += ". Its owner chooses what Axiom may reach at " + s.st.AppPage
+	}
+	return connectors.Errorf(connectors.CodeNotFound, "%s", msg).NotRetryable()
+}
+
+func (s *Session) call(ctx adapter.Context, op string, args json.RawMessage) (json.RawMessage, error) {
 	switch op {
 	case "check":
 		r, err := s.repo(ctx)
@@ -782,6 +890,10 @@ type cursor struct {
 // pullRequestChanged. The first look (no cursor) only notes where things
 // are.
 func (s *Session) Watch(ctx adapter.Context, raw json.RawMessage, emit func(adapter.Event) error) error {
+	if s.many { // nothing says which repositories to look at
+		<-ctx.Done()
+		return nil
+	}
 	var cur cursor
 	if len(raw) > 0 {
 		_ = json.Unmarshal(raw, &cur)

@@ -53,7 +53,7 @@ A ref is a branch name, a full ref or a commit sha. Paths are from the repositor
 
 `git/github` implements `git.repo@1` and `git.review@1` against GitHub's REST API (version 2022-11-28), served by `serve.go`'s in-process adapter with the record files' store (`git.ServerFiles`, a `git.LazyFiles` set once the store exists).
 
-**Settings**: `owner`, `repo`, `token` (a secret: a fine-grained personal access token with *Contents* and *Pull requests* read and write on the chosen repositories), `baseUrl` (`https://api.github.com`, or `https://<host>/api/v3` for GitHub Enterprise Server), `pollSeconds` (60, at least 15) and `allowDefaultBranch` (read by 24d's tools and nodes). *Sign in with GitHub* comes with 26a-2.
+**Settings**: `owner`, `repo`, `token` (a secret: a fine-grained personal access token with *Contents* and *Pull requests* read and write on the chosen repositories), `baseUrl` (`https://api.github.com`, or `https://<host>/api/v3` for GitHub Enterprise Server), `pollSeconds` (60, at least 15) and `allowDefaultBranch` (read by 24d's tools and nodes). *Sign in with GitHub* and a connection for several repositories came with 393e (below).
 
 **Reads**: `check` is `GET /repos/{o}/{r}` (the default branch, `permissions.push` as `canWrite`); `listRefs` pages `git/matching-refs`; a ref resolves through `GET commits/{ref}`; `readTree` reads the commit's tree recursively once and pages it with `git.List` (a truncated tree is `invalid`); `readFile` reads `contents/{path}?ref=`, and the blob (`git/blobs/{sha}`) when GitHub gives no content (over 1 MB); `compare` diffs the two commits' trees exactly, not from their merge base as GitHub's compare endpoint does.
 
@@ -127,3 +127,41 @@ Tony's G4 (2026-11-27): SSH keys as an option, protected by a passphrase the app
 - **Tests**: `git/ssh/sshtest` is an in-process SSH server (`golang.org/x/crypto/ssh`) running `git-upload-pack` and `git-receive-pack` on bare repositories, with `sshtest.Key(t, passphrase)`. `ssh_test.go` runs the suite (`contracttest.Run`), locking, expiry, host keys and settings. `connections`' `TestKeyNeverStored` unlocks through `connection.secretCall` against a served adapter, then scans every stream and KV bucket, the secret store, the log records and a query for the passphrase, and checks it crossed the bus only in the one unlock call.
 - **Wiring**: every git type, the nodes and the tools are wired from `features/wiring/git.go` (since foundation#28's per-feature wiring); `wiring.Env.Mirrors` (`Env.VolumeMirrors()`) hands the nodes the mirrored Volumes' writer.
 - **Not built yet**: the Forge *Unlock* form; routing calls across processes to the instance holding the unlock (today each process is unlocked on its own; see the plan's question 2).
+
+## Built in forge 393e: signing in with GitHub, and several repositories
+
+### Signing in
+
+`git.github` works from either credential, chosen by its `signIn` setting: `token` (or nothing, as before: a pasted fine-grained token) or `github`, *Sign in with GitHub* ([Connectors.md](Connectors.md) › *Built in forge 393e*). A signed-in connection is a GitHub App's user token: it reaches the accounts that installed the App and, in each, the repositories that account chose, never more than the person themselves may. A sign-in works on github.com only; GitHub Enterprise Server keeps to a token.
+
+A sign-in GitHub refuses (401) is `auth`, which marks the connection until its owner signs in again. What GitHub forbids in one repository (403) is `invalid` on a connection for several, since `auth` would stop the work in all the others.
+
+### One connection, several repositories
+
+`owner` and `repo` are now optional, both or neither. With them the connection is for that repository alone, as before. Without them it is for every one it reaches, and each call of `git.repo@1` and `git.review@1` names its own in the optional argument `repository` (`owner/name`, checked by `git.SplitRepository`).
+
+- A connection for one repository refuses another's name; naming its own is allowed. `git.https` and `git.ssh` are always for one and refuse a name (`git.OnlyOne`).
+- A connection for several refuses a call that names none, but for `check`, which then gives the signed-in `account` instead of a branch.
+- A repository GitHub does not show is `notFound`, and the message says what to do: that its access may have been taken away, with the page where the account gives it back.
+- It polls nothing: with no repository of its own there is nothing to watch. `pushed` and `pullRequestChanged` still come from a connection for one repository, which is what a repository mirror and a changelog channel need.
+
+### `git.hosting@1`
+
+`git.HostingContract()`: the accounts and repositories a connection reaches at a host, and making one. Implemented by `git.github` (a connection for several only) and by the Git test server.
+
+| Operation | Args | Result |
+|---|---|---|
+| `listAccounts` | none | `{accounts: [{login, kind: person\|organization, canCreate, why?, chosen?, manageUrl?}], connectUrl?}`: the person's own first; `why` says what stops a repository being made there and who can change it |
+| `listRepositories` | `{account?, search?, cursor?}` | `{repositories, next}`, at most 100 a page; a page of a search may be empty and still have a `next` |
+| `getRepository` | `{repository}` | one repository: `{repository, account, name, private, defaultBranch, description, url, canWrite, createdAt, updatedAt}` |
+| `createRepository` | `{account, name, description?, key}` | the repository made, with a first commit so its default branch exists |
+
+**Always private.** `createRepository` has no option for a public repository. What was made is read back, and one that anyone can read is an error (`git.PublicRepository`) naming its page: nothing is ever put in it.
+
+**One repository for a key.** Nothing at GitHub remembers our key, so the adapter notes when work with a key first began (`Context.Began`) before it asks. When GitHub then says the name is taken, the repository is this call's own if it was made since (an answer that was lost, or a crash), and somebody else's if it is older, which is a `conflict` asking for another name. Two minutes are allowed for the difference between the clocks.
+
+**Accounts that share only chosen repositories.** A repository just made is not among them, so the adapter adds it (`PUT /user/installations/{id}/repositories/{repo}`) and, where GitHub does not allow that, says where the person adds it.
+
+### Tests
+
+`contracttest.RunHosting` is the suite of a hosting type, and `Options.Repository` runs the older suites naming a repository in each call. `githubtest` now stands in for accounts, installations and several repositories (`Install`, `Add`, `Hide`, `LoseNext`: an answer lost after the work was done; `PublicNext`). Both credentials pass every suite. `TestRealHosting` runs the hosting suite at GitHub when `GIT_GITHUB_USER_TOKEN` and `GIT_GITHUB_ACCOUNTS` are set (and `GIT_GITHUB_APP_PAGE` for the page's address); it makes repositories, so give it an account kept for tests. It has not been run yet: GitHub's answers in the tests are written from its documentation.

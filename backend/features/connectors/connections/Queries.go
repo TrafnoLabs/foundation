@@ -240,7 +240,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "connections.describe", Source: "connectors"}, Title: "Describe a connection",
-		Description: "One connection: {connection: {id, name, type, owner, settings, secrets {<field>: {set}}, status, lastError, checkedAt, options}} (null once deleted), with its type's metadata as type and, to those who manage it, its OAuth provider as oauth {provider, title} when its type signs in with one, and its callback hook as hook {id, path} once a trigger listens to its callback events. Secrets are never shown.",
+		Description: "One connection: {connection: {id, name, type, owner, settings, secrets {<field>: {set}}, status, lastError, checkedAt, options}} (null once deleted), with its type's metadata as type and, to those who manage it, its OAuth provider as oauth {provider, title, appPage? (where an account lets the registered app reach more)} when its type signs in with one, and its callback hook as hook {id, path} once a trigger listens to its callback events. Secrets are never shown.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"The connection's id"}},"required":["id"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"id":"123"}`)},
 		Action:      "connection.read",
@@ -268,7 +268,13 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 						settings, _ := json.Marshal(c.Settings)
 						if ch, ok := t.Type.OAuth.For(settings); ok { // the connection's choice (forge 26a-2)
 							if p, ok := connectors.OAuthProviderOf(d.Extensions, ch.Provider); ok {
-								out["oauth"] = map[string]any{"provider": p.ID, "title": p.Title}
+								sign := map[string]any{"provider": p.ID, "title": p.Title}
+								if d.Tokens != nil { // where it is let into more (forge 393e)
+									if page := d.Tokens.AppPage(ctx, d, args.Principal.TenantID, p.ID); page != "" {
+										sign["appPage"] = page
+									}
+								}
+								out["oauth"] = sign
 							}
 						}
 					}

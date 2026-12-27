@@ -77,6 +77,7 @@ var samples = map[string]sample{
 	providers.Meta:      {connectors.OAuthChoice{Provider: providers.Meta, Scopes: []string{"pages_show_list", "pages_manage_posts", "instagram_content_publish"}}, oauth.Registration{ClientID: "f-client", ClientSecret: "f-secret"}},
 	providers.LinkedIn:  {connectors.OAuthChoice{Provider: providers.LinkedIn, Scopes: []string{"openid", "profile", "w_member_social"}}, oauth.Registration{ClientID: "l-client", ClientSecret: "l-secret"}},
 	providers.X:         {connectors.OAuthChoice{Provider: providers.X, Scopes: []string{"tweet.read", "tweet.write", "users.read", "media.write", "offline.access"}}, oauth.Registration{ClientID: "x-client", ClientSecret: "x-secret"}},
+	providers.GitHub:    {connectors.OAuthChoice{Provider: providers.GitHub, Scopes: []string{providers.GitHubOffline}}, oauth.Registration{ClientID: "h-client", ClientSecret: "h-secret", App: "axiom-example"}},
 }
 
 // Each provider's authorize URL and token request match their golden
@@ -137,7 +138,7 @@ func idToken(claims map[string]any) string {
 // Each provider's account is read from a token response shaped like the
 // provider's own (the responses in testdata/cassettes).
 func TestAccounts(t *testing.T) {
-	want := map[string]string{providers.Google: "ann@example.com", providers.Microsoft: "ann@contoso.com", providers.Slack: "T0123/U0456", providers.Meta: "Ann Example", providers.LinkedIn: "Ann Example", providers.X: "annexample"}
+	want := map[string]string{providers.Google: "ann@example.com", providers.Microsoft: "ann@contoso.com", providers.Slack: "T0123/U0456", providers.Meta: "Ann Example", providers.LinkedIn: "Ann Example", providers.X: "annexample", providers.GitHub: "annexample"}
 	for _, p := range providers.All() {
 		answer := ".token.json"
 		if p.UserInfoURL != "" { // the account is read from the userinfo answer
@@ -234,8 +235,8 @@ func TestTokenAnswers(t *testing.T) {
 				if code == "" {
 					t.Errorf("%s: an error answer gave tokens %+v", p.ID, tok)
 				}
-				if p.ID == providers.Meta && code != "invalid_grant" {
-					t.Errorf("meta's expired token error is %q, want invalid_grant", code)
+				if (p.ID == providers.Meta || p.ID == providers.GitHub) && code != "invalid_grant" {
+					t.Errorf("%s's expired token error is %q, want invalid_grant", p.ID, code)
 				}
 			default:
 				if code != "" || tok.AccessToken == "" || tok.Provider != p.ID || tok.ExpiresAt.IsZero() && p.ID != providers.Slack {
