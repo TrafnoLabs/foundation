@@ -235,7 +235,7 @@ Built 2026-12-09. `calendar.workload {from?, weeks?}` (graph `fn-calendar-worklo
 ## Changed in forge 62g-1: open slots for booking pages
 `when.OpenSlots(OpenArgs)` gives every time on a grid (`Step`, 30 minutes by default) on which any of several people is free for `Duration` with `Before`/`After` buffers, inside their working hours and under a `DayLimit` of bookings a day (`Booked`), in time order, each given to the free person with the least `Load`, ties to the earlier person; at most `MaxOpenSlots`. It is the node *Open slots* (`time.openSlots`: people, durationMinutes, window, stepMinutes, bufferBefore, bufferAfter, load, booked, dayLimit, count → slots `{start, end, person, zone, local, free}`, count). Tests in `when/open_test.go` (round-robin, a daylight-saving change in New York, day limits and buffers).
 
-## Changed in forge 099-086: deleting a calendar
+## Changed in forge 099-089: deleting a calendar
 Built 2026-12-27. Deleting a `calCalendar` takes what is on it: the trigger `onCalendarDeleted` enqueues the job `calendar-clear {calendar, owner, run}`, keyed by the calendar as its pull is, so it follows a pull in progress. The job takes back every role held on the calendar, so nobody it was shared with sees what is left, then deletes its occurrences, holds and events with *Send commands together*, at most 250 in one commit, enqueues itself (`clear_<calendar>_<run>`) until nothing is left, and then plans the owner's time again if they auto-plan. It does nothing while the calendar exists. A new record type kept on a calendar is added there.
 
 - **An outside calendar is never touched**: `onEventEdited` skips the app's own changes, so its deletions are not pushed. The connection stays, and `calendar.connect` mirrors the calendar again.

@@ -189,7 +189,7 @@
     {
       "id": "onCalendarDeleted",
       "title": "A calendar was deleted",
-      "description": "Takes back its sharing and deletes its events, occurrences and holds (forge 099-086); an outside calendar keeps its own",
+      "description": "Takes back its sharing and deletes its events, occurrences and holds (forge 099-089); an outside calendar keeps its own",
       "graph": "calendar-onCalendarDeleted"
     },
     {
