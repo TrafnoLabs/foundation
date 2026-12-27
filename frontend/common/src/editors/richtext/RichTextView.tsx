@@ -12,7 +12,7 @@ import { useEditor, type Editor } from '@tiptap/react'
 import Collaboration from '@tiptap/extension-collaboration'
 import CollaborationCursor from '@tiptap/extension-collaboration-cursor'
 import {
-  Box, Button, Checkbox, Divider, FormControlLabel, IconButton, InputBase, List, ListItemButton, ListItemText, MenuItem, Popover, Select,
+  Box, Button, Checkbox, Divider, FormControlLabel, IconButton, InputBase, List, ListItemButton, ListItemText, MenuItem, Popover, Select, Snackbar,
   Stack, TextField, Tooltip, Typography, alpha, useTheme,
 } from '@mui/material'
 import FormatBoldIcon from '@mui/icons-material/FormatBold'
@@ -61,6 +61,8 @@ import { slashItems, type SlashItem } from './blockOps.ts'
 import { hrefOfBlock } from './blockNodes.ts'
 import { HeaderFooterDialog, PageSetupDialog, Ruler, printDocument, usePageSetup } from './PageView.tsx'
 import { FindHighlight, findKey } from './findHighlight.ts'
+import { PictureDialog } from './PictureDialog.tsx'
+import { PICTURE_EVENT } from './pictureNode.ts'
 import { findInBlocks, nextMatch, replacements, type FindOptions, type Range } from './find.ts'
 import { describeSelection, headings, textBlocks, type Heading } from './blocks.ts'
 import { paragraphStyles, styleOf, stylesCss, type ParagraphStyle } from './styles.ts'
@@ -384,7 +386,12 @@ export function RichTextView(p: RichTextViewProps) {
               '& .ProseMirror pre': { bgcolor: 'action.hover', p: 1.5, borderRadius: 1, fontFamily: 'monospace', fontSize: '0.9em', overflowX: 'auto' },
               '& .ProseMirror code': { bgcolor: 'action.hover', borderRadius: 0.5, px: 0.5, fontFamily: 'monospace', fontSize: '0.9em' },
               '& .ProseMirror img': { maxWidth: '100%', height: 'auto' },
-              '& .ProseMirror img.ProseMirror-selectednode': { outline: 2, outlineColor: 'primary.main' },
+              '& .ProseMirror .rt-picture': { m: 0, my: 1.5, mx: 'auto', width: 'fit-content', maxWidth: '100%', textAlign: 'center' },
+              '& .ProseMirror .rt-picture img': { display: 'block', maxHeight: '80vh', mx: 'auto' },
+              '& .ProseMirror .rt-picture figcaption': { mt: 0.5, fontSize: '0.85em', color: 'text.secondary', fontStyle: 'italic' },
+              '& .ProseMirror .rt-picture[data-place=left]': { float: 'left', maxWidth: '45%', mr: 2 },
+              '& .ProseMirror .rt-picture[data-place=right]': { float: 'right', maxWidth: '45%', ml: 2 },
+              '& .ProseMirror .rt-picture.ProseMirror-selectednode': { outline: 2, outlineColor: 'primary.main' },
               '& .ProseMirror table': { borderCollapse: 'collapse', tableLayout: 'fixed', width: '100%', my: 1, overflow: 'hidden' },
               '& .ProseMirror td, & .ProseMirror th': { border: 1, borderColor: 'divider', p: 0.75, verticalAlign: 'top', position: 'relative', minWidth: 40 },
               '& .ProseMirror th': { bgcolor: 'action.hover', fontWeight: 600, textAlign: 'left' },
@@ -592,7 +599,20 @@ function Toolbar({ editor, disabled, compact, styles, outline, onOutline, onFind
 }) {
   useEditorTick(editor)
   const chain = () => editor.chain().focus()
-  const [ask, setAsk] = useState<{ what: 'link' | 'image'; anchor: HTMLElement }>()
+  const [ask, setAsk] = useState<HTMLElement>()
+  const [picture, setPicture] = useState(false)
+  const [problem, setProblem] = useState('')
+  // a picture pressed twice, or one dropped or pasted that could not be taken
+  useEffect(() => {
+    const dom = editor.view.dom
+    const on = (e: Event) => {
+      const why = (e as CustomEvent<{ problem: string } | null>).detail?.problem
+      if (why) setProblem(why)
+      else setPicture(true)
+    }
+    dom.addEventListener(PICTURE_EVENT, on)
+    return () => dom.removeEventListener(PICTURE_EVENT, on)
+  }, [editor])
   const [palette, setPalette] = useState<{ what: 'color' | 'highlight'; anchor: HTMLElement }>()
   const block = editor.state.selection.$from.parent
   const current = styleOf(styles, block.type.name, Number(block.attrs.level) || undefined)
@@ -640,8 +660,8 @@ function Toolbar({ editor, disabled, compact, styles, outline, onOutline, onFind
       <ToolButton title="Numbered list" active={editor.isActive('orderedList')} disabled={disabled} onClick={() => chain().toggleOrderedList().run()}><FormatListNumberedIcon fontSize="small" /></ToolButton>
       <ToolButton title="Check list" active={editor.isActive('taskList')} disabled={disabled} onClick={() => chain().toggleTaskList().run()}><ChecklistIcon fontSize="small" /></ToolButton>
       {sep}
-      <ToolButton title="Link" active={editor.isActive('link')} disabled={disabled} onClick={() => setAsk({ what: 'link', anchor: document.activeElement as HTMLElement })}><LinkIcon fontSize="small" /></ToolButton>
-      {!compact && <ToolButton title="Image" disabled={disabled} onClick={() => setAsk({ what: 'image', anchor: document.activeElement as HTMLElement })}><ImageIcon fontSize="small" /></ToolButton>}
+      <ToolButton title="Link" active={editor.isActive('link')} disabled={disabled} onClick={() => setAsk(document.activeElement as HTMLElement)}><LinkIcon fontSize="small" /></ToolButton>
+      <ToolButton title={editor.isActive('image') ? 'Change the picture' : 'Picture'} active={editor.isActive('image')} disabled={disabled} onClick={() => setPicture(true)}><ImageIcon fontSize="small" /></ToolButton>
       {!compact && <ToolButton title={inTable ? 'Add a row below' : 'Table'} disabled={disabled}
         onClick={() => (inTable ? chain().addRowAfter().run() : chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}><TableChartIcon fontSize="small" /></ToolButton>}
       {inTable && !compact && (
@@ -697,32 +717,28 @@ function Toolbar({ editor, disabled, compact, styles, outline, onOutline, onFind
           }}>None</Button>
         </Stack>
       </Popover>
-      {ask && <AskUrl editor={editor} what={ask.what} anchor={ask.anchor} onClose={() => setAsk(undefined)} />}
+      {ask && <AskUrl editor={editor} anchor={ask} onClose={() => setAsk(undefined)} />}
+      {picture && <PictureDialog editor={editor} onClose={() => setPicture(false)} />}
+      <Snackbar open={!!problem} autoHideDuration={8000} onClose={() => setProblem('')} message={problem} />
     </Stack>
   )
 }
 
-// Asks for a link's or an image's address
-function AskUrl({ editor, what, anchor, onClose }: { editor: Editor; what: 'link' | 'image'; anchor: HTMLElement; onClose(): void }) {
-  const [url, setUrl] = useState(what === 'link' ? String(editor.getAttributes('link').href ?? '') : '')
-  const [alt, setAlt] = useState('')
+// Asks for a link's address
+function AskUrl({ editor, anchor, onClose }: { editor: Editor; anchor: HTMLElement; onClose(): void }) {
+  const [url, setUrl] = useState(String(editor.getAttributes('link').href ?? ''))
   const apply = () => {
     const chain = editor.chain().focus()
-    if (what === 'link') {
-      if (url) chain.extendMarkRange('link').setLink({ href: url }).run()
-      else chain.extendMarkRange('link').unsetLink().run()
-    } else if (url) {
-      chain.setImage({ src: url, alt }).run()
-    }
+    if (url) chain.extendMarkRange('link').setLink({ href: url }).run()
+    else chain.extendMarkRange('link').unsetLink().run()
     onClose()
   }
   return (
     <Popover open anchorEl={anchor} onClose={onClose} anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}>
       <Stack spacing={1} sx={{ p: 1.5, width: 340 }} component="form" onSubmit={(e) => (e.preventDefault(), apply())}>
-        <TextField size="small" autoFocus label={what === 'link' ? 'Link (https: or workbench:)' : 'Image address'} value={url} onChange={(e) => setUrl(e.target.value)} />
-        {what === 'image' && <TextField size="small" label="Alternative text" value={alt} onChange={(e) => setAlt(e.target.value)} />}
+        <TextField size="small" autoFocus label="Link (https: or workbench:)" value={url} onChange={(e) => setUrl(e.target.value)} />
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-          {what === 'link' && editor.isActive('link') && <Button size="small" color="error" onClick={() => (setUrl(''), editor.chain().focus().extendMarkRange('link').unsetLink().run(), onClose())}>Remove</Button>}
+          {editor.isActive('link') && <Button size="small" color="error" onClick={() => (setUrl(''), editor.chain().focus().extendMarkRange('link').unsetLink().run(), onClose())}>Remove</Button>}
           <Button size="small" onClick={onClose}>Cancel</Button>
           <Button size="small" variant="contained" type="submit">Apply</Button>
         </Stack>
