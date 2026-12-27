@@ -112,7 +112,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "string(sh?.slug ?? \"\")"
+        "expr": "string(sh?.slug ?? \"\") + (o?.shop == \"sandbox\" ? \"~\" + string(sh?.sandboxKey ?? \"\") : \"\")"
       }
     },
     {
@@ -206,7 +206,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let given = split(trim(string(o?.name ?? \"\")), \" \")[0]; let hi = \"Hi \" + (given matches \"^[\\\\pL'’-]{1,30}$\" ? given : \"there\") + \",\\n\\n\"; let name = string(sh?.name ?? \"The shop\"); let num = string(int(o?.number ?? 0)); let page = \"[Open your order](\" + string(url) + \"/o/\" + order + \")\"; let title = string(l?.title ?? \"\");\n  let plain = string(sh?.mailFrom ?? \"\") != \"\" ? string(sh.mailFrom) : string(sh?.email ?? \"\"); let host = plain contains \"@\" ? split(plain, \"@\")[1] : \"shop.invalid\"; let about = id == \"none\" ? \"keys\" : id + \"-v\" + string(v ?? \"\");\n  let body = hi + (id == \"none\" ? \"The key you were waiting for in order \" + num + \" is ready. \" + page + \" to see it.\" : \"There is a new version of **\" + string(f?.name ?? \"\") + \"**\" + (title == \"\" ? \"\" : \", part of \" + title) + \", which you bought in order \" + num + \". It costs you nothing. \" + page + \" to download it.\") + \"\\n\\nQuestions? Just reply.\\n\\n\" + name;\n  fromPairs(concat([[\"messageId\", \"store-\" + about + \"-\" + string(o?.paymentIntent ?? \"\") + \"@\" + host], [\"to\", [{address: string(o?.email ?? \"\")}]], [\"subject\", id == \"none\" ? \"Your key for order \" + num : \"A new version of \" + (title == \"\" ? \"what you bought\" : title)], [\"format\", \"markdown\"], [\"body\", body], [\"from\", {address: plain, name: name}]], string(sh?.email ?? \"\") == \"\" ? [] : [[\"replyTo\", [{address: string(sh.email)}]]]))"
+        "expr": "let given = split(trim(string(o?.name ?? \"\")), \" \")[0]; let hi = \"Hi \" + (given matches \"^[\\\\pL'’-]{1,30}$\" ? given : \"there\") + \",\\n\\n\"; let name = string(sh?.name ?? \"The shop\"); let num = string(int(o?.number ?? 0)); let page = \"[Open your order](\" + string(url) + \"/o/\" + order + \")\"; let title = string(l?.title ?? \"\");\n  let plain = string(sh?.mailFrom ?? \"\") != \"\" ? string(sh.mailFrom) : string(sh?.email ?? \"\"); let host = plain contains \"@\" ? split(plain, \"@\")[1] : \"shop.invalid\"; let about = id == \"none\" ? \"keys\" : id + \"-v\" + string(v ?? \"\");\n  let body = hi + (id == \"none\" ? \"The key you were waiting for in order \" + num + \" is ready. \" + page + \" to see it.\" : \"There is a new version of **\" + string(f?.name ?? \"\") + \"**\" + (title == \"\" ? \"\" : \", part of \" + title) + \", which you bought in order \" + num + \". It costs you nothing. \" + page + \" to download it.\") + \"\\n\\nQuestions? Just reply.\\n\\n\" + name;\n  fromPairs(concat([[\"messageId\", \"store-\" + about + \"-\" + string(o?.paymentIntent ?? \"\") + \"@\" + host], [\"to\", [{address: string(o?.email ?? \"\")}]], [\"subject\", (o?.shop == \"sandbox\" ? \"Sandbox: \" : \"\") + (id == \"none\" ? \"Your key for order \" + num : \"A new version of \" + (title == \"\" ? \"what you bought\" : title))], [\"format\", \"markdown\"], [\"body\", body], [\"from\", {address: plain, name: name}]], string(sh?.email ?? \"\") == \"\" ? [] : [[\"replyTo\", [{address: string(sh.email)}]]]))"
       }
     },
     {
@@ -379,6 +379,16 @@
       "to": {
         "node": "slug",
         "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "slug",
+        "pin": "o"
       }
     },
     {

@@ -88,6 +88,12 @@
       "name": "Keys added",
       "type": "dateTime",
       "description": "When keys were last added"
+    },
+    {
+      "id": "source",
+      "name": "Carried from",
+      "type": "text",
+      "description": "For one of the live shop: the id of the sandbox's variant it was carried over from"
     }
   ],
   "indexes": [
@@ -125,7 +131,8 @@
       "store.products.change",
       "store.keys.add",
       "store.keys.remove",
-      "store.order.deliver"
+      "store.order.deliver",
+      "store.product.carry"
     ]
   }
 }

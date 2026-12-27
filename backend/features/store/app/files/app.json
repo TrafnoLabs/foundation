@@ -2,7 +2,7 @@
   "id": "store",
   "name": "Store",
   "icon": "storefront",
-  "description": "What a small shop sells (forge 74): products to download, to post or to be done for someone, each with its options, prices, pictures and files. A price is one price: it is the item Billing puts on an invoice too. Nothing is on sale until a person says so, and until it has what a buyer needs.",
+  "description": "What a small shop sells (forge 74): products to download, to post or to be done for someone, each with its options, prices, pictures and files. A price is one price: it is the item Billing puts on an invoice too. Nothing is on sale until a person says so, and until it has what a buyer needs. Everything is made and tried in a sandbox first, on Stripe's own, and carried to the live shop when a person presses Go Live.",
   "entities": [
     "storeShop",
     "storeProduct",
@@ -36,7 +36,8 @@
     "storeStock",
     "storePrint",
     "storeImport",
-    "storeProposal"
+    "storeProposal",
+    "storeSide"
   ],
   "commands": [
     {
@@ -360,48 +361,76 @@
       "action": "entity:storeProduct.update",
       "title": "Drop proposed words",
       "description": "Takes away words proposed for a product (forge 74e-2): some parts, or all of them. The product stays as it is. Dropping what is gone already does nothing."
+    },
+    {
+      "type": "side.set",
+      "graph": "cmd-store-side-set",
+      "action": "entity:storeSide.update",
+      "title": "Look at the sandbox or the live shop",
+      "description": "Keeps which of the two shops somebody looks at in the Store (forge 74g-2), for themselves alone. Nothing in either shop changes."
+    },
+    {
+      "type": "shop.setSandbox",
+      "graph": "cmd-store-shop-setSandbox",
+      "action": "entity:storeShop.update",
+      "title": "Give the sandbox its address",
+      "description": "Keeps the secret part of the sandbox shop's address (forge 74g-2), once. The app sends it when a shop has none."
+    },
+    {
+      "type": "shop.goLive",
+      "graph": "cmd-store-shop-goLive",
+      "action": "entity:storeShop.update",
+      "title": "Carry the sandbox to the live shop",
+      "description": "Carries what is on sale in the sandbox to the live shop (forge 74g-2): new products, and what changed of those carried before, with their prices, pictures and files. What was taken off sale in the sandbox is hidden there. How many there are of a thing is the live shop's own. It does not open the shop."
+    },
+    {
+      "type": "product.carry",
+      "graph": "cmd-store-product-carry",
+      "action": "entity:storeProduct.update",
+      "title": "Make a product live",
+      "description": "Makes a product of the sandbox in the live shop, or makes the one there as the sandbox's is now (forge 74g-2), with its prices, Billing's items, pictures, files and address, in one commit. The first time it takes the sandbox's stock; later the live shop's own count stays. Orders placed keep what they were."
     }
   ],
   "queries": [
     {
       "name": "shop",
       "graph": "qry-store-shop",
-      "description": "The shop: {there (whether it was set up), name, slug, intro, email, returns, shipping, privacy, countries, weightUnit, tax (none, rates or stripe), taxRates: [{place, rate, postage}], postage (what posting costs: {zones, pickup}, as postage.set takes them), news, tell (the ids of who is told of an order), mail (the connection buyers are written to through, or empty: then nobody is sent a receipt), mailFrom, saves, currency (Billing's), billing (whether Billing is set up), stripe (whether it has a Stripe connection), collections: [{id, title, slug, description}], url (its public address), open (whether anybody is let in), openMissing: [what it needs before it can open], home: [the front page's sections as saved], theme, themeFrom (the made theme its colours were copied from: {id, title, theme}, or empty), published (whether the front page was published), publishedAt, changed (whether what is saved differs from what visitors see)}."
+      "description": "The shop: {there (whether it was set up), name, slug, intro, email, returns, shipping, privacy, countries, weightUnit, tax (none, rates or stripe), taxRates: [{place, rate, postage}], postage (what posting costs: {zones, pickup}, as postage.set takes them), news, tell (the ids of who is told of an order), mail (the connection buyers are written to through, or empty: then nobody is sent a receipt), mailFrom, saves, currency (Billing's), billing (whether Billing is set up), stripe (whether it has a Stripe connection), collections: [{id, title, slug, description}], url (its public address), open (whether anybody is let in), openMissing: [what it needs before it can open], home: [the front page's sections as saved], theme, themeFrom (the made theme its colours were copied from: {id, title, theme}, or empty), published (whether the front page was published), publishedAt, changed (whether what is saved differs from what visitors see), sandbox: {connection (Stripe's sandbox, or empty), url (the sandbox shop's address, only for who has it)}, goLive ({at, by} of the last time products were carried to the live shop, or null)}. Openness, what it needs and url are the live shop's."
     },
     {
       "name": "products",
       "graph": "qry-store-products",
-      "description": "The shop's products in their order: {products: [{id, title, slug, kind, status, from, to (the lowest and highest price), image, alt, tags, collections}], currency, next}; params {status? draft|active|soldOut|hidden (or all), part? (the status when status is left out), kind? digital|physical|service, collection?, text? (in the title), limit? (100, at most 200), cursor? (next of the page before)}."
+      "description": "The shop's products in their order: {products: [{id, title, slug, kind, status, from, to (the lowest and highest price), image, alt, tags, collections, shop (sandbox or main, the live one), source (for a live one the sandbox's it was carried over from)}], currency, side (which shop these are of), next}; params {shop? main (live) or sandbox (the one the caller looks at in the Store when left out), status? draft|active|soldOut|hidden (or all), part? (the status when status is left out), kind? digital|physical|service, collection?, text? (in the title), limit? (100, at most 200), cursor? (next of the page before)}."
     },
     {
       "name": "product",
       "graph": "qry-store-product",
-      "description": "One product whole: {id, title, slug, description, kind, status, images: [{file, alt}], tags, collections, options, from, to, taxCode, noTax, note, madeIn, serviceHow, bookingPage, length, deposit, notice, brief, saves, onceOnSale, currency, variants: [{id, option1, option2, price, was, sku, weight (grams), stock, item (Billing's)}], files: [{id, name, file}], brought (from Etsy, else null): {left: how many pictures are still to be fetched, failed: [{url, why}], note: what to look at}, missing: [what it needs before it can be sold], better: [what would help it to be found and bought], proposal (words the shop helper wrote and nobody used yet, else null): {title?, description?, tags?, alts?: [{picture, file, now, words}], why, at, older (whether the product was saved since)}}, or null when there is none; params {id}."
+      "description": "One product whole: {id, shop (sandbox, where it is made and changed, or main, the live one), source (for a live one the sandbox's it was carried over from), live (what was carried of it to the live shop: {id, status, at, changed: whether it was changed since}, or null), title, slug, description, kind, status, images: [{file, alt}], tags, collections, options, from, to, taxCode, noTax, note, madeIn, serviceHow, bookingPage, length, deposit, notice, brief, saves, onceOnSale, currency, variants: [{id, option1, option2, price, was, sku, weight (grams), stock, item (Billing's)}], files: [{id, name, file}], brought (from Etsy, else null): {left: how many pictures are still to be fetched, failed: [{url, why}], note: what to look at}, missing: [what it needs before it can be sold], better: [what would help it to be found and bought], proposal (words the shop helper wrote and nobody used yet, else null): {title?, description?, tags?, alts?: [{picture, file, now, words}], why, at, older (whether the product was saved since)}}, or null when there is none; params {id}."
     },
     {
       "name": "me",
       "graph": "qry-store-me",
-      "description": "What the caller may do in the shop, and what its pages show everywhere: {there (whether there is a shop), name, url, open, change (products, prices and the shop itself), refund, orders (sees them), work (marks them sent, changes the stock), currency, today, billing (whether Billing is set up)}. No params."
+      "description": "What the caller may do in the shop, and what its pages show everywhere: {there (whether there is a shop), name, url, open, change (products, prices and the shop itself), refund, orders (sees them), work (marks them sent, changes the stock), currency, today, billing (whether Billing is set up), side (which shop they look at: sandbox or main, the live one), sandbox (whether Stripe's sandbox is connected), live (whether anything was carried to the live shop yet)}; name, url and open are the shop's, the url that of the side they look at. No params."
     },
     {
       "name": "orders",
       "graph": "qry-store-orders",
-      "description": "The shop's orders with what to do next: params {show? (todo, the default: disputes, what must be looked at, then what waits to be sent, oldest first; all: paid orders, newest first; returned: with money given back; waiting: payments not through yet), text? (words in the buyer's name, address or what they bought, or an order number)}. Gives {orders: [{id, number, name, email, at, what, total, refunded, currency, payment, fulfilment, next (dispute, look, send, serve or empty), why, sentTimes (how often something was marked as sent or done: expect of store.order.send), booked (when its service is, once a time is)}], todo (how many have something to do), more (whether there are more than are shown)}."
+      "description": "The shop's orders with what to do next: params {shop? (main for real orders or sandbox for trial ones; the one the caller looks at when left out), show? (todo, the default: disputes, what must be looked at, then what waits to be sent, oldest first; all: paid orders, newest first; returned: with money given back; waiting: payments not through yet), text? (words in the buyer's name, address or what they bought, or an order number)}. Gives {side (which shop they are of), orders: [{id, number, name, email, at, what, total, refunded, currency, payment, fulfilment, next (dispute, look, send, serve or empty), why, sentTimes (how often something was marked as sent or done: expect of store.order.send), booked (when its service is, once a time is)}], todo (how many have something to do), more (whether there are more than are shown)}."
     },
     {
       "name": "order",
       "graph": "qry-store-order",
-      "description": "One order in full: params {id}. Gives what the orders query gives and lines [{line, title, options, quantity, price, total, back, kind, product, got (for something to download, what the buyer has: {download (the link's id, for download.renew), files: [{name, version, used}], limit, until, asked, keys (the last characters of each), short (keys still owed), over}; null until it is handed over), time (of a service with one: {start, minutes, rep, zone, state: held, booked, lost or off, off: {at, by, inTime}}), asks (what the buyer is asked), brief ({at, answers: [{q, a}]}), full, deposit and rest (when only a part was paid: the whole price of one, the percent and what is still to pay), invoice (the rest's, in Billing), project (the one made of it)}], subtotal, shipping, tax, taxName, left (what can still be given back) and leftShipping, billTo, shipTo, phone, refunds, sent (its parcels: [{at, who, lines: [{line, quantity}], carrier, tracking, url, note}]), toSend: [{line, kind, title, options, quantity, left}] (what is posted or done, and how many of each are left to send), wayName (how the buyer chose to get it), looked, check, dispute, receipt, mailed, mailProblem, page (the buyer's own page, to send them again)."
+      "description": "One order in full: params {id}. Gives what the orders query gives, shop (sandbox for a trial order, else main) and lines [{line, title, options, quantity, price, total, back, kind, product, got (for something to download, what the buyer has: {download (the link's id, for download.renew), files: [{name, version, used}], limit, until, asked, keys (the last characters of each), short (keys still owed), over}; null until it is handed over), time (of a service with one: {start, minutes, rep, zone, state: held, booked, lost or off, off: {at, by, inTime}}), asks (what the buyer is asked), brief ({at, answers: [{q, a}]}), full, deposit and rest (when only a part was paid: the whole price of one, the percent and what is still to pay), invoice (the rest's, in Billing), project (the one made of it)}], subtotal, shipping, tax, taxName, left (what can still be given back) and leftShipping, billTo, shipTo, phone, refunds, sent (its parcels: [{at, who, lines: [{line, quantity}], carrier, tracking, url, note}]), toSend: [{line, kind, title, options, quantity, left}] (what is posted or done, and how many of each are left to send), wayName (how the buyer chose to get it), looked, check, dispute, receipt, mailed, mailProblem, page (the buyer's own page, to send them again)."
     },
     {
       "name": "home",
       "graph": "qry-store-home",
-      "description": "The shop at a glance, no params: {todo: the first ten orders with something to do, as the orders query gives them, waiting: how many there are, month: {name, orders, total, refunded, fees (what Stripe took, for those who may see the books; null otherwise), after (total less what was given back, sales tax and fees), tax}, low: [{variant, product, title, options, stock}], few or none left, drafts: how many products are not on sale yet, selling: how many are}. Fees count once Stripe has told Billing of them, within the hour."
+      "description": "The shop at a glance: params {shop? (main or sandbox; the one the caller looks at when left out)}. Gives {side, todo: the first ten orders with something to do, as the orders query gives them, waiting: how many there are, month: {name, orders, total, refunded, fees (what Stripe took, for those who may see the books; null otherwise), after (total less what was given back, sales tax and fees), tax}, low: [{variant, product, title, options, stock}], few or none left, drafts: how many products are not on sale yet, selling: how many are}. Fees count once Stripe has told Billing of them, within the hour, and never for the sandbox."
     },
     {
       "name": "preview",
       "graph": "qry-store-preview",
-      "description": "A page of the shop drawn as visitors see it, kept current: params {page: home, product, collection or policy, id? (the product or collection, or returns, shipping or privacy), sections?, theme? (to draw the front page with these in place of the saved ones)}. Gives {html, problems: [{path, message}], url}."
+      "description": "A page of the shop drawn as visitors see it, kept current: params {shop? (main or sandbox; a product's own, else the one the caller looks at), page: home, product, collection or policy, id? (the product or collection, or returns, shipping or privacy), sections?, theme? (to draw the front page with these in place of the saved ones)}. Gives {html, problems: [{path, message}], url}."
     },
     {
       "name": "golive",
@@ -417,6 +446,11 @@
       "name": "imports",
       "graph": "qry-store-imports",
       "description": "The last imports of listings from Etsy, newest first: {imports: [{id, name, status (working or done), at, count, made, again, problems: [{title, why}], startedAt}], pictures: {got, left, failed: [{product, title, url, why}]} and notes: [{product, title, note}] of the newest}."
+    },
+    {
+      "name": "changes",
+      "graph": "qry-store-changes",
+      "description": "What the next press of Go Live would do to the live shop, no params: {added: [{id, title}] (on sale in the sandbox and new there), changed, removed (taken off sale in the sandbox, so hidden there), count, drafts (how many products of the sandbox are not on sale there, so are not carried), at (when it was last pressed), waiting: [{id, title}] (carried but with no keys in stock yet: add them in the live shop), open (whether the live shop is open), stripe (whether it can be paid)}. Ids are the sandbox's; waiting's are the live shop's."
     }
   ],
   "roles": [
@@ -453,7 +487,10 @@
         "entity:storePrint.read",
         "entity:storePrint.update",
         "entity:storeImport.*",
-        "entity:storeProposal.*"
+        "entity:storeProposal.*",
+        "entity:storeSide.create",
+        "entity:storeSide.read",
+        "entity:storeSide.update"
       ]
     },
     {
@@ -480,7 +517,10 @@
         "entity:storePrint.read",
         "entity:storePrint.update",
         "entity:storeImport.read",
-        "entity:storeProposal.read"
+        "entity:storeProposal.read",
+        "entity:storeSide.create",
+        "entity:storeSide.read",
+        "entity:storeSide.update"
       ]
     },
     {
@@ -496,7 +536,10 @@
         "entity:storeAddress.read",
         "entity:billingSettings.read",
         "entity:storeImport.read",
-        "entity:storeProposal.read"
+        "entity:storeProposal.read",
+        "entity:storeSide.create",
+        "entity:storeSide.read",
+        "entity:storeSide.update"
       ]
     },
     {
@@ -509,7 +552,7 @@
         "entity:storeCollection.read"
       ],
       "rowRules": {
-        "storeProduct": "record.status in [\"active\", \"soldOut\"]"
+        "storeProduct": "record.shop == \"main\" && record.status in [\"active\", \"soldOut\"]"
       }
     },
     {
@@ -573,7 +616,7 @@
       "graph": "fn-store-findProducts",
       "title": "Find products",
       "effect": "read",
-      "description": "Lists what the shop sells, in its order, each with its id, title, kind, status and price: text (words in its title), status (draft, active for on sale, soldOut, hidden), kind (digital, physical, service), limit (50). Leave all out for everything. For what do I sell, how much is, which are drafts."
+      "description": "Lists what the shop sells, in its order, each with its id, title, kind, status and price: text (words in its title), status (draft, active for on sale, soldOut, hidden), kind (digital, physical, service), limit (50), shop (live for what buyers see and buy now, with its own stock; else the sandbox, where every product is made and changed before Go Live carries it over). Leave all out for everything. For what do I sell, how much is, which are drafts."
     },
     {
       "name": "getProduct",
@@ -594,7 +637,7 @@
       "graph": "fn-store-findOrder",
       "title": "Find orders",
       "effect": "read",
-      "description": "Finds the shop's paid orders, newest first: by number, by the buyer's email address, by words in the buyer's name or what they bought, or the latest when nothing is given. Gives what was bought (line is its place, for a refund), what was paid and given back, whether it still has to be sent, and what a person should look at."
+      "description": "Finds the shop's paid orders, newest first: by number, by the buyer's email address, by words in the buyer's name or what they bought, or the latest when nothing is given. Gives what was bought (line is its place, for a refund), what was paid and given back, whether it still has to be sent, and what a person should look at. Trial orders placed in the sandbox are not among them."
     },
     {
       "name": "salesSummary",
@@ -786,6 +829,18 @@
       "title": "A brief came in",
       "description": "Tells whoever is told of orders that a buyer said what they need (forge 74c-3).",
       "graph": "store-onBrief"
+    },
+    {
+      "id": "onShop",
+      "title": "A shop gets its sandbox",
+      "description": "Gives a new shop's sandbox an address nobody can guess (forge 74g-2), once.",
+      "graph": "store-onShop"
+    },
+    {
+      "id": "onGoLive",
+      "title": "Go Live was pressed",
+      "description": "Starts carrying what is on sale in the sandbox to the live shop (forge 74g-2).",
+      "graph": "store-onGoLive"
     }
   ],
   "requires": {

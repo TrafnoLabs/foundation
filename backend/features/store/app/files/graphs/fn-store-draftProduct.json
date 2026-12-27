@@ -381,7 +381,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "\"A draft in the shop, not on sale\""
+        "expr": "\"A draft in the sandbox, not on sale\""
       }
     },
     {

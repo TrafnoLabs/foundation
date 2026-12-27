@@ -261,3 +261,28 @@ Not tried with a real model. Tested by `go test ./features/store/listing ./featu
 With a publishable key on Billing's Stripe connection ([Payments.md](Payments.md) › *Changed in forge 74g-1*) *Checkout* leads to `GET /o/<order>/pay` (`store/public/pay.go`, drawn by `storehtml.PayPage`), Stripe's form in a page of the shop. It asks Stripe for what opens the form each time it is loaded, so a reload works and nothing of it is kept, and leads to the order once that is paid or let go. `POST` to the same address, *Pay on Stripe's own page*, is for a browser that does not open the form: the order is let go, its goods come back, a cookie (`shop_pay`) remembers it for an hour, and the same cart is paid on Stripe's page. Only the browser that made the order can do that.
 
 This is the one page of the shop that may run anybody else's script. Its policy (`payPolicy`) names Stripe's addresses and the hash of the page's own script (`storehtml.PayScriptHash`), which is the same for every order: what differs is in attributes, never in the script.
+
+## Changed in forge 74g-2: a sandbox beside the live shop
+
+A shop has two sides. The **sandbox** is where products are made and changed and where orders are tried with test cards, on a Stripe connection of its own; the **live** shop is what buyers see. *Go Live* carries what is on sale in the sandbox to the live shop.
+
+**One field decides**: `shop` on `storeProduct`, `storeOrder` and `storeAddress` is `main` for live, as it always was, and `sandbox` for the other side. Collections, the front page, the look, policies, postage and tax are one for both, since the shop's record (`storeShop`, `main`) is one. That record gains `sandboxConnection`, `sandboxOrders` (order numbers of the sandbox's own), `sandboxKey` and `goLive {at, by, n}`.
+
+**Every product starts in the sandbox**, whoever makes it: `store.product.save` for an id that does not exist writes `shop: sandbox`, so the Etsy import, the shop helper and an idea made into a product need to know nothing about it.
+
+**What Go Live does.** `store.shop.goLive` only counts the press (a person's, never a tool's or an agent's). `store-onGoLive` starts `store-goLive`, which starts one keyed `store-carry` job for each product that differs, and each sends `store.product.carry`, one commit with the product, its variants, Billing's items, pictures, files and address. One product that cannot be carried holds up no other. Pressing twice changes nothing twice:
+
+- The live product's id is `live-<sandbox id>`, a variant's `live-<sandbox id>-<n>`, a file's `live-<file id>`. `source` and a file's `from` name where it came from.
+- `carried {as, at, files}` keeps what the sandbox's product was then, as one text, which is how `store.changes` knows what differs, and which copies of pictures and files are there already, so only new ones are copied (*Copy files*, of any size the field takes: [Records.md](Records.md) › *Changed in forge 74g-2*).
+- A live product sorts by `place`, the sandbox's rank written so that it sorts the same.
+- What was taken off sale in the sandbox is hidden live, with `hid`, and comes back with it. One that a person hid live stays hidden.
+
+**What belongs to the live shop**: how many there are, whether something is sold out or hidden, licence keys, and orders. The first carry takes the sandbox's stock, since that is what the seller typed; later ones leave the live count alone. Keys are never carried: one tried in the sandbox must not reach a real buyer, so a product sold with keys is sold out live until it is given keys there, and `store.changes`' `waiting` names it. Words, prices, pictures and files of a live product are refused everywhere but in the sandbox.
+
+**Which side somebody looks at** is their own (`storeSide`, `store.side.set`, on their own user id): what they chose, else the live shop once anything went live, else the sandbox. Queries take `shop` and say `side`; without it they give the side the caller looks at.
+
+**The sandbox's public address** is the shop's with a key nobody can guess, `/s/<tenant>/<slug>~<key>`, made once by a trigger. It is open whether or not the live shop is, for whoever is given it; every page says *Sandbox* in its lower right corner, is kept out of search engines and caches, and counts no visits.
+
+**Nothing pretended reaches anything real.** An order of the sandbox is paid on `sandboxConnection`, which `fn-store-connectSandbox` refuses when Stripe says its keys are live. It makes no journal entry and no Billing taking, CRM contact, consent, touch in Go to market or booked time, and the rest of a deposit cannot be invoiced. Its mail, receipt and notifications say *Sandbox*. Orders do not count the sandbox's stock down, since trying is not selling. `TestStoreSandbox`.
+
+**For later parts**: read products and orders with a `shop`, never all of them; a new effect of a paid order asks whether `shop` is `main` first; give a product a new field and it is carried only when `store.product.carry` and the text in `carried.as` know it.

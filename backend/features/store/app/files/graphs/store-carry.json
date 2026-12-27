@@ -1,0 +1,1170 @@
+{
+  "id": "store-carry",
+  "name": "Carry one product to the live shop",
+  "description": "Copies the pictures and files of one product of the sandbox that the live shop does not have yet (forge 74g-2), then has it made there, or made as it is now, in one commit.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:store",
+  "variables": [
+    {
+      "id": "have",
+      "name": "",
+      "type": "json",
+      "description": "Each picture and file of the sandbox and its copy: {id: file}"
+    },
+    {
+      "id": "why",
+      "name": "",
+      "type": "string",
+      "description": "Why one could not be copied"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "product",
+            "type": "string",
+            "description": "The id of the sandbox's product"
+          }
+        ]
+      }
+    },
+    {
+      "id": "product",
+      "type": "records.get",
+      "title": "In the sandbox",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "twinQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {source: id}, limit: 1}"
+      }
+    },
+    {
+      "id": "twins",
+      "type": "records.query",
+      "title": "In the live shop",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "fQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {product: id}, limit: 50}"
+      }
+    },
+    {
+      "id": "files",
+      "type": "records.query",
+      "title": "What people download",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeFile"
+      }
+    },
+    {
+      "id": "start",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{have: len(t ?? []) == 0 ? {} : (t[0].carried?.files ?? {}), on: p != nil \u0026\u0026 string(p.status) in [\"active\", \"soldOut\"]}"
+      }
+    },
+    {
+      "id": "had",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "st.have"
+      }
+    },
+    {
+      "id": "hold",
+      "type": "data.setVariable",
+      "title": "Copied before",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "variable": "have",
+        "type": "json"
+      }
+    },
+    {
+      "id": "have",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "variable": "have",
+        "type": "json"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "why",
+        "type": "string"
+      }
+    },
+    {
+      "id": "pics",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "st.on ? filter(p?.images ?? [], !(string(#.id) in keys(st.have))) : []"
+      }
+    },
+    {
+      "id": "copyPics",
+      "type": "records.copyFiles",
+      "title": "Its new pictures",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct",
+        "field": "images",
+        "to": "storeProduct"
+      }
+    },
+    {
+      "id": "withPics",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{lost: len(bad ?? []) == 0 ? \"\" : string(bad[0]), have: fromPairs(concat(toPairs(h ?? {}), len(bad ?? []) \u003e 0 ? [] : map(made ?? [], [string(want[#index].id), #])))}"
+      }
+    },
+    {
+      "id": "lostP",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "w.lost != \"\""
+      }
+    },
+    {
+      "id": "ifLostP",
+      "type": "flow.branch",
+      "title": "Could one not be copied?",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "lostPM",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "w.lost"
+      }
+    },
+    {
+      "id": "againP",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "havePics",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "w.have"
+      }
+    },
+    {
+      "id": "holdPics",
+      "type": "data.setVariable",
+      "title": "Copied",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "variable": "have",
+        "type": "json"
+      }
+    },
+    {
+      "id": "list",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "st.on ? filter(f ?? [], #.file != nil \u0026\u0026 !(string(#.file.id) in keys(st.have))) : []"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each new file",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "fid",
+      "type": "data.expression",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(f._id)"
+      }
+    },
+    {
+      "id": "one",
+      "type": "data.expression",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "[f.file]"
+      }
+    },
+    {
+      "id": "copyFile",
+      "type": "records.copyFiles",
+      "title": "Copy it",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeFile",
+        "field": "file",
+        "to": "storeFile"
+      }
+    },
+    {
+      "id": "lostF",
+      "type": "data.expression",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(made ?? []) == 0"
+      }
+    },
+    {
+      "id": "ifLostF",
+      "type": "flow.branch",
+      "position": {
+        "x": 5100,
+        "y": 0
+      }
+    },
+    {
+      "id": "whyF",
+      "type": "data.expression",
+      "position": {
+        "x": 4760,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(bad ?? []) == 0 ? \"a file could not be copied\" : string(bad[0])"
+      }
+    },
+    {
+      "id": "keepWhy",
+      "type": "data.setVariable",
+      "position": {
+        "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "variable": "why",
+        "type": "string"
+      }
+    },
+    {
+      "id": "withFile",
+      "type": "data.expression",
+      "position": {
+        "x": 4760,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(toPairs(h ?? {}), [[string(f.file.id), made[0]]]))"
+      }
+    },
+    {
+      "id": "holdFile",
+      "type": "data.setVariable",
+      "position": {
+        "x": 5440,
+        "y": 200
+      },
+      "config": {
+        "variable": "have",
+        "type": "json"
+      }
+    },
+    {
+      "id": "short",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(w ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "ifShort",
+      "type": "flow.branch",
+      "title": "Is one missing?",
+      "position": {
+        "x": 4080,
+        "y": 400
+      }
+    },
+    {
+      "id": "againF",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 4420,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "target",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(t ?? []) == 0 ? \"live-\" + id : string(t[0]._id)"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{\"from\": id, files: h ?? {}}"
+      }
+    },
+    {
+      "id": "put",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 4420,
+        "y": 400
+      },
+      "config": {
+        "command": "store.product.carry"
+      }
+    },
+    {
+      "id": "putM",
+      "type": "data.expression",
+      "position": {
+        "x": 4760,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "putA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 5100,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "doneW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"carried\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 4760,
+        "y": 800
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "product"
+      },
+      "to": {
+        "node": "product",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "product"
+      },
+      "to": {
+        "node": "twinQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "twinQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "twins",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "product"
+      },
+      "to": {
+        "node": "fQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "fQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "twins",
+        "pin": "records"
+      },
+      "to": {
+        "node": "start",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "start",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "start",
+        "pin": "value"
+      },
+      "to": {
+        "node": "had",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "had",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "start",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pics",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "pics",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "hold",
+        "pin": "then"
+      },
+      "to": {
+        "node": "copyPics",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "product"
+      },
+      "to": {
+        "node": "copyPics",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pics",
+        "pin": "value"
+      },
+      "to": {
+        "node": "copyPics",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "have",
+        "pin": "value"
+      },
+      "to": {
+        "node": "withPics",
+        "pin": "h"
+      }
+    },
+    {
+      "from": {
+        "node": "copyPics",
+        "pin": "problems"
+      },
+      "to": {
+        "node": "withPics",
+        "pin": "bad"
+      }
+    },
+    {
+      "from": {
+        "node": "copyPics",
+        "pin": "files"
+      },
+      "to": {
+        "node": "withPics",
+        "pin": "made"
+      }
+    },
+    {
+      "from": {
+        "node": "pics",
+        "pin": "value"
+      },
+      "to": {
+        "node": "withPics",
+        "pin": "want"
+      }
+    },
+    {
+      "from": {
+        "node": "withPics",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lostP",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "copyPics",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifLostP",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lostP",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifLostP",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "withPics",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lostPM",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "ifLostP",
+        "pin": "true"
+      },
+      "to": {
+        "node": "againP",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lostPM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "againP",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "withPics",
+        "pin": "value"
+      },
+      "to": {
+        "node": "havePics",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "ifLostP",
+        "pin": "false"
+      },
+      "to": {
+        "node": "holdPics",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "havePics",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holdPics",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "start",
+        "pin": "value"
+      },
+      "to": {
+        "node": "list",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "list",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "holdPics",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "fid",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "one",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "copyFile",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "copyFile",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "one",
+        "pin": "value"
+      },
+      "to": {
+        "node": "copyFile",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "copyFile",
+        "pin": "files"
+      },
+      "to": {
+        "node": "lostF",
+        "pin": "made"
+      }
+    },
+    {
+      "from": {
+        "node": "copyFile",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifLostF",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lostF",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifLostF",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "copyFile",
+        "pin": "problems"
+      },
+      "to": {
+        "node": "whyF",
+        "pin": "bad"
+      }
+    },
+    {
+      "from": {
+        "node": "ifLostF",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keepWhy",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "whyF",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepWhy",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "have",
+        "pin": "value"
+      },
+      "to": {
+        "node": "withFile",
+        "pin": "h"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "withFile",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "copyFile",
+        "pin": "files"
+      },
+      "to": {
+        "node": "withFile",
+        "pin": "made"
+      }
+    },
+    {
+      "from": {
+        "node": "ifLostF",
+        "pin": "false"
+      },
+      "to": {
+        "node": "holdFile",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "withFile",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holdFile",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "short",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "ifShort",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "short",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifShort",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifShort",
+        "pin": "true"
+      },
+      "to": {
+        "node": "againF",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "againF",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "twins",
+        "pin": "records"
+      },
+      "to": {
+        "node": "target",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "product"
+      },
+      "to": {
+        "node": "target",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "product"
+      },
+      "to": {
+        "node": "args",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "have",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "h"
+      }
+    },
+    {
+      "from": {
+        "node": "ifShort",
+        "pin": "false"
+      },
+      "to": {
+        "node": "put",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "target",
+        "pin": "value"
+      },
+      "to": {
+        "node": "put",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "put",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "message"
+      },
+      "to": {
+        "node": "putM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "putA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "putM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "putA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "doneW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "status"
+      }
+    }
+  ]
+}

@@ -8,10 +8,14 @@
   "spec": {
     "query": "preview",
     "title": "A page of the shop, drawn",
-    "description": "A page of the shop drawn as visitors see it, kept current: params {page: home, product, collection or policy, id? (the product or collection, or returns, shipping or privacy), sections?, theme? (to draw the front page with these in place of the saved ones)}. Gives {html, problems: [{path, message}], url}.",
+    "description": "A page of the shop drawn as visitors see it, kept current: params {shop? (main or sandbox; a product's own, else the one the caller looks at), page: home, product, collection or policy, id? (the product or collection, or returns, shipping or privacy), sections?, theme? (to draw the front page with these in place of the saved ones)}. Gives {html, problems: [{path, message}], url}.",
     "params": {
       "type": "object",
       "properties": {
+        "shop": {
+          "type": "string",
+          "description": "main or sandbox"
+        },
         "page": {
           "type": "string",
           "description": "home, product, collection or policy"
@@ -45,6 +49,11 @@
       },
       "config": {
         "outputs": [
+          {
+            "id": "shop",
+            "type": "string",
+            "optional": true
+          },
           {
             "id": "page",
             "type": "string",
@@ -117,11 +126,56 @@
       }
     },
     {
+      "id": "viewer",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "viewerId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind == \"user\" ? string(u ?? \"none\") : \"none\""
+      }
+    },
+    {
+      "id": "chose",
+      "type": "records.get",
+      "title": "Which shop they look at",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeSide"
+      }
+    },
+    {
+      "id": "side",
+      "type": "data.expression",
+      "title": "The sandbox or the live shop",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = string((string(asked ?? \"\") != \"\" ? asked : p != nil ? string(p.shop ?? \"\") : \"\") ?? \"\"); a in [\"main\", \"sandbox\"] ? a : kind != \"user\" ? \"main\" : string(c?.side ?? \"\") != \"\" ? string(c.side) : sh?.goLive != nil ? \"main\" : \"sandbox\""
+      }
+    },
+    {
       "id": "varQ",
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 200
+        "y": 400
       },
       "config": {
         "type": "json",
@@ -134,7 +188,7 @@
       "title": "What it comes in",
       "position": {
         "x": 1020,
-        "y": 0
+        "y": 200
       },
       "config": {
         "entity": "storeVariant"
@@ -145,7 +199,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 400
+        "y": 600
       },
       "config": {
         "type": "json",
@@ -158,7 +212,7 @@
       "title": "The collections",
       "position": {
         "x": 340,
-        "y": 400
+        "y": 600
       },
       "config": {
         "entity": "storeCollection"
@@ -168,12 +222,12 @@
       "id": "onQ",
       "type": "data.expression",
       "position": {
-        "x": 0,
-        "y": 600
+        "x": 1360,
+        "y": 0
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {field: \"status\", op: \"in\", value: [\"active\", \"soldOut\"]}, limit: 500, fields: [\"title\", \"from\", \"status\"]}"
+        "expr": "{filter: {\"and\": [{field: \"shop\", value: side}, {field: \"status\", op: \"in\", value: [\"active\", \"soldOut\"]}]}, limit: 500, fields: [\"title\", \"from\", \"status\"]}"
       }
     },
     {
@@ -181,8 +235,8 @@
       "type": "records.query",
       "title": "What is on sale",
       "position": {
-        "x": 340,
-        "y": 600
+        "x": 1700,
+        "y": 0
       },
       "config": {
         "entity": "storeProduct"
@@ -192,15 +246,15 @@
       "id": "draw",
       "type": "store.render",
       "position": {
-        "x": 340,
-        "y": 800
+        "x": 1360,
+        "y": 200
       }
     },
     {
       "id": "answer",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 2040,
         "y": 0
       },
       "config": {
@@ -212,7 +266,7 @@
       "id": "ret",
       "type": "flow.return",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -268,6 +322,86 @@
     },
     {
       "from": {
+        "node": "viewer",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "viewerId",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "viewer",
+        "pin": "user"
+      },
+      "to": {
+        "node": "viewerId",
+        "pin": "u"
+      }
+    },
+    {
+      "from": {
+        "node": "viewerId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chose",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "viewer",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "side",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "chose",
+        "pin": "record"
+      },
+      "to": {
+        "node": "side",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "side",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "shop"
+      },
+      "to": {
+        "node": "side",
+        "pin": "asked"
+      }
+    },
+    {
+      "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "side",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
         "node": "ofId",
         "pin": "value"
       },
@@ -294,6 +428,16 @@
       "to": {
         "node": "cols",
         "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "side",
+        "pin": "value"
+      },
+      "to": {
+        "node": "onQ",
+        "pin": "side"
       }
     },
     {
@@ -344,6 +488,16 @@
       "to": {
         "node": "draw",
         "pin": "theme"
+      }
+    },
+    {
+      "from": {
+        "node": "side",
+        "pin": "value"
+      },
+      "to": {
+        "node": "draw",
+        "pin": "shop"
       }
     },
     {

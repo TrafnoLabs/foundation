@@ -8,10 +8,15 @@
   "spec": {
     "query": "home",
     "title": "The shop today",
-    "description": "The shop at a glance, no params: {todo: the first ten orders with something to do, as the orders query gives them, waiting: how many there are, month: {name, orders, total, refunded, fees (what Stripe took, for those who may see the books; null otherwise), after (total less what was given back, sales tax and fees), tax}, low: [{variant, product, title, options, stock}], few or none left, drafts: how many products are not on sale yet, selling: how many are}. Fees count once Stripe has told Billing of them, within the hour.",
+    "description": "The shop at a glance: params {shop? (main or sandbox; the one the caller looks at when left out)}. Gives {side, todo: the first ten orders with something to do, as the orders query gives them, waiting: how many there are, month: {name, orders, total, refunded, fees (what Stripe took, for those who may see the books; null otherwise), after (total less what was given back, sales tax and fees), tax}, low: [{variant, product, title, options, stock}], few or none left, drafts: how many products are not on sale yet, selling: how many are}. Fees count once Stripe has told Billing of them, within the hour, and never for the sandbox.",
     "params": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "shop": {
+          "type": "string",
+          "description": "main or sandbox"
+        }
+      }
     },
     "action": "record.read"
   },
@@ -24,7 +29,13 @@
         "y": 0
       },
       "config": {
-        "outputs": []
+        "outputs": [
+          {
+            "id": "shop",
+            "type": "string",
+            "optional": true
+          }
+        ]
       }
     },
     {
@@ -68,15 +79,84 @@
       }
     },
     {
-      "id": "sendQ",
+      "id": "mainId",
       "type": "data.expression",
       "position": {
         "x": 0,
         "y": 800
       },
       "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "viewer",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 1000
+      }
+    },
+    {
+      "id": "viewerId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind == \"user\" ? string(u ?? \"none\") : \"none\""
+      }
+    },
+    {
+      "id": "chose",
+      "type": "records.get",
+      "title": "Which shop they look at",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeSide"
+      }
+    },
+    {
+      "id": "side",
+      "type": "data.expression",
+      "title": "The sandbox or the live shop",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = string(asked ?? \"\"); a in [\"main\", \"sandbox\"] ? a : kind != \"user\" ? \"main\" : string(c?.side ?? \"\") != \"\" ? string(c.side) : sh?.goLive != nil ? \"main\" : \"sandbox\""
+      }
+    },
+    {
+      "id": "sendQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
         "type": "json",
-        "expr": "{filter: {\"and\": [{field: \"shop\", value: \"main\"}, {field: \"fulfilment\", op: \"in\", value: [\"todo\", \"partly\"]}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\"]}]}, limit: 300, fields: [\"number\", \"name\", \"email\", \"paidAt\", \"placedAt\", \"total\", \"refunded\", \"currency\", \"payment\", \"fulfilment\", \"lines\", \"sent\", \"check\", \"dispute\", \"shipTo\", \"way\"]}"
+        "expr": "{filter: {\"and\": [{field: \"shop\", value: side}, {field: \"fulfilment\", op: \"in\", value: [\"todo\", \"partly\"]}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\"]}]}, limit: 300, fields: [\"number\", \"name\", \"email\", \"paidAt\", \"placedAt\", \"total\", \"refunded\", \"currency\", \"payment\", \"fulfilment\", \"lines\", \"sent\", \"check\", \"dispute\", \"shipTo\", \"way\"]}"
       }
     },
     {
@@ -84,8 +164,8 @@
       "type": "records.query",
       "title": "What waits to be sent",
       "position": {
-        "x": 340,
-        "y": 200
+        "x": 1700,
+        "y": 0
       },
       "config": {
         "entity": "storeOrder"
@@ -95,12 +175,12 @@
       "id": "lastQ",
       "type": "data.expression",
       "position": {
-        "x": 0,
-        "y": 1000
+        "x": 1360,
+        "y": 200
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {\"and\": [{field: \"shop\", value: \"main\"}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\", \"refunded\"]}]}, sort: [{field: \"paidAt\", desc: true}], limit: 200, fields: [\"number\", \"name\", \"email\", \"paidAt\", \"placedAt\", \"total\", \"refunded\", \"currency\", \"payment\", \"fulfilment\", \"lines\", \"sent\", \"check\", \"dispute\", \"shipTo\", \"way\"]}"
+        "expr": "{filter: {\"and\": [{field: \"shop\", value: side}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\", \"refunded\"]}]}, sort: [{field: \"paidAt\", desc: true}], limit: 200, fields: [\"number\", \"name\", \"email\", \"paidAt\", \"placedAt\", \"total\", \"refunded\", \"currency\", \"payment\", \"fulfilment\", \"lines\", \"sent\", \"check\", \"dispute\", \"shipTo\", \"way\"]}"
       }
     },
     {
@@ -108,8 +188,8 @@
       "type": "records.query",
       "title": "The latest orders",
       "position": {
-        "x": 340,
-        "y": 400
+        "x": 1700,
+        "y": 200
       },
       "config": {
         "entity": "storeOrder"
@@ -119,7 +199,7 @@
       "id": "todo",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 2040,
         "y": 0
       },
       "config": {
@@ -144,7 +224,7 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 0
+        "y": 200
       },
       "config": {
         "type": "string",
@@ -157,7 +237,7 @@
       "title": "A new day",
       "position": {
         "x": 1360,
-        "y": 0
+        "y": 400
       }
     },
     {
@@ -165,11 +245,11 @@
       "type": "data.expression",
       "position": {
         "x": 1700,
-        "y": 0
+        "y": 400
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {\"and\": [{field: \"shop\", value: \"main\"}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\", \"refunded\"]}, {field: \"paidAt\", op: \"gte\", value: sp.a}]}, limit: 1000, fields: [\"total\", \"tax\", \"refunded\", \"paymentIntent\", \"back\", \"currency\"]}"
+        "expr": "{filter: {\"and\": [{field: \"shop\", value: side}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\", \"refunded\"]}, {field: \"paidAt\", op: \"gte\", value: sp.a}]}, limit: 1000, fields: [\"total\", \"tax\", \"refunded\", \"paymentIntent\", \"back\", \"currency\"]}"
       }
     },
     {
@@ -178,7 +258,7 @@
       "title": "This month's orders",
       "position": {
         "x": 2040,
-        "y": 0
+        "y": 200
       },
       "config": {
         "entity": "storeOrder"
@@ -193,7 +273,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {\"and\": [{field: \"active\", value: true}, {field: \"stock\", op: \"gte\", value: 0}, {field: \"stock\", op: \"lte\", value: 3}]}, sort: [{field: \"stock\"}], limit: 100}"
+        "expr": "{filter: {\"and\": [{field: \"active\", value: true}, {field: \"stock\", op: \"gte\", value: 0}, {field: \"stock\", op: \"lte\", value: 3}]}, sort: [{field: \"stock\"}], limit: 300}"
       }
     },
     {
@@ -212,12 +292,12 @@
       "id": "prodQ",
       "type": "data.expression",
       "position": {
-        "x": 0,
-        "y": 1400
+        "x": 1360,
+        "y": 600
       },
       "config": {
         "type": "json",
-        "expr": "{filter: {field: \"status\", op: \"in\", value: [\"active\", \"draft\"]}, limit: 1000, fields: [\"title\", \"status\"]}"
+        "expr": "{filter: {\"and\": [{field: \"shop\", value: side}, {field: \"status\", op: \"in\", value: [\"active\", \"draft\"]}]}, limit: 1000, fields: [\"title\", \"status\"]}"
       }
     },
     {
@@ -225,8 +305,8 @@
       "type": "records.query",
       "title": "What is sold",
       "position": {
-        "x": 340,
-        "y": 800
+        "x": 1700,
+        "y": 600
       },
       "config": {
         "entity": "storeProduct"
@@ -241,7 +321,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let titles = fromPairs(map(filter(prods ?? [], #.status == \"active\"), [string(#._id), string(#.title)])); let of = filter(lows ?? [], string(#.product) in titles); let l = month ?? [];\n  {todo: todo[:min(10, len(todo))], waiting: len(todo), month: {name: sp.name, orders: len(l), total: dec(decSum(l, \"total\"), 2), refunded: dec(decSum(l, \"refunded\"), 2), tax: dec(decSub(decSum(l, \"tax\"), decSum(map(l, ({v: #.back?.tax ?? \"0\"})), \"v\")), 2)}, low: map(of[:min(12, len(of))], ({variant: string(#._id), product: string(#.product), title: titles[string(#.product)], options: join(filter([string(#.option1 ?? \"\"), string(#.option2 ?? \"\")], # != \"\"), \", \"), stock: int(#.stock)})),\n   drafts: count(prods ?? [], #.status == \"draft\"), selling: count(prods ?? [], #.status == \"active\")}"
+        "expr": "let titles = fromPairs(map(filter(prods ?? [], #.status == \"active\"), [string(#._id), string(#.title)])); let of = filter(lows ?? [], string(#.product) in titles); let l = month ?? [];\n  {side: side, todo: todo[:min(10, len(todo))], waiting: len(todo), month: {name: sp.name, orders: len(l), total: dec(decSum(l, \"total\"), 2), refunded: dec(decSum(l, \"refunded\"), 2), tax: dec(decSub(decSum(l, \"tax\"), decSum(map(l, ({v: #.back?.tax ?? \"0\"})), \"v\")), 2)}, low: map(of[:min(12, len(of))], ({variant: string(#._id), product: string(#.product), title: titles[string(#.product)], options: join(filter([string(#.option1 ?? \"\"), string(#.option2 ?? \"\")], # != \"\"), \", \"), stock: int(#.stock)})),\n   drafts: count(prods ?? [], #.status == \"draft\"), selling: count(prods ?? [], #.status == \"active\")}"
       }
     },
     {
@@ -249,7 +329,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 1600
+        "y": 1400
       },
       "config": {
         "type": "string",
@@ -261,7 +341,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 1000
+        "y": 800
       },
       "config": {
         "type": "string",
@@ -277,12 +357,24 @@
       }
     },
     {
+      "id": "seesBooks",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "may \u0026\u0026 side == \"main\""
+      }
+    },
+    {
       "id": "ifBooks",
       "type": "flow.branch",
       "title": "May they see the books?",
       "position": {
-        "x": 1020,
-        "y": 200
+        "x": 1700,
+        "y": 800
       }
     },
     {
@@ -290,7 +382,7 @@
       "type": "data.expression",
       "position": {
         "x": 1700,
-        "y": 200
+        "y": 1000
       },
       "config": {
         "type": "json",
@@ -303,7 +395,7 @@
       "title": "What Stripe took",
       "position": {
         "x": 2040,
-        "y": 200
+        "y": 400
       },
       "config": {
         "entity": "billingStripeTxn"
@@ -379,12 +471,112 @@
     },
     {
       "from": {
+        "node": "mainId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "viewer",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "viewerId",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "viewer",
+        "pin": "user"
+      },
+      "to": {
+        "node": "viewerId",
+        "pin": "u"
+      }
+    },
+    {
+      "from": {
+        "node": "viewerId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chose",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "viewer",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "side",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "chose",
+        "pin": "record"
+      },
+      "to": {
+        "node": "side",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "side",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "shop"
+      },
+      "to": {
+        "node": "side",
+        "pin": "asked"
+      }
+    },
+    {
+      "from": {
+        "node": "side",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sendQ",
+        "pin": "side"
+      }
+    },
+    {
+      "from": {
         "node": "sendQ",
         "pin": "value"
       },
       "to": {
         "node": "send",
         "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "side",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lastQ",
+        "pin": "side"
       }
     },
     {
@@ -479,6 +671,16 @@
     },
     {
       "from": {
+        "node": "side",
+        "pin": "value"
+      },
+      "to": {
+        "node": "monthQ",
+        "pin": "side"
+      }
+    },
+    {
+      "from": {
         "node": "monthQ",
         "pin": "value"
       },
@@ -495,6 +697,16 @@
       "to": {
         "node": "lows",
         "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "side",
+        "pin": "value"
+      },
+      "to": {
+        "node": "prodQ",
+        "pin": "side"
       }
     },
     {
@@ -559,6 +771,16 @@
     },
     {
       "from": {
+        "node": "side",
+        "pin": "value"
+      },
+      "to": {
+        "node": "base",
+        "pin": "side"
+      }
+    },
+    {
+      "from": {
         "node": "me",
         "pin": "tenant"
       },
@@ -589,6 +811,26 @@
     },
     {
       "from": {
+        "node": "books",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "seesBooks",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "side",
+        "pin": "value"
+      },
+      "to": {
+        "node": "seesBooks",
+        "pin": "side"
+      }
+    },
+    {
+      "from": {
         "node": "event",
         "pin": "then"
       },
@@ -599,8 +841,8 @@
     },
     {
       "from": {
-        "node": "books",
-        "pin": "allowed"
+        "node": "seesBooks",
+        "pin": "value"
       },
       "to": {
         "node": "ifBooks",

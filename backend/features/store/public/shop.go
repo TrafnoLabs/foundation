@@ -32,8 +32,17 @@ const App = "store"
 // Path is where shops are served: /s/<tenant>/<shop>.
 const Path = "/s/"
 
-// Main is the id of the one shop a tenant has.
-const Main = "main"
+// Main is the id of the one shop a tenant has, and what its live side is
+// called; Sandbox is the other side of it (forge 74g-2), where products are
+// made and orders tried on Stripe's sandbox. A product, an order and an
+// address belong to one of them.
+const (
+	Main    = "main"
+	Sandbox = "sandbox"
+)
+
+// carriedPrefix begins the id of what Go Live made of a sandbox's product.
+const carriedPrefix = "live-"
 
 // Entities.
 const (
@@ -75,6 +84,10 @@ type shopRecord struct {
 	TaxRates  []taxRate             `json:"taxRates"`
 	Postage   postage.Postage       `json:"postage"`
 	News      string                `json:"news"` // the words beside a box a buyer may tick
+
+	// the sandbox's own: what it is paid on, and the end of its address
+	SandboxStripe string `json:"sandboxConnection"`
+	SandboxKey    string `json:"sandboxKey"`
 }
 
 // taxRate is a state the shop charges sales tax in, and the Billing tax
@@ -86,6 +99,8 @@ type taxRate struct {
 
 type product struct {
 	ID          string            `json:"_id"`
+	Shop        string            `json:"shop"`   // main or sandbox
+	Source      string            `json:"source"` // for one carried to the live shop: whose it was
 	Title       string            `json:"title"`
 	Slug        string            `json:"slug"`
 	Description string            `json:"description"`
@@ -167,6 +182,7 @@ type shop struct {
 	shopRecord
 	d        data.Deps
 	args     features.ServiceArgs
+	side     string // Main or Sandbox
 	home     string // its address
 	currency string
 	zone     string // the business's, an IANA name
@@ -180,17 +196,17 @@ func asVisitor(ctx context.Context, tenant uint64) features.ServiceArgs {
 	return features.ServiceArgs{Ctx: ctx, Principal: features.AppPrincipal(tenant, App)}
 }
 
-// open reads the tenant's shop, or nil when it has none.
-func open(args features.ServiceArgs, d data.Deps, base string, preview bool) (*shop, error) {
+// open reads a side of the tenant's shop, or nil when it has none.
+func open(args features.ServiceArgs, d data.Deps, base, side string, preview bool) (*shop, error) {
 	if _, there, err := d.Projections.Get(args.Context(), args.Principal.TenantID, entities.PublishedProjector, entities.TargetType+"."+entityShop); err != nil || !there {
 		return nil, err // without the app a tenant has no shop
 	}
-	s := &shop{d: d, args: args, preview: preview, currency: "usd"}
+	s := &shop{d: d, args: args, side: side, preview: preview, currency: "usd"}
 	found, err := one(s, entityShop, Main, &s.shopRecord)
 	if err != nil || !found {
 		return nil, err
 	}
-	s.home = URL(base, args.Principal.TenantID, s.Slug)
+	s.home = URL(base, args.Principal.TenantID, s.address())
 	var b struct {
 		Currency string `json:"currency"`
 		Zone     string `json:"zone"`
@@ -204,11 +220,26 @@ func open(args features.ServiceArgs, d data.Deps, base string, preview bool) (*s
 			s.currency = b.Currency
 		}
 	}
+	if s.sandboxed() {
+		s.stripe = s.SandboxStripe != ""
+	}
 	return s, nil
 }
 
+func (s *shop) sandboxed() bool { return s.side == Sandbox }
+
+// address is the last part of the shop's address. The sandbox's ends in a
+// key nobody can guess: whoever is given it may look and try an order.
+func (s *shop) address() string {
+	if s.sandboxed() {
+		return s.Slug + "~" + s.SandboxKey
+	}
+	return s.Slug
+}
+
 // sells is whether the shop has a cart: its money goes through Billing's
-// Stripe connection, and without one nothing is bought here.
+// Stripe connection, or the sandbox's own, and without one nothing is
+// bought here.
 func (s *shop) sells() bool { return s.stripe }
 
 // sendsTo are the countries things are posted to.
@@ -289,8 +320,12 @@ func many[T any](s *shop, q data.Query) []T {
 
 // products are those a visitor may see, in the shop's order.
 func (s *shop) products(limit int, more ...data.Filter) []product {
-	and := append([]data.Filter{{Field: "shop", Value: quote(Main)}, {Field: "status", Op: "in", Value: quote([]string{"active", "soldOut"})}}, more...)
-	return many[product](s, data.Query{Entity: entityProduct, Filter: &data.Filter{And: and}, Sort: []data.Sort{{Field: "rank"}}, Limit: limit})
+	place := "place" // the sandbox's own places, written so that they sort the same
+	if s.side == Sandbox {
+		place = "rank"
+	}
+	and := append([]data.Filter{{Field: "shop", Value: quote(s.side)}, {Field: "status", Op: "in", Value: quote([]string{"active", "soldOut"})}}, more...)
+	return many[product](s, data.Query{Entity: entityProduct, Filter: &data.Filter{And: and}, Sort: []data.Sort{{Field: place}}, Limit: limit})
 }
 
 func inCollection(id string) data.Filter {
@@ -306,11 +341,22 @@ func bySlug[T any](s *shop, entity, slug string) *T {
 	if !gtmlanding.ValidSlug(slug) {
 		return nil
 	}
-	l := many[T](s, data.Query{Entity: entity, Where: map[string]json.RawMessage{"shop": quote(Main), "slug": quote(slug)}, Limit: 1})
+	side := Main // collections are of both
+	if entity == entityProduct {
+		side = s.side
+	}
+	l := many[T](s, data.Query{Entity: entity, Where: map[string]json.RawMessage{"shop": quote(side), "slug": quote(slug)}, Limit: 1})
 	if len(l) == 0 {
 		return nil
 	}
 	return &l[0]
+}
+
+func (s *shop) addressID(what, slug string) string {
+	if what == "p" {
+		return s.side + "-p-" + slug
+	}
+	return Main + "-" + what + "-" + slug
 }
 
 // moved is what an address that is no longer used led to.
@@ -319,7 +365,7 @@ func moved[T any](s *shop, entity, what, slug string) *T {
 	if !gtmlanding.ValidSlug(slug) {
 		return nil
 	}
-	ok, err := one(s, entityAddress, Main+"-"+what+"-"+slug, &a)
+	ok, err := one(s, entityAddress, s.addressID(what, slug), &a)
 	if err != nil {
 		s.fail(err)
 	}
@@ -419,8 +465,7 @@ func (s *shop) goods(sec landinghtml.Section) (landinghtml.Shelf, bool) {
 		ps = s.products(n+1, inCollection(c.ID))
 	case len(sec.Products) > 0:
 		ids := sec.Products[:min(len(sec.Products), landinghtml.MaxItems)]
-		all := s.products(len(ids), data.Filter{Field: "_id", Op: "in", Value: quote(ids)})
-		slices.SortFunc(all, func(a, b product) int { return slices.Index(ids, a.ID) - slices.Index(ids, b.ID) })
+		all := s.named(ids)
 		shelf.Cards, shelf.Href = s.cards(all), ""
 		return shelf, len(all) > 0
 	default:
@@ -435,6 +480,40 @@ func (s *shop) goods(sec landinghtml.Section) (landinghtml.Shelf, bool) {
 	return shelf, true
 }
 
+// named are the products a section names, in its order. One front page
+// serves both sides of the shop, so a product of one stands for the same
+// product on the other.
+func (s *shop) named(ids []string) []product {
+	want := slices.Clone(ids)
+	var place func(product) int
+	var filter data.Filter
+	if s.sandboxed() {
+		for _, id := range ids {
+			if from, ok := strings.CutPrefix(id, carriedPrefix); ok {
+				want = append(want, from)
+			}
+		}
+		place = func(p product) int {
+			if i := slices.Index(ids, p.ID); i >= 0 {
+				return i
+			}
+			return slices.Index(ids, carriedPrefix+p.ID)
+		}
+		filter = data.Filter{Field: "_id", Op: "in", Value: quote(want)}
+	} else {
+		place = func(p product) int {
+			if i := slices.Index(ids, p.ID); i >= 0 || p.Source == "" {
+				return i
+			}
+			return slices.Index(ids, p.Source)
+		}
+		filter = data.Filter{Or: []data.Filter{{Field: "_id", Op: "in", Value: quote(want)}, {Field: "source", Op: "in", Value: quote(want)}}}
+	}
+	all := s.products(2*len(ids), filter)
+	slices.SortStableFunc(all, func(a, b product) int { return place(a) - place(b) })
+	return slices.CompactFunc(all, func(a, b product) bool { return place(a) == place(b) })
+}
+
 // policies are those the shop has written.
 func (s *shop) policies() []policy {
 	return slices.DeleteFunc([]policy{{"returns", "Returns", s.Returns}, {"shipping", "Shipping", s.Shipping}, {"privacy", "Privacy", s.Privacy}},
@@ -445,7 +524,7 @@ type policy struct{ id, title, text string }
 
 // site is what every page of the shop has.
 func (s *shop) site(theme landinghtml.Theme) storehtml.Site {
-	site := storehtml.Site{Name: s.Name, Home: s.home, Email: s.Email, Theme: theme, Sitemap: s.home + "/sitemap.xml", Sells: s.sells(), Preview: s.preview, Goods: s.goods,
+	site := storehtml.Site{Name: s.Name, Home: s.home, Email: s.Email, Theme: theme, Sitemap: s.home + "/sitemap.xml", Sells: s.sells(), Preview: s.preview || s.sandboxed(), Sandbox: s.sandboxed(), Goods: s.goods,
 		Nav: []storehtml.Link{{Title: "Everything", Href: s.home + "/all"}}}
 	for _, c := range s.collections(maxNav) {
 		site.Nav = append(site.Nav, storehtml.Link{Title: c.Title, Href: s.at("c", c.Slug)})
@@ -518,7 +597,7 @@ func Goods(ctx context.Context, d data.Deps, tenant uint64, base string) func(la
 	if d.Projections == nil {
 		return nil
 	}
-	s, err := open(asVisitor(ctx, tenant), d, base, false)
+	s, err := open(asVisitor(ctx, tenant), d, base, Main, false)
 	if err != nil || s == nil || !s.Open {
 		return nil
 	}
