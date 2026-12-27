@@ -136,7 +136,7 @@ The pages are forge's app `storeapp`; what they may show and do is decided here,
 | Command | Does | Who |
 |---|---|---|
 | `store.order.send {order, note?}` | A paid order is `done`; the note is for the shop alone | owner, helper |
-| `store.order.looked {order}` | Clears its `check` once a person looked | owner, helper |
+| `store.order.looked {order}` | Clears its `check` once a person looked, keeping what it said | owner, helper |
 | `store.variant.setStock {variant, stock, expect?}` | A new count, refused when it moved meanwhile | owner, helper |
 | `store.products.change` | Up to 50 products at once, all or none: on sale or hidden, a price by percent or amount, a sale and its end | owner |
 

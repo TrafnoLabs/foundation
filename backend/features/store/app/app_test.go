@@ -45,6 +45,7 @@ func TestDocument(t *testing.T) {
 	for _, c := range m.Triggers {
 		need = append(need, c.Graph)
 	}
+	need = append(need, "fn-store-stripeMode") // called by the Store app's Go live page, never a model's tool
 	slices.Sort(graphs)
 	slices.Sort(need)
 	if need = slices.Compact(need); !slices.Equal(graphs, need) {
