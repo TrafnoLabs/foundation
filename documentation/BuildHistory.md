@@ -2841,3 +2841,6 @@ Built 2026-12-27 (`Store.md` › *Built in forge 74e-1*, `Web.md` › *Changed i
 
 ### Forge part 74e-2: the shop helper
 Built 2026-12-27 (`Store.md` › *Built in forge 74e-2*). A chat mode for one-person shops, whose tools refuse a claim the seller never made. `wiring.Env.Conversations` gives a feature the conversation service, which is how a node reads what a person said in the round it runs in. Later parts: a new tool that keeps words of a product runs *Check listing* first; a new claim is a line in `listing/claims.go` with a test; the fee table is read again by 2027-06-27; and a tool that refuses says why in `error`, since `summary` reaches only the card.
+
+### Forge part 74f-1: the store tried whole
+Built 2026-12-27 (`Store.md` › *Changed in forge 74f-1*). Orders of several kinds send and finish each part by itself; free postage counts only what is posted. `rest.NewRouter` makes both servers' router and believes `X-Forwarded-For` only from the server's own proxy; `rest.Visitor` is who a public page's limits count. Later parts: a new public page counts visitors with `rest.Visitor`, never by a header or `RemoteAddr`.
