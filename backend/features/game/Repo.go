@@ -39,6 +39,8 @@ const (
 	EventRepoUnlinked = "unlinked" // {}
 	EventRepoSaid     = "said"     // repoSaid
 	EventRepoAsked    = "asked"    // {}
+	EventRepoTouched  = "touched"  // {}
+	EventRepoMerged   = "merged"   // {branch}
 )
 
 // Repo is a game's link to its repository.
@@ -58,6 +60,9 @@ type Repo struct {
 	// Branches is how each branch stands, once anything was written of it.
 	Branches map[string]RepoBranch `json:"branches"`
 	Unlinked bool                  `json:"unlinked,omitempty"`
+	// Touched is when somebody here last did something with its pull
+	// requests: who looks at them reads them again.
+	Touched *time.Time `json:"touched,omitempty"`
 }
 
 // RepoBranch is how a branch stands with the repository: its last commit
@@ -134,6 +139,9 @@ func foldRepo(f live.Fold) (json.RawMessage, error) {
 		r.LinkedBy, r.LinkedAt, r.Branches = e.UserID, e.Time, map[string]RepoBranch{}
 	case EventRepoUnlinked:
 		r.Unlinked = true
+	case EventRepoTouched, EventRepoMerged:
+		at := e.Time
+		r.Touched = &at
 	case EventRepoSaid:
 		var s repoSaid
 		if err := json.Unmarshal(e.Data, &s); err != nil {
@@ -339,6 +347,52 @@ func contributeRepo(reg *extensions.Registry, deps func() Deps) {
 			return nil, nil
 		}
 		return []live.NewEvent{{Type: EventRepoSaid, Data: a.repoSaid}}, nil
+	})
+
+	register(live.Command{
+		Descriptor: extensions.Descriptor{ID: "game.repo.touched"}, Title: "Say that a game's pull requests changed",
+		Description: "Says that somebody here did something with the pull requests of a game's repository, so that everybody who looks at them reads them again (the server's own).",
+		Internal:    true, Action: "game.write", Events: []string{EventRepoTouched},
+		Args:     json.RawMessage(`{"type":"object","properties":{"link":{"type":"string","description":"The link it was done for"}},"required":["link"]}`),
+		Examples: []json.RawMessage{json.RawMessage(`{"link":"l1x"}`)},
+	}, "it happened at the host", func(d live.Decision, r *Repo) ([]live.NewEvent, []live.Problem) {
+		var a struct{ Link string }
+		_ = json.Unmarshal(d.Args, &a)
+		if a.Link != r.Link {
+			return nil, problem("game_not_linked", "args.link", "the game was linked anew since", "")
+		}
+		return []live.NewEvent{{Type: EventRepoTouched, Data: map[string]any{}}}, nil
+	})
+
+	register(live.Command{
+		Descriptor: extensions.Descriptor{ID: "game.repo.merged"}, Title: "End a branch whose pull request was merged",
+		Description: "Ends a branch of a game whose pull request was merged in the repository, once main here holds what it brought: the branch is merged, as if it had been merged here (the server's own).",
+		Internal:    true, Action: "game.write", Events: []string{EventRepoMerged, branches.EventMerged},
+		Args: json.RawMessage(`{"type":"object","properties":{
+  "link":{"type":"string","description":"The link it was found for"},
+  "branch":{"type":"string","description":"The game's branch"},
+  "head":{"type":"string","description":"The branch's last commit, the one that was merged"}},"required":["link","branch","head"]}`),
+		Examples: []json.RawMessage{json.RawMessage(`{"link":"l1x","branch":"winter-road","head":"game_the-mill-c2"}`)},
+	}, "it was merged at the host", func(d live.Decision, r *Repo) ([]live.NewEvent, []live.Problem) {
+		var a struct{ Link, Branch, Head string }
+		_ = json.Unmarshal(d.Args, &a)
+		if a.Link != r.Link {
+			return nil, problem("game_not_linked", "args.link", "the game was linked anew since", "")
+		}
+		owner := BranchOwner(r.Game)
+		read := func(name string) (branches.Record, live.Target, bool) {
+			t := live.Target{Area: live.AreaDefinitions, Type: branches.TargetType, ID: branches.KeyOf(owner, name)}
+			var rec branches.Record
+			raw, err := d.Read(branches.Projector, t)
+			return rec, t, err == nil && raw != nil && json.Unmarshal(raw, &rec) == nil
+		}
+		rec, t, ok := read(a.Branch)
+		into, _, hasMain := read(live.Main)
+		if !ok || !hasMain || a.Branch == live.Main || rec.Status != branches.StatusOpen || rec.Head != a.Head {
+			return nil, problem("branch_moved", "args.branch", fmt.Sprintf("the branch %s is not as it was merged", a.Branch), "")
+		}
+		return []live.NewEvent{{Type: EventRepoMerged, Data: map[string]string{"branch": a.Branch}},
+			{Type: branches.EventMerged, Target: &t, Data: map[string]string{"app": owner, "branch": a.Branch, "into": live.Main, "commit": into.Head}}}, nil
 	})
 
 	register(live.Command{

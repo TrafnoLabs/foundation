@@ -42,6 +42,7 @@ type stack struct {
 	t    *testing.T
 	p    *project.Projections
 	bus  *bus.Bus
+	reg  *extensions.Registry
 	deps gamerepo.Deps
 	git  adapter.Session
 	mu   sync.Mutex
@@ -52,6 +53,7 @@ type stack struct {
 func newStack(t *testing.T) *stack {
 	st := &stack{t: t}
 	reg := extensions.NewRegistry()
+	st.reg = reg
 	var liveDeps livenodes.Deps
 	var draftDeps drafts.Deps
 	var gameDeps game.Deps
@@ -89,6 +91,7 @@ func newStack(t *testing.T) *stack {
 	}
 	st.deps = gamerepo.Deps{
 		Store: st.p, Send: st.bus.Execute,
+		MayUse:  func(args features.ServiceArgs, _ string) bool { return args.Principal.UserID == 1 },
 		States:  branches.StatesOf(reg, func() branches.Deps { return branchDeps }),
 		Changes: branches.ChangesOf(reg, func() branches.Deps { return branchDeps }),
 		Name:    func(_ features.ServiceArgs, u uint64) string { return map[uint64]string{1: "Ann", 2: "Ben"}[u] },
