@@ -247,6 +247,9 @@ func gameIn(args features.ServiceArgs, d Deps, connection, repository, branch st
 	if err != nil {
 		return nil, "", err
 	}
+	if err := filled(args, d, connection, repository, sha, files, nil, true); err != nil {
+		return nil, "", err
+	}
 	files, err = whole(repository, files)
 	return files, sha, err
 }

@@ -7,9 +7,11 @@ import (
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/branches"
+	"github.com/SgtFlame/foundation/backend/features/apps/ops"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/connections"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	gamebuild "github.com/SgtFlame/foundation/backend/features/game/build"
 	gamerepo "github.com/SgtFlame/foundation/backend/features/game/repo"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 )
@@ -37,6 +39,7 @@ func init() {
 					return d
 				}
 				records := env.RecordDeps()
+				d.Kept, d.Files = gameFiles(env), env.RecordFiles()
 				d.Send = func(r bus.Request) bus.Result { return records.Bus.Execute(r) }
 				d.Call = func(args foundation.ServiceArgs, c connectors.Call) (json.RawMessage, *connectors.Error) {
 					dp := env.Connectors().Dispatcher
@@ -60,6 +63,15 @@ func init() {
 				return d
 			}
 			gamerepo.Contribute(reg, deps)
+			gamebuild.Contribute(reg, func() gamebuild.Deps {
+				d := gamebuild.Deps{Repo: deps()}
+				if d.Repo.Store == nil {
+					return d
+				}
+				d.Store, _ = env.RecordDeps().Projections.(ops.Store)
+				d.Bus, d.Subscriptions, d.Presence = env.RecordDeps().Bus, env.Subscriptions, env.Presence
+				return d
+			})
 			return nil
 		},
 		// What is changed there is looked for (forge 393g-2): often while

@@ -190,7 +190,7 @@ func repoOf(d live.Decision, game string) (*Repo, error) {
 // keep is a person's choice when the branch was rewritten there.
 func RepoJob(r Repo, tenant uint64, branch, keep, id string) live.Job {
 	in, _ := json.Marshal(map[string]string{"game": r.Game, "branch": branch, "keep": keep})
-	return live.Job{ID: "game-repo-" + id, Graph: RepoGraph, Inputs: in, Queue: RepoQueue, Key: "game-repo-" + r.Game,
+	return live.Job{ID: "game-repo-" + id, Graph: RepoGraph, Inputs: in, Queue: RepoQueue, Key: "game-repo-" + r.Game, WallSeconds: 3600,
 		As: features.Principal{Kind: features.PrincipalUser, UserID: r.LinkedBy, TenantID: tenant}.Ref()}
 }
 

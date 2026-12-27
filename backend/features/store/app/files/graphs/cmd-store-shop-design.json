@@ -1,0 +1,273 @@
+{
+  "id": "cmd-store-shop-design",
+  "name": "store.shop.design",
+  "description": "Saves the shop's front page and theme as a draft (forge 74a-2): visitors see it once it is published.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "shop.design",
+    "title": "Design the shop's front page",
+    "description": "Saves the front page's draft on the target main: args {sections? (all of them, in order: a landing page's sections, with products {title, text, products: [ids], count} and collection {title, text, collection: id, count} for what is sold), theme? {background, surface, text, muted, accent, buttonText (#rrggbb), font, width, radius}, themeFrom? {id, title, theme: the made theme the colours came from; empty to forget it}, expect?}. Publish it with shop.publish.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "maxItems": 40,
+          "description": "The front page's sections in order, replacing those it has"
+        },
+        "theme": {
+          "type": "object",
+          "description": "The theme of every page, replacing the one it has"
+        },
+        "themeFrom": {
+          "type": "object",
+          "description": "Which made theme the colours were copied from, and the copy as it was taken: {id, title, theme}; empty to forget it"
+        },
+        "expect": {
+          "type": "integer",
+          "description": "The shop's saves as you saw it"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "storeShop",
+    "projection": "records.record",
+    "action": "entity:storeShop.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: kind != \"user\" ? \"only a person changes the shop\" : state == nil ? \"set the shop up first\" : args.expect != nil \u0026\u0026 int(args.expect) != int(state.saves ?? 0) ? \"the shop was changed since you opened it: look at it again first\" : args.sections == nil \u0026\u0026 args.theme == nil \u0026\u0026 args.themeFrom == nil ? \"give the sections or the theme\" : any(args.sections ?? [], type(#.type ?? nil) != \"string\") ? \"every section needs a type\" : len(toJSON(args)) \u003e 200000 ? \"the front page is too large\" : \"\",\n  values: fromPairs(concat(args.sections == nil ? [] : [[\"home\", args.sections]], args.theme == nil ? [] : [[\"theme\", args.theme]], args.themeFrom == nil ? [] : [[\"themeFrom\", args.themeFrom]], [[\"saves\", int(state?.saves ?? 0) + 1]]))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

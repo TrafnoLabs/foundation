@@ -75,7 +75,15 @@ func ContributeAccess(reg *extensions.Registry) {
 			{Name: "play", Title: "Play: dig and fill a world's terrain", Class: authz.ClassWrite},
 		},
 	})
+	authz.ContributedRoles.Register(reg, authz.ContributedRole{Descriptor: extensions.Descriptor{ID: "game.author", Source: source, Order: int(RoleAuthor)}, Role: authz.Role{
+		ID: RoleAuthor, Name: "Game author", Description: "Makes and changes games, and nothing else: for an agent that builds them, or somebody who only works on games",
+		Permissions: []string{"game.read", "game.write", "game.play"}, Scope: authz.OnTenant,
+	}})
 }
+
+// RoleAuthor is the contributed role of who only makes games (forge
+// 393i-3): what an agent that builds them holds.
+const RoleAuthor uint64 = 140
 
 // Deps are what the game feature needs, made after the registry.
 type Deps struct {

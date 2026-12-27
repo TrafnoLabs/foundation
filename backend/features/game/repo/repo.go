@@ -9,20 +9,19 @@ package gamerepo
 import (
 	"encoding/json"
 	"fmt"
-	"maps"
-	"slices"
 	"strings"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/branches"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
-	"github.com/SgtFlame/foundation/backend/features/connectors/git"
 	"github.com/SgtFlame/foundation/backend/features/game"
-	"github.com/SgtFlame/foundation/backend/features/game/story"
+	gamefiles "github.com/SgtFlame/foundation/backend/features/game/files"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/logging"
+	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
 )
 
 const source = "game"
@@ -46,6 +45,10 @@ type Deps struct {
 	MayUse func(args features.ServiceArgs, connection string) bool
 	// Name is a person's name, as commits made for them give it.
 	Name func(args features.ServiceArgs, user uint64) string
+	// Kept are the models, pictures and sounds of games, and Files is the
+	// store the connector takes and gives files through.
+	Kept  gamefiles.Store
+	Files recordsfiles.Files
 }
 
 // Problems a branch may have with its repository.
@@ -87,6 +90,11 @@ func stopped(code, format string, a ...any) *stop {
 
 // call calls an operation of the repository's connection.
 func call[T any](args features.ServiceArgs, d Deps, contract, connection, repository, op string, a map[string]any) (T, *connectors.Error) {
+	return callFor[T](0, args, d, contract, connection, repository, op, a)
+}
+
+// callFor is call for an operation that may take longer than most.
+func callFor[T any](wait time.Duration, args features.ServiceArgs, d Deps, contract, connection, repository, op string, a map[string]any) (T, *connectors.Error) {
 	var out T
 	if a == nil {
 		a = map[string]any{}
@@ -95,7 +103,7 @@ func call[T any](args features.ServiceArgs, d Deps, contract, connection, reposi
 		a["repository"] = repository
 	}
 	raw, _ := json.Marshal(a)
-	res, e := d.Call(args, connectors.Call{Contract: contract, Operation: op, Connection: connection, Args: raw})
+	res, e := d.Call(args, connectors.Call{Contract: contract, Operation: op, Connection: connection, Args: raw, Timeout: wait})
 	if e != nil {
 		return out, e
 	}
@@ -166,58 +174,38 @@ func filesAt(args features.ServiceArgs, d Deps, commit string) (map[string]json.
 	return game.FilesOf(states)
 }
 
-// changesOf are what makes a repository's files at have those at want: each
-// file as a game's folder holds it, so a diff there reads well.
-func changesOf(have, want map[string]json.RawMessage) ([]git.ChangeArg, error) {
-	changed := story.Changes(have, want)
-	out := make([]git.ChangeArg, 0, len(changed))
-	for _, path := range slices.Sorted(maps.Keys(changed)) {
-		raw := changed[path]
-		if string(raw) == "null" {
-			out = append(out, git.ChangeArg{Path: path, Delete: true})
-			continue
-		}
-		b, err := story.Write(raw)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", path, err)
-		}
-		text := string(b)
-		out = append(out, git.ChangeArg{Path: path, Content: &text})
-	}
-	return out, nil
-}
-
 // maxCommit bounds what one call carries of files, in bytes: a message on
 // the connector bus holds 8 MB.
 const maxCommit = 4 << 20
-
-// parted are changes in as many commits as they need.
-func parted(changes []git.ChangeArg) [][]git.ChangeArg {
-	out, size := [][]git.ChangeArg{{}}, 0
-	for _, c := range changes {
-		n := len(c.Path) + 64
-		if c.Content != nil {
-			n += len(*c.Content)
-		}
-		if last := len(out) - 1; size+n > maxCommit && len(out[last]) > 0 {
-			out, size = append(out, nil), 0
-		}
-		last := len(out) - 1
-		out[last], size = append(out[last], c), size+n
-	}
-	return out
-}
 
 // messageOf is a commit's message there: what it says here, and who made
 // it when that is not who the repository sees.
 func messageOf(args features.ServiceArgs, d Deps, r *game.Repo, c branches.Commit) string {
 	msg := strings.TrimSpace(c.Message)
-	if c.Author != r.LinkedBy && d.Name != nil {
-		if name := strings.TrimSpace(d.Name(args, c.Author)); name != "" {
-			msg += "\n\nMade by " + name + "."
-		}
+	if name := whose(args, d, r, c.Author, c.Agent); name != "" {
+		msg += "\n\nMade by " + name + "."
 	}
 	return msg
+}
+
+// whose is who did something the repository sees whoever linked the game
+// do: "" for that person themselves, and an agent with whom it works for.
+func whose(args features.ServiceArgs, d Deps, r *game.Repo, user, agent uint64) string {
+	name := ""
+	if d.Name != nil && (user != r.LinkedBy || agent != 0) {
+		name = strings.TrimSpace(d.Name(args, user))
+	}
+	if agent == 0 {
+		return name
+	}
+	by := "an agent"
+	if a, ok, err := authz.FindAgent(args.Context(), args.Principal.TenantID, agent); err == nil && ok && strings.TrimSpace(a.Name) != "" {
+		by = "the agent " + strings.TrimSpace(a.Name)
+	}
+	if name == "" {
+		return by
+	}
+	return by + ", for " + name
 }
 
 const callTimeout = 10 * time.Minute

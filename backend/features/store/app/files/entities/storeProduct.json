@@ -207,6 +207,12 @@
       "name": "Saves",
       "type": "number",
       "description": "How many times it was saved: a save says which one it began from, so nobody saves over what they did not see"
+    },
+    {
+      "id": "noTax",
+      "name": "Not taxed",
+      "type": "bool",
+      "description": "Whether the shop's own sales tax rates leave it out, as many states do with downloads"
     }
   ],
   "indexes": [

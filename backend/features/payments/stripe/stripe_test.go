@@ -74,7 +74,10 @@ func TestContractSuitePushed(t *testing.T) {
 		return names, nil
 	}
 	contracttest.Run(t, call, contracttest.Options{
-		Pay:         func(id string) error { return sim.Pay(key, id) },
+		Pay: func(id string) error { return sim.Pay(key, id) },
+		PayAs: func(id string, b map[string]string) error {
+			return sim.PayAs(key, id, stripesim.Buyer{Name: b["name"], Email: b["email"], State: b["state"], Option: b["option"]})
+		},
 		FailPayment: func(id string) error { return sim.FailPayment(key, id) },
 		Renew:       func(id string) error { return sim.Renew(key, id) },
 		Events:      events,
@@ -102,7 +105,10 @@ func TestContractSuiteWatched(t *testing.T) {
 		return names, err
 	}
 	contracttest.Run(t, call, contracttest.Options{
-		Pay:         func(id string) error { return sim.Pay(key, id) },
+		Pay: func(id string) error { return sim.Pay(key, id) },
+		PayAs: func(id string, b map[string]string) error {
+			return sim.PayAs(key, id, stripesim.Buyer{Name: b["name"], Email: b["email"], State: b["state"], Option: b["option"]})
+		},
 		FailPayment: func(id string) error { return sim.FailPayment(key, id) },
 		Renew:       func(id string) error { return sim.Renew(key, id) },
 		Events:      events,

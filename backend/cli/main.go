@@ -7,11 +7,13 @@ import (
 	"github.com/SgtFlame/foundation/backend/cli/cmd"
 	"github.com/SgtFlame/foundation/backend/features/calendar/ical"
 	"github.com/SgtFlame/foundation/backend/features/dashboards/chart"
+	gamefiles "github.com/SgtFlame/foundation/backend/features/game/files"
 	"github.com/SgtFlame/foundation/backend/features/text"
 	"github.com/SgtFlame/foundation/backend/features/text/archive"
 	"github.com/SgtFlame/foundation/backend/features/text/docx"
 	"github.com/SgtFlame/foundation/backend/features/text/epub"
 	"github.com/SgtFlame/foundation/backend/features/text/pdfdoc"
+	"github.com/SgtFlame/foundation/backend/features/text/picture"
 	"github.com/SgtFlame/foundation/backend/features/text/receipt"
 	"github.com/SgtFlame/foundation/backend/features/web/read"
 )
@@ -31,6 +33,11 @@ func main() {
 	// A child started to read one Word document (forge 35d-1)
 	if docx.ChildRequested() {
 		docx.ServeChild()
+		return
+	}
+	// A child started to look at one file of a game (forge 393j-1)
+	if gamefiles.ChildRequested() {
+		gamefiles.ServeChild()
 		return
 	}
 	// A child started to draw one chart as a PNG (forge 48b-1a)
@@ -61,6 +68,11 @@ func main() {
 	// A child started to open one receipt, a photo or a PDF (forge 55f-2)
 	if receipt.ChildRequested() {
 		receipt.ServeChild()
+		return
+	}
+	// A child started to resize one of a shop's pictures (forge 74a-2)
+	if picture.ChildRequested() {
+		picture.ServeChild()
 		return
 	}
 

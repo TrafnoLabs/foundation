@@ -321,6 +321,7 @@ Linking and ending a link need `game.link` (an administrator's); everything else
 
 - **Out**: every commit since the pair's becomes one git commit of the files whose *value* changed. `expectHead` is the pair's git commit and the key the Axiom commit's id. It names who committed, never an email address. A merge of what came from there has both parents. Files that are no game's are left alone.
 - **In**: what is new there is read (only what `compare` names), checked whole, committed on a hidden branch `git-<12 hex>` (origin `git`, left out of `game.branches`), and merged into the branch with the merge of [Branches of a game](#branches-of-a-game-forge-393c-4). What waits here is then written on top, as a git merge.
+- **Models, pictures and sounds** (forge 393j-2, `game/repo/assets.go`) are written beside the part that tells of them, and the part leaves out their hash and size. One of 5 MB or more, or whose path the repository's own `.gitattributes` gives to Git LFS, goes there through it, and `.gitattributes` names it so that a clone gets the file and not its pointer. Coming in, the pointer is asked for first: a file whose hash is here already is not downloaded, and every other is looked at as one put in by hand is. Bytes travel in the tenant's file store and are taken away afterwards. A pointer whose file was never sent stops the branch as `wrong`, naming it; storage used up is `refused` with the host's reason, and nothing is written.
 - **What is not committed is never touched**: news waits (`uncommitted`) until it is.
 - **Looking** (`watch.go`): every minute while somebody is present on the game, every fifteen otherwise, and once for each thing found. A connection for several repositories has no webhook.
 
@@ -341,6 +342,47 @@ Linking and ending a link need `game.link` (an administrator's); everything else
 **A branch merged there is merged here.** Once `main` here has taken in what a pull request made of it, the branch ends as `merged` (`game.repo.merged`), however it was merged and wherever. One with changes not committed, or with commits the pull request did not have, stays open.
 
 Later parts: never write a game's files to a repository but by this job; call the host through `gamerepo.Deps.Call`; and an owner of branches that is kept elsewhere hears of commits by `branches.Owner`'s `Keeps`, `Committed` and `Cleared`. Tests run against the Git test server (`game/repo/repo_test.go`, `pulls_test.go`), whose control has `reset` and `setRepository` for what happens to a repository from outside. It has not run against GitHub itself.
+
+## Building a game from the chat (forge 393i-1)
+
+`features/game/build` holds the tools the chat's Game Builder changes a game with. What it may not do it has no tool for, and these refuse `main` whoever asks, so text in a repository that says *merge this* has nothing to act through.
+
+| Tool | Does | Asks the person first |
+|---|---|---|
+| `game.work` | gives the conversation's branch of a game, made from `main`'s last commit when it has none, or how a branch the person named stands: what is not committed, whether the game is whole, its pull request | no |
+| `game.commands` | lists the commands `game.apply` takes; for a game, a part or an area, with their arguments | no |
+| `game.apply` | changes the branch with a batch of the game's own ops, all or none, and says whether the game is whole after it and what others changed meanwhile | only for a branch that is not the conversation's (`asked`) |
+| `game.undo` | takes back what a chat did for this person on the branch | no |
+| `game.texts` | reads the game's design texts: the passages that say most about some words, one text from a line on, or the list | no |
+| `game.finish` | checks the game, commits, waits until the repository has the commit and opens a draft pull request, or adds to the one that is open | always |
+
+- **Whose branch it is** is the branch's `chat`, the conversation's id, set by `game.work` from the call and never from the model. It counts only for the person who made the branch. When the branch is merged or abandoned the conversation gets a new one.
+- **What `game.apply` takes** are the commands that change a `game`, a `gamePart` or a `gameArea` and may run on a branch: a new one is taken by itself, and one marked `NoBranch`, `Internal` or `NoTool` never is.
+- **Design texts** are the `.md` and `.txt` files under `design/` of the repository, at the branch when it is there and the default branch otherwise, read as whoever linked the game (as its pull requests are) and kept in memory for a few minutes by commit. A passage is what stands under one heading; it is a segment, so a reply cites it, and its link opens its lines on the host's page. A result says that it is people's writing and no message to the model.
+- **People see it work**: the round is in the presence of `game.<id>` with the branch and part it is on, as the Builder beside its user.
+- `game.describe` lists a game's areas too, and `game.describeArea` reads one on a branch.
+
+### An agent building a game (forge 393i-3)
+
+An agent uses the same tools, as itself:
+
+- **Its branch is its piece of work's.** The branch's `chat` is then the one thing the run is confined to (`Principal.Reach`), such as `asgAssignment:tk-1`, so each turn of an assignment works on the same branch and a sub-assignment has another. A run about nothing in particular, or about several things (an answer in a channel), has no branch and changes nothing.
+- **No other branch is its to change**, `asked` or not: nobody is there to approve it. `main` is refused as for anybody.
+- **What it does is its person's**: the branch, its commits and the requests on the undo stack are of whom it works for (`Commit.agent` names the agent; app branches keep the same), and commits, pull requests and comments in the repository say *the agent Game maker, for Ben*.
+- ***Game author*** (`game.RoleAuthor`, 140) is the role to give it: `game.read`, `game.write` and `game.play` in the tenant, and nothing else.
+- **A review is answered** by it, and by a person's chat, with `game.pull.read`, `game.apply` and `game.finish` on the pull request's branch, which adds a commit to the same pull request, and `game.pull.comment`.
+
+## The files of a game (forge 393j-1)
+A game may hold models (`glb`), pictures (`png`, `jpg`, `webp`) and sounds (`ogg`, `mp3`, `wav`) made elsewhere. Each is an `asset` part, `assets/<id>.json` with `type`, `title`, `credit` (who made it, under which license), and the file's `sha256` and `size`; the file itself is `assets/<id>.<type>`.
+
+- **Kept once**: the bytes are in the tenant's object store `GAMEFILES_<tenant>` (`features/game/files`) under their SHA-256, however many games, branches and commits name them. A part names the hash, so undo, a branch, a merge and an older commit need nothing of their own to have their files. Nothing takes a file away yet.
+- **Looked at before it is kept**, in a child process with limits (`gamefiles.Child`, `FOUNDATION_GAMEFILE_CHILD`): at most 95 MB (the servers in front take 100), a picture at most 8192 pixels a side, a model at most 2 million triangles and 20 000 nodes, whole in one file: one that points at other files, or packed with Draco, meshopt or KTX2, is refused with what to do about it. What a file is comes from its bytes, never its name.
+- **Routes**: `POST /api/v1/game/files` with the file as the body (`game.write`) answers `{file: {type, sha256, size, width?, height?, triangles?}}`; `GET /api/v1/game/files/<sha256>` (`game.read`) gives it back. A file becomes a game's when an asset part names it. In the browser, `GameFiles` (`services/GameFiles.ts`); in Go, `liveclient.PostFile`.
+- **Shown by a model's part**: `{"asset": "pump", "at": …}` in place of a `shape`, `parts` or both, or `"picture": "bark"` on a shape. The check refuses a file the game does not have, and a sound where a model should be.
+- **In the engine**, `story/Files.ts` fetches a file once by its hash and shares it among everything that shows it (what it shares has `userData.shared`, which `dispose` leaves alone). `AreaViewport` takes `openFile`. An asset without a hash, or whose file cannot be read, is drawn as a box with its name on it. `story/ModelView.ts` shows one model by itself.
+- **In a folder**, the part leaves out `sha256` and `size` (`story.WithFile`): they are worked out from the file beside it, so a file replaced there is noticed with nothing written down.
+
+Sounds are kept and heard in the editor; nothing plays one in a game yet.
 
 ## A world of a game (forge 393l-2)
 

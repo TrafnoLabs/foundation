@@ -169,6 +169,15 @@ func summarize(r Request, title Titles) string {
 	return s
 }
 
+// stackOf is whose stack a principal has: an agent's work is on the stack
+// of the person it works for (principalOf), so the agent reads that one.
+func stackOf(p features.Principal) uint64 {
+	if p.Kind == features.PrincipalAgent {
+		return p.OnBehalfOf
+	}
+	return p.UserID
+}
+
 // StackOf is a principal's stacks in a scope, from every request in the
 // log, oldest first. A request of theirs is pushed on the undo stack and
 // empties the redo stack; undoing one moves it to the redo stack as its
@@ -356,7 +365,7 @@ func Undo(args features.ServiceArgs, deps Deps, a UndoArgs, redo bool, actor str
 		if err != nil {
 			return UndoResult{}, args.Fail(http.StatusBadRequest, err)
 		}
-		s := StackOf(reqs, scope, args.Principal.UserID, title)
+		s := StackOf(reqs, scope, stackOf(args.Principal), title)
 		list := s.Undo
 		if redo {
 			list = s.Redo
@@ -464,7 +473,7 @@ func runStack(f live.Feed) error {
 	var last string
 	send := func() {
 		slices.SortFunc(list, func(a, b Entry) int { return cmp.Compare(a.Seq, b.Seq) })
-		s := StackOf(Requests(list), scope, args.Principal.UserID, title)
+		s := StackOf(Requests(list), scope, stackOf(args.Principal), title)
 		raw, _ := json.Marshal(s)
 		switch {
 		case !started:

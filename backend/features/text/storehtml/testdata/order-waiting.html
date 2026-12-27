@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Your order · Owl &amp; Thread</title>
+<meta property="og:title" content="Your order · Owl &amp; Thread" />
+<meta name="robots" content="noindex" />
+<style>:root{--bg:#ffffff;--surface:#f6f7f9;--text:#111827;--muted:#6b7280;--accent:#2563eb;--btn-text:#ffffff;--radius:10px;--width:1080px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;font-size:17px;line-height:1.6}
+a{color:var(--accent)}img{max-width:100%;height:auto}
+.wrap{max-width:var(--width);margin:0 auto;padding:0 24px}
+section{padding:72px 0}section.alt{background:var(--surface)}
+h1{font-size:clamp(2rem,5vw,3.25rem);line-height:1.1;margin:0 0 20px}
+h2{font-size:clamp(1.6rem,3.5vw,2.25rem);line-height:1.2;margin:0 0 16px}
+h3{font-size:1.2rem;margin:0 0 8px}h4{font-size:1.05rem;margin:0 0 8px}
+p{margin:0 0 16px}.lead{font-size:1.2rem;color:var(--muted)}.intro{color:var(--muted);max-width:720px}
+.small{font-size:.9rem;color:var(--muted)}
+.a-center{text-align:center}.a-center .intro,.a-center .lead{margin-left:auto;margin-right:auto;max-width:720px}
+.hero{padding:96px 0}.hero .wrap{display:flex;flex-direction:column;gap:40px;align-items:center}
+.hero.a-left .wrap{align-items:flex-start}.hero-img{border-radius:var(--radius);box-shadow:0 20px 50px rgba(0,0,0,.15)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.a-center .actions{justify-content:center}
+.btn{display:inline-block;padding:12px 22px;border-radius:var(--radius);background:var(--accent);color:var(--btn-text);font-weight:600;text-decoration:none;border:2px solid var(--accent)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;margin-top:32px}
+.card{background:var(--bg);border-radius:var(--radius);padding:24px;border:1px solid rgba(127,127,127,.2)}
+section.alt .card{background:var(--bg)}section:not(.alt) .card{background:var(--surface)}
+.icon{width:48px;height:48px;margin-bottom:12px}
+.quote blockquote{margin:0 0 16px;font-size:1.05rem}.quote figcaption{display:flex;gap:12px;align-items:center}
+.quote figcaption span{display:block;font-weight:400;color:var(--muted);font-size:.9rem}
+.avatar{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.plan.highlight{border:2px solid var(--accent)}.price{font-size:2rem;font-weight:700;margin:8px 0}
+.price span{font-size:1rem;font-weight:400;color:var(--muted);margin-left:4px}
+.features{padding-left:20px}.features li{margin-bottom:6px}
+.faq-list{margin-top:24px;max-width:800px}details{border-bottom:1px solid rgba(127,127,127,.25);padding:16px 0}
+summary{cursor:pointer;font-weight:600}details p{margin:12px 0 0}
+.form-frame{width:100%;min-height:640px;border:0;margin-top:16px;border-radius:var(--radius);background:var(--bg)}
+figure{margin:0}.image figcaption{color:var(--muted);font-size:.9rem;margin-top:8px;text-align:center}
+.footer{padding:40px 0;border-top:1px solid rgba(127,127,127,.2)}
+@media (min-width:900px){.hero.a-left .wrap{flex-direction:row}.hero.a-left .hero-copy{flex:1}.hero.a-left .hero-img{flex:1;max-width:50%}}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,44%),1fr));gap:28px 24px;margin:32px 0 0;padding:0;list-style:none}
+.good{display:block;color:var(--text);text-decoration:none}.good h2,.good h3{font-size:1.05rem;margin:12px 0 2px;overflow-wrap:anywhere}
+.good:hover h2,.good:hover h3{text-decoration:underline}.cost{color:var(--muted)}
+.shot{display:block;position:relative;aspect-ratio:1;background:var(--surface);border-radius:var(--radius);overflow:hidden}
+section.alt .shot{background:var(--bg)}.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.mark{position:absolute;left:10px;top:10px;padding:2px 10px;border-radius:99px;background:var(--text);color:var(--bg);font-size:.8rem}
+.shop-head{border-bottom:1px solid rgba(127,127,127,.2)}.shop-head .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding-top:12px;padding-bottom:12px}
+.brand{font-size:1.25rem;font-weight:700;color:var(--text);text-decoration:none;overflow-wrap:anywhere}
+.shop-head nav{display:flex;flex-wrap:wrap;gap:0 20px}.shop-head nav a,.shop-foot p:first-child a{display:inline-flex;align-items:center;min-height:44px;color:var(--text)}
+.shop-foot p:first-child{display:flex;flex-wrap:wrap;gap:0 24px;overflow-wrap:anywhere}
+.product .wrap{display:grid;gap:32px 48px}.product h1,.policy h1{overflow-wrap:anywhere}.product h1{font-size:clamp(1.7rem,3.5vw,2.4rem)}
+.shots{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory}.shots a{flex:0 0 100%;scroll-snap-align:start}
+.shots img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:var(--surface);border-radius:var(--radius)}
+.shots a:not(:only-child){flex-basis:88%}.price s,.choices s{color:var(--muted);font-weight:400;font-size:.85em}.gone{font-weight:600;color:var(--muted)}
+.choices{border-collapse:collapse;width:100%;margin:0 0 20px}.choices caption{text-align:left;color:var(--muted);padding-bottom:6px}
+.choices th,.choices td{text-align:left;font-weight:400;padding:10px 12px 10px 0;border-top:1px solid rgba(127,127,127,.25)}.choices td{text-align:right}
+.after{padding-left:20px}.about{overflow-wrap:anywhere}.about h2{font-size:1.4rem}.policy .wrap{max-width:760px}
+.pages{display:flex;gap:12px;margin-top:40px}.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:640px){section{padding:40px 0}.hero{padding:56px 0}}
+@media (min-width:900px){.product .wrap{grid-template-columns:1.1fr 1fr}.about{grid-column:1/-1;max-width:760px}.shots{flex-wrap:wrap;overflow:visible}.shots a:not(:only-child){flex-basis:calc(50% - 6px)}.shots a:first-child{flex-basis:100%}}
+button{font:inherit;cursor:pointer}button.btn{min-height:48px}button.plain{background:none;border:0;padding:0;min-height:44px;color:var(--accent);text-decoration:underline}
+select{font:inherit;min-height:44px;padding:8px 12px;max-width:100%;color:var(--text);background:var(--bg);border:1px solid var(--muted);border-radius:var(--radius)}
+.field label{display:block;margin-bottom:6px}.tick{display:flex;gap:12px;align-items:center}.tick input{width:24px;height:24px;flex:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.note{padding:12px 16px;background:var(--surface);border-left:4px solid var(--accent)}
+.cart .wrap{max-width:820px}.lines{list-style:none;margin:24px 0;padding:0}.lines li{display:grid;grid-template-columns:96px 1fr auto;gap:8px 20px;padding:20px 0;border-top:1px solid rgba(127,127,127,.25)}
+.lines .bought{grid-template-columns:1fr auto}.lines img,.blank{width:96px;height:96px;object-fit:contain;background:var(--surface);border-radius:var(--radius)}
+.lines h2{font-size:1.1rem;margin:0 0 4px}.lines h2 a{color:var(--text)}.lines p{margin:0 0 4px}.what{min-width:0;overflow-wrap:anywhere}.many{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.sum{grid-column:3;grid-row:1;font-weight:600;text-align:right}.bought .sum{grid-column:2}
+.totals{width:100%;border-collapse:collapse;margin:24px 0}.totals th{text-align:left;font-weight:400}.totals td{text-align:right}.totals th,.totals td{padding:8px 0}.totals .all th,.totals .all td{font-weight:700;font-size:1.2rem;border-top:1px solid rgba(127,127,127,.4)}
+@media (max-width:640px){.lines li{grid-template-columns:64px 1fr auto}.lines img,.blank{width:64px;height:64px}.many{grid-column:1/-1}}
+</style>
+<meta http-equiv="refresh" content="4; url=https://axiom.test/s/1/owls/o/abc?look=1" />
+</head>
+<body>
+<header class="shop-head"><div class="wrap"><a class="brand" href="https://axiom.test/s/1/owls">Owl &amp; Thread</a><nav aria-label="Shop"><a href="https://axiom.test/s/1/owls/all">Everything</a><a href="https://axiom.test/s/1/owls/c/prints">Prints</a><a href="https://axiom.test/s/1/owls/cart">Cart</a></nav></div></header>
+<main>
+<section class="cart"><div class="wrap"><h1>Waiting for your payment</h1><p class="lead" role="status">As soon as Stripe says it is paid, your order is here. The page looks again by itself.</p><p class="actions"><a class="btn ghost" href="https://checkout.stripe.test/c/1">I have not paid yet: take me there</a><a class="btn ghost" href="https://axiom.test/s/1/owls/cart">Back to your cart</a></p><ul class="lines"><li class="bought"><div class="what"><h2>Owl print</h2><p class="small">A5, 2 of them</p></div><p class="sum">$25.00</p></li><li class="bought"><div class="what"><h2>Mug</h2></div><p class="sum">$18.00</p></li></ul><table class="totals"><tbody><tr><th scope="row">Goods</th><td>$43.00</td></tr><tr><th scope="row">Postage</th><td>$5.00</td></tr><tr><th scope="row">Sales tax (Texas)</th><td>$3.55</td></tr><tr class="all"><th scope="row">Total</th><td>$51.55</td></tr></tbody></table><p class="small">Something wrong? Write to <a href="mailto:hello@owls.test">hello@owls.test</a>.</p></div></section>
+</main>
+<footer class="footer shop-foot"><div class="wrap"><p class="small"><a href="https://axiom.test/s/1/owls/policies/returns">Returns</a><a href="https://axiom.test/s/1/owls/policies/shipping">Shipping</a><a href="mailto:hello@owls.test">hello@owls.test</a></p><p class="small">© Owl &amp; Thread · Made with <a href="https://www.trafnoai.com/axiom/">Axiom</a></p></div></footer>
+</body>
+</html>

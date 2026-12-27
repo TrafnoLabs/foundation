@@ -32,6 +32,7 @@ const routes = [
   'connectors',
   'approvals',
   'nexus',
+  'game',
 ]
 
 // The Vite configuration every app built on common needs; an app with

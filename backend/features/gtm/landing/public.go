@@ -44,6 +44,9 @@ type Deps struct {
 	// Files opens their files; nil for none.
 	Assets AssetsFunc
 	Files  Opener
+	// Goods gives products and collection sections what the tenant's shop
+	// sells (forge 74a-2); nil for none.
+	Goods GoodsFunc
 	// Now is the clock (time.Now when nil), for tests.
 	Now func() time.Time
 }
@@ -137,15 +140,9 @@ func (s *Server) page(c *gin.Context) {
 	if base != "" {
 		o.Canonical = URL(base, tenant, slug)
 	}
-	script, scripts := "", "'none'"
+	script := ""
 	if d.Script != nil {
-		if script = d.Script(ctx, tenant); script != "" {
-			if u, err := url.Parse(script); err == nil && u.Host != "" {
-				scripts = u.Scheme + "://" + u.Host
-			} else {
-				script = ""
-			}
-		}
+		script = d.Script(ctx, tenant)
 	}
 	o.Script = script
 	if ids := InvitesOf(p.Sections); d.Joins != nil && len(ids) > 0 {
@@ -154,19 +151,28 @@ func (s *Server) page(c *gin.Context) {
 	if ids := landinghtml.Assets(p.Sections); d.Assets != nil && len(ids) > 0 && base != "" {
 		o.Assets = PublicURLs(base, tenant, slug, d.Assets(ctx, tenant, ids))
 	}
+	o.Goods = d.Goods.of(ctx, tenant, p.Sections)
 	res := landinghtml.Render(landinghtml.Page{Title: p.Title, Description: p.Description, Sections: p.Sections, Theme: p.Theme}, o)
-	frames := "'none'"
-	if fb := FormBase(base); fb != "" && len(res.Forms) > 0 {
-		if u, err := url.Parse(fb); err == nil && u.Host != "" {
-			frames = u.Scheme + "://" + u.Host
-		}
+	Headers(c, script, base, len(res.Forms) > 0)
+	c.String(http.StatusOK, res.HTML)
+}
+
+// Headers are what a page drawn by landinghtml is sent with (a shop's too,
+// forge 74a-2): it may run the tracking script and frame the tenant's forms,
+// and nothing else.
+func Headers(c *gin.Context, script, base string, forms bool) {
+	scripts, frames := "'none'", "'none'"
+	if u, err := url.Parse(script); err == nil && u.Host != "" {
+		scripts = u.Scheme + "://" + u.Host
+	}
+	if u, err := url.Parse(FormBase(base)); err == nil && u.Host != "" && forms {
+		frames = u.Scheme + "://" + u.Host
 	}
 	c.Header("Content-Type", "text/html; charset=utf-8")
 	c.Header("Cache-Control", "public, max-age=60")
 	c.Header("Referrer-Policy", "strict-origin-when-cross-origin")
 	c.Header("X-Content-Type-Options", "nosniff")
 	c.Header("Content-Security-Policy", "default-src 'none'; img-src https: http:; style-src 'unsafe-inline'; script-src "+scripts+"; connect-src "+scripts+"; frame-src "+frames+"; form-action 'none'; base-uri 'none'; frame-ancestors 'self'")
-	c.String(http.StatusOK, res.HTML)
 }
 
 func notFound(c *gin.Context) {

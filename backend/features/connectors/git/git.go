@@ -30,9 +30,9 @@ type Files interface {
 	Open(ctx context.Context, tenant uint64, id string) (io.ReadCloser, records.FileRef, bool, error)
 }
 
-// MaxFileBytes is the largest file read or written through the file store
-// (the records section's default maxFileMB, 25).
-const MaxFileBytes int64 = 25 << 20
+// MaxFileBytes is the largest file read or written through the file store:
+// under the 100 MB a git host takes.
+const MaxFileBytes int64 = 95 << 20
 
 // Ref is one entry of listRefs.
 type Ref struct {
@@ -63,6 +63,15 @@ type File struct {
 	Encoding string           `json:"encoding,omitempty"`
 	Content  string           `json:"content,omitempty"`
 	File     *records.FileRef `json:"file,omitempty"`
+	LFS      *Pointer         `json:"lfs,omitempty"`
+}
+
+// ReadArgs are readFile's arguments.
+type ReadArgs struct {
+	Ref  string `json:"ref"`
+	Path string `json:"path"`
+	// Pointer asks what Git LFS keeps of the file, without fetching it.
+	Pointer bool `json:"pointer,omitempty"`
 }
 
 // Change is one changed path of compare.
@@ -104,6 +113,7 @@ type ChangeArg struct {
 	Encoding string   `json:"encoding,omitempty"`
 	File     *FileArg `json:"file,omitempty"`
 	Delete   bool     `json:"delete,omitempty"`
+	LFS      bool     `json:"lfs,omitempty"`
 }
 
 // CommitArgs are commit's arguments.
@@ -177,6 +187,7 @@ type Write struct {
 	Path    string
 	Data    []byte
 	Deleted bool
+	LFS     bool // kept with Git LFS (LFS.Keep)
 }
 
 // CleanPath checks a path from the repository's root: relative, no . or
@@ -279,6 +290,9 @@ func Decode(ctx adapter.Context, files Files, a *CommitArgs) ([]Write, error) {
 		if n != 1 {
 			return nil, connectors.Errorf(connectors.CodeInvalid, "changes[%d] (%s) needs one of content, file or delete", i, p)
 		}
+		if c.LFS && c.Delete {
+			return nil, connectors.Errorf(connectors.CodeInvalid, "changes[%d] (%s) deletes a file, which needs no lfs", i, p)
+		}
 		switch {
 		case c.Delete:
 			out = append(out, Write{Path: p, Deleted: true})
@@ -293,13 +307,13 @@ func Decode(ctx adapter.Context, files Files, a *CommitArgs) ([]Write, error) {
 			default:
 				return nil, connectors.Errorf(connectors.CodeInvalid, "changes[%d] (%s) has encoding %q: text or base64", i, p, c.Encoding)
 			}
-			out = append(out, Write{Path: p, Data: data})
+			out = append(out, Write{Path: p, Data: data, LFS: c.LFS})
 		default:
 			data, err := ReadFile(ctx, files, c.File.ID)
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, Write{Path: p, Data: data})
+			out = append(out, Write{Path: p, Data: data, LFS: c.LFS})
 		}
 	}
 	return out, nil
@@ -363,6 +377,31 @@ func FileResult(ctx adapter.Context, files Files, p, sha string, data []byte) (F
 	}
 	f.File = &ref
 	return f, nil
+}
+
+// ReadResult makes readFile's result of what git holds of a file: the file
+// itself, fetched from l when git holds a pointer to it.
+func ReadResult(ctx adapter.Context, files Files, l *LFS, a ReadArgs, sha string, data []byte) (File, error) {
+	ptr, ok := ParsePointer(data)
+	if !ok {
+		return FileResult(ctx, files, a.Path, sha, data)
+	}
+	if a.Pointer {
+		return File{Path: a.Path, SHA: sha, Size: ptr.Size, LFS: &ptr}, nil
+	}
+	if ptr.Size > MaxFileBytes {
+		return File{}, connectors.Errorf(connectors.CodeInvalid, "%s is over %d MB", a.Path, MaxFileBytes>>20)
+	}
+	if l == nil {
+		return File{}, connectors.Errorf(connectors.CodeNotSupported, "%s is kept with Git LFS, whose server this connection does not reach: connect the repository over HTTPS or through its host", a.Path)
+	}
+	data, err := l.Download(ctx, ptr, a.Path)
+	if err != nil {
+		return File{}, err
+	}
+	f, err := FileResult(ctx, files, a.Path, sha, data)
+	f.LFS = &ptr
+	return f, err
 }
 
 // WithKey adds the idempotency key to a commit message as a trailer, so a

@@ -89,13 +89,98 @@
       "name": "Saves",
       "type": "number",
       "description": "How many times it was saved: a save says which one it began from, so nobody saves over what they did not see"
+    },
+    {
+      "id": "open",
+      "name": "Open",
+      "type": "bool",
+      "description": "Whether anybody is let in: a closed shop's address says there is none"
+    },
+    {
+      "id": "openedAt",
+      "name": "First opened",
+      "type": "dateTime",
+      "description": "When it was first opened"
+    },
+    {
+      "id": "home",
+      "name": "Front page",
+      "type": "json",
+      "description": "The front page's sections as they are being designed: a landing page's, with products and collection for what is sold"
+    },
+    {
+      "id": "theme",
+      "name": "Theme",
+      "type": "json",
+      "description": "The colours, font, width and corners of its pages, as they are being designed"
+    },
+    {
+      "id": "themeFrom",
+      "name": "Colours copied from",
+      "type": "json",
+      "description": "Which made theme the colours were copied from, and the copy as it was taken: {id, title, theme}; not part of what is published"
+    },
+    {
+      "id": "published",
+      "name": "Front page as visitors see it",
+      "type": "json",
+      "description": "The sections and theme as last published: {sections, theme}. Until there is one, a plain page is drawn"
+    },
+    {
+      "id": "publishedAt",
+      "name": "Published",
+      "type": "dateTime",
+      "description": "When the front page was last published"
+    },
+    {
+      "id": "tax",
+      "name": "Sales tax",
+      "type": "enum",
+      "description": "How sales tax is worked out: none, rates (Billing's own rates, by the state a buyer names) or stripe (Stripe Tax works it out from their address)",
+      "options": [
+        {
+          "id": "none",
+          "name": "None"
+        },
+        {
+          "id": "rates",
+          "name": "My rates"
+        },
+        {
+          "id": "stripe",
+          "name": "Stripe Tax"
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "id": "taxRates",
+      "name": "Taxed in",
+      "type": "json",
+      "description": "For My rates: the states sales tax is charged in, [{place: TX, rate: a Billing tax rate's id}]"
+    },
+    {
+      "id": "news",
+      "name": "Hear from us",
+      "type": "text",
+      "description": "The words of a box a buyer may tick in the cart, never ticked for them; empty for no box"
+    },
+    {
+      "id": "orders",
+      "name": "Orders",
+      "type": "number",
+      "description": "How many orders were paid, which gives the next one its number"
     }
   ],
   "indexes": [],
   "access": {
     "delete": "false",
     "commands": [
-      "store.shop.save"
+      "store.shop.save",
+      "store.shop.design",
+      "store.shop.publish",
+      "store.shop.setOpen",
+      "store.order.paid"
     ]
   },
   "titleField": "name"
