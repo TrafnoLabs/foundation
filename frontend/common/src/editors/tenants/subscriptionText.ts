@@ -9,18 +9,18 @@ const day = (p: Paid, zone?: string) => stampText(p.until, 'date', { zone })
 export function paidLine(p: Paid, zone?: string): string {
   switch (p.standing) {
     case 'grace':
-      return `The subscription to ${p.with} is not paid: it works until ${day(p, zone)}`
+      return `The ${p.with} subscription is not paid: it works until ${day(p, zone)}`
     case 'stopped':
-      return `The subscription to ${p.with} is not paid: it can be read and exported, not changed`
+      return `The ${p.with} subscription is not paid: it can be read and exported, not changed`
     default:
-      if (!p.until) return `Included in the subscription to ${p.with}`
-      return p.ends ? `Included in the subscription to ${p.with}, which ends ${day(p, zone)}` : `Included in the subscription to ${p.with}, paid until ${day(p, zone)}`
+      if (!p.until) return `Included in the ${p.with} subscription`
+      return p.ends ? `Included in the ${p.with} subscription, which ends ${day(p, zone)}` : `Included in the ${p.with} subscription, paid until ${day(p, zone)}`
   }
 }
 
 // What a subscription that is not paid means for its applications
 export function stoppedLine(p: Paid, zone?: string): string {
   return p.standing === 'stopped'
-    ? `The subscription to ${p.with} is not paid. What was made with it can be read and exported, but not changed, until it is. Nothing is deleted.`
-    : `The subscription to ${p.with} is not paid. Everything works until ${day(p, zone)}; after that it can be read and exported, but not changed.`
+    ? `The ${p.with} subscription is not paid. What was made with it can be read and exported, but not changed, until it is. Nothing is deleted.`
+    : `The ${p.with} subscription is not paid. Everything works until ${day(p, zone)}; after that it can be read and exported, but not changed.`
 }

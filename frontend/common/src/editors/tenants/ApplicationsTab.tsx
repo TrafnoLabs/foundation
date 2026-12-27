@@ -212,7 +212,7 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
                 </Tooltip>
               )}
               {a.state !== 'installed' && (
-                <Tooltip title={a.state !== 'notOffered' ? '' : a.paid ? `Its subscription to ${a.paid.with} is not paid` : 'Offer it to this tenant first'}>
+                <Tooltip title={a.state !== 'notOffered' ? '' : a.paid ? `Its ${a.paid.with} subscription is not paid` : 'Offer it to this tenant first'}>
                   <span>
                     <Button size="small" variant="contained" disabled={!!busy || a.state === 'notOffered'} onClick={() => setAction({ app: a, kind: 'install' })}>
                       Install

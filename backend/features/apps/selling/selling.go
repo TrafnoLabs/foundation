@@ -223,7 +223,7 @@ func (k *Keeper) look(ctx, on context.Context) {
 
 // Sentence is why an app is held, as whoever meets it reads it.
 func Sentence(h appcatalogservice.Hold) string {
-	return fmt.Sprintf("%s can be read and exported but not changed, because the subscription to %s is not paid. An owner can renew it in Administration › Tenants › Applications.", h.Name, h.With)
+	return fmt.Sprintf("%s can be read and exported but not changed, because the %s subscription is not paid. An owner can pay it in Administration › Tenants › Applications.", h.Name, h.With)
 }
 
 // follow applies every event of the seller's subscriptions, from the first
@@ -287,7 +287,7 @@ func News(t appcatalogservice.Tell) notifications.Notification {
 		Key: fmt.Sprintf("apps:%s:%d:%s", t.Subscription, t.Stopped.Unix(), t.Step)}
 	switch t.Step {
 	case catalog.TellGrace:
-		n.Title = "Your subscription to " + t.With + " is not paid"
+		n.Title = "Your " + t.With + " subscription is not paid"
 		n.Body = "Everything goes on working until " + day + ". After that its applications can be read and exported but not changed, until it is paid. Nothing is deleted."
 	case catalog.TellSoon:
 		n.Title = t.With + " can be changed until " + day
