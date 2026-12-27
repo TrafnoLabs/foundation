@@ -1,7 +1,7 @@
 {
   "id": "crm-onContactEnrichAsked",
   "name": "Enrichment asked for a contact",
-  "description": "When a contact's enrichState becomes running (crm.contact.enrich, or an import with enrich, forge 62k-3), enqueues the enrichment job (crm-enrichContact) as the app, keyed by the contact and the change that asked (its sequence), so it runs once per request and may save with crm.contact.saveEnrichment, which only the app may send. The job's id is also the provider lookup's key, so a retried job pays once.",
+  "description": "When a contact's enrichState becomes running (crm.contact.enrich, or an import with enrich, forge 62k-3), enqueues the enrichment job (crm-enrichContact) as the app, keyed by the contact and the change that asked (its sequence, with what the change set and not the record as it is by now, which other changes meanwhile would give too), so it runs once per request and may save with crm.contact.saveEnrichment, which only the app may send. The job's id is also the provider lookup's key, so a retried job pays once.",
   "kind": "app.trigger",
   "version": 1,
   "owner": "app:crm",
@@ -31,7 +31,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "record != nil \u0026\u0026 string(record?.enrichState ?? \"\") == \"running\" \u0026\u0026 string(old?.enrichState ?? \"\") != \"running\""
+        "expr": "record != nil \u0026\u0026 string(changed?.enrichState ?? \"\") == \"running\" \u0026\u0026 string(old?.enrichState ?? \"\") != \"running\""
       }
     },
     {
@@ -52,7 +52,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "\"crm-enrich-contact-\" + string(id) + \"-\" + string(int(record?._seq ?? 0))"
+        "expr": "\"crm-enrich-contact-\" + string(id) + \"-\" + string(seq)"
       }
     },
     {
@@ -104,6 +104,16 @@
     {
       "from": {
         "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "go",
+        "pin": "changed"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
         "pin": "then"
       },
       "to": {
@@ -134,11 +144,11 @@
     {
       "from": {
         "node": "event",
-        "pin": "record"
+        "pin": "seq"
       },
       "to": {
         "node": "jobId",
-        "pin": "record"
+        "pin": "seq"
       }
     },
     {

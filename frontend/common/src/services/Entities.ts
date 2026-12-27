@@ -28,6 +28,7 @@ export interface EntityField {
   hidden?: boolean // removed: values are kept until a purge
   options?: FieldOption[] // enum, multiEnum
   relation?: { entity: string; many?: boolean; inverse?: string } // relation; entity 'user' is the tenant's users
+  format?: string // text: 'url' for the address of a page
   scale?: number // decimal, money
   currency?: string // money
   maxMB?: number // file: the largest file it takes (forge 74c-1)
