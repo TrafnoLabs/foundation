@@ -16,9 +16,12 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/identity/guest"
+	"github.com/SgtFlame/foundation/backend/features/identity/limits"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/invitationservice"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/tenantservice"
 	tenantimpl "github.com/SgtFlame/foundation/backend/features/identity/services/tenantservice/impl"
+	"github.com/SgtFlame/foundation/backend/features/live/natsd"
+	"github.com/nats-io/nats.go/jetstream"
 	"gorm.io/gorm"
 )
 
@@ -499,5 +502,29 @@ func TestCancel(t *testing.T) {
 	}
 	if ts, _ := identity.TenantsOf(f.db, mia); len(ts) != 1 {
 		t.Errorf("Mia is in %+v", ts)
+	}
+}
+
+// The password of somebody who has an account counts against the sign-in
+// limits, with those given anywhere else (forge 88l-1).
+func TestAcceptIsLimited(t *testing.T) {
+	f := newFixture(t)
+	m := f.until(f.invite("mia@example.com", invitationservice.Plan{}).ID, "mailed", mailed)
+	srv := natsd.StartTest(t)
+	l := &limits.Limiter{JetStream: func() jetstream.JetStream { return srv.JS() }}
+	WithLimits(l)(f.svc)
+	accept := func(password string) invitationservice.AcceptResponse {
+		return f.svc.Accept(invitationservice.AcceptArgs{ServiceArgs: nobody(), Token: f.token(m.ID), Password: password, Visitor: "203.0.113.7"})
+	}
+	for i := range 9 {
+		if r := accept("wrong"); r.Common.Code != 401 {
+			t.Fatalf("wrong password %d: %+v", i+1, r.Common)
+		}
+	}
+	if a := l.Try(context.Background(), "mia", "203.0.113.7"); a.Refusal(nobody()) != nil {
+		t.Fatal("the tenth was refused")
+	}
+	if r := accept("mias password"); r.Common.ErrorCode != "too_many_attempts" || r.RetryAfter <= 0 {
+		t.Fatalf("over the limit: %+v", r)
 	}
 }

@@ -844,6 +844,7 @@ export interface Column {
   editable?: boolean
   recordField?: Field
   actions?: { id: string; label?: string; icon?: string }[]
+  menu?: boolean // the actions behind one ⋮ (forge 099-085)
   options?: { value: string; label?: string }[]
   // A number's format, as mui.chart's (number groups digits: 109,000), and
   // currency; without one the value shows as it is
@@ -861,8 +862,39 @@ function at(row: Record<string, unknown>, path: string): unknown {
   return v
 }
 
+// A row's actions behind one ⋮ (forge 099-085). A press on it, its menu or
+// what is behind the menu never reaches the row, which would open it.
+function RowMenu({ actions, run }: { actions: NonNullable<Column['actions']>; run: (action: string) => void }) {
+  const compact = useCompact()
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const only = (e: { stopPropagation(): void }) => e.stopPropagation()
+  if (actions.length === 0) return null
+  return (
+    <Box component="span" onClick={only} onDoubleClick={only}>
+      <IconButton size="small" aria-label="More actions" aria-haspopup="menu" aria-expanded={!!anchor} onClick={(e) => setAnchor(e.currentTarget)} sx={compact ? { width: TOUCH, height: TOUCH } : { p: 0.25 }}>
+        <NamedIcon name="more_vert" fontSize="small" />
+      </IconButton>
+      <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
+        {actions.map((a) => (
+          <MenuItem key={a.id} data-action={a.id} onClick={() => { setAnchor(null); run(a.id) }}>
+            {a.icon && (
+              <ListItemIcon>
+                <NamedIcon name={a.icon} fontSize="small" />
+              </ListItemIcon>
+            )}
+            {a.label ?? a.id}
+          </MenuItem>
+        ))}
+      </Menu>
+    </Box>
+  )
+}
+
 export function TableCellValue({ column, row, rowKey, emit }: { column: Column; row: Record<string, unknown>; rowKey: string; emit: P['emit'] }) {
   const v = at(row, column.field)
+  if (column.type === 'actions' && column.menu) {
+    return <RowMenu actions={column.actions ?? []} run={(action) => emit('action', { key: rowKey, action })} />
+  }
   if (column.type === 'actions') {
     return (
       <Stack direction="row" spacing={0.5}>
@@ -1034,7 +1066,8 @@ function TableCards({ shown, searching, ...p }: TableProps) {
     queueMicrotask(() => p.emit('page', { offset: rows.length }))
   }
   const [head, ...rest] = columns.filter((c) => c.type !== 'actions')
-  const actions = columns.filter((c) => c.type === 'actions')
+  const actions = columns.filter((c) => c.type === 'actions' && !c.menu)
+  const menus = columns.filter((c) => c.type === 'actions' && c.menu)
   const tap = (key: string) => (selection === 'single' ? p.emit('select', { selected: [key] }) : p.emit('open', { key }))
   return (
     <Box ref={scroller} data-compact="table" sx={{ height: (p.props.height as number) ?? '100%', minHeight: 240, overflow: 'auto' }}>
@@ -1043,10 +1076,15 @@ function TableCards({ shown, searching, ...p }: TableProps) {
           const { row, key } = shown[v.index]
           return (
             <div key={key} data-index={v.index} ref={virtual.measureElement} style={{ position: 'absolute', top: 0, left: 0, right: 0, transform: `translateY(${v.start}px)`, padding: '4px 0' }}>
-              <Paper variant="outlined" onClick={() => tap(key)} sx={{ p: 1.5, minHeight: TOUCH, cursor: 'pointer', position: 'relative', pr: selection === 'multiple' ? 6 : undefined, borderColor: selected.has(key) ? 'primary.main' : undefined }}>
+              <Paper variant="outlined" onClick={() => tap(key)} sx={{ p: 1.5, minHeight: TOUCH, cursor: 'pointer', position: 'relative', pr: menus.length > 0 && selection === 'multiple' ? 12 : menus.length > 0 || selection === 'multiple' ? 6 : undefined, borderColor: selected.has(key) ? 'primary.main' : undefined }}>
                 {selection === 'multiple' && (
                   <Checkbox checked={selected.has(key)} onClick={(e) => e.stopPropagation()} onChange={() => p.emit('select', { selected: toggled(selected, key) })} slotProps={{ input: { 'aria-label': 'Choose' } }} sx={{ position: 'absolute', top: 0, right: 0, width: TOUCH, height: TOUCH }} />
                 )}
+                {menus.map((c) => (
+                  <Box key={c.field} sx={{ position: 'absolute', top: 0, right: selection === 'multiple' ? TOUCH : 0 }}>
+                    <TableCellValue column={c} row={row} rowKey={key} emit={p.emit} />
+                  </Box>
+                ))}
                 {head && (
                   <Typography variant="subtitle2" component="div" noWrap>
                     <TableCellValue column={head} row={row} rowKey={key} emit={p.emit} />
@@ -1075,6 +1113,9 @@ function TableCards({ shown, searching, ...p }: TableProps) {
     </Box>
   )
 }
+
+// A row's ⋮ stays at the right edge of a table wider than its place
+const menuCell = { position: 'sticky', right: 0, bgcolor: 'background.default', textAlign: 'center' } as const
 
 function TableGrid({ shown, searching, ...p }: TableProps) {
   const columns = (p.props.columns as Column[]) ?? []
@@ -1118,7 +1159,7 @@ function TableGrid({ shown, searching, ...p }: TableProps) {
               </TableCell>
             )}
             {columns.map((c) => (
-              <TableCell key={c.field} align={c.align} sx={{ width: c.width }}>
+              <TableCell key={c.field} align={c.align} padding={c.menu ? 'none' : undefined} sx={{ width: c.width, ...(c.menu && { position: 'sticky', right: 0, zIndex: 3 }) }}>
                 {c.sortable ? (
                   <TableSortLabel active={sort?.field === (c.sortField ?? c.field)} direction={sort?.field === (c.sortField ?? c.field) ? sort.direction : 'asc'}
                     onClick={() => {
@@ -1144,7 +1185,7 @@ function TableGrid({ shown, searching, ...p }: TableProps) {
                   </TableCell>
                 )}
                 {columns.map((c) => (
-                  <TableCell key={c.field} align={c.align} sx={c.align === 'right' ? { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } : undefined}><TableCellValue column={c} row={row} rowKey={key} emit={p.emit} /></TableCell>
+                  <TableCell key={c.field} align={c.align} padding={c.menu ? 'none' : undefined} sx={c.menu ? menuCell : c.align === 'right' ? { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } : undefined}><TableCellValue column={c} row={row} rowKey={key} emit={p.emit} /></TableCell>
                 ))}
               </TableRow>
             )

@@ -271,3 +271,24 @@ An account is let into a tenant for a while to find the cause of a defect: ***He
 REST: `POST /identity/tenants/help {tenantId, userId, roleIds, hours}`, `end-help {tenantId, userId}`, `helping {tenantId}` (who helps now, and for who may start help the roles to give). `members` gives `helpingUntil`.
 
 New code that asks who is in a tenant decides which it means: `kind <> guest` is who may sign in there, `kind = member` is who belongs to it.
+
+## Changed in forge 88l-1: limits on signing in
+
+`features/identity/limits` counts wrong passwords in JetStream (the services account), so every process counts together. Each password checked for a member asks it first: signing in, the current password when changing it, and the password of an account that accepts an invitation.
+
+| Counted by | Wrong passwords let through | Setting of `identity.limits` |
+|---|---|---|
+| account and address | 10 in 15 minutes | `accountTries`, `minutes` |
+| address, whatever the account | 50 in 15 minutes | `addressTries`, `minutes` |
+| account, from all addresses unfamiliar to it | 100 in an hour | `elsewhereTries` |
+
+- **They come back one by one**: with 10 in 15 minutes, one every minute and a half.
+- **An address is familiar** to an account for 30 days after it last signed in or renewed its session there. The third count leaves familiar addresses alone, so strangers guessing at an account do not keep its owner out.
+- **Over a limit** the answer is 429 `too_many_attempts`, whose message says how long to wait and whose `Retry-After` header has the seconds. The password is not looked at, not even a right one.
+- **An attempt counts before the password is looked at**, so many sent at once are counted too. The right password takes its own count back and clears the account's at that address; it does not clear the address's.
+- A username that does not exist is counted and answered as one that does.
+- The address is `rest.Visitor(c)`, given to the service as `Visitor`, never a header the visitor wrote.
+- When JetStream cannot answer within 2 seconds, the attempt goes on uncounted and an error is logged: a fault must not lock everybody out.
+- Names and addresses are kept only as hashes. The metric `axiom_signin_limited_total` says which count was full, and refusals count in the alert *Many sign-ins are refused*.
+
+The settings are under Settings › System › Sign-in, for whoever may change the server's. New code that checks a member's password calls `limits.Installed().Try(ctx, username, visitor)`, returns its `Refusal` if there is one, and calls `Right` when the password was right. The guest pages' own limits use the same counter (`limits.Take`).

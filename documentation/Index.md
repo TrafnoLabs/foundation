@@ -153,3 +153,4 @@ What is built. Each document describes a feature as it works now, with what was 
 | [Themes.md](Themes.md) | How an app looks: the three choices, a theme as tokens, adding one, drawing by it, themes people make, and their look on landing pages, emails, forms and invoices (forge 82) |
 | [Reader.md](Reader.md) | The EPUB reader (forge 81n-1): a stranger's book opened in a child process, light pages drawn by the server that an old phone shows, fonts and colours of the reader's own, the place kept on every device, books in messages |
 | [Store.md](Store.md) | The Store library app: the shop, products and their variants, one price with Billing, what a product needs before it is sold (forge 74a-1) |
+| [MultiTenant.md](MultiTenant.md) › *Changed in forge 88l-1* | Limits on signing in: wrong passwords counted by account and address, familiar addresses, the `identity.limits` settings |

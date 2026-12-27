@@ -919,6 +919,8 @@ Interiors and people ([Game.md](Game.md) › *Areas and how a story is played*).
 - keep a door's stand point in its model (`userData.door`), so travel arrives by the door that leads back;
 - give dialogues answers that lead to a node or end the talk, checked by `Dialogue.Check`, and keep their text out of Go.
 
+**Sign-in limits** (forge 88l-1, 2026-12-27; `documentation/MultiTenant.md` › *Changed in forge 88l-1*): `features/identity/limits` counts wrong passwords by account and address across processes, wired by `wiring/signinlimits.go`; `guest/rate.go` moved there. A new place that checks a member's password asks `limits.Installed().Try` first.
+
 The first fight ([Game.md](Game.md) › *Areas and how a story is played*). Later game work must:
 
 - keep combat rules in `combat/Combat.ts`, pure and seeded, so the Node runner (346) can run the same fight on the server;
@@ -2885,3 +2887,7 @@ A workspace no longer says that it is open in another window when it is not: a w
 ### Forge 099-084
 
 Pasted text keeps its paragraphs' marks across empty lines, its shown line ends, the lines of code, and Word's lists (2026-12-27; `ServerUI.md` › *Changed in forge 099-084*).
+
+### Forge 099-085
+
+`mui.table`'s actions behind one ⋮; the `crm` app's contacts, companies and deals can be archived, and a deleted one is taken out of what named it (2026-12-27; `CRM.md` › *Changed in forge 099-085*).

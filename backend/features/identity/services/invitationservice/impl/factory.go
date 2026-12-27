@@ -8,6 +8,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/identity/guest"
+	"github.com/SgtFlame/foundation/backend/features/identity/limits"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/invitationservice"
 	"gorm.io/gorm"
 )
@@ -56,6 +57,12 @@ func WithWaits(waits ...time.Duration) Option { return func(s *service) { s.wait
 // WithNow sets the clock, for tests.
 func WithNow(now func() time.Time) Option { return func(s *service) { s.now = now } }
 
+// WithLimits sets the sign-in limits, for tests; the server's
+// (limits.Installed) otherwise.
+func WithLimits(l *limits.Limiter) Option {
+	return func(s *service) { s.limits = func() *limits.Limiter { return l } }
+}
+
 var (
 	instance *service
 	once     sync.Once
@@ -72,7 +79,7 @@ func CreateService(opts ...Option) invitationservice.Service {
 func newService(opts ...Option) *service {
 	// A new tenant is given its base applications at the same time, which
 	// may refuse an install: the waits outlast that
-	s := &service{now: time.Now, waits: []time.Duration{5 * time.Second, 15 * time.Second, 45 * time.Second, 2 * time.Minute}}
+	s := &service{now: time.Now, limits: limits.Installed, waits: []time.Duration{5 * time.Second, 15 * time.Second, 45 * time.Second, 2 * time.Minute}}
 	for _, opt := range opts {
 		opt(s)
 	}
