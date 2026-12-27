@@ -508,3 +508,5 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **Replacing over a whole book** (forge 81a-2, `documentation/Manuscript.md`): words are changed in many scenes at once only by `manuscript.replace.start`, which keeps what it changed so that one undo takes back those places and no others; and nothing in the writing app counts days in a row or reminds an author to write.
+
+**Selling applications** (forge 88j, `documentation/Apps.md` › *Built in forge 88j-2* and *88j-3*): whether a tenant may use an app it is given or pays for is `wiring.AppIncluded`, never what is installed. An app whose subscription stopped is held, for reading and exporting only: `authz.Check` holds back what is under an app's path, so a new way to change an app's things that passes no such check asks `authz.HeldFor`, work an app does outside itself runs in `authz.InApp`, and what is somebody else's right (taking back a consent) runs in `authz.DespiteHolds`.
