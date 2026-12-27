@@ -2790,3 +2790,6 @@ Built 2026-12-27 ([Game.md](Game.md) › *An agent building a game*): the game t
 
 ### Forge 74a-2: the storefront
 Built 2026-12-27 ([Store.md](Store.md) › *Built in forge 74a-2*). The shop's public pages at `/s/<tenant>/<shop>`, the commands `store.shop.design`, `publish` and `setOpen`, the *products* and *collection* sections for every landing page, the nodes *Render shop page* and *Shop address*, and `features/text/picture`, pictures made small in a child process (`FOUNDATION_PICTURE_CHILD`, first in `cli/main.go`), which receipts now use too. **Later parts**: the cart (74b-1) goes on the product page and adds the first script and cookie of the shop's own; a new public route reads products through `shop.products`; a test stack that seeds the starter library registers `storepublic.Contribute`.
+
+### Forge 393j-1: files of a game
+Built 2026-12-27 ([Game.md](Game.md) › *The files of a game*): the part kind `asset`; `features/game/files`, a data service of its own for models, pictures and sounds kept by hash; the routes under `/api/v1/game/files`; models and pictures drawn by the engine. Later parts: a new sort of file is a type in `story.assetTypes` with its look in `gamefiles.Look`; whatever takes a game somewhere else takes its files too, and writes their parts with `story.WithFile(part, "", 0)`.
