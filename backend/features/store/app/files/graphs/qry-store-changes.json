@@ -1,0 +1,345 @@
+{
+  "id": "qry-store-changes",
+  "name": "changes",
+  "description": "What is different between the sandbox and the live shop (forge 74g-2): what the next press of Go Live would carry.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "query": "changes",
+    "title": "What Go Live would carry",
+    "description": "What the next press of Go Live would do to the live shop, no params: {added: [{id, title}] (on sale in the sandbox and new there), changed, removed (taken off sale in the sandbox, so hidden there), count, drafts (how many products of the sandbox are not on sale there, so are not carried), at (when it was last pressed), waiting: [{id, title}] (carried but with no keys in stock yet: add them in the live shop), open (whether the live shop is open), stripe (whether it can be paid)}. Ids are the sandbox's; waiting's are the live shop's.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "mainId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "biz",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "business",
+      "type": "records.get",
+      "title": "The business",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "boxQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {shop: \"sandbox\"}, sort: [{field: \"rank\"}], limit: 1000, fields: [\"title\", \"status\", \"saves\", \"rank\", \"slug\"]}"
+      }
+    },
+    {
+      "id": "box",
+      "type": "records.query",
+      "title": "The sandbox",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "liveQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {shop: \"main\"}, sort: [{field: \"place\"}], limit: 1000, fields: [\"title\", \"status\", \"source\", \"carried\"]}"
+      }
+    },
+    {
+      "id": "live",
+      "type": "records.query",
+      "title": "The live shop",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "fQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000, fields: [\"product\", \"name\", \"version\"]}"
+      }
+    },
+    {
+      "id": "files",
+      "type": "records.query",
+      "title": "The files",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "entity": "storeFile"
+      }
+    },
+    {
+      "id": "kQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {active: true, stock: 0}, limit: 300, fields: [\"product\", \"keyed\"]}"
+      }
+    },
+    {
+      "id": "none",
+      "type": "records.query",
+      "title": "Out of keys",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let of = groupBy(files ?? [], string(#.product)); let live = groupBy(filter(twins ?? [], string(#.source ?? \"\") != \"\"), string(#.source));\n  let rows = map(box ?? [], { let p = #; let t = (live[string(p._id)] ?? [nil])[0]; let as = (string(p.status) in [\"active\", \"soldOut\"] ? \"on|\" + string(int(p.saves ?? 0)) + \"|\" + string(p.rank ?? \"\") + \"|\" + join(sort(map((of[string(p._id)] ?? []) ?? [], string(#._id) + \":\" + string(int(#.version ?? 1)) + \":\" + string(#.name ?? \"\"))), \",\") : \"off|\" + string(p.slug ?? \"\")); let on = as startsWith \"on|\"; ({id: string(p._id), title: string(p.title), on: on, how: t == nil ? (on ? \"added\" : \"\") : string(t.carried?.as ?? \"\") == as ? \"\" : on ? \"changed\" : \"removed\"}) });\n  let say = map(rows, ({id: #.id, title: #.title, how: #.how})); let dry = map(filter(gone ?? [], #.keyed == true), string(#.product));\n  {added: filter(say, #.how == \"added\"), changed: filter(say, #.how == \"changed\"), removed: filter(say, #.how == \"removed\"), count: count(rows, #.how != \"\"), drafts: count(rows, !#.on), at: sh?.goLive?.at, waiting: map(filter(twins ?? [], #.status == \"active\" \u0026\u0026 string(#._id) in dry), ({id: string(#._id), title: string(#.title)})), open: sh?.open == true, stripe: string(b?.stripeConnection ?? \"\") != \"\"}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "mainId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "value"
+      },
+      "to": {
+        "node": "business",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "boxQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "box",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "liveQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "live",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "fQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "kQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "none",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "box",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "box"
+      }
+    },
+    {
+      "from": {
+        "node": "live",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "twins"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "gone"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

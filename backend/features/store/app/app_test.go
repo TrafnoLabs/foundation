@@ -45,7 +45,7 @@ func TestDocument(t *testing.T) {
 	for _, c := range m.Triggers {
 		need = append(need, c.Graph)
 	}
-	need = append(need, "fn-store-stripeMode", "fn-store-papers") // called by the Store app's pages, never a model's tools
+	need = append(need, "fn-store-connectSandbox", "fn-store-stripeMode", "fn-store-papers") // called by the Store app's pages, never a model's tools
 	slices.Sort(graphs)
 	slices.Sort(need)
 	if need = slices.Compact(need); !slices.Equal(graphs, need) {

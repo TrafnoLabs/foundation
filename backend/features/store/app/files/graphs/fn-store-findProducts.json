@@ -38,6 +38,12 @@
             "type": "number",
             "description": "How many (50 when left out)",
             "optional": true
+          },
+          {
+            "id": "shop",
+            "type": "string",
+            "description": "live for the live shop; the sandbox, where products are changed, when left out",
+            "optional": true
           }
         ]
       }
@@ -51,7 +57,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{text: string(text ?? \"\"), status: string(status ?? \"\"), kind: string(what ?? \"\"), limit: int((n ?? 0) == 0 ? 50 : n)}"
+        "expr": "{shop: string(shop ?? \"\") == \"live\" ? \"main\" : \"sandbox\", text: string(text ?? \"\"), status: string(status ?? \"\"), kind: string(what ?? \"\"), limit: int((n ?? 0) == 0 ? 50 : n)}"
       }
     },
     {
@@ -165,6 +171,16 @@
       "to": {
         "node": "params",
         "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "shop"
+      },
+      "to": {
+        "node": "params",
+        "pin": "shop"
       }
     },
     {

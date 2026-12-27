@@ -51,7 +51,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let n = int(number ?? 0); let e = lower(trim(string(email ?? \"\"))); n \u003e 0 ? {where: {shop: \"main\", number: n}, limit: 1} : e != \"\" ? {where: {email: e}, sort: [{field: \"paidAt\", desc: true}], limit: 20} : {filter: {\"and\": [{field: \"shop\", op: \"eq\", value: \"main\"}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\", \"refunded\"]}]}, sort: [{field: \"paidAt\", desc: true}], limit: 500}"
+        "expr": "let n = int(number ?? 0); let e = lower(trim(string(email ?? \"\"))); n \u003e 0 ? {where: {shop: \"main\", number: n}, limit: 1} : e != \"\" ? {where: {email: e, shop: \"main\"}, sort: [{field: \"paidAt\", desc: true}], limit: 20} : {filter: {\"and\": [{field: \"shop\", op: \"eq\", value: \"main\"}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\", \"refunded\"]}]}, sort: [{field: \"paidAt\", desc: true}], limit: 500}"
       }
     },
     {

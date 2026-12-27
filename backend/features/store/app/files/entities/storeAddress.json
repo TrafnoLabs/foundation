@@ -75,7 +75,8 @@
       "store.product.delete",
       "store.collection.save",
       "store.collection.remove",
-      "store.shop.save"
+      "store.shop.save",
+      "store.product.carry"
     ]
   }
 }

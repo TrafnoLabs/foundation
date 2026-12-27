@@ -73,7 +73,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{error: l == nil ? \"there is no such thing in that order\" : string(l.kind ?? \"\") != \"service\" ? \"only a service becomes a project\" : string(l.project ?? \"\") != \"\" ? \"its project was made already\" : \"\", id: \"store-\" + string(oid) + \"-\" + string(int(n ?? 0)),\n  args: {name: (string(l?.title ?? \"\") + \" for \" + (trim(string(o?.name ?? \"\")) != \"\" ? trim(string(o.name)) : string(o?.email ?? \"a buyer\")))[:min(120, len(string(l?.title ?? \"\") + \" for \" + (trim(string(o?.name ?? \"\")) != \"\" ? trim(string(o.name)) : string(o?.email ?? \"a buyer\"))))], description: \"Ordered in the shop, order \" + string(int(o?.number ?? 0)) + \".\\n\\n\" + join(map(filter(l?.brief?.answers ?? [], #.a != \"\"), string(#.q) + \"\\n\" + string(#.a)), \"\\n\\n\")}}"
+        "expr": "{error: l == nil ? \"there is no such thing in that order\" : o?.shop == \"sandbox\" ? \"it is a trial order of the sandbox, so there is nothing to do\" : string(l.kind ?? \"\") != \"service\" ? \"only a service becomes a project\" : string(l.project ?? \"\") != \"\" ? \"its project was made already\" : \"\", id: \"store-\" + string(oid) + \"-\" + string(int(n ?? 0)),\n  args: {name: (string(l?.title ?? \"\") + \" for \" + (trim(string(o?.name ?? \"\")) != \"\" ? trim(string(o.name)) : string(o?.email ?? \"a buyer\")))[:min(120, len(string(l?.title ?? \"\") + \" for \" + (trim(string(o?.name ?? \"\")) != \"\" ? trim(string(o.name)) : string(o?.email ?? \"a buyer\"))))], description: \"Ordered in the shop, order \" + string(int(o?.number ?? 0)) + \".\\n\\n\" + join(map(filter(l?.brief?.answers ?? [], #.a != \"\"), string(#.q) + \"\\n\" + string(#.a)), \"\\n\\n\")}}"
       }
     },
     {

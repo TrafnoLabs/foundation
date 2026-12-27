@@ -8,10 +8,14 @@
   "spec": {
     "query": "products",
     "title": "Products",
-    "description": "The shop's products in their order: {products: [{id, title, slug, kind, status, from, to (the lowest and highest price), image, alt, tags, collections}], currency, next}; params {status? draft|active|soldOut|hidden (or all), part? (the status when status is left out), kind? digital|physical|service, collection?, text? (in the title), limit? (100, at most 200), cursor? (next of the page before)}.",
+    "description": "The shop's products in their order: {products: [{id, title, slug, kind, status, from, to (the lowest and highest price), image, alt, tags, collections, shop (sandbox or main, the live one), source (for a live one the sandbox's it was carried over from)}], currency, side (which shop these are of), next}; params {shop? main (live) or sandbox (the one the caller looks at in the Store when left out), status? draft|active|soldOut|hidden (or all), part? (the status when status is left out), kind? digital|physical|service, collection?, text? (in the title), limit? (100, at most 200), cursor? (next of the page before)}.",
     "params": {
       "type": "object",
       "properties": {
+        "shop": {
+          "type": "string",
+          "description": "main for the live shop or sandbox; the one the caller looks at when left out"
+        },
         "status": {
           "type": "string",
           "description": "Only this status; all for every one"
@@ -88,6 +92,11 @@
             "id": "cursor",
             "name": "cursor",
             "type": "string"
+          },
+          {
+            "id": "shop",
+            "name": "shop",
+            "type": "string"
           }
         ]
       }
@@ -117,22 +126,91 @@
       }
     },
     {
-      "id": "q",
+      "id": "main",
       "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
       "position": {
         "x": 340,
         "y": 200
       },
       "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "viewer",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "viewerId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind == \"user\" ? string(u ?? \"none\") : \"none\""
+      }
+    },
+    {
+      "id": "chose",
+      "type": "records.get",
+      "title": "Which shop they look at",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeSide"
+      }
+    },
+    {
+      "id": "side",
+      "type": "data.expression",
+      "title": "The sandbox or the live shop",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let a = string(asked ?? \"\"); a in [\"main\", \"sandbox\"] ? a : kind != \"user\" ? \"main\" : string(c?.side ?? \"\") != \"\" ? string(c.side) : sh?.goLive != nil ? \"main\" : \"sandbox\""
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
         "type": "json",
-        "expr": "let n = int(limit ?? 0); let status = string(asked ?? \"\") == \"\" ? string(part ?? \"\") : string(asked); let known = fromPairs(concat(status in [\"draft\", \"active\", \"soldOut\", \"hidden\"] ? [[\"status\", status]] : [], what in [\"digital\", \"physical\", \"service\"] ? [[\"kind\", what]] : [], [[\"shop\", \"main\"]]));\n  {where: known, filter: {\"and\": concat([{field: \"shop\", value: \"main\"}], (coll ?? \"\") == \"\" ? [] : [{field: \"collections\", op: \"contains\", value: coll}], trim(string(words ?? \"\")) == \"\" ? [] : [{field: \"title\", op: \"contains\", value: trim(words)}])}, sort: [{field: \"rank\"}], limit: n \u003c 1 ? 100 : min(n, 200), cursor: string(cursor ?? \"\")}"
+        "expr": "let n = int(limit ?? 0); let status = string(asked ?? \"\") == \"\" ? string(part ?? \"\") : string(asked); let known = fromPairs(concat(status in [\"draft\", \"active\", \"soldOut\", \"hidden\"] ? [[\"status\", status]] : [], what in [\"digital\", \"physical\", \"service\"] ? [[\"kind\", what]] : [], [[\"shop\", side]]));\n  {where: known, filter: {\"and\": concat([{field: \"shop\", value: side}], (coll ?? \"\") == \"\" ? [] : [{field: \"collections\", op: \"contains\", value: coll}], trim(string(words ?? \"\")) == \"\" ? [] : [{field: \"title\", op: \"contains\", value: trim(words)}])}, sort: [{field: side == \"sandbox\" ? \"rank\" : \"place\"}], limit: n \u003c 1 ? 100 : min(n, 200), cursor: string(cursor ?? \"\")}"
       }
     },
     {
       "id": "all",
       "type": "records.query",
       "position": {
-        "x": 680,
+        "x": 1700,
         "y": 0
       },
       "config": {
@@ -143,19 +221,19 @@
       "id": "answer",
       "type": "data.expression",
       "position": {
-        "x": 1020,
+        "x": 2040,
         "y": 0
       },
       "config": {
         "type": "json",
-        "expr": "{products: map(l ?? [], { let v = #; ({id: string(v._id), title: v.title, slug: string(v.slug ?? \"\"), kind: v.kind, status: v.status, from: v.from, to: v.to, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, alt: len(v.images ?? []) \u003e 0 ? string((v.alts ?? {})[string(v.images[0].id)] ?? \"\") : \"\", tags: v.tags ?? [], collections: v.collections ?? []}) }), currency: string(b?.currency ?? \"usd\"), next: string(next ?? \"\")}"
+        "expr": "{products: map(l ?? [], { let v = #; ({id: string(v._id), shop: string(v.shop ?? \"main\"), source: string(v.source ?? \"\"), title: v.title, slug: string(v.slug ?? \"\"), kind: v.kind, status: v.status, from: v.from, to: v.to, image: len(v.images ?? []) \u003e 0 ? v.images[0] : nil, alt: len(v.images ?? []) \u003e 0 ? string((v.alts ?? {})[string(v.images[0].id)] ?? \"\") : \"\", tags: v.tags ?? [], collections: v.collections ?? []}) }), currency: string(b?.currency ?? \"usd\"), side: side, next: string(next ?? \"\")}"
       }
     },
     {
       "id": "ret",
       "type": "flow.return",
       "position": {
-        "x": 1360,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -177,6 +255,86 @@
       "to": {
         "node": "business",
         "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "viewer",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "viewerId",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "viewer",
+        "pin": "user"
+      },
+      "to": {
+        "node": "viewerId",
+        "pin": "u"
+      }
+    },
+    {
+      "from": {
+        "node": "viewerId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chose",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "viewer",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "side",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "chose",
+        "pin": "record"
+      },
+      "to": {
+        "node": "side",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "side",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "shop"
+      },
+      "to": {
+        "node": "side",
+        "pin": "asked"
       }
     },
     {
@@ -251,6 +409,16 @@
     },
     {
       "from": {
+        "node": "side",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "side"
+      }
+    },
+    {
+      "from": {
         "node": "q",
         "pin": "value"
       },
@@ -287,6 +455,16 @@
       "to": {
         "node": "answer",
         "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "side",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "side"
       }
     },
     {

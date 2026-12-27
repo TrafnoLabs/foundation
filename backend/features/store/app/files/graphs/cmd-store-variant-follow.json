@@ -114,7 +114,19 @@
       }
     },
     {
-      "id": "plan",
+      "id": "fromId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p?.source ?? \"none\")"
+      }
+    },
+    {
+      "id": "boxQ",
       "type": "data.expression",
       "position": {
         "x": 1360,
@@ -122,14 +134,50 @@
       },
       "config": {
         "type": "json",
-        "expr": "let rate = item == nil ? nil : decRound(item.rate ?? \"0\", 2); let prices = concat(map(filter(has ?? [], #.price != nil \u0026\u0026 string(#._id) != target), decRound(#.price, 2)), rate == nil ? [] : [rate]); let sorted = sort(map(prices, { let p = string(#); repeat(\"0\", 14 - len(p)) + p }));\n{problem: kind != \"app\" ? \"the shop does this itself\" : state == nil || product == nil ? \"there is no variant \" + target : rate == nil ? \"Billing has no item for it\" : \"\",\n same: state?.price != nil \u0026\u0026 rate != nil \u0026\u0026 decCmp(state.price, rate) == 0, set: {price: rate}, product: {from: len(sorted) == 0 ? nil : decRound(sorted[0], 2), to: len(sorted) == 0 ? nil : decRound(sorted[len(sorted) - 1], 2)}}"
+        "expr": "{where: {product: id, active: true}, limit: 300, fields: [\"price\"]}"
+      }
+    },
+    {
+      "id": "box",
+      "type": "records.query",
+      "title": "The sandbox's own",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeVariant"
+      }
+    },
+    {
+      "id": "boxOf",
+      "type": "records.get",
+      "title": "What it was carried over from",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let rate = item == nil ? nil : decRound(item.rate ?? \"0\", 2); let prices = concat(map(filter(has ?? [], #.price != nil \u0026\u0026 string(#._id) != target), decRound(#.price, 2)), rate == nil ? [] : [rate]); let sorted = sort(map(prices, { let p = string(#); repeat(\"0\", 14 - len(p)) + p }));\nlet mine = find(box ?? [], string(#._id) == string(state?.source ?? \"\") \u0026\u0026 #.price != nil \u0026\u0026 state?.price != nil \u0026\u0026 decCmp(#.price, state.price) == 0);\nlet there = mine == nil || rate == nil ? [] : concat(map(filter(box ?? [], #.price != nil \u0026\u0026 string(#._id) != string(mine._id)), decRound(#.price, 2)), [rate]); let boxed = sort(map(there, { let p = string(#); repeat(\"0\", 14 - len(p)) + p }));\n{problem: kind != \"app\" ? \"the shop does this itself\" : state == nil || product == nil ? \"there is no variant \" + target : rate == nil ? \"Billing has no item for it\" : \"\",\n same: state?.price != nil \u0026\u0026 rate != nil \u0026\u0026 decCmp(state.price, rate) == 0, variants: concat([{id: target, set: {price: rate}}], mine == nil ? [] : [{id: string(mine._id), set: {price: rate}}]),\n products: concat([{id: string(product?._id ?? \"\"), set: {from: len(sorted) == 0 ? nil : decRound(sorted[0], 2), to: len(sorted) == 0 ? nil : decRound(sorted[len(sorted) - 1], 2)}}], mine == nil || boxOf == nil ? [] : [{id: string(boxOf._id), set: {from: decRound(boxed[0], 2), to: decRound(boxed[len(boxed) - 1], 2)}}])}"
       }
     },
     {
       "id": "refused",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -141,7 +189,7 @@
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 0
       }
     },
@@ -149,7 +197,7 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 200
       },
       "config": {
@@ -161,7 +209,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 0
       }
     },
@@ -169,7 +217,7 @@
       "id": "same",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 400
       },
       "config": {
@@ -181,39 +229,28 @@
       "id": "ifSame",
       "type": "flow.branch",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 200
       }
     },
     {
-      "id": "vals",
+      "id": "varsList",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 600
       },
       "config": {
         "type": "json",
-        "expr": "plan.set"
+        "expr": "plan.variants"
       }
     },
     {
-      "id": "pvals",
-      "type": "data.expression",
+      "id": "vars",
+      "type": "records.writeMany",
+      "title": "Its price, in the sandbox too",
       "position": {
-        "x": 1700,
-        "y": 800
-      },
-      "config": {
-        "type": "json",
-        "expr": "plan.product"
-      }
-    },
-    {
-      "id": "update",
-      "type": "records.update",
-      "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -221,11 +258,23 @@
       }
     },
     {
-      "id": "updateP",
-      "type": "records.update",
+      "id": "prodsList",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.products"
+      }
+    },
+    {
+      "id": "prods",
+      "type": "records.writeMany",
       "title": "What it costs from and to",
       "position": {
-        "x": 3060,
+        "x": 3740,
         "y": 0
       },
       "config": {
@@ -296,6 +345,46 @@
     },
     {
       "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "fromId",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "fromId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "boxQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "boxQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "box",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "fromId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "boxOf",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
         "node": "event",
         "pin": "state"
       },
@@ -352,6 +441,26 @@
       "to": {
         "node": "plan",
         "pin": "has"
+      }
+    },
+    {
+      "from": {
+        "node": "box",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "box"
+      }
+    },
+    {
+      "from": {
+        "node": "boxOf",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "boxOf"
       }
     },
     {
@@ -450,17 +559,7 @@
         "pin": "value"
       },
       "to": {
-        "node": "vals",
-        "pin": "plan"
-      }
-    },
-    {
-      "from": {
-        "node": "plan",
-        "pin": "value"
-      },
-      "to": {
-        "node": "pvals",
+        "node": "varsList",
         "pin": "plan"
       }
     },
@@ -470,58 +569,48 @@
         "pin": "false"
       },
       "to": {
-        "node": "update",
+        "node": "vars",
         "pin": "then"
       }
     },
     {
       "from": {
-        "node": "event",
-        "pin": "target"
-      },
-      "to": {
-        "node": "update",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "vals",
+        "node": "varsList",
         "pin": "value"
       },
       "to": {
-        "node": "update",
-        "pin": "set"
+        "node": "vars",
+        "pin": "writes"
       }
     },
     {
       "from": {
-        "node": "update",
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "prodsList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "vars",
         "pin": "then"
       },
       "to": {
-        "node": "updateP",
+        "node": "prods",
         "pin": "then"
       }
     },
     {
       "from": {
-        "node": "productId",
+        "node": "prodsList",
         "pin": "value"
       },
       "to": {
-        "node": "updateP",
-        "pin": "id"
-      }
-    },
-    {
-      "from": {
-        "node": "pvals",
-        "pin": "value"
-      },
-      "to": {
-        "node": "updateP",
-        "pin": "set"
+        "node": "prods",
+        "pin": "writes"
       }
     }
   ]

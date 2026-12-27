@@ -856,3 +856,7 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 
 - **`mui.fileDrop` takes `original`**: a photo is sent as it is, not drawn again smaller, for files somebody sells. Large files go up in pieces and show how far they are ([Records.md](Records.md) › *Changed in forge 74c-1*).
 - **`mui.textField` with `debounce` sends what was typed at once when the field is left or Enter is pressed.** Before, a button pressed within the debounce time ran before the words arrived, so it saved without them. A handler still reads the page's state.
+
+## Changed in forge 74g-3: the corner of a page
+
+`mui.corner` keeps its children in the lower right corner of the tab, over the page and in place while it scrolls: a mark that says where somebody is, or a button that must always be at hand. `label` is what it is to a screen reader. On a phone it stands above the app's bottom bar. A page has one, and leaves room at its end so that nothing stays hidden behind it; in a preview, where there is no tab, it is drawn in place. It is drawn into an element of `AppHost` (`UiHost.corner`), beside what scrolls, so a renderer never positions anything against the window.

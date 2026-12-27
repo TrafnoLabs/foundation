@@ -166,6 +166,7 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
 
   const state: UiSessionState = useSyncExternalStore(session.subscribe, session.getState)
   const status = useSyncExternalStore((l) => live.onStatus(l), () => live.getStatus())
+  const compact = useSyncExternalStore(session.subscribeFormFactor, session.getFormFactor) === 'phone'
 
   // An app's main tab goes to the routes deep links and other tabs ask for.
   // A tab of another kind (Forge's draft run) names its app by its page
@@ -194,15 +195,17 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
   const presence = usePresence(joined ? undefined : subjectObject, presenceState)
   const { data: present } = useQuery<PresentUser[]>(joined ? 'live.presence' : undefined, { object: subjectObject })
   const others = useMemo(() => (joined ? (present ?? []).filter((u) => u.connection !== presence.me) : presence.others), [joined, present, presence.me, presence.others])
+  // What mui.corner holds is drawn here, so it stays put while the page scrolls
+  const [corner, setCorner] = useState<HTMLElement | null>(null)
   const host: UiHost = useMemo(
-    () => ({ others, registry, tenant: object.tenant, setPresence: (s) => setPresenceState((old) => (JSON.stringify({ ...old, ...s }) === JSON.stringify(old) ? old : { ...old, ...s })) }),
-    [others, registry, object.tenant],
+    () => ({ others, registry, corner, tenant: object.tenant, setPresence: (s) => setPresenceState((old) => (JSON.stringify({ ...old, ...s }) === JSON.stringify(old) ? old : { ...old, ...s })) }),
+    [others, registry, corner, object.tenant],
   )
   useWorkbenchSubject(tabId, state.subject)
 
   return (
     <UiHostContext.Provider value={host}>
-      <Stack sx={{ height: '100%' }}>
+      <Stack sx={{ height: '100%', position: 'relative' }}>
         {state.framed ? (
           status !== 'open' && <Chip size="small" color="warning" label={status === 'connecting' ? 'Reconnecting…' : 'Offline'} sx={{ alignSelf: 'flex-end', m: 0.5 }} />
         ) : (
@@ -234,6 +237,11 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
             </Box>
           ) : null}
         </Box>
+        {/* above a phone's tabs, which a framed app has at the bottom; only what is in it takes presses */}
+        <Box
+          ref={setCorner}
+          sx={{ position: 'absolute', right: 16, bottom: compact && state.framed ? 72 : 16, zIndex: (theme) => theme.zIndex.fab, maxWidth: 'calc(100% - 32px)', pointerEvents: 'none', '& > *': { pointerEvents: 'auto' } }}
+        />
       </Stack>
       {share && (
         <Suspense fallback={null}>
