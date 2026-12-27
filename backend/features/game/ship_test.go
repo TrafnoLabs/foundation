@@ -818,7 +818,7 @@ func TestCutter(t *testing.T) {
 	if !st.read(game.PacksProjector, game.PackKey(world, 1), res.Seq, &pack) || pack.Parts["wire"] != 0 {
 		t.Fatalf("a light's wire: %+v", pack)
 	}
-	if r := st.refused("game.placeBlock", "k1", map[string]any{"index": index("light") + 1}); !strings.Contains(r.Common.Message, "short of wire") {
+	if r := st.refused("game.placeBlock", "k1", map[string]any{"index": index("light") + 1}); !strings.Contains(r.Common.Message, "short of copper wire") {
 		t.Fatalf("a second light: %q", r.Common.Message)
 	}
 	// the stock skiff's blocks stay free
