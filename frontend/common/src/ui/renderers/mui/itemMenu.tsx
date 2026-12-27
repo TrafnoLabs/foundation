@@ -53,10 +53,12 @@ export function useItemMenu(run: (id: string, action: string) => void): {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const start = useRef({ x: 0, y: 0 })
   const held = useRef(false)
+  const from = useRef<Element | null>(null) // what had the focus before the menu
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const open = (item: MenuTarget, left: number, top: number) => {
     clearTimeout(timer.current)
+    if (!shown) from.current = document.activeElement
     setAt({ left, top, item })
     setShown(true)
   }
@@ -115,9 +117,18 @@ export function useItemMenu(run: (id: string, action: string) => void): {
           // the finger that opened it lifts over the backdrop: not a dismissal
           if (!pressed()) setShown(false)
         }}
+        // The focus goes back once the menu is gone, unless what was chosen
+        // has opened a dialog meanwhile, whose first field has it
+        disableRestoreFocus
         anchorReference="anchorPosition"
         anchorPosition={at}
         slotProps={{
+          transition: {
+            onExited: () => {
+              const now = document.activeElement
+              if ((!now || now === document.body) && from.current instanceof HTMLElement) from.current.focus({ preventScroll: true })
+            },
+          },
           list: { dense: true, 'aria-label': item?.primary ?? item?.id },
           root: { onContextMenu: (e: MouseEvent) => { e.preventDefault(); setShown(false) } },
         }}
