@@ -2808,3 +2808,6 @@ Built 2026-12-27 ([Store.md](Store.md) › *Built in forge 74b-2*). A shop's sal
 
 ### Forge 393j-3: files said beforehand, and files that never came
 Built 2026-12-27 ([Game.md](Game.md) › *A game in its repository*): `game.repo.weigh` says what a commit would send to a game's repository and what the repository would mind; a file that does not come from there is named on its branch while the rest is taken in, and asked for again at each look; `git.hosting`'s repositories tell their `size`. Later parts: whoever shows a game's files calls the viewport's `filesCame` when `missing` changes, since the part itself does not.
+
+### Forge 82g-3: a theme on what customers see
+Built 2026-12-27 (`Themes.md` › *Themes on public pages*). Landing pages, emails, forms and invoices take a copy of a made theme, and `themes.pages` finds the copies. **Later parts**: a page customers see that has a look of its own gets a `themeFrom` field, `theme.pageLook` in its editor and a line in `themes/pages.Kinds` (the shop's designer, 74d-1, is next); a prefab query another app's role decides is `optional`, or the page fails for people without that role.
