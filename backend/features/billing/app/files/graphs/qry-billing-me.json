@@ -8,7 +8,7 @@
   "spec": {
     "query": "me",
     "title": "What I may do in Billing",
-    "description": "Whether Billing is set up and what the caller may do: {ready, own, change, today (the business's day)}. params {}.",
+    "description": "Whether Billing is set up and what the caller may do: {ready, own, change, today (the business's day), zone (its time zone)}. params {}.",
     "action": "record.read",
     "params": {
       "type": "object",
@@ -112,7 +112,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let zs = string(s?.zone ?? \"\"); let z = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\"; let local = date(clock).In(timezone(z));\nlet own = owner == true || o == true;\n{ready: s != nil \u0026\u0026 (string(s.startedAt ?? \"\") != \"\" || string(s.name ?? \"\") != \"My business\"), own: own, change: own || k == true, currency: string(s?.currency ?? \"usd\"), name: string(s?.name ?? \"\"), today: local.Format(\"2006-01-02\"),\n next: date(local.Format(\"2006-01-02\"), \"2006-01-02\", z).AddDate(0, 0, 1).UTC().Format(\"2006-01-02T15:04:05Z\")}"
+        "expr": "let zs = string(s?.zone ?? \"\"); let z = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\"; let local = date(clock).In(timezone(z));\nlet own = owner == true || o == true;\n{ready: s != nil && (string(s.startedAt ?? \"\") != \"\" || string(s.name ?? \"\") != \"My business\"), own: own, change: own || k == true, currency: string(s?.currency ?? \"usd\"), name: string(s?.name ?? \"\"), zone: z, today: local.Format(\"2006-01-02\"),\n next: date(local.Format(\"2006-01-02\"), \"2006-01-02\", z).AddDate(0, 0, 1).UTC().Format(\"2006-01-02T15:04:05Z\")}"
       }
     },
     {

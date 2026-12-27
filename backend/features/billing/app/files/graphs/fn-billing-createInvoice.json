@@ -23,11 +23,12 @@
           {
             "id": "lines",
             "type": "json",
-            "description": "[{item? (an item's id), description?, quantity?, rate?, taxRate?}]"
+            "description": "[{item? (an item's id), description?, quantity?, rate?, tax? (its sales tax as the person says it: a percent such as 8.25, or the rate's name), taxRate? (a rate's id instead)}]"
           },
           {
             "id": "notes",
             "type": "string",
+            "optional": true,
             "description": "Printed on the invoice"
           }
         ]
@@ -144,13 +145,118 @@
           }
         ]
       }
+    },
+    {
+      "id": "ratesQ",
+      "type": "data.expression",
+      "config": {
+        "type": "json",
+        "expr": "{where: {active: true}, limit: 500}"
+      },
+      "position": {
+        "x": 0,
+        "y": 660
+      }
+    },
+    {
+      "id": "rates",
+      "type": "records.query",
+      "config": {
+        "entity": "billingTaxRate"
+      },
+      "position": {
+        "x": 260,
+        "y": 660
+      },
+      "title": "The sales tax rates there are"
+    },
+    {
+      "id": "read",
+      "type": "data.expression",
+      "config": {
+        "type": "json",
+        "expr": "let have = map(rates ?? [], ({id: string(#._id), name: string(#.name ?? \"\"), percent: string(#.percent ?? \"0\")}));\nlet said = map(lines ?? [], (let l = #; let t = trim(replace(string(l?.tax ?? \"\"), \"%\", \"\")); let num = t matches \"^[0-9]+([.][0-9]+)?$\";\n  {l: l, t: t, free: num && decCmp(t, 0) == 0, hit: t == \"\" || string(l?.taxRate ?? \"\") != \"\" ? [] : filter(have, num ? decCmp(#.percent, t) == 0 : lower(#.name) == lower(t))}));\nlet off = filter(said, #.t != \"\" && string(#.l?.taxRate ?? \"\") == \"\" && !#.free && len(#.hit) != 1);\nlet names = join(map(have, #.name + \" (\" + #.percent + \"%)\"), \", \");\n{error: len(off) == 0 ? \"\" : len(off[0].hit) > 1 ? \"more than one sales tax is \" + off[0].t + \": say which of \" + join(map(off[0].hit, #.name), \", \") : \"there is no sales tax \" + off[0].t + (names == \"\" ? \"\" : \"; there are \" + names) + \". One is added in Billing, under Settings, Sales tax\",\n lines: map(said, (let s = #; fromPairs(concat(filter(toPairs(s.l ?? {}), #[0] != \"tax\"), s.free ? [[\"taxRate\", \"\"]] : len(s.hit) == 1 ? [[\"taxRate\", s.hit[0].id]] : []))))}"
+      },
+      "position": {
+        "x": 520,
+        "y": 660
+      },
+      "title": "Each line's sales tax"
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "config": {
+        "type": "bool",
+        "expr": "r.error != \"\""
+      },
+      "position": {
+        "x": 780,
+        "y": 660
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "config": {
+        "type": "string",
+        "expr": "string(r.error)"
+      },
+      "position": {
+        "x": 780,
+        "y": 820
+      }
+    },
+    {
+      "id": "lns",
+      "type": "data.expression",
+      "config": {
+        "type": "json",
+        "expr": "r.lines"
+      },
+      "position": {
+        "x": 780,
+        "y": 980
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.branch",
+      "config": {},
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "title": "A sales tax nobody has?"
+    },
+    {
+      "id": "badOut",
+      "type": "flow.return",
+      "config": {
+        "outputs": [
+          {
+            "id": "drafted",
+            "type": "json",
+            "description": "{invoice}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not drafted"
+          }
+        ]
+      },
+      "position": {
+        "x": 520,
+        "y": -220
+      }
     }
   ],
   "edges": [
     {
       "from": {
-        "node": "call",
-        "pin": "then"
+        "node": "ok",
+        "pin": "false"
       },
       "to": {
         "node": "keep",
@@ -175,16 +281,6 @@
       "to": {
         "node": "args",
         "pin": "customer"
-      }
-    },
-    {
-      "from": {
-        "node": "call",
-        "pin": "lines"
-      },
-      "to": {
-        "node": "args",
-        "pin": "lines"
       }
     },
     {
@@ -274,6 +370,116 @@
       },
       "to": {
         "node": "noOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ratesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rates",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "rates",
+        "pin": "records"
+      },
+      "to": {
+        "node": "read",
+        "pin": "rates"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "lines"
+      },
+      "to": {
+        "node": "read",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lns",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "lns",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ok",
+        "pin": "true"
+      },
+      "to": {
+        "node": "badOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badOut",
         "pin": "error"
       }
     }

@@ -18,16 +18,19 @@
           {
             "id": "account",
             "type": "string",
+            "optional": true,
             "description": "The account; the first with lines to match when left out"
           },
           {
             "id": "show",
             "type": "string",
+            "optional": true,
             "description": "open (when left out), matched or ignored"
           },
           {
             "id": "month",
             "type": "string",
+            "optional": true,
             "description": "The month to check, YYYY-MM; the newest line's when left out"
           }
         ]

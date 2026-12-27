@@ -23,21 +23,25 @@
           {
             "id": "file",
             "type": "json",
+            "optional": true,
             "description": "The file the caller uploaded: {id}"
           },
           {
             "id": "text",
             "type": "string",
+            "optional": true,
             "description": "Or its text, pasted"
           },
           {
             "id": "map",
             "type": "json",
+            "optional": true,
             "description": "Which columns hold what, when it is not worked out right: {date, description, amount | in, out, sign?, balance?, dates: monthFirst|dayFirst, flip?, since?}"
           },
           {
             "id": "keep",
             "type": "bool",
+            "optional": true,
             "description": "false only shows how it reads; kept when left out"
           }
         ]
@@ -217,7 +221,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let n = len(f?.lines ?? []); let keeping = keep != false; let miss = f?.missing ?? [];\nlet about = {kept: false, id: string(id), name: string(name ?? \"\"), count: n, added: 0, already: 0, columns: f?.columns, map: f?.map, missing: miss, unsure: f?.unsure == true, problems: take(f?.problems ?? [], 20), unread: len(f?.problems ?? []), early: f?.early, \"from\": string((f ?? {})[\"from\"] ?? \"\"), to: f?.to, \"in\": string((f ?? {})[\"in\"] ?? \"\"), out: f?.out, closings: f?.closings, opening: string(f?.opening ?? \"\"), sample: take(f?.lines ?? [], 8)};\n{error: !(string(acc?.type ?? \"\") in [\"asset\", \"liability\"] \u0026\u0026 !(string(acc?._id ?? \"\") in [\"1100\", \"1050\", \"2000\", \"2100\"])) ? \"choose the bank account or card the file is of\" : !keeping ? \"\" : len(miss) \u003e 0 ? \"say which column holds the \" + join(miss, \" and the \") : f?.unsure == true \u0026\u0026 !given ? \"say whether the day or the month comes first in its dates\" : n == 0 ? \"there is no line in it with a day and an amount\" : n \u003e 10000 ? \"it holds \" + string(n) + \" lines, more than 10,000: download fewer months at a time\" : \"\",\n keep: keeping, about: about, chunks: n == 0 ? [] : map(0..int(ceil(n / 400.0)) - 1, ({first: # == 0, lines: f.lines[# * 400:min(n, (# + 1) * 400)]}))}"
+        "expr": "let n = len(f?.lines ?? []); let keeping = keep != false; let miss = f?.missing ?? [];\nlet about = {kept: false, id: string(id), name: string(name ?? \"\"), count: n, added: 0, already: 0, columns: f?.columns, map: f?.map, missing: miss, unsure: f?.unsure == true, problems: take(f?.problems ?? [], 20), unread: len(f?.problems ?? []), early: f?.early, \"from\": string((f ?? {})[\"from\"] ?? \"\"), to: f?.to, \"in\": string((f ?? {})[\"in\"] ?? \"\"), out: f?.out, closings: f?.closings, opening: string(f?.opening ?? \"\"), sample: take(f?.lines ?? [], 8)};\n{error: !(string(acc?.type ?? \"\") in [\"asset\", \"liability\"] && !(string(acc?._id ?? \"\") in [\"1100\", \"1050\", \"2000\", \"2100\"])) ? \"choose the bank account or card the file is of\" : !keeping ? \"\" : len(miss) > 0 ? \"say which column holds the \" + join(miss, \" and the \") : f?.unsure == true && !given ? \"say whether the day or the month comes first in its dates\" : n == 0 ? \"there is no line in it with a day and an amount\" : n > 10000 ? \"it holds \" + string(n) + \" lines, more than 10,000: download fewer months at a time\" : \"\",\n keep: keeping, about: about, chunks: n == 0 ? [] : map(0..int(ceil(n / 400.0)) - 1, ({first: # == 0, lines: f.lines[# * 400:min(n, (# + 1) * 400)]}))}"
       }
     },
     {
@@ -229,7 +233,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "g != nil \u0026\u0026 string(g?.dates ?? \"\") in [\"monthFirst\", \"dayFirst\"]"
+        "expr": "g != nil && string(g?.dates ?? \"\") in [\"monthFirst\", \"dayFirst\"]"
       }
     },
     {

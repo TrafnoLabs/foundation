@@ -35,11 +35,13 @@
           {
             "id": "person",
             "type": "string",
+            "optional": true,
             "description": "Who the invoices go to"
           },
           {
             "id": "email",
             "type": "string",
+            "optional": true,
             "description": "Their email address"
           }
         ]
@@ -90,7 +92,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "g.name == \"\" ? \"give the customer a name\" : g.email != \"\" \u0026\u0026 !(g.email matches \"^[^@ ]+@[^@ ]+[.][^@ ]+$\") ? g.email + \" is no email address\" : \"\""
+        "expr": "g.name == \"\" ? \"give the customer a name\" : g.email != \"\" && !(g.email matches \"^[^@ ]+@[^@ ]+[.][^@ ]+$\") ? g.email + \" is no email address\" : \"\""
       }
     },
     {
@@ -189,7 +191,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "len(found ?? []) \u003e 0 ? string(found[0]._id) : string(id)"
+        "expr": "len(found ?? []) > 0 ? string(found[0]._id) : string(id)"
       }
     },
     {
@@ -365,7 +367,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "len(found ?? []) \u003e 0 ? string(found[0]._id) : string(id)"
+        "expr": "len(found ?? []) > 0 ? string(found[0]._id) : string(id)"
       }
     },
     {

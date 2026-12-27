@@ -18,51 +18,61 @@
           {
             "id": "file",
             "type": "json",
+            "optional": true,
             "description": "A photo or PDF the caller uploaded: {id, name, size, contentType}"
           },
           {
             "id": "receipt",
             "type": "string",
+            "optional": true,
             "description": "The id of a receipt in the inbox"
           },
           {
             "id": "again",
             "type": "bool",
+            "optional": true,
             "description": "Read that receipt again"
           },
           {
             "id": "vendor",
             "type": "string",
+            "optional": true,
             "description": "Who was paid"
           },
           {
             "id": "amount",
             "type": "string",
+            "optional": true,
             "description": "What was paid in all in the books' currency, a decimal such as 24.90"
           },
           {
             "id": "date",
             "type": "string",
+            "optional": true,
             "description": "The day it was paid, YYYY-MM-DD"
           },
           {
             "id": "tax",
             "type": "string",
+            "optional": true,
             "description": "The tax included, a decimal"
           },
           {
             "id": "category",
             "type": "string",
+            "optional": true,
             "description": "The expense account's code or name; the vendor's usual one when left out"
           },
           {
             "id": "paidFrom",
             "type": "string",
+            "optional": true,
             "description": "What paid: an account's code or name, such as 1000 or Credit card (Bank when left out)"
           },
           {
             "id": "memo",
             "type": "string",
+            "optional": true,
             "description": "What it was for"
           }
         ]
@@ -161,7 +171,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "len(h) \u003c 24 ? \"none\" : \"rc-\" + h[0:24]"
+        "expr": "len(h) < 24 ? \"none\" : \"rc-\" + h[0:24]"
       }
     },
     {
@@ -493,7 +503,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let list = chart ?? [];\nlet books = string(b?.currency ?? \"\") == \"\" ? \"usd\" : string(b.currency);\nlet foreign = string(r?.currency ?? \"\") != \"\" \u0026\u0026 string(r.currency) != books;\nlet cat = trim(string(category ?? \"\")); let via = trim(string(money ?? \"\"));\nlet fc = filter(list, {string(#._id) == cat || lower(string(#.name)) == lower(cat)});\nlet fv = filter(list, {string(#._id) == via || lower(string(#.name)) == lower(via)});\nlet amt = trim(string(amount ?? \"\")) != \"\" ? trim(string(amount)) : foreign ? \"\" : string(r?.total ?? \"\");\nlet day = trim(string(on ?? \"\")) != \"\" ? trim(string(on)) : string(r?.date ?? \"\");\nlet shop = trim(string(vendor ?? \"\")) != \"\" ? trim(string(vendor)) : string(r?.vendor ?? \"\");\nlet t = trim(string(tax ?? \"\")) != \"\" ? trim(string(tax)) : foreign ? \"\" : string(r?.tax ?? \"\");\nlet was = foreign \u0026\u0026 string(r?.total ?? \"\") != \"\" ? \"Receipt: \" + upper(string(r.currency)) + \" \" + dec(r.total, 2) : \"\";\nlet m = trim(string(memo ?? \"\"));\n{error: r == nil ? \"give the file of a new receipt, or the id of one in the inbox\"\n   : r.status == \"reading\" ? \"it is still being read: try again in a moment\"\n   : r.status == \"used\" ? \"it is in the books already\"\n   : r.status == \"dismissed\" ? \"it is set aside: have it read again first\"\n   : string(r.expense ?? \"\") != \"\" ? \"it has a draft expense already: change that one\"\n   : amt == \"\" ? (foreign ? \"how much did your bank charge in \" + upper(books) + \"?\" : \"how much was it?\")\n   : day == \"\" ? \"which day was it paid?\"\n   : cat != \"\" \u0026\u0026 len(fc) == 0 ? \"there is no account called \" + cat + \"; expense accounts are \" + join(map(filter(list, {#.type == \"expense\"}), {string(#._id) + \" \" + string(#.name)}), \", \")\n   : via != \"\" \u0026\u0026 len(fv) == 0 ? \"there is no account called \" + via : \"\",\n expense: {vendor: shop, date: day, amount: amt, tax: t, category: len(fc) \u003e 0 ? string(fc[0]._id) : \"\", paidFrom: len(fv) \u003e 0 ? string(fv[0]._id) : \"\", memo: was == \"\" ? m : m == \"\" ? was : m + \" (\" + was + \")\"},\n values: {notes: []}}"
+        "expr": "let list = chart ?? [];\nlet books = string(b?.currency ?? \"\") == \"\" ? \"usd\" : string(b.currency);\nlet foreign = string(r?.currency ?? \"\") != \"\" && string(r.currency) != books;\nlet cat = trim(string(category ?? \"\")); let via = trim(string(money ?? \"\"));\nlet fc = filter(list, {string(#._id) == cat || lower(string(#.name)) == lower(cat)});\nlet fv = filter(list, {string(#._id) == via || lower(string(#.name)) == lower(via)});\nlet amt = trim(string(amount ?? \"\")) != \"\" ? trim(string(amount)) : foreign ? \"\" : string(r?.total ?? \"\");\nlet day = trim(string(on ?? \"\")) != \"\" ? trim(string(on)) : string(r?.date ?? \"\");\nlet shop = trim(string(vendor ?? \"\")) != \"\" ? trim(string(vendor)) : string(r?.vendor ?? \"\");\nlet t = trim(string(tax ?? \"\")) != \"\" ? trim(string(tax)) : foreign ? \"\" : string(r?.tax ?? \"\");\nlet was = foreign && string(r?.total ?? \"\") != \"\" ? \"Receipt: \" + upper(string(r.currency)) + \" \" + dec(r.total, 2) : \"\";\nlet m = trim(string(memo ?? \"\"));\n{error: r == nil ? \"give the file of a new receipt, or the id of one in the inbox\"\n   : r.status == \"reading\" ? \"it is still being read: try again in a moment\"\n   : r.status == \"used\" ? \"it is in the books already\"\n   : r.status == \"dismissed\" ? \"it is set aside: have it read again first\"\n   : string(r.expense ?? \"\") != \"\" ? \"it has a draft expense already: change that one\"\n   : amt == \"\" ? (foreign ? \"how much did your bank charge in \" + upper(books) + \"?\" : \"how much was it?\")\n   : day == \"\" ? \"which day was it paid?\"\n   : cat != \"\" && len(fc) == 0 ? \"there is no account called \" + cat + \"; expense accounts are \" + join(map(filter(list, {#.type == \"expense\"}), {string(#._id) + \" \" + string(#.name)}), \", \")\n   : via != \"\" && len(fv) == 0 ? \"there is no account called \" + via : \"\",\n expense: {vendor: shop, date: day, amount: amt, tax: t, category: len(fc) > 0 ? string(fc[0]._id) : \"\", paidFrom: len(fv) > 0 ? string(fv[0]._id) : \"\", memo: was == \"\" ? m : m == \"\" ? was : m + \" (\" + was + \")\"},\n values: {notes: []}}"
       }
     },
     {

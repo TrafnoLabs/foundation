@@ -33,6 +33,7 @@
           {
             "id": "date",
             "type": "string",
+            "optional": true,
             "description": "Its date, YYYY-MM-DD (today when left out)"
           }
         ]

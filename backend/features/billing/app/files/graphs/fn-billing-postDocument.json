@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-postDocument",
   "name": "Post an expense or income",
-  "description": "Posts a draft expense or income without an invoice (forge 55f-1), as the caller, so it counts in the books: an expense debits its category and credits the account that paid (Owner's equity for the owner's own money); income debits the account it went into and credits its category, and Sales tax payable (2100) by the tax included. The same commit marks the draft posted with its entry (billing.entry.post with effects.document, entry exp-\u003cid\u003e or inc-\u003cid\u003e). Answers {kind, id, entry, amount} or {error}.",
+  "description": "Posts a draft expense or income without an invoice (forge 55f-1), as the caller, so it counts in the books: an expense debits its category and credits the account that paid (Owner's equity for the owner's own money); income debits the account it went into and credits its category, and Sales tax payable (2100) by the tax included. The same commit marks the draft posted with its entry (billing.entry.post with effects.document, entry exp-<id> or inc-<id>). Answers {kind, id, entry, amount} or {error}.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",
@@ -28,6 +28,7 @@
           {
             "id": "date",
             "type": "string",
+            "optional": true,
             "description": "The day it counts on, YYYY-MM-DD (its own date when left out); give one in an open month when its month is closed"
           }
         ]
@@ -66,7 +67,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let k = string(kind ?? \"\");\nlet exp = k == \"expense\";\nlet amt = dec(d?.amount ?? \"0\", 2);\nlet tax = dec(d?.tax ?? \"0\", 2);\nlet taxed = !exp \u0026\u0026 decCmp(tax, 0) \u003e 0;\nlet title = string(d?.name ?? \"\");\nlet e = (exp ? \"exp-\" : \"inc-\") + string(id ?? \"\");\nlet cat = string(d?.category ?? \"\");\n{error: !(k in [\"expense\", \"income\"]) ? \"kind is expense or income\"\n   : d == nil ? \"there is no \" + k + \" \" + string(id ?? \"\")\n   : string(d.status ?? \"draft\") != \"draft\" ? \"the \" + k + \" is already \" + string(d.status)\n   : cat == \"\" ? \"choose its category first: the account it counts under\" : \"\",\n target: e,\n args: {date: string(day ?? \"\") != \"\" ? string(day) : string(d?.date ?? \"\"), memo: title + (string(d?.memo ?? \"\") != \"\" \u0026\u0026 string(d.memo) != title ? \": \" + string(d.memo) : \"\"), sourceKind: k, sourceId: string(id ?? \"\"),\n   lines: exp ? [{account: cat, debit: amt, memo: title}, {account: string(d?.paidFrom ?? \"1000\"), credit: amt, memo: title}]\n     : concat([{account: string(d?.paidInto ?? \"1000\"), debit: amt, memo: title}, {account: cat, credit: taxed ? dec(decSub(amt, tax), 2) : amt, memo: title}], taxed ? [{account: \"2100\", credit: tax, memo: \"Sales tax\"}] : []),\n   effects: {document: {entity: exp ? \"billingExpense\" : \"billingIncome\", id: string(id ?? \"\")}}},\n answer: {kind: k, id: string(id ?? \"\"), entry: e, amount: amt}}"
+        "expr": "let k = string(kind ?? \"\");\nlet exp = k == \"expense\";\nlet amt = dec(d?.amount ?? \"0\", 2);\nlet tax = dec(d?.tax ?? \"0\", 2);\nlet taxed = !exp && decCmp(tax, 0) > 0;\nlet title = string(d?.name ?? \"\");\nlet e = (exp ? \"exp-\" : \"inc-\") + string(id ?? \"\");\nlet cat = string(d?.category ?? \"\");\n{error: !(k in [\"expense\", \"income\"]) ? \"kind is expense or income\"\n   : d == nil ? \"there is no \" + k + \" \" + string(id ?? \"\")\n   : string(d.status ?? \"draft\") != \"draft\" ? \"the \" + k + \" is already \" + string(d.status)\n   : cat == \"\" ? \"choose its category first: the account it counts under\" : \"\",\n target: e,\n args: {date: string(day ?? \"\") != \"\" ? string(day) : string(d?.date ?? \"\"), memo: title + (string(d?.memo ?? \"\") != \"\" && string(d.memo) != title ? \": \" + string(d.memo) : \"\"), sourceKind: k, sourceId: string(id ?? \"\"),\n   lines: exp ? [{account: cat, debit: amt, memo: title}, {account: string(d?.paidFrom ?? \"1000\"), credit: amt, memo: title}]\n     : concat([{account: string(d?.paidInto ?? \"1000\"), debit: amt, memo: title}, {account: cat, credit: taxed ? dec(decSub(amt, tax), 2) : amt, memo: title}], taxed ? [{account: \"2100\", credit: tax, memo: \"Sales tax\"}] : []),\n   effects: {document: {entity: exp ? \"billingExpense\" : \"billingIncome\", id: string(id ?? \"\")}}},\n answer: {kind: k, id: string(id ?? \"\"), entry: e, amount: amt}}"
       }
     },
     {

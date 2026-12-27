@@ -73,7 +73,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "string(s?.stripeConnection ?? \"\") == string(connection ?? \"\") \u0026\u0026 string(connection ?? \"\") != \"\""
+        "expr": "string(s?.stripeConnection ?? \"\") == string(connection ?? \"\") && string(connection ?? \"\") != \"\""
       }
     },
     {
@@ -160,7 +160,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let start = string(sync?.start ?? \"\") != \"\" ? string(sync.start) : len(paid ?? []) \u003e 0 ? string(paid[0].date) : string(clock)[0:10];\n{cursor: string(sync?.cursor ?? \"\"), start: start, \"from\": string(sync?.cursor ?? \"\") == \"\" ? start + \"T00:00:00Z\" : \"\"}"
+        "expr": "let zs = string(s?.zone ?? \"\"); let zone = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\";\nlet start = string(sync?.start ?? \"\") != \"\" ? string(sync.start) : len(paid ?? []) > 0 ? string(paid[0].date) : date(clock).In(timezone(zone)).Format(\"2006-01-02\");\n{cursor: string(sync?.cursor ?? \"\"), start: start, \"from\": string(sync?.cursor ?? \"\") == \"\" ? date(start, \"2006-01-02\", zone).UTC().Format(\"2006-01-02T15:04:05Z\") : \"\"}"
       }
     },
     {
@@ -380,7 +380,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let got = txns ?? [];\nlet ids = map(got, string(#.id));\nconcat(again == true ? map(filter(open ?? [], {string(#.category) in [\"charge\", \"refund\"] \u0026\u0026 !(string(#._id) in ids)}), ({id: string(#._id), kept: true})) : [], got)"
+        "expr": "let got = txns ?? [];\nlet ids = map(got, string(#.id));\nconcat(again == true ? map(filter(open ?? [], {string(#.category) in [\"charge\", \"refund\"] && !(string(#._id) in ids)}), ({id: string(#._id), kept: true})) : [], got)"
       }
     },
     {
@@ -1225,6 +1225,16 @@
       "to": {
         "node": "moved",
         "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "at",
+        "pin": "s"
       }
     }
   ]
