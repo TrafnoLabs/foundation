@@ -16,6 +16,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/branches"
+	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/git"
 	"github.com/SgtFlame/foundation/backend/features/game"
@@ -212,12 +213,30 @@ func parted(changes []git.ChangeArg) [][]git.ChangeArg {
 // it when that is not who the repository sees.
 func messageOf(args features.ServiceArgs, d Deps, r *game.Repo, c branches.Commit) string {
 	msg := strings.TrimSpace(c.Message)
-	if c.Author != r.LinkedBy && d.Name != nil {
-		if name := strings.TrimSpace(d.Name(args, c.Author)); name != "" {
-			msg += "\n\nMade by " + name + "."
-		}
+	if name := whose(args, d, r, c.Author, c.Agent); name != "" {
+		msg += "\n\nMade by " + name + "."
 	}
 	return msg
+}
+
+// whose is who did something the repository sees whoever linked the game
+// do: "" for that person themselves, and an agent with whom it works for.
+func whose(args features.ServiceArgs, d Deps, r *game.Repo, user, agent uint64) string {
+	name := ""
+	if d.Name != nil && (user != r.LinkedBy || agent != 0) {
+		name = strings.TrimSpace(d.Name(args, user))
+	}
+	if agent == 0 {
+		return name
+	}
+	by := "an agent"
+	if a, ok, err := authz.FindAgent(args.Context(), args.Principal.TenantID, agent); err == nil && ok && strings.TrimSpace(a.Name) != "" {
+		by = "the agent " + strings.TrimSpace(a.Name)
+	}
+	if name == "" {
+		return by
+	}
+	return by + ", for " + name
 }
 
 const callTimeout = 10 * time.Minute

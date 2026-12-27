@@ -139,6 +139,8 @@ type CreateArgs struct {
 	At           string `json:"at,omitempty"`
 	Origin       string `json:"origin,omitempty"`
 	Requirements string `json:"requirements,omitempty"`
+	// Chat is the conversation it is made for (forge 393i; not for apps).
+	Chat string `json:"chat,omitempty"`
 }
 
 // CommitArgs are app.commit's arguments.
@@ -231,7 +233,7 @@ func specs() []spec {
 			if origin == "" {
 				origin = OriginManual
 			}
-			rec := Record{App: a.App, Name: a.Name, Title: a.Title, Base: Base{Branch: from, Commit: head}, Status: StatusOpen, Origin: origin, Requirements: a.Requirements, Head: head}
+			rec := Record{App: a.App, Name: a.Name, Title: a.Title, Base: Base{Branch: from, Commit: head}, Status: StatusOpen, Origin: origin, Requirements: a.Requirements, Chat: a.Chat, Head: head}
 			if a.Changes && len(events) == 0 {
 				moved, problems := c.move(live.Branch{App: a.App, Name: from}, live.Branch{App: a.App, Name: a.Name}, head)
 				if problems != nil {

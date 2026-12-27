@@ -55,6 +55,7 @@ import (
 	kbtools "github.com/SgtFlame/foundation/backend/features/kb/tools"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
+	"github.com/SgtFlame/foundation/backend/features/live/presence"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/logs/services/logsservice"
@@ -187,6 +188,9 @@ type Env struct {
 	// Here tells whether anybody is present in an object (forge 393g-2: a
 	// game's page), set once presence is made.
 	Here func(ctx context.Context, tenant uint64, object string) bool
+	// Presence shows who is in an object (forge 393i: the Game Builder in a
+	// game), set once it is made.
+	Presence *presence.Presence
 	// Work tells whether a restored server's work is held (forge 23d-7d);
 	// nil holds nothing. A feature whose Start does work of its own, not
 	// through a job, waits for it (Work.Wait) or skips while Work.Held.
