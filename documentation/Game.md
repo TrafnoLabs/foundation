@@ -311,6 +311,9 @@ A game may be kept in a private git repository, whose files are the game's own (
 | link | the live call `game.repo.link {game?, connection, repository}`, or `make {account, name, description?, key}` in place of `repository` for a new private one; the tool `game.linkRepository`. An empty repository is filled, one holding the same game is taken as it is, and without `game` a new game is made of the one it holds. A public one, another game or another version is refused, and nothing is written over |
 | try again, or choose a side | `game.repo.sync {branch?, keep?}` (`keep` `here` or `there`, for a branch rewritten or deleted there) |
 | end it | `game.repo.unlink`; both sides stay as they are |
+| see its pull requests | the live queries `game.pulls {game}` (the open ones into `main` and the last ten that are done) and `game.pull {game, number}` (one whole: checks, reviews, comments with the `part` and `words` they are about, and whether the viewer `decides`) |
+| work on one | the live calls `game.pull.open {game, branch, title, body, draft, key}`, `.change`, `.comment {number, body, kind?, id?, replyTo?, key}`, `.ready` and `.close`, tools too, beside the tool `game.pull.read` |
+| decide on one | the live calls `game.pull.review {number, verdict, body, expectHead, key}` and `game.pull.merge {number, expectHead, method, tidy, key}`, never tools |
 
 Linking and ending a link need `game.link` (an administrator's); everything else is `game.write`.
 
@@ -333,7 +336,11 @@ Linking and ending a link need `game.link` (an administrator's); everything else
 | `rewritten`, `branch_gone` | commits both had, or the branch, are gone there | a person says which side stays |
 | `taken`, `refused`, `before_link` | another branch has the name, or the commit was not taken | as the message says |
 
-Later parts: never write a game's files to a repository but by this job; call the host through `gamerepo.Deps.Call`; and an owner of branches that is kept elsewhere hears of commits by `branches.Owner`'s `Keeps`, `Committed` and `Cleared`. Tests run against the Git test server (`game/repo/repo_test.go`), whose control has `reset` and `setRepository` for what happens to a repository from outside. It has not run against GitHub itself.
+**Pull requests** (forge 393h-4, `game/repo/pulls.go`) stay the host's. They are read there while somebody looks, an open list every 30 seconds and one pull request every 20 (5 while the host works something out), once for everybody in the process, and at once after anything is done from here (`game.repo.touched`). Reading, opening, commenting, *ready* and closing are done as whoever linked the game, for anybody who may change it, and signed with their name. A verdict and a merge are a person's own press on the commit they looked at, and need the use of the connection themselves (`decides`, `why`).
+
+**A branch merged there is merged here.** Once `main` here has taken in what a pull request made of it, the branch ends as `merged` (`game.repo.merged`), however it was merged and wherever. One with changes not committed, or with commits the pull request did not have, stays open.
+
+Later parts: never write a game's files to a repository but by this job; call the host through `gamerepo.Deps.Call`; and an owner of branches that is kept elsewhere hears of commits by `branches.Owner`'s `Keeps`, `Committed` and `Cleared`. Tests run against the Git test server (`game/repo/repo_test.go`, `pulls_test.go`), whose control has `reset` and `setRepository` for what happens to a repository from outside. It has not run against GitHub itself.
 
 ## A world of a game (forge 393l-2)
 
