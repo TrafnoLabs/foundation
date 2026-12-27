@@ -100,3 +100,97 @@ func TestContractSuite(t *testing.T) {
 		t.Fatalf("paying a missing session: %v", err)
 	}
 }
+
+// A refund that fails and a dispute move the balance and tell of it
+// (forge 74b-2).
+func TestRefundsAndDisputes(t *testing.T) {
+	srv := stripetest.New()
+	srv.Poll = time.Millisecond
+	sess, err := srv.Impl().Open(ctx(payments.ContractRef), adapter.Connection{ID: "c1", Type: stripetest.TypeID, Tenant: 1, Settings: json.RawMessage(`{"account":"moneyback"}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	do := func(contract, op string, args map[string]any, into any) {
+		t.Helper()
+		raw, _ := json.Marshal(args)
+		out, err := sess.Call(ctx(contract), op, raw)
+		if err != nil {
+			t.Fatalf("%s: %v", op, err)
+		}
+		if into != nil {
+			if err := json.Unmarshal(out, into); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	watch, stop := context.WithCancel(context.Background())
+	defer stop()
+	got := make(chan adapter.Event, 100)
+	go func() {
+		c := ctx(payments.ContractRef)
+		c.Context = watch
+		_ = sess.(adapter.Watcher).Watch(c, nil, func(e adapter.Event) error { got <- e; return nil })
+	}()
+	time.Sleep(20 * time.Millisecond)
+	heard := func(name string, into any) {
+		t.Helper()
+		for {
+			select {
+			case e := <-got:
+				if e.Name != name {
+					continue
+				}
+				raw, _ := json.Marshal(e.Payload)
+				var n struct{ Object json.RawMessage }
+				if err := json.Unmarshal(raw, &n); err != nil {
+					t.Fatal(err)
+				}
+				if err := json.Unmarshal(n.Object, into); err != nil {
+					t.Fatal(err)
+				}
+				return
+			case <-time.After(5 * time.Second):
+				t.Fatalf("no %s came", name)
+			}
+		}
+	}
+	balance := func(want int64) {
+		t.Helper()
+		var st struct{ Balance int64 }
+		do(stripetest.ControlRef, "state", map[string]any{}, &st)
+		if st.Balance != want {
+			t.Fatalf("the balance is %d, not %d", st.Balance, want)
+		}
+	}
+	var made payments.Session
+	do(payments.ContractRef, "checkout.create", map[string]any{"key": "k1", "mode": "payment", "successUrl": "https://example.test/ok", "cancelUrl": "https://example.test/no",
+		"lines": []any{map[string]any{"name": "Mug", "unitAmount": 10000, "currency": "usd", "quantity": 1}}}, &made)
+	do(stripetest.ControlRef, "pay", map[string]any{"session": made.ID}, nil)
+	do(payments.ContractRef, "checkout.get", map[string]any{"id": made.ID}, &made)
+	const net = 10000 - 320
+	balance(net)
+
+	var r, heardR payments.Refund
+	do(payments.ContractRef, "refund.create", map[string]any{"key": "r1", "paymentIntent": made.PaymentIntent, "amount": 2500}, &r)
+	if heard("refundCreated", &heardR); heardR.ID != r.ID || heardR.PaymentIntent != made.PaymentIntent || heardR.Amount != 2500 {
+		t.Fatalf("the refund heard of: %+v", heardR)
+	}
+	balance(net - 2500)
+	do(stripetest.ControlRef, "failRefund", map[string]any{"refund": r.ID}, nil)
+	if heard("refundFailed", &heardR); heardR.Status != "failed" {
+		t.Fatalf("the refund that failed: %+v", heardR)
+	}
+	balance(net)
+
+	var d payments.Dispute
+	do(stripetest.ControlRef, "dispute", map[string]any{"payment": made.PaymentIntent}, nil)
+	if heard("disputeOpened", &d); d.Status != "needsResponse" || d.PaymentIntent != made.PaymentIntent || d.Reason != "productNotReceived" || d.DueBy == "" {
+		t.Fatalf("the dispute: %+v", d)
+	}
+	balance(net - 10000 - 1500)
+	do(stripetest.ControlRef, "closeDispute", map[string]any{"dispute": d.ID, "won": true}, nil)
+	if heard("disputeClosed", &d); d.Status != "won" {
+		t.Fatalf("the dispute decided: %+v", d)
+	}
+	balance(net - 1500)
+}

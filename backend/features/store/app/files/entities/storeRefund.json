@@ -1,0 +1,198 @@
+{
+  "id": "storeRefund",
+  "owner": "app:store",
+  "name": "Refund",
+  "description": "Money given back on an order (forge 74b-2), all of it or part: asked for by a person here, or made on Stripe's own pages and found. It is done only once Stripe says so, in the books in the same moment, and is refused by nothing but Stripe afterwards.",
+  "fields": [
+    {
+      "id": "order",
+      "name": "Order",
+      "type": "relation",
+      "description": "The order it is of",
+      "relation": {
+        "entity": "storeOrder"
+      },
+      "required": true
+    },
+    {
+      "id": "number",
+      "name": "Order number",
+      "type": "number",
+      "description": "The order's number"
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "pending until Stripe has made it, done, or failed",
+      "options": [
+        {
+          "id": "pending",
+          "name": "On its way"
+        },
+        {
+          "id": "done",
+          "name": "Given back"
+        },
+        {
+          "id": "failed",
+          "name": "Failed"
+        }
+      ],
+      "required": true,
+      "default": "pending"
+    },
+    {
+      "id": "amount",
+      "name": "Amount",
+      "type": "decimal",
+      "description": "All that is given back",
+      "scale": 2
+    },
+    {
+      "id": "goods",
+      "name": "Goods",
+      "type": "decimal",
+      "description": "What of it is for the goods",
+      "scale": 2
+    },
+    {
+      "id": "shipping",
+      "name": "Postage",
+      "type": "decimal",
+      "description": "What of it is postage",
+      "scale": 2
+    },
+    {
+      "id": "tax",
+      "name": "Sales tax",
+      "type": "decimal",
+      "description": "What of it is sales tax",
+      "scale": 2
+    },
+    {
+      "id": "taxed",
+      "name": "Taxed",
+      "type": "decimal",
+      "description": "What of the goods sales tax was charged on",
+      "scale": 2
+    },
+    {
+      "id": "lines",
+      "name": "Of",
+      "type": "json",
+      "description": "What is given back for, when it is for things: [{line, variant, title, quantity}], line the place in the order from 1"
+    },
+    {
+      "id": "restock",
+      "name": "Back in stock",
+      "type": "bool",
+      "description": "Whether those things go back in stock"
+    },
+    {
+      "id": "reason",
+      "name": "Reason",
+      "type": "enum",
+      "description": "Why",
+      "options": [
+        {
+          "id": "requestedByCustomer",
+          "name": "The buyer asked"
+        },
+        {
+          "id": "duplicate",
+          "name": "Paid twice"
+        },
+        {
+          "id": "fraudulent",
+          "name": "Not a real order"
+        }
+      ],
+      "default": "requestedByCustomer"
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "longText",
+      "description": "What the shop wants to remember; the buyer does not see it"
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe refund",
+      "type": "text",
+      "description": "Stripe's id of it, re_..."
+    },
+    {
+      "id": "how",
+      "name": "Made",
+      "type": "enum",
+      "description": "Where it was asked for",
+      "options": [
+        {
+          "id": "here",
+          "name": "Here"
+        },
+        {
+          "id": "stripe",
+          "name": "At Stripe"
+        }
+      ],
+      "default": "here"
+    },
+    {
+      "id": "who",
+      "name": "By",
+      "type": "text",
+      "description": "The user id of who gave it back"
+    },
+    {
+      "id": "error",
+      "name": "Why it failed",
+      "type": "text",
+      "description": "What Stripe said"
+    },
+    {
+      "id": "askedAt",
+      "name": "Asked",
+      "type": "createdAt",
+      "description": "When it was asked for"
+    },
+    {
+      "id": "doneAt",
+      "name": "Done",
+      "type": "dateTime",
+      "description": "When Stripe had made it"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byOrder",
+      "fields": [
+        "order",
+        "askedAt"
+      ]
+    },
+    {
+      "id": "byStripe",
+      "fields": [
+        "stripe"
+      ]
+    },
+    {
+      "id": "byStatus",
+      "fields": [
+        "status",
+        "askedAt"
+      ]
+    }
+  ],
+  "access": {
+    "delete": "false",
+    "commands": [
+      "store.refund.start",
+      "store.refund.done",
+      "store.refund.failed",
+      "store.refund.found"
+    ]
+  }
+}

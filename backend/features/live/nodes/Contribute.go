@@ -214,6 +214,44 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			return cognition.Values{"problems": []live.Problem{}, "message": ""}, "ok", nil
 		},
 	})
+	node(reg, 535, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: "live.sendCommands"}, Title: "Send commands together", Effects: true, Kinds: []string{KindAction},
+		Description: "Sends several commands as one commit, as the run's principal: all of them, or none when any is refused. Each is decided on what the ones before it leave, and they may belong to different apps, such as a shop's order marked paid and its entry in the books. Continues by OK or Rejected; all of them must change records (one area).",
+		Example:     "Send together store.order.paid to the order and billing.entry.post with the sale's entry, so that neither happens without the other",
+		Tags:        []string{"batch", "transaction", "atomic"},
+		Pins: cognition.Pins{
+			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("commands", "Commands", "json", "What to send, in order: [{command, target, args}]")},
+			Out: []cognition.Pin{cognition.ExecPin("ok", "OK"), cognition.ExecPin("rejected", "Rejected"),
+				cognition.DataPin("problems", "Problems", "json", "Why it was refused: [{path, message, fix}], a path starting ops.<number of the command, from 0>"),
+				cognition.DataPin("message", "Message", "string", "The refusal's first message"),
+				cognition.DataPin("refused", "Refused", "string", "The command that refused, empty when none did")},
+		},
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			raw, err := json.Marshal(in["commands"])
+			if err != nil {
+				return nil, "", err
+			}
+			var ops []live.Op
+			if err := json.Unmarshal(raw, &ops); err != nil || len(ops) == 0 {
+				return nil, "", fmt.Errorf("commands is a list of {command, target, args}, with at least one")
+			}
+			problems, fail := SendTogether(x, deps().Bus, ops)
+			if fail == nil {
+				return cognition.Values{"problems": []live.Problem{}, "message": "", "refused": ""}, "ok", nil
+			}
+			msg, refused := fail.Message, ""
+			if len(problems) == 0 {
+				problems = []live.Problem{{Message: msg}}
+			} else {
+				msg = problems[0].Message
+				var i int
+				if n, _ := fmt.Sscanf(problems[0].Path, "ops.%d", &i); n == 1 && i < len(ops) {
+					refused = ops[i].Command
+				}
+			}
+			return cognition.Values{"problems": problems, "message": msg, "refused": refused}, "rejected", nil
+		},
+	})
 	node(reg, 540, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "live.readProjection"}, Title: "Read projection", Category: "Data",
 		Description: "Reads one value of a projection by its key (\"<type>.<id>\"); a query graph runs again when it changes",

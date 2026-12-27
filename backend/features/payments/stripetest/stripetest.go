@@ -83,6 +83,15 @@ func ControlContract() connectors.Contract {
   "amount":{"type":"integer","description":"What the balance changes by, in the currency's smallest unit; below 0 when money leaves"},
   "description":{"type":"string","description":"Stripe's words for it"}},"required":["category","amount"]}`),
 				Result: ok, Examples: []connectors.Example{{Args: json.RawMessage(`{"category":"fee","amount":-200,"description":"Billing usage fee"}`), Result: json.RawMessage(`{"ok":true}`)}}, Errors: []string{connectors.CodeInvalid}},
+			{ID: "failRefund", Title: "Fail a refund", Description: "A refund that was made fails after all, as one to a closed card does: the money is back in the Stripe balance.",
+				Effect: connectors.EffectWrite, Args: json.RawMessage(`{"type":"object","properties":{"refund":{"type":"string","description":"The refund's id, re_..."}},"required":["refund"]}`),
+				Result: ok, Examples: []connectors.Example{{Args: json.RawMessage(`{"refund":"re_1"}`), Result: json.RawMessage(`{"ok":true}`)}}, Errors: []string{connectors.CodeInvalid}},
+			{ID: "dispute", Title: "Dispute a payment", Description: "The buyer's bank takes a payment back, with Stripe's fee for it.",
+				Effect: connectors.EffectWrite, Args: json.RawMessage(`{"type":"object","properties":{"payment":{"type":"string","description":"The payment's id, pi_..."},"reason":{"type":"string","description":"What the buyer said, as Stripe names it; product_not_received when left out"}},"required":["payment"]}`),
+				Result: ok, Examples: []connectors.Example{{Args: json.RawMessage(`{"payment":"pi_1"}`), Result: json.RawMessage(`{"ok":true}`)}}, Errors: []string{connectors.CodeInvalid}},
+			{ID: "closeDispute", Title: "Decide a dispute", Description: "A payment's open dispute is decided: won gives the money back.",
+				Effect: connectors.EffectWrite, Args: json.RawMessage(`{"type":"object","properties":{"dispute":{"type":"string","description":"The dispute's id, du_..."},"won":{"type":"boolean","description":"Whether the seller won"}},"required":["dispute"]}`),
+				Result: ok, Examples: []connectors.Example{{Args: json.RawMessage(`{"dispute":"du_1","won":true}`), Result: json.RawMessage(`{"ok":true}`)}}, Errors: []string{connectors.CodeInvalid}},
 			{ID: "fail", Title: "Fail the next calls", Description: "Makes the next times calls of a payments.stripe operation fail with the error kind given (rateLimited and unavailable are retried by jobs).",
 				Effect: connectors.EffectWrite,
 				Args: json.RawMessage(`{"type":"object","properties":{
@@ -193,6 +202,11 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		Country      string `json:"country"`
 		State        string `json:"state"`
 		Option       string `json:"option"`
+		Refund       string `json:"refund"`
+		Payment      string `json:"payment"`
+		Reason       string `json:"reason"`
+		Dispute      string `json:"dispute"`
+		Won          bool   `json:"won"`
 	}
 	if len(args) > 0 {
 		if err := json.Unmarshal(args, &in); err != nil {
@@ -215,6 +229,12 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		err = x.s.Sim.Payout(x.key, in.Amount)
 	case "adjust":
 		err = x.s.Sim.Adjust(x.key, stripe.Snake(in.Category), in.Amount, in.Description)
+	case "failRefund":
+		err = x.s.Sim.FailRefund(x.key, in.Refund)
+	case "dispute":
+		_, err = x.s.Sim.Dispute(x.key, in.Payment, in.Reason)
+	case "closeDispute":
+		err = x.s.Sim.CloseDispute(x.key, in.Dispute, in.Won)
 	case "fail":
 		p, ok := paths[in.Operation]
 		if !ok {
