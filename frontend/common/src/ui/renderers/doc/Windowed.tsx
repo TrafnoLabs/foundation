@@ -62,7 +62,7 @@ interface Windowed {
   topIndex: number
   topHidden: number
   scrolled: boolean
-  rowProps(index: number): { onClick(e: MouseEvent): void; onDoubleClick(): void; 'aria-selected': boolean; 'data-row': number; 'data-id'?: string }
+  rowProps(index: number): { onMouseDown(e: MouseEvent): void; onClick(e: MouseEvent): void; onDoubleClick(): void; 'aria-selected': boolean; 'data-row': number; 'data-id'?: string }
   onKeyDown(e: KeyboardEvent): void
 }
 
@@ -317,6 +317,15 @@ function useWindowed(p: RendererProps, rowHeight: number, reverse = false, tall 
     setFocus,
     onKeyDown,
     rowProps: (i) => ({
+      // A shift-click takes a range of rows and a double click opens one:
+      // the browser must not mark the rows' text for it too. Refusing that
+      // also refuses the focus, which the list's keys need
+      onMouseDown: (e: MouseEvent) => {
+        if (selection === 'none' || e.button !== 0 || !(e.shiftKey || e.detail > 1)) return
+        if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return
+        e.preventDefault()
+        scroller.current?.focus({ preventScroll: true })
+      },
       onClick: (e: MouseEvent) => {
         if (selection !== 'none') select(i, { toggle: e.ctrlKey || e.metaKey, range: e.shiftKey })
         else if (e.detail < 2 && !(e.target as HTMLElement).closest('button, a, input, textarea, [role="button"]')) open(i)
