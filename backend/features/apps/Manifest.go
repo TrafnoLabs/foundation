@@ -110,6 +110,11 @@ type EditorKind struct {
 type Subject struct {
 	Type  string `json:"type,omitempty"`
 	Label string `json:"label,omitempty"`
+	// ID is what the chat is told in place of the record's id, a template
+	// over the page's data like Label, for a record whose id is a secret
+	// (forge 74d-1: a shop order's id opens its buyer's page, so the chat
+	// is given "{record.number}"). Presence keeps the record's own.
+	ID string `json:"id,omitempty"`
 	// Details are more of what the tab shows, by name, each a template over
 	// the page's data like Label, also reading the page prefab's state
 	// (forge 7p-6: Mail's thread tab gives {account: "{record.account}",
