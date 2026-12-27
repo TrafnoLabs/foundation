@@ -57,8 +57,9 @@ export function readable(color: string, surfaces: string[], ratio: number): stri
   return undefined
 }
 
-// Black or white-ish text for a filled colour
-export const textOn = (fill: string): string => (contrastRatio('#ffffff', fill) >= 4.5 ? '#ffffff' : contrastRatio('#000000', fill) > contrastRatio('#ffffff', fill) ? '#111111' : '#ffffff')
+// Black or white-ish text for a filled colour, which may be one somebody
+// else's browser gave
+export const textOn = (fill: string): string => (!isHex(fill) || contrastRatio('#ffffff', fill) >= 4.5 ? '#ffffff' : contrastRatio('#000000', fill) > contrastRatio('#ffffff', fill) ? '#111111' : '#ffffff')
 
 export function toHsl(hex: string): [number, number, number] {
   const [r, g, b] = rgb(hex).map((v) => v / 255)
