@@ -70,7 +70,7 @@ func asks(b *bus.Bus, args json.RawMessage) bool {
 // app (forge 06e): forge.apply, forge.changes, forge.check, forge.preview
 // and forge.undo.
 func ContributeApply(reg *extensions.Registry, deps func() ForgeDeps) {
-	builder := newBuilderPresence(func() *presence.Presence { return deps().Presence })
+	builder := NewBuilderPresence(func() *presence.Presence { return deps().Presence }, WhereOf)
 	conversation.RoundEnds.Register(reg, conversation.RoundEnd{
 		Descriptor: extensions.Descriptor{ID: "forge.presence", Source: "apps"},
 		End:        func(args features.ServiceArgs, round conversation.Round) { builder.End(args, round.ID) },
@@ -79,44 +79,10 @@ func ContributeApply(reg *extensions.Registry, deps func() ForgeDeps) {
 		res := apps.Resource(call.Principal, app)
 		return authz.Check(call.Context(), call.Principal, "app.read", res).Err("app.read", res)
 	}
-	// settle waits until every definition projection has folded the stream,
-	// so what was just committed reads back
-	settle := func(call tools.Call) error {
-		store := deps().Store
-		for _, pr := range live.Projectors.All(store.Registry()) {
-			if pr.Area == live.AreaDefinitions {
-				if err := store.Settle(call.Context(), call.Principal.TenantID, pr.ID); err != nil {
-					return err
-				}
-			}
-		}
-		return nil
-	}
+	settle := func(call tools.Call) error { return Settle(call.ServiceArgs, deps().Store) }
 	// changes are the app's ops after a sequence that are not this request's
 	changes := func(call tools.Call, app, branch string, after uint64, request string) ([]Change, error) {
-		if err := settle(call); err != nil {
-			return nil, err
-		}
-		raw, _ := json.Marshal(map[string]any{"app": app, "after": after, "branch": cmp.Or(branch, live.Main)})
-		data, _, fail := deps().Subscriptions.Once(call.ServiceArgs, "ops.list", raw)
-		if fail != nil {
-			return nil, fmt.Errorf("%s", fail.Message)
-		}
-		b, _ := json.Marshal(data)
-		var l ops.Log
-		_ = json.Unmarshal(b, &l)
-		out := []Change{}
-		for _, r := range l.Requests {
-			if r.ID == request {
-				continue
-			}
-			for _, e := range r.Ops {
-				out = append(out, Change{Seq: e.Seq, Request: e.Request, Command: e.Command, Target: e.TargetType + ":" + e.Target, Summary: e.Summary,
-					Principal: fmt.Sprint(e.Principal), Actor: e.Actor, You: e.Principal == call.Principal.UserID})
-			}
-		}
-		slices.SortFunc(out, func(a, b Change) int { return cmp.Compare(a.Seq, b.Seq) })
-		return out, nil
+		return Since(call.ServiceArgs, deps().Store, deps().Subscriptions, app, branch, after, request)
 	}
 
 	tools.Tools.Register(reg, tools.Tool{
@@ -144,20 +110,7 @@ func ContributeApply(reg *extensions.Registry, deps func() ForgeDeps) {
 			t := deps().Bus.Transact(bus.Request{ServiceArgs: call.ServiceArgs, ID: fmt.Sprintf("tool-%d", features.NewTSID()), RequestID: request, App: a.AppID,
 				Actor: livetools.ActorOf(call), Branch: branchName(a.Branch)}, a.Ops, false)
 			if t.Common.Code >= 300 {
-				if len(t.Problems) == 0 {
-					return tools.Result{}, fmt.Errorf("%s", t.Common.Message)
-				}
-				p := t.Problems[0]
-				what := "the batch"
-				var i int
-				if _, err := fmt.Sscanf(p.Path, "ops.%d", &i); err == nil && i < len(a.Ops) {
-					what = fmt.Sprintf("ops.%d (%s, the op at index %d)", i, a.Ops[i].Command, i)
-				}
-				msg := fmt.Sprintf("%s was refused: %s. Nothing was committed", what, p.Message)
-				if p.Fix != "" {
-					msg += "; fix: " + p.Fix
-				}
-				return tools.Result{Content: map[string]any{"status": "refused", "committed": false, "problems": t.Problems}}, fmt.Errorf("%s", msg)
+				return Refused(t, a.Ops)
 			}
 			builder.Touch(call.ServiceArgs, a.AppID, a.Ops)
 			results := []OpResult{}
@@ -289,23 +242,9 @@ func ContributeApply(reg *extensions.Registry, deps func() ForgeDeps) {
 			d := deps()
 			request := a.Request
 			if request == "" {
-				if err := settle(call); err != nil {
+				var err error
+				if request, err = LastOfChat(call.ServiceArgs, d.Store, d.Subscriptions, a.AppID, a.Branch); err != nil {
 					return tools.Result{}, err
-				}
-				scope := "app:" + a.AppID
-				if b := branchName(a.Branch); b != "" {
-					scope += "@" + b
-				}
-				raw, _ := json.Marshal(map[string]any{"scope": scope})
-				data, _, fail := d.Subscriptions.Once(call.ServiceArgs, "ops.stack", raw)
-				if fail != nil {
-					return tools.Result{}, fmt.Errorf("%s", fail.Message)
-				}
-				b, _ := json.Marshal(data)
-				var s ops.Stack
-				_ = json.Unmarshal(b, &s)
-				if i := slices.IndexFunc(s.Undo, func(it ops.StackItem) bool { return it.Actor == "chat" }); i >= 0 {
-					request = s.Undo[i].Request
 				}
 				if request == "" {
 					return tools.Result{Content: map[string]any{"status": "nothing"}, Summary: "Nothing a chat did to undo"}, nil

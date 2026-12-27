@@ -37,6 +37,7 @@ export function packed(id: string): StoryPackage {
     places: folder('places/'),
     props: folder('props/'),
     models: folder('models/'),
+    assets: folder('assets/'),
   }
 }
 

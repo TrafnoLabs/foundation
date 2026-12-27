@@ -47,6 +47,9 @@ func onBranch(store live.Store, game, name string) live.Store {
 
 const branchParam = `"branch":{"type":"string","description":"One of the game's branches (game.branches); left out, main"}`
 
+// OnBranch is store as a branch of a game has the game (forge 393i).
+func OnBranch(store live.Store, game, name string) live.Store { return onBranch(store, game, name) }
+
 func badBranch(name string) error {
 	if name != "" && name != live.Main && !live.ValidBranchName(name) {
 		return fmt.Errorf("%q is not a branch's name", name)
@@ -189,7 +192,7 @@ func contributeGameBranches(reg *extensions.Registry, deps func() Deps) {
 			"branch.create": {
 				Title:       "Make a branch of a game",
 				Description: "Makes a branch of a game: a copy to change without changing what is played, beginning as another branch's last commit (main's by default). Send the game's commands (game.putPart, game.changePart, game.placePiece and the rest) with the request's app game_<the game's id> and the request's branch to change it there; read it with the branch parameter of game.parts, game.check, game.files and game.areas. A game's first branch commits main as it is.",
-				Args:        `{"type":"object","properties":{` + gameArg + `,"name":{"type":"string","description":"The branch's name: lower-case letters, digits and -, e.g. winter-road"},"from":{"type":"string","description":"The branch it begins from, at its last commit; main when left out"},"title":{"type":"string","description":"What the branch is for, in a few words"},"changes":{"type":"boolean","description":"Take along what was not committed on the branch it begins from: it is the new branch's then, and the other is back as last committed"},"at":{"type":"string","description":"The commit it begins at, in place of the branch's last"},"origin":{"type":"string","enum":["manual","git"],"description":"git for what the game's repository holds, being taken in; manual when left out"}},"required":["game","name"]}`,
+				Args:        `{"type":"object","properties":{` + gameArg + `,"name":{"type":"string","description":"The branch's name: lower-case letters, digits and -, e.g. winter-road"},"from":{"type":"string","description":"The branch it begins from, at its last commit; main when left out"},"title":{"type":"string","description":"What the branch is for, in a few words"},"changes":{"type":"boolean","description":"Take along what was not committed on the branch it begins from: it is the new branch's then, and the other is back as last committed"},"at":{"type":"string","description":"The commit it begins at, in place of the branch's last"},"origin":{"type":"string","enum":["manual","builder","git"],"description":"Who makes it: builder for the chat's Game Builder, git for what the game's repository holds, being taken in; manual when left out"},"chat":{"type":"string","description":"The conversation it is made for, set by game.work"}},"required":["game","name"]}`,
 				Example:     `{"game":"the-mill","name":"winter-road","title":"The road in winter"}`,
 			},
 			"branch.abandon": {

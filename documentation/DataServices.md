@@ -75,6 +75,7 @@ Every data service's `Manifest.go` declares the storage it owns (`Owns`, the inv
 | Tenant DB: Cognition runs and steps | `cognition` | `cognitionservice/impl`, `cognition/traces` | stays |
 | Tenant DB: entity versions, prefab copies, app rows, installs, versions; large tables `rec_*` | `entity`, `prefab`, `app`, `record` | the services' `impl`; `records/entities`, `ui/prefabs`, `apps/manifests`, `apps/installs`, `records/data` | stays (followers named per database, 21d-3) |
 | Tenant streams, projections, side buckets | `live` | `live/project`, `live/bus`; `live/presence`, `live/nodes`, `activity`, `ui`, `apps/branches` | stays (others call `svc.live`, 21d-4) |
+| Files of games: models, pictures, sounds (`GAMEFILES_<tenant>`) | `game` | `game/files` | stays |
 | Record files' object stores | `files` (`filesservice`) | `records/files` | stays (others call `svc.files`, 21d-4) |
 | Job work queues and schedules | `jobs` | `jobs` | stays |
 | Connector KV (`cx_*`) | `connectors` (`connectorsservice`) | `connectors`, `connections`, `connectorsservice/impl` | stays (adapters call `svc.connectors`, 21e-1) |

@@ -26,6 +26,7 @@ import { showDream } from '../story/Remember.ts'
 import { companionStep } from '../story/Companion.ts'
 import { FIND_REACH, Ground, type Play, type Thing } from '../story/Ground.ts'
 import { isArea, type Deed, type P, type PlaceDef, type Saying } from '../story/Places.ts'
+import { GameFiles } from '../story/Files.ts'
 import { buildParts, dispose, glowAt } from '../story/Props.ts'
 import { waitForNewMoon } from '../story/NewMoon.ts'
 import { clarity, ReadingScene } from '../story/Reading.ts'
@@ -73,6 +74,8 @@ export interface AreaViewportOptions {
   onCursor?: (c: AreaCursor) => void
   // The piece in hand or the selection changed (Escape, a click)
   onToolChange?: (t: { piece: string | null; rot: number; selected: string | null }) => void
+  // Fetches a file of the game by its hash (game.package's assets)
+  openFile?: (sha256: string) => Promise<ArrayBuffer>
   forceWebGL?: boolean
   stats?: boolean
   lighting?: Lighting
@@ -247,6 +250,7 @@ export class AreaViewport {
   private readonly storyPanel: StepsPanel
   // What the story has set in the area, by key, and the places there (forge 393b-3)
   private readonly things = new THREE.Group()
+  private readonly files: GameFiles
   private readonly drawn = new Map<string, THREE.Object3D[]>()
   private known: Ground | null = null
   private readonly near = new Set<string>() // the places the character is at
@@ -271,6 +275,7 @@ export class AreaViewport {
     this.opts = opts
     this.set = opts.set
     this.area = opts.area
+    this.files = new GameFiles(opts.openFile)
     this.lighting = opts.lighting ?? 'day'
     this.night = opts.night ?? 11
     const canvas = renderer.canvas
@@ -411,6 +416,7 @@ export class AreaViewport {
   // Given again while it is played, it goes on as the story is now.
   setStory(pack: StoryPackage): void {
     this.book = new Story(pack)
+    if (this.files.setAssets(pack.assets)) this.redrawThings()
     this.setDialogues(pack.dialogues)
     this.known = null
     this.syncNpcs(true) // its creatures have a look of their own
@@ -773,6 +779,7 @@ export class AreaViewport {
     this.renderer.canvas.removeEventListener('blur', this.onKeyUp)
     this.senses?.dispose()
     this.input.dispose()
+    this.files.dispose()
     this.overlay?.dispose()
     for (const r of this.remotes.values()) r.label.remove()
     for (const n of this.npcs.values()) n.label.remove()
@@ -1904,6 +1911,15 @@ export class AreaViewport {
     this.begun.clear()
   }
 
+  // What stands there is drawn again, from other files
+  private redrawThings(): void {
+    for (const objects of this.drawn.values()) {
+      this.things.remove(...objects)
+      objects.forEach(dispose)
+    }
+    this.drawn.clear()
+  }
+
   // Draws what is new among the story's things and takes away what is gone
   private drawThings(things: readonly Thing[]): void {
     const reveal = things.some((t) => t.hidden) && this.dayEffect().reveal
@@ -1918,7 +1934,7 @@ export class AreaViewport {
       if (this.drawn.has(key)) continue
       const { parts } = this.tale.model(t.model)
       const objects = t.at.map((a): THREE.Object3D => {
-        const g = buildParts(parts, t.item)
+        const g = buildParts(parts, t.item, this.files)
         g.position.set(a.x, 0, a.z)
         g.rotation.y = a.heading
         g.scale.z = t.length ?? 1
