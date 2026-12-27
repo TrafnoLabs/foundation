@@ -270,7 +270,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 
 	register(tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "game.finish"}, Title: "Commit a game's changes and ask to merge them", Effect: tools.EffectExternal, Timeout: Wait + 60*time.Second,
-		Description: "Finishes a piece of work on a branch of a game, when the person asks to: checks that the game is whole, commits what changed with message, and, when the game is kept in a repository, opens a draft pull request with title and body, or adds the commit to the one already open for the branch. Refused while the game is not whole, with what is wrong. It merges nothing: a person does that on the game's page. Say in message and title what changed and why, and in body what a player sees differently and how to try it.",
+		Description: "Finishes a piece of work on a branch of a game, when the person asks to: checks that the game is whole, commits what changed with message, and, when the game is kept in a repository, opens a draft pull request with title and body, or adds the commit to the one already open for the branch. Refused while the game is not whole, with what is wrong. It merges nothing: a person does that on the game's page. When the answer has tell, tell the person what it says of the files. Say in message and title what changed and why, and in body what a player sees differently and how to try it.",
 		Input:       json.RawMessage(`{"type":"object","properties":{` + gameArg + `,` + branchArg + `,"message":{"type":"string","description":"What the commit changes and why"},"title":{"type":"string","description":"The pull request's title: what the branch does, in a sentence"},"body":{"type":"string","description":"The pull request's description, Markdown"},` + askedArg + `},"required":["game","branch","message","title","body"]}`),
 	}, finish)
 }
@@ -706,6 +706,9 @@ func finish(b *building, call tools.Call) (tools.Result, error) {
 	}
 	out := map[string]any{"game": b.id, "branch": b.branch, "changed": names(changed)}
 	if len(changed) > 0 {
+		if w, err := gamerepo.Weigh(call.ServiceArgs, b.d.Repo, b.id, b.branch); err == nil && len(w.Says) > 0 {
+			out["tell"] = w.Says
+		}
 		raw, _ := json.Marshal(map[string]any{"game": b.id, "branch": b.branch, "message": a.Message, "expectedHead": rec.Head})
 		r := b.request(fmt.Sprintf("tool-%d", features.NewTSID()))
 		r.App, r.Branch, r.Type, r.Args = "", "", "game.commit", raw
