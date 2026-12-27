@@ -2781,3 +2781,6 @@ Built 2026-12-27 ([Store.md](Store.md)). The `store` library app over Billing: t
 
 ### Forge 81n-4: a reading link for one person
 Built 2026-12-27 ([Manuscript.md](Manuscript.md) › *Built in forge 81n-4*; [Reader.md](Reader.md) › *Changed in forge 81n-4*). `story.WriteEpub` writes a book as an EPUB; `msLink` and `manuscript/share` give one person a copy to read with no account; the reader keeps a place through a new text. Later parts: *Publish* (81d-2) adds its cover, pictures and matter to `WriteEpub`, and sharing in a channel (81n-2) makes its copies the same way.
+
+### Forge 74a-2: the storefront
+Built 2026-12-27 ([Store.md](Store.md) › *Built in forge 74a-2*). The shop's public pages at `/s/<tenant>/<shop>`, the commands `store.shop.design`, `publish` and `setOpen`, the *products* and *collection* sections for every landing page, the nodes *Render shop page* and *Shop address*, and `features/text/picture`, pictures made small in a child process (`FOUNDATION_PICTURE_CHILD`, first in `cli/main.go`), which receipts now use too. **Later parts**: the cart (74b-1) goes on the product page and adds the first script and cookie of the shop's own; a new public route reads products through `shop.products`; a test stack that seeds the starter library registers `storepublic.Contribute`.
