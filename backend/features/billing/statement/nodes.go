@@ -86,7 +86,7 @@ func Contribute(reg *extensions.Registry) {
 			in("entries", "Entries", "json", "What entries not matched yet did to the account: [{id, date, net (above zero for money in), label, kind}]"),
 			in("drafts", "Drafts", "json", "Expenses and income not posted yet: [{id, kind, date, net, label, ready}]"),
 			in("invoices", "Invoices", "json", "Open invoices: [{id, date, balance, label}]"),
-			in("rules", "Rules", "json", "[{id, contains, category, name}]"),
+			in("rules", "Rules", "json", "[{id, words, category, name}]"),
 		}, Out: []cognition.Pin{cognition.DataPin("lines", "Lines", "json", "Each line with candidates: [{kind: entry|draft|invoice, id, of, date, label, days, ready}], suggest: an entry's id or empty, and rule or null")}},
 		func(v cognition.Values) (cognition.Values, error) {
 			lines, err := to[[]Line](v["lines"])

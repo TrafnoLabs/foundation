@@ -1,0 +1,1156 @@
+{
+  "id": "fn-billing-importStatement",
+  "name": "Read a bank's file",
+  "description": "Reads a CSV file downloaded from a bank or a card company (forge 55l-1) into an account's statement lines, as the caller: the columns are the ones kept for the account when the file has them, else worked out, else what is given. With keep false it only shows how the file reads. Lines already here are passed over, so a file read twice, or one that overlaps another, adds nothing twice.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "account",
+            "type": "string",
+            "description": "The account it is of, such as 1000 Bank or 2200 Credit card"
+          },
+          {
+            "id": "file",
+            "type": "json",
+            "description": "The file the caller uploaded: {id}"
+          },
+          {
+            "id": "text",
+            "type": "string",
+            "description": "Or its text, pasted"
+          },
+          {
+            "id": "map",
+            "type": "json",
+            "description": "Which columns hold what, when it is not worked out right: {date, description, amount | in, out, sign?, balance?, dates: monthFirst|dayFirst, flip?, since?}"
+          },
+          {
+            "id": "keep",
+            "type": "bool",
+            "description": "false only shows how it reads; kept when left out"
+          }
+        ]
+      }
+    },
+    {
+      "id": "text",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(t ?? \"\")"
+      }
+    },
+    {
+      "id": "parse",
+      "type": "records.parseCsv",
+      "title": "The file as rows",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "header": "no",
+        "asText": true
+      }
+    },
+    {
+      "id": "readE",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "ok == true"
+      }
+    },
+    {
+      "id": "read",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "noFile",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "imported",
+            "type": "json",
+            "description": "{kept, id, name, count, added, already, columns, map, missing, unsure, problems, early, from, to, in, out, closings, sample}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "accId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(a ?? \"\") matches \"^[A-Za-z0-9_-]+$\" ? string(a) : \"none\""
+      }
+    },
+    {
+      "id": "acc",
+      "type": "records.get",
+      "title": "The account",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "records.get",
+      "title": "Its columns last time",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingStatementMap"
+      }
+    },
+    {
+      "id": "card",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(a?.type ?? \"\") == \"liability\""
+      }
+    },
+    {
+      "id": "useMap",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "given != nil ? given : kept?.map"
+      }
+    },
+    {
+      "id": "byMap",
+      "type": "billing.readStatement",
+      "title": "As the columns say",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "guess",
+      "type": "billing.readStatement",
+      "title": "As it looks",
+      "position": {
+        "x": 1360,
+        "y": 400
+      }
+    },
+    {
+      "id": "file",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "given != nil || len(a?.missing ?? []) == 0 ? a : b"
+      }
+    },
+    {
+      "id": "fresh",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = len(f?.lines ?? []); let keeping = keep != false; let miss = f?.missing ?? [];\nlet about = {kept: false, id: string(id), name: string(name ?? \"\"), count: n, added: 0, already: 0, columns: f?.columns, map: f?.map, missing: miss, unsure: f?.unsure == true, problems: take(f?.problems ?? [], 20), unread: len(f?.problems ?? []), early: f?.early, \"from\": string((f ?? {})[\"from\"] ?? \"\"), to: f?.to, \"in\": string((f ?? {})[\"in\"] ?? \"\"), out: f?.out, closings: f?.closings, sample: take(f?.lines ?? [], 8)};\n{error: !(string(acc?.type ?? \"\") in [\"asset\", \"liability\"] \u0026\u0026 !(string(acc?._id ?? \"\") in [\"1100\", \"1050\", \"2000\", \"2100\"])) ? \"choose the bank account or card the file is of\" : !keeping ? \"\" : len(miss) \u003e 0 ? \"say which column holds the \" + join(miss, \" and the \") : f?.unsure == true \u0026\u0026 !given ? \"say whether the day or the month comes first in its dates\" : n == 0 ? \"there is no line in it with a day and an amount\" : n \u003e 10000 ? \"it holds \" + string(n) + \" lines, more than 10,000: download fewer months at a time\" : \"\",\n keep: keeping, about: about, chunks: n == 0 ? [] : map(0..int(ceil(n / 400.0)) - 1, ({first: # == 0, lines: f.lines[# * 400:min(n, (# + 1) * 400)]}))}"
+      }
+    },
+    {
+      "id": "isGiven",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "g != nil \u0026\u0026 string(g?.dates ?? \"\") in [\"monthFirst\", \"dayFirst\"]"
+      }
+    },
+    {
+      "id": "was",
+      "type": "data.setVariable",
+      "title": "As it was read",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "variable": "was",
+        "type": "json"
+      }
+    },
+    {
+      "id": "is",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "was",
+        "type": "json"
+      }
+    },
+    {
+      "id": "badE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(p?.error ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "badWhy",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p.error)"
+      }
+    },
+    {
+      "id": "about",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.about"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "imported",
+            "type": "json",
+            "description": "{kept, id, name, count, added, already, columns, map, missing, unsure, problems, early, from, to, in, out, closings, sample}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "lookE",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p.keep != true"
+      }
+    },
+    {
+      "id": "look",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    },
+    {
+      "id": "looked",
+      "type": "flow.return",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "imported",
+            "type": "json",
+            "description": "{kept, id, name, count, added, already, columns, map, missing, unsure, problems, early, from, to, in, out, closings, sample}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "chunks",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.chunks"
+      }
+    },
+    {
+      "id": "fileId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p.about.id)"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "At most 400 at a time",
+      "position": {
+        "x": 3400,
+        "y": 200
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat([[\"account\", acc], [\"name\", p.about.name], [\"lines\", item.lines], [\"count\", p.about.count], [\"from\", p.about[\"from\"]], [\"to\", p.about.to]], item.first ? [[\"map\", p.about.map], [\"closings\", p.about.closings]] : []))"
+      }
+    },
+    {
+      "id": "add",
+      "type": "live.sendCommand",
+      "title": "Keep them",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.statement.add"
+      }
+    },
+    {
+      "id": "stopped",
+      "type": "flow.return",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "imported",
+            "type": "json",
+            "description": "{kept, id, name, count, added, already, columns, map, missing, unsure, problems, early, from, to, in, out, closings, sample}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "settled",
+      "type": "records.get",
+      "title": "How many were new",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingStatementFile"
+      }
+    },
+    {
+      "id": "done",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = int(r?.added ?? 0); fromPairs(concat(toPairs(p.about), [[\"kept\", true], [\"added\", n], [\"already\", int(p.about.count) - n]]))"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "imported",
+            "type": "json",
+            "description": "{kept, id, name, count, added, already, columns, map, missing, unsure, problems, early, from, to, in, out, closings, sample}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "text"
+      },
+      "to": {
+        "node": "text",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "parse",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "file"
+      },
+      "to": {
+        "node": "parse",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "text",
+        "pin": "value"
+      },
+      "to": {
+        "node": "parse",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "readE",
+        "pin": "ok"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "then"
+      },
+      "to": {
+        "node": "read",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "readE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "false"
+      },
+      "to": {
+        "node": "noFile",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "error"
+      },
+      "to": {
+        "node": "noFile",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "account"
+      },
+      "to": {
+        "node": "accId",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "accId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "acc",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "accId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "acc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "card",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "map"
+      },
+      "to": {
+        "node": "useMap",
+        "pin": "given"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "record"
+      },
+      "to": {
+        "node": "useMap",
+        "pin": "kept"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "columns"
+      },
+      "to": {
+        "node": "byMap",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "rows"
+      },
+      "to": {
+        "node": "byMap",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "accId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "byMap",
+        "pin": "account"
+      }
+    },
+    {
+      "from": {
+        "node": "card",
+        "pin": "value"
+      },
+      "to": {
+        "node": "byMap",
+        "pin": "card"
+      }
+    },
+    {
+      "from": {
+        "node": "useMap",
+        "pin": "value"
+      },
+      "to": {
+        "node": "byMap",
+        "pin": "map"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "columns"
+      },
+      "to": {
+        "node": "guess",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "rows"
+      },
+      "to": {
+        "node": "guess",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "accId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "guess",
+        "pin": "account"
+      }
+    },
+    {
+      "from": {
+        "node": "card",
+        "pin": "value"
+      },
+      "to": {
+        "node": "guess",
+        "pin": "card"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "map"
+      },
+      "to": {
+        "node": "file",
+        "pin": "given"
+      }
+    },
+    {
+      "from": {
+        "node": "byMap",
+        "pin": "file"
+      },
+      "to": {
+        "node": "file",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "guess",
+        "pin": "file"
+      },
+      "to": {
+        "node": "file",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "keep"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "keep"
+      }
+    },
+    {
+      "from": {
+        "node": "fresh",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "name"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "acc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "acc"
+      }
+    },
+    {
+      "from": {
+        "node": "isGiven",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "given"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "map"
+      },
+      "to": {
+        "node": "isGiven",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "true"
+      },
+      "to": {
+        "node": "was",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "was",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badE",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "was",
+        "pin": "then"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badWhy",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "about",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "true"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "about",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "imported"
+      }
+    },
+    {
+      "from": {
+        "node": "badWhy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lookE",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "false"
+      },
+      "to": {
+        "node": "look",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "lookE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "look",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "true"
+      },
+      "to": {
+        "node": "looked",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "about",
+        "pin": "value"
+      },
+      "to": {
+        "node": "looked",
+        "pin": "imported"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chunks",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fileId",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "false"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "chunks",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "args",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "accId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "acc"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "add",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fileId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "add",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "stopped",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "add",
+        "pin": "message"
+      },
+      "to": {
+        "node": "stopped",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "fileId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "settled",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "is",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "settled",
+        "pin": "record"
+      },
+      "to": {
+        "node": "done",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "imported"
+      }
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "id": "billingStatementCheck",
+  "name": "Bank balance",
+  "owner": "app:billing",
+  "description": "What a bank says an account held at the end of a month (forge 55l-1). Its id is <account>-<YYYY-MM>. One a person typed is not changed by a file.",
+  "titleField": "month",
+  "fields": [
+    {
+      "id": "account",
+      "name": "Account",
+      "type": "relation",
+      "description": "The account",
+      "relation": {
+        "entity": "billingAccount"
+      },
+      "required": true
+    },
+    {
+      "id": "month",
+      "name": "Month",
+      "type": "text",
+      "description": "YYYY-MM",
+      "required": true
+    },
+    {
+      "id": "closing",
+      "name": "Balance",
+      "type": "decimal",
+      "description": "Above zero for money held, below for money owed, as on a card",
+      "scale": 2,
+      "required": true
+    },
+    {
+      "id": "source",
+      "name": "Said by",
+      "type": "enum",
+      "description": "file: read from the balances in a file; typed: a person typed it",
+      "options": [
+        {
+          "id": "file",
+          "name": "The file"
+        },
+        {
+          "id": "typed",
+          "name": "A person"
+        }
+      ],
+      "default": "typed"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_account",
+      "fields": [
+        "account",
+        "month"
+      ]
+    }
+  ],
+  "access": {
+    "commands": [
+      "billing.statement.add",
+      "billing.statement.check"
+    ]
+  }
+}

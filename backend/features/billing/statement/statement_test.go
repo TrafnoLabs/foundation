@@ -173,7 +173,7 @@ func TestMatch(t *testing.T) {
 			{ID: "p1", Date: "2026-03-09", Net: "50.00", Label: "Payment from Bob"}, {ID: "p2", Date: "2026-03-12", Net: "50.00", Label: "Payment from Lovelace"}},
 		[]Draft{{ID: "x1", Kind: "expense", Date: "2026-03-10", Net: "-7.25", Label: "Stamps", Ready: true}},
 		[]Invoice{{ID: "i1", Date: "2026-01-05", Balance: "120.00", Label: "INV-1"}, {ID: "i2", Date: "2026-04-05", Balance: "120.00", Label: "INV-2"}},
-		[]Rule{{ID: "a", Contains: "etsy", Category: "6800"}, {ID: "b", Contains: "etsy.com  FEES", Category: "6810"}})
+		[]Rule{{ID: "a", Words: "etsy", Category: "6800"}, {ID: "b", Words: "etsy.com  FEES", Category: "6810"}})
 	if err != nil {
 		t.Fatal(err)
 	}

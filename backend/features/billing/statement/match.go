@@ -45,7 +45,7 @@ type Invoice struct {
 // Rule is what a person said a description means.
 type Rule struct {
 	ID       string `json:"id"`
-	Contains string `json:"contains"`
+	Words    string `json:"words"`
 	Category string `json:"category"`
 	Name     string `json:"name"`
 }
@@ -259,11 +259,11 @@ func ruleFor(description string, rules []Rule) *Rule {
 	d := plainText(description)
 	var best *Rule
 	for i, r := range rules {
-		c := plainText(r.Contains)
+		c := plainText(r.Words)
 		if c == "" || !strings.Contains(d, c) {
 			continue
 		}
-		if best == nil || len(c) > len(plainText(best.Contains)) || len(c) == len(plainText(best.Contains)) && r.ID < best.ID {
+		if best == nil || len(c) > len(plainText(best.Words)) || len(c) == len(plainText(best.Words)) && r.ID < best.ID {
 			best = &rules[i]
 		}
 	}

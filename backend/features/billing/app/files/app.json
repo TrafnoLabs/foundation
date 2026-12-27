@@ -6,6 +6,7 @@
   "entities": [
     "billingAccount",
     "billingBalance",
+    "billingBankRule",
     "billingCreditNote",
     "billingEntry",
     "billingExpense",
@@ -20,6 +21,11 @@
     "billingReceipt",
     "billingRecurring",
     "billingSettings",
+    "billingStatementCheck",
+    "billingStatementFile",
+    "billingStatementLine",
+    "billingStatementMap",
+    "billingStatementMatch",
     "billingStripeSync",
     "billingStripeTxn",
     "billingSubscription",
@@ -225,6 +231,55 @@
       "action": "entity:billingExport.update",
       "title": "Keep the files for the accountant",
       "description": "Keeps the files made for an accountant, or why they could not be made. The app's own."
+    },
+    {
+      "type": "statement.add",
+      "graph": "cmd-billing-statement-add",
+      "action": "entity:billingStatementFile.create",
+      "title": "Keep a statement's lines",
+      "description": "Keeps lines of a bank's file, those already here passed over; target the import's id; args {account, name, lines: [{id, date, amount, description, place, balance?}] (at most 400), count, from, to, closings?, map?}. Import a file with the tool importStatement instead."
+    },
+    {
+      "type": "statement.remove",
+      "graph": "cmd-billing-statement-remove",
+      "action": "entity:billingStatementFile.update",
+      "title": "Take a statement back",
+      "description": "Removes lines an import (target) brought, those still to match only; args {lines: [ids]} (at most 400)."
+    },
+    {
+      "type": "statement.match",
+      "graph": "cmd-billing-statement-match",
+      "action": "entity:billingStatementLine.update",
+      "title": "Match a bank line",
+      "description": "Says that a bank line (target) is an entry already in the books; args {entry}. The entry must move exactly the line's amount in its account and be on no other line."
+    },
+    {
+      "type": "statement.unmatch",
+      "graph": "cmd-billing-statement-unmatch",
+      "action": "entity:billingStatementLine.update",
+      "title": "Unmatch a bank line",
+      "description": "Takes back what a bank line (target) was matched with; its entry stays in the books."
+    },
+    {
+      "type": "statement.ignore",
+      "graph": "cmd-billing-statement-ignore",
+      "action": "entity:billingStatementLine.update",
+      "title": "Leave a bank line out",
+      "description": "Leaves a bank line (target) out of matching, or with back: true puts it back; args {back?, note?}."
+    },
+    {
+      "type": "statement.check",
+      "graph": "cmd-billing-statement-check",
+      "action": "entity:billingStatementCheck.update",
+      "title": "Say what the bank's balance was",
+      "description": "Keeps what the bank says an account held at the end of a month; target <account>-<YYYY-MM>, such as 1000-2026-11; args {closing}: above zero for money held, below for money owed; empty forgets it."
+    },
+    {
+      "type": "rule.save",
+      "graph": "cmd-billing-rule-save",
+      "action": "entity:billingBankRule.create",
+      "title": "Keep a bank rule",
+      "description": "Keeps a rule for bank lines: a line whose description holds the words counts as the account. Target an id of yours; args {words, category, name?}."
     }
   ],
   "queries": [
@@ -271,7 +326,17 @@
     {
       "name": "closing",
       "graph": "qry-billing-closing",
-      "description": "What is left to do before a month is closed: {month, status: open or closed, over (the month has ended), today, canClose, receipts, expenses, income, stripe, invoices (how many wait), left (their sum), balanced, months: [{month, status, entries, closedAt}] (the newest first)}. params {month?: YYYY-MM; the oldest open month that has ended when left out}."
+      "description": "What is left to do before a month is closed: {month, status: open or closed, over (the month has ended), today, canClose, receipts, expenses, income, stripe, invoices, bank (how many wait; bank: statement lines to match), left (their sum), balanced, months: [{month, status, entries, closedAt}] (the newest first)}. params {month?: YYYY-MM; the oldest open month that has ended when left out}."
+    },
+    {
+      "name": "statement",
+      "graph": "qry-billing-statement",
+      "description": "A bank account's or card's statement lines against the books: {account, name, owed (it is a card: below zero is owed), currency, accounts: [{id, name, owed, open}], show, lines: [{id, date, amount (above zero is money in), description, status, candidates: [{kind: entry|draft|invoice, id, of, date, label, days, ready}], suggest: an entry's id or empty, rule: {category, name} or null, entry, memo, note}] (the 200 oldest to match, the 200 newest of the rest), counts: {open, matched, ignored}, suggested (how many have a suggestion), files: [{id, name, from, to, lines, added, removed, at}], rules: [{id, words, category, name}], map}. params {account?, show?: open, matched or ignored}."
+    },
+    {
+      "name": "statementCheck",
+      "graph": "qry-billing-statementCheck",
+      "description": "Whether the books agree with the bank at the end of a month: {account, name, owed, currency, month, from, to, months: [the months with lines, newest first], known (the bank's balance is known), said: file or typed or empty, opening, lines, closing, worked (closing is worked out, not said), ledger, difference, agrees, start (held before the first line and not in the books), startDate, startReady (no line of the first five days is still to match, which could change it), missing, open, ignored, later, earlier, extra, openLines: [{id, date, amount, description}], extraEntries: [{id, date, amount, memo}]}. Amounts are above zero for money held or in; a card's are below zero for money owed. The difference is start + missing + open + ignored + later - earlier - extra. params {account?, month?: YYYY-MM, that of the newest line when left out}."
     }
   ],
   "tools": [
@@ -428,6 +493,48 @@
       "title": "Turn a receipt into a draft expense",
       "effect": "write",
       "description": "Turns a receipt into a draft expense: files a photo or PDF to be read (file), reads one in the inbox again (receipt, again), or completes one with what the person says (receipt, amount, date, vendor, category, paidFrom, memo). A receipt in another currency needs the amount the bank charged; never convert it yourself. A person checks and posts the draft."
+    },
+    {
+      "name": "importStatement",
+      "graph": "fn-billing-importStatement",
+      "title": "Read a bank's file",
+      "effect": "write",
+      "description": "Reads a bank's or card's CSV file (one the person uploaded, or pasted text) into the account's statement lines; lines already here are passed over. Look first with keep: false and show the person how it reads; then keep it."
+    },
+    {
+      "name": "settleLine",
+      "graph": "fn-billing-settleLine",
+      "title": "Say what a bank line is",
+      "effect": "write",
+      "description": "Says what a bank line is (args line and one of entry, draft, invoice or category; name?, date?, remember?): matches it with what is in the books, or puts it in the books. Read billing's bankLines first, and ask the person when it is not certain."
+    },
+    {
+      "name": "matchLines",
+      "graph": "fn-billing-matchLines",
+      "title": "Match the suggestions",
+      "effect": "write",
+      "description": "Matches bank lines with the entries bankLines suggests for them (args pairs: [{line, entry}]). Only once the person has said yes to them."
+    },
+    {
+      "name": "removeStatement",
+      "graph": "fn-billing-removeStatement",
+      "title": "Take a bank's file back",
+      "effect": "write",
+      "description": "Removes the lines a bank's file brought that nobody has matched yet (args file: the import's id, from bankLines' files)."
+    },
+    {
+      "name": "startBalance",
+      "graph": "fn-billing-startBalance",
+      "title": "Put the starting balance in the books",
+      "effect": "write",
+      "description": "Puts what an account held before its first bank line into the books (args account, amount: statementCheck's start). Only when the person says yes."
+    },
+    {
+      "name": "bankLines",
+      "graph": "fn-billing-bankLines",
+      "title": "Look at a bank's lines",
+      "effect": "read",
+      "description": "The lines of a bank account's or card's statement, what each may be in the books (entries, drafts and invoices of the same amount within five days, and the rules), the files read, and whether a month agrees with the bank and what the difference is."
     }
   ],
   "roles": [
@@ -439,6 +546,7 @@
       "actions": [
         "entity:billingAccount.*",
         "entity:billingBalance.*",
+        "entity:billingBankRule.*",
         "entity:billingCreditNote.*",
         "entity:billingEntry.*",
         "entity:billingExpense.*",
@@ -453,6 +561,11 @@
         "entity:billingReceipt.*",
         "entity:billingRecurring.*",
         "entity:billingSettings.*",
+        "entity:billingStatementCheck.*",
+        "entity:billingStatementFile.*",
+        "entity:billingStatementLine.*",
+        "entity:billingStatementMap.*",
+        "entity:billingStatementMatch.*",
         "entity:billingStripeSync.*",
         "entity:billingStripeTxn.*",
         "entity:billingSubscription.*",
@@ -472,6 +585,7 @@
       "actions": [
         "entity:billingAccount.*",
         "entity:billingBalance.*",
+        "entity:billingBankRule.*",
         "entity:billingCreditNote.*",
         "entity:billingEntry.*",
         "entity:billingExpense.*",
@@ -486,6 +600,11 @@
         "entity:billingReceipt.*",
         "entity:billingRecurring.*",
         "entity:billingSettings.*",
+        "entity:billingStatementCheck.*",
+        "entity:billingStatementFile.*",
+        "entity:billingStatementLine.*",
+        "entity:billingStatementMap.*",
+        "entity:billingStatementMatch.*",
         "entity:billingStripeSync.*",
         "entity:billingStripeTxn.*",
         "entity:billingSubscription.*",
@@ -505,6 +624,7 @@
       "actions": [
         "entity:billingAccount.read",
         "entity:billingBalance.read",
+        "entity:billingBankRule.read",
         "entity:billingCreditNote.read",
         "entity:billingEntry.read",
         "entity:billingExpense.read",
@@ -519,6 +639,11 @@
         "entity:billingReceipt.read",
         "entity:billingRecurring.read",
         "entity:billingSettings.read",
+        "entity:billingStatementCheck.read",
+        "entity:billingStatementFile.read",
+        "entity:billingStatementLine.read",
+        "entity:billingStatementMap.read",
+        "entity:billingStatementMatch.read",
         "entity:billingStripeSync.read",
         "entity:billingStripeTxn.read",
         "entity:billingSubscription.read",

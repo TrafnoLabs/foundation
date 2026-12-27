@@ -1,0 +1,77 @@
+{
+  "id": "billingStatementFile",
+  "name": "Imported statement",
+  "owner": "app:billing",
+  "description": "A file of a bank's that was read into an account (forge 55l-1): what it held and how many of its lines were new.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "File",
+      "type": "text",
+      "description": "The file's name"
+    },
+    {
+      "id": "account",
+      "name": "Account",
+      "type": "relation",
+      "description": "The account it is of",
+      "relation": {
+        "entity": "billingAccount"
+      },
+      "required": true
+    },
+    {
+      "id": "from",
+      "name": "From",
+      "type": "date",
+      "description": "Its first day"
+    },
+    {
+      "id": "to",
+      "name": "To",
+      "type": "date",
+      "description": "Its last day"
+    },
+    {
+      "id": "lines",
+      "name": "Lines",
+      "type": "number",
+      "description": "How many lines it holds"
+    },
+    {
+      "id": "added",
+      "name": "New lines",
+      "type": "number",
+      "description": "How many of them were not here yet"
+    },
+    {
+      "id": "removed",
+      "name": "Taken back",
+      "type": "number",
+      "description": "How many of its new lines were removed again"
+    },
+    {
+      "id": "at",
+      "name": "Read at",
+      "type": "dateTime",
+      "description": "When"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_account",
+      "fields": [
+        "account",
+        "at"
+      ]
+    }
+  ],
+  "access": {
+    "delete": "false",
+    "commands": [
+      "billing.statement.add",
+      "billing.statement.remove"
+    ]
+  }
+}

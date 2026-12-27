@@ -1,0 +1,875 @@
+{
+  "id": "cmd-billing-statement-add",
+  "name": "billing.statement.add",
+  "description": "Keeps the lines Read bank statement gave of one file (forge 55l-1), at most 400 at a time, in one commit; those already here are passed over, so a file read twice adds nothing. The first of a file's commands also keeps which columns hold what and the balances the file gives, without changing one a person typed. The function importStatement sends it.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:billing",
+  "spec": {
+    "command": "statement.add",
+    "title": "Keep a statement's lines",
+    "description": "Keeps lines of a bank's file, those already here passed over; target the import's id; args {account, name, lines: [{id, date, amount, description, place, balance?}] (at most 400), count, from, to, closings?, map?}. Import a file with the tool importStatement instead.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "account": {
+          "type": "string",
+          "description": "The account whose statement it is"
+        },
+        "name": {
+          "type": "string",
+          "description": "The file's name"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Lines as Read bank statement gives them"
+        },
+        "count": {
+          "type": "integer",
+          "description": "How many the whole file holds"
+        },
+        "from": {
+          "type": "string",
+          "description": "Its first day"
+        },
+        "to": {
+          "type": "string",
+          "description": "Its last day"
+        },
+        "closings": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "What it held at the end of months: {month, balance}"
+        },
+        "map": {
+          "type": "object",
+          "description": "Which columns hold what"
+        }
+      },
+      "required": [
+        "account",
+        "lines"
+      ]
+    },
+    "area": "rec",
+    "targetType": "billingStatementFile",
+    "projection": "records.record",
+    "action": "record.create",
+    "events": [
+      "created",
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "accId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(args?.account ?? \"\") matches \"^[A-Za-z0-9_-]+$\" ? string(args.account) : \"none\""
+      }
+    },
+    {
+      "id": "acc",
+      "type": "records.get",
+      "title": "The account",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "had",
+      "type": "records.get",
+      "title": "What its columns were",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingStatementMap"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args ?? {}; let ls = a.lines ?? []; let acc = string(a.account ?? \"\"); let num = \"^-?[0-9]+([.][0-9]+)?$\";\nlet bad = filter(ls, !(string(#.id ?? \"\") matches \"^sl-[0-9a-f]{32}$\") || !(string(#.date ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\") || !(string(#.amount ?? \"\") matches num) || !(string(#.amount ?? \"\") matches \"[1-9]\"));\nlet cl = filter(a.closings ?? [], string(#.month ?? \"\") matches \"^[0-9]{4}-[0-9]{2}$\" \u0026\u0026 string(#.balance ?? \"\") matches num);\n{problem: rec == nil ? \"there is no account \" + acc : !(string(rec?.type ?? \"\") in [\"asset\", \"liability\"] \u0026\u0026 !(string(rec?._id ?? \"\") in [\"1100\", \"1050\", \"2000\", \"2100\"])) ? string(rec.name) + \" is no bank account or card\" : state != nil \u0026\u0026 string(state.account ?? \"\") != acc ? \"that import is of another account\"\n   : len(ls) \u003e 400 ? \"at most 400 lines at a time\" : len(bad) \u003e 0 ? \"a line needs an id, a day and an amount, as Read bank statement gives them\" : \"\",\n writes: map(ls, ({id: string(#.id), values: {account: acc, date: string(#.date), amount: dec(string(#.amount), 2), description: string(#.description ?? \"\"), place: int(#.place ?? 1), status: \"open\", file: target,\n   balance: string(#.balance ?? \"\") matches num ? dec(string(#.balance), 2) : nil}})),\n checks: map(cl, ({id: acc + \"-\" + string(#.month), values: {account: acc, month: string(#.month), closing: dec(string(#.balance), 2), source: \"file\"}})),\n mapped: a.map != nil, mapNew: had == nil, mapValues: {account: acc, map: a.map}, mapSet: {map: a.map}, isNew: state == nil,\n file: {name: string(a.name ?? \"\") == \"\" ? \"Pasted\" : string(a.name), account: acc, \"from\": string(a[\"from\"] ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" ? string(a[\"from\"]) : nil, to: string(a.to ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" ? string(a.to) : nil, lines: int(a.count ?? len(ls)), removed: 0, at: clock}}"
+      }
+    },
+    {
+      "id": "refusedE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "writes",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.writes"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "records.writeMany",
+      "title": "The lines not here yet",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingStatementLine",
+        "existing": "skip"
+      }
+    },
+    {
+      "id": "checks",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.checks"
+      }
+    },
+    {
+      "id": "bal",
+      "type": "records.writeMany",
+      "title": "The balances nobody has said yet",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingStatementCheck",
+        "existing": "skip"
+      }
+    },
+    {
+      "id": "isNewE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.isNew"
+      }
+    },
+    {
+      "id": "isNew",
+      "type": "flow.branch",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "fileVals",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(toPairs(plan.file), [[\"added\", len(made ?? [])]]))"
+      }
+    },
+    {
+      "id": "makeFile",
+      "type": "records.create",
+      "title": "The import",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingStatementFile"
+      }
+    },
+    {
+      "id": "fileSet",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{added: int(state?.added ?? 0) + len(made ?? [])}"
+      }
+    },
+    {
+      "id": "countFile",
+      "type": "records.update",
+      "title": "More of it",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingStatementFile"
+      }
+    },
+    {
+      "id": "mappedE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.mapped"
+      }
+    },
+    {
+      "id": "mapped",
+      "type": "flow.branch",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "mapNewE",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.mapNew"
+      }
+    },
+    {
+      "id": "mapNew",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "mapVals",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.mapValues"
+      }
+    },
+    {
+      "id": "makeMap",
+      "type": "records.create",
+      "title": "Its columns, for next time",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingStatementMap"
+      }
+    },
+    {
+      "id": "mapSet",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.mapSet"
+      }
+    },
+    {
+      "id": "setMap",
+      "type": "records.update",
+      "title": "Its columns, for next time",
+      "position": {
+        "x": 4080,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingStatementMap"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "accId",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "accId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "acc",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "accId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "had",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "acc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "rec"
+      }
+    },
+    {
+      "from": {
+        "node": "had",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "had"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refusedE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refusedE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "writes",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "writes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "checks",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "then"
+      },
+      "to": {
+        "node": "bal",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "checks",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bal",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNewE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "bal",
+        "pin": "then"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNewE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fileVals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "made"
+      },
+      "to": {
+        "node": "fileVals",
+        "pin": "made"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "true"
+      },
+      "to": {
+        "node": "makeFile",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "makeFile",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "fileVals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeFile",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "fileSet",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "made"
+      },
+      "to": {
+        "node": "fileSet",
+        "pin": "made"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "false"
+      },
+      "to": {
+        "node": "countFile",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "countFile",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "fileSet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "countFile",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mappedE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "makeFile",
+        "pin": "then"
+      },
+      "to": {
+        "node": "mapped",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "countFile",
+        "pin": "then"
+      },
+      "to": {
+        "node": "mapped",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "mappedE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mapped",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mapNewE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "mapped",
+        "pin": "true"
+      },
+      "to": {
+        "node": "mapNew",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "mapNewE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mapNew",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mapVals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "mapNew",
+        "pin": "true"
+      },
+      "to": {
+        "node": "makeMap",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "accId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeMap",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "mapVals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "makeMap",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mapSet",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "mapNew",
+        "pin": "false"
+      },
+      "to": {
+        "node": "setMap",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "accId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setMap",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "mapSet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "setMap",
+        "pin": "set"
+      }
+    }
+  ]
+}
