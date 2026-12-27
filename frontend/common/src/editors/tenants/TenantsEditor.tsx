@@ -47,6 +47,7 @@ import { TimeStamp } from '../../time/TimeStamp.tsx'
 import { tenantActions, type TenantActionContribution } from './points.ts'
 import ListSearchBox from '../../search/ListSearchBox.tsx'
 import { useListSearch } from '../../search/useListSearch.ts'
+import { onShowApplications } from './showApplications.ts'
 
 const defaultTenant = '1'
 
@@ -281,6 +282,8 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
     if (mayListUsers) Users.list().then((r) => setUsers(r.users), fail)
   }, [fail, mayListUsers])
   useEffect(load, [load])
+  // A link to a tenant's applications (forge 88j-3) shows them
+  useEffect(() => onShowApplications((id) => { setSelected(id); setTab('applications') }), [])
 
   const search = useListSearch(tenants, (t) => ({ id: t.id, title: t.name }))
   // Who administers one tenant only has no list to choose from

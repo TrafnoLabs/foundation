@@ -1,10 +1,12 @@
 package appcataloghandlers
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"strconv"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/installs"
@@ -92,7 +94,12 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 	})
 }
 
-// again sends read's result, then again after every change.
+// every is how often a list is read again without a change, since a
+// subscription's standing moves with the clock alone.
+const every = time.Minute
+
+// again sends read's result, then again after every change, and when the
+// clock alone made it different.
 func again(f live.Feed, changes func(ctx context.Context) (<-chan struct{}, error), installs <-chan *live.Entry, read func() (any, features.ServiceResponse)) error {
 	var offers <-chan struct{}
 	if changes != nil {
@@ -108,16 +115,26 @@ func again(f live.Feed, changes func(ctx context.Context) (<-chan struct{}, erro
 			break
 		}
 	}
+	tick := time.NewTicker(every)
+	defer tick.Stop()
 	pos := live.Position{}
+	var sent []byte
+	ticked := false
 	for {
 		data, common := read()
 		if common.Code >= 300 {
 			return errors.New(common.Message)
 		}
-		f.Snapshot(data, pos)
+		if now, _ := json.Marshal(data); !ticked || !bytes.Equal(now, sent) {
+			f.Snapshot(data, pos)
+			sent = now
+		}
+		ticked = false
 		select {
 		case <-f.Context().Done():
 			return nil
+		case <-tick.C:
+			ticked = true
 		case _, ok := <-offers:
 			if !ok {
 				return nil
