@@ -2756,3 +2756,6 @@ Built 2026-12-26 ([Game.md](Game.md) › *A world of a game*): `game` on a `game
 
 ### Forge 55l-2: simple books
 Built 2026-12-26: reports by cash or accrual with *Split payments*, sales tax, closing and reopening a month, and the accountant's files ([Billing.md](Billing.md#built-in-forge-55l-2-simple-books)); *Zip files* and plain negative numbers in *Format CSV* ([Records.md](Records.md#built-in-forge-55l-2-zip-files-and-numbers-in-csv)). A credit note now gives back its share of the sales tax.
+
+### Forge 81b-3: one book held to another
+Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-3*). What a settled book says is noted by the reading 81b-2 already makes and kept on its scene (`msSection.check` facts); scenes of other books get it as `C1`… in `story.CheckInput`. Read facts through `Story.canon` or `story.canon`, never from the records, since those know whose life a fact is about, what was struck out and what the caller may read; never keep another book's words in a finding. 81b-4 and 81b-5 can take the places and names already said from the same facts.
