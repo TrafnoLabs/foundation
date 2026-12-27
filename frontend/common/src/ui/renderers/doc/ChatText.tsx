@@ -49,7 +49,8 @@ export function ChatTextField(p: RendererProps) {
   const from = JSON.stringify(p.props.from ?? null)
   const start = useMemo(() => startOf(from), [from])
   const [begun, setBegun] = useState('')
-  if (start !== begun && text === begun && (server === '' || server === begun)) {
+  const [typed, setTyped] = useState(false)
+  if (!typed && start !== begun && text === begun && (server === '' || server === begun)) {
     setBegun(start)
     setText(start)
   }
@@ -76,6 +77,7 @@ export function ChatTextField(p: RendererProps) {
   }
   useEffect(() => () => clearTimeout(timer.current), [])
   const change = (value: string) => {
+    setTyped(true) // clearing the field must not bring the document back
     setText(value)
     if (bound && p.setLocal('value', value)) {
       setSeen(value)
