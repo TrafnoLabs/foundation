@@ -83,7 +83,8 @@ type Span struct {
 	To    int    `json:"to"`
 	Words int    `json:"words"`
 	Why   string `json:"why"`
-	// Say is why in the helper's words, and Holds what notes are about
+	// Say is why in the helper's words, or what only a whole book beside its
+	// parts has, and Holds what notes are about
 	// (characters, places, timeline, outline or other), for the story bible
 	Say   string `json:"say,omitempty"`
 	Holds string `json:"holds,omitempty"`
@@ -103,6 +104,7 @@ const (
 	WhySame     = "same"     // the same text as another file
 	WhyEmpty    = "empty"    // nothing written in it
 	WhyOlder    = "older"    // an older draft of what is in a book
+	WhyWhole    = "whole"    // all of a book whose parts are here too, which were taken (forge 81a-6)
 	WhyOther    = "other"    // no part of a book, as the helper says in Say
 	maxLine     = 90         // a heading that is only a line of text is no longer
 	frontWords  = 400        // more than this before the first chapter is story, not front matter

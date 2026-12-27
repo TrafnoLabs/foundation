@@ -260,6 +260,43 @@ func TestBringSeriesIn(t *testing.T) {
 	}
 }
 
+// A folder with a whole book beside its parts makes one book, of the parts.
+func TestBringPartsIn(t *testing.T) {
+	s := newStack(t)
+	s.runTriggers()
+	part := func(name, thing string, more ...string) string {
+		var md strings.Builder
+		fmt.Fprintf(&md, "# Part %s\n\n", name)
+		for c := 1; c <= 3; c++ {
+			fmt.Fprintf(&md, "# Chapter %s\n\n", []string{"One", "Two", "Three"}[c-1])
+			for i := 1; i <= 6; i++ {
+				fmt.Fprintf(&md, "The %s of chapter %d was counted %d times before the %s lamp went out over %s number %d.\n\n", thing, c, i*c, thing, thing, i+10*c)
+			}
+		}
+		return md.String() + strings.Join(more, "\n\n")
+	}
+	ice, thaw := part("One", "ice"), part("Two", "river")
+	folder := zipped(t, "Tally/The Tally.docx", word(t, ice+thaw+"A last line that only the whole has, about the bell.\n"),
+		"Tally/b.docx", word(t, ice), "Tally/a.docx", word(t, part("Two", "river", "And then the water came up to the door of the mill.")))
+	id := s.made("startImport", cognition.Values{"files": []any{s.upload(owner, "Tally.zip", folder)}, "volume": volumeID})
+	r := s.settled(id, "ready", "failed")
+	if r.State != "ready" || len(r.Layout.Books) != 1 || r.Layout.Books[0].Title != "Tally" || len(r.Layout.Out) != 1 {
+		t.Fatalf("read: %+v", r)
+	}
+	if o := r.Layout.Out[0]; o.Why != "whole" || !strings.HasPrefix(o.Say, "11 words are in none of the parts") {
+		t.Fatalf("the whole: %+v", o)
+	}
+	s.made("makeImport", cognition.Values{"import": id})
+	if r = s.settled(id, "done", "failed"); r.State != "done" {
+		t.Fatalf("made: %+v", r)
+	}
+	o := s.outline(s.args(), r.Books[0].ID)
+	got := strings.Join(s.written(r.Books[0].ID), " ")
+	if o.Counts["part"] != 2 || o.Counts["chapter"] != 6 || !strings.Contains(got, "door of the mill") || strings.Contains(got, "about the bell") || strings.Index(got, "ice") > strings.Index(got, "river") {
+		t.Fatalf("the book: %v\n%s", o.Counts, got)
+	}
+}
+
 // A run that stops halfway and runs again makes each page once.
 func TestImportGoesOn(t *testing.T) {
 	s := newStack(t)

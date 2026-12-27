@@ -35,7 +35,7 @@ const (
 func FindAlike(files []File) []Alike {
 	runs := make([]map[uint64]struct{}, len(files))
 	for i, f := range files {
-		runs[i] = runsOf(f)
+		runs[i] = runsOf(f, sample)
 	}
 	var out []Alike
 	for i := range files {
@@ -47,13 +47,7 @@ func FindAlike(files []File) []Alike {
 			if len(a) < fewRuns {
 				continue
 			}
-			same := 0
-			for h := range a {
-				if _, ok := b[h]; ok {
-					same++
-				}
-			}
-			if share := float64(same) / float64(len(a)); share >= alikeFrom {
+			if share := float64(common(a, b)) / float64(len(a)); share >= alikeFrom {
 				out = append(out, Alike{files[i].ID, files[j].ID, share})
 			}
 		}
@@ -61,8 +55,11 @@ func FindAlike(files []File) []Alike {
 	return out
 }
 
-func runsOf(f File) map[uint64]struct{} {
-	words := strings.Fields(bodyOf(f))
+func runsOf(f File, oneIn uint64) map[uint64]struct{} { return runsIn(bodyOf(f), oneIn) }
+
+// runsIn are a text's runs of words, one in so many of them.
+func runsIn(t string, oneIn uint64) map[uint64]struct{} {
+	words := strings.Fields(t)
 	out := map[uint64]struct{}{}
 	for i := 0; i+run <= len(words); i++ {
 		h := fnv.New64a()
@@ -70,7 +67,7 @@ func runsOf(f File) map[uint64]struct{} {
 			_, _ = h.Write([]byte(w))
 			_, _ = h.Write([]byte{' '})
 		}
-		if v := h.Sum64(); v%sample == 0 {
+		if v := h.Sum64(); v%oneIn == 0 {
 			out[v] = struct{}{}
 		}
 	}
@@ -108,10 +105,14 @@ func unsure(files []File, l Layout) []string {
 		return strings.Join(names, "")
 	}
 	var out []string
+	whole := map[string]bool{} // what its parts say again is no draft
+	for _, o := range l.Out {
+		whole[o.File] = whole[o.File] || o.Why == WhyWhole
+	}
 	for _, a := range FindAlike(files) {
 		_, one := inBook[a.A]
 		_, two := inBook[a.B]
-		if one && two && len(out) < maxUnsure/2 {
+		if one && two && !whole[a.A] && !whole[a.B] && len(out) < maxUnsure/2 {
 			out = append(out, fmt.Sprintf("%s and %s say much the same: one may be an older draft", name(a.A), name(a.B)))
 		}
 	}
@@ -157,8 +158,7 @@ func unsure(files []File, l Layout) []string {
 
 // ordered tells whether a file's name or first heading says where it goes.
 func ordered(f File) bool {
-	rank, key := nameKey(baseName(f.Name))
-	if rank != 0 || slices.ContainsFunc(key, func(k string) bool { return number(k) >= 0 }) {
+	if numbered(f) {
 		return true
 	}
 	for _, n := range f.Blocks {
@@ -168,6 +168,12 @@ func ordered(f File) bool {
 		}
 	}
 	return false
+}
+
+// numbered tells whether a file's name says where it goes.
+func numbered(f File) bool {
+	rank, key := nameKey(baseName(f.Name))
+	return rank != 0 || slices.ContainsFunc(key, func(k string) bool { return number(k) >= 0 })
 }
 
 // Look tells what an import's files are and how the rules laid them out, in
@@ -245,7 +251,11 @@ func lookAt(files []File, l Layout, alike map[string][]string, d detail) string 
 		fmt.Fprintf(&b, "  book “%s”: %s\n", clip(k.Title, 120), strings.Join(ids, ", "))
 	}
 	for _, o := range l.Out {
-		fmt.Fprintf(&b, "  left out: %s from paragraph %d to %d (%s)\n", o.File, o.From, o.To, o.Why)
+		say := ""
+		if o.Say != "" {
+			say = ": " + clip(o.Say, 400)
+		}
+		fmt.Fprintf(&b, "  left out: %s from paragraph %d to %d (%s%s)\n", o.File, o.From, o.To, o.Why, say)
 	}
 	for _, u := range l.Unsure {
 		b.WriteString("  the rules could not settle: " + clip(u, 400) + "\n")
