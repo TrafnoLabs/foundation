@@ -20,7 +20,8 @@ var (
 
 // Guess lays files out by rules: each folder's files are one book in the
 // order of their names, unless a file is a whole book by itself, and files
-// whose names say they are notes are left out.
+// whose names say they are notes are left out. A file with all of a book
+// that is there in parts too gives way to them (forge 81a-6).
 func Guess(files []File) Layout {
 	l := Layout{Books: []Book{}, Out: []Span{}, Rules: []Found{}}
 	files = slices.Clone(files)
@@ -34,12 +35,7 @@ func Guess(files []File) Layout {
 		l.Out = append(l.Out, Span{File: f.ID, To: len(f.Blocks), Words: Words(f.Blocks), Why: why})
 	}
 
-	type read struct {
-		f        File
-		sections []Section
-	}
-	groups := map[string][]read{}
-	var order []string
+	var all []read
 	seen := map[string]bool{}
 	for _, f := range files {
 		if Words(f.Blocks) == 0 && !more(f.Blocks) {
@@ -58,18 +54,49 @@ func Guess(files []File) Layout {
 		seen[key] = true
 		secs, found := cut(f)
 		l.Rules = append(l.Rules, found)
-		home, _ := bookFolder(f.Folder)
-		if _, ok := groups[home]; !ok {
-			order = append(order, home)
+		all = append(all, read{f: f, sections: secs})
+	}
+	all, partOf, out := takeWholes(all)
+	l.Out = append(l.Out, out...)
+	// a group is a folder's files, or the parts of one of its several wholes
+	type group struct{ home, whole string }
+	wholesOf := map[string]map[string]bool{}
+	for _, r := range all {
+		if w, ok := partOf[r.f.ID]; ok {
+			home, _ := bookFolder(r.f.Folder)
+			if wholesOf[home] == nil {
+				wholesOf[home] = map[string]bool{}
+			}
+			wholesOf[home][w.id] = true
 		}
-		groups[home] = append(groups[home], read{f, secs})
+	}
+	groups := map[group][]read{}
+	titles := map[group]string{}
+	var order []group
+	for _, r := range all {
+		var g group
+		g.home, _ = bookFolder(r.f.Folder)
+		w := partOf[r.f.ID]
+		if r.kept {
+			w = r.of
+		}
+		if len(wholesOf[g.home]) > 1 {
+			g.whole = w.id
+		}
+		if _, ok := groups[g]; !ok {
+			order = append(order, g)
+		}
+		groups[g] = append(groups[g], r)
+		if titles[g] == "" {
+			titles[g] = w.title
+		}
 	}
 
-	for _, home := range order {
+	for _, g := range order {
 		var loose []read
-		for _, r := range groups[home] {
+		for _, r := range groups[g] {
 			_, under := bookFolder(r.f.Folder)
-			if isBook(r.f, r.sections) && under == "" {
+			if !r.kept && partOf[r.f.ID].id == "" && isBook(r.f, r.sections) && under == "" {
 				l.Books = append(l.Books, Book{Title: bookTitle(r.f, r.sections), Sections: r.sections})
 			} else {
 				loose = append(loose, r)
@@ -79,8 +106,10 @@ func Guess(files []File) Layout {
 			continue
 		}
 		b := Book{Title: untitled}
-		if home != "" {
-			b.Title = cleanName(path.Base(home))
+		if g.home != "" && g.whole == "" {
+			b.Title = cleanName(path.Base(g.home))
+		} else if t := titles[g]; t != "" {
+			b.Title = t
 		} else if len(loose) == 1 {
 			b.Title = titleOf(loose[0].f)
 		}
@@ -105,7 +134,15 @@ func Guess(files []File) Layout {
 				}
 				last = under
 			}
-			b.Sections = append(b.Sections, asPart(r.f, r.sections, inChapter)...)
+			if r.kept {
+				b.Sections = append(b.Sections, r.sections...)
+				continue
+			}
+			secs := asPart(r.f, r.sections, inChapter)
+			if r.part != "" && under == "" && !slices.ContainsFunc(secs, func(s Section) bool { return s.Kind == manuscript.KindPart }) {
+				secs = append([]Section{{Kind: manuscript.KindPart, Title: r.part, File: r.f.ID}}, secs...)
+			}
+			b.Sections = append(b.Sections, secs...)
 		}
 		l.Books = append(l.Books, b)
 	}
@@ -130,6 +167,9 @@ func asPart(f File, secs []Section, inChapter bool) []Section {
 			return append([]Section{{Kind: kind, Title: cleanDashes(name), File: f.ID}}, secs...)
 		}
 		return secs
+	case len(secs) == 1 && kind == manuscript.KindPart && secs[0].Kind == manuscript.KindChapter && secs[0].Head > 0 && !inChapter:
+		// a part of one chapter, which has a name of its own
+		return []Section{{Kind: kind, Title: cleanDashes(name), File: f.ID}, secs[0]}
 	case len(secs) == 1:
 		s := secs[0]
 		if s.Head == 0 {
