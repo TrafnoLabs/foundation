@@ -30,6 +30,11 @@ const (
 	EntityAuthor = "msAuthor"
 	// EntityLink is a copy of a book one person reads by a link (81n-4)
 	EntityLink = "msLink"
+	// EntityEdition is how a book is published, EntityMatter a page before
+	// or after its text, and EntityEditionFile an EPUB made of it (81d-2)
+	EntityEdition     = "msEdition"
+	EntityMatter      = "msMatter"
+	EntityEditionFile = "msEditionFile"
 )
 
 // What a section is.

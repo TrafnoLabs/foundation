@@ -90,7 +90,7 @@ func TestTheCompanion(t *testing.T) {
 		case 3:
 			text = "The harbour smelled of tar and old rope.\n\nAda promised Will a boat."
 		case 11:
-			text = "Brannock burned the harbour. Ada wept for the rope."
+			text = "Dorrin burned the harbour. Ada wept for the rope."
 		}
 		title := fmt.Sprintf("Morning %d", n)
 		if n == 11 {
@@ -103,11 +103,11 @@ func TestTheCompanion(t *testing.T) {
 	s.do("manuscript.book.set", prequel, map[string]any{"storyNumber": 0.5})
 	ada := s.entry(series, "character", "Ada", `{}`)
 	will := s.entry(series, "character", "Will", `{}`)
-	brannock := s.entry(series, "character", "Brannock", `{}`)
+	dorrin := s.entry(series, "character", "Dorrin", `{}`)
 	s.tie(ada, "loves", will, chronicleservice.LinkDetails{Begins: scenes[2], Secret: true})
-	s.tie(ada, "enemy of", brannock, chronicleservice.LinkDetails{Begins: scenes[10]})
+	s.tie(ada, "enemy of", dorrin, chronicleservice.LinkDetails{Begins: scenes[10]})
 	at, me := scenes[9], s.args()
-	later := []string{"burn", "Brannock", "wept", "Morning 12", "Low Water", scenes[10]}
+	later := []string{"burn", "Dorrin", "wept", "Morning 12", "Low Water", scenes[10]}
 
 	told := s.told(me, book, at)
 	wants(t, "the context", told, []string{"day 10", "Morning 3", "Ada loves Will", "do not draft new prose", "The Salt Road"}, later)
@@ -135,7 +135,7 @@ func TestTheCompanion(t *testing.T) {
 		t.Fatal(err)
 	}
 	wants(t, "Ada", got, []string{"Ada loves Will", scenes[9]}, later)
-	if _, _, err = s.use(me, companion.EntryID, map[string]any{"name": "Brannock", "at": at}); err == nil || !strings.Contains(err.Error(), "not met") {
+	if _, _, err = s.use(me, companion.EntryID, map[string]any{"name": "Dorrin", "at": at}); err == nil || !strings.Contains(err.Error(), "not met") {
 		t.Errorf("someone of a later scene: %v", err)
 	}
 
@@ -147,10 +147,10 @@ func TestTheCompanion(t *testing.T) {
 		if got, _, err = s.use(me, tool, args); err != nil {
 			t.Fatal(err)
 		}
-		wants(t, tool+" of the whole", got, []string{"Brannock burned", "after the page they have open"}, nil)
+		wants(t, tool+" of the whole", got, []string{"Dorrin burned", "after the page they have open"}, nil)
 	}
-	if got, _, err = s.use(me, companion.EntryID, map[string]any{"name": "Brannock", "at": at, "whole": true}); err != nil || !strings.Contains(got, "enemy of") {
-		t.Errorf("Brannock in the whole book: %s %v", got, err)
+	if got, _, err = s.use(me, companion.EntryID, map[string]any{"name": "Dorrin", "at": at, "whole": true}); err != nil || !strings.Contains(got, "enemy of") {
+		t.Errorf("Dorrin in the whole book: %s %v", got, err)
 	}
 
 	// In the prequel, book one is read already and has not happened yet

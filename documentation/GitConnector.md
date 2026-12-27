@@ -153,7 +153,7 @@ A sign-in GitHub refuses (401) is `auth`, which marks the connection until its o
 |---|---|---|
 | `listAccounts` | none | `{accounts: [{login, kind: person\|organization, canCreate, why?, chosen?, manageUrl?}], connectUrl?}`: the person's own first; `why` says what stops a repository being made there and who can change it |
 | `listRepositories` | `{account?, search?, cursor?}` | `{repositories, next}`, at most 100 a page; a page of a search may be empty and still have a `next` |
-| `getRepository` | `{repository}` | one repository: `{repository, account, name, private, defaultBranch, description, url, canWrite, createdAt, updatedAt}` |
+| `getRepository` | `{repository}` | one repository: `{repository, account, name, private, defaultBranch, description, url, canWrite, createdAt, updatedAt, size}`, `size` what its history holds in bytes without Git LFS, left out when the host does not say (forge 393j-3) |
 | `createRepository` | `{account, name, description?, key}` | the repository made, with a first commit so its default branch exists |
 
 **Always private.** `createRepository` has no option for a public repository. What was made is read back, and one that anyone can read is an error (`git.PublicRepository`) naming its page: nothing is ever put in it.
@@ -220,3 +220,13 @@ A connection to one repository whose events somebody listens to makes a webhook 
 `gittest.control@1` gained `conflict` (a pull request from outside whose branch and the default branch changed the same file), `check {number or ref, name?, state?}` and `review {number, verdict?, body?, path?, line?}`; its `log` gives each pull request's draft, mergeable, checks and review. Forge's page has a button for each, and `forge gittest` a word. Forge 393g added `reset {branch, to?}` (a forced push, or the branch deleted) and `setRepository {private?, gone?}` (its owner makes it public or deletes it).
 
 `contracttest.Options{Merging, Check}`: a type with `Merging` runs the suite's second half (history over pages, a merge base after a merge, a merge commit, a conflict told and then settled, reviews, comments on lines, a stale head refused, a merge made once by two calls, a branch deleted only where it was); one without it must answer `notSupported`. `githubtest` learned the same, with slow merges, a merge queue, an older server, missing permissions and signed deliveries. `TestRealRepository` and `TestRealHosting` have not been run: GitHub's answers in the tests are written from its documentation and its OpenAPI description.
+
+## Built in forge 393j-2: Git LFS
+Large files go in and out through [Git LFS](https://git-lfs.com) (`git/lfs.go`), whose server is the repository's own `<clone URL>/info/lfs`.
+
+- **Writing**: a `commit` change with `lfs: true` has its bytes sent to the LFS server first, and the commit holds their pointer. A server that refuses (no room, too large, no LFS) makes the call `invalid` with its words, and there is no commit. Naming the path in `.gitattributes` is the caller's: `git.ReadAttributes` reads the file, says what it gives to LFS, and adds or takes away a path (`KeepLFS`, `Forget`), leaving what people wrote.
+- **Reading**: `readFile` gives the file and not its pointer, with `lfs {sha256, size}` beside it. `pointer: true` gives only that, without a download, which counts against the owner's monthly allowance. A file whose content was never sent is `notFound`, saying so.
+- **Size**: a file is at most `git.MaxFileBytes` (95 MB) either way. Give a call that moves one a longer `connectors.Call.Timeout` (`git.MovingFiles`).
+- **Types**: `git.github` and `git.https` (a clone reads pointers, so the client answers for them); `git.ssh` has no way to sign in to the LFS server and answers `notSupported`. The test server keeps its own, with `push {encoding, lfs, unsent}` and `setRepository {lfsFull, size}`.
+
+Tests: `git/lfstest` is a stand-in LFS server; `contracttest.Options.LFS` runs the suite's large file; `TestLargeFileInAClone` (`git/https`) sends 60 MB out to a real `git clone` with git-lfs and back. It has not run against GitHub itself.

@@ -1,0 +1,284 @@
+{
+  "id": "msEdition",
+  "owner": "app:manuscript",
+  "name": "Edition",
+  "description": "How a book is published as an EPUB (forge 81d-2): its cover, its look, its contents, what a shop is told of it, and which pages stand before and after its text. A book may have several, a first and a later one. The manuscript is never changed by it; what is left empty is taken from the book. Read it whole with the story.edition query.",
+  "fields": [
+    {
+      "id": "book",
+      "name": "Book",
+      "type": "text",
+      "description": "The book, by page id",
+      "required": true
+    },
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What its author calls it, e.g. First edition",
+      "required": true
+    },
+    {
+      "id": "cover",
+      "name": "Cover",
+      "type": "file",
+      "description": "The cover's picture; the book's own, or else a plain one made from its title and author, when empty"
+    },
+    {
+      "id": "ground",
+      "name": "Cover color",
+      "type": "text",
+      "description": "The color of a plain cover, by name"
+    },
+    {
+      "id": "design",
+      "name": "Design",
+      "type": "enum",
+      "description": "How the pages look",
+      "options": [
+        {
+          "id": "classic",
+          "name": "Classic"
+        },
+        {
+          "id": "literary",
+          "name": "Literary"
+        },
+        {
+          "id": "modern",
+          "name": "Modern"
+        },
+        {
+          "id": "plain",
+          "name": "Plain"
+        }
+      ]
+    },
+    {
+      "id": "ornament",
+      "name": "Between scenes",
+      "type": "enum",
+      "description": "What stands between two scenes",
+      "options": [
+        {
+          "id": "stars",
+          "name": "Three stars"
+        },
+        {
+          "id": "dots",
+          "name": "Three dots"
+        },
+        {
+          "id": "line",
+          "name": "A line"
+        },
+        {
+          "id": "tilde",
+          "name": "A wave"
+        },
+        {
+          "id": "space",
+          "name": "A blank line"
+        },
+        {
+          "id": "picture",
+          "name": "A picture"
+        }
+      ]
+    },
+    {
+      "id": "breakPicture",
+      "name": "Picture between scenes",
+      "type": "file",
+      "description": "The picture between two scenes, when that is what stands there"
+    },
+    {
+      "id": "chapterPicture",
+      "name": "Picture over chapters",
+      "type": "file",
+      "description": "The picture over every chapter without one of its own"
+    },
+    {
+      "id": "chapterAlt",
+      "name": "What it shows",
+      "type": "text",
+      "description": "What the picture over the chapters shows, for who cannot see it; empty when it only decorates"
+    },
+    {
+      "id": "depth",
+      "name": "How deep",
+      "type": "enum",
+      "description": "How deep the contents go",
+      "options": [
+        {
+          "id": "parts",
+          "name": "Parts"
+        },
+        {
+          "id": "chapters",
+          "name": "Parts and chapters"
+        },
+        {
+          "id": "scenes",
+          "name": "Titled scenes too"
+        }
+      ]
+    },
+    {
+      "id": "printed",
+      "name": "Contents page",
+      "type": "bool",
+      "description": "Whether the contents are also a page of the book, beside the list every reader has"
+    },
+    {
+      "id": "numbered",
+      "name": "Numbered",
+      "type": "bool",
+      "description": "Whether each chapter has its number above its title"
+    },
+    {
+      "id": "entries",
+      "name": "Entries",
+      "type": "json",
+      "description": "What the contents say otherwise than the book, by section id: {title: a shorter one, hide: whether it is left out of them}"
+    },
+    {
+      "id": "subtitle",
+      "name": "Subtitle",
+      "type": "text",
+      "description": "The subtitle"
+    },
+    {
+      "id": "series",
+      "name": "Series",
+      "type": "text",
+      "description": "The series it is in as a shop has it; the series' page's title when empty"
+    },
+    {
+      "id": "number",
+      "name": "Number in the series",
+      "type": "text",
+      "description": "Its number there; the book's own when empty"
+    },
+    {
+      "id": "author",
+      "name": "Author",
+      "type": "text",
+      "description": "The author as printed; the book's own when empty"
+    },
+    {
+      "id": "others",
+      "name": "Others named",
+      "type": "text",
+      "description": "Who else is named, a line each: Illustrator: Jo Drawer"
+    },
+    {
+      "id": "language",
+      "name": "Language",
+      "type": "text",
+      "description": "The language it is written in, as a code such as en-GB; en when empty"
+    },
+    {
+      "id": "publisher",
+      "name": "Publisher",
+      "type": "text",
+      "description": "The publisher or imprint"
+    },
+    {
+      "id": "isbn",
+      "name": "ISBN",
+      "type": "text",
+      "description": "Its ISBN, when it has one; every edition has its own"
+    },
+    {
+      "id": "description",
+      "name": "Description",
+      "type": "text",
+      "description": "What a shop shows beside the book"
+    },
+    {
+      "id": "subjects",
+      "name": "Subjects",
+      "type": "text",
+      "description": "What it is about, for a shop to file it by, a line each"
+    },
+    {
+      "id": "rights",
+      "name": "Rights",
+      "type": "text",
+      "description": "The line of copyright; © with the year and the author when empty"
+    },
+    {
+      "id": "front",
+      "name": "Pages before",
+      "type": "list",
+      "description": "The pages before the text, in order: matter by id",
+      "items": {
+        "id": "item",
+        "name": "Page",
+        "type": "text",
+        "description": "A page's id"
+      }
+    },
+    {
+      "id": "back",
+      "name": "Pages after",
+      "type": "list",
+      "description": "The pages after the text, in order: matter by id",
+      "items": {
+        "id": "item",
+        "name": "Page",
+        "type": "text",
+        "description": "A page's id"
+      }
+    },
+    {
+      "id": "volume",
+      "name": "Volume",
+      "type": "text",
+      "description": "The page's Volume, kept in step with the page",
+      "required": true
+    },
+    {
+      "id": "scope",
+      "name": "Scope",
+      "type": "list",
+      "description": "The page and every page above it, kept in step with the page, so who Docs lets reach the page reaches this",
+      "items": {
+        "id": "item",
+        "name": "Page",
+        "type": "text",
+        "description": "A page's id"
+      }
+    },
+    {
+      "id": "trashed",
+      "name": "In the trash",
+      "type": "bool",
+      "description": "Whether the page is in Docs' trash"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byBook",
+      "fields": [
+        "book"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.read', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? []) || principal.hasRole('pageCommenter', record.scope ?? []) || principal.hasRole('pageGuest', record.scope ?? [])",
+    "create": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "update": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "commands": [
+      "manuscript.edition.make",
+      "manuscript.edition.set",
+      "manuscript.edition.remove",
+      "manuscript.matter.add",
+      "manuscript.matter.place",
+      "manuscript.matter.remove"
+    ]
+  },
+  "titleField": "name"
+}

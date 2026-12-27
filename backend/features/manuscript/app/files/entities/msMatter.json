@@ -1,0 +1,179 @@
+{
+  "id": "msMatter",
+  "owner": "app:manuscript",
+  "name": "Page of an edition",
+  "description": "A page before or after the text of a book's edition (forge 81d-2), such as its dedication or a map, or the picture over one of its chapters, whose id is <edition>_c_<chapter>. A title page, a copyright page and a list of other books say what is known of the book until somebody writes them.",
+  "fields": [
+    {
+      "id": "edition",
+      "name": "Edition",
+      "type": "text",
+      "description": "The edition, by id",
+      "required": true
+    },
+    {
+      "id": "book",
+      "name": "Book",
+      "type": "text",
+      "description": "The book, by page id",
+      "required": true
+    },
+    {
+      "id": "kind",
+      "name": "Kind",
+      "type": "enum",
+      "description": "What it is",
+      "options": [
+        {
+          "id": "title",
+          "name": "Title page"
+        },
+        {
+          "id": "copyright",
+          "name": "Copyright"
+        },
+        {
+          "id": "dedication",
+          "name": "Dedication"
+        },
+        {
+          "id": "epigraph",
+          "name": "Epigraph"
+        },
+        {
+          "id": "map",
+          "name": "Map"
+        },
+        {
+          "id": "foreword",
+          "name": "Foreword"
+        },
+        {
+          "id": "acknowledgements",
+          "name": "Acknowledgements"
+        },
+        {
+          "id": "about",
+          "name": "About the author"
+        },
+        {
+          "id": "also",
+          "name": "Also by the author"
+        },
+        {
+          "id": "excerpt",
+          "name": "Excerpt"
+        },
+        {
+          "id": "page",
+          "name": "Page"
+        },
+        {
+          "id": "picture",
+          "name": "Picture"
+        },
+        {
+          "id": "opening",
+          "name": "A chapter's picture"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "What stands over it and in the contents; its kind's name when empty"
+    },
+    {
+      "id": "on",
+      "name": "In the book",
+      "type": "bool",
+      "description": "Whether it is in the book"
+    },
+    {
+      "id": "body",
+      "name": "Text",
+      "type": "richText",
+      "description": "What it says"
+    },
+    {
+      "id": "picture",
+      "name": "Picture",
+      "type": "file",
+      "description": "Its picture"
+    },
+    {
+      "id": "alt",
+      "name": "What it shows",
+      "type": "text",
+      "description": "What the picture shows, for who cannot see it"
+    },
+    {
+      "id": "caption",
+      "name": "Caption",
+      "type": "text",
+      "description": "The line under the picture"
+    },
+    {
+      "id": "from",
+      "name": "Excerpt of",
+      "type": "text",
+      "description": "The chapter of another book it is an excerpt of, by section id"
+    },
+    {
+      "id": "section",
+      "name": "Chapter",
+      "type": "text",
+      "description": "For the picture over a chapter, which, by section id"
+    },
+    {
+      "id": "volume",
+      "name": "Volume",
+      "type": "text",
+      "description": "The page's Volume, kept in step with the page",
+      "required": true
+    },
+    {
+      "id": "scope",
+      "name": "Scope",
+      "type": "list",
+      "description": "The page and every page above it, kept in step with the page, so who Docs lets reach the page reaches this",
+      "items": {
+        "id": "item",
+        "name": "Page",
+        "type": "text",
+        "description": "A page's id"
+      }
+    },
+    {
+      "id": "trashed",
+      "name": "In the trash",
+      "type": "bool",
+      "description": "Whether the page is in Docs' trash"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byEdition",
+      "fields": [
+        "edition"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.read', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? []) || principal.hasRole('pageCommenter', record.scope ?? []) || principal.hasRole('pageGuest', record.scope ?? [])",
+    "create": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "update": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "commands": [
+      "manuscript.edition.make",
+      "manuscript.edition.remove",
+      "manuscript.edition.picture",
+      "manuscript.matter.add",
+      "manuscript.matter.set",
+      "manuscript.matter.remove",
+      "record.setRichText"
+    ]
+  }
+}

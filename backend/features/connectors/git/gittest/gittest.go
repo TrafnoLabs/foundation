@@ -15,6 +15,7 @@ package gittest
 
 import (
 	"crypto/sha1"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -69,6 +70,9 @@ func ControlContract() connectors.Contract {
   "changes":{"type":"array","description":"The files to write or delete","items":{"type":"object","properties":{
     "path":{"type":"string","description":"The file's path"},
     "content":{"type":"string","description":"Its new content"},
+    "encoding":{"type":"string","enum":["text","base64"],"description":"How content is written; text when left out"},
+    "lfs":{"type":"boolean","description":"Keep it with Git LFS, as a clone that has it set up does"},
+    "unsent":{"type":"boolean","description":"With lfs, commit the pointer but never send the content, as a clone without Git LFS's hook does"},
     "delete":{"type":"boolean","description":"Delete it"}},"required":["path"]}}}}`),
 				Result:   j(`{"type":"object","properties":{"sha":{"type":"string","description":"The new commit"},"branch":{"type":"string","description":"The branch"}},"required":["sha","branch"]}`),
 				Examples: []connectors.Example{{Args: j(`{"branch":"main","message":"Fix a typo","changes":[{"path":"README.md","content":"# Site\n"}]}`), Result: j(`{"sha":"1f2e3d4c5b6a79881f2e3d4c5b6a79881f2e3d4c","branch":"main"}`)}},
@@ -116,7 +120,9 @@ func ControlContract() connectors.Contract {
 				Effect: connectors.EffectWrite,
 				Args: j(`{"type":"object","properties":{
   "private":{"type":"boolean","description":"Whether only those invited can read it"},
-  "gone":{"type":"boolean","description":"True deletes it; false brings it back"}}}`),
+  "gone":{"type":"boolean","description":"True deletes it; false brings it back"},
+  "lfsFull":{"type":"boolean","description":"Whether the storage its Git LFS has is used up"},
+  "size":{"type":"integer","minimum":0,"description":"How much its history holds, in bytes"}}}`),
 				Result: ok, Examples: []connectors.Example{{Args: j(`{"private":false}`), Result: j(`{"ok":true}`)}},
 				Errors: []string{connectors.CodeInvalid},
 			},
@@ -280,6 +286,8 @@ type repo struct {
 	gone      bool // deleted from outside (setRepository)
 	def       string
 	blobs     map[string][]byte
+	lfs       map[string][]byte // what Git LFS keeps, by SHA-256 (forge 393j-2)
+	lfsFull   bool              // its storage is used up
 	commits   map[string]*commit
 	refs      map[string]string // branch → sha
 	tags      map[string]string // tag → sha (forge 68p-1)
@@ -332,7 +340,7 @@ func (r *repo) make(c *commit) string {
 }
 
 func newRepo() *repo {
-	return &repo{def: "main", blobs: map[string][]byte{}, commits: map[string]*commit{}, refs: map[string]string{}, tags: map[string]string{},
+	return &repo{def: "main", blobs: map[string][]byte{}, lfs: map[string][]byte{}, commits: map[string]*commit{}, refs: map[string]string{}, tags: map[string]string{},
 		protected: map[string]bool{}, faults: map[string]*fault{}, checks: map[string][]git.Check{}, wake: make(chan struct{})}
 }
 
@@ -533,7 +541,7 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		_ = ctx.Accepted(mustJSON(res))
 		return git.Result(res)
 	case "readFile":
-		var a struct{ Ref, Path string }
+		var a git.ReadArgs
 		if err := git.Unmarshal(args, &a); err != nil {
 			return nil, err
 		}
@@ -549,6 +557,8 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 			sha = c.Tree[p]
 			data = r.blobs[sha]
 		}
+		ptr, kept := git.ParsePointer(data)
+		content, there := r.lfs[ptr.SHA256]
 		x.s.mu.Unlock()
 		if err != nil {
 			return nil, err
@@ -556,9 +566,21 @@ func (x *session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		if sha == "" {
 			return nil, connectors.Errorf(connectors.CodeNotFound, "there is no file %s at %s", p, a.Ref)
 		}
+		if kept && a.Pointer {
+			return git.Result(git.File{Path: p, SHA: sha, Size: ptr.Size, LFS: &ptr})
+		}
+		if kept {
+			if !there {
+				return nil, ptr.Missing(p)
+			}
+			data = content
+		}
 		f, err := git.FileResult(ctx, files, p, sha, data)
 		if err != nil {
 			return nil, err
+		}
+		if kept {
+			f.LFS = &ptr
 		}
 		return git.Result(f)
 	}
@@ -697,6 +719,25 @@ func mustJSON(v any) json.RawMessage {
 	return raw
 }
 
+// keep stores the writes meant for Git LFS and leaves their pointers;
+// under s.mu.
+func (r *repo) keep(writes []git.Write) error {
+	for i, w := range writes {
+		if !w.LFS {
+			continue
+		}
+		p := git.PointerTo(w.Data)
+		if r.lfs[p.SHA256] == nil {
+			if r.lfsFull {
+				return connectors.Errorf(connectors.CodeInvalid, "Git LFS refused %s: the storage of this repository's owner is used up", w.Path).NotRetryable()
+			}
+			r.lfs[p.SHA256] = w.Data
+		}
+		writes[i].Data = p.Bytes()
+	}
+	return nil
+}
+
 // commit makes one commit on a branch; under s.mu.
 func (x *session) commit(r *repo, a git.CommitArgs, writes []git.Write) (git.CommitResult, error) {
 	if r.protected[a.Branch] {
@@ -726,6 +767,9 @@ func (x *session) commit(r *repo, a git.CommitArgs, writes []git.Write) (git.Com
 			return git.CommitResult{}, err
 		}
 		parent = base
+	}
+	if err := r.keep(writes); err != nil {
+		return git.CommitResult{}, err
 	}
 	tree := make(map[string]string, len(parent.Tree))
 	for p, sha := range parent.Tree {
@@ -776,6 +820,23 @@ func short(sha string) string {
 	return sha[:min(len(sha), 7)]
 }
 
+// pushed is a change somebody outside pushes.
+type pushed struct {
+	Path, Content, Encoding string
+	Delete, LFS, Unsent     bool
+}
+
+func (c pushed) data() ([]byte, error) {
+	if c.Encoding != "base64" {
+		return []byte(c.Content), nil
+	}
+	data, err := base64.StdEncoding.DecodeString(c.Content)
+	if err != nil {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "%s is not base64", c.Path)
+	}
+	return data, nil
+}
+
 func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) (json.RawMessage, error) {
 	x.s.mu.Lock()
 	defer x.s.mu.Unlock()
@@ -787,11 +848,7 @@ func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) 
 	case "push":
 		var a struct {
 			Branch, Message string
-			Changes         []struct {
-				Path    string
-				Content string
-				Delete  bool
-			}
+			Changes         []pushed
 		}
 		if err := git.Unmarshal(args, &a); err != nil {
 			return nil, err
@@ -805,11 +862,7 @@ func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) 
 		}
 		r.pushes++
 		if len(a.Changes) == 0 {
-			a.Changes = append(a.Changes, struct {
-				Path    string
-				Content string
-				Delete  bool
-			}{Path: fmt.Sprintf("pushes/%d.md", r.pushes), Content: fmt.Sprintf("# Push %d\n", r.pushes)})
+			a.Changes = append(a.Changes, pushed{Path: fmt.Sprintf("pushes/%d.md", r.pushes), Content: fmt.Sprintf("# Push %d\n", r.pushes)})
 		}
 		if a.Message == "" {
 			a.Message = fmt.Sprintf("Outside push %d", r.pushes)
@@ -831,7 +884,18 @@ func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) 
 			if c.Delete {
 				delete(tree, p)
 			} else {
-				tree[p] = r.put([]byte(c.Content))
+				data, err := c.data()
+				if err != nil {
+					return nil, err
+				}
+				if c.LFS {
+					ptr := git.PointerTo(data)
+					if !c.Unsent {
+						r.lfs[ptr.SHA256] = data
+					}
+					data = ptr.Bytes()
+				}
+				tree[p] = r.put(data)
 			}
 		}
 		c := &commit{Parents: []string{parent.SHA}, Tree: tree, Message: a.Message, Author: git.Author{Name: "Someone outside", Email: "outside@example.invalid"}, Time: x.s.now().UTC()}
@@ -901,7 +965,10 @@ func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) 
 		}
 		r.move(a.Branch, c.SHA)
 	case "setRepository":
-		var a struct{ Private, Gone *bool }
+		var a struct {
+			Private, Gone, LFSFull *bool
+			Size                   *int64
+		}
 		if err := git.Unmarshal(args, &a); err != nil {
 			return nil, err
 		}
@@ -913,6 +980,12 @@ func (x *session) control(ctx adapter.Context, op string, args json.RawMessage) 
 		}
 		if a.Gone != nil {
 			r.gone = *a.Gone
+		}
+		if a.LFSFull != nil {
+			r.lfsFull = *a.LFSFull
+		}
+		if a.Size != nil {
+			r.about.Size = *a.Size
 		}
 	case "merge":
 		var a struct{ Number int }

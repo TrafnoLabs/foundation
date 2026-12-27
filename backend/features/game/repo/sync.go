@@ -1,9 +1,11 @@
 package gamerepo
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/branches"
@@ -102,6 +104,11 @@ func Sync(args features.ServiceArgs, d Deps, id, branch, keep string) (string, e
 	if err == nil && branch == live.Main {
 		// What was merged there is here now: its branches are done
 		if err := work.settle(); err != nil {
+			return "", err
+		}
+	}
+	if err == nil {
+		if err := work.complete(); err != nil {
 			return "", err
 		}
 	}
@@ -378,17 +385,24 @@ func (s *syncing) write(start from, head string) (bool, error) {
 		if err != nil {
 			return wrote, err
 		}
+		if changes, err = s.attributed(cmp.Or(at, s.name), changes); err != nil {
+			return wrote, err
+		}
 		// A merge here is a merge there, so the host sees what is in it
 		with := ""
 		if m, ok := branches.GetCommit(args.Context(), d.Store, args.Principal.TenantID, c.MergeParent); c.MergeParent != "" && ok && at != "" && head != "" && m.Kept[r.Link] != at {
 			with = m.Kept[r.Link]
 		}
-		var parts [][]git.ChangeArg
+		var parts [][]change
 		if len(changes) > 0 || with != "" { // some of what a commit holds is no file's
 			parts = parted(changes)
 		}
 		for i, part := range parts {
-			a := map[string]any{"branch": s.name, "message": messageOf(args, d, r, c), "changes": part, "key": c.ID + start.again}
+			sent, files, done, err := s.carried(part)
+			if err != nil {
+				return wrote, err
+			}
+			a := map[string]any{"branch": s.name, "message": messageOf(args, d, r, c), "changes": sent, "key": c.ID + start.again}
 			last := i == len(parts)-1
 			if !last {
 				a["key"] = fmt.Sprintf("%s%s-%d", c.ID, start.again, i+1)
@@ -402,11 +416,16 @@ func (s *syncing) write(start from, head string) (bool, error) {
 			case at != "":
 				a["expectHead"] = at
 			}
-			done, e := call[git.CommitResult](args, d, git.RepoRef, r.Connection, r.Repository, "commit", a)
+			wait := time.Duration(0)
+			if files {
+				wait = git.MovingFiles
+			}
+			made, e := callFor[git.CommitResult](wait, args, d, git.RepoRef, r.Connection, r.Repository, "commit", a)
+			done()
 			if e != nil {
 				return wrote, stopOf(r, e)
 			}
-			at, head, wrote = done.SHA, done.SHA, true
+			at, head, wrote = made.SHA, made.SHA, true
 		}
 		if err := s.kept(c.ID, at); err != nil {
 			return wrote, err

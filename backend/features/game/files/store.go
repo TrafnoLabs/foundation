@@ -117,3 +117,19 @@ func (s Store) Open(ctx context.Context, tenant uint64, hash string) (_ io.ReadC
 	}
 	return o, Kept{About: About{Type: info.Metadata[metaType]}, SHA256: hash, Size: int64(info.Size)}, true, nil
 }
+
+// Has is whether a file is kept here.
+func (s Store) Has(ctx context.Context, tenant uint64, hash string) (bool, error) {
+	if !hashed.MatchString(hash) {
+		return false, nil
+	}
+	b, err := s.bucket(ctx, tenant)
+	if err != nil {
+		return false, err
+	}
+	_, err = b.GetInfo(ctx, hash)
+	if errors.Is(err, jetstream.ErrObjectNotFound) {
+		return false, nil
+	}
+	return err == nil, log.Wrap(err)
+}

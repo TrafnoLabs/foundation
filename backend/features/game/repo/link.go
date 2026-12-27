@@ -126,8 +126,15 @@ func Link(args features.ServiceArgs, d Deps, a LinkArgs) (Linked, error) {
 		}
 		set["commit"], set["git"] = head, sha
 	}
-	_, err = send(d, bus.Request{ServiceArgs: args, Type: "game.repo.set", Target: out.Game}, set)
-	return out, err
+	if _, err = send(d, bus.Request{ServiceArgs: args, Type: "game.repo.set", Target: out.Game}, set); err != nil || held == nil {
+		return out, err
+	}
+	// Files it names and does not have are said from the beginning
+	r, err := linkOf(args, d, out.Game)
+	if err != nil || r == nil {
+		return out, err
+	}
+	return out, (&syncing{args: args, d: d, r: r, branch: live.Main, name: r.Default}).complete()
 }
 
 // madeOf makes a game of a repository's files, its areas laid out.
@@ -245,6 +252,9 @@ func gameIn(args features.ServiceArgs, d Deps, connection, repository, branch st
 	}
 	files, err := read(args, d, connection, repository, sha, paths)
 	if err != nil {
+		return nil, "", err
+	}
+	if err := filled(args, d, connection, repository, sha, files, nil, true); err != nil {
 		return nil, "", err
 	}
 	files, err = whole(repository, files)

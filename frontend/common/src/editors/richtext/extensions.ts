@@ -11,7 +11,6 @@ import Table from '@tiptap/extension-table'
 import TableRow from '@tiptap/extension-table-row'
 import TableCell from '@tiptap/extension-table-cell'
 import TableHeader from '@tiptap/extension-table-header'
-import Image from '@tiptap/extension-image'
 import TaskList from '@tiptap/extension-task-list'
 import TaskItem from '@tiptap/extension-task-item'
 import TextAlign from '@tiptap/extension-text-align'
@@ -22,6 +21,7 @@ import Subscript from '@tiptap/extension-subscript'
 import Superscript from '@tiptap/extension-superscript'
 import CharacterCount from '@tiptap/extension-character-count'
 import type { Schema } from '@tiptap/pm/model'
+import { Picture } from './pictureNode.ts'
 import { Footnote, MathBlock, MathInline, Mention } from './nodes.ts'
 import { Chip } from './chipNode.tsx'
 import { Indent, PageBreak, PageNumber, SectionBreak, TableOfContents } from './pageNodes.ts'
@@ -41,7 +41,7 @@ export function baseExtensions(): AnyExtension[] {
     TableRow,
     TableHeader,
     TableCell,
-    Image.configure({ inline: false }),
+    Picture.configure({ inline: false, allowBase64: true }),
     TaskList,
     TaskItem.configure({ nested: true }),
     TextAlign.configure({ types: ['heading', 'paragraph'] }),

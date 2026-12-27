@@ -75,6 +75,10 @@ func (h *htmlRenderer) block(b *strings.Builder, n Node) {
 	case "codeBlock", "code_block":
 		b.WriteString("<pre><code>" + esc(plain(n)) + "</code></pre>")
 	case "horizontalRule", "horizontal_rule", "pageBreak", "sectionBreak":
+		if id := n.attr("anchor"); id != "" { // a place a book's contents lead to
+			b.WriteString(`<hr id="` + esc(id) + `"/>`)
+			return
+		}
 		b.WriteString("<hr/>")
 	case "bulletList", "bullet_list", "taskList":
 		b.WriteString("<ul>")
@@ -125,8 +129,22 @@ func (h *htmlRenderer) block(b *strings.Builder, n Node) {
 		}
 		b.WriteString("</table>")
 	case "image":
-		if src := n.attr("src"); src != "" {
+		src, caption, place := n.attr("src"), n.attr("caption"), n.attr("place")
+		switch place {
+		case "page", "left", "right": // forge 81d-2
+		default:
+			place = "image"
+		}
+		switch {
+		case src == "":
+		case caption == "" && place == "image":
 			fmt.Fprintf(b, `<p class="image"><img src="%s" alt="%s"/></p>`, esc(src), esc(n.attr("alt")))
+		default:
+			fmt.Fprintf(b, `<figure class="%s"><img src="%s" alt="%s"/>`, place, esc(src), esc(n.attr("alt")))
+			if caption != "" {
+				b.WriteString("<figcaption>" + esc(caption) + "</figcaption>")
+			}
+			b.WriteString("</figure>")
 		}
 	case "mathBlock", "math_display", "blockMath":
 		b.WriteString(`<pre class="math">` + esc(latex(n)) + `</pre>`)
