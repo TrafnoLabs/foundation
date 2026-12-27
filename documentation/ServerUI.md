@@ -872,3 +872,10 @@ The browser has a session's tree a moment before the server has finished opening
 - **`mui.textField` and `mui.list` take `autoFocus`**, for the first field of a dialog and for a list to choose from: the cursor is in the list's search, Enter takes what was found first, and the down arrow goes into the list.
 - **A shift-click and a double click no longer mark the text of `mui.virtualList`'s and `mui.virtualGrid`'s rows** (forge 099-081): the browser's own text selection is refused for them, and the list keeps the focus its keys need. Text in a field of a row can still be marked.
 - **The focus after an item's menu** goes back to where it was only when nothing took it meanwhile, so a dialog the menu opened keeps the cursor in its first field.
+
+## Changed in forge 7s-5: rows dragged onto an item of another list
+
+- **`mui.virtualList` takes `dragAs`**, a word for what its rows are, and `dragBy`, a field whose value is added to it row by row: `mail` by `account` makes a row `mail:<account>`. A row can then be dragged, the whole selection with it when it is part of it, with `dragNoun`'s words under the pointer (*3 conversations*).
+- **An item of `mui.list` takes them with `accepts`**, the same word. It is outlined under them, and a drop sends `drop {id, dropped, next}`; the list they come from gets `taken {ids, next}`, to go to the next row. Rows of several words dragged together are taken by nothing. A row of the selection outside the list's window has no word yet, so what handles `drop` checks the rows, as it checks anything a person sends.
+- **The two lists are on one page.** What is carried is kept in the page (`components/order/carry.ts`); the browser's drag holds the word alone, since any page a drag passes over can read it.
+- **Not on a phone**, where a drag scrolls: offer the same in the rows' `menu`. `mui.list`'s own dragging into another order (`drag`) works beside it.

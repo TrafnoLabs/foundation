@@ -158,13 +158,14 @@ func TestAppRuntime(t *testing.T) {
 	f.ok("prefab.create", "appFrame", map[string]any{"name": "App frame"})
 	f.ok("prefab.setInterface", "appFrame", map[string]any{
 		"props": map[string]any{"title": map[string]any{"type": "string"}, "nav": map[string]any{"type": "json"}, "selected": map[string]any{"type": "string"},
-			"subject": map[string]any{"type": "string"}, "canBack": map[string]any{"type": "bool"}},
+			"subject": map[string]any{"type": "string"}, "canBack": map[string]any{"type": "bool"}, "route": map[string]any{"type": "string"}},
 		"slots": map[string]any{"page": map[string]any{}}})
 	f.ok("prefab.insertNode", "appFrame", map[string]any{"node": map[string]any{"type": "mui.stack", "key": "root"}})
 	f.ok("prefab.insertNode", "appFrame", map[string]any{"parentPath": "root", "node": map[string]any{"type": "mui.list", "key": "nav",
 		"props": map[string]any{"items": []any{}}, "bind": map[string]any{"items": "props.nav", "selected": "props.selected"}}})
 	f.ok("prefab.insertNode", "appFrame", map[string]any{"parentPath": "root", "node": map[string]any{"type": "mui.heading", "key": "title",
 		"props": map[string]any{"text": ""}, "bind": map[string]any{"text": `=props.title + (props.canBack ? " ‹" : "") + " @" + props.subject`}}})
+	f.ok("prefab.insertNode", "appFrame", map[string]any{"parentPath": "root", "node": map[string]any{"type": "mui.text", "key": "where", "bind": map[string]any{"text": `="at " + props.route`}}})
 	seq = f.ok("prefab.insertNode", "appFrame", map[string]any{"parentPath": "root", "node": map[string]any{"type": "slot", "key": "page", "props": map[string]any{"name": "page"}}}).Seq
 	f.publishPrefab("appFrame", seq)
 	f.publishRest()
@@ -207,6 +208,8 @@ func TestAppRuntime(t *testing.T) {
 	if main.sub.Object != "record_task.t1" || main.sub.ID != "task.t1" || !main.shows(" ‹ @record_task.t1") {
 		t.Errorf("on /task/t1: subject %+v", main.sub)
 	}
+	// The route shown, though the navigation has no item for it (forge 7s-5)
+	main.until("the frame told its route", func(p *page) bool { return p.shows("at /task/t1") })
 	// Back and forward, the tab's own history
 	main.s.Event(args(), "app.back", nil, nil)
 	main.until("back on My tasks", func(p *page) bool { return p.shows("Mine v1") && !p.shows("Task t1") })
