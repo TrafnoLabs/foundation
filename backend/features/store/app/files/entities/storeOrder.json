@@ -1,0 +1,271 @@
+{
+  "id": "storeOrder",
+  "owner": "app:store",
+  "name": "Order",
+  "description": "One order (forge 74b-1), from the moment a buyer goes to pay. Its lines are kept as they were sold, so a price or a title changed later changes no order. It is paid only because Stripe says so. Its id is long and random: it is also the address of the buyer's own page, so it is shown to nobody else.",
+  "fields": [
+    {
+      "id": "shop",
+      "name": "Shop",
+      "type": "text",
+      "description": "The id of the shop it was placed in",
+      "required": true
+    },
+    {
+      "id": "number",
+      "name": "Number",
+      "type": "number",
+      "description": "Its number, given when it is paid"
+    },
+    {
+      "id": "payment",
+      "name": "Payment",
+      "type": "enum",
+      "description": "Whether it is paid, as Stripe says",
+      "options": [
+        {
+          "id": "pending",
+          "name": "Not paid yet"
+        },
+        {
+          "id": "processing",
+          "name": "Payment on its way"
+        },
+        {
+          "id": "paid",
+          "name": "Paid"
+        },
+        {
+          "id": "dropped",
+          "name": "Not paid"
+        },
+        {
+          "id": "partRefunded",
+          "name": "Partly refunded"
+        },
+        {
+          "id": "refunded",
+          "name": "Refunded"
+        }
+      ],
+      "required": true,
+      "default": "pending"
+    },
+    {
+      "id": "lines",
+      "name": "What was bought",
+      "type": "json",
+      "description": "As sold: [{variant, product, title, options, sku, kind, quantity, price, total, taxCode, noTax, image, alt, counted}]"
+    },
+    {
+      "id": "post",
+      "name": "Posted",
+      "type": "bool",
+      "description": "Whether any of it is posted"
+    },
+    {
+      "id": "subtotal",
+      "name": "Goods",
+      "type": "decimal",
+      "description": "The lines together",
+      "scale": 2
+    },
+    {
+      "id": "shipping",
+      "name": "Postage",
+      "type": "decimal",
+      "description": "What sending it cost the buyer",
+      "scale": 2
+    },
+    {
+      "id": "discount",
+      "name": "Taken off",
+      "type": "decimal",
+      "description": "What was taken off",
+      "scale": 2
+    },
+    {
+      "id": "tax",
+      "name": "Sales tax",
+      "type": "decimal",
+      "description": "The sales tax in the total",
+      "scale": 2
+    },
+    {
+      "id": "taxHow",
+      "name": "Taxed by",
+      "type": "enum",
+      "description": "How the tax was worked out",
+      "options": [
+        {
+          "id": "none",
+          "name": "Not taxed"
+        },
+        {
+          "id": "rates",
+          "name": "The shop's rates"
+        },
+        {
+          "id": "stripe",
+          "name": "Stripe Tax"
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "id": "taxRate",
+      "name": "Tax rate",
+      "type": "text",
+      "description": "The id of the Billing tax rate charged"
+    },
+    {
+      "id": "taxName",
+      "name": "Tax",
+      "type": "text",
+      "description": "What the tax line said"
+    },
+    {
+      "id": "taxPlace",
+      "name": "State given",
+      "type": "text",
+      "description": "The state the buyer named in the cart, for the shop's rates"
+    },
+    {
+      "id": "total",
+      "name": "Total",
+      "type": "decimal",
+      "description": "What the buyer pays, or paid",
+      "scale": 2
+    },
+    {
+      "id": "currency",
+      "name": "Currency",
+      "type": "text",
+      "description": "Lower case, such as usd"
+    },
+    {
+      "id": "email",
+      "name": "Email",
+      "type": "text",
+      "description": "The buyer's email address, as they typed it on Stripe's page"
+    },
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "The buyer's name"
+    },
+    {
+      "id": "phone",
+      "name": "Phone",
+      "type": "text",
+      "description": "The buyer's phone number"
+    },
+    {
+      "id": "billTo",
+      "name": "Billing address",
+      "type": "json",
+      "description": "{line1, line2, city, state, postalCode, country}"
+    },
+    {
+      "id": "shipTo",
+      "name": "Send to",
+      "type": "json",
+      "description": "{name, address: {line1, line2, city, state, postalCode, country}}"
+    },
+    {
+      "id": "shippedBy",
+      "name": "Sent by",
+      "type": "json",
+      "description": "The way of sending it they chose: {name, reference, amount}"
+    },
+    {
+      "id": "news",
+      "name": "Hears from us",
+      "type": "bool",
+      "description": "Whether the buyer ticked the box to hear from the shop"
+    },
+    {
+      "id": "newsWords",
+      "name": "What they ticked",
+      "type": "text",
+      "description": "The words beside the box they ticked"
+    },
+    {
+      "id": "check",
+      "name": "To look at",
+      "type": "json",
+      "description": "What a person should look at, in words, such as an address in another state than the one taxed"
+    },
+    {
+      "id": "connection",
+      "name": "Stripe connection",
+      "type": "text",
+      "description": "The connection it is paid through"
+    },
+    {
+      "id": "session",
+      "name": "Payment page",
+      "type": "text",
+      "description": "Stripe's Checkout session"
+    },
+    {
+      "id": "payUrl",
+      "name": "Payment address",
+      "type": "text",
+      "description": "Where the buyer pays while the page is open"
+    },
+    {
+      "id": "paymentIntent",
+      "name": "Stripe payment",
+      "type": "text",
+      "description": "Stripe's payment, for a refund"
+    },
+    {
+      "id": "expiresAt",
+      "name": "Held until",
+      "type": "dateTime",
+      "description": "When what it holds goes back in stock unless it is paid"
+    },
+    {
+      "id": "placedAt",
+      "name": "Placed",
+      "type": "createdAt",
+      "description": "When the buyer went to pay"
+    },
+    {
+      "id": "paidAt",
+      "name": "Paid",
+      "type": "dateTime",
+      "description": "When Stripe's word that it is paid arrived"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPaid",
+      "fields": [
+        "shop",
+        "payment",
+        "paidAt"
+      ]
+    },
+    {
+      "id": "bySession",
+      "fields": [
+        "session"
+      ]
+    }
+  ],
+  "access": {
+    "create": "(principal.kind == 'app' && principal.app == 'store')",
+    "update": "(principal.kind == 'app' && principal.app == 'store')",
+    "delete": "false",
+    "commands": [
+      "store.checkout.start",
+      "store.checkout.opened",
+      "store.order.wait",
+      "store.order.release",
+      "store.order.paid"
+    ]
+  }
+}

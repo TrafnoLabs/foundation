@@ -34,14 +34,14 @@ func deciding(x *cognition.Exec, title, command string) (*livenodes.CommandHost,
 func contributeWriteMany(reg *extensions.Registry, deps func() data.Deps) {
 	node(reg, 646, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "records.writeMany"}, Title: "Write records", Kinds: []string{livenodes.KindCommand},
-		Description: "Creates, changes and deletes many records of one entity type in one node, in the order given (forge 73c-1), where a loop of Create record would run too many nodes. Each is checked as record.create, record.update or record.delete is; the first one refused refuses the command. With Existing set to skip, a create whose id already has a record is passed over, so a list sent twice, or one that overlaps another, makes each record once. Their events commit with the command's.",
+		Description: "Creates, changes and deletes many records of one entity type in one node, in the order given (forge 73c-1), where a loop of Create record would run too many nodes. Each is checked as record.create, record.update or record.delete is; the first one refused refuses the command. With Existing set to skip, a create whose id already has a record is passed over, so a list sent twice, or one that overlaps another, makes each record once. Their events commit with the command's. A write worked out from a record a query gave, such as a count one less than it was, says so with expect, that record's _seq: if it changed since, the command is refused with record_changed and may be sent again (forge 74b-1).",
 		Example:     "Write records ideaPlace with a create for each idea sorted onto a shelf",
 		Examples:    cognition.ConfigExample("records.writeMany", `{"entity":"task"}`),
 		Tags:        []string{"bulk", "batch", "many", "create", "update", "delete"},
 		Config:      json.RawMessage(`{"type":"object","properties":{` + entityConfig + `,"existing":{"type":"string","enum":["refuse","skip"],"title":"Existing","description":"What to do with a create whose record exists: refuse the command, or skip that create"}},"required":["entity"]}`),
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
-				{ID: "writes", Name: "Writes", Type: cognition.Any, Description: "The writes, a list of at most 500: {id?, values} creates a record, {id, set} changes one, {id, delete: true} deletes one"}},
+				{ID: "writes", Name: "Writes", Type: cognition.Any, Description: "The writes, a list of at most 500: {id?, values} creates a record, {id, set, expect?} changes one, {id, delete: true, expect?} deletes one"}},
 			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("ids", "IDs", "json", "The records' ids, in the same order"), cognition.DataPin("made", "Made", "json", "The ids of the records created, without those skipped")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
@@ -58,6 +58,7 @@ func contributeWriteMany(reg *extensions.Registry, deps func() data.Deps) {
 				Values map[string]any
 				Set    map[string]any
 				Delete bool
+				Expect uint64
 			}
 			raw, _ := json.Marshal(in["writes"])
 			if err := json.Unmarshal(raw, &writes); err != nil {
@@ -88,6 +89,9 @@ func contributeWriteMany(reg *extensions.Registry, deps func() data.Deps) {
 					command = "record.delete"
 				default:
 					return nil, "", fmt.Errorf("write %d needs one of values, set and delete", i+1)
+				}
+				if w.Expect != 0 && command != "record.create" {
+					args["expect"] = w.Expect
 				}
 				raw, _ := json.Marshal(args)
 				events, id, problems := data.Write(d, dd, command, w.ID, raw)

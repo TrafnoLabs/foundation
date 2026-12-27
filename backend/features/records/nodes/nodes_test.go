@@ -351,6 +351,24 @@ func TestWriteRecordsSkipsWhatIsThere(t *testing.T) {
 	}
 }
 
+// A write worked out from what a query gave is refused when that changed
+// since, and nothing of its command is kept (forge 74b-1).
+func TestWriteRecordsExpects(t *testing.T) {
+	f := setup(t)
+	f.ok("task.heap", "h1", map[string]any{"writes": []any{map[string]any{"id": "w1", "values": map[string]any{"title": "One"}}, map[string]any{"id": "w2", "values": map[string]any{"title": "Two"}}}})
+	saw := f.tasks()["One"]["_seq"]
+	rename := func(title string) []any {
+		return []any{map[string]any{"id": "w2", "set": map[string]any{"title": title}}, map[string]any{"id": "w1", "set": map[string]any{"title": title + " one"}, "expect": saw}}
+	}
+	f.ok("task.heap", "h2", map[string]any{"writes": rename("First")})
+	if res := f.on("task.heap", "h3", map[string]any{"writes": rename("Second")}); res.Common.ErrorCode != "record_changed" {
+		t.Fatalf("a write from what it was before: %+v", res.Common)
+	}
+	if got := f.tasks(); len(got) != 2 || got["First"] == nil || got["First one"] == nil {
+		t.Fatalf("got %v", got)
+	}
+}
+
 func TestMoveNodeMovesWithTheCommand(t *testing.T) {
 	f := setup(t)
 	f.ok("entity.create", "card", map[string]any{"name": "Card", "fields": []any{
