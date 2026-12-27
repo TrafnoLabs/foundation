@@ -1,10 +1,11 @@
 import { fill } from './Package.ts'
+import { WORLD_WORDS } from './WorldWords.ts'
 
-// The engine's own words, by scene and name: what it says when a game has
-// none of its own for it (a scene of texts with the same id, any of whose
-// names it may leave out). The server checks a game's words against the same
-// list (backend/features/game/story/words.json, held to this one by
-// Words.test.ts), so change both. {names} are filled in.
+// The engine's own words, by scene and name (WorldWords.ts has those of a
+// world). It says them when a game has none of its own: a scene of texts with
+// the same id, any of whose names it may leave out. The server checks a
+// game's words against the same list (backend/features/game/story/words.json,
+// held to this one by Words.test.ts), so change both. {names} are filled in.
 export const WORDS = {
   opening: {
     start: 'The story begins.',
@@ -159,6 +160,7 @@ export const WORDS = {
     focusing: 'focusing: your senses sharpen',
     fighting: 'Fighting · click a foe to attack it · 1 Strike · 2 Pivot · 3 Guard · click the ground to back away',
   },
+  ...WORLD_WORDS,
 } as const satisfies Record<string, Record<string, string>>
 
 export type WordScene = keyof typeof WORDS

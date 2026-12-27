@@ -164,6 +164,16 @@ export function told(text: string, amounts: Readonly<Record<string, string | num
   return text.replace(/\{(\w+)\}/g, (all, key: string) => String(amounts[key] ?? all))
 }
 
+// So many of something: 1 pad, 3 pads
+export const several = (n: number, what: string): string => `${n} ${what}${n === 1 ? '' : 's'}`
+
+const FEW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+
+// So many of something in words: one ration, three rations
+export function counted(n: number, what: string): string {
+  return `${FEW[n] ?? n} ${what}${n === 1 ? '' : 's'}`
+}
+
 export const sentence = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1)
 
 // Words as a list: a, b and c

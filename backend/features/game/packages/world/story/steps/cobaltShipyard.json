@@ -1,0 +1,6 @@
+{
+  "how": "Bring 2 m³ of ore to the beacon and hand in Cobalt for the shipyard: it unlocks the hauler.",
+  "id": "cobaltShipyard",
+  "reached": "handedIn['cobalt-shipyard']",
+  "title": "Cobalt for the shipyard"
+}

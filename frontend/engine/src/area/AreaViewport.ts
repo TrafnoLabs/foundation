@@ -12,7 +12,7 @@ import { HearthNight, WATCHER_HP } from '../defence/HearthNight.ts'
 import { NightHud } from '../defence/NightHud.ts'
 import { whistle } from '../defence/Whistle.ts'
 import { DialoguePanel } from './DialoguePanel.ts'
-import { FirstHourPanel } from '../objectives/FirstHour.ts'
+import { StepsPanel } from '../objectives/Steps.ts'
 import { JournalScene } from '../story/Journal.ts'
 import { nextGreaterFull, nextLesserFull, nextNoMoon, type CardDef, type NightDef, type PagesDef, type Rules } from '../story/Rules.ts'
 import { edgePoint, SensesLayer, senseCues, spread, type Source } from '../story/Senses.ts'
@@ -244,7 +244,7 @@ export class AreaViewport {
   private journal: JournalScene | null = null // The notes
   private senses: SensesLayer | null = null // The smells and sounds at the screen's edge
   private focus = false // F held
-  private readonly storyPanel: FirstHourPanel
+  private readonly storyPanel: StepsPanel
   // What the story has set in the area, by key, and the places there (forge 393b-3)
   private readonly things = new THREE.Group()
   private readonly drawn = new Map<string, THREE.Object3D[]>()
@@ -312,8 +312,7 @@ export class AreaViewport {
     this.weapon = opts.weapon ?? 'sword'
     this.skills = opts.skills ?? STARTING_SKILLS
     this.scene.add(this.ash, this.things)
-    this.storyPanel = new FirstHourPanel(container, 96)
-    this.storyPanel.title = 'Your story'
+    this.storyPanel = new StepsPanel(container, 96)
     this.bodyHud = new BodyHud(container, 116)
     this.breath = new BreathPrompt(container)
     this.caption = document.createElement('div')
@@ -616,7 +615,7 @@ export class AreaViewport {
       this.journal?.el.remove()
       this.journal = null
       this.focus = false
-      this.storyPanel.show([], false)
+      this.storyPanel.show('', [], false)
       this.caption.style.display = 'none'
       if (this.home) {
         // back to the area being edited
@@ -1849,7 +1848,7 @@ export class AreaViewport {
   }
 
   private showStory(): void {
-    this.storyPanel.show(this.story ? this.tale.progress(this.story.done) : [], !!this.story)
+    this.storyPanel.show('Your story', this.story ? this.tale.progress(this.story.done) : [], !!this.story)
   }
 
   // A line of the story at the top of the view for a while

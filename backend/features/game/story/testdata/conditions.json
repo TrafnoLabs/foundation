@@ -65,5 +65,39 @@
     {"when": "(dark", "holds": null},
     {"when": "dark dark", "holds": null},
     {"when": "told == '\\''", "holds": null}
+  ],
+  "worlds": {
+    "new": {},
+    "settled": {
+      "walked": true,
+      "flown": true,
+      "laid": {"raft": true, "hut": true},
+      "built": {"raft": true},
+      "handedIn": {"first-job": true},
+      "pack": {"reed": 0.5},
+      "hold": {"reed": 1.5, "rope": 4},
+      "food": 2
+    }
+  },
+  "goals": [
+    {"when": "walked", "holds": ["settled"]},
+    {"when": "!flown", "holds": ["new"]},
+    {"when": "laid.hut && !built.hut", "holds": ["settled"]},
+    {"when": "built.raft && food > 1", "holds": ["settled"]},
+    {"when": "pack.reed + hold.reed >= 2", "holds": ["settled"]},
+    {"when": "hold.rope == 0", "holds": ["new"]},
+    {"when": "handedIn['first-job']", "holds": ["settled"]},
+    {"when": "handedIn[\"first-job\"] || built.hut", "holds": ["settled"]},
+    {"when": "handedIn['second-job']", "holds": []},
+    {"when": "built['raft']", "holds": ["settled"]},
+    {"when": "handedIn.first-job", "holds": null},
+    {"when": "handedIn[walked]", "holds": null},
+    {"when": "handedIn['first-job'", "holds": null},
+    {"when": "handedIn['first-job'][0]", "holds": null},
+    {"when": "[walked] == [flown]", "holds": null},
+    {"when": "pack.reed", "holds": null},
+    {"when": "done.arrive", "holds": null},
+    {"when": "dark", "holds": null},
+    {"when": "", "holds": null}
   ]
 }

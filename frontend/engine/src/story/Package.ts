@@ -1,5 +1,5 @@
 import type { Dialogue } from '../area/PieceSet.ts'
-import type { Step } from '../objectives/FirstHour.ts'
+import { inOrder as stepsInOrder, type Step } from '../objectives/Steps.ts'
 import { condition, type StoryState } from './Condition.ts'
 import { drawCard, together, type Effect } from './DayCard.ts'
 import type { CardDef, CompanionDef, Dish, EffectDef, FindDef, LinkDef, NightDef, Note, PagesDef, ReadingDef, Rules, SenseDef, Teaches, WardDef } from './Rules.ts'
@@ -15,7 +15,7 @@ import { wordsOf, type Say, type WordScene } from './Words.ts'
 export interface StoryPackage {
   id: string
   title: string
-  lines: Readonly<Record<string, { id: string; title: string; main?: boolean; steps: readonly string[] }>>
+  lines: Readonly<Record<string, LineDef>>
   steps: Readonly<Record<string, StoryStepDef>>
   scenes: Readonly<Record<string, SceneDef>>
   items: Readonly<Record<string, ItemDef>>
@@ -38,11 +38,19 @@ export interface StoryPackage {
   models: Readonly<Record<string, ModelDef>>
 }
 
+export interface LineDef {
+  id: string
+  title: string
+  main?: boolean
+  steps: readonly string[]
+}
+
 export interface StoryStepDef {
   id: string
   title: string
   how: string
   ready?: string
+  reached?: string // of a world's goal: what says it is done
   gives?: Readonly<Record<string, number>>
   spends?: Readonly<Record<string, number>>
   teaches?: Teaches
@@ -164,12 +172,7 @@ export class Story {
 
   // The main line's steps with which are done, a later one counting the earlier
   progress(done: Readonly<Record<string, boolean>>): Step[] {
-    const steps = this.steps.map(({ id, title, how }) => ({ id, title, how, done: !!done[id] }))
-    for (let k = steps.length - 1, later = false; k >= 0; k--) {
-      if (later) steps[k].done = true
-      later ||= steps[k].done
-    }
-    return steps
+    return stepsInOrder(this.steps.map(({ id, title, how }) => ({ id, title, how, done: !!done[id] })))
   }
 
   // The step to play next, or null when the story is over

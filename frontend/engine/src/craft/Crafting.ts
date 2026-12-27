@@ -1,6 +1,7 @@
 import { aName, type Recipe } from '../story/World.ts'
 import type { Held, Making, PackLike } from './Making.ts'
 import { listed } from './Making.ts'
+import { wordsOf, type Say } from '../story/Words.ts'
 
 // Crafting at a field bench (forge 360 V14): a bench makes tools, one after
 // another, from what the pack holds. The server decides (game.craft); this
@@ -19,12 +20,12 @@ export function moreToLearn(m: Making, manuals?: Held): boolean {
 
 // Why a recipe cannot be made from a pack yet, or '' when it can. What
 // nobody finds lying about says how to come by it
-export function missing(m: Making, r: Recipe, pack: PackLike | null | undefined): string {
+export function missing(m: Making, r: Recipe, pack: PackLike | null | undefined, say: Say<'making'> = wordsOf('making')): string {
   const short = m.short(pack, r.takes)
   if (!short.length) return ''
   const rare = short.find((id) => m.materials[id]?.how && m.held(pack, id) === 0)
-  if (rare) return `${aName(r.title)} needs ${m.amount(rare, r.takes[rare])}: ${m.materials[rare].how}`
-  return `${aName(r.title)} takes ${listed(m.each(r.takes))} from your pack`
+  if (rare) return say('rare', { what: aName(r.title), part: m.amount(rare, r.takes[rare]), how: m.materials[rare].how! })
+  return say('takes', { what: aName(r.title), takes: listed(m.each(r.takes)) })
 }
 
 // How digging on foot goes with the tools held: the largest brush (m) and
@@ -35,7 +36,7 @@ export interface DigLimits {
   name: string
 }
 
-export function digLimits(m: Making, tools: Held): DigLimits {
+export function digLimits(m: Making, tools: Held, say: Say<'world'> = wordsOf('world')): DigLimits {
   const t = m.digger(tools)
-  return t ? { maxBrush: t.digs.bite, repeat: t.digs.every, name: t.title } : { maxBrush: 1.25, repeat: 0.35, name: 'dig by hand' }
+  return t ? { maxBrush: t.digs.bite, repeat: t.digs.every, name: t.title } : { maxBrush: 1.25, repeat: 0.35, name: say('byHand') }
 }

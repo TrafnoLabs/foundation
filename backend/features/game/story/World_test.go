@@ -68,3 +68,49 @@ func TestWorldAlone(t *testing.T) {
 		}
 	}
 }
+
+// A world may lead a player through a line of steps and say things its own
+// way, without any story.
+func TestWorldGoals(t *testing.T) {
+	with := func(changes map[string]string) map[string]string {
+		all := map[string]string{
+			"world.json":              `{"goals":"start","outpost":{"name":"Wren","title":"The jetty","contracts":["seen"]}}`,
+			"story/lines/start.json":  `{"id":"start","title":"On the water","steps":["reeds","raft"]}`,
+			"story/steps/reeds.json":  `{"id":"reeds","title":"Cut reeds","how":"Hold the left button on them.","reached":"pack.reed + hold.reed > 0"}`,
+			"story/steps/raft.json":   `{"id":"raft","title":"Build a raft","how":"Lay it out.","reached":"built.raft || handedIn['seen']"}`,
+			"story/scenes/world.json": `{"id":"world","kind":"texts","title":"On foot","texts":{"ate":"You chew a reed."}}`,
+		}
+		for name, v := range changes {
+			all[name] = v
+		}
+		return all
+	}
+	p, err := story.Load(raft(with(nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.StepIDs()) != 0 {
+		t.Errorf("a story could reach the goals %v", p.StepIDs())
+	}
+	step := func(rest string) map[string]string {
+		return map[string]string{"story/steps/raft.json": `{"id":"raft","title":"Build a raft","how":"Lay it out."` + rest + `}`}
+	}
+	for says, change := range map[string]map[string]string{
+		"there is no line":             {"story/lines/start.json": "", "story/steps/reeds.json": "", "story/steps/raft.json": ""},
+		"nothing shows it":             {"story/lines/more.json": `{"id":"more","title":"More","steps":["more"]}`, "story/steps/more.json": `{"id":"more","title":"More","how":"Go on."}`},
+		"only a step of the line":      {"world.json": `{"outpost":{"name":"Wren","title":"The jetty","contracts":["seen"]}}`},
+		"so it needs reached":          step(""),
+		"only looked at":               step(`,"reached":"built.raft","says":"Done."`),
+		"a design \"barge\"":           step(`,"reached":"built.barge"`),
+		"a contract \"unseen\"":        step(`,"reached":"handedIn.unseen"`),
+		"a material \"tar\"":           step(`,"reached":"hold.tar > 1"`),
+		"nothing called \"dark\"":      step(`,"reached":"dark"`),
+		"the engine asks for no text ": {"story/scenes/world.json": `{"id":"world","kind":"texts","title":"On foot","texts":{"drank":"You drink."}}`},
+		"no step \"raft\" for it":      {"story/scenes/end.json": `{"id":"end","kind":"pages","title":"End","lines":["Goodbye."],"step":"raft"}`},
+	} {
+		_, err := story.Load(raft(with(change)))
+		if err == nil || !strings.Contains(err.Error(), says) {
+			t.Errorf("%s: %v", says, err)
+		}
+	}
+}

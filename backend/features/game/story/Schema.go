@@ -22,7 +22,7 @@ type Schema struct {
 	Values     *Schema            `json:"values,omitempty"`     // each one of a map
 
 	// Of is the kind of part a text names, a list's or a map's texts too (a
-	// field's tag says it), or condition.
+	// field's tag says it), or condition or goal.
 	Of string   `json:"of,omitempty"`
 	In []string `json:"in,omitempty"` // the only values a text may have
 	// Same is how many objects out the one it holds again is: 1 is the
