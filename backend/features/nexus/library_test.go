@@ -12,6 +12,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/nexus"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
@@ -24,6 +25,9 @@ import (
 // passage in every Volume of tenant 1, so the search must drop those the
 // space does not attach, and records what it was asked.
 var libSearch = &librarySearch{}
+
+// libGuides leaves out the guides of every application but messaging.
+var libGuides = &volumeservice.Guides{Installed: func(_ context.Context, _ uint64, app string) bool { return app == "messaging" }}
 
 type librarySearch struct {
 	mu   sync.Mutex
@@ -206,6 +210,34 @@ func TestSpaceLibrary(t *testing.T) {
 	b, _ := json.Marshal(v)
 	if !strings.Contains(string(b), `"path":"guides/welcome.md"`) || strings.Contains(string(b), "The plan.") || len(libSearch.last.VolumeIDs) != 1 || libSearch.last.VolumeIDs[0] != 9001 {
 		t.Fatalf("the search: %s (asked %v)", b, libSearch.last.VolumeIDs)
+	}
+
+	// The guides of applications that are not installed are left out, unless
+	// all is asked for (forge 170j-12); a link still opens one
+	index := "# Guides\n\n- [CRM](crm.md)\n- [Messaging](messaging.md)\n"
+	makeVolume(t, root, "handbook", 9001, map[string]string{"index.md": index, "crm.md": "# CRM", "crm/roles.md": "# Roles", "messaging.md": "# Messaging"})
+	marker := `{"id":"9001","created":"2026-12-13T00:00:00Z","managed":{"name":"handbook","guides":{"crm":["sales"],"messaging":["messaging"]}}}`
+	if err := os.WriteFile(filepath.Join(root, "handbook", ".volume.json"), []byte(marker), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, all := range []bool{false, true} {
+		b, _ := json.Marshal(lib(guest, map[string]any{"space": "lib", "volume": "9001", "all": all}))
+		if strings.Contains(string(b), `"crm.md"`) != all || strings.Contains(string(b), `"path":"crm"`) != all || !strings.Contains(string(b), `"messaging.md"`) || !strings.Contains(string(b), `"left":1`) {
+			t.Fatalf("the guides, all %v: %s", all, b)
+		}
+		raw, _ := json.Marshal(map[string]any{"space": "lib", "volume": "9001", "path": "index.md", "all": all})
+		v, _, _ := s.subs.Once(guest, "nexus.space.file", raw)
+		if b, _ := json.Marshal(v); strings.Contains(string(b), "[CRM]") != all || !strings.Contains(string(b), "[Messaging]") {
+			t.Fatalf("the index, all %v: %s", all, b)
+		}
+		raw, _ = json.Marshal(map[string]any{"space": "lib", "query": "deals", "all": all})
+		s.subs.Once(guest, "nexus.space.search", raw)
+		if got := strings.Join(libSearch.last.ExceptPaths, " "); (got == "") != all || !all && got != "handbook/crm.md handbook/crm/" {
+			t.Fatalf("searched without %q, all %v", got, all)
+		}
+	}
+	if file(guest, "crm.md")["refused"] != nil {
+		t.Fatal("a link to a guide left out does not open it")
 	}
 
 	// A channel agent in the space reads it too

@@ -29,6 +29,9 @@ func (f fixed) find(filter indexservice.Filter) []indexservice.Match {
 		if slices.Contains(filter.ExceptVolumeIDs, m.VolumeID) {
 			continue
 		}
+		if slices.Contains(filter.ExceptPaths, m.Path) {
+			continue
+		}
 		out = append(out, m)
 	}
 	return out
@@ -45,7 +48,8 @@ func TestGlobalVolumesSearched(t *testing.T) {
 	base := t.TempDir()
 	globalRoot := kbservice.TenantRoot(base, features.GlobalTenantID)
 	out, err := volumeservice.DeployManaged(globalRoot, nil, volumeservice.Deploy{Name: "axiom-docs", Global: true,
-		Files: []volumeservice.ManagedFile{{Path: "Docs.md", Text: "# Docs"}}})
+		Guides: map[string][]string{"crm": {"sales"}},
+		Files:  []volumeservice.ManagedFile{{Path: "Docs.md", Text: "# Docs"}, {Path: "crm.md", Text: "# CRM"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,6 +61,7 @@ func TestGlobalVolumesSearched(t *testing.T) {
 		case features.GlobalTenantID:
 			return fixed{matches: []indexservice.Match{
 				{VolumeID: out.VolumeID, Path: "managed/axiom-docs/Docs.md", Text: "docs", Hash: "d"},
+				{VolumeID: out.VolumeID, Path: "managed/axiom-docs/crm.md", Text: "docs of the CRM", Hash: "c"},
 				{VolumeID: 99, Path: "private/x.md", Text: "not global", Hash: "x"},
 			}}, nil
 		default:
@@ -64,7 +69,15 @@ func TestGlobalVolumesSearched(t *testing.T) {
 		}
 	}
 	reg := extensions.NewRegistry()
-	Contribute(reg, stores, base)
+	// The guide of an application the caller's tenant has not installed is
+	// not found (forge 170j-12), until they ask for every guide
+	installed, every := false, false
+	Contribute(reg, stores, base, &volumeservice.Guides{
+		Installed: func(_ context.Context, tenant uint64, app string) bool {
+			return installed && tenant == 5 && app == "sales"
+		},
+		All: func(features.ServiceArgs) bool { return every },
+	})
 	var src retrieval.Source
 	for _, s := range retrieval.Sources.All(reg) {
 		src = s
@@ -93,6 +106,21 @@ func TestGlobalVolumesSearched(t *testing.T) {
 	}
 	if got := search(member, retrieval.Filter{ExceptVolumeIDs: []uint64{out.VolumeID}}); !slices.Equal(got, []string{"own/notes.md"}) {
 		t.Fatalf("a search leaving the vault out found %v", got)
+	}
+	withCRM := []string{"own/notes.md", "managed/axiom-docs/Docs.md", "managed/axiom-docs/crm.md"}
+	found := func() []string {
+		got := search(member, retrieval.Filter{})
+		slices.Sort(got)
+		return got
+	}
+	slices.Sort(withCRM)
+	installed = true
+	if got := found(); !slices.Equal(got, withCRM) {
+		t.Fatalf("with the CRM installed, a member found %v", got)
+	}
+	installed, every = false, true
+	if got := found(); !slices.Equal(got, withCRM) {
+		t.Fatalf("asking for every guide, a member found %v", got)
 	}
 	guest := member
 	guest.Guest = true

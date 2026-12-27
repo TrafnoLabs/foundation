@@ -51,6 +51,11 @@ type Managed struct {
 	// Apps are the files that document applications, by app id (forge
 	// 170j-8): what an app's Documentation link opens (DocumentOf).
 	Apps map[string]string `json:"apps,omitempty"`
+	// Guides are the applications each guide is about, by the guide's path
+	// without its extension (forge 170j-12): it is shown and searched only
+	// where one of them is installed (volumeservice.Guides). A guide that is
+	// not here is everyone's.
+	Guides map[string][]string `json:"guides,omitempty"`
 	// Shipped is what the running release last put here by itself
 	// (ShipManaged), so a deploy made since stays until a release ships
 	// something else.

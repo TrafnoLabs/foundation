@@ -7,6 +7,8 @@ import type { EditorProps } from '../../workbench/points.ts'
 import type { CollabSession } from './collab/CollabSession.ts'
 import { useCollabSession, useCollabState } from './collab/useCollabSession.ts'
 import { log } from '../../logging/index.ts'
+import GuidesBar from '../volume/GuidesBar.tsx'
+import { useGuides } from '../volume/useGuides.ts'
 import { headingLine, linkedFile } from './links.ts'
 import { openMarkdownAt } from './openMarkdown.ts'
 import { revealLines } from './reveal.ts'
@@ -38,15 +40,23 @@ const json: IJsonModel = {
   },
 }
 
+const nowhere: readonly string[] = []
+
 const loading = <CircularProgress size={28} sx={{ m: 2 }} />
 
 // Each view binds to the session's shared document; views appear once it has loaded
-function MarkdownView({ session, component, onLink }: { session: CollabSession; component: string; onLink: (href: string) => boolean }) {
+interface ViewProps {
+  session: CollabSession
+  onLink: (href: string) => boolean
+  hidden?: readonly string[] // guides whose lines Live Preview leaves out
+}
+
+function MarkdownView({ session, component, onLink, hidden }: ViewProps & { component: string }) {
   switch (component) {
     case 'live':
       return (
         <Suspense fallback={loading}>
-          <LivePreviewView session={session} onLink={onLink} />
+          <LivePreviewView session={session} onLink={onLink} hidden={hidden} />
         </Suspense>
       )
     case 'source':
@@ -66,13 +76,13 @@ function MarkdownView({ session, component, onLink }: { session: CollabSession; 
   }
 }
 
-function SessionLayout({ session, onLink }: { session: CollabSession; onLink: (href: string) => boolean }) {
+function SessionLayout({ session, onLink, hidden }: ViewProps) {
   // One model per editor, unlike DevToolsTab's single module-level model
   const model = useMemo(() => Model.fromJson(json), [])
   const state = useCollabState(session)
   const factory = useCallback(
-    (node: TabNode) => <MarkdownView session={session} component={node.getComponent() ?? ''} onLink={onLink} />,
-    [session, onLink],
+    (node: TabNode) => <MarkdownView session={session} component={node.getComponent() ?? ''} onLink={onLink} hidden={hidden} />,
+    [session, onLink, hidden],
   )
 
   return (
@@ -135,7 +145,16 @@ function MarkdownEditor({ object, registry, tabId }: EditorProps<MarkdownObject>
     },
     [fileId, path, registry, session],
   )
-  return <SessionLayout session={session} onLink={onLink} />
+  // The documentation's list of guides leaves out those of applications that are not installed (forge 170j-12)
+  const guides = useGuides(path.length === 3 && path[2] === 'index' ? path.slice(0, -1) : nowhere)
+  return (
+    <Stack sx={{ height: '100%', minHeight: 0 }}>
+      <GuidesBar guides={guides} />
+      <Box sx={{ flexGrow: 1, minHeight: 0 }}>
+        <SessionLayout session={session} onLink={onLink} hidden={guides.hidden} />
+      </Box>
+    </Stack>
+  )
 }
 
 export default MarkdownEditor

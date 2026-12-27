@@ -48,7 +48,10 @@ type Deploy struct {
 	Global bool
 	Files  []ManagedFile
 	// Apps names the file that documents an application, by app id (forge 170j-8).
-	Apps   map[string]string
+	Apps map[string]string
+	// Guides names the applications each guide is about, by its path without
+	// the extension (forge 170j-12, Managed.Guides).
+	Guides map[string][]string
 	DryRun bool
 }
 
@@ -102,6 +105,11 @@ func CheckDeploy(d Deploy) error {
 	for app, p := range d.Apps {
 		if app == "" || !seen[p] {
 			return fmt.Errorf("the documentation of the app %q is %q, which is not in the deploy", app, p)
+		}
+	}
+	for guide, apps := range d.Guides {
+		if !seen[guide+".md"] || len(apps) == 0 {
+			return fmt.Errorf("the guide %q is about %q, but is not in the deploy, or is about no application", guide, apps)
 		}
 	}
 	return nil
@@ -200,7 +208,7 @@ func DeployManaged(root string, events FileEvents, d Deploy) (Deployed, error) {
 		shipped = marker.Managed.Shipped
 	}
 	marker.Managed = &Managed{Name: d.Name, Title: d.Title, Global: d.Global, Version: out.Version,
-		DeployedAt: time.Now().UTC(), Files: len(d.Files), Apps: d.Apps, Shipped: shipped}
+		DeployedAt: time.Now().UTC(), Files: len(d.Files), Apps: d.Apps, Guides: d.Guides, Shipped: shipped}
 	data, _ := json.MarshalIndent(marker, "", "  ")
 	return out, writeAtomic(filepath.Join(dir, MarkerFile), data)
 }
@@ -214,7 +222,7 @@ func ShipManaged(base string, tenant uint64, events FileEvents, d Deploy, class 
 		tenant = features.GlobalTenantID
 	}
 	root := kbservice.TenantRoot(base, tenant)
-	stamp, err := json.Marshal([]any{ManagedVersion(d.Files), d.Title, d.Global, d.Apps, class})
+	stamp, err := json.Marshal([]any{ManagedVersion(d.Files), d.Title, d.Global, d.Apps, d.Guides, class})
 	if err != nil {
 		return false, err
 	}

@@ -312,6 +312,17 @@ func where(filter indexservice.Filter) string {
 	if len(filter.ExceptVolumeIDs) > 0 {
 		conds = append(conds, "volume_id NOT IN ("+quotedIDs(filter.ExceptVolumeIDs)+")")
 	}
+	var files []string
+	for _, p := range filter.ExceptPaths {
+		if strings.HasSuffix(p, "/") {
+			conds = append(conds, "NOT starts_with(path, "+quote(p)+")")
+		} else {
+			files = append(files, quote(p))
+		}
+	}
+	if len(files) > 0 {
+		conds = append(conds, "path NOT IN ("+strings.Join(files, ", ")+")")
+	}
 	return strings.Join(conds, " AND ")
 }
 
