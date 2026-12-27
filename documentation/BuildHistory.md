@@ -2899,3 +2899,7 @@ A text field's `format` `url`; the `crm` app's contacts and companies have links
 ### Forge 099-087
 
 Deleting a contact, company or deal lets go of any number of records, and target groups of hundreds work (2026-12-27; `CRM.md` › *Changed in forge 099-087*). **Later parts**: a command that writes a list uses *Write records*, never a *For each* around a single write, and is tested with a few hundred.
+
+### Forge 099-088
+
+`mui.tabs` `keep` keeps a tab's content, and what was typed in it, while another tab is shown (2026-12-27; `ServerUI.md` › *Changed in forge 099-088*). **Later parts**: set it on tabs that hold a form.
