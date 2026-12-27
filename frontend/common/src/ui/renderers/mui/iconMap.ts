@@ -4,6 +4,7 @@ import AddIcon from '@mui/icons-material/Add'
 import BuildIcon from '@mui/icons-material/Build'
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive'
 import NotificationsPausedIcon from '@mui/icons-material/NotificationsPaused'
+import NotificationsOffIcon from '@mui/icons-material/NotificationsOff'
 import PreviewIcon from '@mui/icons-material/Preview'
 import RestoreIcon from '@mui/icons-material/Restore'
 import ShowChartIcon from '@mui/icons-material/ShowChart'
@@ -432,6 +433,7 @@ export const icons: Record<string, ComponentType<SvgIconProps>> = {
   tune: TuneIcon,
   build: BuildIcon,
   notifications_active: NotificationsActiveIcon,
+  notifications_off: NotificationsOffIcon,
   notifications_paused: NotificationsPausedIcon,
   preview: PreviewIcon,
   restore: RestoreIcon,
