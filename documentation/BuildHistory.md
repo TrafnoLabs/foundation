@@ -2769,6 +2769,9 @@ Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-3*). Wh
 ### Forge 393l-3: materials, recipes and tools are a game's
 Built 2026-12-26 ([Game.md](Game.md) › *What a world gives and what is made of it*): `material`, `recipe` and `tool` as kinds of part; the forge, bench, fabricator, refinery, storage, assembler and contracts decide by them, and so do digging, the ground's veins and what the view says. Later parts: a new thing to dig or make is a file, never a constant; a new way of making gets its `at` in `story/Making.go` and `story/World.ts`; say an amount only with *Bill* or `Making.each`; and a view that reads a pack takes it through `Making.held`, since where a pack keeps something depends on its kind.
 
+### Forge 55l-1: a bank's statement
+Built 2026-12-26: a bank's or card's CSV read, matched and checked ([Billing.md](Billing.md#built-in-forge-55l-1-a-banks-statement)); *Parse CSV* `asText` and *Write records* `existing: skip` ([Records.md](Records.md#built-in-forge-55l-1-csv-as-text-and-rows-already-there)); `mui.fileDrop` accepts name endings such as `.csv`.
+
 ### Forge 81b-4: names, and questions that build a world
 Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-4*). `text/naming` makes names out of the sounds of others with no model; `Story.WorldView`, `NamesView`, `UsesView` and `QuestionsView` find what has no name, what is to be known of a name, where the text still says what a thing was called, and the next question about a world. Text in a scene is changed only through *Use name in text* (`manuscript.useName`, over `prosemirror.ReplaceText` with the document's hash), one place at a time and never in a settled book. 81b-5 takes the places without a name from `story.world`.
 
