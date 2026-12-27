@@ -1,0 +1,19 @@
+{
+  "id": "firstHour",
+  "steps": [
+    "walk",
+    "dig",
+    "skiff",
+    "build",
+    "fly",
+    "firstFlight",
+    "prospector",
+    "iron",
+    "beaconIron",
+    "ore",
+    "cobaltShipyard",
+    "hauler",
+    "food"
+  ],
+  "title": "Your first hour"
+}

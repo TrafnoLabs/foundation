@@ -1,6 +1,6 @@
 {
   "id": "scanner",
-  "line": "K sends a pulse that marks ore within 36 m through the rock",
+  "line": "marks ore on K: a pulse finds what lies within 36 m, through the rock",
   "scans": {
     "range": 36
   },

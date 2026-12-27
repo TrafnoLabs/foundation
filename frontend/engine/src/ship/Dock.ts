@@ -2,6 +2,7 @@ import type { ShipState } from './Ship.ts'
 import { PORT_REACH } from './Pad.ts'
 import { BAY_REACH } from './Bay.ts'
 import { aName, finished, nameOf, type Designs } from '../story/World.ts'
+import { wordsOf, type Say } from '../story/Words.ts'
 
 // V40 (forge 360): a ship started on a bay floor is held by its docking
 // clamp until it is launched (game.launchShip); the bay floor holds one ship
@@ -26,15 +27,15 @@ export function launchTower(ship: ShipState, ships: readonly ShipState[], design
 }
 
 // What launching the ship needs, as game.launchShip decides it
-export function launchPlan(ship: ShipState, ships: readonly ShipState[], designs: Designs): LaunchPlan {
-  if (!docked(ship)) return { ok: false, why: 'no docking clamp holds this ship' }
+export function launchPlan(ship: ShipState, ships: readonly ShipState[], designs: Designs, say: Say<'ships'> = wordsOf('ships')): LaunchPlan {
+  if (!docked(ship)) return { ok: false, why: say('noClamp') }
   if (designs(ship.design)?.launchesFrom === 'tower') {
     const tower = launchTower(ship, ships, designs)
-    if (!tower) return { ok: false, why: `${aName(nameOf(designs, ship.design))} launches only through an open spaceport: open a tower's port within ${PORT_REACH} m` }
-    if (ship.placed.length < ship.blocks) return { ok: false, why: 'finish the ship before launching it' }
+    if (!tower) return { ok: false, why: say('needsPort', { ship: aName(nameOf(designs, ship.design)), reach: PORT_REACH }) }
+    if (ship.placed.length < ship.blocks) return { ok: false, why: say('unfinished') }
     return { ok: true, tower: tower.id }
   }
-  if (ship.placed.length < ship.blocks) return { ok: false, why: 'finish the ship before launching it' }
+  if (ship.placed.length < ship.blocks) return { ok: false, why: say('unfinished') }
   return { ok: true }
 }
 
@@ -47,7 +48,7 @@ export function bayFree(bay: ShipState): boolean {
 // finished bay floor parks on it (game.dockShip): the clamp holds it again
 export const PARK_SPEED = 2 // m/s: faster than this is refused
 
-export type ParkPlan = { ok: true; bay: string } | { ok: false; why: string }
+export type ParkPlan = { ok: true; bay: string } | { ok: false; why: string; fast?: boolean }
 
 type V = { x: number; y: number; z: number }
 
@@ -62,11 +63,11 @@ export function freeBayNear(at: V, world: string, ships: readonly ShipState[], d
 }
 
 // What parking the flown ship needs, as game.dockShip decides it
-export function parkPlan(ship: ShipState, at: V, speed: number, ships: readonly ShipState[], designs: Designs): ParkPlan {
-  if (!designs(ship.design)?.needsBay) return { ok: false, why: 'only a ship laid out on a bay floor parks on one' }
-  if (docked(ship)) return { ok: false, why: 'a docking clamp already holds this ship' }
+export function parkPlan(ship: ShipState, at: V, speed: number, ships: readonly ShipState[], designs: Designs, say: Say<'ships'> = wordsOf('ships')): ParkPlan {
+  if (!designs(ship.design)?.needsBay) return { ok: false, why: say('notForBay') }
+  if (docked(ship)) return { ok: false, why: say('heldAlready') }
   const bay = freeBayNear(at, ship.world, ships, designs)
-  if (!bay) return { ok: false, why: `fly within ${BAY_REACH} m of a free bay floor` }
-  if (speed > PARK_SPEED) return { ok: false, why: `slow down to park: under ${PARK_SPEED} m/s` }
+  if (!bay) return { ok: false, why: say('noBay', { reach: BAY_REACH }) }
+  if (speed > PARK_SPEED) return { ok: false, fast: true, why: say('tooFast', { speed: PARK_SPEED }) }
   return { ok: true, bay: bay.id }
 }

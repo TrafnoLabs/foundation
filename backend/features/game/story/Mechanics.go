@@ -339,7 +339,7 @@ func (p *Package) when(file, src string) error {
 }
 
 func (p *Package) step(file, id string) error {
-	if p.Steps[id] == nil {
+	if p.storyStep(id) == nil {
 		return fmt.Errorf("%s: there is no step %q", file, id)
 	}
 	return nil

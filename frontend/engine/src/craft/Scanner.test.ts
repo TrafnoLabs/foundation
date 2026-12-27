@@ -17,7 +17,7 @@ test('a pulse gathers ore into pockets, nearest first', () => {
   assert.ok(found.every((p, i) => i === 0 || p.dist >= found[i - 1].dist))
   assert.match(scanLine(found, 36, called), /nearest \d+ m/)
   assert.equal(scan(() => false, { x: 0, y: 0, z: 0 }, 36).length, 0)
-  assert.match(scanLine([], 36, called), /no ore/)
+  assert.match(scanLine([], 36, called), /finds nothing/)
 })
 
 test('a pulse keeps each mineral in its own pockets and names them (V29)', () => {
