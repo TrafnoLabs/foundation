@@ -1,0 +1,21 @@
+{{template "head" .}}</head>
+<body class="list" data-refresh="{{.Refresh}}">
+<main>
+<p><a class="back" href="{{.Back}}">‹ Back to the book</a></p>
+{{if .Done}}<h1 role="status">Posted</h1>
+<p>What you said is in the discussion of this book, with the passage.</p>
+<p><a class="big" href="{{.Back}}">Go on reading</a></p>
+{{else}}<h1>Talk about a passage</h1>
+<p>It is posted under this book in its channel, where everybody who reads it there can answer.</p>
+{{with .Problem}}<p class="problem" role="alert">{{.}}</p>
+{{end}}<form class="say" method="post" action="{{.Base}}/quote">
+<input type="hidden" name="page" value="{{.Page}}">
+<label for="text">The passage</label>
+<textarea id="text" name="text" rows="6" required placeholder="Copy it from the page">{{.Text}}</textarea>
+<label for="words">What do you want to say?</label>
+<textarea id="words" name="words" rows="4">{{.Words}}</textarea>
+<button class="big" type="submit">Post</button>
+</form>
+{{end}}</main>
+</body>
+</html>

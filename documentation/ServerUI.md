@@ -833,6 +833,10 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 - **`mui.fileView`** offers *Download*, by the file's name, for a kind of file no browser shows, where it said *Open*.
 - `mui.icon` knows `tablet`, `computer` and `image`.
 
+## Changed in forge 81n-2: a book's card
+
+**`chat.book`** (`book`, a `nexusBook`'s id, with what its card says) draws a shared book in a message, and opens the reader over the workbench, or in a tab of its own in the guest client.
+
 ## Changed in forge 82g-3: a page's look, and queries a reader may lack
 
 - **`theme.pageLook`** (`look`, `value`, `from`, `label`, `disabled`; `change {theme, from}`) is how something a customer sees looks: a button that opens its colours, each with whether it can be read and a fix, its font and corners, and *Use a theme you made*. Keep both values `change` sends. When the theme has changed since the copy, it offers the new colours (`Themes.md` › *Themes on public pages*).

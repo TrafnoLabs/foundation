@@ -96,7 +96,7 @@ func (b *bookOut) chapters(sections []docx.BookSection, named func(id string, c 
 		if s.Level == 0 && len(s.Doc.Content) == 0 {
 			continue // nothing stands before the first chapter
 		}
-		c := epub.Chapter{Doc: prosemirror.Node{Type: "doc", Content: slices.Clone(s.Doc.Content)}}
+		c := epub.Chapter{ID: s.ID, Doc: prosemirror.Node{Type: "doc", Content: slices.Clone(s.Doc.Content)}}
 		if n := len(s.Heading); n > 0 {
 			c.Title, c.Above = s.Heading[n-1], strings.Join(s.Heading[:n-1], " ")
 		}
@@ -324,14 +324,7 @@ func (b *bookOut) savedAfter(at time.Time, only []string) bool {
 	if len(only) == 0 && when(b.page["lastSavedAt"]).After(at) {
 		return true
 	}
-	wanted := map[string]bool{}
-	for _, s := range b.printed() {
-		wanted[s.ID] = len(only) == 0 || slices.Contains(only, s.ID) || wanted[s.Parent]
-		if wanted[s.ID] && when(s.SavedAt).After(at) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(b.wanted(only), func(s manuscript.Section) bool { return when(s.SavedAt).After(at) })
 }
 
 func contributeLinks(reg *extensions.Registry, deps func() Deps) {

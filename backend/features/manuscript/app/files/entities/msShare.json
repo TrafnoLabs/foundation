@@ -1,0 +1,202 @@
+{
+  "id": "msShare",
+  "owner": "app:manuscript",
+  "name": "Shared in a channel",
+  "description": "What of a book its author shares in a channel of Messaging (forge 81n-2): some of its chapters or all of them. The channel's tenant has a copy of what is shared and nothing else; this record stays here, and only its author reads it. Read them with the story.shares query.",
+  "fields": [
+    {
+      "id": "user",
+      "name": "Person",
+      "type": "text",
+      "description": "Whose it is, by user id",
+      "required": true
+    },
+    {
+      "id": "book",
+      "name": "Book",
+      "type": "text",
+      "description": "The book, by page id",
+      "required": true
+    },
+    {
+      "id": "volume",
+      "name": "Volume",
+      "type": "text",
+      "description": "The Volume the book is kept in, so what is closed to AI stays so"
+    },
+    {
+      "id": "edition",
+      "name": "Edition",
+      "type": "text",
+      "description": "The edition it is shared from, by id",
+      "required": true
+    },
+    {
+      "id": "tenant",
+      "name": "Tenant",
+      "type": "text",
+      "description": "The global tenant, 2, for a channel of a global space; empty for this one"
+    },
+    {
+      "id": "channel",
+      "name": "Channel",
+      "type": "text",
+      "description": "The channel, by id",
+      "required": true
+    },
+    {
+      "id": "place",
+      "name": "Place",
+      "type": "text",
+      "description": "The space and the channel, as its author saw them"
+    },
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "description": "The book's title"
+    },
+    {
+      "id": "author",
+      "name": "Author",
+      "type": "text",
+      "description": "Its author as printed"
+    },
+    {
+      "id": "all",
+      "name": "All of it",
+      "type": "bool",
+      "description": "Whether the whole book is shared, whatever is written later too"
+    },
+    {
+      "id": "chapters",
+      "name": "Chapters",
+      "type": "list",
+      "description": "The parts and chapters shared, by id; none when all of it is",
+      "items": {
+        "id": "item",
+        "name": "Chapter",
+        "type": "text",
+        "description": "A section's id"
+      }
+    },
+    {
+      "id": "sends",
+      "name": "Cards",
+      "type": "json",
+      "description": "The cards posted in the channel, in order: [{text, subject, chapters}]"
+    },
+    {
+      "id": "download",
+      "name": "May be downloaded",
+      "type": "bool",
+      "description": "Whether the readers may take the file itself"
+    },
+    {
+      "id": "ended",
+      "name": "Taken back",
+      "type": "bool",
+      "description": "Whether it was taken back, which is for good"
+    },
+    {
+      "id": "schedule",
+      "name": "By itself",
+      "type": "json",
+      "description": "When the next chapter goes by itself: {frequency, weekday, monthDay, hour, zone}; empty for never"
+    },
+    {
+      "id": "next",
+      "name": "Next",
+      "type": "dateTime",
+      "description": "When that is next"
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "text",
+      "description": "Why nothing went the last time"
+    },
+    {
+      "id": "rev",
+      "name": "Change",
+      "type": "number",
+      "description": "Counts what its author changed"
+    },
+    {
+      "id": "text",
+      "name": "Text",
+      "type": "number",
+      "description": "The last of them that needs a new copy"
+    },
+    {
+      "id": "done",
+      "name": "Done",
+      "type": "number",
+      "description": "The last of them the channel has, or was refused"
+    },
+    {
+      "id": "textDone",
+      "name": "Text there",
+      "type": "number",
+      "description": "The last text the channel has"
+    },
+    {
+      "id": "textAt",
+      "name": "Text made at",
+      "type": "dateTime",
+      "description": "When that text was made"
+    },
+    {
+      "id": "sharedAt",
+      "name": "Shared at",
+      "type": "dateTime",
+      "description": "When the channel first had it"
+    },
+    {
+      "id": "label",
+      "name": "Label",
+      "type": "text",
+      "description": "What is shared, such as Chapters 1 to 3 of 31"
+    },
+    {
+      "id": "of",
+      "name": "Of",
+      "type": "number",
+      "description": "How many chapters the book has"
+    },
+    {
+      "id": "problem",
+      "name": "Problem",
+      "type": "text",
+      "description": "Why the last change did not reach the channel"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byUser",
+      "fields": [
+        "user"
+      ]
+    },
+    {
+      "id": "byBook",
+      "fields": [
+        "book"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "create": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "update": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || string(record.user ?? '') == principal.user",
+    "commands": [
+      "manuscript.share.make",
+      "manuscript.share.next",
+      "manuscript.share.text",
+      "manuscript.share.set",
+      "manuscript.share.kept"
+    ]
+  },
+  "titleField": "title"
+}

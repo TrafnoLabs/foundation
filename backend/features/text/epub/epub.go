@@ -22,6 +22,7 @@ import (
 
 // Chapter is one page of the book: its title and its document.
 type Chapter struct {
+	ID    string // whatever its caller knows it by; it is not in the book
 	Title string
 	Doc   prosemirror.Node
 	// Level is how deep it is in a novel's contents: 1 for a chapter in a
@@ -64,6 +65,8 @@ type Book struct {
 type Written struct {
 	Bytes    []byte
 	Warnings []string
+	// Chapters is which page of the book each of its chapters is, from 0
+	Chapters []int
 }
 
 var imageExt = map[string]string{"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
@@ -104,6 +107,7 @@ func Write(b Book) (Written, error) {
 	}
 	var toc []tocEntry
 	var spine []string
+	var chapters []int
 	begins := "" // where the text itself does
 	page := func(id, title, body string, linear bool) {
 		items = append(items, item{id: id, href: id + ".xhtml", mediaType: "application/xhtml+xml", data: []byte(xhtml(title, b.Language, body))})
@@ -241,6 +245,7 @@ func Write(b Book) (Written, error) {
 			begins = file
 		}
 		items = append(items, item{id: fmt.Sprintf("ch%d", i+1), href: file, mediaType: "application/xhtml+xml", data: []byte(doc)})
+		chapters = append(chapters, len(spine))
 		spine = append(spine, fmt.Sprintf("ch%d", i+1))
 	}
 	if ed != nil {
@@ -366,7 +371,7 @@ func Write(b Book) (Written, error) {
 	if err := z.Close(); err != nil {
 		return Written{}, err
 	}
-	return Written{Bytes: buf.Bytes(), Warnings: warnings}, nil
+	return Written{Bytes: buf.Bytes(), Warnings: warnings, Chapters: chapters}, nil
 }
 
 var (

@@ -181,6 +181,23 @@
     var x = e.clientX / window.innerWidth
     if (x < 0.3) turn(-rtl); else turn(rtl)
   })
+  // words selected can be talked about where the book was shared
+  var say = document.getElementById('say'), offered = 0
+  if (say) {
+    var ask = say.getAttribute('href')
+    document.addEventListener('selectionchange', function () {
+      clearTimeout(offered)
+      offered = setTimeout(function () {
+        var s = window.getSelection(), t = String(s).replace(/\s+/g, ' ').trim()
+        say.hidden = !t || t.length > 2000 || !s.anchorNode || !book.contains(s.anchorNode) || !book.contains(s.focusNode)
+        t = encodeURIComponent(t)
+        // an address has room for so much; the rest is copied by hand
+        say.setAttribute('href', ask + (t.length < 6000 ? '&text=' + t : ''))
+      }, 250)
+    })
+    // the press itself takes the selection away on some phones
+    say.addEventListener('mousedown', function (e) { e.preventDefault() })
+  }
   var from = null
   view.addEventListener('touchstart', function (e) { from = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null }, { passive: true })
   view.addEventListener('touchend', function (e) {

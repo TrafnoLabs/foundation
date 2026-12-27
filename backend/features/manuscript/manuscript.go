@@ -35,6 +35,8 @@ const (
 	EntityEdition     = "msEdition"
 	EntityMatter      = "msMatter"
 	EntityEditionFile = "msEditionFile"
+	// EntityShare is what of a book its author shares in a channel (81n-2)
+	EntityShare = "msShare"
 )
 
 // What a section is.
