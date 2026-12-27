@@ -1,0 +1,837 @@
+{
+  "id": "manuscript-naming",
+  "name": "Find names",
+  "description": "Asks the Name finder for names for one entry of a story bible, or looks a name up on the web, as a job of the person who asked (forge 81b-4), and keeps the answer for them to choose from.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "project",
+            "type": "string",
+            "description": "The page the story bible belongs to"
+          },
+          {
+            "id": "entry",
+            "type": "string",
+            "description": "The entry, by id"
+          },
+          {
+            "id": "record",
+            "type": "string",
+            "description": "Where the answer is kept"
+          },
+          {
+            "id": "run",
+            "type": "string",
+            "description": "Which run this is"
+          },
+          {
+            "id": "lookup",
+            "type": "string",
+            "description": "A name to look up, in place of asking"
+          },
+          {
+            "id": "style",
+            "type": "string",
+            "description": "Whose names to sound like"
+          },
+          {
+            "id": "like",
+            "type": "string",
+            "description": "Names to sound like"
+          },
+          {
+            "id": "meaning",
+            "type": "string",
+            "description": "What the name should say"
+          }
+        ]
+      }
+    },
+    {
+      "id": "isWeb",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(name ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "ifWeb",
+      "type": "flow.branch",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "query",
+      "type": "data.expression",
+      "title": "The name as it is written",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\\\"\" + replace(string(name), \"\\\"\", \"\") + \"\\\"\""
+      }
+    },
+    {
+      "id": "five",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "number",
+        "expr": "5"
+      }
+    },
+    {
+      "id": "web",
+      "type": "web.search",
+      "title": "What the web has",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "foundArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{run: run, lookup: true, results: map(rs ?? [], ({title: string(#.title ?? \"\"), url: string(#.url ?? \"\"), site: string(#.site ?? \"\"), text: string(#.snippet ?? \"\")}))}"
+      }
+    },
+    {
+      "id": "found",
+      "type": "live.sendCommand",
+      "title": "Keep what it has",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.naming.answered"
+      }
+    },
+    {
+      "id": "webFailArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{run: run, lookup: true, error: \"It could not be looked up: \" + string(f?.message ?? \"the search stopped\") + \".\"}"
+      }
+    },
+    {
+      "id": "webFailed",
+      "type": "live.sendCommand",
+      "title": "Say why not",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.naming.answered"
+      }
+    },
+    {
+      "id": "brief",
+      "type": "manuscript.nameBrief",
+      "title": "What is known of it",
+      "position": {
+        "x": 340,
+        "y": 400
+      }
+    },
+    {
+      "id": "ours",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "f == true \u0026\u0026 string(b?.project ?? \"\") == project"
+      }
+    },
+    {
+      "id": "ifOurs",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 200
+      }
+    },
+    {
+      "id": "ask",
+      "type": "flow.callGraph",
+      "title": "Ask for names",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "graph": "manuscript-nameMaker",
+        "catch": true,
+        "inputs": [
+          {
+            "id": "brief",
+            "name": "brief",
+            "type": "json",
+            "description": "What Name brief gathered: {kind, called, about, said, near, sounds, like, taken, world}"
+          },
+          {
+            "id": "meaning",
+            "name": "meaning",
+            "type": "string",
+            "optional": true,
+            "description": "What the author wants the name to say"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "names",
+            "name": "names",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "asked",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "(e ?? \"\") == \"\""
+      }
+    },
+    {
+      "id": "ifAsked",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "okArgs",
+      "type": "data.expression",
+      "title": "No name twice",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ns = filter(map(names ?? [], ({name: trim(string(#.name ?? \"\")), why: trim(string(#.why ?? \"\"))})), #.name != \"\" \u0026\u0026 len(#.name) \u003c= 120);\nlet firsts = len(ns) == 0 ? [] : map(values(groupBy(map(0..len(ns) - 1, ({i: #, n: lower(ns[#].name)})), #.n)), #[0].i);\nlet kept = map(sort(firsts), ns[#]);\n{run: run, names: kept[:min(len(kept), 12)], error: len(kept) == 0 ? \"The AI gave no names.\" : \"\"}"
+      }
+    },
+    {
+      "id": "answered",
+      "type": "live.sendCommand",
+      "title": "Keep them",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.naming.answered"
+      }
+    },
+    {
+      "id": "failArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{run: run, error: ours != true ? \"It is not in the story bible any more.\" : \"The AI could not be asked: \" + string(e ?? \"it stopped\") + \".\"}"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "live.sendCommand",
+      "title": "Say why not",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.naming.answered"
+      }
+    },
+    {
+      "id": "end",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "lookup"
+      },
+      "to": {
+        "node": "isWeb",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifWeb",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isWeb",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifWeb",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "lookup"
+      },
+      "to": {
+        "node": "query",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "ifWeb",
+        "pin": "true"
+      },
+      "to": {
+        "node": "web",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "query",
+        "pin": "value"
+      },
+      "to": {
+        "node": "web",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "five",
+        "pin": "value"
+      },
+      "to": {
+        "node": "web",
+        "pin": "limit"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "foundArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "web",
+        "pin": "results"
+      },
+      "to": {
+        "node": "foundArgs",
+        "pin": "rs"
+      }
+    },
+    {
+      "from": {
+        "node": "web",
+        "pin": "then"
+      },
+      "to": {
+        "node": "found",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "record"
+      },
+      "to": {
+        "node": "found",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "foundArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "found",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "webFailArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "web",
+        "pin": "failure"
+      },
+      "to": {
+        "node": "webFailArgs",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "web",
+        "pin": "error"
+      },
+      "to": {
+        "node": "webFailed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "record"
+      },
+      "to": {
+        "node": "webFailed",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "webFailArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "webFailed",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "entry"
+      },
+      "to": {
+        "node": "brief",
+        "pin": "entry"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "style"
+      },
+      "to": {
+        "node": "brief",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "like"
+      },
+      "to": {
+        "node": "brief",
+        "pin": "like"
+      }
+    },
+    {
+      "from": {
+        "node": "brief",
+        "pin": "found"
+      },
+      "to": {
+        "node": "ours",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "brief",
+        "pin": "brief"
+      },
+      "to": {
+        "node": "ours",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "project"
+      },
+      "to": {
+        "node": "ours",
+        "pin": "project"
+      }
+    },
+    {
+      "from": {
+        "node": "ifWeb",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifOurs",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ours",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifOurs",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOurs",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "brief",
+        "pin": "brief"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "brief"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "meaning"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "meaning"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "error"
+      },
+      "to": {
+        "node": "asked",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifAsked",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "asked",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifAsked",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "names"
+      },
+      "to": {
+        "node": "okArgs",
+        "pin": "names"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAsked",
+        "pin": "true"
+      },
+      "to": {
+        "node": "answered",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answered",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "okArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answered",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "run"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "run"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "error"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "ours",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failArgs",
+        "pin": "ours"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAsked",
+        "pin": "false"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOurs",
+        "pin": "false"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "record"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "failArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "webFailed",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "webFailed",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answered",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answered",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failed",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "end",
+        "pin": "then"
+      }
+    }
+  ]
+}

@@ -21,6 +21,7 @@ const (
 	EntityBook    = "msBook"
 	EntitySection = "msSection"
 	EntityDay     = "msDay"
+	EntityNaming  = "msNaming" // names asked for (forge 81b-4)
 )
 
 // What a section is.
