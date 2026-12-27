@@ -1,0 +1,1 @@
+**Files of a game** (forge 393j-1, `documentation/Game.md` › *The files of a game*): a model, picture or sound of a game is an `asset` part naming its bytes by SHA-256 in `GAMEFILES_<tenant>`; put bytes there only through `gamefiles.Store.Put`, which looks at them in a child process, and draw them only through the engine's `story/Files.ts`, never by an address of your own.

@@ -196,7 +196,7 @@ func TestLoadRefuses(t *testing.T) {
 		{"models/post.json", `{"id":"post","parts":[{"shape":"ball","size":[1,200,4]}]}`, "models/post.json: a ball is cut into 2 to 64"},
 		{"models/post.json", `{"id":"post","parts":[{"shape":"dog"}]}`, `models/post.json: there is no shape "dog"`},
 		{"models/post.json", `{"id":"post","parts":[{"shape":"ashes","color":"grey"}]}`, `models/post.json: "grey" is not a color`},
-		{"models/post.json", `{"id":"post","parts":[{"shape":"ashes","parts":[{"shape":"ashes"}]}]}`, "models/post.json: a part is a shape or holds parts"},
+		{"models/post.json", `{"id":"post","parts":[{"shape":"ashes","parts":[{"shape":"ashes"}]}]}`, "models/post.json: a part is a shape, holds parts or shows a file"},
 		{"models/post.json", `{"id":"post","parts":` + strings.Repeat(`[{"parts":`, 7) + `[{"shape":"ashes"}]` + strings.Repeat(`}]`, 7) + `}`, "within parts 7 deep"},
 		{"companions/dog.json", `{"id":"dog","name":"Dog","title":"a dog","dialogue":"dog","step":"walk","color":"#111111","polearm":1,"reach":1,"every":1,"speed":1,"kill":"Bite.","futile":"Bark."}`, `companions/dog.json: there is no dialogue "dog"`},
 		{"nights/long.json", `{"id":"long","title":"Long","hour":25}`, "nights/long.json: a night needs"},

@@ -371,6 +371,18 @@ An agent uses the same tools, as itself:
 - ***Game author*** (`game.RoleAuthor`, 140) is the role to give it: `game.read`, `game.write` and `game.play` in the tenant, and nothing else.
 - **A review is answered** by it, and by a person's chat, with `game.pull.read`, `game.apply` and `game.finish` on the pull request's branch, which adds a commit to the same pull request, and `game.pull.comment`.
 
+## The files of a game (forge 393j-1)
+A game may hold models (`glb`), pictures (`png`, `jpg`, `webp`) and sounds (`ogg`, `mp3`, `wav`) made elsewhere. Each is an `asset` part, `assets/<id>.json` with `type`, `title`, `credit` (who made it, under which license), and the file's `sha256` and `size`; the file itself is `assets/<id>.<type>`.
+
+- **Kept once**: the bytes are in the tenant's object store `GAMEFILES_<tenant>` (`features/game/files`) under their SHA-256, however many games, branches and commits name them. A part names the hash, so undo, a branch, a merge and an older commit need nothing of their own to have their files. Nothing takes a file away yet.
+- **Looked at before it is kept**, in a child process with limits (`gamefiles.Child`, `FOUNDATION_GAMEFILE_CHILD`): at most 95 MB (the servers in front take 100), a picture at most 8192 pixels a side, a model at most 2 million triangles and 20 000 nodes, whole in one file: one that points at other files, or packed with Draco, meshopt or KTX2, is refused with what to do about it. What a file is comes from its bytes, never its name.
+- **Routes**: `POST /api/v1/game/files` with the file as the body (`game.write`) answers `{file: {type, sha256, size, width?, height?, triangles?}}`; `GET /api/v1/game/files/<sha256>` (`game.read`) gives it back. A file becomes a game's when an asset part names it. In the browser, `GameFiles` (`services/GameFiles.ts`); in Go, `liveclient.PostFile`.
+- **Shown by a model's part**: `{"asset": "pump", "at": …}` in place of a `shape`, `parts` or both, or `"picture": "bark"` on a shape. The check refuses a file the game does not have, and a sound where a model should be.
+- **In the engine**, `story/Files.ts` fetches a file once by its hash and shares it among everything that shows it (what it shares has `userData.shared`, which `dispose` leaves alone). `AreaViewport` takes `openFile`. An asset without a hash, or whose file cannot be read, is drawn as a box with its name on it. `story/ModelView.ts` shows one model by itself.
+- **In a folder**, the part leaves out `sha256` and `size` (`story.WithFile`): they are worked out from the file beside it, so a file replaced there is noticed with nothing written down.
+
+Sounds are kept and heard in the editor; nothing plays one in a game yet.
+
 ## A world of a game (forge 393l-2)
 
 A world plays a game as an area does. `gameWorld` has `game`, set by `game.createWorld` or `game.setWorld` and refused for a game there is not; an empty one takes it out. A world without a game, and every world made before, plays the built-in one, the salt moon. What is built in a world stays when its game changes; a ship of a design the game does not have is not drawn.
