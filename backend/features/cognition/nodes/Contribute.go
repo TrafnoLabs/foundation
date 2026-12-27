@@ -192,7 +192,7 @@ func contributeFlow(reg *extensions.Registry) {
 		Title:       "For each",
 		Category:    "Flow",
 		Description: "Runs its Body once for each item of a list, then continues by Completed",
-		Example:     "For each edge the user deleted, send hello.disconnect with the item as the edge's id",
+		Example:     "For each edge the user deleted, send board.disconnect with the item as the edge's id",
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("list", "List", cognition.Any, "The items, a JSON array")},
 			Out: []cognition.Pin{

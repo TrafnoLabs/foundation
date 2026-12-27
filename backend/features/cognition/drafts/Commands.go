@@ -278,8 +278,8 @@ func commandSpecs() []spec {
 		{
 			id: "bp.create", title: "Create a graph", create: true, events: []string{EventCreated},
 			description: "Makes a new Cognition graph (a blueprint) with the target as its id: of a kind (bp.listKinds), with its name, or as a copy of another graph (from). A kind with one event starts with that event node.",
-			args:        `{"type":"object","properties":{"kind":{"type":"string","description":"The graph kind, e.g. ui.handler"},"name":{"type":"string","description":"What people call it, e.g. Reassign a task"},"description":{"type":"string","description":"What it does and when it runs, for a model"},"owner":{"type":"string","description":"What it belongs to, e.g. app:hello"},"spec":{"type":"object","description":"What the kind needs beyond the nodes (bp.listKinds)"},"from":{"type":"string","description":"A graph to copy"}}}`,
-			example:     `{"kind":"ui.handler","name":"Reset the counter","owner":"app:hello"}`,
+			args:        `{"type":"object","properties":{"kind":{"type":"string","description":"The graph kind, e.g. ui.handler"},"name":{"type":"string","description":"What people call it, e.g. Reassign a task"},"description":{"type":"string","description":"What it does and when it runs, for a model"},"owner":{"type":"string","description":"What it belongs to, e.g. app:tasks"},"spec":{"type":"object","description":"What the kind needs beyond the nodes (bp.listKinds)"},"from":{"type":"string","description":"A graph to copy"}}}`,
+			example:     `{"kind":"ui.handler","name":"Reset the counter","owner":"app:tasks"}`,
 			decide: func(c *decision) ([]live.NewEvent, []live.Problem) {
 				if c.exists {
 					return nil, problem("target", fmt.Sprintf("there is already a graph %q", c.Target.ID), "choose another id, or change it with the other bp.* commands")
@@ -598,7 +598,7 @@ func commandSpecs() []spec {
 		{
 			id: "bp.setInfo", title: "Describe a graph", events: []string{EventInfoSet},
 			description: "Sets a graph's name, description, owner, whether its runs are private, and spec (what its kind needs, e.g. a command graph's command type; bp.listKinds).",
-			args:        `{"type":"object","properties":{"name":{"type":"string","description":"What people call it"},"description":{"type":"string","description":"What it does and when it runs, for a model"},"owner":{"type":"string","description":"What it belongs to, e.g. app:hello"},"private":{"type":"boolean","description":"true for a graph that works on what only one person may read: its traces and jobs then keep the nodes that ran, never a value or an error's text"},"spec":{"type":"object","description":"What the kind needs beyond the nodes (bp.listKinds); replaces the spec"}}}`,
+			args:        `{"type":"object","properties":{"name":{"type":"string","description":"What people call it"},"description":{"type":"string","description":"What it does and when it runs, for a model"},"owner":{"type":"string","description":"What it belongs to, e.g. app:tasks"},"private":{"type":"boolean","description":"true for a graph that works on what only one person may read: its traces and jobs then keep the nodes that ran, never a value or an error's text"},"spec":{"type":"object","description":"What the kind needs beyond the nodes (bp.listKinds); replaces the spec"}}}`,
 			example:     `{"description":"Sets the counter to zero"}`,
 			decide: func(c *decision) ([]live.NewEvent, []live.Problem) {
 				in, problems := decode2[Info](c)

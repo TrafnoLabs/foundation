@@ -270,7 +270,7 @@ var configExamples = map[string]string{
 	"ui.openLink":   `{"link":"workbench:graph/agents-agent"}`,
 	"ui.openEditor": `{"kind":"task"}`,
 	"ui.focus":      `{"entity":"mailDraft","field":"body"}`,
-	"ui.confirm":    `{"message":"Reset the counter?","handler":"hello-onResetConfirmed"}`,
+	"ui.confirm":    `{"message":"Reset the counter?","handler":"counter-onResetConfirmed"}`,
 	"ui.share":      `{"entity":"account"}`,
 }
 
@@ -660,7 +660,7 @@ func Contribute(reg *extensions.Registry) {
 			h.Do(ui.Action{Type: "share", Resource: resource, Name: str(in, "title", "")})
 			return nil
 		})
-	effect(320, "ui.confirm", "Confirm", "Asks the user to confirm; their answer runs another handler graph with {confirmed}", "Confirm \"Reset the counter?\" then hello-onResetConfirmed",
+	effect(320, "ui.confirm", "Confirm", "Asks the user to confirm; their answer runs another handler graph with {confirmed}", "Confirm \"Reset the counter?\" then counter-onResetConfirmed",
 		`{"type":"object","properties":{"message":{"type":"string","title":"Message"},"handler":{"type":"string","title":"Handler","description":"The handler graph the answer goes to"}},"required":["handler"]}`,
 		[]cognition.Pin{{ID: "message", Name: "Message", Type: "string", Optional: true, Description: "The question; the config's when unconnected"}},
 		func(h Host, x *cognition.Exec, in cognition.Values) error {

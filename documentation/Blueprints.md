@@ -20,7 +20,7 @@ Decided while building:
 - **Tree overlays**: a page drawn by a Go render function takes added nodes from commands, so a model can add a button before pages are prefabs (forge 004-Prefabs).
 - **Test runs are dry runs**: in `bp.test`, a handler's host and an action's sender record the commands they would send, and a command graph's host records its events. Nothing is sent or committed.
 - **A handler's failure names the node**: its message is public, `<graph> failed at <node>: <error>. Its run is in the graph's Log Viewer.`
-- **Built-in graphs can be editable defaults** (`cognition.BuiltIn.Editable`), as Hello's are. A tenant's published version replaces them in that tenant.
+- **Built-in graphs can be editable defaults** (`cognition.BuiltIn.Editable`), as the demo app's are. A tenant's published version replaces them in that tenant.
 
 ### The kinds
 | Kind | Starts on | Returns | Package |
@@ -57,30 +57,30 @@ Every node type has a description, an example and its pins described. `hello_tes
 - **Commands**: `ui.insertNode {parent, index?, node}` and `ui.removeNode {key}`, on the target `pageTree.<page id with - for />` (`def` stream). They need the new action `ui.design` (class write). A node is validated against the catalog first.
 - **Applying them**: every session with subscriptions holds its page's `ui.overlay` query. The root render adds the inserts under the node at `parent` (a key path joined by `/`), so a change renders the page again.
 
-### The Hello app
-`ui/hello` now has no Go handlers.
-- **Its graphs** are embedded editable built-ins (`graphs/*.json`, owner `app:hello`):
-  - the handlers `hello-onIncrement`, `-onGreet`, `-onTab`, `-onConnect` (branching on *Can connect?*: a node joined to itself is a toast), `-onDisconnect`, `-onDelete` (For each edge), `-onMove`, `-onSelect` and `-onOpenItem`;
-  - the command graph `cmd-hello-increment` and the query graph `qry-hello-counter`.
+### The demo app
+`ui/livetest` now has no Go handlers.
+- **Its graphs** are embedded editable built-ins (`graphs/*.json`, owner `app:demo`):
+  - the handlers `demo-onIncrement`, `-onGreet`, `-onTab`, `-onConnect` (branching on *Can connect?*: a node joined to itself is a toast), `-onDisconnect`, `-onDelete` (For each edge), `-onMove`, `-onSelect` and `-onOpenItem`;
+  - the command graph `cmd-demo-increment` and the query graph `qry-demo-counter`.
 - **Its tree** names them.
 - **Still Go**: its render functions and `OnOpen` (until prefabs, forge 04), and the shared graph's commands, query and projectors (until records, forge 03).
 
 ### Verification of slice 15
-- **Go tests** (`ui/hello`, on an embedded NATS with the engine, drafts and nodes):
+- **Go tests** (`ui/livetest`, on an embedded NATS with the engine, drafts and nodes):
   - two users see each other's increments through the graph handler, command and query;
-  - `hello.increment` by 2, acks, duplicates and rejections;
+  - `demo.increment` by 2, acks, duplicates and rejections;
   - *On connect*'s branch toasting a node joined to itself;
   - presence, and view state surviving its connection.
 - **The plan's acceptance, through commands alone** (what the chat's tools send):
-  - `bp.*` built a `hello.reset` command graph and an *On reset* handler, and published both;
+  - `bp.*` built a `demo.reset` command graph and an *On reset* handler, and published both;
   - `ui.insertNode` added a Reset button to the open page;
   - clicking it toasted and set the counter to 0;
   - republished with another message, the handler changed at the next click, in the same tab;
   - a failing handler reported its graph and node.
-- **Also tested**: every Hello graph resolves with no problems, and every node type has its metadata. `cognitionnodes` covers expression identifiers and builtin shadowing. The whole suite passes.
+- **Also tested**: every the demo app graph resolves with no problems, and every node type has its metadata. `cognitionnodes` covers expression identifiers and builtin shadowing. The whole suite passes.
 - **In headless Chromium** (Axiom against Forge's `serve`, two accounts):
   - Ada wired a *Toast* after *Send command* in *On increment*, configured it and published v2;
-  - Bob's open Hello tab showed "Incremented by a blueprint" on his next click, with no reload;
+  - Bob's open the demo app tab showed "Incremented by a blueprint" on his next click, with no reload;
   - the Test panel ran the draft.
 - **Not seen**: a real model driving the tools (the acceptance was run through the same commands), and handler latency judged by a person.
 
@@ -90,19 +90,19 @@ Every node type has a description, an example and its pins described. `hello_tes
 3. *Send command* reports `problems` and `message` but no sequence: `ui.Handle.Command` does not return one.
 4. *Confirm* does not wait for the answer; it names the handler graph the answer runs.
 5. Command and query graphs run under tight limits (200 steps, 2 s; handlers 500, 3 s).
-6. Hello's built-in graphs are editable defaults rather than seeded drafts, so a tenant that never edits them has no rows.
+6. The demo app's built-in graphs are editable defaults rather than seeded drafts, so a tenant that never edits them has no rows.
 
 ## Changed in slice 23
-For the Hello task list (forge 03i, [Records.md › Built in slice 23](Records.md#built-in-slice-23)):
+For the demo task list (forge 03i, [Records.md › Built in slice 23](Records.md#built-in-slice-23)):
 - **Record nodes** (`records/nodes`, category *Records*): *Create record*, *Update record*, *Delete record*, *Add to* and *Remove from* in `command` graphs, whose events commit with the command's as one batch; *Get record*, *Query* and *Aggregate* in every kind, which a `data.query` graph watches to run again; *On record changed*, an `app.trigger` event (run as jobs since slice 45, [Jobs.md](Jobs.md#triggers)). Elsewhere than a command graph, a write is *Send command* with `record.*`.
 - ***Current user*** (`live.currentUser`): the run's user id as text.
 - **A command graph's host** carries the command's `Decision`, so nodes can read and change other targets in its area.
-- **Hello's task graphs** (built-in, editable, owner `app:hello`):
-  - the handlers `hello-onOpenTasks`, `-onAddTask` (a title is needed; *Assign to me* uses *Current user*), `-onEditTask` (done sends `task.toggle`, other fields `record.update`), `-onFilterTasks` and `-onSortTasks` (they set the view state the rows query is bound to) and `-onClearDone`;
+- **The demo app's task graphs** (built-in, editable, owner `app:demo`):
+  - the handlers `demo-onOpenTasks`, `-onAddTask` (a title is needed; *Assign to me* uses *Current user*), `-onEditTask` (done sends `task.toggle`, other fields `record.update`), `-onFilterTasks` and `-onSortTasks` (they set the view state the rows query is bound to) and `-onClearDone`;
   - the command graphs `cmd-task-toggle` (*Update record* with the opposite of the task's `done`, so two toggles at once both count) and `cmd-task-clearDone` (*Query* the done tasks, then *For each* *Delete record*, up to 50, one batch);
-  - the query graph `qry-hello-openTasks` (*Aggregate* count where not done → `{open, label}`).
+  - the query graph `qry-demo-openTasks` (*Aggregate* count where not done → `{open, label}`).
 
 ## Changed in slice 28
-For the Hello task page as the *Task list* prefab (forge 04d, [ServerUI.md › Built in slice 28](ServerUI.md#built-in-slice-28)):
+For the demo task page as the *Task list* prefab (forge 04d, [ServerUI.md › Built in slice 28](ServerUI.md#built-in-slice-28)):
 - **A prefab may use built-in graphs**: its graphs and its `data.query` queries are checked against drafts, published graphs and built-ins.
-- **Hello's task graphs**: `hello-onEditTask` is gone with the table; new are *Task row*'s `taskRow-onToggle` (*Get prop* the task's id and `done`, *Raise event* `toggled` with the opposite) and `taskRow-onRename` (*Raise event* `renamed` when the trimmed title is not empty and differs), and *Task list*'s `hello-onTaskToggled` (*Send command* `task.toggle`) and `hello-onTaskRenamed` (*Send command* `record.update` of the title). `hello-onAddTask`, `-onFilterTasks`, `-onSortTasks` and `-onClearDone` are *Task list*'s handlers unchanged, setting its instance's state. 23 Hello graphs in all.
+- **The demo app's task graphs**: `demo-onEditTask` is gone with the table; new are *Task row*'s `taskRow-onToggle` (*Get prop* the task's id and `done`, *Raise event* `toggled` with the opposite) and `taskRow-onRename` (*Raise event* `renamed` when the trimmed title is not empty and differs), and *Task list*'s `demo-onTaskToggled` (*Send command* `task.toggle`) and `demo-onTaskRenamed` (*Send command* `record.update` of the title). `demo-onAddTask`, `-onFilterTasks`, `-onSortTasks` and `-onClearDone` are *Task list*'s handlers unchanged, setting its instance's state. 23 the demo app graphs in all.

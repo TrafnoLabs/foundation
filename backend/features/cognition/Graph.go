@@ -23,7 +23,7 @@ type Graph struct {
 	Description string `json:"description"`
 	Kind        string `json:"kind"`
 	Version     int    `json:"version"` // the published version; a run records it
-	// Owner is what the graph belongs to, such as "app:hello" or
+	// Owner is what the graph belongs to, such as "app:tasks" or
 	// "prefab:card"; empty for a tenant's own graphs.
 	Owner string `json:"owner,omitempty"`
 	// Spec is what its kind needs beyond the nodes, such as a command

@@ -274,7 +274,7 @@ func commandSpecs() []spec {
 			id: "entity.create", title: "Create an entity type", create: true, events: []string{EventCreated},
 			description: "Makes a new entity type (a schema for records, such as Task) with the target as its id, and its fields. A field's id is made from its name when left out; records keep values by field id, so a rename never touches them. The title field is the first text field unless given.",
 			args:        `{"type":"object","properties":{"name":{"type":"string","description":"What people call it, e.g. Task"},"description":{"type":"string","description":"What a record of it is, for a model"},"owner":{"type":"string","description":"app:<appId>, or tenant for a type apps share"},"titleField":{"type":"string","description":"The field shown as a record's title, by id"},"fields":{"type":"array","items":` + fieldSchema + `,"description":"Its fields, as entity.addField takes them"}},"required":["name"]}`,
-			example:     `{"name":"Task","owner":"app:hello","fields":[{"name":"title","type":"text","required":true},{"name":"done","type":"bool"},{"name":"due","type":"date"},{"name":"assignee","type":"relation","relation":{"entity":"user"}}]}`,
+			example:     `{"name":"Task","owner":"app:tasks","fields":[{"name":"title","type":"text","required":true},{"name":"done","type":"bool"},{"name":"due","type":"date"},{"name":"assignee","type":"relation","relation":{"entity":"user"}}]}`,
 			decide: func(c *decision) ([]live.NewEvent, []live.Problem) {
 				if c.exists {
 					return nil, problem("target", fmt.Sprintf("there is already an entity type %q", c.Target.ID), "choose another id, or change it with the other entity.* commands")

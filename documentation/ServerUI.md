@@ -61,10 +61,10 @@ Client actions (`ui.Action`) that are built: `toast`, `openEditor`, `rename`, `c
   - `ContributeLive`, the `ui` live extension (`ui.open`, `ui.event`, `ui.close`). Opening runs on its own goroutine, because it waits up to 3 seconds for the page's queries' first snapshots. A connection's sessions close with it, and their records stay.
 - **`ui/tools`**: `ui.listComponents`, `ui.describeComponent` and `ui.previewTree` (a tree's problems with their key paths).
 - **`ui/settings`**: `ui.layouts`.
-- **`ui/hello`**, the Hello app, written in Go as the plan asks:
-  - **Data**: the aggregates `hello.counter` (command `hello.increment`, event `incremented`) and `hello.graph` (`hello.connect`, `hello.disconnect`, `hello.moveNode`), each with its projector and query, on the `app_hello` stream;
-  - **Pages**: `hello/main` (a shared counter, a greeting kept in view state from a text field bound to local state, and docked sub-tabs with the shared graph and a list of items) and `hello/item`;
-  - **Editor kinds**: `app:hello:main` and `app:hello:item`;
+- **`ui/livetest`**, the demo app, written in Go as the plan asks (it was an application of Axiom's, *Hello*, until [forge 099-086](Apps.md#changed-in-forge-099-086-the-hello-app-is-gone); now only the tests have it, with the ids `demo` in place of `hello`):
+  - **Data**: the aggregates `demo.counter` (command `demo.increment`, event `incremented`) and `demo.graph` (`demo.connect`, `demo.disconnect`, `demo.moveNode`), each with its projector and query, on the `app_demo` stream;
+  - **Pages**: `demo/main` (a shared counter, a greeting kept in view state from a text field bound to local state, and docked sub-tabs with the shared graph and a list of items) and `demo/item`;
+  - **Editor kinds**: `app:demo:main` and `app:demo:item`;
   - **Access**: the resource type `hello` (`read`, `write`).
 
 ### Browser
@@ -87,10 +87,10 @@ Client actions (`ui.Action`) that are built: `toast`, `openEditor`, `rename`, `c
 ### Verification of slice 13
 See [Live.md › Verification of slice 13](Live.md#verification-of-slice-13). For the UI in particular:
 - `ui` tests check that a bound prop patches alone without rendering, that only the region that read a change renders again, that a stale event gets the tree, and that `Diff` patches turn one tree into another.
-- In headless Chromium, the Hello app's MUI cards, docked sub-tabs and React Flow graph drew in Foundation's example app and in Axiom.
+- In headless Chromium, the demo app's MUI cards, docked sub-tabs and React Flow graph drew in Foundation's example app and in Axiom.
   - A greeting typed into local state appeared after *Greet*.
   - An item opened as its own top-level tab.
-  - After a reload, both tabs came back with the selected one, and the Hello tab resumed its view state (greeting and sub-tab) from NATS KV.
+  - After a reload, both tabs came back with the selected one, and the demo tab resumed its view state (greeting and sub-tab) from NATS KV.
 
 ### Decisions to review after seeing it
 - The look of the primitives in a workbench tab. The app's dark workbench and light MUI surfaces show cards as white panels on black, and secondary text is hard to read: the known dark-preference issue from slice 7.
@@ -102,17 +102,17 @@ See [Live.md › Verification of slice 13](Live.md#verification-of-slice-13). Fo
 For blueprints ([Blueprints.md](Blueprints.md)):
 - A handler a page has no Go handler for runs as the published `ui.handler` graph with that id (`ui.HandlerRunner`, `ui.Options.Graphs`, `uiimpl.WithGraphs`); `Handle.Value(path)` reads the payload and `Handle.Page()` the page.
 - **Tree overlays**: `ui.insertNode` and `ui.removeNode` add nodes to a page's tree by command (action `ui.design`); every session holds its page's `ui.overlay` query.
-- The Hello app's handlers, its counter's command and query are graphs.
+- The demo app's handlers, its counter's command and query are graphs.
 
 ## Changed in slice 23
-For the Hello task list (forge 03i, [Records.md › Built in slice 23](Records.md#built-in-slice-23)):
+For the demo task list (forge 03i, [Records.md › Built in slice 23](Records.md#built-in-slice-23)):
 - **Query params bound to view state.** `QueryRef.Bind` maps a param to `state.<path>` (`{"where": "state.where", "sort": "state.sort"}`). When a handler changes that state, the session subscribes again with the new params; the old data stays shown until the new snapshot replaces it, and results from the replaced subscription are dropped. A nil state value leaves the param as `Params` has it.
 - **A new session's `OnOpen` runs before its queries open**, so bound queries open with its view state.
-- **`Page.Setup`** runs every time a session opens, before its queries: for what the page needs to exist (Hello seeds *Task* there). A failure fails the opening.
+- **`Page.Setup`** runs every time a session opens, before its queries: for what the page needs to exist (the demo app seeds *Task* there). A failure fails the opening.
 - **`Handle.Query(query, params)`** reads a query once, as the handle's principal.
 - **`mui.table` columns** take a `type` (`text`, `number`, `bool`, `date`, `dateTime`, `enum`), `editable` (a `bool` cell's checkbox sends the new `edit` event, `{key, field, value}`), `options` (an `enum` column's labels) and `sortField` (what `sort` names when `field` is a path). `field` is a dotted path, so a column can show `_expanded.assignee.displayName`.
 - **A row updated in place reaches the page.** `live.Apply` changed the held data in place, and the rendered props shared it, so the bound prop never looked changed; it now copies (see Records.md).
-- **The Hello app** has the task list: the page `hello/tasks`, the editor kind `app:hello:tasks` (icon `checklist`, added to the icon map) and an *Open task list* button on its main page.
+- **The demo app** has the task list: the page `demo/tasks`, the editor kind `app:demo:tasks` (icon `checklist`, added to the icon map) and an *Open task list* button on its main page.
 
 ## Built in slice 25
 Forge's part 4a ([forge 004-Prefabs.md](../../forge/documentation/plans/archive/004-Prefabs.md)): what a **prefab** is, as a definition edited by several people at once. Nothing renders a prefab yet; part 4b (the template evaluator) does.
@@ -120,7 +120,7 @@ Forge's part 4a ([forge 004-Prefabs.md](../../forge/documentation/plans/archive/
 ### The definition
 `ui.Prefab` (`ui/Prefab.go`) is a reusable component:
 ```json
-{ "id": "taskRow", "name": "Task row", "description": "One task with a checkbox", "owner": "app:hello",
+{ "id": "taskRow", "name": "Task row", "description": "One task with a checkbox", "owner": "app:demo",
   "props":  { "task": { "type": "record", "entity": "task", "required": true } },
   "state":  { "editing": { "type": "bool", "default": false } },
   "events": { "toggled": { "payload": { "id": "string", "done": "bool" } } },
@@ -245,7 +245,7 @@ Made while building:
 7. **Expressions read queries as `queries.<name>`** and cannot read `local`; `app` is `{id, page}` until applications have settings.
 8. ***Get prop* and *Get query data*** were added, since handlers see their instance's props and queries; *Raise event* takes its payload as declared input pins.
 9. **`uinodes.PrefabHost`** is a separate interface, so hosts that only run handlers need nothing new.
-10. **The sx rule exempts Go render functions** (Hello's pages use `height`, `flex` and `minHeight`); the token set is strict (no sizes, flex or borders) until forge 04 question 4 is answered.
+10. **The sx rule exempts Go render functions** (the demo app's pages use `height`, `flex` and `minHeight`); the token set is strict (no sizes, flex or borders) until forge 04 question 4 is answered.
 11. **`prefab.preview` is a throwaway session**, so it renders exactly as a page does.
 
 ### Verification of slice 26
@@ -260,7 +260,7 @@ Made while building:
 - Forge's server, run fresh: `POST /api/v1/ui/prefabs/preview {prefab: "nope"}` answers a `ui.error` tree with the problem at `["root"]`, and the extension points list `prefab.preview`, `ui.raiseEvent` and `ui.subscribe`.
 
 ### Decisions to review after seeing it
-In the Prefab Editor's canvas ([forge 4c](../../forge/documentation/plans/archive/004c-PrefabEditor.md)) and with Hello's task page as *Task list* ([forge 4d](../../forge/documentation/plans/archive/004d-TaskListPrefabs.md)):
+In the Prefab Editor's canvas ([forge 4c](../../forge/documentation/plans/archive/004c-PrefabEditor.md)) and with the demo app's task page as *Task list* ([forge 4d](../../forge/documentation/plans/archive/004d-TaskListPrefabs.md)):
 - rows in place and slot content in a box (decision 2), and how they lay out;
 - an instance's state removed when it is no longer drawn (decision 6);
 - the strict sx token set (decision 10, forge 04 question 4).
@@ -302,44 +302,44 @@ Made while building:
 - Logic running dry on the Canvas, and *Interact*'s dry-run log (decisions 3 and 4).
 
 ## Built in slice 28
-Forge's part 4d ([forge 004d-TaskListPrefabs.md](../../forge/documentation/plans/archive/004d-TaskListPrefabs.md)), the iteration's demo: the Hello app's task page is the *Task list* prefab, which repeats *Task row*, and both are made only by `prefab.*` commands. Its Go render function is gone.
+Forge's part 4d ([forge 004d-TaskListPrefabs.md](../../forge/documentation/plans/archive/004d-TaskListPrefabs.md)), the iteration's demo: the demo app's task page is the *Task list* prefab, which repeats *Task row*, and both are made only by `prefab.*` commands. Its Go render function is gone.
 
 ### The prefabs
-- ***Task row*** (`taskRow`, owner `app:hello`): prop `task` (a record of *Task*); events `toggled {id, done}` and `renamed {id, title}`; slot `actions`. Its template is a row of a checkbox bound to `props.task.done` (`change` → `onToggle`), the title in a text field (`blur` and `submit` → `onRename`), a `when` drawing the due chip (`mui.chip`, colour `primary`, outlined) when the task has a due date, a `when` drawing the assignee's name from `_expanded.assignee`, and the `actions` slot. `onToggle` (`taskRow-onToggle`) raises `toggled` with the task's id and the opposite of its `done`; `onRename` (`taskRow-onRename`) raises `renamed` with the trimmed title when it is not empty and differs.
-- ***Task list*** (`taskList`, owner `app:hello`): prop `heading` (`Tasks`); state `show`, `where`, `sort` and `sortShown`; queries `tasks` (`records.find` on *Task*, expanding `assignee`, `where` and `sort` bound to its state) and `open` (the `hello.openTasks` graph). Its template is the heading with the open count, the add form (*New task*, *Due*, *Assign to me*, *Add*, its values in local state), the tools (*Show*; *Sort by* Due, Title or Created and a direction button whose label, icon and payload are `=` expressions over `state.sortShown`; *Clear done*), and a `repeat` of *Task row* over `query:tasks`, with a `when` showing an empty state when there are none. Its handlers are Hello's graphs: `onAdd` (`hello-onAddTask`), `onShow` (`hello-onFilterTasks`), `onSort` (`hello-onSortTasks`), `onClearDone` (`hello-onClearDone`), and, for its rows' events, `onToggled` (`hello-onTaskToggled`, sending `task.toggle`) and `onRenamed` (`hello-onTaskRenamed`, sending `record.update`).
+- ***Task row*** (`taskRow`, owner `app:demo`): prop `task` (a record of *Task*); events `toggled {id, done}` and `renamed {id, title}`; slot `actions`. Its template is a row of a checkbox bound to `props.task.done` (`change` → `onToggle`), the title in a text field (`blur` and `submit` → `onRename`), a `when` drawing the due chip (`mui.chip`, colour `primary`, outlined) when the task has a due date, a `when` drawing the assignee's name from `_expanded.assignee`, and the `actions` slot. `onToggle` (`taskRow-onToggle`) raises `toggled` with the task's id and the opposite of its `done`; `onRename` (`taskRow-onRename`) raises `renamed` with the trimmed title when it is not empty and differs.
+- ***Task list*** (`taskList`, owner `app:demo`): prop `heading` (`Tasks`); state `show`, `where`, `sort` and `sortShown`; queries `tasks` (`records.find` on *Task*, expanding `assignee`, `where` and `sort` bound to its state) and `open` (the `demo.openTasks` graph). Its template is the heading with the open count, the add form (*New task*, *Due*, *Assign to me*, *Add*, its values in local state), the tools (*Show*; *Sort by* Due, Title or Created and a direction button whose label, icon and payload are `=` expressions over `state.sortShown`; *Clear done*), and a `repeat` of *Task row* over `query:tasks`, with a `when` showing an empty state when there are none. Its handlers are the demo app's graphs: `onAdd` (`demo-onAddTask`), `onShow` (`demo-onFilterTasks`), `onSort` (`demo-onSortTasks`), `onClearDone` (`demo-onClearDone`), and, for its rows' events, `onToggled` (`demo-onTaskToggled`, sending `task.toggle`) and `onRenamed` (`demo-onTaskRenamed`, sending `record.update`).
 
-### How Hello gets them
-- **Seeded by commands** (forge 04d question 1). The page `hello/tasks` is `ui.PrefabPage("taskList", nil)`; its `Setup` seeds *Task* and then the prefabs (`hello/prefabs.go`): when a prefab has no published version, Hello sends its `prefab.*` commands as the tenant's service principal (a draft left unpublished is published as it is), then publishes *Task row* and *Task list* in that order and waits until they can be read. The Prefab Editor edits them like any other prefab afterwards, and a published edit reaches every open list.
-- **No overlay** (forge 04d question 2): a prefab page holds no `ui.overlay` query; tree overlays stay for Hello's Go pages (main and item).
+### How the demo app gets them
+- **Seeded by commands** (forge 04d question 1). The page `demo/tasks` is `ui.PrefabPage("taskList", nil)`; its `Setup` seeds *Task* and then the prefabs (`livetest/prefabs_test.go`): when a prefab has no published version, the demo app sends its `prefab.*` commands as the tenant's service principal (a draft left unpublished is published as it is), then publishes *Task row* and *Task list* in that order and waits until they can be read. The Prefab Editor edits them like any other prefab afterwards, and a published edit reaches every open list.
+- **No overlay** (forge 04d question 2): a prefab page holds no `ui.overlay` query; tree overlays stay for the demo app's Go pages (main and item).
 - **A new field is shown by prefab ops**: with the table gone, a field added to *Task* no longer becomes a column by itself; `prefab.insertNode` puts it in *Task row* (the test adds a `priority` chip).
 
 ### Changed while building
-- **A prefab page takes only the params its prefab declares.** `ui.PrefabPage` added every page param to the root's props, and a tab's params always hold its `id` (`AppEditorObject`), so opening *Task list* as the `app:hello:tasks` tab drew "Task list has no prop id". The root now takes a param only as a prop it declares and was not given (`evaluator.params`); others are left out.
-- **Prefabs can use built-in graphs.** A prefab's check found graphs only among drafts and published graphs, so it refused Hello's built-in ones; `graphKind` (`ui/prefabs`) now also finds built-in graphs (`cognition.Graphs`), and so does the query check for `data.query` graphs such as `hello.openTasks`.
+- **A prefab page takes only the params its prefab declares.** `ui.PrefabPage` added every page param to the root's props, and a tab's params always hold its `id` (`AppEditorObject`), so opening *Task list* as the `app:demo:tasks` tab drew "Task list has no prop id". The root now takes a param only as a prop it declares and was not given (`evaluator.params`); others are left out.
+- **Prefabs can use built-in graphs.** A prefab's check found graphs only among drafts and published graphs, so it refused the demo app's built-in ones; `graphKind` (`ui/prefabs`) now also finds built-in graphs (`cognition.Graphs`), and so does the query check for `data.query` graphs such as `demo.openTasks`.
 - **An input given a value by the server can be typed in.** A text field, number, date or select whose `value` came from the server rather than a binding (a prefab's prop is read at render, so *Task row*'s title arrives as a plain value) showed that value and ignored typing; it now holds the typed value, starting from the server's and following it when the server's changes (`useValue` in `renderers/mui/components.tsx`).
 - **`ui.Open` holds its queries under the session's lock.** A query held first could deliver its snapshot, which reads the session's queries, while the next was being held: a data race the race detector found once the task page held more queries.
 - **Seeding reads a just-made draft again.** Right after `entity.create` (or `prefab.create`) the draft's projection may not show it yet; the publish loop (`publishDraft`, shared by *Task* and the prefabs) now reads it again rather than failing the page's opening.
 - The icons `arrow_upward` and `arrow_downward` are in the icon map.
-- Hello's graphs: `hello-onEditTask` (the table's cell edits) is gone; `taskRow-onToggle`, `taskRow-onRename`, `hello-onTaskToggled` and `hello-onTaskRenamed` are new; 23 in all.
+- the demo app's graphs: `demo-onEditTask` (the table's cell edits) is gone; `taskRow-onToggle`, `taskRow-onRename`, `demo-onTaskToggled` and `demo-onTaskRenamed` are new; 23 in all.
 
 ### Decisions
-Answered before building ([forge 004d-TaskListPrefabs.md › TODO](../../forge/documentation/plans/archive/004d-TaskListPrefabs.md#todo)): 1, Hello's `Setup` sends the prefabs' commands as the service principal on first open; 2, overlays stay for Go pages only; 3, *Sort by* (Due, Title, Created) and a direction toggle; 4, everything the Go page had carries over, the title edited in its row, raising `renamed`.
+Answered before building ([forge 004d-TaskListPrefabs.md › TODO](../../forge/documentation/plans/archive/004d-TaskListPrefabs.md#todo)): 1, the demo app's `Setup` sends the prefabs' commands as the service principal on first open; 2, overlays stay for Go pages only; 3, *Sort by* (Due, Title, Created) and a direction toggle; 4, everything the Go page had carries over, the title edited in its row, raising `renamed`.
 
 Made while building:
-1. **The prefabs' graphs are Hello's built-in graphs**, like all of Hello's (editable, a tenant's published version replacing them), rather than graphs Hello makes with `bp.*` commands on first open. Question 1's "`prefab.*` and `bp.*` commands" is met by the prefabs alone; the graphs are edited by `bp.*` as before.
+1. **The prefabs' graphs are the demo app's built-in graphs**, like all of the demo app's (editable, a tenant's published version replacing them), rather than graphs the demo app makes with `bp.*` commands on first open. Question 1's "`prefab.*` and `bp.*` commands" is met by the prefabs alone; the graphs are edited by `bp.*` as before.
 2. **Events are handled by `ui.handler` graphs** named in the row's `on`, as 4b built them; the plan's "its `prefab.logic` graph handles `toggled`" is that handler.
-3. **The existing handlers are reused** (`hello-onAddTask`, `-onFilterTasks`, `-onSortTasks`, `-onClearDone`): in an instance they read and set the instance's own state, so they needed no change. The sort controls send `-onSortTasks`'s `{field, direction}`, the direction button's computed by expressions at render.
+3. **The existing handlers are reused** (`demo-onAddTask`, `-onFilterTasks`, `-onSortTasks`, `-onClearDone`): in an instance they read and set the instance's own state, so they needed no change. The sort controls send `-onSortTasks`'s `{field, direction}`, the direction button's computed by expressions at render.
 4. **The due chip's colour is a fixed palette role** (`primary`); the demo changes it by `prefab.updateNode` on `root/hasDue/due`.
 5. **A page param the prefab does not declare is left out**, not a problem, since every tab sends `{id}`; a prefab that wants the id declares a prop `id`.
 
 ### Verification of slice 28
-- `go test ./features/ui/hello` (`TestTheTaskListPrefabsWithTwoUsers`, two users over the live connection, the page opened with a tab's `{id}` params): opening the list seeds *Task* and publishes *Task row* and *Task list* (owner `app:hello`), with no `ui.error` and no table, an empty state while there are no tasks; Ada adds a task with *Assign to me* and a due date and Bob's rows show it with her name and the `primary` due chip, and the count `1 open`; rows sort by due; an empty title toasts; Bob shows open tasks while Ada ticks one done; Bob sorts by title, then flips the direction (the button's label, icon and payload come from expressions), while Ada's order stays; Ada renames a task in its row and Bob sees it (an empty title changes nothing); both toggle one task at once and it ends open, two events on; *Clear done*; `prefab.updateNode` of the due chip's colour and a publish reach both open lists; a `priority` field added to *Task* and shown by `prefab.insertNode` of a `when` and chip into *Task row*, published, shows `medium` on a new task and nothing on an old one. Without the params fix it fails with "Task list has no prop id". `TestTheGraphsAreValid` resolves all 23 graphs. Three runs in a row pass, and with `-race` 100 runs had one failure, a timeout in the older counter test that fails the same way without these changes (see below).
+- `go test ./features/ui/livetest` (`TestTheTaskListPrefabsWithTwoUsers`, two users over the live connection, the page opened with a tab's `{id}` params): opening the list seeds *Task* and publishes *Task row* and *Task list* (owner `app:demo`), with no `ui.error` and no table, an empty state while there are no tasks; Ada adds a task with *Assign to me* and a due date and Bob's rows show it with her name and the `primary` due chip, and the count `1 open`; rows sort by due; an empty title toasts; Bob shows open tasks while Ada ticks one done; Bob sorts by title, then flips the direction (the button's label, icon and payload come from expressions), while Ada's order stays; Ada renames a task in its row and Bob sees it (an empty title changes nothing); both toggle one task at once and it ends open, two events on; *Clear done*; `prefab.updateNode` of the due chip's colour and a publish reach both open lists; a `priority` field added to *Task* and shown by `prefab.insertNode` of a `when` and chip into *Task row*, published, shows `medium` on a new task and nothing on an old one. Without the params fix it fails with "Task list has no prop id". `TestTheGraphsAreValid` resolves all 23 graphs. Three runs in a row pass, and with `-race` 100 runs had one failure, a timeout in the older counter test that fails the same way without these changes (see below).
 - `go test ./features/ui/...`, `live/...`, `cognition/...`, `records/...` (but `records/search`, which needs the CGO build) and `tools/...` pass; `go vet` passes; Forge's Axiom builds and lints.
-- **The race in `ui.Open`**: before the fix, `-race` runs of the two older Hello tests failed 14 times in 100, 12 of them data races; the two timeouts (a counter patch not arriving within 5 s) remain, about one run in a hundred, and predate this slice.
-- **In headless Chromium**, Forge's server and Axiom run fresh, two users: Ada opened *Hello › Open task list* (2.4 s the first time, seeding *Task* and both prefabs), Bob opened it too; Ada's new task reached Bob in about 330 ms and the count followed; Bob's tick reached Ada in about 150 ms (`1 open`); Ada's rename in the row reached Bob; Bob's *Sort by Title* and *Descending* changed his order alone; then Ada opened *Forge › Prefabs › Task row*, selected the due chip on the Canvas, set its colour to *secondary* in the Inspector and published: Bob's open list showed the secondary chip by the time the click returned, and Ada's own *Tasks* tab too.
+- **The race in `ui.Open`**: before the fix, `-race` runs of the two older the demo app tests failed 14 times in 100, 12 of them data races; the two timeouts (a counter patch not arriving within 5 s) remain, about one run in a hundred, and predate this slice.
+- **In headless Chromium**, Forge's server and Axiom run fresh, two users: Ada opened *the demo app › Open task list* (2.4 s the first time, seeding *Task* and both prefabs), Bob opened it too; Ada's new task reached Bob in about 330 ms and the count followed; Bob's tick reached Ada in about 150 ms (`1 open`); Ada's rename in the row reached Bob; Bob's *Sort by Title* and *Descending* changed his order alone; then Ada opened *Forge › Prefabs › Task row*, selected the due chip on the Canvas, set its colour to *secondary* in the Inspector and published: Bob's open list showed the secondary chip by the time the click returned, and Ada's own *Tasks* tab too.
 
 ### Decisions to review after seeing it
-- The prefabs' graphs as Hello's built-ins rather than made by `bp.*` on first open (decision 1).
+- The prefabs' graphs as the demo app's built-ins rather than made by `bp.*` on first open (decision 1).
 - A new *Task* field shown only once *Task row* is changed to show it, where the table showed it as a column at once.
 - The rows' layout (a row of a checkbox, a text field, the chip and the assignee, rather than a table with headers), and *Sort by* with a direction button in place of sortable headers.
 
@@ -390,7 +390,7 @@ Forge's part 4f, variants and the chat acceptance ([forge 004f-VariantsAndChat.m
 ### Variants
 - **`ui.Prefab.Variants`** (`variants`, left out when there are none): `name → ui.VariantDecl {description?, props}`, named presets of the prefab's props, set whole by **`prefab.setVariants {variants}`** (event `variantsSet`). `ui.CheckPrefab` refuses a variant name that is not a valid name, a preset of an undeclared prop (`variants.<name>.props.<prop>`) and a value that does not fit its prop's type.
 - **An instance picks one with its node's `variant`** (`ui.Node.Variant`, forge 04f question 2), beside `key`, `props` and `bind`: `{"type": "prefab.tag", "variant": "loud"}`. `prefab.insertNode` takes it on the node, and `prefab.updateNode {variant}` sets it (`null` or `""` clears it; the event carries `""`). `ui.CheckPrefab` refuses a variant the instanced prefab does not declare (at `template.<path>.variant`, the fix listing its variants) and one on any node that is not a prefab instance; a required prop the variant presets needs no value of its own.
-- **Rendering**: an instance's props are its prop defaults, under its variant's presets, under its own props and bindings (`mount` in `Evaluate.go`; a bound prop that is `null` falls back to the variant's). An unknown variant at render time is a `ui.error` naming the prefab's. **`ui.PrefabPage(prefab, variant, props)`** takes a variant for the page's root (`""` for none; Hello's and Forge's pages pass `""`), and so do **`ui.Preview`**, the `prefab.preview` tool and `POST /ui/prefabs/preview` (`variant`).
+- **Rendering**: an instance's props are its prop defaults, under its variant's presets, under its own props and bindings (`mount` in `Evaluate.go`; a bound prop that is `null` falls back to the variant's). An unknown variant at render time is a `ui.error` naming the prefab's. **`ui.PrefabPage(prefab, variant, props)`** takes a variant for the page's root (`""` for none; the demo app's and Forge's pages pass `""`), and so do **`ui.Preview`**, the `prefab.preview` tool and `POST /ui/prefabs/preview` (`variant`).
 - **Removing a variant a published prefab's instance uses is a breaking change** (`prefabs.Breaking`: `removing variant <name>` at `variants.<name>`), refused with `prefab_breaking` unless `allowBreaking`, like a removed prop. Changing a variant's presets is not breaking.
 - `ui.PrefabComponent` gives an example per variant (`{type, key, variant, props}`), so `ui.describeComponent` shows a model each one.
 
@@ -903,7 +903,7 @@ A person with the same workspace in two windows ran one session in both, since t
 - **A page loaded before the upgrade** still shares its session until it is reloaded; it now shows *This page is open in another window*, and its next press takes the session back.
 - Each process knows only its own sessions, so with several a duplicated tab's original is not told; both then run, each answering its own window, and share the stored record until one reloads.
 
-`TestTwoWindowsOfOnePerson` and `TestADuplicatedWindow` (`ui/hello`), `windowTag.test.ts`, and forge's walk `documentation/walks/099-071.cjs`.
+`TestTwoWindowsOfOnePerson` and `TestADuplicatedWindow` (`ui/livetest`), `windowTag.test.ts`, and forge's walk `documentation/walks/099-071.cjs`.
 
 ## Changed in forge 099-084: what pasting still lost
 

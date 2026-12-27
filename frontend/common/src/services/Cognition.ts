@@ -54,7 +54,7 @@ export interface Graph {
   description: string
   kind: GraphKind
   version: number
-  owner?: string // what it belongs to, e.g. app:hello
+  owner?: string // what it belongs to, e.g. app:tasks
   spec?: Record<string, unknown> // what its kind needs, e.g. a command graph's command
   variables?: Variable[]
   nodes: GraphNode[]

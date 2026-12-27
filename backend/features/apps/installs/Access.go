@@ -183,7 +183,7 @@ func Gate(packaged func(app string) bool, store func() live.Store) authz.Apps {
 
 // Placement is where records.Resource finds an entity type's app: an
 // installed app's own types are under its path (forge 05c question 3);
-// the tenant's, and Go apps' (Hello), stay at the tenant's.
+// the tenant's, and Go apps', stay at the tenant's.
 func Placement(deps func() Deps) records.Placement {
 	return func(tenant uint64, entity string) string {
 		for app, in := range cacheOf(deps().Projections).installed(tenant) {

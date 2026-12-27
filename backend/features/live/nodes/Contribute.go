@@ -89,7 +89,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	node(reg, 500, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: OnCommand}, Title: "On command", Category: "Events", Event: true, Kinds: []string{KindCommand},
 		Description: "Starts a command graph when its command is sent: its args, its target's id and the target's projected state",
-		Example:     "On command hello.increment, reading args.by and state.value",
+		Example:     "On command counter.increment, reading args.by and state.value",
 		Config:      json.RawMessage(fieldsSchema),
 		PinsFor: func(config json.RawMessage) (cognition.Pins, error) {
 			return declared(config, cognition.ExecPin(cognition.Then, ""),
@@ -164,9 +164,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	node(reg, 530, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "live.sendCommand"}, Title: "Send command", Effects: true,
 		Description: "Sends a command to change data, as the user (in a handler) or the run's principal, and continues by OK or Rejected. Everyone's queries over the target change once its events are projected.",
-		Example:     "Send command hello.increment to target main with args {by: 1}, and Toast its message when Rejected",
-		Examples:    cognition.ConfigExample("live.sendCommand", `{"command":"hello.increment","target":"main"}`),
-		Config: json.RawMessage(`{"type":"object","properties":{"command":{"type":"string","title":"Command","description":"The command type, e.g. hello.increment (live.listCommands)"},
+		Example:     "Send command counter.increment to target main with args {by: 1}, and Toast its message when Rejected",
+		Examples:    cognition.ConfigExample("live.sendCommand", `{"command":"counter.increment","target":"main"}`),
+		Config: json.RawMessage(`{"type":"object","properties":{"command":{"type":"string","title":"Command","description":"The command type, e.g. counter.increment (live.listCommands)"},
 			"target":{"type":"string","title":"Target","description":"The object's id when the Target input is unconnected"}},"required":["command"]}`),
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), {ID: "target", Name: "Target", Type: "string", Optional: true, Description: "The id of the object to change; the config's when unconnected"},
@@ -255,9 +255,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	node(reg, 540, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "live.readProjection"}, Title: "Read projection", Category: "Data",
 		Description: "Reads one value of a projection by its key (\"<type>.<id>\"); a query graph runs again when it changes",
-		Example:     "Read projection hello.counter at counter.main, giving {value}",
-		Examples:    cognition.ConfigExample("live.readProjection", `{"projector":"hello.counter"}`),
-		Config:      json.RawMessage(`{"type":"object","properties":{"projector":{"type":"string","title":"Projector","description":"e.g. hello.counter"}},"required":["projector"]}`),
+		Example:     "Read projection counter.value at counter.main, giving {value}",
+		Examples:    cognition.ConfigExample("live.readProjection", `{"projector":"counter.value"}`),
+		Config:      json.RawMessage(`{"type":"object","properties":{"projector":{"type":"string","title":"Projector","description":"e.g. counter.value"}},"required":["projector"]}`),
 		Pins: cognition.Pins{
 			In:  []cognition.Pin{cognition.DataPin("key", "Key", "string", "The key, \"<type>.<id>\"")},
 			Out: []cognition.Pin{cognition.DataPin("value", "Value", "json", "The value; nothing when absent"), cognition.DataPin("exists", "Exists", "bool", "Whether the key has a value")},
@@ -345,8 +345,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	node(reg, 550, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: "live.runQuery"}, Title: "Run query", Category: "Data", Volatile: true,
 		Description: "Reads a query's result once, now (live.listQueries). For data a page displays, bind the query instead: bindings stay live. Quiet (forge 26l-2c) gives no data and ok false, rather than failing, when the query does not exist or refuses the run's principal: for another app's query used only when it is installed.",
-		Example:     "Run query hello.graph with {id: main} to check a node exists before connecting",
-		Examples:    cognition.ConfigExample("live.runQuery", `{"query":"hello.graph"}`),
+		Example:     "Run query board.graph with {id: main} to check a node exists before connecting",
+		Examples:    cognition.ConfigExample("live.runQuery", `{"query":"board.graph"}`),
 		Config:      json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","title":"Query"},"quiet":{"type":"boolean","title":"Quiet","description":"Give no data and ok false when the query is missing or refused, instead of failing"}},"required":["query"]}`),
 		Pins: cognition.Pins{
 			In: []cognition.Pin{{ID: "params", Name: "Params", Type: cognition.Any, Optional: true, Description: "The query's params, an object"}},

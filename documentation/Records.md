@@ -2,7 +2,7 @@
 
 Applications get their own data. An **entity type** is a schema for records, such as *Task* or *Customer*: its fields, title field, indexes and row rules. Entity types are definitions on the live core ([Live.md](Live.md)). They change only by `entity.*` commands, so several people can edit one at once and each sees the others' changes as they commit, and they are read by queries that are subscriptions. **Records** of those types are aggregates on the live core too: the generic `record.*` commands change them, one projector keeps them in KV with their **index entries**, and the `records.get`, `records.list` and `records.find` queries read them, through a query planner that uses an index when one fits. `records.find` is a sorted page that stays current without running again. A query can expand relations, and `records.aggregate` keeps counts and sums current; both run again, debounced, when what they read changes. An entity type's row rules hide records from every query and check every command. Blueprints read and write records with the record nodes, and a page binds a record query to a component prop. Fields can also hold rich text, uploaded files and Volume files; computed fields (formulas, rollups, auto numbers and the record's own times and author) are written by the records' own events; and fields marked searchable are searched by keyword and meaning, by `records.search` and, when switched on, by chat's RAG Search.
 
-It was designed in [forge 003-DataModel.md](../../forge/documentation/plans/archive/003-DataModel.md) and is built as Forge's iteration 3, in parts. Part 3a, entity types, is slice 16. Part 3b, records, is slice 17; Forge's Data Designer (part 3c, [forge DataDesigner.md](../../forge/documentation/DataDesigner.md)) was built with it. Part 3d, indexes and the query planner, is slice 18. Part 3e, live queries, is slice 19. Part 3f, expansions and aggregates, is slice 20. Part 3g, access and row rules, is slice 21. Part 3i, record nodes and the Hello task list, is slice 23 (part 3h, atomic batches, was slice 22 in [Live.md](Live.md#built-in-slice-22)). Part 3j, richer fields and search, is slice 24.
+It was designed in [forge 003-DataModel.md](../../forge/documentation/plans/archive/003-DataModel.md) and is built as Forge's iteration 3, in parts. Part 3a, entity types, is slice 16. Part 3b, records, is slice 17; Forge's Data Designer (part 3c, [forge DataDesigner.md](../../forge/documentation/DataDesigner.md)) was built with it. Part 3d, indexes and the query planner, is slice 18. Part 3e, live queries, is slice 19. Part 3f, expansions and aggregates, is slice 20. Part 3g, access and row rules, is slice 21. Part 3i, record nodes and the demo task list, is slice 23 (part 3h, atomic batches, was slice 22 in [Live.md](Live.md#built-in-slice-22)). Part 3j, richer fields and search, is slice 24.
 
 ## Built in slice 16
 
@@ -422,12 +422,12 @@ Decided while building:
 
 ## Built in slice 23
 
-Forge's part 3i ([forge 003i-TaskList.md](../../forge/documentation/plans/archive/003i-TaskList.md)): the Blueprint record nodes, page queries bound to view state, and the Hello app's task list, the iteration's demo. The binding and the page are in [ServerUI.md](ServerUI.md#changed-in-slice-23) and [Blueprints.md](Blueprints.md#changed-in-slice-23).
+Forge's part 3i ([forge 003i-TaskList.md](../../forge/documentation/plans/archive/003i-TaskList.md)): the Blueprint record nodes, page queries bound to view state, and the demo app's task list, the iteration's demo. The binding and the page are in [ServerUI.md](ServerUI.md#changed-in-slice-23) and [Blueprints.md](Blueprints.md#changed-in-slice-23).
 
 ### Decisions
 Gaps found while reading the plan, asked before building ([forge 03i › TODO](../../forge/documentation/plans/archive/003i-TaskList.md#todo), questions 1-4):
-- **Hello seeds *Task*.** The first time a tenant opens the task list, Hello defines and publishes *Task* (owner `app:hello`, fields `title`, `done`, `due`, `assignee`; indexes `by_due` and `by_done_due`) as the tenant's service principal. The Data Designer edits it like any other type afterwards.
-- **The list is its own top-level tab**, `app:hello:tasks`, opened from *Open task list* on Hello's main page. Since slice 28 its page is the *Task list* prefab rather than a Go render function with a table ([ServerUI.md › Built in slice 28](ServerUI.md#built-in-slice-28)).
+- **The demo app seeds *Task*.** The first time a tenant opens the task list, the demo app defines and publishes *Task* (owner `app:demo`, fields `title`, `done`, `due`, `assignee`; indexes `by_due` and `by_done_due`) as the tenant's service principal. The Data Designer edits it like any other type afterwards.
+- **The list is its own top-level tab**, `app:demo:tasks`, opened from *Open task list* on the demo app's main page. Since slice 28 its page is the *Task list* prefab rather than a Go render function with a table ([ServerUI.md › Built in slice 28](ServerUI.md#built-in-slice-28)).
 - **Rows bind `records.find` directly**, with `where` and `sort` bound to view state, so rows arrive as list changes. The "N open" count is a `data.query` graph over the *Aggregate* node.
 - **The chat acceptance runs through a real model** (Gemini), as well as through the same commands in a Go test. Columns come from *Task*'s published fields, so a published new field is a column at once.
 
@@ -450,9 +450,9 @@ Decided while building:
   - `TestWriteNodesCommitAsOneBatch`: one `task.plan` command graph creates two tasks (one with a default, one with tags), updates a third, adds to and removes from its tags and deletes a fourth; all six events are one batch. The same command naming a missing record, or a create without its required title, is refused with the record command's problem, and nothing commits.
   - `TestReadNodesInAHandler`: *Get record* (and a missing one), *Query* with `where` and a descending sort, and *Aggregate* grouped by `done`, in a `ui.handler`; a write node there is an error.
   - `TestAQueryGraphFollowsTheRecords`: a `data.query` graph over *Aggregate* sends a new count after a create, an update, and once after a burst of five creates.
-- **Go tests** (`ui/hello`, the demo through the live connection, two users): `TestTheTaskListWithTwoUsers` opens the list (seeding *Task*), adds tasks from the form (with *Assign to me*, expanded to the user's name), sorts them by due, refuses an empty title, filters Bob's list to open tasks while Ada ticks one done, sorts Bob's by title, toggles one task from both sessions at once (it ends open, two events on, and both sessions' rows show the same `_seq`), clears the done tasks, and adds and publishes a `priority` enum with `entity.*` commands, as the chat's tools send them: Bob's open page gains the column with its labels, and a new task gets `medium`. `TestTheGraphsAreValid` resolves all 20 Hello graphs.
+- **Go tests** (`ui/livetest`, the demo through the live connection, two users): `TestTheTaskListWithTwoUsers` opens the list (seeding *Task*), adds tasks from the form (with *Assign to me*, expanded to the user's name), sorts them by due, refuses an empty title, filters Bob's list to open tasks while Ada ticks one done, sorts Bob's by title, toggles one task from both sessions at once (it ends open, two events on, and both sessions' rows show the same `_seq`), clears the done tasks, and adds and publishes a `priority` enum with `entity.*` commands, as the chat's tools send them: Bob's open page gains the column with its labels, and a new task gets `medium`. `TestTheGraphsAreValid` resolves all 20 the demo app graphs.
 - **In headless Chromium**, Forge's `serve` and Axiom, with two accounts (Ada, owner; Bob, editor):
-  - Opening the list from Hello seeded *Task*; the columns came from its fields.
+  - Opening the list from the demo app seeded *Task*; the columns came from its fields.
   - Ada's new task reached Bob's list in about 200 ms, with Ada as assignee; her tick reached her own row in about 250 ms and left Bob's open-only list at once, and both counts agreed.
   - Ada and Bob clicked one task's checkbox at the same moment: both screens showed it open again, and the counts agreed.
   - Bob sorted by title, descending, without changing Ada's order; *Clear done* removed the done task from Bob's list in about 190 ms.
@@ -460,7 +460,7 @@ Decided while building:
 - **The whole suite** passes but for `records/data`, which fails about one run in five on HEAD as well: a race making a projection's bucket (`stream name already in use`) loses records in whichever test hits it (in [plans/Backlog.md](plans/Backlog.md)).
 
 ### Decisions to review after seeing it
-- Hello seeds *Task* as the tenant's service principal, the first time anyone opens the list.
+- the demo app seeds *Task* as the tenant's service principal, the first time anyone opens the list.
 - A record written twice in one command sees the committed state both times.
 - A `data.query` graph over records sends its whole result again on every change (debounced), unlike `records.find`.
 - *Subscribe to records* waits for prefab logic.
