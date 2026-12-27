@@ -1,0 +1,2 @@
+
+**The EPUB reader** (`features/reader`, `features/text/epub`, forge 81n-1, `documentation/Reader.md`): a book is opened only by `epub.ChildReader` and shown only by `reader.Server.Mount`, whose `find` decides **for every request** whether this person may read it, so a new place for books is another `find`, never another page. Its script and styles must run on Safari 12 (`TestOldPhones`) and everything must work with no script.

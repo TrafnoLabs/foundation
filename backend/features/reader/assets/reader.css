@@ -1,0 +1,119 @@
+/* The EPUB reader's page (forge 81n-1). It is drawn by phones as old as an
+   iPhone 8 with the browser it came with, so it uses nothing newer than
+   Safari 12: a test looks for what is. How a book looks is its reader's own
+   (the variables on <html>), never Axiom's theme. */
+* { box-sizing: border-box; }
+html { height: 100%; background: #fff; background: var(--back); color: #1c1c1e; color: var(--text); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; min-height: 100%; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.4; -webkit-tap-highlight-color: rgba(128,128,128,.2); }
+a { color: inherit; }
+[hidden] { display: none !important; }
+
+/* the bars */
+header, footer { display: flex; align-items: center; background: var(--back); color: var(--bar); padding: 0 8px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+header { height: 48px; border-bottom: 1px solid rgba(128,128,128,.3); }
+/* only with the script, which keeps a paragraph asked for from under it; without, a link lands at the very top */
+.ready header { position: -webkit-sticky; position: sticky; top: 0; z-index: 2; }
+footer { min-height: 52px; border-top: 1px solid rgba(128,128,128,.3); padding-bottom: env(safe-area-inset-bottom); }
+.name { flex: 1; min-width: 0; margin: 0 8px; text-align: center; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#percent { flex: 1; margin: 0; text-align: center; font-size: 14px; }
+.tool { display: block; min-width: 48px; height: 44px; line-height: 44px; padding: 0 10px; text-align: center; text-decoration: none; font-size: 18px; border-radius: 8px; cursor: pointer; }
+.tool svg { width: 24px; height: 24px; margin-top: 10px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.none { visibility: hidden; }
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+a:focus, summary:focus, button:focus, input:focus, input:focus + span { outline: 2px solid #2f7de1; outline-offset: 1px; }
+
+/* the settings */
+#look form { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; max-height: 62vh; overflow: auto; -webkit-overflow-scrolling: touch; padding: 12px 16px 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); background: #f7f7f8; color: #1c1c1e; border-top-left-radius: 16px; border-top-right-radius: 16px; box-shadow: 0 -4px 24px rgba(0,0,0,.35); }
+fieldset { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; }
+legend { padding: 0; font-size: 13px; color: #55555b; margin-bottom: 4px; }
+.row { display: flex; flex-wrap: wrap; margin: -3px; }
+.row label { position: relative; flex: 1 0 auto; margin: 3px; }
+.row input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; }
+.row span { display: block; min-height: 44px; line-height: 40px; padding: 0 12px; text-align: center; border: 2px solid #c9c9ce; border-radius: 10px; background: #fff; }
+.row input:checked + span { border-color: #1d5fbf; box-shadow: inset 0 0 0 1px #1d5fbf; }
+.set-size label { flex: 1 1 0; }
+.set-size span { padding: 0; }
+.set-size .c-0 { font-size: 11px; } .set-size .c-1 { font-size: 12px; } .set-size .c-2 { font-size: 14px; } .set-size .c-3 { font-size: 16px; } .set-size .c-4 { font-size: 18px; } .set-size .c-5 { font-size: 20px; } .set-size .c-6 { font-size: 23px; } .set-size .c-7 { font-size: 26px; } .set-size .c-8 { font-size: 30px; }
+.c-literata { font-family: Literata, Georgia, serif; } .c-atkinson { font-family: "Atkinson Hyperlegible", Helvetica, sans-serif; } .c-opendyslexic { font-family: OpenDyslexic, Verdana, sans-serif; } .c-serif { font-family: ui-serif, Georgia, "Times New Roman", serif; }
+.set-bold .c-1 { font-weight: 700; }
+.set-colors .c-white { background: #ffffff; color: #1c1c1e; } .set-colors .c-cream { background: #f8f0df; color: #3a2d1c; } .set-colors .c-grey { background: #48484a; color: #f0f0f0; } .set-colors .c-green { background: #dcead3; color: #22301d; } .set-colors .c-black { background: #000000; color: #c7c7cc; }
+.own { display: flex; margin-top: 8px; }
+.own label { margin-right: 20px; line-height: 44px; }
+.own input { width: 60px; height: 40px; vertical-align: middle; font-size: 16px; border: 1px solid #c9c9ce; border-radius: 8px; background: #fff; color: #1c1c1e; }
+#faint { margin: 8px 0 0; font-size: 14px; color: #a32100; }
+button { min-height: 44px; padding: 0 20px; font: inherit; border: 0; border-radius: 10px; background: #1d5fbf; color: #fff; }
+.save, .done { width: 100%; }
+.done { display: none; }
+.live .save { display: none; }
+.live .done { display: block; position: -webkit-sticky; position: sticky; bottom: 0; }
+
+/* the book */
+#book { max-width: 720px; margin: 0 auto; padding: 24px 8%; padding-left: var(--side); padding-right: var(--side); font-family: Literata, Georgia, serif; font-family: var(--font); font-size: 20px; font-size: var(--size); font-weight: 400; font-weight: var(--weight); line-height: 1.65; line-height: var(--line); text-align: left; text-align: var(--align); overflow-wrap: break-word; word-wrap: break-word; -webkit-hyphens: manual; hyphens: manual; }
+#book[dir="rtl"] { text-align: right; }
+#book p { margin: 0; text-indent: 1.4em; }
+#book h1 + p, #book h2 + p, #book h3 + p, #book h4 + p, #book hr + p, #book br + p, #book figure + p, #book li > p, #book td > p, #book blockquote > p:first-child, #book p:first-child { text-indent: 0; }
+#book h1, #book h2, #book h3, #book h4, #book h5, #book h6 { line-height: 1.25; margin: 1.4em 0 .8em; text-align: center; font-weight: 700; -webkit-hyphens: none; hyphens: none; -webkit-column-break-after: avoid; break-after: avoid; }
+#book h1 { font-size: 1.5em; } #book h2 { font-size: 1.3em; } #book h3 { font-size: 1.15em; } #book h4, #book h5, #book h6 { font-size: 1em; }
+#book blockquote { margin: 1em 1.4em; }
+#book figure { margin: 1em 0; text-align: center; -webkit-column-break-inside: avoid; break-inside: avoid; }
+#book img { max-width: 100%; height: auto; max-height: 90vh; max-height: var(--tall, 90vh); object-fit: contain; vertical-align: middle; }
+#book hr { border: 0; margin: 1.4em 0; text-align: center; }
+#book hr::after { content: "* * *"; }
+#book pre { white-space: pre-wrap; font-size: .85em; }
+#book table { border-collapse: collapse; max-width: 100%; font-size: .9em; text-align: left; margin: 1em 0; }
+#book td, #book th { border: 1px solid rgba(128,128,128,.5); padding: .3em .5em; vertical-align: top; }
+#book ul, #book ol { padding-left: 1.6em; margin: .8em 0; }
+#book a { text-decoration: underline; }
+#book .noteref { vertical-align: super; font-size: .75em; line-height: 0; padding: .4em; }
+.found #book :target, .found #book .here { background: rgba(255,193,7,.35); }
+/* without it, lines even on both sides have wide gaps on a small screen */
+.even #book { -webkit-hyphens: auto; hyphens: auto; }
+
+/* a page at a time, once the script runs */
+.paged { position: fixed; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; -ms-touch-action: pan-y pinch-zoom; touch-action: pan-y pinch-zoom; }
+.paged header { position: absolute; left: 0; right: 0; }
+.paged footer { position: absolute; left: 0; right: 0; bottom: 0; }
+.paged #view { position: absolute; left: 0; right: 0; overflow: hidden; }
+.paged #book { max-width: none; margin: 0; padding-top: 0; padding-bottom: 0; -webkit-column-fill: auto; column-fill: auto; orphans: 1; widows: 1; }
+.paged #book > :first-child, .paged #book > div:first-child > :first-child { margin-top: .4em; }
+
+/* contents, search and messages */
+.list main { max-width: 680px; margin: 0 auto; padding: 16px; font-size: 18px; }
+.list h1 { font-size: 24px; margin: 0 0 4px; } .list h2 { font-size: 18px; margin: 24px 0 4px; }
+.list p { margin: 4px 0 12px; }
+.about { display: flex; align-items: flex-start; }
+.about img { width: 110px; max-height: 170px; object-fit: contain; margin-right: 16px; }
+.big { display: inline-block; min-height: 48px; line-height: 48px; padding: 0 20px; border-radius: 10px; background: #1d5fbf; color: #fff; text-decoration: none; }
+.small { font-size: 14px; opacity: .8; }
+.back { display: inline-block; line-height: 44px; margin-right: 20px; }
+.search { display: flex; margin: 12px 0; }
+.search input { flex: 1; min-width: 0; height: 44px; margin-right: 8px; padding: 0 12px; font-size: 18px; border: 1px solid #8e8e93; border-radius: 10px; background: #fff; color: #1c1c1e; -webkit-appearance: none; appearance: none; }
+.list ul { list-style: none; margin: 0; padding: 0; }
+.list li a { display: block; padding: 12px 4px; border-bottom: 1px solid rgba(128,128,128,.3); text-decoration: none; overflow-wrap: break-word; word-wrap: break-word; }
+.list li a[aria-current] { font-weight: 700; }
+.l1 a { padding-left: 24px !important; } .l2 a { padding-left: 44px !important; } .l3 a, .l4 a, .l5 a { padding-left: 64px !important; }
+mark { background: rgba(255,193,7,.45); color: inherit; }
+
+/* The fonts, each fetched only when it is chosen. All are under the SIL Open
+   Font License 1.1 (<name>-OFL.txt beside them) and are shipped unchanged. */
+@font-face { font-family: "Literata"; font-style: normal; font-weight: 400; font-display: swap; src: url(literata-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+20,U+A0,U+100-130,U+132-151,U+154-17E,U+18F,U+192,U+1A0-1A1,U+1AF-1B0,U+1C4-1DC,U+1E6-1E7,U+1EA-1EB,U+1FA-21B,U+22A-22D,U+230-233,U+237,U+251,U+259,U+261,U+2B9-2BA,U+2BC,U+2BE-2BF,U+2C7-2CC,U+2DD,U+300-301,U+303-304,U+308-309,U+323,U+1E08-1E09,U+1E0C-1E0F,U+1E14-1E17,U+1E1C-1E1D,U+1E20-1E21,U+1E24-1E25,U+1E2A-1E2B,U+1E2E-1E2F,U+1E36-1E3B,U+1E42-1E49,U+1E4C-1E53,U+1E5A-1E69,U+1E6C-1E6F,U+1E78-1E7B,U+1E80-1E85,U+1E8E-1E8F,U+1E92-1E93,U+1E97,U+1E9E,U+1EF2-1EF9,U+2020,U+20A1,U+20A3-20A4,U+20A6-20A7,U+20A9,U+20AB,U+20AD-20AE,U+20B1-20B2,U+20B4-20B5,U+20B8-20BA,U+20BC-20BD,U+2113; }
+@font-face { font-family: "Literata"; font-style: italic; font-weight: 400; font-display: swap; src: url(literata-latin-ext-400-italic.woff2) format("woff2"); unicode-range: U+20,U+A0,U+100-130,U+132-151,U+154-17E,U+18F,U+192,U+1A0-1A1,U+1AF-1B0,U+1C4-1DC,U+1E6-1E7,U+1EA-1EB,U+1FA-21B,U+22A-22D,U+230-233,U+237,U+251,U+259,U+261,U+2B9-2BA,U+2BC,U+2BE-2BF,U+2C7-2CC,U+2DD,U+300-301,U+303-304,U+308-309,U+323,U+1E08-1E09,U+1E0C-1E0F,U+1E14-1E17,U+1E1C-1E1D,U+1E20-1E21,U+1E24-1E25,U+1E2A-1E2B,U+1E2E-1E2F,U+1E36-1E3B,U+1E42-1E49,U+1E4C-1E53,U+1E5A-1E69,U+1E6C-1E6F,U+1E78-1E7B,U+1E80-1E85,U+1E8E-1E8F,U+1E92-1E93,U+1E97,U+1E9E,U+1EF2-1EF9,U+2020,U+20A1,U+20A3-20A4,U+20A6-20A7,U+20A9,U+20AB,U+20AD-20AE,U+20B1-20B2,U+20B4-20B5,U+20B8-20BA,U+20BC-20BD,U+2113; }
+@font-face { font-family: "Literata"; font-style: normal; font-weight: 700; font-display: swap; src: url(literata-latin-ext-700-normal.woff2) format("woff2"); unicode-range: U+20,U+A0,U+100-130,U+132-151,U+154-17E,U+18F,U+192,U+1A0-1A1,U+1AF-1B0,U+1C4-1DC,U+1E6-1E7,U+1EA-1EB,U+1FA-21B,U+22A-22D,U+230-233,U+237,U+251,U+259,U+261,U+2B9-2BA,U+2BC,U+2BE-2BF,U+2C7-2CC,U+2DD,U+300-301,U+303-304,U+308-309,U+323,U+1E08-1E09,U+1E0C-1E0F,U+1E14-1E17,U+1E1C-1E1D,U+1E20-1E21,U+1E24-1E25,U+1E2A-1E2B,U+1E2E-1E2F,U+1E36-1E3B,U+1E42-1E49,U+1E4C-1E53,U+1E5A-1E69,U+1E6C-1E6F,U+1E78-1E7B,U+1E80-1E85,U+1E8E-1E8F,U+1E92-1E93,U+1E97,U+1E9E,U+1EF2-1EF9,U+2020,U+20A1,U+20A3-20A4,U+20A6-20A7,U+20A9,U+20AB,U+20AD-20AE,U+20B1-20B2,U+20B4-20B5,U+20B8-20BA,U+20BC-20BD,U+2113; }
+@font-face { font-family: "Literata"; font-style: italic; font-weight: 700; font-display: swap; src: url(literata-latin-ext-700-italic.woff2) format("woff2"); unicode-range: U+20,U+A0,U+100-130,U+132-151,U+154-17E,U+18F,U+192,U+1A0-1A1,U+1AF-1B0,U+1C4-1DC,U+1E6-1E7,U+1EA-1EB,U+1FA-21B,U+22A-22D,U+230-233,U+237,U+251,U+259,U+261,U+2B9-2BA,U+2BC,U+2BE-2BF,U+2C7-2CC,U+2DD,U+300-301,U+303-304,U+308-309,U+323,U+1E08-1E09,U+1E0C-1E0F,U+1E14-1E17,U+1E1C-1E1D,U+1E20-1E21,U+1E24-1E25,U+1E2A-1E2B,U+1E2E-1E2F,U+1E36-1E3B,U+1E42-1E49,U+1E4C-1E53,U+1E5A-1E69,U+1E6C-1E6F,U+1E78-1E7B,U+1E80-1E85,U+1E8E-1E8F,U+1E92-1E93,U+1E97,U+1E9E,U+1EF2-1EF9,U+2020,U+20A1,U+20A3-20A4,U+20A6-20A7,U+20A9,U+20AB,U+20AD-20AE,U+20B1-20B2,U+20B4-20B5,U+20B8-20BA,U+20BC-20BD,U+2113; }
+@font-face { font-family: "Literata"; font-style: normal; font-weight: 400; font-display: swap; src: url(literata-latin-400-normal.woff2) format("woff2"); unicode-range: U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215; }
+@font-face { font-family: "Literata"; font-style: italic; font-weight: 400; font-display: swap; src: url(literata-latin-400-italic.woff2) format("woff2"); unicode-range: U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215; }
+@font-face { font-family: "Literata"; font-style: normal; font-weight: 700; font-display: swap; src: url(literata-latin-700-normal.woff2) format("woff2"); unicode-range: U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215; }
+@font-face { font-family: "Literata"; font-style: italic; font-weight: 700; font-display: swap; src: url(literata-latin-700-italic.woff2) format("woff2"); unicode-range: U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215; }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 400; font-display: swap; src: url(atkinson-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+D,U+20,U+A0,U+100-107,U+10A-113,U+116-11B,U+11E-123,U+126-127,U+12A-12B,U+12E-12F,U+136-137,U+13B-13E,U+141-148,U+150-151,U+154-155,U+158-15B,U+15E-165,U+16A-16B,U+16E-173,U+178-17E,U+192,U+218-21B,U+2C7,U+2DD,U+300-301,U+303-304,U+308,U+2020,U+2113; }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: italic; font-weight: 400; font-display: swap; src: url(atkinson-latin-ext-400-italic.woff2) format("woff2"); unicode-range: U+D,U+20,U+A0,U+100-107,U+10A-113,U+116-11B,U+11E-123,U+126-127,U+12A-12B,U+12E-12F,U+136-137,U+13B-13E,U+141-148,U+150-151,U+154-155,U+158-15B,U+15E-165,U+16A-16B,U+16E-173,U+178-17E,U+192,U+218-21B,U+2C7,U+2DD,U+300-301,U+303-304,U+308,U+2020,U+2113; }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 700; font-display: swap; src: url(atkinson-latin-ext-700-normal.woff2) format("woff2"); unicode-range: U+D,U+20,U+A0,U+100-107,U+10A-113,U+116-11B,U+11E-123,U+126-127,U+12A-12B,U+12E-12F,U+136-137,U+13B-13E,U+141-148,U+150-151,U+154-155,U+158-15B,U+15E-165,U+16A-16B,U+16E-173,U+178-17E,U+192,U+218-21B,U+2C7,U+2DD,U+300-301,U+303-304,U+308,U+2020,U+2113; }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: italic; font-weight: 700; font-display: swap; src: url(atkinson-latin-ext-700-italic.woff2) format("woff2"); unicode-range: U+D,U+20,U+A0,U+100-107,U+10A-113,U+116-11B,U+11E-123,U+126-127,U+12A-12B,U+12E-12F,U+136-137,U+13B-13E,U+141-148,U+150-151,U+154-155,U+158-15B,U+15E-165,U+16A-16B,U+16E-173,U+178-17E,U+192,U+218-21B,U+2C7,U+2DD,U+300-301,U+303-304,U+308,U+2020,U+2113; }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 400; font-display: swap; src: url(atkinson-latin-400-normal.woff2) format("woff2"); unicode-range: U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215; }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: italic; font-weight: 400; font-display: swap; src: url(atkinson-latin-400-italic.woff2) format("woff2"); unicode-range: U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215; }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 700; font-display: swap; src: url(atkinson-latin-700-normal.woff2) format("woff2"); unicode-range: U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215; }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: italic; font-weight: 700; font-display: swap; src: url(atkinson-latin-700-italic.woff2) format("woff2"); unicode-range: U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215; }
+@font-face { font-family: "OpenDyslexic"; font-style: normal; font-weight: 400; font-display: swap; src: url(opendyslexic-latin-400-normal.woff2) format("woff2"); unicode-range: U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+329,U+2002,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212; }
+@font-face { font-family: "OpenDyslexic"; font-style: italic; font-weight: 400; font-display: swap; src: url(opendyslexic-latin-400-italic.woff2) format("woff2"); unicode-range: U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+329,U+2002,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212; }
+@font-face { font-family: "OpenDyslexic"; font-style: normal; font-weight: 700; font-display: swap; src: url(opendyslexic-latin-700-normal.woff2) format("woff2"); unicode-range: U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+329,U+2002,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212; }
+@font-face { font-family: "OpenDyslexic"; font-style: italic; font-weight: 700; font-display: swap; src: url(opendyslexic-latin-700-italic.woff2) format("woff2"); unicode-range: U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+329,U+2002,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212; }

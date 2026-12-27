@@ -6,7 +6,7 @@ export const MAX_FILES = 10
 export const PHOTO_EDGE = 2560
 
 // What the file picker offers
-export const ACCEPT = 'image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,video/quicktime,application/pdf,.txt,.log,.md,.csv,.json,.docx,.xlsx,.pptx'
+export const ACCEPT = 'image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,video/quicktime,application/pdf,.txt,.log,.md,.csv,.json,.docx,.xlsx,.pptx,.epub,application/epub+zip'
 
 export interface Picked {
   name: string
@@ -47,6 +47,12 @@ export function pastedName(name: string, now: Date): string {
 
 export function isPicture(contentType: string | undefined): boolean {
   return /^image\/(png|jpeg|gif|webp)$/.test(contentType ?? '')
+}
+
+// isBook tells an EPUB, which is read in Axiom rather than downloaded
+// (forge 81n-1).
+export function isBook(contentType: string | undefined): boolean {
+  return contentType === 'application/epub+zip'
 }
 
 export function sizeText(bytes: number): string {

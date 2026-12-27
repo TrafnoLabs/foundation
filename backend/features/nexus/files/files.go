@@ -43,12 +43,13 @@ const (
 )
 
 // Accepted are the kinds of files a message takes (question 24): pictures,
-// screen recordings and documents; no archives, and nothing a browser runs.
+// screen recordings, documents and books; no archives, and nothing a browser runs.
 var Accepted = []string{
 	"image/png", "image/jpeg", "image/gif", "image/webp",
 	"video/mp4", "video/webm", "video/quicktime",
 	"application/pdf", "text/plain", "text/csv",
 	kind.ByExtension[".docx"], kind.ByExtension[".xlsx"], kind.ByExtension[".pptx"],
+	kind.EPUB, // a book, read in Axiom (forge 81n-1)
 }
 
 // Settings are the Nexus app's settings for guests' files (question 25).
@@ -106,6 +107,8 @@ type refusal struct {
 }
 
 func (r refusal) Error() string { return r.message }
+
+var errNoFile = refusal{status: 404, code: "file_not_found", message: "There is no such file."}
 
 var errNoChannel = refusal{status: 404, code: "channel_not_found", message: "There is no such channel, or you are not in it."}
 
@@ -202,7 +205,7 @@ func (d Deps) Upload(ctx context.Context, p features.Principal, channel, name st
 	}
 	t := kind.Of(name, head)
 	if !slices.Contains(Accepted, t) || strings.HasPrefix(t, "text/") && kind.Markup(name, head) {
-		return none, refusal{status: 415, code: "file_kind", message: name + " cannot be attached: pictures, screen recordings, PDF, text, CSV and Office files can."}
+		return none, refusal{status: 415, code: "file_kind", message: name + " cannot be attached: pictures, screen recordings, PDF, text, CSV, Office files and EPUB books can."}
 	}
 	kv, err := d.bucketOf(ctx, p.TenantID, true)
 	if err != nil {
@@ -244,26 +247,7 @@ func (d Deps) Upload(ctx context.Context, p features.Principal, channel, name st
 // Open is a message's file for someone who reads the message and whose role
 // in its space lets them open files.
 func (d Deps) Open(ctx context.Context, p features.Principal, message, file string) (io.ReadCloser, records.FileRef, error) {
-	missing := refusal{status: 404, code: "file_not_found", message: "There is no such file."}
-	args := features.ServiceArgs{Ctx: ctx, Principal: p}
-	e, problems := data.Entity(args, d.Records.Projections, entityMessage)
-	if problems != nil {
-		return nil, records.FileRef{}, missing
-	}
-	// the type's own grant first: Find applies the row rules alone
-	if !authz.Check(ctx, p, "record.read", records.Resource(p, entityMessage)).Allowed {
-		return nil, records.FileRef{}, missing
-	}
-	id, _ := json.Marshal(message)
-	res, err := data.Find(args, d.Records, data.Query{Entity: entityMessage, Where: map[string]json.RawMessage{"_id": id}, Limit: 1})
-	if err != nil || len(res.Records) == 0 || yes(res.Records[0], "deleted") {
-		return nil, records.FileRef{}, missing
-	}
-	f, _, ok := e.FieldByID("files")
-	if !ok || !slices.ContainsFunc(records.FilesOf(f, res.Records[0]["files"]), func(x records.FileRef) bool { return x.ID == file }) {
-		return nil, records.FileRef{}, missing
-	}
-	if err := (Guard{func() Deps { return d }}).OpenFile(args, d.Records, entityMessage, res.Records[0]); err != nil {
+	if _, err := d.may(ctx, p, message, file); err != nil {
 		return nil, records.FileRef{}, err
 	}
 	content, ref, ok, err := d.Files.Open(ctx, p.TenantID, file)
@@ -271,9 +255,41 @@ func (d Deps) Open(ctx context.Context, p features.Principal, message, file stri
 		return nil, ref, err
 	}
 	if !ok {
-		return nil, ref, missing
+		return nil, ref, errNoFile
 	}
 	return content, ref, nil
+}
+
+// may gives a message's file to someone who may open it.
+func (d Deps) may(ctx context.Context, p features.Principal, message, file string) (records.FileRef, error) {
+	none := records.FileRef{}
+	args := features.ServiceArgs{Ctx: ctx, Principal: p}
+	e, problems := data.Entity(args, d.Records.Projections, entityMessage)
+	if problems != nil {
+		return none, errNoFile
+	}
+	// the type's own grant first: Find applies the row rules alone
+	if !authz.Check(ctx, p, "record.read", records.Resource(p, entityMessage)).Allowed {
+		return none, errNoFile
+	}
+	id, _ := json.Marshal(message)
+	res, err := data.Find(args, d.Records, data.Query{Entity: entityMessage, Where: map[string]json.RawMessage{"_id": id}, Limit: 1})
+	if err != nil || len(res.Records) == 0 || yes(res.Records[0], "deleted") {
+		return none, errNoFile
+	}
+	f, _, ok := e.FieldByID("files")
+	if !ok {
+		return none, errNoFile
+	}
+	refs := records.FilesOf(f, res.Records[0]["files"])
+	at := slices.IndexFunc(refs, func(x records.FileRef) bool { return x.ID == file })
+	if at < 0 {
+		return none, errNoFile
+	}
+	if err := (Guard{func() Deps { return d }}).OpenFile(args, d.Records, entityMessage, res.Records[0]); err != nil {
+		return none, err
+	}
+	return refs[at], nil
 }
 
 // Guard holds messages' files to the same rules wherever they are set or
