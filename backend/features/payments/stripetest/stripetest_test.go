@@ -27,7 +27,7 @@ func TestMetadata(t *testing.T) {
 func TestContractSuite(t *testing.T) {
 	srv := stripetest.New()
 	srv.Poll = time.Millisecond
-	sess, err := srv.Impl().Open(ctx(payments.ContractRef), adapter.Connection{ID: "c1", Type: stripetest.TypeID, Tenant: 1, Settings: json.RawMessage(`{"account":"ledgerly"}`)})
+	sess, err := srv.Impl().Open(ctx(payments.ContractRef), adapter.Connection{ID: "c1", Type: stripetest.TypeID, Tenant: 1, Settings: json.RawMessage(`{"account":"ledgerly","embeds":true,"live":true}`)})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -118,6 +118,7 @@ func TestGolden(t *testing.T) {
 		"order-parcels":   OrderPage(sells, parcels),
 		"order-collect":   OrderPage(sells, collect),
 		"cart-wrong":      CartPage(sells, wrong),
+		"pay":             PayPage(sells, Pay{Home: base, Order: "abc", Total: "43.55", Currency: "usd", Key: "pk_test_1", Secret: `cs_1"><script>alert(1)</script>`}),
 		"order-waiting":   OrderPage(sells, waiting),
 		"order-still":     OrderPage(sells, order("pending")),
 		"order-paid":      OrderPage(sells, order("paid")),
@@ -202,7 +203,7 @@ func wellFormed(t *testing.T, page string) {
 			}
 			switch n.Data {
 			case "script":
-				if attr["type"] != "application/ld+json" {
+				if attr["type"] != "application/ld+json" && !strings.Contains(page, `id="pay"`) { // the payment page runs Stripe's, and one of its own that its policy names
 					t.Errorf("a script: %v", attr)
 				}
 			case "img":

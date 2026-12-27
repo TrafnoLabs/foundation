@@ -85,6 +85,8 @@ func Register(router gin.IRouter, deps func() Deps) {
 	at.POST("/cart/add", s.form("cart", 1, 40, addToCart))
 	at.POST("/checkout", s.form("checkout", 1.0/120, 8, checkout))
 	at.GET("/o/:order", s.page(orderPage))
+	at.GET("/o/:order/pay", s.page(payPage))
+	at.POST("/o/:order/pay", s.form("checkout", 1.0/120, 8, payElsewhere))
 	at.GET("/o/:order/receipt", s.page(orderReceipt))
 	at.GET("/o/:order/time/:line", s.page(newTime))
 	at.POST("/o/:order/time/:line", s.form("time", 1.0/30, 10, moveTime))

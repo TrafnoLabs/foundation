@@ -631,13 +631,15 @@ func changeCart(v *visit, f url.Values) {
 
 // said are what the cart can say when somebody comes back to it.
 var said = map[string]string{
-	"full":  "The cart is full: 30 different things at most.",
-	"price": "The total has changed. Look at it, then go on to payment.",
-	"place": "Say where you are, for the sales tax.",
-	"where": "Say where it goes. What posting costs is added then.",
-	"post":  "Posting it is in the total now. Look at it, then go on to payment.",
-	"later": "The payment page cannot be reached just now. Nothing was charged: try again in a moment.",
-	"back":  "You have not paid. What you chose is still here, and is kept for you for half an hour.",
+	"full":   "The cart is full: 30 different things at most.",
+	"price":  "The total has changed. Look at it, then go on to payment.",
+	"place":  "Say where you are, for the sales tax.",
+	"where":  "Say where it goes. What posting costs is added then.",
+	"post":   "Posting it is in the total now. Look at it, then go on to payment.",
+	"later":  "The payment page cannot be reached just now. Nothing was charged: try again in a moment.",
+	"late":   "The time to pay ran out, and nothing was charged. What you chose is still here: pay again.",
+	"stripe": "Press Pay again. This time you are taken to Stripe's own page.",
+	"back":   "You have not paid. What you chose is still here, and is kept for you for half an hour.",
 }
 
 func cartPage(v *visit) {
@@ -772,7 +774,7 @@ func (o *order) same(p priced, now time.Time) bool {
 	until, err := time.Parse(time.RFC3339, o.ExpiresAt)
 	// one collected is taxed where the shop is, whatever its buyer's place
 	moved := o.Place != p.place && (p.posted || o.TaxHow == "rates" && o.way() != postage.PickupID)
-	if err != nil || until.Before(now.Add(2*time.Minute)) || !strings.HasPrefix(o.PayURL, "https://") || o.Total != p.page.Total || moved || o.way() != p.way || o.News != p.news || len(o.Lines) != len(p.items) {
+	if err != nil || until.Before(now.Add(2*time.Minute)) || o.PayURL == "" || o.Total != p.page.Total || moved || o.way() != p.way || o.News != p.news || len(o.Lines) != len(p.items) {
 		return false
 	}
 	for _, l := range o.Lines {
@@ -852,11 +854,13 @@ func (v *visit) sendAs(as features.ServiceArgs, app, typ, target string, args ma
 	return res
 }
 
-// pay has Stripe make the page an order is paid on.
+// pay has Stripe make what an order is paid with: its form for the shop's
+// own page, or without a publishable key a page of Stripe's.
 func (v *visit) pay(o order) (payments.Session, error) {
 	var s payments.Session
 	in := payments.CheckoutArgs{Key: "store-" + o.ID, Mode: "payment", ClientReference: "store:" + o.ID, Metadata: map[string]string{"storeOrder": o.ID, "shop": Main},
-		SuccessURL: v.home + "/o/" + o.ID, CancelURL: v.home + "/cart?said=back", AutomaticTax: o.TaxHow == "stripe", ExpiresAt: o.ExpiresAt}
+		SuccessURL: v.home + "/o/" + o.ID, CancelURL: v.home + "/cart?said=back", AutomaticTax: o.TaxHow == "stripe", ExpiresAt: o.ExpiresAt,
+		Embed: !v.elsewhere()}
 	for _, l := range o.Lines {
 		each, err := cents(l.Price)
 		if err != nil {
@@ -901,6 +905,10 @@ func (v *visit) pay(o order) (payments.Session, error) {
 	}
 	if err := json.Unmarshal(out, &s); err != nil {
 		return s, err
+	}
+	if s.ClientSecret != "" { // Stripe's form in the shop's own page
+		s.URL = v.home + "/o/" + o.ID + "/pay"
+		return s, nil
 	}
 	if !strings.HasPrefix(s.URL, "https://") {
 		return s, errors.New("the payment page has no address")
