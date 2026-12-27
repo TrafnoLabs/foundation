@@ -2802,3 +2802,6 @@ Built 2026-12-27 ([Store.md](Store.md) › *Built in forge 74b-1*). The shop's c
 
 ### Forge 393j-2: large files in a repository
 Built 2026-12-27 ([GitConnector.md](GitConnector.md) › *Built in forge 393j-2*, [Game.md](Game.md) › *A game in its repository*): Git LFS in the git connector types, both ways; the files of a game written to its repository and taken in from it. Later parts: a new git type either gives `git.NewLFS` its address and sign-in and passes the suite with `Options.LFS`, or answers `notSupported`; work that moves files over the connector bus lends them through the tenant's file store and takes the copies away.
+
+### Forge 393j-3: files said beforehand, and files that never came
+Built 2026-12-27 ([Game.md](Game.md) › *A game in its repository*): `game.repo.weigh` says what a commit would send to a game's repository and what the repository would mind; a file that does not come from there is named on its branch while the rest is taken in, and asked for again at each look; `git.hosting`'s repositories tell their `size`. Later parts: whoever shows a game's files calls the viewport's `filesCame` when `missing` changes, since the part itself does not.
