@@ -151,3 +151,4 @@ What is built. Each document describes a feature as it works now, with what was 
 | [Ideas.md](Ideas.md) | The Ideas library app: ideas, catalogs, links, sharing that opens nothing to administrators, search (forge 73a-1) |
 | [Themes.md](Themes.md) | How an app looks: the three choices, a theme as tokens, adding one, drawing by it, and themes people make (forge 82) |
 | [Reader.md](Reader.md) | The EPUB reader (forge 81n-1): a stranger's book opened in a child process, light pages drawn by the server that an old phone shows, fonts and colours of the reader's own, the place kept on every device, books in messages |
+| [Store.md](Store.md) | The Store library app: the shop, products and their variants, one price with Billing, what a product needs before it is sold (forge 74a-1) |

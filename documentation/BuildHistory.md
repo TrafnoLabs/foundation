@@ -2775,3 +2775,6 @@ Built 2026-12-27 ([Game.md](Game.md) › *A game in its repository*): `game.pull
 
 ### Forge 81n-1: the EPUB reader
 Built 2026-12-27 ([Reader.md](Reader.md)). `epub.Open` reads any EPUB into clean pages, in a child; `features/reader` serves them as plain pages for old phones, with the look and the place kept per person; messages take `.epub` files and draw them as cards. A server's binary must check `epub.ChildRequested` first in its `main`, as Forge's does. The next to mount a book: a reading link (81n-4), the preview of *Publish* (81d-2), chapters in a channel (81n-2), each with its own `find`.
+
+### Forge 74a-1: products of the online store
+Built 2026-12-27 ([Store.md](Store.md)). The `store` library app over Billing: the shop, products of three kinds, variants, collections, files and addresses, their commands, queries and tools. Later parts sell variants, never products; read a price from the variant; use Billing's currency and Stripe connection, never one of the store's own; and give a visitor only what is `active` or `soldOut`, since the app itself reads drafts.
