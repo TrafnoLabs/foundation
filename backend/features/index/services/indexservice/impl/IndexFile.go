@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/index/services/indexservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
+	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
 )
 
 // IndexFile indexes the volume file at args.Path now, re-embedding only the
@@ -84,6 +85,7 @@ func (s *service) indexFile(args features.ServiceArgs, file string, force, fresh
 	// lines its citations name; the sidecar's hash is of the file itself
 	fileHash := hashText(string(content))
 	text, err := volumeservice.TextOf(fileType(file), content)
+	text = prosemirror.BriefPictures(text)
 	if err != nil {
 		return 0, 0, args.Fail(http.StatusUnprocessableEntity, log.Code("invalid_document").Wrapf(err, "%q is not a document", s.rel(file)))
 	}

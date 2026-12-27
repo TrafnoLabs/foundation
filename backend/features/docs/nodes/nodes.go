@@ -541,7 +541,7 @@ func contributeRead(reg *extensions.Registry, deps func() docs.Deps) {
 			b, _ := json.Marshal(plain)
 			var out map[string]any
 			_ = json.Unmarshal(a, &out)
-			return cognition.Values{"doc": out, "markdown": prosemirror.Markdown(plain), "suggestions": string(a) != string(b)}, cognition.Then, nil
+			return cognition.Values{"doc": out, "markdown": prosemirror.BriefPictures(prosemirror.Markdown(plain)), "suggestions": string(a) != string(b)}, cognition.Then, nil
 		},
 	})
 }

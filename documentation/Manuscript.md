@@ -453,3 +453,21 @@ Built 2026-12-27 (`features/manuscript/story/link.go`, `features/manuscript/shar
 - How far a reader is reaches the record when it changes, or once an hour.
 
 Tested by `TestTheBookAsEpub`, `TestReadingLink` and `TestReadingLinkOfAFile` (`manuscript/app/link_test.go`), and `TestPlaceInANewText` in the reader.
+
+## Built in forge 81d-2: publishing a book as an EPUB
+
+Built 2026-12-27 (`features/manuscript/story/edition.go`, `edition_nodes.go`, `features/manuscript/share/preview.go`, `features/text/epub/edition.go`, `features/text/bookcover`). What makes a finished book of a manuscript is an **edition**; nothing done to one changes the manuscript.
+
+- **`msEdition`** is one way a book is published: cover, design, ornament or picture between scenes, what the contents list, its lines (`entries`, only what differs from the book), and what a shop is told. A blank field takes the book's own, which `story.edition`'s `else` gives. A new one copies the last, pictures included, but not its ISBN or its files.
+- **`msMatter`** is one page before or after the text: title page, copyright, dedication, epigraph, map, foreword; acknowledgements, about the author, also by, an excerpt; and pages of any other sort. The edition's `front` and `back` hold their order. A page nobody wrote is **made from the book** each time (title, copyright, also by from the series, an excerpt from the chapter chosen); writing on one keeps what was written. Its text is the record's rich-text field, edited together. The picture over one chapter is a page of kind `opening`, kept by its edition.
+- **`msEditionFile`** is a file that was made, kept with its date, its words and the `stamp` of what it was made from, so the view says whether the book has changed since.
+- All three carry the book's `volume` and readers: whoever reads the book sees them, whoever may write it changes them (`manuscript.edition.*`, `matter.*`, `editionFile.remove`), and a book closed to AI is closed here (`leak_test.go`).
+- **`story.edition {book, edition?}`** is one edition in full, live: settings, pages, lines of the contents, pictures in the text, files, the preview's address, and **advice**. An advice that `stops` keeps the file from being made (no text, a cover that is no picture, a mistyped ISBN); the others are said and leave it to the author (a small cover, pictures nobody described, no description).
+- ***Make EPUB of edition*** (`manuscript.makeEpub`, the tool `makeEpub`) writes the file, holds it to `epub.Check` and refuses one over `epub.MaxBytes`. A person makes it, never a chat. A book of 300,000 words with ten pictures of a megabyte takes 0.4 s (`TestPublishAVeryLongBook`).
+- **The preview** (`/api/v1/manuscript/preview/<edition>`, behind the session) is the same file in the reader its readers have, made when asked for and kept by nobody but the reader's own cache; its place outlives a change.
+- **`epub.Book.Edition`** adds to the writer: designs (`classic`, `literary`, `modern`, `plain`), pages around the text, landmarks, a contents of up to three levels, and the metadata shops ask for (contributors with their roles, series, ISBN, subjects, rights). Pictures are stored once however often they are used.
+- **`bookcover.Draw`** makes a plain cover, 1600 by 2560, from title, subtitle and author on one of eight colors, and refuses letters its font lacks rather than draw boxes.
+- A picture's description, caption and place (`right`, `left`, `page`) go into the EPUB, the Markdown of the page and Word, as far as each can say them.
+- A copy for a reader (81n-4) now carries the book's own cover, which it lacked.
+
+Tested by `TestPublishABook` (the planted book, held to the W3C's EPUBCheck when `EPUBCHECK_JAR` names it: no error and no warning; nothing of a synopsis, note, comment or chapter left out is in the bytes), `TestPublishAVeryLongBook`, `text/epub/edition_test.go` and `text/bookcover`. A file from the walk was looked at in MuPDF and epub.js; not on an e-reader, in Apple Books or in a shop's own checker.

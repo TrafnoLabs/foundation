@@ -1,0 +1,97 @@
+{
+  "id": "msEditionFile",
+  "owner": "app:manuscript",
+  "name": "File of an edition",
+  "description": "An EPUB made of a book (forge 81d-2), kept as it was made.",
+  "fields": [
+    {
+      "id": "edition",
+      "name": "Edition",
+      "type": "text",
+      "description": "The edition, by id",
+      "required": true
+    },
+    {
+      "id": "book",
+      "name": "Book",
+      "type": "text",
+      "description": "The book, by page id",
+      "required": true
+    },
+    {
+      "id": "file",
+      "name": "File",
+      "type": "file",
+      "description": "The EPUB",
+      "required": true
+    },
+    {
+      "id": "words",
+      "name": "Words",
+      "type": "number",
+      "description": "How many words are in it"
+    },
+    {
+      "id": "stamp",
+      "name": "Made from",
+      "type": "text",
+      "description": "What it was made from: another once anything in the book or its edition changes"
+    },
+    {
+      "id": "at",
+      "name": "Made",
+      "type": "dateTime",
+      "description": "When it was made"
+    },
+    {
+      "id": "by",
+      "name": "By",
+      "type": "text",
+      "description": "Who made it, by user id"
+    },
+    {
+      "id": "volume",
+      "name": "Volume",
+      "type": "text",
+      "description": "The page's Volume, kept in step with the page",
+      "required": true
+    },
+    {
+      "id": "scope",
+      "name": "Scope",
+      "type": "list",
+      "description": "The page and every page above it, kept in step with the page, so who Docs lets reach the page reaches this",
+      "items": {
+        "id": "item",
+        "name": "Page",
+        "type": "text",
+        "description": "A page's id"
+      }
+    },
+    {
+      "id": "trashed",
+      "name": "In the trash",
+      "type": "bool",
+      "description": "Whether the page is in Docs' trash"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byEdition",
+      "fields": [
+        "edition"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.read', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? []) || principal.hasRole('pageCommenter', record.scope ?? []) || principal.hasRole('pageGuest', record.scope ?? [])",
+    "create": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "update": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "delete": "principal.kind == 'service' || (principal.kind == 'app' && principal.app == 'manuscript') || principal.may('volume.write', string(record.volume ?? '')) || principal.hasRole('pageMember', record.scope ?? [])",
+    "commands": [
+      "manuscript.edition.keep",
+      "manuscript.edition.remove",
+      "manuscript.editionFile.remove"
+    ]
+  }
+}

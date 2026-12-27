@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { accepts, sort, viewOf } from './fileKinds.ts'
+import { accepts, sort, viewOf, canOpen } from './fileKinds.ts'
 
 const RECEIPT = ['image/jpeg', 'application/pdf']
 
@@ -31,4 +31,6 @@ test('how a file is shown', () => {
   assert.equal(viewOf('text/plain; charset=utf-8', false), 'text')
   assert.equal(viewOf('text/html', false), 'link')
   assert.equal(viewOf(undefined, false), 'link')
+  assert.equal(canOpen('application/pdf'), true)
+  assert.equal(canOpen('application/epub+zip'), false)
 })

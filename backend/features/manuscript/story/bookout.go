@@ -49,7 +49,7 @@ func loadBook(args features.ServiceArgs, d Deps, id string) (*bookOut, error) {
 	if id == "" || id == "none" {
 		return nil, ErrNoBook
 	}
-	books, err := find(args, d.Docs.Records, data.Query{Entity: manuscript.EntityBook, Filter: oneOf("_id", []string{id}), Fields: []string{"author", "trashed"}})
+	books, err := find(args, d.Docs.Records, data.Query{Entity: manuscript.EntityBook, Filter: oneOf("_id", []string{id}), Fields: []string{"author", "number", "cover", "trashed"}})
 	if err != nil {
 		return nil, err
 	}
@@ -111,6 +111,14 @@ func (b *bookOut) title() string { return titled(str(b.page["title"])) }
 // open in it, and what an editor's first pass takes out.
 type look struct {
 	suggestions, spaces, straight, curly int
+	pictures                             []picLook
+}
+
+// picLook is a picture in the text (forge 81d-2).
+type picLook struct {
+	alt     string
+	bytes   int  // of its file
+	outside bool // an address elsewhere, which a book cannot hold
 }
 
 var looks = struct {
@@ -147,6 +155,11 @@ func lookAt(path string) look {
 	open := map[string]bool{}
 	var walk func(n prosemirror.Node)
 	walk = func(n prosemirror.Node) {
+		if n.Type == "image" {
+			src := str(n.Attrs["src"])
+			_, data, held := strings.Cut(src, ";base64,")
+			l.pictures = append(l.pictures, picLook{alt: strings.TrimSpace(str(n.Attrs["alt"])), bytes: len(data) * 3 / 4, outside: !held || !strings.HasPrefix(src, "data:image/")})
+		}
 		for _, m := range n.Marks {
 			if m.Type == prosemirror.MarkInsertion || m.Type == prosemirror.MarkDeletion {
 				open[str(m.Attrs["id"])] = true
@@ -541,6 +554,7 @@ func runningHead(byline, title string) string {
 
 func contributeBookOut(reg *extensions.Registry, deps func() Deps) {
 	contributeLinks(reg, deps)
+	contributeEditions(reg, deps)
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: BookOutQuery, Source: manuscript.AppID},
 		Title:       "A book about to go out",

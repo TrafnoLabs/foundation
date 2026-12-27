@@ -26,6 +26,7 @@ const contentRenderers = { 'mui.htmlView': HtmlView, 'mui.chipsInput': ChipsInpu
 for (const [id, component] of Object.entries({ ...muiRenderers, ...starterRenderers, ...contentRenderers })) {
   extensions.contribute(renderers, { id, source: 'ui', component })
 }
+extensions.contribute(renderers, { id: 'book.preview', source: 'ui', component: lazy(() => import('./renderers/doc/BookPreview.tsx')) })
 extensions.contribute(renderers, { id: 'layout.flex', source: 'ui', component: lazy(() => import('./renderers/flexlayout/FlexLayout.tsx')) })
 extensions.contribute(renderers, { id: 'doc.markdown', source: 'ui', component: lazy(() => import('./renderers/doc/DocMarkdown.tsx')) })
 extensions.contribute(renderers, { id: 'doc.richText', source: 'ui', component: lazy(() => import('./renderers/doc/DocRichText.tsx')) })

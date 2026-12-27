@@ -234,7 +234,55 @@
       }
     },
     {
-      "id": "mapsGone",
+      "id": "ofBookQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {book: id}, fields: [\"book\"], limit: 1000}"
+      }
+    },
+    {
+      "id": "editions",
+      "type": "records.query",
+      "title": "How it is published",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "entity": "msEdition"
+      }
+    },
+    {
+      "id": "matter",
+      "type": "records.query",
+      "title": "The pages around its text",
+      "position": {
+        "x": 680,
+        "y": 1400
+      },
+      "config": {
+        "entity": "msMatter"
+      }
+    },
+    {
+      "id": "madeFiles",
+      "type": "records.query",
+      "title": "The files made of it",
+      "position": {
+        "x": 680,
+        "y": 1600
+      },
+      "config": {
+        "entity": "msEditionFile"
+      }
+    },
+    {
+      "id": "ofBook",
       "type": "data.expression",
       "position": {
         "x": 1020,
@@ -242,7 +290,19 @@
       },
       "config": {
         "type": "json",
-        "expr": "concat(map(maps ?? [], ({entity: \"msMap\", id: string(#._id)})), map(changes ?? [], ({entity: \"msMapChange\", id: string(#._id)})))"
+        "expr": "concat(map(editions ?? [], ({entity: \"msEdition\", id: string(#._id)})), map(matter ?? [], ({entity: \"msMatter\", id: string(#._id)})), map(files ?? [], ({entity: \"msEditionFile\", id: string(#._id)})))"
+      }
+    },
+    {
+      "id": "mapsGone",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat(map(maps ?? [], ({entity: \"msMap\", id: string(#._id)})), map(changes ?? [], ({entity: \"msMapChange\", id: string(#._id)})), more ?? [])"
       }
     },
     {
@@ -293,7 +353,7 @@
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 1200
+        "y": 1800
       },
       "config": {
         "type": "bool",
@@ -326,7 +386,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 200
+        "y": 400
       },
       "config": {
         "type": "bool",
@@ -377,12 +437,12 @@
       "id": "mapsKept",
       "type": "data.expression",
       "position": {
-        "x": 1020,
+        "x": 1360,
         "y": 600
       },
       "config": {
         "type": "json",
-        "expr": "map(maps ?? [], string(#._id))"
+        "expr": "concat(map(maps ?? [], ({entity: \"msMap\", id: string(#._id)})), more ?? [])"
       }
     },
     {
@@ -402,19 +462,19 @@
       },
       "config": {
         "type": "string",
-        "expr": "string(item)"
+        "expr": "string(item.id)"
       }
     },
     {
       "id": "mapArgs",
       "type": "data.expression",
       "position": {
-        "x": 340,
-        "y": 1200
+        "x": 3740,
+        "y": 400
       },
       "config": {
         "type": "json",
-        "expr": "{entity: \"msMap\", set: {volume: string(record?.volume ?? \"\"), scope: concat([id], map(record?.ancestors ?? [], string(#))), trashed: record?.trashedAt != nil}}"
+        "expr": "{entity: item.entity, set: {volume: string(record?.volume ?? \"\"), scope: concat([id], map(record?.ancestors ?? [], string(#))), trashed: record?.trashedAt != nil}}"
       }
     },
     {
@@ -446,7 +506,7 @@
       "title": "The books it is or is in",
       "position": {
         "x": 680,
-        "y": 1400
+        "y": 2000
       },
       "config": {
         "entity": "msBook"
@@ -457,7 +517,7 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 800
+        "y": 600
       },
       "config": {
         "type": "bool",
@@ -502,7 +562,7 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 1000
+        "y": 800
       },
       "config": {
         "type": "json",
@@ -514,7 +574,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 400
+        "y": 800
       },
       "config": {
         "type": "json",
@@ -559,7 +619,7 @@
       "type": "data.expression",
       "position": {
         "x": 3740,
-        "y": 400
+        "y": 600
       },
       "config": {
         "type": "string",
@@ -627,7 +687,7 @@
       "type": "data.expression",
       "position": {
         "x": 1360,
-        "y": 600
+        "y": 1000
       },
       "config": {
         "type": "bool",
@@ -1030,6 +1090,76 @@
     },
     {
       "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "ofBookQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "ofBookQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "editions",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ofBookQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "matter",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ofBookQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "madeFiles",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "editions",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ofBook",
+        "pin": "editions"
+      }
+    },
+    {
+      "from": {
+        "node": "matter",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ofBook",
+        "pin": "matter"
+      }
+    },
+    {
+      "from": {
+        "node": "madeFiles",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ofBook",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
         "node": "maps",
         "pin": "records"
       },
@@ -1046,6 +1176,16 @@
       "to": {
         "node": "mapsGone",
         "pin": "changes"
+      }
+    },
+    {
+      "from": {
+        "node": "ofBook",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mapsGone",
+        "pin": "more"
       }
     },
     {
@@ -1280,6 +1420,16 @@
     },
     {
       "from": {
+        "node": "ofBook",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mapsKept",
+        "pin": "more"
+      }
+    },
+    {
+      "from": {
         "node": "eachTop",
         "pin": "completed"
       },
@@ -1326,6 +1476,16 @@
       "to": {
         "node": "mapArgs",
         "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "eachMap",
+        "pin": "item"
+      },
+      "to": {
+        "node": "mapArgs",
+        "pin": "item"
       }
     },
     {

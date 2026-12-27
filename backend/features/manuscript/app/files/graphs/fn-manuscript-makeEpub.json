@@ -1,0 +1,317 @@
+{
+  "id": "fn-manuscript-makeEpub",
+  "name": "Make the EPUB of an edition",
+  "description": "Makes the EPUB file of an edition of a book and keeps it (forge 81d-2), as the caller: held to the rules shops check, with nothing in it that is only its author's.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "edition",
+            "type": "string",
+            "description": "The edition, by id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "write",
+      "type": "manuscript.makeEdition",
+      "position": {
+        "x": 340,
+        "y": 0
+      }
+    },
+    {
+      "id": "ifOk",
+      "type": "flow.branch",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "newId",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "title": "Its id, read once",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(fresh)"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{edition: e, file: file, words: int(words), stamp: stamp}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "command": "manuscript.edition.keep"
+      }
+    },
+    {
+      "id": "noKeep",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "kept",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "write",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "edition"
+      },
+      "to": {
+        "node": "write",
+        "pin": "edition"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifOk",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifOk",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOk",
+        "pin": "false"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "error"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "id"
+      },
+      "to": {
+        "node": "id",
+        "pin": "fresh"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "edition"
+      },
+      "to": {
+        "node": "args",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "file"
+      },
+      "to": {
+        "node": "args",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "words"
+      },
+      "to": {
+        "node": "args",
+        "pin": "words"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "stamp"
+      },
+      "to": {
+        "node": "args",
+        "pin": "stamp"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOk",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "noKeep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noKeep",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "id"
+      }
+    }
+  ]
+}
