@@ -1,0 +1,2 @@
+
+**A game in a repository** (forge 393g, `documentation/Game.md` › *A game in its repository*): a linked game's files are written to and read from its git repository only by the keyed `game-repoSync` job, worked out from the pair of commits both sides hold; commit in Axiom first, on a branch, since `main` changes only by the repository's pull requests, and show what stops a branch from `game.repo`'s `problem` as it is.

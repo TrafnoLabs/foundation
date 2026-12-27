@@ -13,7 +13,8 @@
 // popups blocked, the page itself goes and comes back. A type that
 // receives callbacks shows its hook (forge 26b-2): registered, the URL to
 // paste into the service when the type registers nothing, or why not. Types
-// the page connects in a way of its own are left out with exclude.
+// the page connects in a way of its own are left out with exclude, and
+// start is what a new connection begins with.
 
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Box, Button, Chip, FormControl, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material'
@@ -52,7 +53,8 @@ export function ConnectionForm(p: RendererProps) {
   const described = useQuery<ConnectionDescription>(id ? 'connections.describe' : undefined, { id })
   const existing = described.data?.connection ?? undefined
 
-  const [type, setType] = useState('')
+  const start = (p.props.start ?? {}) as { type?: string; name?: string; settings?: Record<string, unknown> }
+  const [type, setType] = useState(start.type ?? '')
   const [name, setName] = useState<string | undefined>()
   const [settings, setSettings] = useState<Record<string, unknown> | undefined>()
   const [secrets, setSecrets] = useState<Record<string, string>>({})
@@ -65,8 +67,8 @@ export function ConnectionForm(p: RendererProps) {
   const typeId = existing?.type ?? (type || (choices.length === 1 ? choices[0].type.id : ''))
   const info = choices.find((t) => t.type.id === typeId) ?? described.data?.type
   const { plain, secrets: secretFields } = useMemo(() => splitSchema(info?.type.settings), [info?.type.settings])
-  const shownName = name ?? existing?.name ?? ''
-  const shownSettings = settings ?? existing?.settings ?? {}
+  const shownName = name ?? existing?.name ?? start.name ?? ''
+  const shownSettings = settings ?? existing?.settings ?? (typeId === start.type ? start.settings : undefined) ?? {}
 
   const ctx: FieldContext = {
     sectionId: 'connection',

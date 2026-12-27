@@ -104,7 +104,8 @@ func (r *reader) branchesOf(ctx context.Context, tenant uint64, app string) (Bra
 		if e == nil {
 			break
 		}
-		if rec, err := decode[Record](e.Value.Value); err == nil && rec.App == app {
+		// What is being taken in from a repository is shown as its merge
+		if rec, err := decode[Record](e.Value.Value); err == nil && rec.App == app && rec.Origin != OriginGit {
 			recs = append(recs, rec)
 		}
 	}

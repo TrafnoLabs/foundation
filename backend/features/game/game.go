@@ -71,6 +71,7 @@ func ContributeAccess(reg *extensions.Registry) {
 		Actions: []authz.Action{
 			{Name: "read", Title: "See games and their worlds", Class: authz.ClassRead},
 			{Name: "write", Title: "Make and change game definitions such as worlds", Class: authz.ClassWrite},
+			{Name: "link", Title: "Keep games in git repositories", Class: authz.ClassAdmin},
 			{Name: "play", Title: "Play: dig and fill a world's terrain", Class: authz.ClassWrite},
 		},
 	})
@@ -79,6 +80,10 @@ func ContributeAccess(reg *extensions.Registry) {
 // Deps are what the game feature needs, made after the registry.
 type Deps struct {
 	Store live.Store
+	// Outbox makes sure an area's jobs are followed before a command
+	// enqueues one (jobs.Runner.Outbox): a linked game's commits are
+	// written to its repository by jobs. Without it none are.
+	Outbox func(args features.ServiceArgs, area live.Area) error
 }
 
 // Contribute registers the world definition's projector, ops and queries,
@@ -103,6 +108,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeGameAreas(reg, deps)
 	contributeGameFiles(reg, deps)
 	contributeGameBranches(reg, deps)
+	contributeRepo(reg, deps)
 	contributeGraphs(reg)
 	contributeTools(reg, deps)
 	contributeAreaTools(reg, deps)

@@ -242,3 +242,37 @@ func TestGameBranchBounds(t *testing.T) {
 	st.ok("game.branch.abandon", "", obj{"game": "mill", "branch": "thaw"})
 	st.refusedOn("branch_closed", mine, "thaw", "game.set", "mill", obj{"title": "Wet"})
 }
+
+// What was changed and not committed goes along to a new branch: what was
+// changed, made and removed, and main is as it was committed
+func TestTakeChangesAlong(t *testing.T) {
+	st := newStack(t)
+	st.mill()
+	const area, piece = "mill_mill", "p1"
+	st.ok("game.removePiece", area, obj{"id": piece})
+	st.ok("game.changePart", "", say("greet", "Taken along."))
+	st.ok("game.putPart", "", obj{"game": "mill", "kind": "item", "id": "lantern", "value": obj{"id": "lantern", "title": "A lantern"}})
+	st.ok("game.branch.create", "", obj{"game": "mill", "name": "along", "changes": true})
+	if got := st.said("along", "greet"); got != "Taken along." {
+		t.Fatalf("the branch says %q", got)
+	}
+	if got := st.said("", "greet"); got == "Taken along." {
+		t.Fatal("main still says it")
+	}
+	if _, on := st.areaOn("along", area).Pieces[piece]; on {
+		t.Fatal("the piece stands on the branch")
+	}
+	if _, on := st.areaOn("", area).Pieces[piece]; !on {
+		t.Fatal("the piece is gone from main")
+	}
+	for branch, want := range map[string]bool{"": false, "along": true} {
+		w, err := game.ReadGame(context.Background(), st.branch(branch), 1, "mill")
+		if _, has := w.Parts["item/lantern"]; err != nil || has != want {
+			t.Fatalf("the lantern on %q: %v %v", branch, has, err)
+		}
+	}
+	st.ok("game.commit", "", obj{"game": "mill", "branch": "along", "message": "All of it"})
+	if res := st.send(1, "game.commit", "", obj{"game": "mill", "message": "Nothing"}); res.Common.ErrorCode != "nothing_to_commit" {
+		t.Fatalf("main has something to commit: %s", res.Common.Message)
+	}
+}

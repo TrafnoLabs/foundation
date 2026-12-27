@@ -45,7 +45,7 @@ func (x *session) in(contract string, args json.RawMessage) (*repo, error) {
 	if _, _, err := git.SplitRepository(name); err != nil {
 		return nil, err
 	}
-	if r := x.s.repos[x.hostedKey(name)]; r != nil {
+	if r := x.s.repos[x.hostedKey(name)]; r != nil && (!r.gone || contract == ControlRef) {
 		return r, nil
 	}
 	return nil, connectors.Errorf(connectors.CodeNotFound, "the test server has no repository %s on this connection", name)

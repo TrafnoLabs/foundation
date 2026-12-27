@@ -421,6 +421,11 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 		if !ok || tgt.Status != StatusOpen {
 			return nil, problem("branch_not_found", "target", fmt.Sprintf("the %s has no open branch %q", o.who(a.App), a.Target), "")
 		}
+		if o.Keeps != nil {
+			if problems := o.Keeps(d, o.id(a.App), a.Target, d.Target.ID); problems != nil {
+				return nil, problems
+			}
+		}
 		if src.Head == "" || src.Head == src.Base.Commit && src.Commits == 0 {
 			return nil, problem("nothing_to_merge", "source", fmt.Sprintf("the branch %s has no commit of its own", a.Source), "commit it first")
 		}
@@ -529,6 +534,11 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 			return nil, problem("merge_conflicts", "merge", fmt.Sprintf("%d conflicts are open", m.Open), fmt.Sprintf("resolve them with %s.merge.resolve", o.ID))
 		case !m.Approved:
 			return nil, problem("merge_not_approved", "merge", fmt.Sprintf("the merge waits for approval of %s", strings.Join(m.Waiting, ", ")), "ask its approvers")
+		}
+		if o.Keeps != nil {
+			if problems := o.Keeps(d, o.id(m.App), m.Target, m.ID); problems != nil {
+				return nil, problems
+			}
 		}
 		ctx, tenant := d.Context(), d.Principal.TenantID
 		var tgt, src Record
