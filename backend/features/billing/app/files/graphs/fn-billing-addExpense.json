@@ -28,26 +28,31 @@
           {
             "id": "date",
             "type": "string",
+            "optional": true,
             "description": "The day, YYYY-MM-DD (today when left out)"
           },
           {
             "id": "category",
             "type": "string",
+            "optional": true,
             "description": "The expense account's code or name, such as 6100 or Travel; left out when unsure"
           },
           {
             "id": "paidFrom",
             "type": "string",
+            "optional": true,
             "description": "What paid: an account's code or name, such as 1000, Credit card, or 3000 for the owner's own money (Bank when left out)"
           },
           {
             "id": "tax",
             "type": "string",
+            "optional": true,
             "description": "The tax included, a decimal"
           },
           {
             "id": "memo",
             "type": "string",
+            "optional": true,
             "description": "What it was for"
           }
         ]
@@ -94,7 +99,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let list = chart ?? [];\nlet cat = trim(string(category ?? \"\")); let via = trim(string(money ?? \"\"));\nlet fc = filter(list, {string(#._id) == cat || lower(string(#.name)) == lower(cat)});\nlet fv = filter(list, {string(#._id) == via || lower(string(#.name)) == lower(via)});\n{error: cat != \"\" \u0026\u0026 len(fc) == 0 ? \"there is no account called \" + cat + \"; expense accounts are \" + join(map(filter(list, {#.type == \"expense\"}), {string(#._id) + \" \" + string(#.name)}), \", \")\n   : via != \"\" \u0026\u0026 len(fv) == 0 ? \"there is no account called \" + via + \"; money is in \" + join(map(filter(list, {#.type in [\"asset\", \"liability\", \"equity\"]}), {string(#._id) + \" \" + string(#.name)}), \", \") : \"\",\n target: \"x-\" + string(fresh),\n args: fromPairs(filter([[\"vendor\", trim(string(src ?? \"\"))], [\"amount\", string(amount ?? \"\")], [\"date\", string(day ?? \"\")], [\"category\", len(fc) \u003e 0 ? string(fc[0]._id) : \"\"], [\"paidFrom\", len(fv) \u003e 0 ? string(fv[0]._id) : \"\"], [\"tax\", string(tax ?? \"\")], [\"memo\", string(memo ?? \"\")]], {#[1] != \"\"})),\n answer: {id: \"x-\" + string(fresh), kind: \"expense\", status: \"draft\"}}"
+        "expr": "let list = chart ?? [];\nlet cat = trim(string(category ?? \"\")); let via = trim(string(money ?? \"\"));\nlet fc = filter(list, {string(#._id) == cat || lower(string(#.name)) == lower(cat)});\nlet fv = filter(list, {string(#._id) == via || lower(string(#.name)) == lower(via)});\n{error: cat != \"\" && len(fc) == 0 ? \"there is no account called \" + cat + \"; expense accounts are \" + join(map(filter(list, {#.type == \"expense\"}), {string(#._id) + \" \" + string(#.name)}), \", \")\n   : via != \"\" && len(fv) == 0 ? \"there is no account called \" + via + \"; money is in \" + join(map(filter(list, {#.type in [\"asset\", \"liability\", \"equity\"]}), {string(#._id) + \" \" + string(#.name)}), \", \") : \"\",\n target: \"x-\" + string(fresh),\n args: fromPairs(filter([[\"vendor\", trim(string(src ?? \"\"))], [\"amount\", string(amount ?? \"\")], [\"date\", string(day ?? \"\")], [\"category\", len(fc) > 0 ? string(fc[0]._id) : \"\"], [\"paidFrom\", len(fv) > 0 ? string(fv[0]._id) : \"\"], [\"tax\", string(tax ?? \"\")], [\"memo\", string(memo ?? \"\")]], {#[1] != \"\"})),\n answer: {id: \"x-\" + string(fresh), kind: \"expense\", status: \"draft\"}}"
       }
     },
     {

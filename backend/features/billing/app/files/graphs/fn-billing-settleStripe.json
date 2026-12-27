@@ -23,11 +23,13 @@
           {
             "id": "account",
             "type": "string",
+            "optional": true,
             "description": "The account it counts under, such as 4000 Sales or 6900 Other expenses (4000 for a payment when left out)"
           },
           {
             "id": "ignore",
             "type": "bool",
+            "optional": true,
             "description": "It does not count: it is already in the books another way, or not the business's"
           }
         ]
@@ -66,7 +68,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "r == nil ? \"there is no Stripe balance change \" + string(id ?? \"\") : string(r.status ?? \"\") != \"check\" ? \"it is already \" + string(r.status) : ignore != true \u0026\u0026 acct == \"\" ? \"choose the account it counts under, or ignore it\" : \"\""
+        "expr": "r == nil ? \"there is no Stripe balance change \" + string(id ?? \"\") : string(r.status ?? \"\") != \"check\" ? \"it is already \" + string(r.status) : ignore != true && acct == \"\" ? \"choose the account it counts under, or ignore it\" : \"\""
       }
     },
     {

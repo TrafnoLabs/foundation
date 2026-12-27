@@ -1,7 +1,7 @@
 {
   "id": "fn-billing-postStripe",
   "name": "Post a change of the Stripe balance",
-  "description": "Takes one change of the Stripe balance into the books (forge 55f-1), as the caller, once, as entry st-\u003cchange\u003e, so that 1050 Stripe balance is what Stripe holds. A payment already recorded on an invoice posts only the fee Stripe took (6600 Bank and payment fees); it is found by its payment intent, or, for a subscription, by the Stripe invoice it paid. A refund lowers income through 4800 Refunds and gives back the invoice's share of sales tax. A payout moves the money to 1000 Bank. Stripe's own fees go to 6600. A payment or refund the books know nothing of, another currency, a dispute or an adjustment is kept for a person to check and posts nothing, until one chooses the account it counts under (account) or that it does not count (ignore). A change whose month is closed counts today and names its day. Answers its status with a note, or error to try again.",
+  "description": "Takes one change of the Stripe balance into the books (forge 55f-1), as the caller, once, as entry st-<change>, so that 1050 Stripe balance is what Stripe holds. A payment already recorded on an invoice posts only the fee Stripe took (6600 Bank and payment fees); it is found by its payment intent, or, for a subscription, by the Stripe invoice it paid. A refund lowers income through 4800 Refunds and gives back the invoice's share of sales tax. A payout moves the money to 1000 Bank. Stripe's own fees go to 6600. A payment or refund the books know nothing of, another currency, a dispute or an adjustment is kept for a person to check and posts nothing, until one chooses the account it counts under (account) or that it does not count (ignore). A change whose month is closed counts today and names its day. Answers its status with a note, or error to try again.",
   "kind": "function",
   "version": 1,
   "owner": "app:billing",
@@ -78,7 +78,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "t?.kept == true ? {id: string(t.id), date: string(r?.date ?? \"\"), category: string(r?.category ?? \"\"), type: string(r?.type ?? \"\"), amount: dec(r?.amount ?? \"0\", 2), fee: dec(r?.fee ?? \"0\", 2), net: dec(r?.net ?? \"0\", 2),\n    currency: string(r?.currency ?? \"\"), description: string(r?.description ?? \"\"), source: string(r?.source ?? \"\"), paymentIntent: string(r?.paymentIntent ?? \"\"), connection: string(r?.connection ?? \"\")}\n  : {id: string(t?.id ?? \"\"), date: string(t?.createdAt ?? \"\")[0:10], category: string(t?.category ?? \"\"), type: string(t?.type ?? \"\"), amount: decDiv(string(int(t?.amount ?? 0)), 100, 2), fee: decDiv(string(int(t?.fee ?? 0)), 100, 2), net: decDiv(string(int(t?.net ?? 0)), 100, 2),\n    currency: lower(string(t?.currency ?? \"\")), description: string(t?.description ?? \"\"), source: string(t?.source ?? \"\"), paymentIntent: string(t?.paymentIntent ?? \"\"), connection: string(connection ?? \"\")}"
+        "expr": "let zs = string(s?.zone ?? \"\"); let zone = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\";\nt?.kept == true ? {id: string(t.id), date: string(r?.date ?? \"\"), category: string(r?.category ?? \"\"), type: string(r?.type ?? \"\"), amount: dec(r?.amount ?? \"0\", 2), fee: dec(r?.fee ?? \"0\", 2), net: dec(r?.net ?? \"0\", 2),\n    currency: string(r?.currency ?? \"\"), description: string(r?.description ?? \"\"), source: string(r?.source ?? \"\"), paymentIntent: string(r?.paymentIntent ?? \"\"), connection: string(r?.connection ?? \"\")}\n  : {id: string(t?.id ?? \"\"), date: string(t?.createdAt ?? \"\") == \"\" ? \"\" : date(t.createdAt).In(timezone(zone)).Format(\"2006-01-02\"), category: string(t?.category ?? \"\"), type: string(t?.type ?? \"\"), amount: decDiv(string(int(t?.amount ?? 0)), 100, 2), fee: decDiv(string(int(t?.fee ?? 0)), 100, 2), net: decDiv(string(int(t?.net ?? 0)), 100, 2),\n    currency: lower(string(t?.currency ?? \"\")), description: string(t?.description ?? \"\"), source: string(t?.source ?? \"\"), paymentIntent: string(t?.paymentIntent ?? \"\"), connection: string(connection ?? \"\")}"
       }
     },
     {
@@ -90,7 +90,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "r != nil \u0026\u0026 string(r.status ?? \"\") != \"check\""
+        "expr": "r != nil && string(r.status ?? \"\") != \"check\""
       }
     },
     {
@@ -198,7 +198,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "t.category in [\"charge\", \"refund\"] \u0026\u0026 t.paymentIntent != \"\" \u0026\u0026 len(pays ?? []) == 0 \u0026\u0026 ignore != true"
+        "expr": "t.category in [\"charge\", \"refund\"] && t.paymentIntent != \"\" && len(pays ?? []) == 0 && ignore != true"
       }
     },
     {
@@ -379,7 +379,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "len(pays ?? []) \u003e 0 ? pays[0] : sub"
+        "expr": "len(pays ?? []) > 0 ? pays[0] : sub"
       }
     },
     {
@@ -495,7 +495,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let books = lower(string(s?.currency ?? \"usd\"));\nlet known = map(filter(chart ?? [], {#.active != false}), string(#._id));\nlet acct = trim(string(chosen ?? \"\"));\nlet refunds = \"4800\" in known ? \"4800\" : \"4000\";\nlet neg = dec(decNeg(t.amount), 2);\nlet name = t.category == \"charge\" ? \"Stripe payment\" : t.category == \"refund\" ? \"Refund\" : t.category == \"payout\" ? \"Stripe payout\" : t.category == \"payoutReversal\" ? \"Stripe payout that came back\" : t.category == \"fee\" ? \"Stripe fee\" : \"Stripe \" + t.category;\nlet label = name + (inv != nil ? \" for \" + string(inv.number ?? \"\") : t.description != \"\" ? \": \" + t.description : \"\");\nlet share = inv == nil || decCmp(inv.total ?? \"0\", 0) == 0 ? {} : groupBy(filter(inv.lines ?? [], {string(#.taxAccount ?? \"\") != \"\" \u0026\u0026 decCmp(#.tax ?? \"0\", 0) \u003e 0}), string(#.taxAccount));\nlet taxes = map(sort(keys(share)), ({account: #, v: decDiv(decMul(neg, decSum(share[#], \"tax\")), inv.total, 2)}));\nlet settled = pay != nil \u0026\u0026 t.category == \"charge\";\nlet rest = settled ? dec(decSub(t.amount, pay.amount), 2) : t.amount;\nlet against = dec(decNeg(rest), 2);\nlet own = [{account: \"1050\", v: dec(decAdd(rest, decNeg(t.fee)), 2)}, {account: \"6600\", v: t.fee}];\nlet act = ignore == true ? {status: \"noted\", note: \"A person said it does not count\"}\n  : t.currency != books ? {status: \"check\", note: \"It is in \" + upper(t.currency) + \", and the books are in \" + upper(books) + \": enter it by hand, then mark it as not counting\"}\n  : acct != \"\" ? (!(acct in known) ? {status: \"failed\", note: \"there is no active account \" + acct} : acct == \"1050\" ? {status: \"failed\", note: \"choose where it counts, not the Stripe balance itself\"} : {status: \"posted\", lines: concat(own, [{account: acct, v: against}])})\n  : t.category == \"charge\" ? (pay == nil ? {status: \"check\", note: \"No invoice here was paid by it. Count it as income, or say it does not count\"}\n      : decCmp(rest, 0) != 0 ? {status: \"check\", note: \"Stripe took \" + t.amount + \", and \" + dec(pay.amount, 2) + \" is recorded on the invoice\"} : {status: \"posted\", lines: own})\n  : t.category == \"refund\" ? (pay != nil ? {status: \"posted\", lines: concat(own, taxes, [{account: refunds, v: dec(decSub(neg, decSum(taxes, \"v\")), 2)}])}\n      : len(prior ?? []) \u003e 0 ? {status: \"posted\", lines: concat(own, [{account: refunds, v: neg}])}\n      : {status: \"check\", note: \"It gives back a payment the books do not have\"})\n  : t.category in [\"payout\", \"payoutReversal\"] ? {status: \"posted\", lines: concat(own, [{account: \"1000\", v: neg}])}\n  : t.category == \"fee\" ? {status: \"posted\", lines: concat(own, [{account: \"6600\", v: neg}])}\n  : {status: \"check\", note: \"Stripe changed the balance (\" + t.type + \"). Choose the account it counts under, or say it does not count\"};\nlet lines = map(filter(act.lines ?? [], {decCmp(#.v, 0) != 0}), (decCmp(#.v, 0) \u003e 0 ? {account: #.account, debit: #.v, memo: label} : {account: #.account, credit: dec(decNeg(#.v), 2), memo: label}));\nlet status = act.status == \"posted\" \u0026\u0026 len(lines) == 0 ? \"noted\" : act.status;\nlet late = string(m?.status ?? \"\") == \"closed\";\nlet note = status == \"noted\" \u0026\u0026 act.status == \"posted\" ? \"Nothing to post: Stripe took no fee\" : string(act.note ?? \"\");\n{status: status, note: note, same: r != nil \u0026\u0026 string(r.status ?? \"\") == status \u0026\u0026 string(r.note ?? \"\") == note,\n entry: \"st-\" + t.id, noteArgs: {status: status, note: note, values: t},\n args: {date: late ? string(clock)[0:10] : t.date, memo: label + (late ? \" (Stripe, \" + t.date + \")\" : \"\"), sourceKind: \"stripe\", sourceId: t.id, lines: lines,\n   effects: {record: {entity: \"billingStripeTxn\", id: t.id, values: t}}}}"
+        "expr": "let zs = string(s?.zone ?? \"\"); let zone = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\";\nlet books = lower(string(s?.currency ?? \"usd\"));\nlet known = map(filter(chart ?? [], {#.active != false}), string(#._id));\nlet acct = trim(string(chosen ?? \"\"));\nlet refunds = \"4800\" in known ? \"4800\" : \"4000\";\nlet neg = dec(decNeg(t.amount), 2);\nlet name = t.category == \"charge\" ? \"Stripe payment\" : t.category == \"refund\" ? \"Refund\" : t.category == \"payout\" ? \"Stripe payout\" : t.category == \"payoutReversal\" ? \"Stripe payout that came back\" : t.category == \"fee\" ? \"Stripe fee\" : \"Stripe \" + t.category;\nlet label = name + (inv != nil ? \" for \" + string(inv.number ?? \"\") : t.description != \"\" ? \": \" + t.description : \"\");\nlet share = inv == nil || decCmp(inv.total ?? \"0\", 0) == 0 ? {} : groupBy(filter(inv.lines ?? [], {string(#.taxAccount ?? \"\") != \"\" && decCmp(#.tax ?? \"0\", 0) > 0}), string(#.taxAccount));\nlet taxes = map(sort(keys(share)), ({account: #, v: decDiv(decMul(neg, decSum(share[#], \"tax\")), inv.total, 2)}));\nlet settled = pay != nil && t.category == \"charge\";\nlet rest = settled ? dec(decSub(t.amount, pay.amount), 2) : t.amount;\nlet against = dec(decNeg(rest), 2);\nlet own = [{account: \"1050\", v: dec(decAdd(rest, decNeg(t.fee)), 2)}, {account: \"6600\", v: t.fee}];\nlet act = ignore == true ? {status: \"noted\", note: \"A person said it does not count\"}\n  : t.currency != books ? {status: \"check\", note: \"It is in \" + upper(t.currency) + \", and the books are in \" + upper(books) + \": enter it by hand, then mark it as not counting\"}\n  : acct != \"\" ? (!(acct in known) ? {status: \"failed\", note: \"there is no active account \" + acct} : acct == \"1050\" ? {status: \"failed\", note: \"choose where it counts, not the Stripe balance itself\"} : {status: \"posted\", lines: concat(own, [{account: acct, v: against}])})\n  : t.category == \"charge\" ? (pay == nil ? {status: \"check\", note: \"No invoice here was paid by it. Count it as income, or say it does not count\"}\n      : decCmp(rest, 0) != 0 ? {status: \"check\", note: \"Stripe took \" + t.amount + \", and \" + dec(pay.amount, 2) + \" is recorded on the invoice\"} : {status: \"posted\", lines: own})\n  : t.category == \"refund\" ? (pay != nil ? {status: \"posted\", lines: concat(own, taxes, [{account: refunds, v: dec(decSub(neg, decSum(taxes, \"v\")), 2)}])}\n      : len(prior ?? []) > 0 ? {status: \"posted\", lines: concat(own, [{account: refunds, v: neg}])}\n      : {status: \"check\", note: \"It gives back a payment the books do not have\"})\n  : t.category in [\"payout\", \"payoutReversal\"] ? {status: \"posted\", lines: concat(own, [{account: \"1000\", v: neg}])}\n  : t.category == \"fee\" ? {status: \"posted\", lines: concat(own, [{account: \"6600\", v: neg}])}\n  : {status: \"check\", note: \"Stripe changed the balance (\" + t.type + \"). Choose the account it counts under, or say it does not count\"};\nlet lines = map(filter(act.lines ?? [], {decCmp(#.v, 0) != 0}), (decCmp(#.v, 0) > 0 ? {account: #.account, debit: #.v, memo: label} : {account: #.account, credit: dec(decNeg(#.v), 2), memo: label}));\nlet status = act.status == \"posted\" && len(lines) == 0 ? \"noted\" : act.status;\nlet late = string(m?.status ?? \"\") == \"closed\";\nlet note = status == \"noted\" && act.status == \"posted\" ? \"Nothing to post: Stripe took no fee\" : string(act.note ?? \"\");\n{status: status, note: note, same: r != nil && string(r.status ?? \"\") == status && string(r.note ?? \"\") == note,\n entry: \"st-\" + t.id, noteArgs: {status: status, note: note, values: t},\n args: {date: late ? date(clock).In(timezone(zone)).Format(\"2006-01-02\") : t.date, memo: label + (late ? \" (Stripe, \" + t.date + \")\" : \"\"), sourceKind: \"stripe\", sourceId: t.id, lines: lines,\n   effects: {record: {entity: \"billingStripeTxn\", id: t.id, values: t}}}}"
       }
     },
     {
@@ -1896,6 +1896,16 @@
       "to": {
         "node": "keepNo",
         "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "t",
+        "pin": "s"
       }
     }
   ]

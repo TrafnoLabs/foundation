@@ -23,36 +23,43 @@
           {
             "id": "entry",
             "type": "string",
+            "optional": true,
             "description": "The entry it is"
           },
           {
             "id": "draft",
             "type": "string",
+            "optional": true,
             "description": "Or the draft expense or income it is"
           },
           {
             "id": "invoice",
             "type": "string",
+            "optional": true,
             "description": "Or the open invoice it pays"
           },
           {
             "id": "category",
             "type": "string",
+            "optional": true,
             "description": "Or what it counts as: an account, such as 6800; another bank account or card for money moved between them, 3000 or 3200 for the owner"
           },
           {
             "id": "name",
             "type": "string",
+            "optional": true,
             "description": "Who was paid, or who paid"
           },
           {
             "id": "date",
             "type": "string",
+            "optional": true,
             "description": "The day it counts on in the books when the bank's day is in a closed month, YYYY-MM-DD"
           },
           {
             "id": "remember",
             "type": "string",
+            "optional": true,
             "description": "Words of the description by which lines like it count as the same from now on"
           }
         ]
@@ -179,7 +186,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let id = string(fresh); let up = decCmp(l?.amount ?? \"0\", 0) \u003e 0; let amt = up ? dec(l.amount, 2) : dec(decNeg(l?.amount ?? \"0\"), 2); let here = string(l?.account ?? \"\"); let d = string(day ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" ? string(day) : string(l?.date ?? \"\");\nlet doc = exp != nil ? exp : inc; let docInc = exp == nil \u0026\u0026 inc != nil; let ct = string(cat?.type ?? \"\"); let cid = string(cat?._id ?? \"\");\nlet who = trim(string(name ?? \"\")) != \"\" ? trim(string(name)) : string(l?.description ?? \"\") == \"\" ? \"Bank\" : string(l.description); let two = [string(entry ?? \"\"), string(draft ?? \"\"), string(invoice ?? \"\"), string(category ?? \"\")];\nlet how = two[0] != \"\" ? \"matched\" : two[1] != \"\" ? \"posted\" : two[2] != \"\" ? \"paid\" : ct == \"expense\" ? (up ? \"refund\" : \"expense\") : ct == \"income\" ? \"income\" : \"moved\";\nlet docId = how == \"posted\" ? string(draft) : id; let isInc = how == \"income\" || how == \"posted\" \u0026\u0026 docInc; let dc = how == \"posted\" ? string(doc?.category ?? \"\") : cid; let tax = how == \"posted\" \u0026\u0026 docInc ? dec(doc?.tax ?? \"0\", 2) : \"0.00\"; let title = how == \"posted\" ? string(doc?.name ?? who) : who;\nlet bank = up ? {account: here, debit: amt, memo: title} : {account: here, credit: amt, memo: title};\n{error: l == nil ? \"that bank line is gone\" : string(l.status) == \"matched\" ? \"somebody matched that bank line already\" : string(l.status) != \"open\" ? \"that bank line was left out: put it back first\" : len(filter(two, # != \"\")) != 1 ? \"say one thing it is: an entry, a draft, an invoice or what it counts as\"\n   : how == \"posted\" \u0026\u0026 doc == nil ? \"that draft is gone\" : how == \"posted\" \u0026\u0026 string(doc.status ?? \"draft\") != \"draft\" ? \"that is in the books already: match the line with its entry\" : how == \"posted\" \u0026\u0026 docInc != up ? \"money that \" + (up ? \"came in is no expense\" : \"went out is no income\") : how == \"posted\" \u0026\u0026 string((docInc ? doc.paidInto : doc.paidFrom) ?? \"\") != here ? \"that draft says another account\"\n   : how == \"posted\" \u0026\u0026 dc == \"\" ? \"choose its category first: the account it counts under\" : how == \"paid\" \u0026\u0026 inv == nil ? \"there is no such invoice\" : how == \"paid\" \u0026\u0026 !up ? \"money that went out pays no invoice of yours\" : two[3] != \"\" \u0026\u0026 cat == nil ? \"there is no account \" + string(category) : cid == here ? \"it is that account's own line: say where the money went or came from\"\n   : cid == \"1100\" ? \"an invoice paid is matched with its invoice\" : how == \"income\" \u0026\u0026 !up ? \"money that went out is no income: choose what it was spent on\" : \"\",\n how: how, doc: how == \"income\" ? \"income\" : how == \"expense\" ? \"expense\" : \"\", docId: docId, remember: string(remember ?? \"\"), rule: {words: string(remember ?? \"\"), category: cid, name: trim(string(name ?? \"\"))}, ruleId: \"r\" + id, matchArgs: {entry: string(entry ?? \"\")},\n save: isInc ? {date: d, \"from\": who, amount: amt, category: cid, paidInto: here, memo: string(l?.description ?? \"\")} : {date: d, vendor: who, amount: amt, category: cid, paidFrom: here, memo: string(l?.description ?? \"\")},\n entry: how == \"matched\" ? string(entry) : how == \"paid\" ? \"pay-p-\" + id : how == \"moved\" ? \"trf-b-\" + id : how == \"refund\" ? \"back-\" + id : (isInc ? \"inc-\" : \"exp-\") + docId,\n post: how == \"paid\" ? {date: d, memo: \"Payment for \" + string(inv?.number ?? invoice), sourceKind: \"payment\", sourceId: \"p-\" + id, lines: [{account: here, debit: amt, memo: string(l?.description ?? \"\")}, {account: \"1100\", credit: amt, memo: string(inv?.number ?? \"\")}],\n     effects: {statement: line, apply: {invoice: string(invoice), amount: amt, kind: \"payment\"}, record: {entity: \"billingPayment\", id: \"p-\" + id, values: {method: \"bank\", reference: string(l?.description ?? \"\"), account: here}}}}\n  : how == \"moved\" ? {date: d, memo: who, sourceKind: \"transfer\", sourceId: \"b-\" + id, lines: up ? [bank, {account: cid, credit: amt, memo: who}] : [{account: cid, debit: amt, memo: who}, bank], effects: {statement: line, record: {entity: \"billingTransfer\", id: \"b-\" + id, values: {memo: who}}}}\n  : how == \"refund\" ? {date: d, memo: \"Refund: \" + who, sourceKind: \"refund\", sourceId: line, lines: [bank, {account: cid, credit: amt, memo: who}], effects: {statement: line}}\n  : {date: string(day ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" || how != \"posted\" ? d : string(doc?.date ?? d), memo: title + (string(doc?.memo ?? l?.description ?? \"\") in [\"\", title] ? \"\" : \": \" + string(doc?.memo ?? l.description)), sourceKind: isInc ? \"income\" : \"expense\", sourceId: docId,\n     lines: isInc ? concat([bank, {account: dc, credit: dec(decSub(amt, tax), 2), memo: title}], decCmp(tax, 0) \u003e 0 ? [{account: \"2100\", credit: tax, memo: \"Sales tax\"}] : []) : [{account: dc, debit: amt, memo: title}, bank],\n     effects: {statement: line, document: {entity: isInc ? \"billingIncome\" : \"billingExpense\", id: docId}}}}"
+        "expr": "let id = string(fresh); let up = decCmp(l?.amount ?? \"0\", 0) > 0; let amt = up ? dec(l.amount, 2) : dec(decNeg(l?.amount ?? \"0\"), 2); let here = string(l?.account ?? \"\"); let d = string(day ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" ? string(day) : string(l?.date ?? \"\");\nlet doc = exp != nil ? exp : inc; let docInc = exp == nil && inc != nil; let ct = string(cat?.type ?? \"\"); let cid = string(cat?._id ?? \"\");\nlet who = trim(string(name ?? \"\")) != \"\" ? trim(string(name)) : string(l?.description ?? \"\") == \"\" ? \"Bank\" : string(l.description); let two = [string(entry ?? \"\"), string(draft ?? \"\"), string(invoice ?? \"\"), string(category ?? \"\")];\nlet how = two[0] != \"\" ? \"matched\" : two[1] != \"\" ? \"posted\" : two[2] != \"\" ? \"paid\" : ct == \"expense\" ? (up ? \"refund\" : \"expense\") : ct == \"income\" ? \"income\" : \"moved\";\nlet docId = how == \"posted\" ? string(draft) : id; let isInc = how == \"income\" || how == \"posted\" && docInc; let dc = how == \"posted\" ? string(doc?.category ?? \"\") : cid; let tax = how == \"posted\" && docInc ? dec(doc?.tax ?? \"0\", 2) : \"0.00\"; let title = how == \"posted\" ? string(doc?.name ?? who) : who;\nlet bank = up ? {account: here, debit: amt, memo: title} : {account: here, credit: amt, memo: title};\n{error: l == nil ? \"that bank line is gone\" : string(l.status) == \"matched\" ? \"somebody matched that bank line already\" : string(l.status) != \"open\" ? \"that bank line was left out: put it back first\" : len(filter(two, # != \"\")) != 1 ? \"say one thing it is: an entry, a draft, an invoice or what it counts as\"\n   : how == \"posted\" && doc == nil ? \"that draft is gone\" : how == \"posted\" && string(doc.status ?? \"draft\") != \"draft\" ? \"that is in the books already: match the line with its entry\" : how == \"posted\" && docInc != up ? \"money that \" + (up ? \"came in is no expense\" : \"went out is no income\") : how == \"posted\" && string((docInc ? doc.paidInto : doc.paidFrom) ?? \"\") != here ? \"that draft says another account\"\n   : how == \"posted\" && dc == \"\" ? \"choose its category first: the account it counts under\" : how == \"paid\" && inv == nil ? \"there is no such invoice\" : how == \"paid\" && !up ? \"money that went out pays no invoice of yours\" : two[3] != \"\" && cat == nil ? \"there is no account \" + string(category) : cid == here ? \"it is that account's own line: say where the money went or came from\"\n   : cid == \"1100\" ? \"an invoice paid is matched with its invoice\" : how == \"income\" && !up ? \"money that went out is no income: choose what it was spent on\" : \"\",\n how: how, doc: how == \"income\" ? \"income\" : how == \"expense\" ? \"expense\" : \"\", docId: docId, remember: string(remember ?? \"\"), rule: {words: string(remember ?? \"\"), category: cid, name: trim(string(name ?? \"\"))}, ruleId: \"r\" + id, matchArgs: {entry: string(entry ?? \"\")},\n save: isInc ? {date: d, \"from\": who, amount: amt, category: cid, paidInto: here, memo: string(l?.description ?? \"\")} : {date: d, vendor: who, amount: amt, category: cid, paidFrom: here, memo: string(l?.description ?? \"\")},\n entry: how == \"matched\" ? string(entry) : how == \"paid\" ? \"pay-p-\" + id : how == \"moved\" ? \"trf-b-\" + id : how == \"refund\" ? \"back-\" + id : (isInc ? \"inc-\" : \"exp-\") + docId,\n post: how == \"paid\" ? {date: d, memo: \"Payment for \" + string(inv?.number ?? invoice), sourceKind: \"payment\", sourceId: \"p-\" + id, lines: [{account: here, debit: amt, memo: string(l?.description ?? \"\")}, {account: \"1100\", credit: amt, memo: string(inv?.number ?? \"\")}],\n     effects: {statement: line, apply: {invoice: string(invoice), amount: amt, kind: \"payment\"}, record: {entity: \"billingPayment\", id: \"p-\" + id, values: {method: \"bank\", reference: string(l?.description ?? \"\"), account: here}}}}\n  : how == \"moved\" ? {date: d, memo: who, sourceKind: \"transfer\", sourceId: \"b-\" + id, lines: up ? [bank, {account: cid, credit: amt, memo: who}] : [{account: cid, debit: amt, memo: who}, bank], effects: {statement: line, record: {entity: \"billingTransfer\", id: \"b-\" + id, values: {memo: who}}}}\n  : how == \"refund\" ? {date: d, memo: \"Refund: \" + who, sourceKind: \"refund\", sourceId: line, lines: [bank, {account: cid, credit: amt, memo: who}], effects: {statement: line}}\n  : {date: string(day ?? \"\") matches \"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" || how != \"posted\" ? d : string(doc?.date ?? d), memo: title + (string(doc?.memo ?? l?.description ?? \"\") in [\"\", title] ? \"\" : \": \" + string(doc?.memo ?? l.description)), sourceKind: isInc ? \"income\" : \"expense\", sourceId: docId,\n     lines: isInc ? concat([bank, {account: dc, credit: dec(decSub(amt, tax), 2), memo: title}], decCmp(tax, 0) > 0 ? [{account: \"2100\", credit: tax, memo: \"Sales tax\"}] : []) : [{account: dc, debit: amt, memo: title}, bank],\n     effects: {statement: line, document: {entity: isInc ? \"billingIncome\" : \"billingExpense\", id: docId}}}}"
       }
     },
     {
@@ -582,7 +589,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "trim(string(p.remember)) != \"\" \u0026\u0026 string(p.rule.category) != \"\""
+        "expr": "trim(string(p.remember)) != \"\" && string(p.rule.category) != \"\""
       }
     },
     {

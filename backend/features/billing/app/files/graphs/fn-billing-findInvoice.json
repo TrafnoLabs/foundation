@@ -18,16 +18,19 @@
           {
             "id": "number",
             "type": "string",
+            "optional": true,
             "description": "Any part of the number, such as 1042"
           },
           {
             "id": "customer",
             "type": "string",
+            "optional": true,
             "description": "A CRM company's id"
           },
           {
             "id": "status",
             "type": "string",
+            "optional": true,
             "description": "draft, open, partial, paid, void or overdue"
           }
         ]

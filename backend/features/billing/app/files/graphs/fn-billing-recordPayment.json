@@ -23,26 +23,31 @@
           {
             "id": "amount",
             "type": "string",
+            "optional": true,
             "description": "How much, a decimal such as 120.00 (the balance when left out)"
           },
           {
             "id": "date",
             "type": "string",
+            "optional": true,
             "description": "When it was received, YYYY-MM-DD (today when left out)"
           },
           {
             "id": "method",
             "type": "string",
+            "optional": true,
             "description": "stripe, bank, cash, check or other (bank)"
           },
           {
             "id": "reference",
             "type": "string",
+            "optional": true,
             "description": "The bank reference, check number or Stripe payment id"
           },
           {
             "id": "key",
             "type": "string",
+            "optional": true,
             "description": "Our id for this payment, so it is recorded once (a Stripe Checkout session's id)"
           }
         ]
