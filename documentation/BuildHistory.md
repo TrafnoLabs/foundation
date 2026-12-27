@@ -2754,3 +2754,6 @@ Built 2026-12-27 ([GitConnector.md](GitConnector.md) › *Built in forge 393f*, 
 
 ### Forge 393g: a game in its repository
 Built 2026-12-27 ([Game.md](Game.md) › *A game in its repository*): a game linked to a private git repository (`game.repo.link`, or one made for it), its commits written there and what is committed there taken in, by the one job `game-repoSync` (`features/game/repo`). Later parts: `main` of a linked game is committed to by nobody but that job, so commit on a branch (`game.branch.create {changes: true}`); a branch's problem is in `game.repo`, and only a person chooses a side (`game.repo.sync {keep}`) or settles a conflict's merge; what must follow uncommitted changes leaving a branch goes in `branches.Owner.Cleared`. Tested against the Git test server, not yet against GitHub.
+
+### Forge 393h-1: playing a branch of a game
+Built 2026-12-27 ([Game.md](Game.md) › *Branches of a game*): a story is played on a branch under `game.StoryOn`, with its own places; *Played area* (`game.playedArea`) and *Story package*'s `branch` pin; `game.games` takes `game` and `branch`. Later parts: a command that plays an area takes a target that may name a branch, so find the area with *Played area*, never by reading the target as an area's id.
