@@ -49,7 +49,7 @@ const BaseURL = "https://api.stripe.com"
 
 // SettingsSchema is stripe.api's settings.
 const SettingsSchema = `{"type":"object","properties":{
-  "secretKey":{"type":"secret","title":"Secret key","description":"A Stripe secret or restricted key (sk_ or rk_, test or live) allowed to read and write customers, products, prices, Checkout sessions, payment intents, refunds, invoices, subscriptions, portal sessions, webhook endpoints, balance transactions and events"},
+  "secretKey":{"type":"secret","title":"Secret key","description":"A Stripe secret or restricted key (sk_ or rk_, test or live) allowed to read and write customers, products, prices, Checkout sessions, payment intents, refunds, invoices, subscriptions, portal sessions, webhook endpoints, balance transactions, disputes and events"},
   "webhookSecret":{"type":"secret","title":"Webhook signing secret","description":"Only for an endpoint made by hand in Stripe's dashboard (whsec_); left empty, Axiom registers its own endpoint and keeps its secret"}},
   "required":["secretKey"]}`
 
@@ -444,6 +444,26 @@ func (r sRefund) ours() payments.Refund {
 	return payments.Refund{ID: r.ID, Status: Camel(r.Status), Amount: r.Amount, Currency: r.Currency, PaymentIntent: string(r.PaymentIntent), Reason: Camel(r.Reason)}
 }
 
+type sDispute struct {
+	ID            string `json:"id"`
+	Status        string `json:"status"`
+	Amount        int64  `json:"amount"`
+	Currency      string `json:"currency"`
+	PaymentIntent ref    `json:"payment_intent"`
+	Reason        string `json:"reason"`
+	Evidence      *struct {
+		DueBy int64 `json:"due_by"`
+	} `json:"evidence_details"`
+}
+
+func (d sDispute) ours() payments.Dispute {
+	o := payments.Dispute{ID: d.ID, Status: Camel(d.Status), Amount: d.Amount, Currency: d.Currency, PaymentIntent: string(d.PaymentIntent), Reason: Camel(d.Reason)}
+	if d.Evidence != nil {
+		o.DueBy = When(d.Evidence.DueBy)
+	}
+	return o
+}
+
 type sInvoice struct {
 	ID           string `json:"id"`
 	Number       string `json:"number"`
@@ -541,6 +561,10 @@ func Normalize(raw json.RawMessage) (json.RawMessage, error) {
 		v = s.ours()
 	case "refund":
 		var s sRefund
+		err = json.Unmarshal(raw, &s)
+		v = s.ours()
+	case "dispute":
+		var s sDispute
 		err = json.Unmarshal(raw, &s)
 		v = s.ours()
 	case "invoice":

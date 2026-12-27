@@ -66,3 +66,7 @@ The simulator charges 2.9% and 30 cents on each payment, keeps the transactions 
 ```
 go test ./features/payments/...
 ```
+
+## Changed in forge 74b-2: refunds and disputes are told
+
+`payments.stripe@1` has the events `refundCreated`, `refundUpdated`, `refundFailed` (`object` `{id, amount, currency, status, paymentIntent, reason}`), `disputeOpened` and `disputeClosed` (`{id, amount, currency, status, reason, paymentIntent, dueBy}`). The Stripe test server fails a refund that was made (`failRefund`), disputes a payment (`dispute`, with Stripe's fee) and decides it (`closeDispute`), each moving the balance as Stripe does.

@@ -1,0 +1,115 @@
+{
+  "id": "billingTaking",
+  "name": "Taking",
+  "owner": "app:billing",
+  "titleField": "label",
+  "description": "Money another app of the tenant took through Stripe, or gave back (forge 74b-2), such as a shop's order: posted by that app through entry.post, so that Billing posts only Stripe's fee for it and counts its sales tax. Its id is Stripe's: the payment's (pi_...) for a sale, the refund's (re_...) for a refund, and that with -back when Stripe could not make the refund and the money came back.",
+  "fields": [
+    {
+      "id": "label",
+      "name": "What",
+      "type": "text",
+      "description": "What it was for, in the seller's words, such as Shop order 1042",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "kind",
+      "name": "Kind",
+      "type": "enum",
+      "description": "sale: money taken; refund: money given back",
+      "options": [
+        {
+          "id": "sale",
+          "name": "Sale"
+        },
+        {
+          "id": "refund",
+          "name": "Refund"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "payment",
+      "name": "Stripe payment",
+      "type": "text",
+      "description": "The payment (pi_...) it is, or that it gives back"
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "type": "date",
+      "description": "The day it counts on"
+    },
+    {
+      "id": "amount",
+      "name": "Amount",
+      "type": "decimal",
+      "description": "All of it, sales tax and postage included, above zero for both kinds",
+      "scale": 2
+    },
+    {
+      "id": "taxed",
+      "name": "Taxed",
+      "type": "decimal",
+      "description": "What of it sales tax was charged on, without the tax",
+      "scale": 2
+    },
+    {
+      "id": "tax",
+      "name": "Sales tax",
+      "type": "decimal",
+      "description": "The sales tax in it",
+      "scale": 2
+    },
+    {
+      "id": "taxRate",
+      "name": "Tax rate",
+      "type": "text",
+      "description": "The id of the Billing tax rate charged; empty when Stripe worked the tax out"
+    },
+    {
+      "id": "taxName",
+      "name": "Tax",
+      "type": "text",
+      "description": "What the tax is called, when it has no rate here"
+    },
+    {
+      "id": "taxPercent",
+      "name": "Percent",
+      "type": "text",
+      "description": "The rate's percent when it was charged"
+    },
+    {
+      "id": "entry",
+      "name": "Entry",
+      "type": "relation",
+      "description": "The entry that posts it",
+      "relation": {
+        "entity": "billingEntry"
+      }
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_date",
+      "fields": [
+        "date"
+      ]
+    },
+    {
+      "id": "by_payment",
+      "fields": [
+        "payment"
+      ]
+    }
+  ],
+  "access": {
+    "update": "false",
+    "delete": "false",
+    "commands": [
+      "billing.entry.post"
+    ]
+  }
+}
