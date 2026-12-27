@@ -25,11 +25,10 @@ export function padCharge(charge: number, dt: number, rate = 1): number {
 }
 
 // V39: the spaceport (forge 360 V39): a finished tower opens a port over its
-// landing pads within PORT_REACH once storage within 30 m holds PORT_ICE m³
-// of ice for fuel (game.openPort); an open port's pads charge PORT_RATE times
+// landing pads within PORT_REACH once storage within 30 m holds what its design
+// burns (game.openPort); an open port's pads charge PORT_RATE times
 // as fast
 export const PORT_REACH = 40
-export const PORT_ICE = 10
 export const PORT_RATE = 3
 
 // The open tower a pad belongs to, if any

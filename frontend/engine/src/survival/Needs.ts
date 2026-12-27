@@ -1,3 +1,5 @@
+import type { Held, Making } from '../craft/Making.ts'
+
 // The body's needs (forge 360 V10, a thin 362e): air, how well fed and
 // health, each 0 to 100. Air drains in vacuum and fills again in a
 // planet's air, a ship or the outpost; hunger drains always and a ration
@@ -20,12 +22,11 @@ export const NEEDS = {
   healPerSecond: 0.5,
 }
 
-// V22: the suit's needs with the tools a player carries: an iron air tank
-// doubles the air a suit holds in vacuum
-export const AIR_TANK_SECONDS = 480
-
-export function ratesFor(tools: Readonly<Record<string, boolean>> | undefined): typeof NEEDS {
-  return tools?.airTank ? { ...NEEDS, airSeconds: AIR_TANK_SECONDS } : NEEDS
+// V22: the suit's needs with the tools a player carries, one of which may
+// hold more air
+export function ratesFor(m: Making, tools: Held): typeof NEEDS {
+  const airSeconds = m.air(tools)
+  return airSeconds ? { ...NEEDS, airSeconds } : NEEDS
 }
 
 export const FRESH: Needs = { air: 100, fed: 80, health: 100 }

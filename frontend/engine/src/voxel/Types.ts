@@ -9,36 +9,16 @@ export const MATERIAL_ROCK = 1
 export const MATERIAL_ORE = 2
 // V9: the living soil of a planet with air, where the moon has dust
 export const MATERIAL_SOIL = 3
-// V29: minerals, veins in the rock by body (forge 360's *Ships from blocks*):
-// the moon's ferrite, silica and ice; the asteroids' malachite, wolframite
-// and spodumene. Each is rock to dig, counted by its own name.
-export const MATERIAL_FERRITE = 4
-export const MATERIAL_SILICA = 5
-export const MATERIAL_ICE = 6
-export const MATERIAL_MALACHITE = 7
-export const MATERIAL_WOLFRAMITE = 8
-export const MATERIAL_SPODUMENE = 9
-// V33: the green planet's limestone (burnt into lime for cement) and coal
-// (the forge's fuel)
-export const MATERIAL_LIMESTONE = 10
-export const MATERIAL_COAL = 11
-export const MATERIAL_COUNT = 12
+// V29: what veins through the rock takes the ids from here on, in the order
+// of the game's veins. Each is rock to dig, counted by its own name.
+export const MATERIAL_VEIN = 4
 
-export const MINERALS = ['ferrite', 'silica', 'ice', 'malachite', 'wolframite', 'spodumene', 'limestone', 'coal'] as const
-export type Mineral = (typeof MINERALS)[number]
-// A mineral's material id, and back
-export const mineralMaterial = (m: Mineral): number => MATERIAL_FERRITE + MINERALS.indexOf(m)
-export const mineralOf = (material: number): Mineral | null => MINERALS[material - MATERIAL_FERRITE] ?? null
-// Each mineral's colour on the ground (linear RGB)
-export const MINERAL_TINT: Record<Mineral, [number, number, number]> = {
-  ferrite: [0.62, 0.26, 0.16],
-  silica: [0.86, 0.84, 0.74],
-  ice: [0.7, 0.86, 1],
-  malachite: [0.18, 0.55, 0.33],
-  wolframite: [0.12, 0.12, 0.14],
-  spodumene: [0.86, 0.62, 0.66],
-  limestone: [0.82, 0.8, 0.68],
-  coal: [0.07, 0.07, 0.08],
+// A vein, as a game's materials have it (craft/Making.ts)
+export interface Vein {
+  id: string // the material's
+  order: number // from 1: which of the ground's patterns it runs by
+  tint: readonly [number, number, number] // its colour in the ground (linear RGB)
+  found: Readonly<Partial<Record<'moon' | 'asteroid' | 'planet', number>>> // its share of a body's rock, 0 to 0.5
 }
 
 // The chunk grid: CHUNK_SIZE cells along each axis
@@ -65,8 +45,6 @@ export interface MoonParams {
   asteroids?: number
   // How much of the rock is ore, 0 to 1 (V8): none on the moon itself
   ore?: number
-  // V29: the minerals in this body's rock, each the share of rock it veins, 0 to 1
-  minerals?: Partial<Record<Mineral, number>>
   // Soil in place of dust (V9): a planet with air
   soil?: boolean
 }

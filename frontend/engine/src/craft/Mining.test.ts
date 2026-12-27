@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Hold, mineralsIn, secondsFor, spotKey, toolPower, workFor } from './Mining.ts'
+import { making } from '../story/World.fixture.ts'
 
 test('harder ground takes longer, and better tools go faster', () => {
   assert.deepEqual(workFor({ dust: 1, rock: 0, ore: 0 }), { work: 1, main: 'dust' })
   assert.equal(workFor({ dust: 0.2, rock: 1, ore: 0.1 }).main, 'rock')
   assert.equal(workFor({ dust: 0, rock: 0, ore: 0 }).main, null)
   const rock = { dust: 0, rock: 1, ore: 0 }
-  assert.equal(secondsFor(rock, {}), 3)
-  assert.equal(secondsFor(rock, { drill: true }), 0.5)
-  assert.ok(secondsFor({ dust: 0, rock: 0, ore: 1 }, {}) > secondsFor(rock, {}))
-  assert.ok(toolPower({ drill: true, powerDrill: true }) > toolPower({ drill: true }))
+  assert.equal(secondsFor(making, rock, {}), 3)
+  assert.equal(secondsFor(making, rock, { drill: true }), 0.5)
+  assert.ok(secondsFor(making, { dust: 0, rock: 0, ore: 1 }, {}) > secondsFor(making, rock, {}))
+  assert.ok(toolPower(making, { drill: true, powerDrill: true }) > toolPower(making, { drill: true }))
 })
 
 test('a hold fills on one spot, starts over on another, and is done once', () => {

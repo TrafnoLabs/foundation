@@ -11,15 +11,15 @@ let genKey = ''
 
 self.onmessage = (ev: MessageEvent<MeshJob>) => {
   const job = ev.data
-  const key = JSON.stringify(job.params)
+  const key = JSON.stringify([job.params, job.veins])
   if (!gen || key !== genKey) {
-    gen = new WorldGenerator(job.params)
+    gen = new WorldGenerator(job.params, job.veins)
     genKey = key
   }
   const t0 = performance.now()
   const samples = sampleChunk(gen, job.cx, job.cy, job.cz, job.edits)
   const t1 = performance.now()
-  const mesh = samples.uniform ? null : surfaceNets(samples.density, samples.material, job.params.voxelSize)
+  const mesh = samples.uniform ? null : surfaceNets(samples.density, samples.material, job.params.voxelSize, job.veins)
   const t2 = performance.now()
   const result: MeshResult = { id: job.id, key: job.key, version: job.version, mesh, sampleMs: t1 - t0, meshMs: t2 - t1 }
   const transfer: Transferable[] = mesh ? [mesh.positions.buffer, mesh.normals.buffer, mesh.rock.buffer, mesh.mineral.buffer, mesh.indices.buffer] : []

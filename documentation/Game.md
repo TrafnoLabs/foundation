@@ -655,9 +655,30 @@ A game with a `world` may have no `play` and no `rules`: it is a world alone, an
 
 **Where it is read.** The *Story package* node takes a `world` and gives the `designs`, `blocks` and `contracts` of the game it belongs to, worked out for a command to decide by (the indices of the blocks a use is done at, the seat, the holds). The engine reads the same package through `game.package`: `VoxelViewport.setPackage`, with `story/World.ts` for what follows from it (`opened`, `finished`, `contractList`). `game.shipDesigns {world}` and `game.contracts {world}` stay for tools.
 
-**Names that are left** are listed in `TestGraphsNameNoDesign`; the list may only get shorter. The wrecks and the first hour still name some in the engine, and minerals, components, recipes and tools are still the engine's own.
+**Names that are left** are listed in `TestGraphsNameNoDesign`; the list may only get shorter. The wrecks and the first hour still name some in the engine.
 
 Tests: `features/game` `TestWorldsOfGames`, `TestWorldInGame`, `TestGraphsNameNoDesign`; `story` `TestWorldAlone`; the engine's `story/World.test.ts`.
+
+## What a world gives and what is made of it (forge 393l-3)
+
+Three more kinds of a game's parts, beside those of *A world of a game* (`story/Making.go`, each with its form and its schema). What is dug, refined and made is read from these by the blueprints and by the engine, neither of which names any. The constants the V sections above speak of (`RECIPES`, `REFINES`, `MINERALS`, `PART_NAMES` and their like) are gone; what they held is in `packages/world`.
+
+| File | Kind | Holds |
+|---|---|---|
+| `materials/<id>.json` | `material` | `title` and `many`, `kind`, `order`, and what goes with it: `color` and `found` (a vein's), `most`, `how`, `fuel`, `fits` |
+| `recipes/<id>.json` | `recipe` | `at` (bench, forge, fabricator, or a ship's refinery), `takes`, `gives` or `tool`, `seconds`, and what the player is told (`starts`, `made`) |
+| `tools/<id>.json` | `tool` | what having it changes: `digs` (bite, pace, power), `air`, `scans`, `guards` |
+
+- **A material's `kind` says how it is counted.** `ground` is what the engine's ground is made of (`dust`, `rock`, `ore`), a `vein` runs through the rock and `bulk` is made: they are m³ and take room in a pack. A `part` (what blocks cost and a store keeps) and a `thing` are counted and take none. A pack keeps veins under `minerals` and parts under `parts`, as it always did.
+- **A vein** is at `found` of a body's rock (a share, by moon, asteroid or planet) and runs by the pattern of its `order`, so a changed order moves it and two may not share one. A window meshes no ground before its world's game is known, and meshes it again when its veins change (`VoxelWorld.setVeins`).
+- **Amounts at a forge are for a m³** of its `load`; one forge recipe is `plain`, made when a load is not named. A material with `fuel` burns under any load. A fabricator makes three things at most, one for each of its keys, and a refinery one.
+- **`fits`** is what a material does fitted to a ship: `thrust`, up to `most` for all of them, or `jump`.
+- **A contract's `needs`** are `complete`, `jump`, and amounts by material in the ship's `hold` or in the `pack`. A tower's use says what it `burns`.
+- **In a blueprint**: *Story package* gives `materials`, `recipes` and `tools` of the world's game. *Pack holds* (`game.packHolds`), *Bill* (`game.bill`) and *Pack change* (`game.packChange`) say what a pack has, what it is short of in the materials' own words, and the change an event carries. In the browser the same is `craft/Making.ts`.
+- **What was made with is kept, what comes out is read.** The event that starts a load or a job holds what was taken from the pack; how long it takes and what it gives are read from the recipe when it is taken out. A recipe that is gone gives nothing and says so.
+- **Events** `handedIn` and `refined` say what they changed as `cargo {<material>: m³}`, and `ingots` as `gives`. The folds still read the fields of before.
+
+Tests: `story` `World_test.go`; `features/game` `TestWorldsOfGames` (a game with a vein, a tool and a recipe of its own) and the tests of every use; the engine's `craft/*.test.ts` and `voxel/Bodies.test.ts`, over the built-in package (`story/World.fixture.ts`).
 
 ## Decisions to review after seeing it
 
