@@ -11,6 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/nexus"
+	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"gorm.io/gorm"
 )
 
@@ -107,4 +108,83 @@ func TestGuestModerates(t *testing.T) {
 		t.Errorf("a guest pinning in a direct conversation: %s %+v", res.Common.Message, res.Problems)
 	}
 	s.ok(bo, "message.pin", "gm-d", map[string]any{"pinned": false})
+}
+
+// Forge 099-076: a guest who moderates a space runs it from its Access page
+// as its other moderators do, with every command that page sends that their
+// role allows, and as a writer with none of them.
+func TestGuestRunsAccessPage(t *testing.T) {
+	const gil = uint64(31)
+	authz.SetGuests(func(_ context.Context, _ *gorm.DB, tenant, user uint64) (bool, error) {
+		return tenant == 1 && user == gil, nil
+	})
+	t.Cleanup(func() { authz.SetGuests(nil) })
+	s := newStack(t)
+	guest := user(gil).Principal
+	guest.Guest = true
+	asGil := func(command, target string, args any) bus.Result {
+		raw, _ := json.Marshal(args)
+		return s.bus.Execute(bus.Request{ServiceArgs: features.ServiceArgs{Ctx: context.Background(), Principal: guest},
+			ID: fmt.Sprintf("a%d", s.n.Add(1)), Type: "nexus." + command, Target: target, Args: raw})
+	}
+	s.ok(ana, "space.create", "ga", map[string]any{"name": "Beta", "private": true})
+	s.ok(ana, "space.addMember", "ga", map[string]any{"user": fmt.Sprint(gil), "role": "writer"})
+	s.ok(ana, "space.addMember", "ga", map[string]any{"user": fmt.Sprint(bo), "role": "writer"})
+	s.settle()
+
+	doings := []struct {
+		command, target string
+		args            map[string]any
+	}{
+		{"space.setRole", "ga", map[string]any{"user": fmt.Sprint(bo), "role": "viewer"}},
+		{"space.setDMs", "ga", map[string]any{"dms": "off"}},
+		{"invite.create", "ga", map[string]any{"kind": "open", "role": "writer", "days": 7, "maxUses": 5}},
+		{"badge.save", "ga-badge", map[string]any{"space": "ga", "name": "Early"}},
+		{"badge.give", "ga-badge", map[string]any{"user": fmt.Sprint(bo)}},
+		{"badge.take", "ga-badge", map[string]any{"user": fmt.Sprint(bo)}},
+		{"badge.delete", "ga-badge", map[string]any{}},
+		{"space.approve", "ga", map[string]any{"user": fmt.Sprint(bo)}},
+		{"block.create", "ga", map[string]any{"email": "spam@example.com"}},
+		{"space.removeMember", "ga", map[string]any{"user": fmt.Sprint(bo)}},
+	}
+	for _, d := range doings {
+		if res := asGil(d.command, d.target, d.args); res.Common.Code < 300 {
+			t.Errorf("a guest writer may %s", d.command)
+		}
+	}
+	s.ok(ana, "space.setRole", "ga", map[string]any{"user": fmt.Sprint(gil), "role": "moderator"})
+	until(t, "Gil a moderator", func() bool { return authz.HasRole(t.Context(), guest, "spaceModerator", "ga") })
+	for _, d := range doings {
+		if res := asGil(d.command, d.target, d.args); res.Common.Code >= 300 {
+			t.Errorf("a guest moderator's %s %v: %s %+v", d.command, d.args, res.Common.Message, res.Problems)
+		}
+		s.settle()
+	}
+	// The page lists the invite they made, and they take it back
+	var invite string
+	until(t, "the invite listed for its maker", func() bool {
+		res, err := data.Find(features.ServiceArgs{Ctx: t.Context(), Principal: guest}, s.data, data.Query{Entity: nexus.EntityInvite, Where: map[string]json.RawMessage{"space": json.RawMessage(`"ga"`)}, Limit: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(res.Records) == 1 {
+			invite = str(res.Records[0], "_id")
+		}
+		return invite != ""
+	})
+	if res := asGil("invite.revoke", invite, map[string]any{}); res.Common.Code >= 300 {
+		t.Errorf("a guest moderator revoking an invite: %s %+v", res.Common.Message, res.Problems)
+	}
+	// Only through the commands: no raw record command is theirs
+	raw, _ := json.Marshal(map[string]any{"entity": nexus.EntitySpaceMember, "set": map[string]any{"role": "owner"}})
+	if res := s.bus.Execute(bus.Request{ServiceArgs: features.ServiceArgs{Ctx: context.Background(), Principal: guest}, ID: "raw-role", Type: "record.update", Target: fmt.Sprint("ga-", gil), Args: raw}); res.Common.Code < 300 {
+		t.Error("a guest changed their own role with a raw record command")
+	}
+	// What only an owner does stays an owner's
+	if res := asGil("space.setRole", "ga", map[string]any{"user": fmt.Sprint(gil), "role": "owner"}); res.Common.Code < 300 {
+		t.Error("a guest made themselves an owner")
+	}
+	if res := asGil("space.setAudiences", "ga", map[string]any{"audiences": []any{map[string]any{"who": "members", "role": "writer"}}}); res.Common.Code < 300 {
+		t.Error("a guest moderator changed the audiences")
+	}
 }
