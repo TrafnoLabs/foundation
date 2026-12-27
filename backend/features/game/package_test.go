@@ -69,6 +69,23 @@ func TestSamplePackage(t *testing.T) {
 	written(t, dir)
 }
 
+// What plays where there is no game has the sample's story and the built-in
+// world with its goals and words
+func TestBuiltIn(t *testing.T) {
+	p := game.BuiltIn()
+	if len(p.StepIDs()) != 13 || p.Lines[p.World.Goals] == nil {
+		t.Errorf("steps %v, goals %q", p.StepIDs(), p.World.Goals)
+	}
+	for _, id := range p.Lines[p.World.Goals].Steps {
+		if s := p.Steps[id]; s == nil || s.Reached == "" {
+			t.Errorf("the goal %s: %+v", id, s)
+		}
+	}
+	if p.Scenes["world"] == nil || p.Scenes["opening"] == nil {
+		t.Error("a world's words, or the story's opening, are missing")
+	}
+}
+
 func written(t *testing.T, dir fs.FS) {
 	err := fs.WalkDir(dir, ".", func(name string, e fs.DirEntry, err error) error {
 		if err != nil || e.IsDir() {
