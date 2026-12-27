@@ -2,6 +2,7 @@ package wiring
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
@@ -16,6 +17,7 @@ import (
 // and the job that writes its commits there, through the dispatcher as
 // whoever linked it.
 func init() {
+	var deps func() gamerepo.Deps
 	Register(Feature{
 		Name: "gamerepo",
 		Contribute: func(reg *extensions.Registry, env *Env) error {
@@ -27,8 +29,9 @@ func init() {
 				return p
 			}
 			states := branches.StatesOf(reg, func() branches.Deps { return branches.Deps{Projections: store()} })
-			gamerepo.Contribute(reg, func() gamerepo.Deps {
-				d := gamerepo.Deps{Store: store(), States: states}
+			changes := branches.ChangesOf(reg, func() branches.Deps { return branches.Deps{Projections: store()} })
+			deps = func() gamerepo.Deps {
+				d := gamerepo.Deps{Store: store(), States: states, Changes: changes}
 				if d.Store == nil {
 					return d
 				}
@@ -49,7 +52,26 @@ func init() {
 					return cmp.Or(u.DisplayName, u.Username)
 				}
 				return d
-			})
+			}
+			gamerepo.Contribute(reg, deps)
+			return nil
+		},
+		// What is changed there is looked for (forge 393g-2): often while
+		// somebody has the game open, now and then otherwise
+		Start: func(ctx context.Context, env *Env) error {
+			go func() {
+				if env.Work != nil && !env.Work.Wait(ctx) {
+					return
+				}
+				gamerepo.Watch(ctx, deps, func() ([]uint64, error) {
+					l, err := heldTenants(ctx, env)
+					out := make([]uint64, len(l))
+					for i, t := range l {
+						out[i] = t.ID
+					}
+					return out, err
+				}, env.Here)
+			}()
 			return nil
 		},
 	})

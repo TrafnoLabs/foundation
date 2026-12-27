@@ -166,16 +166,16 @@ func contributeGameBranches(reg *extensions.Registry, deps func() Deps) {
 			if err != nil {
 				return problem("", "", "the game's repository cannot be read: "+err.Error(), "try again")
 			}
-			if r == nil {
-				return nil
+			if r == nil || d.Principal.Kind == features.PrincipalService {
+				return nil // what the job itself commits it also writes
 			}
-			return enqueueRepo(d, deps(), *r, c.Branch, c.ID)
+			return enqueueRepo(d, deps(), *r, c.Branch, "", c.ID)
 		},
 		Commands: map[string]branches.Text{
 			"branch.create": {
 				Title:       "Make a branch of a game",
 				Description: "Makes a branch of a game: a copy to change without changing what is played, beginning as another branch's last commit (main's by default). Send the game's commands (game.putPart, game.changePart, game.placePiece and the rest) with the request's app game_<the game's id> and the request's branch to change it there; read it with the branch parameter of game.parts, game.check, game.files and game.areas. A game's first branch commits main as it is.",
-				Args:        `{"type":"object","properties":{` + gameArg + `,"name":{"type":"string","description":"The branch's name: lower-case letters, digits and -, e.g. winter-road"},"from":{"type":"string","description":"The branch it begins from, at its last commit; main when left out"},"title":{"type":"string","description":"What the branch is for, in a few words"},"changes":{"type":"boolean","description":"Take along what was not committed on the branch it begins from: it is the new branch's then, and the other is back as last committed"}},"required":["game","name"]}`,
+				Args:        `{"type":"object","properties":{` + gameArg + `,"name":{"type":"string","description":"The branch's name: lower-case letters, digits and -, e.g. winter-road"},"from":{"type":"string","description":"The branch it begins from, at its last commit; main when left out"},"title":{"type":"string","description":"What the branch is for, in a few words"},"changes":{"type":"boolean","description":"Take along what was not committed on the branch it begins from: it is the new branch's then, and the other is back as last committed"},"at":{"type":"string","description":"The commit it begins at, in place of the branch's last"},"origin":{"type":"string","enum":["manual","git"],"description":"git for what the game's repository holds, being taken in; manual when left out"}},"required":["game","name"]}`,
 				Example:     `{"game":"the-mill","name":"winter-road","title":"The road in winter"}`,
 			},
 			"branch.abandon": {

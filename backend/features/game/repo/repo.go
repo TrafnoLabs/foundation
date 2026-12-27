@@ -1,7 +1,7 @@
 // Package gamerepo keeps games in git repositories (forge 393g,
 // documentation/Game.md › A game in its repository): it links a game to a
 // repository through git.hosting@1, and writes the game's commits there
-// through git.repo@1. What a branch still has to write is worked out from
+// through git.repo@1, and takes in what is changed there. What a branch still has to write is worked out from
 // the last of its commits the repository holds, so a repeat writes nothing
 // twice and an unreachable repository only makes commits wait.
 package gamerepo
@@ -20,6 +20,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors/git"
 	"github.com/SgtFlame/foundation/backend/features/game"
 	"github.com/SgtFlame/foundation/backend/features/game/story"
+	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 )
@@ -38,6 +39,9 @@ type Deps struct {
 	Send func(r bus.Request) bus.Result
 	// States are a commit's parts (branches.StatesOf).
 	States func(args features.ServiceArgs, commit string) ([]branches.Draft, error)
+	// Changes are the parts a branch changed since a commit
+	// (branches.ChangesOf).
+	Changes func(args features.ServiceArgs, b live.Branch, head string) ([]branches.PartRef, error)
 	// Name is a person's name, as commits made for them give it.
 	Name func(args features.ServiceArgs, user uint64) string
 }
@@ -46,8 +50,13 @@ type Deps struct {
 const (
 	ProblemPublic      = "public"      // anyone can read it
 	ProblemGone        = "gone"        // it is not there, or the connection does not reach it
-	ProblemBranchGone  = "branch_gone" // the branch was deleted there
-	ProblemAhead       = "ahead"       // somebody else committed there
+	ProblemBranchGone  = "branch_gone" // the branch was deleted there: a person says which side stays
+	ProblemRewritten   = "rewritten"   // commits both sides had are gone there: a person says which side stays
+	ProblemUncommitted = "uncommitted" // there is something new, taken in once what is changed here is committed
+	ProblemConflict    = "conflict"    // both sides changed one thing: a person settles the merge
+	ProblemWrong       = "wrong"       // what is new there is no whole game
+	ProblemTaken       = "taken"       // another branch has the name there
+	ProblemMoved       = "moved"       // somebody committed there at the same moment
 	ProblemAccess      = "access"      // the connection may not
 	ProblemUnreachable = "unreachable" // it does not answer
 	ProblemBefore      = "before_link" // the branch began before the link
@@ -57,10 +66,18 @@ const (
 // stop is what ends a sync: why, for whoever commits.
 type stop struct {
 	game.RepoProblem
-	cause error // a retry may mend it
+	seen  string // where the branch was there, when that is what stopped it
+	cause error  // a retry may mend it
 }
 
 func (s *stop) Error() string { return s.Message }
+
+// at says where the branch was there: until it moves, there is nothing to
+// look at again.
+func (s *stop) at(git string) *stop {
+	s.seen = git
+	return s
+}
 
 func stopped(code, format string, a ...any) *stop {
 	return &stop{RepoProblem: game.RepoProblem{Code: code, Message: fmt.Sprintf(format, a...)}}

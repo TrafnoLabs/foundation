@@ -67,23 +67,25 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		},
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
-		Descriptor: extensions.Descriptor{ID: SyncNode, Source: source, Order: 1200}, Title: "Write game commits", Category: "Games",
-		Description: "Writes the commits of a game's branch that its git repository does not hold yet, each as one commit there, and says on the game's link how the branch stands: the work of the job a commit of a linked game enqueues. A repeat writes nothing twice. When something stops it, the branch's problem says what (status stopped); a repository that cannot be reached fails the run, to be tried again.",
-		Example:     "Write game commits with the game and branch the job was given",
+		Descriptor: extensions.Descriptor{ID: SyncNode, Source: source, Order: 1200}, Title: "Bring game and repository together", Category: "Games",
+		Description: "Brings a branch of a game and the git repository the game is kept in together: what is new there is taken in as a commit and merged, the commits that wait here are written there, each as one, and the game's link says how the branch stands. It is the work of the job a commit of a linked game enqueues. A repeat does nothing twice. When something stops it, the branch's problem says what (status stopped); a repository that cannot be reached fails the run, to be tried again.",
+		Example:     "Bring game and repository together with the game and branch the job was given",
 		Tags:        []string{"games", "git", "repository", "jobs"},
 		Kinds:       []string{livenodes.KindAction}, External: true, Effects: true,
 		Sample: cognition.Values{"status": SyncWritten},
 		Pins: cognition.Pins{
 			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""),
 				cognition.DataPin("game", "Game", "string", "The game's id"),
-				cognition.DataPin("branch", "Branch", "string", "The game's branch; main when empty")},
+				cognition.DataPin("branch", "Branch", "string", "The game's branch; main when empty"),
+				cognition.DataPin("keep", "Keep", "string", "Which side stays when the branch was rewritten or deleted there: here or there; empty asks a person")},
 			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, "Then"),
-				cognition.DataPin("status", "Status", "string", "written, current (nothing was left to write), stopped or unlinked")},
+				cognition.DataPin("status", "Status", "string", "written, taken (what was new there is here), current (they were in step), stopped or unlinked")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			id, _ := cognition.Get[string](in, "game")
 			branch, _ := cognition.Get[string](in, "branch")
-			status, err := Sync(x.ServiceArgs, deps(), id, branch)
+			keep, _ := cognition.Get[string](in, "keep")
+			status, err := Sync(x.ServiceArgs, deps(), id, branch, keep)
 			if err != nil {
 				return nil, "", err
 			}
@@ -91,15 +93,16 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		},
 	})
 	var g cognition.Graph
-	if err := json.Unmarshal([]byte(`{"id":"`+game.RepoGraph+`","name":"Write a game's commits","kind":"`+livenodes.KindAction+`",
-"description":"Writes what was committed on a branch of a game to the git repository the game is kept in: the job each commit of a linked game enqueues, run as whoever linked it.",
+	if err := json.Unmarshal([]byte(`{"id":"`+game.RepoGraph+`","name":"Bring a game and its repository together","kind":"`+livenodes.KindAction+`",
+"description":"Takes in what is new on a branch in the git repository a game is kept in, and writes there what was committed here: the job each commit of a linked game (and each change found there) enqueues, run as whoever linked it.",
 "nodes":[
- {"id":"event","type":"`+cognition.EventCall+`","position":{"x":0,"y":0},"config":{"outputs":[{"id":"game","type":"string"},{"id":"branch","type":"string"}]}},
+ {"id":"event","type":"`+cognition.EventCall+`","position":{"x":0,"y":0},"config":{"outputs":[{"id":"game","type":"string"},{"id":"branch","type":"string"},{"id":"keep","type":"string"}]}},
  {"id":"run","type":"`+SyncNode+`","position":{"x":300,"y":0}}],
 "edges":[
  {"from":{"node":"event","pin":"then"},"to":{"node":"run","pin":"then"}},
  {"from":{"node":"event","pin":"game"},"to":{"node":"run","pin":"game"}},
- {"from":{"node":"event","pin":"branch"},"to":{"node":"run","pin":"branch"}}]}`), &g); err != nil {
+ {"from":{"node":"event","pin":"branch"},"to":{"node":"run","pin":"branch"}},
+ {"from":{"node":"event","pin":"keep"},"to":{"node":"run","pin":"keep"}}]}`), &g); err != nil {
 		panic(err)
 	}
 	cognition.Graphs.Register(reg, cognition.BuiltIn{Descriptor: extensions.Descriptor{ID: game.RepoGraph, Order: 720, Source: source}, Graph: g, Editable: true})

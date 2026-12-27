@@ -133,7 +133,10 @@ type CreateArgs struct {
 	// Changes takes what was not committed on the branch it starts from
 	// along: it is the new branch's then, and the other is as committed
 	// (forge 393g; not for apps).
-	Changes      bool   `json:"changes,omitempty"`
+	Changes bool `json:"changes,omitempty"`
+	// At is the commit it starts at, in place of the branch's last (forge
+	// 393g; not for apps).
+	At           string `json:"at,omitempty"`
 	Origin       string `json:"origin,omitempty"`
 	Requirements string `json:"requirements,omitempty"`
 }
@@ -213,6 +216,16 @@ func specs() []spec {
 					return nil, problem("branch_not_found", "from", fmt.Sprintf("the %s has no branch %q", c.o.who(a.App), from), "")
 				}
 				head = base.Head
+			}
+			if a.At != "" {
+				var at Commit
+				if ok, err := c.read(CommitProjector, live.Target{Area: live.AreaDefinitions, Type: CommitType, ID: a.At}, &at); err != nil || !ok || at.App != a.App {
+					return nil, problem("commit_not_found", "at", fmt.Sprintf("the %s has no commit %q", c.o.who(a.App), a.At), "")
+				}
+				if a.Changes && head != at.ID {
+					return nil, problem("", "changes", "what was not committed goes along from the last commit alone", "leave at out")
+				}
+				head = at.ID
 			}
 			origin := a.Origin
 			if origin == "" {
@@ -295,7 +308,9 @@ func specs() []spec {
 			if err != nil {
 				return nil, problem("", "", err.Error(), "")
 			}
-			if len(parts) == 0 {
+			// A merge whose conflicts all went the branch's own way changes
+			// nothing, and still joins the two histories (forge 393g)
+			if len(parts) == 0 && a.Merge == "" {
 				return nil, problem("nothing_to_commit", "branch", "the branch has no changes since its last commit", "")
 			}
 			// Each part's structured diff against the head, kept on the commit

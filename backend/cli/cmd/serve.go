@@ -1365,6 +1365,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		branchDeps.Outbox = jobRunner.Outbox   // a commit's semantic diff job (forge 19d)
 		wiringEnv.FireTrigger = jobRunner.Fire // a changed group's audience sweep (forge 88e)
 		gameDeps.Outbox = jobRunner.Outbox     // a linked game's commits are written by jobs (forge 393g)
+		wiringEnv.Here = livePresence.Here      // a linked game somebody has open is looked at often (forge 393g)
 		wiringEnv.Outbox = jobRunner.Outbox    // jobs a feature's Go commands enqueue (forge 170k-5: narration)
 		infraOutbox = jobRunner.Outbox         // an apply's step jobs (forge 22f)
 		tenantIDs := func() ([]uint64, error) {

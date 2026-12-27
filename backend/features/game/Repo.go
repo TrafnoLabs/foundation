@@ -1,8 +1,11 @@
 package game
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strconv"
 	"time"
 
@@ -60,6 +63,9 @@ type RepoBranch struct {
 	Git     string       `json:"git,omitempty"`
 	At      time.Time    `json:"at"`
 	Problem *RepoProblem `json:"problem,omitempty"`
+	// Seen is where the branch was there when the problem was met: until
+	// it moves, looking again finds the same.
+	Seen string `json:"seen,omitempty"`
 }
 
 // RepoProblem is why a branch's commits wait, in words for whoever
@@ -67,7 +73,22 @@ type RepoBranch struct {
 type RepoProblem struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	// Merge is the merge a person settles, when what was changed there and
+	// here does not go together.
+	Merge string `json:"merge,omitempty"`
 }
+
+// TakenBranch is the name of the branch that holds what a branch had in the
+// repository at a git commit while it is taken in, begun at the game's
+// commit from; IsTakenBranch whether a name is one.
+func TakenBranch(branch, from, git string) string {
+	sum := sha256.Sum256([]byte(branch + " " + from + " " + git))
+	return "git-" + hex.EncodeToString(sum[:])[:12]
+}
+
+var takenBranch = regexp.MustCompile(`^git-[0-9a-f]{12}$`)
+
+func IsTakenBranch(name string) bool { return takenBranch.MatchString(name) }
 
 // GitBranch is the name a branch of the game has in the repository.
 func (r Repo) GitBranch(name string) string {
@@ -83,6 +104,10 @@ type repoSaid struct {
 	Commit  string       `json:"commit,omitempty"`
 	Git     string       `json:"git,omitempty"`
 	Problem *RepoProblem `json:"problem,omitempty"`
+	Seen    string       `json:"seen,omitempty"`
+	// Repository and URL are its name and page since it was renamed.
+	Repository string `json:"repository,omitempty"`
+	URL        string `json:"url,omitempty"`
 }
 
 func repoTarget(game string) live.Target {
@@ -110,11 +135,17 @@ func foldRepo(f live.Fold) (json.RawMessage, error) {
 		if err := json.Unmarshal(e.Data, &s); err != nil {
 			return nil, err
 		}
+		if s.Repository != "" {
+			r.Repository, r.URL = s.Repository, s.URL
+		}
+		if s.Branch == "" {
+			break
+		}
 		b := r.Branches[s.Branch]
 		if s.Commit != "" {
 			b.Commit, b.Git = s.Commit, s.Git
 		}
-		b.Problem, b.At = s.Problem, e.Time
+		b.Problem, b.Seen, b.At = s.Problem, s.Seen, e.Time
 		if r.Branches == nil {
 			r.Branches = map[string]RepoBranch{}
 		}
@@ -144,20 +175,21 @@ func repoOf(d live.Decision, game string) (*Repo, error) {
 
 // RepoJob is the job that brings a branch and the repository together. It
 // works as whoever linked the game, the only one the connection may know.
-func RepoJob(r Repo, tenant uint64, branch, id string) live.Job {
-	in, _ := json.Marshal(map[string]string{"game": r.Game, "branch": branch})
+// keep is a person's choice when the branch was rewritten there.
+func RepoJob(r Repo, tenant uint64, branch, keep, id string) live.Job {
+	in, _ := json.Marshal(map[string]string{"game": r.Game, "branch": branch, "keep": keep})
 	return live.Job{ID: "game-repo-" + id, Graph: RepoGraph, Inputs: in, Queue: RepoQueue, Key: "game-repo-" + r.Game,
 		As: features.Principal{Kind: features.PrincipalUser, UserID: r.LinkedBy, TenantID: tenant}.Ref()}
 }
 
-func enqueueRepo(d live.Decision, deps Deps, r Repo, branch, id string) []live.Problem {
+func enqueueRepo(d live.Decision, deps Deps, r Repo, branch, keep, id string) []live.Problem {
 	if deps.Outbox == nil {
 		return nil
 	}
 	if err := deps.Outbox(d.ServiceArgs, live.AreaDefinitions); err != nil {
 		return problem("", "", "the jobs cannot be reached: "+err.Error(), "try again")
 	}
-	d.Enqueue(RepoJob(r, d.Principal.TenantID, branch, id))
+	d.Enqueue(RepoJob(r, d.Principal.TenantID, branch, keep, id))
 	return nil
 }
 
@@ -175,6 +207,15 @@ func keepsMain(d live.Decision, game, branch, merge string) []live.Problem {
 		return nil
 	}
 	if merge != "" {
+		// What the repository's main holds is merged in, by a person where
+		// the two did not go together
+		var a struct{ Source string }
+		_ = json.Unmarshal(d.Args, &a)
+		var m branches.Merge
+		raw, err := d.Read(branches.MergeProjector, live.Target{Area: live.AreaDefinitions, Type: branches.MergeType, ID: merge})
+		if IsTakenBranch(a.Source) || err == nil && raw != nil && json.Unmarshal(raw, &m) == nil && IsTakenBranch(m.Source) {
+			return nil
+		}
 		return problem("game_main_kept", "branch", fmt.Sprintf("main of this game is %s's %s, which changes by a pull request there", r.Repository, r.Default), "commit the branch and open a pull request for it")
 	}
 	return problem("game_main_kept", "branch", fmt.Sprintf("main of this game is %s's %s, so nothing is committed to it directly", r.Repository, r.Default), "take the changes to a branch with game.branch.create and its changes: true, and commit there")
@@ -252,7 +293,7 @@ func contributeRepo(reg *extensions.Registry, deps func() Deps) {
 		now := Repo{Game: d.Target.ID, Link: "l" + strconv.FormatUint(features.NewTSID(), 36), Connection: a.Connection, Repository: a.Repository, URL: a.URL, Default: a.Default, LinkedBy: d.Principal.UserID}
 		events := []live.NewEvent{{Type: EventRepoLinked, Data: now}}
 		if a.Commit == "" {
-			return events, enqueueRepo(d, deps(), now, live.Main, now.Link)
+			return events, enqueueRepo(d, deps(), now, live.Main, "", now.Link)
 		}
 		kept, ps := keepCommit(d, now, live.Main, a.Commit, a.Git)
 		if ps != nil {
@@ -267,10 +308,13 @@ func contributeRepo(reg *extensions.Registry, deps func() Deps) {
 		Internal:    true, Action: "game.write", Events: []string{EventRepoSaid, branches.EventKept},
 		Args: json.RawMessage(`{"type":"object","properties":{
   "link":{"type":"string","description":"The link it worked for: said of another, it is refused"},
-  "branch":{"type":"string","description":"The game's branch"},
+  "branch":{"type":"string","description":"The game's branch; left out, only the commit remembers the git one"},
   "commit":{"type":"string","description":"The game's commit"},
   "git":{"type":"string","description":"The git commit that holds the same"},
-  "problem":{"type":"object","description":"What stopped it: {code, message}","properties":{"code":{"type":"string","description":"What kind"},"message":{"type":"string","description":"In words for whoever commits"}}}},"required":["link","branch"]}`),
+  "seen":{"type":"string","description":"Where the branch was there when it was stopped"},
+  "repository":{"type":"string","description":"owner/name, when it was renamed"},
+  "url":{"type":"string","description":"Its page then"},
+  "problem":{"type":"object","description":"What stopped it: {code, message, merge}","properties":{"code":{"type":"string","description":"What kind"},"message":{"type":"string","description":"In words for whoever commits"},"merge":{"type":"string","description":"The merge to settle"}}}},"required":["link"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"link":"l1x","branch":"main","commit":"game_the-mill-c1","git":"9fceb02d0ae598e95dc970b74767f19372d61af8"}`)},
 	}, "a repository has what was written to it", func(d live.Decision, r *Repo) ([]live.NewEvent, []live.Problem) {
 		var a struct {
@@ -286,20 +330,21 @@ func contributeRepo(reg *extensions.Registry, deps func() Deps) {
 		if a.Commit != "" {
 			return keepCommit(d, *r, a.Branch, a.Commit, a.Git)
 		}
-		if was := r.Branches[a.Branch].Problem; was == a.Problem || was != nil && a.Problem != nil && *was == *a.Problem {
+		was := r.Branches[a.Branch]
+		if a.Repository == "" && was.Seen == a.Seen && (was.Problem == a.Problem || was.Problem != nil && a.Problem != nil && *was.Problem == *a.Problem) {
 			return nil, nil
 		}
 		return []live.NewEvent{{Type: EventRepoSaid, Data: a.repoSaid}}, nil
 	})
 
 	register(live.Command{
-		Descriptor: extensions.Descriptor{ID: "game.repo.sync"}, Title: "Try a game's repository again",
-		Description: "Writes a branch's commits that wait to the game's repository now, after something stopped them. A commit does this by itself.",
+		Descriptor: extensions.Descriptor{ID: "game.repo.sync"}, Title: "Bring a game and its repository together",
+		Description: "Brings a branch of a game and its repository together now: what was changed there is taken in, and commits that wait here are written there. It happens by itself; ask for it after something that stopped it was mended. When the branch was rewritten or deleted there (problem rewritten or branch_gone), keep says which side stays: there (the game becomes what the repository holds) or here (the repository gets the game as it is here, in one more commit).",
 		Action:      "game.write", Events: []string{EventRepoAsked},
-		Args:     json.RawMessage(`{"type":"object","properties":{"branch":{"type":"string","description":"The branch; main when left out"}}}`),
+		Args:     json.RawMessage(`{"type":"object","properties":{"branch":{"type":"string","description":"The branch; main when left out"},"keep":{"type":"string","enum":["here","there"],"description":"Which side stays when the branch was rewritten there"}}}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"branch":"winter-road"}`)},
-	}, "it only writes what was committed", func(d live.Decision, r *Repo) ([]live.NewEvent, []live.Problem) {
-		var a struct{ Branch string }
+	}, "both sides keep their history", func(d live.Decision, r *Repo) ([]live.NewEvent, []live.Problem) {
+		var a struct{ Branch, Keep string }
 		_ = json.Unmarshal(d.Args, &a)
 		if err := badBranch(a.Branch); err != nil {
 			return nil, problem("", "args.branch", err.Error(), "")
@@ -308,7 +353,7 @@ func contributeRepo(reg *extensions.Registry, deps func() Deps) {
 			a.Branch = live.Main
 		}
 		return []live.NewEvent{{Type: EventRepoAsked, Data: map[string]any{}}},
-			enqueueRepo(d, deps(), *r, a.Branch, fmt.Sprintf("%s-%d", r.Link, features.NewTSID()))
+			enqueueRepo(d, deps(), *r, a.Branch, a.Keep, fmt.Sprintf("%s-%d", r.Link, features.NewTSID()))
 	})
 
 	register(live.Command{
@@ -322,7 +367,7 @@ func contributeRepo(reg *extensions.Registry, deps func() Deps) {
 	})
 }
 
-const repoFields = "{game, link, connection, repository (owner/name), url, default (its default branch, which is the game's main), linkedBy, linkedAt, branches: {<branch>: {commit (the last commit written), git (the git commit that holds it), at, problem: {code, message} (why the next waits)}}}, unlinked."
+const repoFields = "{game, link, connection, repository (owner/name), url, default (its default branch, which is the game's main), linkedBy, linkedAt, branches: {<branch>: {commit (the last commit written), git (the git commit that holds it), at, problem: {code, message, merge} (why it waits, and the merge a person settles when both sides changed one thing)}}}, unlinked."
 
 // keepCommit are the events that say a commit of the game is held by a git
 // commit.
@@ -332,6 +377,9 @@ func keepCommit(d live.Decision, r Repo, branch, commit, git string) ([]live.New
 	var c branches.Commit
 	if err != nil || raw == nil || json.Unmarshal(raw, &c) != nil || c.App != BranchOwner(r.Game) || git == "" {
 		return nil, problem("commit_not_found", "args.commit", fmt.Sprintf("the game has no commit %q", commit), "")
+	}
+	if branch == "" {
+		return []live.NewEvent{{Type: EventRepoSaid, Data: repoSaid{}}, {Type: branches.EventKept, Target: &t, Data: branches.Kept{Link: r.Link, As: git}}}, nil
 	}
 	said := live.NewEvent{Type: EventRepoSaid, Data: repoSaid{Branch: branch, Commit: commit, Git: git}}
 	if c.Kept[r.Link] == git {

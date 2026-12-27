@@ -173,25 +173,16 @@ func settled(args features.ServiceArgs, d Deps, id, repository string) (string, 
 
 // linkedTo is the game a repository holds already, "" when none.
 func linkedTo(args features.ServiceArgs, d Deps, repository string) (string, error) {
-	ctx, tenant := args.Context(), args.Principal.TenantID
-	if err := d.Store.Settle(ctx, tenant, game.RepoProjector); err != nil {
+	if err := d.Store.Settle(args.Context(), args.Principal.TenantID, game.RepoProjector); err != nil {
 		return "", err
 	}
-	entries, err := d.Store.WatchDrafts(ctx, tenant, game.RepoProjector, game.RepoType+".*")
-	if err != nil {
-		return "", err
-	}
-	found := ""
-	for e := range entries {
-		if e == nil {
-			break
-		}
-		var r game.Repo
-		if !e.Deleted && json.Unmarshal(e.Value.Value, &r) == nil && !r.Unlinked && strings.EqualFold(r.Repository, repository) {
-			found = r.Game
+	l, err := links(args, d)
+	for _, r := range l {
+		if strings.EqualFold(r.Repository, repository) {
+			return r.Game, nil
 		}
 	}
-	return found, nil
+	return "", err
 }
 
 // gamePaths are the paths of a repository's files that are a game's.
@@ -245,14 +236,21 @@ func gameIn(args features.ServiceArgs, d Deps, connection, repository, branch st
 	if err != nil {
 		return nil, "", err
 	}
+	files, err = whole(repository, files)
+	return files, sha, err
+}
+
+// whole are a repository's files as a game's are kept, a refusal when they
+// are no whole game.
+func whole(repository string, files map[string]json.RawMessage) (map[string]json.RawMessage, error) {
 	g, parts, err := story.Parts(files)
 	if err != nil {
-		return nil, "", refused("repository_wrong", "the game in %s cannot be read: %v", repository, err)
+		return nil, refused("repository_wrong", "the game in %s cannot be read: %v", repository, err)
 	}
 	if _, err := story.Build(g, parts); err != nil {
-		return nil, "", refused("repository_wrong", "the game in %s is not whole: %v", repository, err)
+		return nil, refused("repository_wrong", "the game in %s is not whole: %v", repository, err)
 	}
-	return story.Paths(g, parts), sha, nil
+	return story.Paths(g, parts), nil
 }
 
 // readers is how many files are read at once.

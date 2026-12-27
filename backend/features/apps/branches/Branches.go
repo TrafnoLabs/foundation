@@ -43,6 +43,7 @@ const (
 	OriginManual       = "manual"
 	OriginBuilder      = "builder"
 	OriginRequirements = "requirements"
+	OriginGit          = "git"   // what a repository holds, being taken in (forge 393g)
 	OriginMerge        = "merge" // a merge request's candidate (forge 19e)
 )
 
