@@ -45,6 +45,12 @@
       "description": "Theme tokens for the public page: {accent, background, text} as #rgb or #rrggbb (background and text only together), font (system, serif, rounded or mono), radius (0 to 24 px)"
     },
     {
+      "id": "themeFrom",
+      "name": "Theme copied from",
+      "type": "json",
+      "description": "The made theme the colours were copied from and the copy as it was taken: {id, title, theme}. The colours stay as they are when that theme changes, until somebody asks for its new ones"
+    },
+    {
       "id": "submitText",
       "name": "Button text",
       "type": "text",
