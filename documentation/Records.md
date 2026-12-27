@@ -718,3 +718,7 @@ A record takes only files its writer uploaded, so a file on one record cannot be
 - **A file over one piece goes up in pieces of 8 MB**, each its own request, so a connection that drops costs one piece, and neither the server, the browser nor nginx holds the whole. `POST /api/v1/records/files/pieces/<upload>/<index>` keeps one and `…/pieces/<upload>` makes the file, checking that it is as long as was said. In the browser `Records.upload` does this by itself and sends a piece again that failed.
 - A piece is kept under its sender's id, so nobody adds to somebody else's upload, and pieces nobody joins are gone after a day.
 - Go code reaches them as `data.UploadPiece` and `data.JoinPieces`.
+
+## Changed in forge 74g-2: Copy files of any size
+
+*Copy files* takes files as large as the field it copies to allows (its `maxMB`), and streams them, so a copy of 2 GB is never in memory. A larger one is left out with a problem, as before. `TestCopyLargeFiles`.

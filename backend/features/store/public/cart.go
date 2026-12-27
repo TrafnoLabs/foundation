@@ -151,7 +151,7 @@ func (c cart) of(variant string) int {
 }
 
 func (v *visit) keep(name, value string, age time.Duration) {
-	http.SetCookie(v.c.Writer, &http.Cookie{Name: name, Value: value, Path: Path + v.c.Param("tenant") + "/" + v.Slug, MaxAge: int(age.Seconds()),
+	http.SetCookie(v.c.Writer, &http.Cookie{Name: name, Value: value, Path: Path + v.c.Param("tenant") + "/" + v.address(), MaxAge: int(age.Seconds()),
 		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: strings.HasPrefix(v.base, "https:")})
 }
 
@@ -171,6 +171,7 @@ func (v *visit) keepCart(c cart) {
 // order is an order as its buyer's page and the cart read it.
 type order struct {
 	ID       string      `json:"_id"`
+	Shop     string      `json:"shop"`
 	Number   float64     `json:"number"`
 	Payment  string      `json:"payment"`
 	Lines    []orderLine `json:"lines"`
@@ -257,7 +258,7 @@ func (v *visit) order(id string) *order {
 	if ok, err := one(v.shop, entityOrder, id, &o); err != nil {
 		v.fail(err)
 		return nil
-	} else if !ok {
+	} else if !ok || (o.Shop == Sandbox) != v.sandboxed() { // each has its own
 		return nil
 	}
 	return &o
@@ -303,7 +304,7 @@ func (v *visit) price(c cart, own *order) priced {
 	products := map[string]product{}
 	if len(of) > 0 {
 		for _, p := range many[product](v.shop, in(entityProduct, of)) {
-			if p.visible() {
+			if p.visible() && p.Shop == v.side {
 				products[p.ID] = p
 			}
 		}
@@ -567,7 +568,7 @@ func addToCart(v *visit, f url.Values) {
 		var p product
 		if there, err := one(v.shop, entityProduct, x.Product, &p); err != nil {
 			v.fail(err)
-		} else if !p.visible() { // a draft's address is nobody's business
+		} else if !p.visible() || p.Shop != v.side { // a draft's address is nobody's business
 			ok = false
 		} else if there && p.timed() {
 			v.to(v.at("p", p.Slug) + "/times?variant=" + url.QueryEscape(id))
@@ -731,7 +732,7 @@ func checkout(v *visit, f url.Values) {
 			v.unhold(id, i)
 		}
 	}
-	res := v.command("store.checkout.start", id, map[string]any{"items": items, "place": p.place, "way": p.way, "news": c.news, "total": p.page.Total})
+	res := v.command("store.checkout.start", id, map[string]any{"shop": v.side, "items": items, "place": p.place, "way": p.way, "news": c.news, "total": p.page.Total})
 	if res.Common.Code >= 300 {
 		letGo()
 		if res.Common.Code >= 500 {
@@ -858,7 +859,7 @@ func (v *visit) sendAs(as features.ServiceArgs, app, typ, target string, args ma
 // own page, or without a publishable key a page of Stripe's.
 func (v *visit) pay(o order) (payments.Session, error) {
 	var s payments.Session
-	in := payments.CheckoutArgs{Key: "store-" + o.ID, Mode: "payment", ClientReference: "store:" + o.ID, Metadata: map[string]string{"storeOrder": o.ID, "shop": Main},
+	in := payments.CheckoutArgs{Key: "store-" + o.ID, Mode: "payment", ClientReference: "store:" + o.ID, Metadata: map[string]string{"storeOrder": o.ID, "shop": v.side},
 		SuccessURL: v.home + "/o/" + o.ID, CancelURL: v.home + "/cart?said=back", AutomaticTax: o.TaxHow == "stripe", ExpiresAt: o.ExpiresAt,
 		Embed: !v.elsewhere()}
 	for _, l := range o.Lines {
@@ -905,6 +906,9 @@ func (v *visit) pay(o order) (payments.Session, error) {
 	}
 	if err := json.Unmarshal(out, &s); err != nil {
 		return s, err
+	}
+	if v.sandboxed() && strings.HasPrefix(s.ID, "cs_live") {
+		return s, errors.New("the sandbox's Stripe connection takes real money, so nothing is paid on it")
 	}
 	if s.ClientSecret != "" { // Stripe's form in the shop's own page
 		s.URL = v.home + "/o/" + o.ID + "/pay"

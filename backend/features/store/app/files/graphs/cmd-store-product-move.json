@@ -59,7 +59,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : state == nil ? \"there is no product \" + target : \"\"}"
+        "expr": "{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : state == nil ? \"there is no product \" + target : state.source != nil ? \"what is live is changed in the sandbox: change it there, and Go Live carries it over\" : \"\"}"
       }
     },
     {

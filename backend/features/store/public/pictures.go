@@ -52,7 +52,7 @@ func (s *server) picture(c *gin.Context) {
 	}
 	file := c.Param("file")
 	at := slices.IndexFunc(p.Images, func(f fileRef) bool { return f.ID == file })
-	if !ok || !p.visible() || at < 0 || d.Files == nil {
+	if !ok || !p.visible() || p.Shop != v.side || at < 0 || d.Files == nil {
 		c.Status(http.StatusNotFound)
 		return
 	}

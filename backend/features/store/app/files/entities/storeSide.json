@@ -1,0 +1,40 @@
+{
+  "id": "storeSide",
+  "owner": "app:store",
+  "name": "Shop looked at",
+  "description": "Which of the two shops somebody looks at in the Store (forge 74g-2), its id their user id: the sandbox, where products are made and tried, or the live one.",
+  "fields": [
+    {
+      "id": "user",
+      "name": "Whose",
+      "type": "text",
+      "description": "The user id of who looks",
+      "required": true
+    },
+    {
+      "id": "side",
+      "name": "Shop",
+      "type": "enum",
+      "description": "sandbox or main, the live one",
+      "options": [
+        {
+          "id": "sandbox",
+          "name": "Sandbox"
+        },
+        {
+          "id": "main",
+          "name": "Live"
+        }
+      ],
+      "required": true
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "read": "record.user == principal.user",
+    "delete": "false",
+    "commands": [
+      "store.side.set"
+    ]
+  }
+}

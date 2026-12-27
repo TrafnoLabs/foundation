@@ -1,0 +1,599 @@
+{
+  "id": "fn-store-connectSandbox",
+  "name": "Connect Stripe's sandbox",
+  "description": "Asks Stripe whether a connection works and takes no real money (forge 74g-2), and only then has the sandbox shop paid on it.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "connection",
+            "type": "string",
+            "description": "The connection's id; empty to take it away"
+          }
+        ]
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "trim(string(c ?? \"\"))"
+      }
+    },
+    {
+      "id": "has",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "c != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "no",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "false"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "check",
+      "type": "connector.call",
+      "title": "Check",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "operation": "check",
+        "outputs": [
+          {
+            "id": "ok",
+            "name": "Ok",
+            "type": "bool",
+            "description": "Always true: a failure is an error"
+          },
+          {
+            "id": "livemode",
+            "name": "Livemode",
+            "type": "bool",
+            "description": "Whether the key moves real money"
+          },
+          {
+            "id": "embeds",
+            "name": "Embeds",
+            "type": "bool",
+            "description": "Whether the payment form can be shown inside a page of one's own: the connection has a publishable key"
+          }
+        ],
+        "connection": true,
+        "effect": "read",
+        "sample": {
+          "embeds": true,
+          "livemode": false,
+          "ok": true
+        },
+        "title": "Check"
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(e?.message ?? \"\") == \"\" ? \"Stripe did not answer\" : string(e.message)"
+      }
+    },
+    {
+      "id": "real",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "l == true"
+      }
+    },
+    {
+      "id": "ifReal",
+      "type": "flow.branch",
+      "title": "Does it take real money?",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "realE",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"These are live keys, which take real money. Use the keys of a Stripe sandbox: they begin with sk_test and pk_test\""
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sandboxConnection: c}"
+      }
+    },
+    {
+      "id": "main2",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "save",
+      "type": "live.sendCommand",
+      "title": "Keep it",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "command": "store.shop.save"
+      }
+    },
+    {
+      "id": "saveE",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"it was not kept\")"
+      }
+    },
+    {
+      "id": "r1",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool",
+            "description": "Whether it was kept"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why not"
+          }
+        ]
+      }
+    },
+    {
+      "id": "r2",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool",
+            "description": "Whether it was kept"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why not"
+          }
+        ]
+      }
+    },
+    {
+      "id": "r3",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool",
+            "description": "Whether it was kept"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why not"
+          }
+        ]
+      }
+    },
+    {
+      "id": "r4",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool",
+            "description": "Whether it was kept"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why not"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "connection"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "has",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "has",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "check",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "error"
+      },
+      "to": {
+        "node": "why",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "livemode"
+      },
+      "to": {
+        "node": "real",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifReal",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "real",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifReal",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "ifReal",
+        "pin": "false"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "main2",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "message"
+      },
+      "to": {
+        "node": "saveE",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "r1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r1",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "ok",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r1",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "r2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r2",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r2",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "ifReal",
+        "pin": "true"
+      },
+      "to": {
+        "node": "r3",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r3",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "realE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r3",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "r4",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r4",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "saveE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r4",
+        "pin": "error"
+      }
+    }
+  ]
+}

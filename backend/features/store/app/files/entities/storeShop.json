@@ -207,6 +207,31 @@
       "name": "Postage",
       "type": "json",
       "description": "What posting costs a buyer (forge 74c-2): {zones: [{name, to: [countries such as GB, states such as US-TX, or * for everywhere else it sells to], ways: [{id, name, price or steps: [{upTo: grams, price}], free: goods posted from which it costs nothing}]}], pickup: {on, words, state}}"
+    },
+    {
+      "id": "sandboxConnection",
+      "name": "Stripe's sandbox",
+      "type": "connection",
+      "description": "The Stripe connection the sandbox shop is paid on, with the keys of Stripe's sandbox: never the one real payments come in on",
+      "contract": "payments.stripe@1"
+    },
+    {
+      "id": "sandboxKey",
+      "name": "Sandbox's address",
+      "type": "text",
+      "description": "What stands after the shop's address in that of its sandbox, which nobody can guess"
+    },
+    {
+      "id": "sandboxOrders",
+      "name": "Trial orders",
+      "type": "number",
+      "description": "How many orders the sandbox numbered so far"
+    },
+    {
+      "id": "goLive",
+      "name": "Went live",
+      "type": "json",
+      "description": "When products were last carried from the sandbox to the live shop, and by whom: {at, by, n: how many times}"
     }
   ],
   "indexes": [],
@@ -218,7 +243,9 @@
       "store.shop.publish",
       "store.shop.setOpen",
       "store.order.paid",
-      "store.postage.set"
+      "store.postage.set",
+      "store.shop.setSandbox",
+      "store.shop.goLive"
     ]
   },
   "titleField": "name"

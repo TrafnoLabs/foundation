@@ -33,6 +33,7 @@ type Site struct {
 	Script   string // the tracking snippet's address, or empty
 	Sells    bool   // whether it has a cart: cards can be taken
 	Preview  bool   // drawn for the shop's own people: search engines are kept out
+	Sandbox  bool   // where the shop is tried: every page says so
 	FormBase string // for a form section
 	Joins    map[string]string
 	Assets   map[string]string
@@ -287,7 +288,11 @@ func (s Site) footer() string {
 	if s.Name == "" {
 		return ""
 	}
-	out := `<footer class="footer shop-foot"><div class="wrap"><p class="small">`
+	out := ""
+	if s.Sandbox {
+		out = `<p class="sandbox-mark">Sandbox</p>`
+	}
+	out += `<footer class="footer shop-foot"><div class="wrap"><p class="small">`
 	ls := s.Policies
 	if s.Email != "" {
 		ls = append(append([]Link{}, ls...), Link{Title: s.Email, Href: "mailto:" + s.Email})
@@ -388,7 +393,7 @@ const css = `.shop-head{border-bottom:1px solid rgba(127,127,127,.2)}.shop-head 
 .choices{border-collapse:collapse;width:100%;margin:0 0 20px}.choices caption{text-align:left;color:var(--muted);padding-bottom:6px}
 .choices th,.choices td{text-align:left;font-weight:400;padding:10px 12px 10px 0;border-top:1px solid rgba(127,127,127,.25)}.choices td{text-align:right}
 .after{padding-left:20px}.about{overflow-wrap:anywhere}.about h2{font-size:1.4rem}.policy .wrap{max-width:760px}
-.pages{display:flex;gap:12px;margin-top:40px}.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pages{display:flex;gap:12px;margin-top:40px}.sandbox-mark{position:fixed;right:16px;bottom:16px;z-index:10;margin:0;padding:6px 16px;border:2px solid #7a5200;border-radius:8px;background:#ffd666;color:#3b2700;font:700 1.25rem/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;pointer-events:none}.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (max-width:640px){section{padding:40px 0}.hero{padding:56px 0}}
 @media (min-width:900px){.product .wrap{grid-template-columns:1.1fr 1fr}.about{grid-column:1/-1;max-width:760px}.shots{flex-wrap:wrap;overflow:visible}.shots a:not(:only-child){flex-basis:calc(50% - 6px)}.shots a:first-child{flex-basis:100%}}
 `

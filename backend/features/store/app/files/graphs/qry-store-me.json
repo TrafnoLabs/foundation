@@ -8,7 +8,7 @@
   "spec": {
     "query": "me",
     "title": "What a person may do",
-    "description": "What the caller may do in the shop, and what its pages show everywhere: {there (whether there is a shop), name, url, open, change (products, prices and the shop itself), refund, orders (sees them), work (marks them sent, changes the stock), currency, today, billing (whether Billing is set up)}. No params.",
+    "description": "What the caller may do in the shop, and what its pages show everywhere: {there (whether there is a shop), name, url, open, change (products, prices and the shop itself), refund, orders (sees them), work (marks them sent, changes the stock), currency, today, billing (whether Billing is set up), side (which shop they look at: sandbox or main, the live one), sandbox (whether Stripe's sandbox is connected), live (whether anything was carried to the live shop yet)}; name, url and open are the shop's, the url that of the side they look at. No params.",
     "params": {
       "type": "object",
       "properties": {}
@@ -220,22 +220,67 @@
       }
     },
     {
-      "id": "slug",
+      "id": "viewer",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 1800
+      }
+    },
+    {
+      "id": "viewerId",
       "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "kind == \"user\" ? string(u ?? \"none\") : \"none\""
+      }
+    },
+    {
+      "id": "chose",
+      "type": "records.get",
+      "title": "Which shop they look at",
       "position": {
         "x": 680,
         "y": 800
       },
       "config": {
+        "entity": "storeSide"
+      }
+    },
+    {
+      "id": "side",
+      "type": "data.expression",
+      "title": "The sandbox or the live shop",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
         "type": "string",
-        "expr": "string(sh?.slug ?? \"\")"
+        "expr": "let a = string(\"\" ?? \"\"); a in [\"main\", \"sandbox\"] ? a : kind != \"user\" ? \"main\" : string(c?.side ?? \"\") != \"\" ? string(c.side) : sh?.goLive != nil ? \"main\" : \"sandbox\""
+      }
+    },
+    {
+      "id": "slug",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(sh?.slug ?? \"\") + (side == \"sandbox\" ? \"~\" + string(sh?.sandboxKey ?? \"\") : \"\")"
       }
     },
     {
       "id": "where",
       "type": "store.address",
       "position": {
-        "x": 1020,
+        "x": 1700,
         "y": 0
       }
     },
@@ -243,19 +288,19 @@
       "id": "answer",
       "type": "data.expression",
       "position": {
-        "x": 1360,
+        "x": 2040,
         "y": 0
       },
       "config": {
         "type": "json",
-        "expr": "let loc = timezone(string(b?.zone ?? \"\") matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? string(b.zone) : \"UTC\"); {there: sh != nil, name: string(sh?.name ?? \"\"), url: string(url ?? \"\"), open: sh?.open == true, change: change == true, refund: refund == true, orders: orders == true, work: work == true, currency: string(b?.currency ?? \"usd\"), billing: b != nil \u0026\u0026 (string(b.startedAt ?? \"\") != \"\" || string(b.name ?? \"\") != \"My business\"), today: date(time).In(loc).Format(\"2006-01-02\")}"
+        "expr": "let loc = timezone(string(b?.zone ?? \"\") matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? string(b.zone) : \"UTC\"); {there: sh != nil, name: string(sh?.name ?? \"\"), url: string(url ?? \"\"), open: sh?.open == true, change: change == true, refund: refund == true, orders: orders == true, work: work == true, currency: string(b?.currency ?? \"usd\"), billing: b != nil \u0026\u0026 (string(b.startedAt ?? \"\") != \"\" || string(b.name ?? \"\") != \"My business\"), side: side, sandbox: sh != nil \u0026\u0026 string(sh.sandboxConnection ?? \"\") != \"\", live: sh?.goLive != nil, today: date(time).In(loc).Format(\"2006-01-02\")}"
       }
     },
     {
       "id": "ret",
       "type": "flow.return",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -411,6 +456,66 @@
     },
     {
       "from": {
+        "node": "viewer",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "viewerId",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "viewer",
+        "pin": "user"
+      },
+      "to": {
+        "node": "viewerId",
+        "pin": "u"
+      }
+    },
+    {
+      "from": {
+        "node": "viewerId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chose",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "viewer",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "side",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "chose",
+        "pin": "record"
+      },
+      "to": {
+        "node": "side",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "side",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
         "node": "shop",
         "pin": "record"
       },
@@ -421,12 +526,32 @@
     },
     {
       "from": {
+        "node": "side",
+        "pin": "value"
+      },
+      "to": {
+        "node": "slug",
+        "pin": "side"
+      }
+    },
+    {
+      "from": {
         "node": "slug",
         "pin": "value"
       },
       "to": {
         "node": "where",
         "pin": "shop"
+      }
+    },
+    {
+      "from": {
+        "node": "side",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "side"
       }
     },
     {

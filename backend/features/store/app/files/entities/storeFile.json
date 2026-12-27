@@ -58,6 +58,12 @@
       "name": "Told",
       "type": "dateTime",
       "description": "When they were"
+    },
+    {
+      "id": "from",
+      "name": "Carried from",
+      "type": "text",
+      "description": "For one of the live shop: the id of the sandbox's file it was carried over from"
     }
   ],
   "indexes": [
@@ -73,7 +79,8 @@
       "store.file.save",
       "store.file.remove",
       "store.product.delete",
-      "store.file.tell"
+      "store.file.tell",
+      "store.product.carry"
     ]
   },
   "titleField": "name"

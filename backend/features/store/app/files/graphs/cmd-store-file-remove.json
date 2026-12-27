@@ -119,7 +119,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : state == nil ? \"there is no file \" + target : product?.status in [\"active\", \"soldOut\"] \u0026\u0026 len(files ?? []) \u003c 2 \u0026\u0026 trim(string(product?.snippet ?? \"\")) == \"\" \u0026\u0026 none(vs ?? [], #.keyed == true) ? \"it is on sale, and this is its only file: hide it first\" : \"\"}"
+        "expr": "{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : state == nil ? \"there is no file \" + target : product?.source != nil ? \"what is live is changed in the sandbox: change it there, and Go Live carries it over\" : product?.status in [\"active\", \"soldOut\"] \u0026\u0026 len(files ?? []) \u003c 2 \u0026\u0026 trim(string(product?.snippet ?? \"\")) == \"\" \u0026\u0026 none(vs ?? [], #.keyed == true) ? \"it is on sale, and this is its only file: hide it first\" : \"\"}"
       }
     },
     {

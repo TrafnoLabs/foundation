@@ -77,7 +77,7 @@ func ContributeLive(reg *extensions.Registry, service func() uiservice.Service) 
 		// the tenant its ui.open names (forge 68d-1)
 		Guests: true,
 		Attach: func(c live.Conn) live.ConnHandler {
-			return &uiConn{c: c, service: service(), sessions: map[string]*ui.Session{}, tenants: map[string]features.ServiceArgs{}}
+			return &uiConn{c: c, service: service(), sessions: map[string]*ui.Session{}, tenants: map[string]features.ServiceArgs{}, opening: map[string]*opening{}}
 		},
 	})
 }
@@ -90,6 +90,58 @@ type uiConn struct {
 	// tenants are the args each session runs with: a guest's in the tenant
 	// its ui.open named (forge 68d-1)
 	tenants map[string]features.ServiceArgs
+	// opening are the sessions being opened. The browser has the tree before
+	// Open returns, so what it asks next may come first: it waits here in
+	// order, and is not refused as asked of a session that is not open
+	opening map[string]*opening
+	closed  bool // the connection ended: what opens now ends at once
+}
+
+type opening struct {
+	opens int
+	waits []func()
+}
+
+// later keeps f until session is open, when it is being opened.
+func (u *uiConn) later(session string, f func()) bool {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	o := u.opening[session]
+	if o != nil {
+		o.waits = append(o.waits, f)
+	}
+	return o != nil
+}
+
+// opened puts what one Open of session made in place, nil when it failed,
+// and runs what waited for it.
+func (u *uiConn) opened(session string, s *ui.Session, args features.ServiceArgs) {
+	u.mu.Lock()
+	o := u.opening[session]
+	o.opens--
+	if u.closed {
+		u.mu.Unlock()
+		if s != nil {
+			u.service.Close(uiservice.CloseArgs{ServiceArgs: args, Session: s})
+		}
+		return
+	}
+	if s != nil {
+		u.sessions[session], u.tenants[session] = s, args
+	}
+	for o.opens == 0 {
+		waits := o.waits
+		if o.waits = nil; len(waits) == 0 {
+			delete(u.opening, session)
+			break
+		}
+		u.mu.Unlock()
+		for _, f := range waits {
+			f()
+		}
+		u.mu.Lock()
+	}
+	u.mu.Unlock()
 }
 
 // sessionArgs are the args a session's frames run with.
@@ -124,48 +176,67 @@ func (u *uiConn) Handle(frameType string, raw json.RawMessage) {
 			u.c.Send(ui.ErrorFrame{Type: "ui.error", Session: f.Session, Code: refused.Code, Message: refused.Message, ErrorCode: refused.ErrorCode})
 			return
 		}
+		u.mu.Lock()
+		if u.opening[f.Session] == nil {
+			u.opening[f.Session] = &opening{}
+		}
+		u.opening[f.Session].opens++
+		u.mu.Unlock()
 		go func() {
 			resp := u.service.Open(uiservice.OpenArgs{ServiceArgs: withTrace(base, f.Trace), Session: f.Session, Page: f.Page, Params: f.Params, Client: f.Client, Send: u.c.Send})
 			if resp.Common.Code >= 300 {
 				u.c.Send(ui.ErrorFrame{Type: "ui.error", Session: f.Session, Code: resp.Common.Code, Message: resp.Common.Message, ErrorCode: resp.Common.ErrorCode})
-				return
+				resp.Session = nil
 			}
-			u.mu.Lock()
-			u.sessions[f.Session] = resp.Session
-			u.tenants[f.Session] = base
-			u.mu.Unlock()
+			u.opened(f.Session, resp.Session, base)
 		}()
 	case "ui.event":
 		var f uidto.EventFrame
 		if json.Unmarshal(raw, &f) != nil {
 			return
 		}
-		if s := u.session(f.Session); s != nil {
+		event := func() {
+			s := u.session(f.Session)
+			if s == nil {
+				u.c.Send(ui.ErrorFrame{Type: "ui.error", Session: f.Session, Code: 404, Message: "this session is not open", ErrorCode: "session_not_open"})
+				return
+			}
 			u.service.Event(uiservice.EventArgs{ServiceArgs: u.sessionArgs(f.Session, f.Trace), Session: s, Handler: f.Handler, Path: f.Path, Payload: f.Payload})
-		} else {
-			u.c.Send(ui.ErrorFrame{Type: "ui.error", Session: f.Session, Code: 404, Message: "this session is not open", ErrorCode: "session_not_open"})
+		}
+		if !u.later(f.Session, event) {
+			event()
 		}
 	case "ui.client":
 		var f uidto.ClientFrame
 		if json.Unmarshal(raw, &f) != nil {
 			return
 		}
-		if s := u.session(f.Session); s != nil {
-			s.SetClient(f.Client)
+		client := func() {
+			if s := u.session(f.Session); s != nil {
+				s.SetClient(f.Client)
+			}
+		}
+		if !u.later(f.Session, client) {
+			client()
 		}
 	case "ui.close":
 		var f uidto.CloseFrame
 		if json.Unmarshal(raw, &f) != nil {
 			return
 		}
-		args := u.sessionArgs(f.Session, "")
-		u.mu.Lock()
-		s := u.sessions[f.Session]
-		delete(u.sessions, f.Session)
-		delete(u.tenants, f.Session)
-		u.mu.Unlock()
-		if s != nil {
-			u.service.Close(uiservice.CloseArgs{ServiceArgs: args, Session: s, Forget: true})
+		end := func() {
+			args := u.sessionArgs(f.Session, "")
+			u.mu.Lock()
+			s := u.sessions[f.Session]
+			delete(u.sessions, f.Session)
+			delete(u.tenants, f.Session)
+			u.mu.Unlock()
+			if s != nil {
+				u.service.Close(uiservice.CloseArgs{ServiceArgs: args, Session: s, Forget: true})
+			}
+		}
+		if !u.later(f.Session, end) {
+			end()
 		}
 	}
 }
@@ -179,6 +250,7 @@ func (u *uiConn) session(id string) *ui.Session {
 func (u *uiConn) Close() {
 	u.mu.Lock()
 	open, tenants := u.sessions, u.tenants
+	u.closed = true
 	u.sessions, u.tenants = map[string]*ui.Session{}, map[string]features.ServiceArgs{}
 	u.mu.Unlock()
 	for id, s := range open {
