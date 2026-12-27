@@ -1,13 +1,13 @@
 {
   "id": "cmd-game-takeFabricated",
   "name": "game.takeFabricated",
-  "description": "Decides a finished circuit board taken from a fabricator.",
+  "description": "Decides finished work taken from a fabricator.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.takeFabricated",
     "title": "Take a circuit board from a fabricator",
-    "description": "Takes the finished work from the fabricator of a building (V23) into the sender's pack: a circuit board into circuits (at most 20), or (V24) an ion thruster kit into kits; the target is the building's id. Refused while the work is still going (30 s for a board, 60 s for a kit) or when the fabricator is empty. V27: a jump drive goes into the pack as drives.",
+    "description": "Takes the finished work from the fabricator of a building (V23) into the sender's pack: what its recipe gives (game.package), as many as the material's most lets a pack carry; the target is the building's id. Refused while the work is still going (the recipe's seconds) or when the fabricator is empty.",
     "args": {
       "type": "object",
       "properties": {}
@@ -96,7 +96,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let f = ship?.fab; let left = f == nil ? 0 : (f.item == \"jumpDrive\" ? 90000 : f.item == \"ionKit\" ? 60000 : 30000) - (now().UnixMilli() - f.at); !found ? \"there is no building \" + target : can?.fabricator == nil ? \"the \" + name + \" has no fabricator\" : f == nil ? \"the fabricator is empty: start work with game.fabricate\" : left > 0 ? \"the fabricator is still at work: \" + string(int(ceil(left / 1000))) + \" s left\" : f.item == \"circuit\" && (pack?.circuits ?? 0) >= 20 ? \"you can carry no more than 20 circuit boards\" : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let f = ship?.fab; let r = recipes[f?.item ?? \"\"]; let left = f == nil ? 0 : (r?.seconds ?? 0) * 1000 - (now().UnixMilli() - f.at); let over = filter(keys(gives), materials[#].most > 0 && (holds[#] ?? 0) >= materials[#].most); !found ? \"there is no building \" + target : can?.fabricator == nil ? \"the \" + name + \" has no fabricator\" : f == nil ? \"the fabricator is empty: start work with game.fabricate\" : left > 0 ? \"the fabricator is still at work: \" + string(int(ceil(left / 1000))) + \" s left\" : len(over) > 0 ? \"you can carry no more than \" + string(materials[over[0]].most) + \" \" + materials[over[0]].many : \"\"",
         "type": "string"
       }
     },
@@ -130,7 +130,7 @@
         "y": 350
       },
       "config": {
-        "expr": "{world: ship.world, item: ship.fab.item, pack: ship.fab.item == \"jumpDrive\" ? {drives: 1} : ship.fab.item == \"ionKit\" ? {kits: 1} : {circuits: 1}}",
+        "expr": "{world: ship.world, item: ship.fab.item, pack: pack}",
         "type": "json"
       }
     },
@@ -177,6 +177,37 @@
       "position": {
         "x": 760,
         "y": 560
+      }
+    },
+    {
+      "id": "holds",
+      "type": "game.packHolds",
+      "title": "What the pack holds",
+      "position": {
+        "x": 1150,
+        "y": 760
+      }
+    },
+    {
+      "id": "gives",
+      "type": "data.expression",
+      "title": "What it gives",
+      "position": {
+        "x": 950,
+        "y": 900
+      },
+      "config": {
+        "expr": "recipes[ship?.fab?.item ?? \"\"]?.gives ?? {}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "change",
+      "type": "game.packChange",
+      "title": "What the pack pays and gets",
+      "position": {
+        "x": 1650,
+        "y": 600
       }
     }
   ],
@@ -269,16 +300,6 @@
       "to": {
         "node": "check",
         "pin": "target"
-      }
-    },
-    {
-      "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "check",
-        "pin": "pack"
       }
     },
     {
@@ -379,6 +400,116 @@
       "to": {
         "node": "check",
         "pin": "designs"
+      }
+    },
+    {
+      "from": {
+        "node": "pack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "recipes"
+      },
+      "to": {
+        "node": "gives",
+        "pin": "recipes"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gives",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "change",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "gives",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "give"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "recipes"
+      },
+      "to": {
+        "node": "check",
+        "pin": "recipes"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "check",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "gives",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "gives"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "holds"
+      },
+      "to": {
+        "node": "check",
+        "pin": "holds"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "pack"
+      },
+      "to": {
+        "node": "fabricated",
+        "pin": "pack"
       }
     }
   ]

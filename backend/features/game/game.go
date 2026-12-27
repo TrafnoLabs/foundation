@@ -92,6 +92,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeShips(reg, deps)
 	contributeOutpost(reg, deps)
 	contributePackage(reg, deps)
+	contributeMaking(reg)
 	contributeGames(reg, deps)
 	contributeStories(reg)
 	contributeCrops(reg)

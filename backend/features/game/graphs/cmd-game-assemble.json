@@ -124,7 +124,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let costs = fromPairs(map(filter(toPairs(blocks), #[1].assembled), [#[0], #[1].cost])); let n = howMany ?? 1; let cost = costs[block ?? \"\"] ?? {}; let names = sort(keys(cost)); let have = dep?.stock ?? {}; let short = filter(names, (have[#] ?? 0) < cost[#] * n); !found ? \"there is no building \" + target : can?.assembler == nil ? \"the \" + name + \" assembles no blocks\" : len(ship.placed) < ship.blocks ? \"the \" + name + \" is not finished: place its last \" + string(ship.blocks - len(ship.placed)) + \" blocks first\" : !(block in costs) ? \"the \" + name + \" assembles \" + join(sort(keys(costs)), \", \") + \" blocks\" : type(n) != \"int\" && int(n) != n || n < 1 || n > 100 ? \"count is a whole number from 1 to 100\" : !(hasDep && designs[dep?.design ?? \"\"]?.can?.store != nil && len(dep?.placed ?? []) >= (dep?.blocks ?? 1) && (ship.x - dep.x) ** 2 + (ship.y - dep.y) ** 2 + (ship.z - dep.z) ** 2 <= 30 ** 2) ? \"from names a finished storage building within 30 m that holds the components\" : len(short) > 0 ? string(int(n)) + \" \" + block + \" blocks take \" + join(map(names, string(int(cost[#] * n)) + \" \" + #), \", \") + \"; the storage is short of \" + join(short, \", \") : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let costs = fromPairs(map(filter(toPairs(blocks), #[1].assembled), [#[0], #[1].cost])); let n = howMany ?? 1; !found ? \"there is no building \" + target : can?.assembler == nil ? \"the \" + name + \" assembles no blocks\" : len(ship.placed) < ship.blocks ? \"the \" + name + \" is not finished: place its last \" + string(ship.blocks - len(ship.placed)) + \" blocks first\" : !(block in costs) ? \"the \" + name + \" assembles \" + join(sort(keys(costs)), \", \") + \" blocks\" : type(n) != \"int\" && int(n) != n || n < 1 || n > 100 ? \"count is a whole number from 1 to 100\" : !(hasDep && designs[dep?.design ?? \"\"]?.can?.store != nil && len(dep?.placed ?? []) >= (dep?.blocks ?? 1) && (ship.x - dep.x) ** 2 + (ship.y - dep.y) ** 2 + (ship.z - dep.z) ** 2 <= 30 ** 2) ? \"from names a finished storage building within 30 m that holds the components\" : len(short) > 0 ? string(int(n)) + \" \" + block + \" blocks take \" + line + \"; the storage is short of \" + shortLine : \"\"",
         "type": "string"
       }
     },
@@ -230,6 +230,41 @@
       "position": {
         "x": 760,
         "y": 660
+      }
+    },
+    {
+      "id": "cost",
+      "type": "data.expression",
+      "title": "What they take",
+      "position": {
+        "x": 950,
+        "y": 900
+      },
+      "config": {
+        "expr": "let n = howMany ?? 1; let c = blocks[block ?? \"\"]?.cost ?? {}; fromPairs(map(keys(c), [#, c[#] * n]))",
+        "type": "json"
+      }
+    },
+    {
+      "id": "stock",
+      "type": "data.expression",
+      "title": "What the storage holds",
+      "position": {
+        "x": 950,
+        "y": 1000
+      },
+      "config": {
+        "expr": "dep?.stock ?? {}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "bill",
+      "type": "game.bill",
+      "title": "The bill",
+      "position": {
+        "x": 1200,
+        "y": 600
       }
     }
   ],
@@ -552,6 +587,106 @@
       "to": {
         "node": "depTake",
         "pin": "blocks"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "blocks"
+      },
+      "to": {
+        "node": "cost",
+        "pin": "blocks"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "count"
+      },
+      "to": {
+        "node": "cost",
+        "pin": "howMany"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "block"
+      },
+      "to": {
+        "node": "cost",
+        "pin": "block"
+      }
+    },
+    {
+      "from": {
+        "node": "dep",
+        "pin": "value"
+      },
+      "to": {
+        "node": "stock",
+        "pin": "dep"
+      }
+    },
+    {
+      "from": {
+        "node": "cost",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bill",
+        "pin": "takes"
+      }
+    },
+    {
+      "from": {
+        "node": "stock",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bill",
+        "pin": "holds"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "bill",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "bill",
+        "pin": "short"
+      },
+      "to": {
+        "node": "check",
+        "pin": "short"
+      }
+    },
+    {
+      "from": {
+        "node": "bill",
+        "pin": "line"
+      },
+      "to": {
+        "node": "check",
+        "pin": "line"
+      }
+    },
+    {
+      "from": {
+        "node": "bill",
+        "pin": "shortLine"
+      },
+      "to": {
+        "node": "check",
+        "pin": "shortLine"
       }
     }
   ]

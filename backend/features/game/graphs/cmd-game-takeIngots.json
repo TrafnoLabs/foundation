@@ -1,13 +1,13 @@
 {
   "id": "cmd-game-takeIngots",
   "name": "game.takeIngots",
-  "description": "Decides the iron taken from a forge.",
+  "description": "Decides what is taken from a forge.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.takeIngots",
     "title": "Take iron from a forge",
-    "description": "Takes what a forge has made into the sender's pack (V20); the target is the building's id. The forge gives 0.8 m³ of iron for each m³ of ore once its time is up (45 s a m³ since game.smelt), and is empty again. V30: a load of a mineral or rock gives its components instead (parts: plates, wire, solarCell, nozzle, cell or cement, counts that take no room) once 60 s a m³ (30 s for rock) are up. Refused for a building without a forge, a forge with nothing in it or still working, or a pack without room for iron. V36: into names a finished storage building within 30 m: what the forge made goes into its stock instead of the pack.",
+    "description": "Takes what a forge has made into the sender's pack (V20); the target is the building's id. The recipe of the load (game.package) says what a m³ of it gives and how long it takes; the forge is empty again. Refused for a building without a forge, a forge with nothing in it or still working, or a pack without room for what is measured in m³ (the rest is counted and takes no room). V36: into names a finished storage building within 30 m: what the forge made goes into its stock instead of the pack.",
     "args": {
       "type": "object",
       "properties": {
@@ -111,7 +111,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let f = ship?.forge; let r = {ferrite: [\"plate\", 8, 60000], malachite: [\"wire\", 10, 60000], silica: [\"solarCell\", 4, 60000], wolframite: [\"nozzle\", 3, 60000], spodumene: [\"cell\", 4, 60000], rock: [\"cement\", 6, 30000], limestone: [\"lime\", 6, 30000]}; let k = f?.kind ?? \"\"; let ms = k == \"\" ? 45000 : r[k][2]; let left = f == nil ? 0 : f.ore * ms / (f?.rate ?? 1) - (now().UnixMilli() - f.at); let held = (pack?.dust ?? 0) + (pack?.rock ?? 0) + (pack?.ore ?? 0) + (pack?.iron ?? 0) + sum(values(pack?.minerals ?? {})); !found ? \"there is no building \" + target : can?.forge == nil ? \"the \" + name + \" has no forge\" : f == nil ? \"the forge is empty: put ore, a mineral or rock in with game.smelt\" : left > 0 ? \"the forge is still smelting: \" + string(int(ceil(left / 1000))) + \" s left\" : (into ?? \"\") != \"\" && !(hasDep && designs[dep?.design ?? \"\"]?.can?.store != nil && len(dep?.placed ?? []) >= (dep?.blocks ?? 1) && (ship.x - dep.x) ** 2 + (ship.y - dep.y) ** 2 + (ship.z - dep.z) ** 2 <= 30 ** 2) ? \"into names a finished storage building within 30 m of the forge\" : (into ?? \"\") == \"\" && k == \"\" && held + f.ore * 0.8 > 4.0001 ? \"your pack has no room for the iron\" : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let f = ship?.forge; let left = f == nil ? 0 : f.ore * made.seconds * 1000 / (f?.rate ?? 1) - (now().UnixMilli() - f.at); let big = filter(keys(made.gives), materials[#].room); !found ? \"there is no building \" + target : can?.forge == nil ? \"the \" + name + \" has no forge\" : f == nil ? \"the forge is empty: put a load in with game.smelt\" : left > 0 ? \"the forge is still smelting: \" + string(int(ceil(left / 1000))) + \" s left\" : (into ?? \"\") != \"\" && !(hasDep && designs[dep?.design ?? \"\"]?.can?.store != nil && len(dep?.placed ?? []) >= (dep?.blocks ?? 1) && (ship.x - dep.x) ** 2 + (ship.y - dep.y) ** 2 + (ship.z - dep.z) ** 2 <= 30 ** 2) ? \"into names a finished storage building within 30 m of the forge\" : (into ?? \"\") == \"\" && len(big) > 0 && made.gives[big[0]] > room + 0.0001 ? \"your pack has no room for the \" + materials[big[0]].many : \"\"",
         "type": "string"
       }
     },
@@ -145,7 +145,7 @@
         "y": 350
       },
       "config": {
-        "expr": "let res = (let r = {ferrite: [\"plate\", 8, 60000], malachite: [\"wire\", 10, 60000], silica: [\"solarCell\", 4, 60000], wolframite: [\"nozzle\", 3, 60000], spodumene: [\"cell\", 4, 60000], rock: [\"cement\", 6, 30000], limestone: [\"lime\", 6, 30000]}; let k = ship.forge?.kind ?? \"\"; let iron = k == \"\" ? round(ship.forge.ore * 0.8 * 1000) / 1000 : 0; let n = k == \"\" ? 0 : int(floor(ship.forge.ore * r[k][1] + 0.000001)); k == \"\" ? {world: ship.world, iron: iron, pack: {iron: iron}} : {world: ship.world, iron: 0, parts: fromPairs([[r[k][0], n]]), pack: {parts: fromPairs([[r[k][0], n]])}}); (into ?? \"\") == \"\" ? res : {world: res.world, iron: 0}",
+        "expr": "{world: ship.world, gives: made.gives, pack: pack}",
         "type": "json"
       }
     },
@@ -169,7 +169,7 @@
       },
       "config": {
         "path": "args",
-        "fix": "put ore, a mineral or rock in the forge with game.smelt, wait until it is done, and make room in your pack for iron"
+        "fix": "put a load in the forge with game.smelt, wait until it is done, and make room in your pack"
       }
     },
     {
@@ -240,7 +240,7 @@
         "y": 300
       },
       "config": {
-        "expr": "let r = {ferrite: \"plate\", malachite: \"wire\", silica: \"solarCell\", wolframite: \"nozzle\", spodumene: \"cell\", rock: \"cement\", limestone: \"lime\"}; let per = {ferrite: 8, malachite: 10, silica: 4, wolframite: 3, spodumene: 4, rock: 6, limestone: 6}; let k = ship.forge?.kind ?? \"\"; {world: ship.world, stock: k == \"\" ? {iron: round(ship.forge.ore * 0.8 * 1000) / 1000} : fromPairs([[r[k], int(floor(ship.forge.ore * per[k] + 0.000001))]])}",
+        "expr": "{world: ship.world, stock: made.gives}",
         "type": "json"
       }
     },
@@ -264,6 +264,50 @@
       "position": {
         "x": 760,
         "y": 760
+      }
+    },
+    {
+      "id": "holds",
+      "type": "game.packHolds",
+      "title": "What the pack holds",
+      "position": {
+        "x": 1150,
+        "y": 760
+      }
+    },
+    {
+      "id": "made",
+      "type": "data.expression",
+      "title": "What it made",
+      "position": {
+        "x": 1000,
+        "y": 900
+      },
+      "config": {
+        "expr": "let forging = fromPairs(map(filter(values(recipes), .at == \"forge\"), [.load, #])); let plain = first(filter(values(recipes), .at == \"forge\" && .plain))?.load ?? \"\"; let f = ship?.forge; let r = forging[(f?.kind ?? \"\") == \"\" ? plain : f.kind]; {seconds: r?.seconds ?? 0, gives: fromPairs(map(keys(r?.gives ?? {}), let n = f.ore * r.gives[#]; [#, materials[#].room ? round(n * 1000) / 1000 : floor(n + 0.000001)]))}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "gives",
+      "type": "data.expression",
+      "title": "For the pack",
+      "position": {
+        "x": 1250,
+        "y": 900
+      },
+      "config": {
+        "expr": "(into ?? \"\") == \"\" ? made.gives : {}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "change",
+      "type": "game.packChange",
+      "title": "What the pack pays and gets",
+      "position": {
+        "x": 1650,
+        "y": 600
       }
     }
   ],
@@ -356,16 +400,6 @@
       "to": {
         "node": "check",
         "pin": "target"
-      }
-    },
-    {
-      "from": {
-        "node": "pack",
-        "pin": "value"
-      },
-      "to": {
-        "node": "check",
-        "pin": "pack"
       }
     },
     {
@@ -560,16 +594,6 @@
     },
     {
       "from": {
-        "node": "event",
-        "pin": "into"
-      },
-      "to": {
-        "node": "ingots",
-        "pin": "into"
-      }
-    },
-    {
-      "from": {
         "node": "ship",
         "pin": "value"
       },
@@ -596,6 +620,156 @@
       "to": {
         "node": "check",
         "pin": "designs"
+      }
+    },
+    {
+      "from": {
+        "node": "pack",
+        "pin": "value"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "holds",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "recipes"
+      },
+      "to": {
+        "node": "made",
+        "pin": "recipes"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "made",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gives",
+        "pin": "made"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "into"
+      },
+      "to": {
+        "node": "gives",
+        "pin": "into"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "change",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "gives",
+        "pin": "value"
+      },
+      "to": {
+        "node": "change",
+        "pin": "give"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "made"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "materials"
+      },
+      "to": {
+        "node": "check",
+        "pin": "materials"
+      }
+    },
+    {
+      "from": {
+        "node": "holds",
+        "pin": "room"
+      },
+      "to": {
+        "node": "check",
+        "pin": "room"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ingots",
+        "pin": "made"
+      }
+    },
+    {
+      "from": {
+        "node": "change",
+        "pin": "pack"
+      },
+      "to": {
+        "node": "ingots",
+        "pin": "pack"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "depTake",
+        "pin": "made"
       }
     }
   ]

@@ -69,8 +69,8 @@ type Ship struct {
 	Crew []string `json:"crew"`
 	// V4: what its hold carries (m³) and its battery's charge (0 to 1);
 	// a design without power blocks has no charge to keep
-	Cargo  Cargo   `json:"cargo"`
-	Charge float64 `json:"charge"`
+	Cargo  map[string]float64 `json:"cargo"` // what its hold carries, m³ by material
+	Charge float64            `json:"charge"`
 	// V20: a cabin's forge: the ore smelting in it and since when (Unix ms)
 	Forge *Forge `json:"forge,omitempty"`
 	// V23: a cabin's fabricator: what it is making and since when (Unix ms)
@@ -94,61 +94,21 @@ type Ship struct {
 	UpdatedAt time.Time          `json:"updatedAt"`
 }
 
-// Fab is the work in a cabin's fabricator (V23): one circuit board,
-// FabMs long, powered by the cabin's solar panel.
+// Fab is the work in a building's fabricator (V23): the recipe it makes,
+// and since when.
 type Fab struct {
 	Item string `json:"item"`
 	At   int64  `json:"at"`
 }
 
-// FabMs is how long the fabricator takes for a circuit board (V23).
-const FabMs = 30_000
-
-// Forge is the ore smelting in a cabin's forge (V20): SmeltMs a m³,
-// IronYield of iron for each m³ of ore.
+// Forge is a load working in a building's forge (V20).
 type Forge struct {
-	Ore float64 `json:"ore"`
+	Ore float64 `json:"ore"` // m³ of it, whatever it is
 	At  int64   `json:"at"`
-	// V30: what the load is: empty for ore, else a mineral (ferrite,
-	// malachite, silica, wolframite, spodumene) or rock, refined into
-	// components (Refines)
+	// V30: what the load is: a recipe's load; empty for the plain one's
 	Kind string `json:"kind,omitempty"`
-	// V33: 2 when 0.1 m³ of coal from the pack fuels it: done twice as fast
+	// V33: how many times as fast it is done, by its fuel and its forge
 	Rate float64 `json:"rate,omitempty"`
-}
-
-// Refine is what a forge makes of a m³ of a kind other than ore (V30).
-type Refine struct {
-	Part string  // the component: plate, wire, solarCell, nozzle, cell, cement
-	Per  float64 // how many a m³ gives
-	Ms   int64   // how long a m³ takes
-}
-
-// Refines is what the forge refines each kind into (V30; the engine's
-// craft/Forge.ts REFINES and the smelt and takeIngots blueprints agree).
-var Refines = map[string]Refine{
-	"ferrite":    {"plate", 8, 60_000},
-	"malachite":  {"wire", 10, 60_000},
-	"silica":     {"solarCell", 4, 60_000},
-	"wolframite": {"nozzle", 3, 60_000},
-	"spodumene":  {"cell", 4, 60_000},
-	"rock":       {"cement", 6, 30_000},
-	"limestone":  {"lime", 6, 30_000}, // V33
-}
-
-const (
-	// SmeltMs is how long the forge takes for each m³ of ore.
-	SmeltMs = 45_000
-	// IronYield is the iron a m³ of ore gives.
-	IronYield = 0.8
-)
-
-// Cargo is what a ship's hold carries, in m³.
-type Cargo struct {
-	Dust float64 `json:"dust"`
-	Rock float64 `json:"rock"`
-	Iron float64 `json:"iron"`
-	Ore  float64 `json:"ore"` // V8: from the asteroids
 }
 
 // CargoPerHold is what one cargo block holds, in m³; the loadShip blueprint checks it.
@@ -177,19 +137,20 @@ func foldShip(f live.Fold) (json.RawMessage, error) {
 		V       [3]float64         `json:"v"`
 		Pilot   string             `json:"pilot"`
 		Charge  *float64           `json:"charge"`
-		Cargo   Cargo              `json:"cargo"`
-		Rock    float64            `json:"rock"`
-		Iron    float64            `json:"iron"`
-		Ore     float64            `json:"ore"`
-		User    string             `json:"user"`
-		Aboard  bool               `json:"aboard"`
-		At      int64              `json:"at"`
-		Item    string             `json:"item"`
-		Kind    string             `json:"kind"`
-		Rate    float64            `json:"rate"`
-		Types   []string           `json:"types"`
-		Boost   float64            `json:"boost"`
-		Stock   map[string]float64 `json:"stock"`
+		Cargo   map[string]float64 `json:"cargo"`
+		// what a handedIn or refined event of before forge 393l-3 changed in the hold
+		Rock   float64            `json:"rock"`
+		Iron   float64            `json:"iron"`
+		Ore    float64            `json:"ore"`
+		User   string             `json:"user"`
+		Aboard bool               `json:"aboard"`
+		At     int64              `json:"at"`
+		Item   string             `json:"item"`
+		Kind   string             `json:"kind"`
+		Rate   float64            `json:"rate"`
+		Types  []string           `json:"types"`
+		Boost  float64            `json:"boost"`
+		Stock  map[string]float64 `json:"stock"`
 	}
 	// a damaged event's blocks are indices, read on their own below
 	if err := json.Unmarshal(f.Event.Data, &d); err != nil && f.Event.Type != EventShipDamaged {
@@ -197,7 +158,7 @@ func foldShip(f live.Fold) (json.RawMessage, error) {
 	}
 	switch f.Event.Type {
 	case EventShipStarted:
-		s = Ship{ID: f.Event.Target.ID, World: d.World, Design: d.Design, Blocks: d.Blocks, Placed: []int{}, Crew: []string{}, X: d.X, Y: d.Y, Z: d.Z, Q: d.Q, Charge: 1, Types: d.Types, Bay: d.Bay}
+		s = Ship{ID: f.Event.Target.ID, World: d.World, Design: d.Design, Blocks: d.Blocks, Placed: []int{}, Crew: []string{}, X: d.X, Y: d.Y, Z: d.Z, Q: d.Q, Charge: 1, Cargo: map[string]float64{}, Types: d.Types, Bay: d.Bay}
 	case EventBlockPlaced:
 		if d.Index != nil {
 			i := sort.SearchInts(s.Placed, *d.Index)
@@ -235,9 +196,7 @@ func foldShip(f live.Fold) (json.RawMessage, error) {
 			s.Charge = clamp01(*d.Charge)
 		}
 	case EventShipLoaded:
-		s.Cargo.Dust = round3(s.Cargo.Dust + d.Cargo.Dust)
-		s.Cargo.Rock = round3(s.Cargo.Rock + d.Cargo.Rock)
-		s.Cargo.Ore = round3(s.Cargo.Ore + d.Cargo.Ore)
+		s.Cargo = added(s.Cargo, d.Cargo)
 	case EventShipDamaged:
 		// Broken blocks go back to the outline; a broken cockpit seats nobody
 		var b struct {
@@ -287,12 +246,9 @@ func foldShip(f live.Fold) (json.RawMessage, error) {
 			s.Crew = append(s.Crew, d.User)
 		}
 	case EventHandedIn:
-		s.Cargo.Rock = round3(s.Cargo.Rock + d.Rock)
-		s.Cargo.Iron = round3(s.Cargo.Iron + d.Iron)
-		s.Cargo.Ore = round3(s.Cargo.Ore + d.Ore)
+		s.Cargo = added(added(s.Cargo, d.Cargo), map[string]float64{"rock": d.Rock, "iron": d.Iron, "ore": d.Ore})
 	case EventShipRefined:
-		s.Cargo.Rock = round3(s.Cargo.Rock + d.Rock)
-		s.Cargo.Iron = round3(s.Cargo.Iron + d.Iron)
+		s.Cargo = added(added(s.Cargo, d.Cargo), map[string]float64{"rock": d.Rock, "iron": d.Iron})
 		if d.Charge != nil {
 			s.Charge = clamp01(s.Charge + *d.Charge)
 		}
@@ -303,7 +259,7 @@ func foldShip(f live.Fold) (json.RawMessage, error) {
 	return json.Marshal(s)
 }
 
-const shipFields = "{id, world, design, blocks (how many the design has), placed (the indices of the design's blocks placed), x, y, z (metres from the moon's centre), q (orientation [x, y, z, w]), v (velocity), pilot (the user flying it, or empty), crew (the users riding as its crew), cargo {dust, rock, iron, ore} (m³ in its hold), charge (its battery, 0 to 1), forge {ore, at, kind} (V20: a cabin's forge smelting ore since Unix ms at; V30: kind, when set, the mineral or rock it refines into components), fab {item, at} (V23: a cabin's fabricator making a circuit board, or V24 an ion thruster kit, since Unix ms at), boost (V24: what ion thruster kits add to its thrust), jump (V27: a jump drive is fitted), types (V31: a chip design's block types by index), port (V39: an open tower's pads), bay (V40: the bay floor clamping it until launched; V41: or parked on again), holds (V40: the ship a bay floor holds), seq, updatedAt}"
+const shipFields = "{id, world, design, blocks (how many the design has), placed (the indices of the design's blocks placed), x, y, z (metres from the moon's centre), q (orientation [x, y, z, w]), v (velocity), pilot (the user flying it, or empty), crew (the users riding as its crew), cargo {<material>: m³} (what its hold carries), charge (its battery, 0 to 1), forge {ore, at, kind} (V20: a cabin's forge smelting ore since Unix ms at; V30: kind, when set, the mineral or rock it refines into components), fab {item, at} (V23: a cabin's fabricator making a circuit board, or V24 an ion thruster kit, since Unix ms at), boost (V24: what ion thruster kits add to its thrust), jump (V27: a jump drive is fitted), types (V31: a chip design's block types by index), port (V39: an open tower's pads), bay (V40: the bay floor clamping it until launched; V41: or parked on again), holds (V40: the ship a bay floor holds), seq, updatedAt}"
 
 func without(list []string, v string) []string {
 	out := []string{}

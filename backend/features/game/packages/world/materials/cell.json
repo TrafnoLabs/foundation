@@ -1,0 +1,7 @@
+{
+  "id": "cell",
+  "kind": "part",
+  "many": "battery cells",
+  "order": 5,
+  "title": "battery cell"
+}

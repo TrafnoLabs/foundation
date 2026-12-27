@@ -4,7 +4,9 @@
   "job": true,
   "level": 2,
   "needs": {
-    "ore": 30
+    "hold": {
+      "ore": 30
+    }
   },
   "skill": "trade",
   "title": "Bulk ore for the smelter",

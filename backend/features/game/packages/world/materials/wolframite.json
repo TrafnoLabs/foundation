@@ -1,0 +1,10 @@
+{
+  "color": "#616169",
+  "found": {
+    "asteroid": 0.15
+  },
+  "id": "wolframite",
+  "kind": "vein",
+  "order": 5,
+  "title": "wolframite"
+}
