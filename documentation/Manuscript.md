@@ -440,3 +440,16 @@ Built 2026-12-27 (`features/manuscript/layout/whole.go`). A folder may hold a bo
 - The helper (81a-5) follows the same rule; when it leaves a whole out, or takes a stretch of one, `say` is still counted here and never taken from the model.
 
 Tested by `layout/whole_test.go` on invented books, and `TestBringPartsIn` end to end.
+
+## Built in forge 81n-4: a link for one person to read by
+
+Built 2026-12-27 (`features/manuscript/story/link.go`, `features/manuscript/share`).
+
+- **`WriteEpub`** writes a book, or some of its chapters, as an EPUB as its caller reads it: parts, chapters and front matter as the contents, scenes as text with a break between them, and nothing left out of the book, no synopsis, note, comment or open suggestion.
+- **`msLink`** is one reader's link: its token, the names, the copy (a file of the tenant), whether it may be downloaded or was taken back, when it was last read and how far. Only the person who made it reads it, administrators included. Its `volume` is the book's, so a book closed to AI stays closed here.
+- ***Copy book for a reader*** (`manuscript.readingCopy`) makes the copy of a book, which takes the right to write it, or takes an EPUB its caller uploaded, opened in the child to see that it is one. Then `manuscript.link.make`, or `manuscript.link.text` for a new text. `manuscript.link.set` changes the names and the download, takes a link back and opens it again. None of them runs for a chat round. `manuscript.link.read` is the app's alone.
+- **`GET /b/<token>`** (`share.Register`) is the first page, `/b/<token>/read/…` the reader and `/b/<token>/file` the file when it may be taken. The token is `b<tenant>_` and 256 random bits, so it cannot be guessed; a link taken back and one that never was have the same answer, which names nothing. The pages ask search engines to stay away and send no address to other sites. The address is the server's `--public-url`; without one `story.links` gives no `url`.
+- **`story.links {book?}`** is the caller's links, live, each with `newer` when the book was written on since its text was made.
+- How far a reader is reaches the record when it changes, or once an hour.
+
+Tested by `TestTheBookAsEpub`, `TestReadingLink` and `TestReadingLinkOfAFile` (`manuscript/app/link_test.go`), and `TestPlaceInANewText` in the reader.

@@ -121,6 +121,9 @@ func (s *Server) frame(c *gin.Context, v Visit, b *opened) frame {
 	return f
 }
 
+// Refuse says why a book is not shown, for a feature's own pages about it.
+func (s *Server) Refuse(c *gin.Context, err error) { s.refuse(c, err) }
+
 // refuse says why a book is not shown.
 func (s *Server) refuse(c *gin.Context, err error) {
 	r := Refusal{}
@@ -135,6 +138,60 @@ func (s *Server) refuse(c *gin.Context, err error) {
 }
 
 var notPage = Refusal{Status: http.StatusNotFound, Message: "This book has no such page."}
+
+// Welcome is the first thing somebody sees who was sent a book.
+type Welcome struct {
+	To   string // whom it is for, or empty
+	From string // who sent it, or empty
+}
+
+// Welcome opens a book at a link somebody was sent: one page with a button
+// that starts it, and from then on the place its reader left it at.
+func (s *Server) Welcome(find func(c *gin.Context) (Visit, Welcome, error)) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		v, w, err := find(c)
+		if err != nil {
+			s.refuse(c, err)
+			return
+		}
+		b, err := s.shelf.open(c.Request.Context(), s.deps().Read, v)
+		if err != nil {
+			s.refuse(c, err)
+			return
+		}
+		if _, started := s.place(c.Request.Context(), v, b); started {
+			s.start(c, v, b)
+			return
+		}
+		s.draw(c, http.StatusOK, "welcome.html", struct {
+			frame
+			Welcome
+			Told  string
+			Cover bool
+			Home  string
+		}{s.frame(c, v, b), w, v.Note, b.Cover != "", home(c)})
+	}
+}
+
+// home is how to put the page beside a phone's apps, in its browser's own
+// words, or "" where it is no phone.
+func home(c *gin.Context) string {
+	switch a := c.GetHeader("User-Agent"); {
+	case strings.Contains(a, "iPhone"), strings.Contains(a, "iPad"):
+		return "To keep the book beside your apps: press the share button (a square with an arrow up), then “Add to Home Screen”."
+	case strings.Contains(a, "Android"):
+		return "To keep the book beside your apps: open the browser's menu, then “Add to Home screen”."
+	}
+	return ""
+}
+
+// homeFor is home for a book with an address of its own.
+func homeFor(c *gin.Context, v Visit) string {
+	if v.Book == "" {
+		return ""
+	}
+	return home(c)
+}
 
 // start opens a book where its reader left it.
 func (s *Server) start(c *gin.Context, v Visit, b *opened) {
@@ -178,7 +235,7 @@ func (s *Server) page(c *gin.Context, v Visit, b *opened) {
 		d.Next = fmt.Sprintf("%s/p/%d", v.Base, n+1)
 	}
 	// with no script this is all that is known of the place
-	if err := s.keepPlace(c.Request.Context(), v, b, n, d.Block); err != nil {
+	if err := s.keepPlace(c.Request.Context(), v, b, n, d.Block, -1); err != nil {
 		log.Warn(c.Request.Context(), "cannot keep a reader's place: %v", err)
 	}
 	s.draw(c, http.StatusOK, "page.html", d)
@@ -275,7 +332,10 @@ func (s *Server) contents(c *gin.Context, v Visit, b *opened) {
 		Percent  int
 		Cover    bool
 		Warnings []string
-	}{s.frame(c, v, b), lines, started, b.percent(p.Page, b.at(p.Page, p.Block)), b.Cover != "", b.Warnings})
+		Note     string
+		Download string
+		Home     string
+	}{s.frame(c, v, b), lines, started, b.percent(p.Page, b.at(p.Page, p.Block)), b.Cover != "", b.Warnings, v.Note, v.Download, homeFor(c, v)})
 }
 
 // found is one place a search found.
@@ -402,7 +462,11 @@ func (s *Server) savePlace(c *gin.Context, v Visit, b *opened) {
 		c.Status(http.StatusBadRequest)
 		return
 	}
-	if err := s.keepPlace(c.Request.Context(), v, b, page, block); err != nil {
+	percent := -1 // as the page has it, which knows how much of the text is on the screen
+	if n, err := strconv.Atoi(c.Request.PostForm.Get("percent")); err == nil && n >= 0 && n <= 100 {
+		percent = n
+	}
+	if err := s.keepPlace(c.Request.Context(), v, b, page, block, percent); err != nil {
 		s.refuse(c, err)
 		return
 	}

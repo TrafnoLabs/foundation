@@ -222,6 +222,7 @@ func TestRedact(t *testing.T) {
 	for in, want := range map[string]string{
 		`1.2.3.4 app.example.com "GET /r/tok-123 HTTP/1.1" 200`:              `1.2.3.4 app.example.com "GET /r/… HTTP/1.1" 200`,
 		`"GET /r/tok-123/image/4?x=1 HTTP/2.0" 200`:                          `"GET /r/… HTTP/2.0" 200`,
+		`"GET /b/b1_tok/read/p/3 HTTP/1.1"`:                                  `"GET /b/… HTTP/1.1"`,
 		`"POST /f/abc HTTP/1.1"`:                                             `"POST /f/… HTTP/1.1"`,
 		`"GET /join/abc?next=/x HTTP/1.1"`:                                   `"GET /join/… HTTP/1.1"`,
 		`"GET /join HTTP/1.1"`:                                               `"GET /join HTTP/1.1"`,
