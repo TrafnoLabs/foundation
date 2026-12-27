@@ -117,8 +117,11 @@ func (h *InvitationHandler) Accept(c *gin.Context) {
 	if !ok {
 		return
 	}
-	resp := h.service.Accept(req.ToArgs(args))
+	in := req.ToArgs(args)
+	in.Visitor = rest.Visitor(c)
+	resp := h.service.Accept(in)
 	if resp.Common.Code >= 300 {
+		identityhandlers.RetryAfter(c, resp.RetryAfter)
 		c.JSON(int(resp.Common.Code), identitydto.SessionResponseFrom(resp.Common, resp.Session, nil))
 		return
 	}

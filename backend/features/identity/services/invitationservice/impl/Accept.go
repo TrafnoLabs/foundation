@@ -77,9 +77,14 @@ func (s *service) Accept(args invitationservice.AcceptArgs) invitationservice.Ac
 	}
 	set := map[string]any{"last_tenant_id": inv.TenantID}
 	if identity.HasPassword(u) {
+		try := s.limits().Try(args.Context(), u.Username, args.Visitor)
+		if f := try.Refusal(args.ServiceArgs); f != nil {
+			return invitationservice.AcceptResponse{Common: *f, RetryAfter: try.RetryAfter}
+		}
 		if !identity.VerifyPassword(u.PasswordHash, args.Password) {
 			return fail(refuse(args.ServiceArgs, http.StatusUnauthorized, "bad_credentials", "wrong password for %s", u.Username))
 		}
+		try.Right(args.Context())
 	} else {
 		username, err := identity.Username(args.Username)
 		if err != nil {
