@@ -324,8 +324,8 @@ func (b *Bus) execute(r Request) Result {
 		}
 		var op *live.LoggedOp
 		if d.Op != nil {
-			op = &live.LoggedOp{Command: r.Type, Target: tg.ID, Args: r.Args, App: cmp.Or(d.Op.App, r.App),
-				Inverse: d.Op.Inverse, Irreversible: d.Op.Irreversible, Decided: state.Seq, Undoes: r.Undoes, Branch: br.name()}
+			op = live.LoggedOp{Command: r.Type, Target: tg.ID, Args: r.Args, App: cmp.Or(d.Op.App, r.App),
+				Inverse: d.Op.Inverse, Irreversible: d.Op.Irreversible, Decided: state.Seq, Undoes: r.Undoes, Branch: br.name()}.Carried(tg, events[opAt:])
 			if op.Inverse == nil {
 				op.Inverse = []live.Op{}
 			}

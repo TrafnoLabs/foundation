@@ -80,11 +80,11 @@ func Items(e Entry) []Item {
 			})
 		}
 	}
-	// Changing a game's files changes the parts its inverse names, and the
+	// Changing a game's files, or bringing some back, changes the parts its inverse names, and the
 	// areas laid out anew (forge 393c-3)
-	if e.Command == "game.putFiles" {
+	if e.Command == "game.putFiles" || e.Command == "game.bringBack" {
 		for _, inv := range e.Inverse {
-			if inv.Command == "game.layArea" {
+			if inv.Command != "game.putFiles" { // an area's
 				out = append(out, Item{Target: "gameArea:" + inv.Target})
 				continue
 			}

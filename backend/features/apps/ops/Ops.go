@@ -103,7 +103,7 @@ func fold(f live.Fold) (json.RawMessage, error) {
 		_, seq = e.Batch.Range(e.Seq)
 	}
 	return json.Marshal(Entry{
-		Seq: seq, Decided: e.Op.Decided, Command: e.Op.Command, TargetType: e.Target.Type, Target: e.Op.Target, Args: e.Op.Args,
+		Seq: seq, Decided: e.Op.Decided, Command: e.Op.Command, TargetType: e.Op.TargetType(e.Target.Type), Target: e.Op.Target, Args: e.Op.Args,
 		App: e.Op.App, Request: e.RequestID, CommandID: e.CommandID, Principal: principalOf(e), Actor: e.Actor,
 		Inverse: e.Op.Inverse, Irreversible: e.Op.Irreversible, Undoes: e.Op.Undoes, Branch: e.Op.Branch, Time: e.Time,
 	})
@@ -174,6 +174,15 @@ type settlesOnce interface {
 	SettleOnce(ctx context.Context, tenant uint64, projector string, wait time.Duration)
 }
 
+// settleOnce has the log's first read in this process wait for it to fold
+// what was committed while nobody read it, such as an upgrade's seeding
+// (forge 099-060).
+func settleOnce(f live.Feed) {
+	if st, ok := f.Store().(settlesOnce); ok {
+		st.SettleOnce(f.Context(), f.Args().Principal.TenantID, Projector, settleWithin)
+	}
+}
+
 // resumes is a projection store that can start a projector which ran
 // before (project.Projections).
 type resumes interface {
@@ -208,12 +217,7 @@ func run(f live.Feed) error {
 		}
 		q.scope = &scope
 	}
-	// The log's first read in this process waits for it to fold what was
-	// committed while nobody read it, such as an upgrade's seeding (forge
-	// 099-060)
-	if st, ok := f.Store().(settlesOnce); ok {
-		st.SettleOnce(f.Context(), f.Args().Principal.TenantID, Projector, settleWithin)
-	}
+	settleOnce(f)
 	title := storeTitles(f.Store())
 	entries, err := f.Store().Watch(f.Context(), f.Args().Principal.TenantID, Projector, q.pattern())
 	if err != nil {
@@ -459,5 +463,5 @@ func SummaryOf(reg *extensions.Registry, e live.Event) string {
 	if e.Op == nil {
 		return ""
 	}
-	return describe(Entry{Command: e.Op.Command, TargetType: e.Target.Type, Target: e.Op.Target, Args: e.Op.Args, App: e.Op.App}, TitlesOf(reg))
+	return describe(Entry{Command: e.Op.Command, TargetType: e.Op.TargetType(e.Target.Type), Target: e.Op.Target, Args: e.Op.Args, App: e.Op.App}, TitlesOf(reg))
 }

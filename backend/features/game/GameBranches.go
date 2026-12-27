@@ -160,7 +160,7 @@ func contributeGameBranches(reg *extensions.Registry, deps func() Deps) {
 			return t.Type == AreaType || t.Type == PartType && strings.HasPrefix(t.ID, id+"_")
 		},
 		Resource: func(p features.Principal, _ string) string { return Resource(p) }, Read: "game.read", Write: "game.write",
-		Land: landPart, Wrong: wrongPart, Keeps: keepsMain,
+		Land: landPart, Wrong: wrongPart, Whole: []string{AreaType}, Keeps: keepsMain,
 		Committed: func(d live.Decision, id string, c branches.Commit) []live.Problem {
 			r, err := repoOf(d, id)
 			if err != nil {
@@ -247,6 +247,12 @@ func contributeGameBranches(reg *extensions.Registry, deps func() Deps) {
 				Description: "One part of a game, or an area, as a commit has it: {commit, type, id, seq, value}, value as game.parts or game.area gives it, or null when it was not there. It never changes.",
 				Args:        `{"type":"object","properties":{"commit":{"type":"string","description":"The commit's id (game.history)"},` + partTypes + `},"required":["commit","type","id"]}`,
 				Example:     `{"commit":"game_the-mill-c123","type":"gamePart","id":"the-mill_step_arrive"}`,
+			},
+			"changes": {
+				Title:       "What changed in a game",
+				Description: "What changed in a game, part by part, as it goes on: {app, branch, from (the commit compared with), to (the commit compared, empty for the branch as it is now), parts: [{type (game, gamePart, gameArea), id, title, state (added, removed, changed), changes: [{path, kind, before, after}], before, after (an area whole, on both sides)}]}. With commit, what that commit changed; with since main, all a branch changed since it parted from main, committed or not; else what is not committed on the branch.",
+				Args:        `{"type":"object","properties":{` + gameArg + `,"branch":{"type":"string","description":"The branch; main when left out"},"since":{"type":"string","enum":["commit","main"],"description":"commit (when left out): what is not committed; main: everything since the branch parted from main"},"commit":{"type":"string","description":"What this commit changed, in place of a branch (game.history lists them)"}},"required":["game"]}`,
+				Example:     `{"game":"the-mill","branch":"winter-road","since":"main"}`,
 			},
 			"merges": {
 				Title:       "A game's merges",
