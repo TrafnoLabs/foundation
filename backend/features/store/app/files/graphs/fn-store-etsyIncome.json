@@ -1,0 +1,694 @@
+{
+  "id": "fn-store-etsyIncome",
+  "name": "Past Etsy sales as income",
+  "description": "Adds up an Etsy orders file by month (forge 74e-1) and, when asked to keep it, makes one draft of income in Billing for each month. Nothing is posted until a person looks at the drafts. No order, no buyer and no address is kept.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "variables": [
+    {
+      "id": "plan",
+      "name": "",
+      "type": "json",
+      "description": "What the file holds, as it was found"
+    },
+    {
+      "id": "why",
+      "name": "",
+      "type": "string",
+      "description": "Why a draft was refused"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "file",
+            "type": "json",
+            "description": "The file the caller uploaded: {id}"
+          },
+          {
+            "id": "keep",
+            "type": "bool",
+            "description": "Whether to make the drafts; only shown when left out",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "biz",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "business",
+      "type": "records.get",
+      "title": "Billing's settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "parse",
+      "type": "records.parseCsv",
+      "title": "Its rows",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "header": "yes",
+        "asText": true
+      }
+    },
+    {
+      "id": "read",
+      "type": "store.etsyOrders",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "haveQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], map(sold?.months ?? [], \"i-etsy-\" + #.month))}, limit: 1000, fields: [\"status\"]}"
+      }
+    },
+    {
+      "id": "have",
+      "type": "records.query",
+      "title": "Kept before",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingIncome"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let cur = lower(string(b?.currency ?? \"usd\")); let was = fromPairs(map(have ?? [], [string(#._id), string(#.status ?? \"draft\")])); let ms = map(sold?.months ?? [], { let i = \"i-etsy-\" + #.month; ({id: i, month: #.month, name: date(#.month + \"-01\").Format(\"January 2006\"), orders: #.orders, amount: #.amount, last: #.last, state: was[i] == nil ? \"new\" : was[i]}) });\n  let error = ok != true ? (string(e ?? \"\") == \"\" ? \"the file could not be read\" : string(e)) : len(sold.missing) \u003e 0 ? \"this is not Etsy's orders file: it has no \" + join(sold.missing, \" and no \") : sold.problem != \"\" ? sold.problem : string(sold.currency) != \"\" \u0026\u0026 sold.currency != cur ? \"its amounts are in \" + upper(string(sold.currency)) + \", and your books are in \" + upper(cur) : len(ms) \u003e 240 ? \"it has too many months\" : \"\";\n  {error: error, months: error != \"\" ? [] : ms, total: string(sold?.total ?? \"0.00\"), currency: cur, todo: error != \"\" || keep != true ? [] : filter(ms, #.state == \"new\" \u0026\u0026 decCmp(#.amount, 0) \u003e 0)}"
+      }
+    },
+    {
+      "id": "hold",
+      "type": "data.setVariable",
+      "title": "As it was found",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "variable": "plan",
+        "type": "json"
+      }
+    },
+    {
+      "id": "p",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "plan",
+        "type": "json"
+      }
+    },
+    {
+      "id": "todo",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.todo"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each month",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "iid",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m.id)"
+      }
+    },
+    {
+      "id": "iArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{\"from\": \"Etsy\", date: m.last, amount: m.amount, memo: \"Etsy sales in \" + m.name + \", \" + string(int(m.orders)) + (int(m.orders) == 1 ? \" order\" : \" orders\") + \", before Etsy's fees and without the sales tax Etsy collected\"}"
+      }
+    },
+    {
+      "id": "save",
+      "type": "live.sendCommand",
+      "title": "Its draft",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.income.save"
+      }
+    },
+    {
+      "id": "no",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"a month was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "keepNo",
+      "type": "data.setVariable",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "variable": "why",
+        "type": "string"
+      }
+    },
+    {
+      "id": "whyV",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "variable": "why",
+        "type": "string"
+      }
+    },
+    {
+      "id": "months",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.months"
+      }
+    },
+    {
+      "id": "total",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "p.total"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "number",
+        "expr": "string(w ?? \"\") == \"\" ? len(p.todo) : 0"
+      }
+    },
+    {
+      "id": "error",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "p.error != \"\" ? p.error : string(w ?? \"\")"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "months",
+            "type": "json"
+          },
+          {
+            "id": "total",
+            "type": "string"
+          },
+          {
+            "id": "kept",
+            "type": "number"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "biz",
+        "pin": "value"
+      },
+      "to": {
+        "node": "business",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "parse",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "file"
+      },
+      "to": {
+        "node": "parse",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "columns"
+      },
+      "to": {
+        "node": "read",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "rows"
+      },
+      "to": {
+        "node": "read",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "sold"
+      },
+      "to": {
+        "node": "haveQ",
+        "pin": "sold"
+      }
+    },
+    {
+      "from": {
+        "node": "haveQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "have",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "sold"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sold"
+      }
+    },
+    {
+      "from": {
+        "node": "have",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "have"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ok"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "error"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "keep"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "keep"
+      }
+    },
+    {
+      "from": {
+        "node": "parse",
+        "pin": "then"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "hold",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "todo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "iid",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "iArgs",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "iid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "iArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "message"
+      },
+      "to": {
+        "node": "no",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "keepNo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepNo",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "months",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "total",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "whyV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "error",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "whyV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "error",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "months",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "months"
+      }
+    },
+    {
+      "from": {
+        "node": "total",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "total"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "kept"
+      }
+    },
+    {
+      "from": {
+        "node": "error",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "error"
+      }
+    }
+  ]
+}

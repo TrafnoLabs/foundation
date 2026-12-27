@@ -1,0 +1,178 @@
+{
+  "id": "qry-store-imports",
+  "name": "imports",
+  "description": "The last imports from Etsy and how the newest is going (forge 74e-1).",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "query": "imports",
+    "title": "What was brought from Etsy",
+    "description": "The last imports of listings from Etsy, newest first: {imports: [{id, name, status (working or done), at, count, made, again, problems: [{title, why}], startedAt}], pictures: {got, left, failed: [{product, title, url, why}]} and notes: [{product, title, note}] of the newest}.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"startedAt\", desc: true}], limit: 5}"
+      }
+    },
+    {
+      "id": "found",
+      "type": "records.query",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeImport"
+      }
+    },
+    {
+      "id": "pq",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {import: len(f ?? []) == 0 ? \"none\" : string(f[0]._id)}, limit: 1000, fields: [\"title\", \"brought\", \"saves\", \"status\"]}"
+      }
+    },
+    {
+      "id": "products",
+      "type": "records.query",
+      "title": "What it brought",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ps = p ?? []; {imports: map(f ?? [], ({id: string(#._id), name: string(#.name ?? \"\"), status: string(#.status), at: int(#.at ?? 0), count: #.count == nil ? nil : int(#.count), made: int(#.made ?? 0), again: int(#.again ?? 0), problems: #.problems ?? [], startedAt: #.startedAt})),\n  pictures: {got: sum(concat([0], map(ps, len(#.brought?.had ?? [])))), left: sum(concat([0], map(ps, len(#.brought?.left ?? [])))), failed: flatten(map(ps, { let x = #; map(x.brought?.failed ?? [], ({product: string(x._id), title: string(x.title), url: string(#.url), why: string(#.why)})) }))},\n  notes: map(filter(ps, string(#.brought?.note ?? \"\") != \"\" \u0026\u0026 #.status == \"draft\" \u0026\u0026 int(#.brought.saves ?? -1) == int(#.saves ?? 0)), ({product: string(#._id), title: string(#.title), note: string(#.brought.note)}))}"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "found",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "records"
+      },
+      "to": {
+        "node": "pq",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "pq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "products",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "found",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "products",
+        "pin": "records"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}
