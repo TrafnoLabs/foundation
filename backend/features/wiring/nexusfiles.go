@@ -13,6 +13,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/services/liveservice"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	nexusfiles "github.com/SgtFlame/foundation/backend/features/nexus/files"
+	"github.com/SgtFlame/foundation/backend/features/nexus/library"
 	"github.com/SgtFlame/foundation/backend/features/reader"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/text/epub"
@@ -67,6 +68,7 @@ func init() {
 			// an EPUB in a message is read here (forge 81n-1)
 			reader.RegisterAssets(router)
 			nexusfiles.RegisterReader(router, deps, sessions, books(env))
+			library.RegisterPictures(router, func() library.Deps { return nexusLibrary(env) }, sessions)
 		},
 	})
 }

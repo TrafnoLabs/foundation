@@ -59,9 +59,11 @@ import {
   Typography,
 } from '@mui/material'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import MarkdownText from '../../../components/markdown/MarkdownText.tsx'
+import { useLiveTenant } from '../../../live/useQuery.ts'
+import { MessageFiles } from '../../../services/MessageFiles.ts'
 import type { RendererProps } from '../../points.ts'
 import { ErrorBox } from '../../UiRenderer.tsx'
 import { NamedIcon } from './icons.tsx'
@@ -255,8 +257,16 @@ export function MuiMarkdown(p: P) {
     : undefined
   const h = p.props.highlight as { text?: unknown; line?: unknown } | undefined
   const highlight = h && typeof h.text === 'string' && h.text ? { text: h.text, line: typeof h.line === 'number' ? h.line : undefined } : undefined
+  // The library file the text is, whose pictures lie beside it
+  const tenant = useLiveTenant()
+  const file = (p.props.file ?? {}) as { space?: unknown; volume?: unknown; path?: unknown }
+  const [space, volume, path] = [str(file.space), str(file.volume), str(file.path)]
+  const picture = useMemo(
+    () => (space && volume && path ? (url: string) => MessageFiles.libraryPicture(tenant, { space, volume, path }, url) : undefined),
+    [tenant, space, volume, path],
+  )
   return (
-    <MarkdownText text={str(p.props.text)} highlight={highlight} citations={citations}
+    <MarkdownText text={str(p.props.text)} picture={picture} highlight={highlight} citations={citations}
       onSelectText={p.handles('select') ? (sel) => p.emit('select', { text: sel.text, context: sel.context }) : undefined} />
   )
 }

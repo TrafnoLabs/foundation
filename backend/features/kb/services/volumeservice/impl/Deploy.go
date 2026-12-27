@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -23,7 +24,7 @@ func (s *service) Deploy(args volumeservice.DeployArgs) volumeservice.DeployResp
 		return fail(sa.Fail(http.StatusBadRequest, log.Code("unknown_class").With("class", args.Class).
 			Errorf("%q is not a data class: use public, internal, confidential or mnpi", args.Class)))
 	}
-	if err := volumeservice.CheckDeploy(volumeservice.Deploy{Name: args.Name, Files: args.Files, Apps: args.Apps, Guides: args.Guides}); err != nil {
+	if err := volumeservice.CheckDeploy(volumeservice.Deploy{Name: args.Name, Files: args.Files, Apps: args.Apps, Guides: args.Guides, Add: args.Add}); err != nil {
 		return fail(sa.Fail(http.StatusBadRequest, log.Code("bad_deploy").Errorf("%s", err.Error())))
 	}
 	tenant := sa.Principal.TenantID
@@ -35,8 +36,11 @@ func (s *service) Deploy(args volumeservice.DeployArgs) volumeservice.DeployResp
 	}
 	root := kbservice.TenantRoot(s.root, tenant)
 	out, err := volumeservice.DeployManaged(root, s.events, volumeservice.Deploy{
-		Name: args.Name, Title: args.Title, Global: args.Global, Files: args.Files, Apps: args.Apps, Guides: args.Guides, DryRun: args.DryRun,
+		Name: args.Name, Title: args.Title, Global: args.Global, Files: args.Files, Apps: args.Apps, Guides: args.Guides, DryRun: args.DryRun, Add: args.Add,
 	})
+	if errors.Is(err, volumeservice.ErrPicturesMissing) {
+		return fail(sa.Fail(http.StatusConflict, log.Code("pictures_missing").Wrap(err)))
+	}
 	if err != nil {
 		return fail(sa.Fail(http.StatusInternalServerError, log.Wrap(err)))
 	}

@@ -27,6 +27,9 @@ type Service interface {
 	// caller's tenant's. It needs volume.deploy on app (a Super
 	// Administrator).
 	Deploy(args DeployArgs) DeployResponse
+	// ReadPicture reads a picture kept in a Volume (Pictures.go, forge
+	// 170j-11), which its pages show, for whoever may read the Volume.
+	ReadPicture(args ReadPictureArgs) ReadPictureResponse
 }
 
 // FileTypes are the content types CreateFile accepts: markdown (.md)
@@ -135,6 +138,7 @@ type DeployArgs struct {
 	Apps   map[string]string   // the file documenting an application, by app id (forge 170j-8)
 	Guides map[string][]string // the applications a guide is about, by its path without the extension (forge 170j-12)
 	DryRun bool
+	Add    bool // only adds Files, for pictures sent ahead (forge 170j-11)
 }
 
 type DeployResponse struct {
@@ -144,4 +148,15 @@ type DeployResponse struct {
 	Written   []string
 	Removed   []string
 	Unchanged []string
+}
+
+type ReadPictureArgs struct {
+	features.ServiceArgs
+	Path string // from the caller's root, with '/', e.g. managed/axiom-docs/crm-board.jpg
+}
+
+type ReadPictureResponse struct {
+	Common features.ServiceResponse
+	Type   string // its content type, told from its bytes
+	Data   []byte
 }

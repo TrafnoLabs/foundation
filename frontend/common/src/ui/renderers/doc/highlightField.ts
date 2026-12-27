@@ -6,6 +6,7 @@
 
 import { RangeSetBuilder, StateEffect, StateField, type Extension } from '@codemirror/state'
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view'
+import { onTableSelection, tableMarks } from '../../../editors/markdown/live/tables.ts'
 import type { Placed } from './highlights.ts'
 
 // The highlights wanted, and how to place them in a text: kept so that
@@ -55,7 +56,7 @@ export const highlightField = StateField.define<Marks>({
     }
     return next
   },
-  provide: (f) => EditorView.decorations.from(f, (m) => m.deco),
+  provide: (f) => [EditorView.decorations.from(f, (m) => m.deco), tableMarks.of((state) => state.field(f).deco)],
 })
 
 // Where a highlight is now, by its id
@@ -80,6 +81,10 @@ export function highlightExtension(handlers: { current: HighlightHandlers }): Ex
   let last = ''
   return [
     highlightField,
+    onTableSelection((from, to) => {
+      last = `${from}:${to}`
+      handlers.current.selected(from, to)
+    }),
     EditorView.domEventHandlers({
       click(e) {
         const el = (e.target as HTMLElement | null)?.closest?.('[data-highlight]')
