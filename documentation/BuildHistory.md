@@ -2861,3 +2861,7 @@ The documentation shows and searches the guides of installed applications, and e
 ### Forge 170j-11
 
 Tables and pictures in Markdown documents: *Live Preview* and `MarkdownText` draw tables, a Volume may hold pictures beside its pages, and the workbench and a space's library, for guests too, show them (2026-12-27; `MarkdownEditor.md`, `MultiTenant.md` and `Nexus.md` › *Changed in forge 170j-11*). A decoration over read-only Markdown reaches a table's cells only through `tableMarks` or `tableCitation`.
+
+### Forge 170j-13
+
+Links between the files of a space's library open in the Library, for guests too: `mui.markdown`'s `open {path}` event, and `MarkdownText` going to a heading of its own text (2026-12-27; `Nexus.md` and `MarkdownEditor.md` › *Changed in forge 170j-13*).
