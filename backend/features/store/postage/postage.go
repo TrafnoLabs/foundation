@@ -33,7 +33,7 @@ type Zone struct {
 }
 
 // Way is one way of posting: one price, or one for each weight. Free is the
-// price of the goods from which it costs nothing.
+// price of the goods it posts from which it costs nothing.
 type Way struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`

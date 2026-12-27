@@ -57,6 +57,12 @@ export function newSessionId(): string {
   return newId('ui')
 }
 
+// What a session that was closed while its tab stays (a remount that took
+// longer than a moment, such as the workspace's layout arriving) had not
+// sent yet, by its id: the session that follows it sends it, or a deep
+// link's route is lost (forge 74f-1)
+const unsent = new Map<string, { page: string; frames: Record<string, unknown>[] }>()
+
 export class UiSession {
   readonly id: string
   readonly page: string
@@ -86,6 +92,9 @@ export class UiSession {
     this.clicks = new ClickWatch(page.split('/')[0])
     this.tenant = opts.tenant
     this.formFactor = opts.formFactor ?? windowFormFactor()
+    const left = unsent.get(id)
+    unsent.delete(id)
+    if (left?.page === page) this.queued = left.frames
     if (!opts.formFactor) {
       this.offs.push(
         onFormFactor(() => {
@@ -209,6 +218,7 @@ export class UiSession {
   close(forget: boolean) {
     for (const off of this.offs) off()
     if (forget) live.send({ type: 'ui.close', session: this.id })
+    else if (this.queued.length) unsent.set(this.id, { page: this.page, frames: this.queued })
     this.set({ ...this.state, status: 'closed' })
   }
 }

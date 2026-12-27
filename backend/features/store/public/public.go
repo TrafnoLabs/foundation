@@ -131,7 +131,7 @@ func (s *server) reach(c *gin.Context, d Deps, kind string, rate, burst float64)
 		return v
 	}
 	if old := moved[shopRecord](v.shop, entityShop, "s", slug); old != nil {
-		rest := strings.TrimPrefix(c.Request.URL.Path, Path+c.Param("tenant")+"/"+slug)
+		rest := strings.TrimPrefix(c.Request.URL.EscapedPath(), Path+c.Param("tenant")+"/"+slug)
 		if q := c.Request.URL.RawQuery; q != "" {
 			rest += "?" + q
 		}

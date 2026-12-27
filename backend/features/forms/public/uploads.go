@@ -223,7 +223,7 @@ func (s *Server) upload(c *gin.Context) {
 	}
 	c.Header("Cache-Control", "no-store")
 	now := s.now(d)
-	if allowed, err := s.allow(ctx, d, l, p, "upload."+p.def.ID+"."+visitorOf(c.Request, p.tenant), l.PerVisitor*4, now); err != nil {
+	if allowed, err := s.allow(ctx, d, l, p, "upload."+p.def.ID+"."+visitorOf(c, p.tenant), l.PerVisitor*4, now); err != nil {
 		log.Error(ctx, err, "forms: rate limits unavailable")
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Files cannot be taken right now."})
 		return
