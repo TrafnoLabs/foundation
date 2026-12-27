@@ -109,6 +109,7 @@ var Allow = []Row{
 	{Package: "features/monitoring", Owner: "monitoring", Storage: "passes the control account's JetStream to natsmon", Imports: []string{jsImp}},
 	{Package: "features/monitoring/alerts", Owner: "monitoring", Storage: "the evaluator's lease (control account)", Imports: []string{jsImp}},
 	{Package: "features/monitoring/natsmon", Owner: "monitoring", Storage: "NATS's own figures (control account KV mon_nats)", Imports: []string{jsImp}},
+	{Package: "features/game/files", Owner: "game", Storage: "the models, pictures and sounds of games (tenant object store GAMEFILES_<tenant>)", Imports: []string{jsImp}},
 	{Package: "features/nexus/files", Owner: "nexus", Storage: "message uploads and guests' file allowances (tenant KV nexus_files_<tenant>)", Imports: []string{jsImp}},
 	{Package: "features/nexus/invites", Owner: "nexus", Storage: "open invites' codes (services KV nexus_invite_codes)", Imports: []string{jsImp}},
 	{Package: "features/notifications/push", Owner: "notifications", Storage: "people's push browsers, settings and sent keys (services KV push_*), the PUSH work queue", Imports: []string{jsImp}},

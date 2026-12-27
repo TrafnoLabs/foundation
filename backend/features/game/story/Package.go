@@ -64,6 +64,7 @@ type Package struct {
 	Places map[string]*Place `json:"places"`
 	Props  map[string]*Prop  `json:"props"`
 	Models map[string]*Model `json:"models"`
+	Assets map[string]*Asset `json:"assets"`
 
 	World     *WorldRules          `json:"world,omitempty"`
 	Designs   map[string]*Design   `json:"designs"`
@@ -245,6 +246,9 @@ func Load(files fs.FS) (*Package, error) {
 			}
 			name := path.Join(k.Folder, e.Name())
 			id, ok := strings.CutSuffix(e.Name(), ".json")
+			if !ok && k.ID == "asset" {
+				continue // the files themselves, and what else is kept with them
+			}
 			if e.IsDir() || !ok {
 				return nil, fmt.Errorf("%s: only .json files belong here", name)
 			}
@@ -308,6 +312,9 @@ func (p *Package) check() error {
 		return err
 	}
 	if err := p.checkScenes(); err != nil {
+		return err
+	}
+	if err := p.checkAssets(); err != nil {
 		return err
 	}
 	if p.hasStory() {

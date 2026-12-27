@@ -4,7 +4,7 @@ import { condition, type StoryState } from './Condition.ts'
 import { drawCard, together, type Effect } from './DayCard.ts'
 import type { CardDef, CompanionDef, Dish, EffectDef, FindDef, LinkDef, NightDef, Note, PagesDef, ReadingDef, Rules, SenseDef, Teaches, WardDef } from './Rules.ts'
 import type { PlaceDef, StoryArea } from './Places.ts'
-import type { ModelDef, PropDef } from './Props.ts'
+import type { AssetDef, ModelDef, PropDef } from './Props.ts'
 import { moons } from '../sky/Moons.ts'
 import type { CreatureKind, Skills } from '../combat/Combat.ts'
 import { wordsOf, type Say, type WordScene } from './Words.ts'
@@ -36,6 +36,7 @@ export interface StoryPackage {
   places: Readonly<Record<string, PlaceDef>>
   props: Readonly<Record<string, PropDef>>
   models: Readonly<Record<string, ModelDef>>
+  assets: Readonly<Record<string, AssetDef>>
 }
 
 export interface LineDef {

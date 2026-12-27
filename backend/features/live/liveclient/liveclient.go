@@ -124,6 +124,11 @@ func (c *Client) Post(ctx context.Context, path string, body any) ([]byte, error
 	return c.signed(ctx, func() ([]byte, error) { return c.post(ctx, path, body) })
 }
 
+// PostFile sends a file's bytes as the body to /api/v1<path>.
+func (c *Client) PostFile(ctx context.Context, path string, file []byte) ([]byte, error) {
+	return c.signed(ctx, func() ([]byte, error) { return c.postBytes(ctx, path, "application/octet-stream", file) })
+}
+
 // Get reads /api/v1<path>.
 func (c *Client) Get(ctx context.Context, path string) ([]byte, error) {
 	return c.signed(ctx, func() ([]byte, error) {
@@ -137,11 +142,15 @@ func (c *Client) Get(ctx context.Context, path string) ([]byte, error) {
 
 func (c *Client) post(ctx context.Context, path string, body any) ([]byte, error) {
 	raw, _ := json.Marshal(body)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Server+"/api/v1"+path, bytes.NewReader(raw))
+	return c.postBytes(ctx, path, "application/json", raw)
+}
+
+func (c *Client) postBytes(ctx context.Context, path, contentType string, body []byte) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Server+"/api/v1"+path, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Content-Type", contentType)
 	return c.do(req)
 }
 
