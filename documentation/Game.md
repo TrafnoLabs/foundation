@@ -349,6 +349,7 @@ Later parts: never write a game's files to a repository but by this job; call th
 | Tool | Does | Asks the person first |
 |---|---|---|
 | `game.work` | gives the conversation's branch of a game, made from `main`'s last commit when it has none, or how a branch the person named stands: what is not committed, whether the game is whole, its pull request | no |
+| `game.commands` | lists the commands `game.apply` takes; for a game, a part or an area, with their arguments | no |
 | `game.apply` | changes the branch with a batch of the game's own ops, all or none, and says whether the game is whole after it and what others changed meanwhile | only for a branch that is not the conversation's (`asked`) |
 | `game.undo` | takes back what a chat did for this person on the branch | no |
 | `game.texts` | reads the game's design texts: the passages that say most about some words, one text from a line on, or the list | no |

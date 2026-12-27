@@ -59,7 +59,7 @@ const (
 	askedArg  = `"asked":{"type":"boolean","description":"The person said to work on this branch, which is not this conversation's own: they are asked to approve it"}`
 )
 
-// Contribute registers game.work, game.apply, game.undo, game.texts and
+// Contribute registers game.work, game.commands, game.apply, game.undo, game.texts and
 // game.finish.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	builder := apptools.NewBuilderPresence(func() *presence.Presence { return deps().Presence }, whereOf)
@@ -132,12 +132,37 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 
 	register(tools.Tool{
+		Descriptor: extensions.Descriptor{ID: "game.commands"}, Title: "How a game is changed", Effect: tools.EffectRead,
+		Description: "Lists the commands game.apply takes, each with what it does; with about, the ones that change a game, a part of it or an area, with their arguments and an example too. Read the ones for what you are about to change before the first game.apply of a conversation.",
+		Input:       json.RawMessage(`{"type":"object","properties":{` + gameArg + `,"about":{"type":"string","enum":["game","part","area"],"description":"What is to be changed: its commands with their arguments"}}}`),
+	}, func(b *building, call tools.Call) (tools.Result, error) {
+		var a struct{ About string }
+		_ = json.Unmarshal(call.Args, &a)
+		of := map[string]string{"game": game.GameType, "part": game.PartType, "area": game.AreaType}[a.About]
+		out := []map[string]any{}
+		for _, c := range live.Commands.All(reg) {
+			if !changes(c) || of != "" && c.TargetType != of {
+				continue
+			}
+			row := map[string]any{"command": c.ID, "description": c.Description}
+			if of != "" {
+				row["args"] = c.Args
+				if len(c.Examples) > 0 {
+					row["example"] = c.Examples[0]
+				}
+			}
+			out = append(out, row)
+		}
+		return tools.Result{Content: map[string]any{"commands": out}, Summary: fmt.Sprintf("%d commands", len(out))}, nil
+	})
+
+	register(tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "game.apply"}, Title: "Change a game", Effect: tools.EffectWrite,
 		Asks: func(args json.RawMessage) bool {
 			var a struct{ Asked bool }
 			return json.Unmarshal(args, &a) != nil || a.Asked
 		},
-		Description: "Changes a game on a branch with a batch of its own commands, as one change: all of them, or none when one is refused, which is then named with how to mend it. The commands are game.set (the game's title and description), game.putPart, game.changePart, game.removePart (steps, dialogues, items, people and the rest: game.partKinds), and for areas game.createArea, game.setArea, game.placePiece, game.movePiece, game.removePiece, game.linkDoor, game.placeNpc, game.moveNpc and game.removeNpc, each with the args its own description gives; a command on the game or a part takes the game's id in args.game, one on an area the area's id as target. Never on main. Gives what each did, whether the game is whole after it (check, with the first thing wrong), and, given after (the seq of the call before), what others changed on the branch since. People see it at once in their editors, and it can be taken back.",
+		Description: "Changes a game on a branch with a batch of its own commands, as one change: all of them, or none when one is refused, which is then named with how to mend it. The commands are game.set (the game's title and description), game.putPart, game.changePart, game.removePart (steps, dialogues, items and the rest: game.partKinds), and for areas game.createArea, game.setArea, game.placePiece, game.movePiece, game.removePiece, game.linkDoor, game.placeNpc, game.moveNpc and game.removeNpc, each with the args game.commands gives; a command on the game or a part takes the game's id in args.game, one on an area the area's id as target. Never on main. Gives what each did, whether the game is whole after it (check, with the first thing wrong), and, given after (the seq of the call before), what others changed on the branch since. People see it at once in their editors, and it can be taken back.",
 		Input:       json.RawMessage(`{"type":"object","properties":{` + gameArg + `,` + branchArg + `,"ops":{"type":"array","minItems":1,"description":"The commands, in order","items":{"type":"object","properties":{"command":{"type":"string","description":"Which, e.g. game.putPart"},"target":{"type":"string","description":"What it changes: an area's id; left out for a part, or for what is made"},"args":{"type":"object","description":"Its arguments"}},"required":["command"]}},"after":{"type":"integer","description":"The seq of your last change: what others changed since is told"},` + askedArg + `},"required":["game","branch","ops"]}`),
 	}, func(b *building, call tools.Call) (tools.Result, error) {
 		a, err := tools.Decode[struct {
@@ -485,6 +510,12 @@ func names(l []branches.PartRef) []string {
 	return out
 }
 
+// changes reports whether a command changes what a game is made of, and may
+// do so on a branch.
+func changes(c live.Command) bool {
+	return c.Area == live.AreaDefinitions && slices.Contains([]string{game.GameType, game.PartType, game.AreaType}, c.TargetType) && !c.Internal && !c.NoTool && !c.NoBranch
+}
+
 // refuses says why an op is none of the builder's, "" when it is: only what
 // changes what a game is made of, and only this game.
 func (b *building) refuses(op live.Op) string {
@@ -492,7 +523,7 @@ func (b *building) refuses(op live.Op) string {
 	if !ok {
 		return "there is no such command"
 	}
-	if c.Area != live.AreaDefinitions || !slices.Contains([]string{game.GameType, game.PartType, game.AreaType}, c.TargetType) || c.Internal || c.NoTool || c.NoBranch {
+	if !changes(c) {
 		return "it does not change what a game is made of, which is all this does"
 	}
 	var a struct{ Game string }

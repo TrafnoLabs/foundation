@@ -111,6 +111,21 @@ func TestBuildOnABranch(t *testing.T) {
 		t.Fatalf("the branches say %q, %q and main %q", a, b, m)
 	}
 
+	// What it may send is told with its arguments, and nothing else is
+	told := map[string]obj{}
+	for _, about := range []string{"game", "part", "area"} {
+		for _, c := range ann.does("game.commands", obj{"about": about})["commands"].([]any) {
+			c := c.(obj)
+			if c["args"] == nil || c["description"] == "" {
+				t.Fatalf("%v is not told in full", c)
+			}
+			told[c["command"].(string)] = c
+		}
+	}
+	if all := ann.does("game.commands", obj{})["commands"].([]any); len(all) != len(told) || told["game.putPart"] == nil || told["game.placeNpc"] == nil || told["game.merge"] != nil || told["game.branch.create"] != nil {
+		t.Fatalf("told %d of %d: %v", len(told), len(all), told)
+	}
+
 	// A batch is all or nothing
 	ann.refused("ops.1", "game.apply", obj{"branch": mine, "ops": []obj{greet("Gone."), op("game.changePart", "", obj{"game": "the-mill", "kind": "dialogue", "id": "nobody", "set": obj{"title": "x"}})}})
 	if w := st.now(mine, "greet"); w != "Mind the water." {
