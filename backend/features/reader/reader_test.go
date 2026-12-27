@@ -257,3 +257,48 @@ func TestContrast(t *testing.T) {
 		t.Error("grey on grey is not faint")
 	}
 }
+
+// A place in a text that was replaced: the same paragraph, the nearest of
+// those that begin alike, else as far in as it was.
+func TestPlaceInANewText(t *testing.T) {
+	open := func(chapters ...[]string) *opened {
+		o, err := epub.Open(written(t, "The Tally", chapters...))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return newOpened(o, "new")
+	}
+	old := open([]string{"a b c d", "e f g h", "* * *"}, []string{"i j k l", "* * *", "m n o p"})
+	last := len(old.Pages) - 1
+	at := func(b *opened, page, block int) Place {
+		return Place{Of: "old", Page: page, Block: block, Text: b.text(page, block), Percent: b.percent(page, b.at(page, block))}
+	}
+	find := func(b *opened, text string) (out []int) {
+		for n, p := range b.Pages {
+			for k := range p.Blocks {
+				if b.text(n, k) == text {
+					out = append(out, n, k)
+				}
+			}
+		}
+		return
+	}
+	next := open([]string{"new", "a b c d", "e f g h", "* * *"}, []string{"i j k l", "new", "* * *", "m n o p"})
+	for _, text := range []string{"e f g h", "m n o p"} {
+		from, want := find(old, text), find(next, text)
+		if got := next.moved(at(old, from[0], from[1])); got.Page != want[0] || got.Block != want[1] {
+			t.Errorf("%q is at %d %d, want %v", text, got.Page, got.Block, want)
+		}
+	}
+	stars, want := find(old, "* * *"), find(next, "* * *")
+	if got := next.moved(at(old, last, stars[3])); got.Page != want[2] || got.Block != want[3] {
+		t.Errorf("the second of two alike is at %d %d, want %v", got.Page, got.Block, want)
+	}
+	// the paragraph is gone
+	if got := next.moved(Place{Of: "old", Page: last, Block: 9, Text: "cut", Percent: 99}); got.Page != last {
+		t.Errorf("near the end is at %+v", got)
+	}
+	if got := next.moved(Place{Of: "old", Page: 40, Text: "cut"}); got.Page != 0 || got.Block != 0 {
+		t.Errorf("the beginning is at %+v", got)
+	}
+}

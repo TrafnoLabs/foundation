@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -218,5 +219,50 @@ func TestNovelOpensFast(t *testing.T) {
 		t.Errorf("it took %s", d)
 	} else {
 		t.Logf("%s", d)
+	}
+}
+
+// A novel keeps its chapters in its parts, has a page for its title, and
+// says nothing of a heading inside a chapter.
+func TestNovel(t *testing.T) {
+	doc := func(ps ...string) prosemirror.Node {
+		d := prosemirror.Node{Type: "doc"}
+		for _, p := range ps {
+			switch p {
+			case "*":
+				d.Content = append(d.Content, prosemirror.Node{Type: "horizontalRule"})
+			case "#":
+				d.Content = append(d.Content, prosemirror.Node{Type: "heading", Attrs: map[string]any{"level": 2.0}, Content: []prosemirror.Node{{Type: "text", Text: "A sign"}}})
+			default:
+				d.Content = append(d.Content, prosemirror.Node{Type: "paragraph", Content: []prosemirror.Node{{Type: "text", Text: p}}})
+			}
+		}
+		return d
+	}
+	w, err := Write(Book{Title: "The Tally", Author: "Ruth Vale", Novel: true, Chapters: []Chapter{
+		{Title: "Before", Doc: doc("Once.")}, {Title: "Ice", Doc: doc()},
+		{Title: "The Quay", Level: 1, Above: "Chapter 1", Doc: doc("First.", "*", "Second.", "#", "Third.")}, {Title: "Thaw", Level: 1, Doc: doc("Last.")}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := Check(w.Bytes); len(p) > 0 {
+		t.Fatal(p)
+	}
+	o, err := Open(w.Bytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, e := range o.Contents {
+		got = append(got, fmt.Sprint(e.Level, " ", e.Title))
+	}
+	if want := []string{"0 Before", "0 Ice", "1 Chapter 1: The Quay", "1 Thaw"}; !slices.Equal(got, want) {
+		t.Errorf("contents %q, want %q", got, want)
+	}
+	if len(o.Pages) != 5 || !strings.Contains(o.Pages[0].HTML, "Ruth Vale") || !strings.Contains(o.Pages[3].HTML, "<hr") {
+		t.Errorf("%d pages: %+v", len(o.Pages), o.Pages)
+	}
+	if !strings.Contains(o.Styles, "text-indent: 1.4em") && !strings.Contains(o.Styles, "text-indent:1.4em") {
+		t.Errorf("styles %s", o.Styles)
 	}
 }

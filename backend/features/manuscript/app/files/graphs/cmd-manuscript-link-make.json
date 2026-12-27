@@ -1,0 +1,354 @@
+{
+  "id": "cmd-manuscript-link-make",
+  "name": "manuscript.link.make",
+  "description": "Makes a link by which one person reads a copy of a book with no account (forge 81n-4), from the file Copy book for a reader made. Its sender is its owner, and the only one who sees it.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "link.make",
+    "title": "Make a reading link",
+    "description": "Makes a reading link: args {token, file, title, to?, from?, author?, words?, book?, volume?, chapters?, download?}. The token is b\u003ctenant\u003e_ and a random token.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "object",
+          "description": "The copy: the file Copy book for a reader gave",
+          "additionalProperties": true
+        },
+        "title": {
+          "type": "string",
+          "description": "The book's title"
+        },
+        "author": {
+          "type": "string",
+          "description": "Its author as printed"
+        },
+        "words": {
+          "type": "integer",
+          "description": "How many words are in it"
+        },
+        "chapters": {
+          "type": "array",
+          "description": "Only these parts and chapters, by id; the whole book when left out",
+          "items": {
+            "type": "string"
+          }
+        },
+        "to": {
+          "type": "string",
+          "description": "The reader's name"
+        },
+        "from": {
+          "type": "string",
+          "description": "Who it is from, as its reader knows them"
+        },
+        "token": {
+          "type": "string",
+          "description": "b\u003ctenant\u003e_ and a random token of 43 characters"
+        },
+        "book": {
+          "type": "string",
+          "description": "The book it is a copy of, by page id"
+        },
+        "volume": {
+          "type": "string",
+          "description": "The Volume the book is kept in"
+        },
+        "download": {
+          "type": "boolean",
+          "description": "Whether the reader may take the file itself"
+        }
+      },
+      "required": [
+        "token",
+        "file",
+        "title"
+      ]
+    },
+    "area": "rec",
+    "targetType": "msLink",
+    "projection": "records.record",
+    "action": "entity:msLink.create",
+    "events": [
+      "created"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let t = string(args.token ?? \"\"); let head = \"b\" + string(tenant) + \"_\";\n{problem: chat == true ? \"a book is sent to a reader only by its author's own press: open Send out on the book\" : kind != \"user\" ? \"a reading link is made by a person\" : state != nil ? \"there is such a link already\" : any([args.to, args.from], len(string(# ?? \"\")) \u003e 100) ? \"a name has at most 100 letters\" :  !(t startsWith head) || !(t matches \"_[A-Za-z0-9_-]{43}$\") ? \"that is no reading link's token\" : \"\",\n values: {user: string(user), token: t, book: string(args.book ?? \"\"), volume: string(args.volume ?? \"\"), chapters: args.chapters ?? [], title: string(args.title), author: string(args.author ?? \"\"),\n   to: trim(string(args.to ?? \"\")), from: trim(string(args.from ?? \"\")), file: args.file, words: int(args.words ?? 0), sentAt: at, download: args.download == true, ended: false}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "put",
+      "type": "records.create",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "msLink"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "user"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "tenant"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "tenant"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "byChat"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "chat"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "put",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "put",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "put",
+        "pin": "values"
+      }
+    }
+  ]
+}
