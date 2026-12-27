@@ -54,8 +54,8 @@ function AdultQuestion({ title, href, onYes, onNo }: { title: string; href?: str
       <DialogActions>
         <Button onClick={onNo}>Not now</Button>
         {href
-          ? <Button variant="contained" component="a" href={href} target="_blank" rel="noopener" onClick={onYes}>I am an adult, open it</Button>
-          : <Button variant="contained" onClick={onYes}>I am an adult, open it</Button>}
+          ? <Button variant="contained" component="a" href={href} target="_blank" rel="noopener" onClick={onYes}>I am an adult</Button>
+          : <Button variant="contained" onClick={onYes}>I am an adult</Button>}
       </DialogActions>
     </Dialog>
   )
