@@ -1,0 +1,15 @@
+{{template "head" .}}</head>
+<body class="list" data-refresh="{{.Refresh}}">
+<main>
+<div class="about">{{if .Cover}}<img src="{{.Base}}/cover" alt="">{{end}}<div>
+<h1>{{.Title}}</h1>{{with .Author}}<p>{{.}}</p>{{end}}
+<p><a class="big" href="{{.Base}}">{{if .Started}}Go on reading{{else}}Start reading{{end}}</a></p>
+{{if .Started}}<p class="small">You are {{.Percent}}% through.</p>{{end}}</div></div>
+<form class="search" method="get" action="{{.Base}}/search" role="search"><input type="search" name="q" aria-label="Find in this book" placeholder="Find in this book" required maxlength="200"><button type="submit">Find</button></form>
+<nav aria-label="Contents"><h2>Contents</h2><ul>
+{{range .Lines}}<li class="l{{.Level}}"><a href="{{.Href}}"{{if .Here}} aria-current="true"{{end}}>{{.Title}}{{if .Here}} <span class="small">you are here</span>{{end}}</a></li>
+{{end}}</ul></nav>
+{{range .Warnings}}<p class="small">{{.}}</p>
+{{end}}</main>
+</body>
+</html>

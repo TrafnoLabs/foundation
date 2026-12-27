@@ -1,0 +1,13 @@
+{{template "head" .}}</head>
+<body class="list" data-refresh="{{.Refresh}}">
+<main>
+<p><a class="back" href="{{.Base}}/contents">‹ Contents</a> <a class="back" href="{{.Base}}">Go on reading</a></p>
+<h1>{{.Title}}</h1>
+<form class="search" method="get" action="{{.Base}}/search" role="search"><input type="search" name="q" aria-label="Find in this book" value="{{.Query}}" required maxlength="200"><button type="submit">Find</button></form>
+<p role="status">{{if .Query}}{{with len .Found}}{{if $.More}}The first {{.}} places{{else if eq . 1}}1 place{{else}}{{.}} places{{end}}{{else}}Nothing found{{end}} for “{{.Query}}”.{{end}}</p>
+<ul>
+{{range .Found}}<li><a href="{{.Href}}"><span class="small">{{.Chapter}}</span><br>{{.Before}}<mark>{{.Match}}</mark>{{.After}}</a></li>
+{{end}}</ul>
+</main>
+</body>
+</html>

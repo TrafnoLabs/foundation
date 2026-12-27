@@ -37,33 +37,48 @@ type Response struct {
 	File *records.FileRef `json:"file,omitempty"`
 }
 
+// guestOf is the guest a request naming a tenant is, or why it is nobody.
+func (s Sessions) guestOf(c *gin.Context) (features.Principal, error) {
+	tenant, err := strconv.ParseUint(c.Param("tenant"), 10, 64)
+	g, authErr := s.Guest(c.Request)
+	if authErr != nil || g.UserID == 0 {
+		return g, refusal{status: http.StatusUnauthorized, code: "unauthenticated", message: "Sign in first"}
+	}
+	p := authz.MarkGuest(c.Request.Context(), features.Principal{Kind: features.PrincipalUser, UserID: g.UserID, TenantID: tenant})
+	if err != nil || tenant == 0 || !p.Guest {
+		return features.Principal{}, errNoFile
+	}
+	return p, nil
+}
+
+// memberOf is what a member's request naming a tenant runs as.
+func (s Sessions) memberOf(c *gin.Context) (features.Principal, *features.ServiceResponse) {
+	args, failed := s.Member(rest.Args(c), c.Param("tenant"))
+	if failed == nil && c.Param("tenant") != "own" && strconv.FormatUint(args.Principal.TenantID, 10) != c.Param("tenant") {
+		failed = args.Fail(http.StatusNotFound, refused(errNoChannel))
+	}
+	return args.Principal, failed
+}
+
 // Register adds the routes: POST …/<tenant>/upload (multipart: channel,
 // file) and GET …/<tenant>/<message>/<file>.
 func Register(router gin.IRouter, deps func() Deps, s Sessions) {
 	guest := router.Group(GuestPath, func(c *gin.Context) {
-		tenant, err := strconv.ParseUint(c.Param("tenant"), 10, 64)
-		g, authErr := s.Guest(c.Request)
-		if authErr != nil || g.UserID == 0 {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, Response{Status: rest.Status{Message: "Sign in first", ErrorCode: "unauthenticated"}})
-			return
-		}
-		p := authz.MarkGuest(c.Request.Context(), features.Principal{Kind: features.PrincipalUser, UserID: g.UserID, TenantID: tenant})
-		if err != nil || tenant == 0 || !p.Guest {
-			c.AbortWithStatusJSON(http.StatusNotFound, Response{Status: rest.Status{Message: "There is no such file.", ErrorCode: "file_not_found"}})
+		p, err := s.guestOf(c)
+		var r refusal
+		if errors.As(err, &r) {
+			c.AbortWithStatusJSON(r.status, Response{Status: rest.Status{Message: r.message, ErrorCode: r.code}})
 			return
 		}
 		c.Set(principalKey, p)
 	})
 	member := router.Group(MemberPath, rest.RequireUser(), func(c *gin.Context) {
-		args, failed := s.Member(rest.Args(c), c.Param("tenant"))
-		if failed == nil && c.Param("tenant") != "own" && strconv.FormatUint(args.Principal.TenantID, 10) != c.Param("tenant") {
-			failed = args.Fail(http.StatusNotFound, refused(errNoChannel))
-		}
+		p, failed := s.memberOf(c)
 		if failed != nil {
 			c.AbortWithStatusJSON(int(failed.Code), Response{Status: rest.StatusFrom(*failed)})
 			return
 		}
-		c.Set(principalKey, args.Principal)
+		c.Set(principalKey, p)
 	})
 	for _, g := range []*gin.RouterGroup{guest, member} {
 		g.POST(":tenant/upload", func(c *gin.Context) { upload(c, deps()) })

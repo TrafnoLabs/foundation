@@ -1,0 +1,1 @@
+| [Reader.md](Reader.md) | The EPUB reader (forge 81n-1): a stranger's book opened in a child process, light pages drawn by the server that an old phone shows, fonts and colours of the reader's own, the place kept on every device, books in messages |

@@ -1,0 +1,7 @@
+{{template "head" .}}</head>
+<body class="list" data-refresh="{{.Refresh}}"{{if .Refresh}} data-again="1"{{end}}>
+<main><h1 id="message">{{.Message}}</h1>
+{{if .Refresh}}<p>Go back to the page you came from and sign in, then open the book again. It opens where you left it.</p>{{end}}
+</main>
+</body>
+</html>

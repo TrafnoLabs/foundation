@@ -13,7 +13,9 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/services/liveservice"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	nexusfiles "github.com/SgtFlame/foundation/backend/features/nexus/files"
+	"github.com/SgtFlame/foundation/backend/features/reader"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	"github.com/SgtFlame/foundation/backend/features/text/epub"
 	"github.com/gin-gonic/gin"
 )
 
@@ -50,11 +52,23 @@ func init() {
 			if env == nil || env.Identity == nil {
 				return
 			}
-			nexusfiles.Register(router, func() nexusfiles.Deps { return nexusFiles(env) }, nexusfiles.Sessions{
+			deps := func() nexusfiles.Deps { return nexusFiles(env) }
+			sessions := nexusfiles.Sessions{
 				Guest:  func(r *http.Request) (foundation.Principal, error) { return guest.Authenticate(r, env.Identity.Signer) },
 				Member: liveservice.MemberArgs,
-			})
+			}
+			nexusfiles.Register(router, deps, sessions)
+			// an EPUB in a message is read here (forge 81n-1)
+			reader.RegisterAssets(router)
+			nexusfiles.RegisterReader(router, deps, sessions, books(env))
 		},
+	})
+}
+
+// books is the EPUB reader, opening each book in a child process.
+func books(env *Env) *reader.Server {
+	return reader.New(func() reader.Deps {
+		return reader.Deps{Read: epub.ChildReader(env.Executable()), JetStreamFor: env.JetStreamFor}
 	})
 }
 
