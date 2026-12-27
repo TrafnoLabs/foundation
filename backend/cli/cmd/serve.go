@@ -1198,6 +1198,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		}
 		chronicleNodeDeps = chroniclenodes.Deps{Steps: chronicleDeps.Steps, Entries: chronicleService}
 		configLive, chatLive, conversationLive, collabLive = configService, chatService, conversationService, collabService
+		wiringEnv.Conversations = func() conversationservice.Service { return conversationService } // what the person said, for the shop helper (forge 74e-2)
 
 		// Commands decide on the projections; queries are subscriptions
 		projections := project.New(nats.JS(), registry)

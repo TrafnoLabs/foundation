@@ -1,0 +1,203 @@
+{
+  "id": "fn-store-lookAtPictures",
+  "name": "Look at a product's pictures",
+  "description": "Says what a product's pictures plainly show (forge 74e-2), with words for each for those who cannot see it.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "product",
+            "type": "string",
+            "description": "The product's id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "look",
+      "type": "flow.callGraph",
+      "title": "Look at them",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "graph": "store-describePictures",
+        "inputs": [
+          {
+            "id": "product",
+            "name": "product",
+            "type": "string",
+            "description": "The product's id"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "pictures",
+            "name": "pictures",
+            "type": "json",
+            "optional": true,
+            "description": "[{picture: its id, shows, words}]"
+          },
+          {
+            "id": "problem",
+            "name": "problem",
+            "type": "string",
+            "optional": true,
+            "description": "Why there is nothing"
+          }
+        ]
+      }
+    },
+    {
+      "id": "summary",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p ?? \"\") != \"\" ? string(p) : len(l ?? []) == 1 ? \"Looked at 1 picture\" : \"Looked at \" + string(len(l ?? [])) + \" pictures\""
+      }
+    },
+    {
+      "id": "pics",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "l ?? []"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "pictures",
+            "type": "json"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "look",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "product"
+      },
+      "to": {
+        "node": "look",
+        "pin": "product"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "pictures"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "pictures"
+      },
+      "to": {
+        "node": "pics",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pics",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "pictures"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "summary",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    }
+  ]
+}

@@ -48,6 +48,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/connectors/connections"
 	"github.com/SgtFlame/foundation/backend/features/connectors/oauth"
+	"github.com/SgtFlame/foundation/backend/features/conversation/services/conversationservice"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/hold"
 	"github.com/SgtFlame/foundation/backend/features/infra"
@@ -216,6 +217,9 @@ type Env struct {
 	// Engine runs graphs (forge 82g-2: proposing a theme), set once it is
 	// made.
 	Engine *engine.Engine
+	// Conversations gives the chat's service (forge 74e-2: the shop helper
+	// holds a listing against what the person said), set once it is made.
+	Conversations func() conversationservice.Service
 	// Logs is where the deployment's logs are read (forge 72d-1); nil, or
 	// one that names nothing, where they are not stored.
 	Logs func() logging.Target

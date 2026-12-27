@@ -196,6 +196,10 @@
             "type": "bool"
           },
           {
+            "id": "error",
+            "type": "string"
+          },
+          {
             "id": "summary",
             "type": "string"
           }
@@ -402,6 +406,16 @@
       "to": {
         "node": "ret2",
         "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "noS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret2",
+        "pin": "error"
       }
     }
   ]

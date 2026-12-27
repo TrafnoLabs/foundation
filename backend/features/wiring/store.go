@@ -3,14 +3,19 @@ package wiring
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"net/http"
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
+	"github.com/SgtFlame/foundation/backend/features/conversation/services/conversationservice"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
 	gtmlanding "github.com/SgtFlame/foundation/backend/features/gtm/landing"
 	gtmtrack "github.com/SgtFlame/foundation/backend/features/gtm/track"
 	"github.com/SgtFlame/foundation/backend/features/store/etsy"
+	"github.com/SgtFlame/foundation/backend/features/store/listing"
+	shophelper "github.com/SgtFlame/foundation/backend/features/store/mode"
 	storepublic "github.com/SgtFlame/foundation/backend/features/store/public"
 	"github.com/SgtFlame/foundation/backend/features/text/landinghtml"
 	"github.com/SgtFlame/foundation/backend/features/text/picture"
@@ -30,6 +35,7 @@ func init() {
 				registry = reg // the serving registry, not a catalog's
 			}
 			storepublic.Contribute(reg, func() storepublic.Deps { return storeDeps(env, reg) })
+			shophelper.Contribute(reg) // the 🛍️ Shop helper chat mode (forge 74e-2)
 			return nil
 		},
 		Routes: func(router gin.IRouter, env *Env) {
@@ -49,6 +55,8 @@ func storeDeps(env *Env, reg *extensions.Registry) storepublic.Deps {
 	}
 	// the pictures of listings brought from Etsy (forge 74e-1)
 	d.Bring = etsy.Deps{Fetcher: webDepsOf().Fetcher, Files: env.RecordFiles(), Resize: d.Resize}
+	// what a model writes for the shop (forge 74e-2)
+	d.Listing = listing.Deps{Records: d.Records, Files: env.RecordFiles(), Resize: d.Resize, Said: func(args foundation.ServiceArgs) ([]string, bool, error) { return saidInChat(env, args) }}
 	d.Script = func(ctx context.Context, tenant uint64) string {
 		return gtmtrack.ScriptURL(ctx, trackDeps(env), tenant)
 	}
@@ -87,4 +95,20 @@ func storeGoods(env *Env) gtmlanding.GoodsFunc {
 		}
 		return storepublic.Goods(ctx, env.RecordDeps(), tenant, formsBase(ctx, env, tenant))
 	}
+}
+
+// saidInChat gives what the caller wrote in the conversation their call
+// belongs to, oldest first; ok is false outside a chat.
+func saidInChat(env *Env, args foundation.ServiceArgs) (said []string, ok bool, err error) {
+	if args.Meta.ConversationID == 0 || env.Conversations == nil {
+		return nil, false, nil
+	}
+	resp := env.Conversations().Rounds(conversationservice.RoundsArgs{ServiceArgs: args, ConversationID: args.Meta.ConversationID})
+	if resp.Common.Code != http.StatusOK {
+		return nil, false, errors.New(resp.Common.Message)
+	}
+	for _, r := range resp.Rounds {
+		said = append(said, r.Text)
+	}
+	return said, true, nil
 }
