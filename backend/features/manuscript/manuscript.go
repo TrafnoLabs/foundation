@@ -26,6 +26,8 @@ const (
 	// change somebody made to it (forge 81b-5)
 	EntityMap       = "msMap"
 	EntityMapChange = "msMapChange"
+	// EntityAuthor is how to reach an author, which only they read (81d-1)
+	EntityAuthor = "msAuthor"
 )
 
 // What a section is.
@@ -120,8 +122,11 @@ func Outlines(books []string, pages, sections []map[string]any) []Outline {
 				if s.Kind == "" {
 					s.Kind = KindUnder(parentKind)
 				}
-				if s.Status == "" {
+				if s.Status == "" { // until its author says (forge 81d-1)
 					s.Status = "idea"
+					if s.Words > 0 {
+						s.Status = "drafted"
+					}
 				}
 				s.InBook = inBook && s.Export
 				if s.InBook {

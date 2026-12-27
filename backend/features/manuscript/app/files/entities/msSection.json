@@ -44,7 +44,7 @@
       "id": "status",
       "name": "Status",
       "type": "enum",
-      "description": "How far it is",
+      "description": "How far it is, as its author says; left out, drafted once it has words (the outline works it out)",
       "options": [
         {
           "id": "idea",
@@ -144,6 +144,12 @@
       "description": "Words a merge is about to bring here from another page, which nobody wrote today; cleared once counted"
     },
     {
+      "id": "fromAI",
+      "name": "Written by an AI",
+      "type": "json",
+      "description": "What of its text an AI wrote and somebody accepted as it was suggested (forge 81d-1): {at, list: [{id, words}]}, a suggestion each. Text pasted in is not known"
+    },
+    {
       "id": "check",
       "name": "Last check",
       "type": "json",
@@ -195,7 +201,8 @@
       "manuscript.section.cast",
       "manuscript.section.checked",
       "manuscript.section.finding",
-      "manuscript.section.fact"
+      "manuscript.section.fact",
+      "manuscript.section.fromAI"
     ]
   }
 }
