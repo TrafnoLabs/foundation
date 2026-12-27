@@ -2,7 +2,7 @@
   "id": "gtmLandingPage",
   "name": "Landing page",
   "owner": "app:gtm",
-  "description": "A public landing page (forge 62f-1) drawn from sections (hero, benefits, pricing, testimonials, FAQ, form, call to action, text, image, footer) with a theme, served at /p/<tenant>/<slug> once published; publishing copies the design into published, so later edits stay a draft until it is published again.",
+  "description": "A public landing page (forge 62f-1) drawn from sections (hero, benefits, pricing, testimonials, FAQ, form, call to action, products and collections of the tenant's shop, text, image, footer) with a theme, served at /p/<tenant>/<slug> once published; publishing copies the design into published, so later edits stay a draft until it is published again.",
   "titleField": "name",
   "fields": [
     {

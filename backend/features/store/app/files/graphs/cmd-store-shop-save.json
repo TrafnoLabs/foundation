@@ -118,6 +118,30 @@
       }
     },
     {
+      "id": "hadQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {shop: \"main\", what: \"shop\"}, limit: 200}"
+      }
+    },
+    {
+      "id": "had",
+      "type": "records.query",
+      "title": "Addresses it had",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeAddress"
+      }
+    },
+    {
       "id": "plan",
       "type": "data.expression",
       "position": {
@@ -126,7 +150,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args ?? {}; let isNew = state == nil; let name = trim(string(a.name ?? state?.name ?? \"\"));\nlet madeCut = join(filter(split(join(map(split(lower(string((a.slug != nil ? a.slug : state?.slug != nil ? state.slug : name) ?? \"\")), \"\"), { let c = {\"à\": \"a\", \"á\": \"a\", \"â\": \"a\", \"ã\": \"a\", \"ä\": \"a\", \"å\": \"a\", \"ç\": \"c\", \"è\": \"e\", \"é\": \"e\", \"ê\": \"e\", \"ë\": \"e\", \"ì\": \"i\", \"í\": \"i\", \"î\": \"i\", \"ï\": \"i\", \"ñ\": \"n\", \"ò\": \"o\", \"ó\": \"o\", \"ô\": \"o\", \"õ\": \"o\", \"ö\": \"o\", \"ø\": \"o\", \"ù\": \"u\", \"ú\": \"u\", \"û\": \"u\", \"ü\": \"u\", \"ý\": \"y\", \"ÿ\": \"y\"}[#] ?? #; c matches \"^[a-z0-9]$\" ? c : c in [\"'\", \"’\"] ? \"\" : \"-\" }), \"\"), \"-\"), # != \"\"), \"-\"); let made = trim(madeCut[:min(60, len(madeCut))], \"-\"); let wanted = trim(string(a.slug ?? \"\"));\nlet email = trim(string(a.email ?? \"\")); let where = map(a.countries ?? [], upper(trim(string(#))));\n{problem: kind != \"user\" ? \"only a person changes the shop\" : target != \"main\" ? \"there is one shop, and its id is main\"\n   : !isNew \u0026\u0026 a.expect != nil \u0026\u0026 int(a.expect) != int(state.saves ?? 0) ? \"the shop was changed since you opened it: look at it again before you save\"\n   : name == \"\" ? \"the shop needs a name\" : wanted != \"\" \u0026\u0026 wanted != made ? \"an address has small letters, digits and dashes only, such as \" + (made == \"\" ? \"paper-and-thread\" : made)\n   : email != \"\" \u0026\u0026 !(email matches \"^[^ @]+@[^ @]+[.][^ @]+$\") ? email + \" is not an email address\" : any(where, !(# matches \"^[A-Z][A-Z]$\")) ? \"a country is two letters, such as US\"\n   : a.returns != nil \u0026\u0026 trim(string(a.returns)) == \"\" \u0026\u0026 len(selling ?? []) \u003e 0 ? \"something is on sale, so the shop needs a returns policy\" : \"\",\n create: isNew,\n values: fromPairs(concat(filter(toPairs(a), #[0] in [\"intro\", \"email\", \"returns\", \"shipping\", \"privacy\", \"weightUnit\"]), a.countries == nil ? [] : [[\"countries\", uniq(where)]],\n   [[\"name\", name], [\"slug\", made == \"\" ? \"shop\" : made], [\"saves\", int(state?.saves ?? 0) + 1]]))}"
+        "expr": "let a = args ?? {}; let isNew = state == nil; let name = trim(string(a.name ?? state?.name ?? \"\"));\nlet madeCut = join(filter(split(join(map(split(lower(string((a.slug != nil ? a.slug : state?.slug != nil ? state.slug : name) ?? \"\")), \"\"), { let c = {\"à\": \"a\", \"á\": \"a\", \"â\": \"a\", \"ã\": \"a\", \"ä\": \"a\", \"å\": \"a\", \"ç\": \"c\", \"è\": \"e\", \"é\": \"e\", \"ê\": \"e\", \"ë\": \"e\", \"ì\": \"i\", \"í\": \"i\", \"î\": \"i\", \"ï\": \"i\", \"ñ\": \"n\", \"ò\": \"o\", \"ó\": \"o\", \"ô\": \"o\", \"õ\": \"o\", \"ö\": \"o\", \"ø\": \"o\", \"ù\": \"u\", \"ú\": \"u\", \"û\": \"u\", \"ü\": \"u\", \"ý\": \"y\", \"ÿ\": \"y\"}[#] ?? #; c matches \"^[a-z0-9]$\" ? c : c in [\"'\", \"’\"] ? \"\" : \"-\" }), \"\"), \"-\"), # != \"\"), \"-\"); let made = trim(madeCut[:min(60, len(madeCut))], \"-\"); let wanted = trim(string(a.slug ?? \"\"));\nlet slug = made == \"\" ? \"shop\" : made; let old = string(state?.slug ?? \"\"); let known = map(claims ?? [], string(#.slug));\nlet email = trim(string(a.email ?? \"\")); let where = map(a.countries ?? [], upper(trim(string(#))));\n{problem: kind != \"user\" ? \"only a person changes the shop\" : target != \"main\" ? \"there is one shop, and its id is main\"\n   : !isNew \u0026\u0026 a.expect != nil \u0026\u0026 int(a.expect) != int(state.saves ?? 0) ? \"the shop was changed since you opened it: look at it again before you save\"\n   : name == \"\" ? \"the shop needs a name\" : wanted != \"\" \u0026\u0026 wanted != made ? \"an address has small letters, digits and dashes only, such as \" + (made == \"\" ? \"paper-and-thread\" : made)\n   : email != \"\" \u0026\u0026 !(email matches \"^[^ @]+@[^ @]+[.][^ @]+$\") ? email + \" is not an email address\" : any(where, !(# matches \"^[A-Z][A-Z]$\")) ? \"a country is two letters, such as US\"\n   : a.email != nil \u0026\u0026 email == \"\" \u0026\u0026 state?.open == true ? \"the shop is open, so it needs an email address buyers can write to\" : a.returns != nil \u0026\u0026 trim(string(a.returns)) == \"\" \u0026\u0026 len(selling ?? []) \u003e 0 ? \"something is on sale, so the shop needs a returns policy\" : \"\",\n create: isNew,\n addresses: slug == old \u0026\u0026 slug in known ? [] : concat(old != \"\" \u0026\u0026 old != slug \u0026\u0026 old in known ? [{id: \"main-s-\" + old, set: {now: false}}] : [],\n   [slug in known ? {id: \"main-s-\" + slug, set: {now: true}} : {id: \"main-s-\" + slug, values: {shop: \"main\", what: \"shop\", of: \"main\", slug: slug, now: true}}]),\n values: fromPairs(concat(filter(toPairs(a), #[0] in [\"intro\", \"email\", \"returns\", \"shipping\", \"privacy\", \"weightUnit\"]), a.countries == nil ? [] : [[\"countries\", uniq(where)]],\n   [[\"name\", name], [\"slug\", slug], [\"saves\", int(state?.saves ?? 0) + 1]]))}"
       }
     },
     {
@@ -223,6 +247,30 @@
       "config": {
         "entity": "storeShop"
       }
+    },
+    {
+      "id": "addrList",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.addresses"
+      }
+    },
+    {
+      "id": "addr",
+      "type": "records.writeMany",
+      "title": "Where the shop is",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeAddress"
+      }
     }
   ],
   "edges": [
@@ -233,6 +281,16 @@
       },
       "to": {
         "node": "onSale",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "hadQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "had",
         "pin": "query"
       }
     },
@@ -284,6 +342,16 @@
       "to": {
         "node": "plan",
         "pin": "selling"
+      }
+    },
+    {
+      "from": {
+        "node": "had",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "claims"
       }
     },
     {
@@ -444,6 +512,46 @@
       "to": {
         "node": "update",
         "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "addr",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addrList",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "create",
+        "pin": "then"
+      },
+      "to": {
+        "node": "addr",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "addrList",
+        "pin": "value"
+      },
+      "to": {
+        "node": "addr",
+        "pin": "writes"
       }
     }
   ]

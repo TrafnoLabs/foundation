@@ -47,6 +47,7 @@ func init() {
 				Assets: func(ctx context.Context, tenant uint64, ids []string) map[string]gtmlanding.Asset {
 					return gtmlanding.ReadAssets(ctx, env.RecordDeps(), tenant, ids)
 				},
+				Goods: storeGoods(env),
 			})
 			gtmtrack.Contribute(reg, func() gtmtrack.Deps { return trackDeps(env) })
 			gtmprefs.Contribute(reg, func(ctx context.Context, tenant uint64) string { return formsBase(ctx, env, tenant) }, func() gtmprefs.JetStreamFor {
@@ -76,6 +77,7 @@ func init() {
 						return gtmlanding.ReadAssets(ctx, env.RecordDeps(), tenant, ids)
 					},
 					Files: landingFiles(env),
+					Goods: storeGoods(env),
 				}
 			})
 			gtmtrack.Register(router, func() gtmtrack.Deps { return trackDeps(env) })
