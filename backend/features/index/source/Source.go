@@ -33,19 +33,20 @@ func Single(store indexservice.Store) Stores {
 
 // Contribute registers the library source, searching the caller's
 // tenant's store; base is the knowledge base directory holding each
-// tenant's root, whose sidecars give each chunk's position.
-func Contribute(reg *extensions.Registry, stores Stores, base string) {
+// tenant's root, whose sidecars give each chunk's position, and guides says which of
+// the documentation's guides a caller searches (nil: every one).
+func Contribute(reg *extensions.Registry, stores Stores, base string, guides *volumeservice.Guides) {
 	retrieval.Sources.Register(reg, retrieval.Source{
 		Descriptor: extensions.Descriptor{ID: ID, Order: 200, Source: "index"},
 		Title:      "Volumes",
 		Axis:       retrieval.AxisLibrary,
 		VectorSearch: func(ctx context.Context, vector []float32, k int, f retrieval.Filter) ([]retrieval.Segment, error) {
-			return search(ctx, stores, base, k, f, func(store indexservice.Store, filter indexservice.Filter) ([]indexservice.Match, error) {
+			return search(ctx, stores, base, guides, k, f, func(store indexservice.Store, filter indexservice.Filter) ([]indexservice.Match, error) {
 				return store.VectorSearch(ctx, vector, k, filter)
 			})
 		},
 		KeywordSearch: func(ctx context.Context, query string, k int, f retrieval.Filter) ([]retrieval.Segment, error) {
-			return search(ctx, stores, base, k, f, func(store indexservice.Store, filter indexservice.Filter) ([]indexservice.Match, error) {
+			return search(ctx, stores, base, guides, k, f, func(store indexservice.Store, filter indexservice.Filter) ([]indexservice.Match, error) {
 				return store.KeywordSearch(ctx, query, k, filter)
 			})
 		},
@@ -56,7 +57,7 @@ func Contribute(reg *extensions.Registry, stores Stores, base string) {
 // member of another tenant, in the global tenant's store narrowed to its
 // global managed Volumes (forge 170j-6: the Axiom Documentation), taking
 // the two rankings in turn up to k.
-func search(ctx context.Context, stores Stores, base string, k int, f retrieval.Filter,
+func search(ctx context.Context, stores Stores, base string, guides *volumeservice.Guides, k int, f retrieval.Filter,
 	run func(indexservice.Store, indexservice.Filter) ([]indexservice.Match, error)) ([]retrieval.Segment, error) {
 	src, store, err := tenantOf(ctx, stores, base)
 	if err != nil {
@@ -70,7 +71,7 @@ func search(ctx context.Context, stores Stores, base string, k int, f retrieval.
 			except = append(except, id)
 		}
 	}
-	matches, err := run(store, indexservice.Filter{VolumeIDs: f.VolumeIDs, ExceptVolumeIDs: except})
+	matches, err := run(store, indexservice.Filter{VolumeIDs: f.VolumeIDs, ExceptVolumeIDs: except, ExceptPaths: f.ExceptPaths})
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +84,12 @@ func search(ctx context.Context, stores Stores, base string, k int, f retrieval.
 	if err != nil {
 		return own, nil // the documentation is extra: a failing store leaves the caller's own results
 	}
-	gmatches, err := run(gstore, indexservice.Filter{VolumeIDs: ids})
+	unsearched := slices.Clone(f.ExceptPaths)
+	if p, _, ok := features.CallFrom(ctx); ok {
+		// The guides of applications the caller has not got (forge 170j-12)
+		unsearched = append(unsearched, guides.Unsearched(features.ServiceArgs{Ctx: ctx, Principal: p}, base)...)
+	}
+	gmatches, err := run(gstore, indexservice.Filter{VolumeIDs: ids, ExceptPaths: unsearched})
 	if err != nil {
 		return own, nil
 	}

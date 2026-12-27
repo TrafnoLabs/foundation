@@ -49,6 +49,9 @@ type Source struct {
 type Filter struct {
 	VolumeIDs       []uint64
 	ExceptVolumeIDs []uint64 // never these Volumes (forge 16c: a workspace's unchecked ones)
+	// ExceptPaths are Volume files, or folders ending in '/', never found
+	// (forge 170j-12: the guides of applications that are not installed).
+	ExceptPaths []string
 	// Partitions and Collections narrow a source that has them (forge 18f:
 	// Blackboards, whose partitions are branches and collections spaces);
 	// a source without them ignores them. No partitions is the source's
