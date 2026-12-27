@@ -309,6 +309,23 @@ func TestUndoScopes(t *testing.T) {
 	}
 }
 
+// An op whose first event is another type's stays its target's (forge
+// 393h-2): changing a game's files is undone from the game, and someone
+// else's later change to one of them is met.
+func TestUndoOfAGamesFiles(t *testing.T) {
+	f := setup(t)
+	f.send(ada, "make", "", "game.create", "mill", m{"title": "The mill"})
+	f.send(ada, "files", "", "game.putFiles", "mill", m{"files": m{"items/rope.json": m{"id": "rope", "title": "A rope"}}})
+	if undo, _ := f.stack(ada, "game:mill"); len(undo) != 2 || undo[0] != "files" {
+		t.Fatalf("the game's undo list is %v", undo)
+	}
+	f.send(bob, "later", "", "game.putPart", "mill_item_rope", m{"game": "mill", "kind": "item", "id": "rope", "value": m{"id": "rope", "title": "A long rope"}})
+	r := f.undo(ada, ops.UndoArgs{Scope: "game:mill"}, false)
+	if r.Status != "conflicts" || len(r.Conflicts) == 0 || r.Conflicts[0].Request != "later" {
+		t.Fatalf("undoing under a later change: %s", mustJSON(r))
+	}
+}
+
 // stackSink collects an ops.stack subscription's result.
 type stackSink struct {
 	got chan ops.Stack

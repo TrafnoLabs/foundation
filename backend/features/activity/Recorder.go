@@ -230,7 +230,7 @@ func (r *Recorder) opEvent(ctx context.Context, tenant uint64, e live.Event) err
 	}
 	d := r.d()
 	x := Entry{ID: fmt.Sprintf("evt-%s-%d", e.Stream, e.Seq), Kind: KindOp, Request: e.RequestID, Time: e.Time, App: cmp.Or(e.Op.App, e.App),
-		Command: e.Op.Command, Target: e.Op.Target, Entity: e.Target.Type}
+		Command: e.Op.Command, Target: e.Op.Target, Entity: e.Op.TargetType(e.Target.Type)}
 	if d.Projections != nil {
 		x.Summary = ops.SummaryOf(d.Projections.Registry(), e)
 	}

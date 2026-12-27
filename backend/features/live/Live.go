@@ -169,9 +169,12 @@ type OpInfo struct {
 
 // LoggedOp is an op as its first event carries it.
 type LoggedOp struct {
-	Command string          `json:"command"`
-	Target  string          `json:"target"`
-	Args    json.RawMessage `json:"args,omitempty"`
+	Command string `json:"command"`
+	Target  string `json:"target"`
+	// Type is the target's type when the event carrying the op is of
+	// another (forge 393h-2: a game's op whose first event is a part's).
+	Type string          `json:"type,omitempty"`
+	Args json.RawMessage `json:"args,omitempty"`
 	// App is the target's app when decided, else the app the client named
 	// the request for (forge 06a question 4); "" for neither.
 	App          string `json:"app,omitempty"`
@@ -189,6 +192,24 @@ type LoggedOp struct {
 	// Events is how many events the op committed, when it shares an
 	// atomic batch with other ops (an undo's); 0 when the batch is its own.
 	Events int `json:"events,omitempty"`
+}
+
+// TargetType is the type of the op's target, given the type of the event
+// that carries it.
+func (o LoggedOp) TargetType(event string) string {
+	if o.Type != "" {
+		return o.Type
+	}
+	return event
+}
+
+// Carried is the op with its target's type kept when the event that will
+// carry it is of another.
+func (o LoggedOp) Carried(target Target, events []NewEvent) *LoggedOp {
+	if len(events) > 0 && events[0].Target != nil && events[0].Target.Type != target.Type {
+		o.Type = target.Type
+	}
+	return &o
 }
 
 // Job is a background job a command enqueues (forge 07a): carried on the
