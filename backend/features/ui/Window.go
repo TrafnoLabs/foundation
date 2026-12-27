@@ -339,7 +339,20 @@ func (e *evaluator) windowed(r *Render, sc *scope, n *Node, path []string, key s
 		}
 		delete(out.Props, "dayDivider")
 	}
-	for _, p := range []string{"scrollTo", "scrollToIndex", "indexAs"} {
+	// dragAs (forge 7s-5): each row's word, by which an item of another list
+	// says what it takes
+	if as, _ := out.Props["dragAs"].(string); as != "" {
+		by, _ := out.Props["dragBy"].(string)
+		words := make([]any, len(rows))
+		for i, rec := range rows {
+			words[i] = as
+			if by != "" {
+				words[i] = fmt.Sprintf("%s:%v", as, getPath(rec, by))
+			}
+		}
+		out.P("dragWords", words)
+	}
+	for _, p := range []string{"scrollTo", "scrollToIndex", "indexAs", "dragAs", "dragBy"} {
 		delete(out.Props, p)
 		delete(out.Bind, p)
 	}

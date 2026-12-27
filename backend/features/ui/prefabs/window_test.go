@@ -254,3 +254,46 @@ func TestAVirtualListSendsItsRowsDays(t *testing.T) {
 		t.Errorf("dayDivider is the server's")
 	}
 }
+
+// dragAs (forge 7s-5): the list sends each row's word, with its own value of
+// dragBy, so that an item of another list takes only its kind
+func TestAVirtualListSendsItsRowsWords(t *testing.T) {
+	st := newRender(t)
+	st.do("entity.create", "note", map[string]any{"name": "Note", "fields": []map[string]any{{"name": "title", "type": "text"}, {"name": "book", "type": "text"}}})
+	st.do("entity.publish", "note", map[string]int{"rev": st.rev(entities.DraftProjector, "entity.note", "note")})
+	if _, err := st.p.WaitFor(context.Background(), 1, entities.PublishedProjector, "entity.note", st.seq["note"], 2*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	for i := range 2 {
+		st.do("record.create", "", map[string]any{"entity": "note", "values": map[string]any{"title": fmt.Sprintf("Note %d", i), "book": fmt.Sprintf("b%d", i)}})
+	}
+	words := func(name string, props map[string]any) (map[string]any, []any) {
+		st.do("prefab.create", name, map[string]any{"name": name})
+		props["entity"], props["as"], props["sort"] = "note", "note", []any{map[string]any{"field": "title"}}
+		st.insert(name, "", map[string]any{"type": "mui.virtualList", "key": "list", "props": props})
+		st.insert(name, "list", map[string]any{"type": "mui.text", "key": "title", "bind": map[string]any{"text": "note.title"}})
+		st.publish(name)
+		p := ui.PrefabPage(name, "", nil)
+		p.ID, p.App, p.Title = "test/"+name, "test", name
+		ss := st.open(p)
+		tree := ss.follow(ss.tree(), "the notes", func(n *ui.Node) bool {
+			ids, _ := n.Props["ids"].([]any)
+			return len(ids) == 2
+		})
+		got, _ := tree.Props["dragWords"].([]any)
+		return tree.Props, got
+	}
+	props, got := words("byBook", map[string]any{"dragAs": "note", "dragBy": "book"})
+	if len(got) != 2 || got[0] != "note:b0" || got[1] != "note:b1" {
+		t.Errorf("each row's own word: %v", got)
+	}
+	if props["dragAs"] != nil || props["dragBy"] != nil {
+		t.Errorf("dragAs and dragBy are the server's: %v", props)
+	}
+	if _, got = words("plain", map[string]any{"dragAs": "note"}); len(got) != 2 || got[0] != "note" {
+		t.Errorf("the word alone: %v", got)
+	}
+	if props, _ = words("still", map[string]any{"dragAs": ""}); props["dragWords"] != nil {
+		t.Errorf("rows nobody may drag: %v", props["dragWords"])
+	}
+}
