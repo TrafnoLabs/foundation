@@ -904,3 +904,7 @@ A person with the same workspace in two windows ran one session in both, since t
 - Each process knows only its own sessions, so with several a duplicated tab's original is not told; both then run, each answering its own window, and share the stored record until one reloads.
 
 `TestTwoWindowsOfOnePerson` and `TestADuplicatedWindow` (`ui/hello`), `windowTag.test.ts`, and forge's walk `documentation/walks/099-071.cjs`.
+
+## Changed in forge 099-084
+
+A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on each row, kept at the right edge of a table wider than its place, and in the corner of a card on a phone. Use it for more than one action; the starter's Record table has it as `actionsMenu`.

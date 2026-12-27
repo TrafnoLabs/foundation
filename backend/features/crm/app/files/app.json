@@ -186,6 +186,13 @@
       "action": "entity:crmGroup.update",
       "title": "Take people out of a group",
       "description": "Takes people out of the target group; the contacts stay: args {contacts}"
+    },
+    {
+      "type": "record.unlink",
+      "graph": "cmd-crm-record-unlink",
+      "action": "entity:crmDeal.update",
+      "title": "Let go of a deleted record",
+      "description": "Takes the deleted company, contact or deal (the target, of type entity) out of the records that name it; sent by the CRM app after a deletion only"
     }
   ],
   "queries": [
@@ -462,6 +469,24 @@
       "title": "Decision makers asked for",
       "description": "Enqueues the decision-maker job as the app when a company prospect's people are looked for (forge 63m-3)",
       "graph": "crm-onPeopleAsked"
+    },
+    {
+      "id": "onContactDeleted",
+      "title": "A contact was deleted",
+      "description": "Takes it out of its deals, groups and activities (forge 099-084)",
+      "graph": "crm-onContactDeleted"
+    },
+    {
+      "id": "onCompanyDeleted",
+      "title": "A company was deleted",
+      "description": "Takes it off its contacts, deals and activities, and removes its news (forge 099-084)",
+      "graph": "crm-onCompanyDeleted"
+    },
+    {
+      "id": "onDealDeleted",
+      "title": "A deal was deleted",
+      "description": "Takes it off its activities (forge 099-084)",
+      "graph": "crm-onDealDeleted"
     }
   ]
 }

@@ -182,6 +182,12 @@
       "name": "Why no group email",
       "type": "text",
       "description": "Why, such as asked on the phone, or unsubscribed"
+    },
+    {
+      "id": "archived",
+      "name": "Archived",
+      "type": "dateTime",
+      "description": "When it was put out of the CRM's lists without being deleted (forge 099-084). Empty: it is in them. It keeps its deals, groups and activities, and an email to a group leaves the person out"
     }
   ],
   "indexes": [

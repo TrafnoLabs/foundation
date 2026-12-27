@@ -124,3 +124,10 @@ A group is who a person writes to, or works through, together: beta testers, the
 - ***Query* and *Aggregate* read a request made with `fromPairs`**: they ignored one before, filter and all, and read every record. A request that is not an object is now an error.
 
 Tests: Forge's `TestGroups` in `go test ./features/starter/crm`; `TestRequestFromPairs` here.
+
+## Changed in forge 099-084: archiving and deleting
+
+- **Archived**: `crmContact` and `crmCompany` have `archived` (when), and a `crmDeal` the state `archived`. Set them with `record.update`; clear the date, or set the state to `active`, to bring one back. Lists leave archived records out, `crm.groupPeople` skips archived people, and whatever sums deals asks for `state` `active`. `crm.findContact` still finds them and says `archived`.
+- **Deleted**: `record.delete`, by whoever may change the record. The triggers `onContactDeleted`, `onCompanyDeleted` and `onDealDeleted` then send **`crm.record.unlink {entity}`** (the app only, refused while the record exists) until nothing names it, 150 records at a time: deals and contacts lose the reference, group members go, prospects lose their match, activities lose it or, when about nothing else, are deleted, and so is a company's news. Records of other apps, such as an invoice, keep the id and show no name. A new type in this app that names one of the three is added there.
+
+Tests: Forge's `TestNewAndDelete` in `go test ./features/starter/crm`.
