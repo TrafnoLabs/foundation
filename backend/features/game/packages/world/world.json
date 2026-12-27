@@ -26,6 +26,7 @@
     "food": 1,
     "title": "fish"
   },
+  "goals": "firstHour",
   "herd": {
     "back": 300,
     "each": 4,

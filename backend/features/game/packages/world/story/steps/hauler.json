@@ -1,0 +1,6 @@
+{
+  "how": "Start a hauler and place its 58 blocks: six holds for the haul the outpost wants next.",
+  "id": "hauler",
+  "reached": "built.hauler",
+  "title": "Build a hauler"
+}

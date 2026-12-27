@@ -655,7 +655,7 @@ A game with a `world` may have no `play` and no `rules`: it is a world alone, an
 
 **Where it is read.** The *Story package* node takes a `world` and gives the `designs`, `blocks` and `contracts` of the game it belongs to, worked out for a command to decide by (the indices of the blocks a use is done at, the seat, the holds). The engine reads the same package through `game.package`: `VoxelViewport.setPackage`, with `story/World.ts` for what follows from it (`opened`, `finished`, `contractList`). `game.shipDesigns {world}` and `game.contracts {world}` stay for tools.
 
-**Names that are left** are listed in `TestGraphsNameNoDesign`; the list may only get shorter. The first hour still names some in the engine.
+**Names that are left** are listed in `TestGraphsNameNoDesign`; the list may only get shorter. 
 
 Tests: `features/game` `TestWorldsOfGames`, `TestWorldInGame`, `TestGraphsNameNoDesign`; `story` `TestWorldAlone`; the engine's `story/World.test.ts`.
 
@@ -696,6 +696,7 @@ Tests: `story` `World_test.go`; `features/game` `TestWorldsOfGames` (a game with
 | `jump` | the battery a jump takes and where it comes out | there is nowhere to jump to |
 | `landing` | the pod a player first comes down in | they stand there |
 | `outpost` | who speaks for the contracts, as before | none is built at the pole |
+| `goals` | the line of steps shown as goals ([below](#goals-and-words-of-a-world-forge-393l-4b)) | no goals are shown |
 
 - **In a blueprint**: *Story package* gives it as `land`, and *Where in a world* (`game.where`) says how high a point is above the moon and the planet and whether it is near enough to either to be played in. No blueprint has a world's distances in it.
 - **In the browser**: `VoxelViewport.setPackage` makes the ground from it (`groundOf`, `VoxelWorld.setGround`) and lays the planet, herd and wrecks again when they change. Nothing is made, and nobody lands, before the game is known.
@@ -703,6 +704,29 @@ Tests: `story` `World_test.go`; `features/game` `TestWorldsOfGames` (a game with
 - **A block torn off a wreck** needs room for all it gives that is measured in m³, and is refused in a world there is not.
 
 Tests: `story` `World_test.go`; `features/game` `TestWorldsOfGames` (a game with a planet, wrecks, crop, herd and guard of its own); the engine's `voxel/Bodies.test.ts` and the tests of every piece, over the built-in package.
+
+## Goals and words of a world (forge 393l-4b)
+
+**Goals.** `world.json`'s `goals` names one of the game's lines, and its title and steps are the panel at the side of the view. Each step has `reached`, a goal, in place of what a story's step has (`ready`, `gives`, `says`). The first one not reached shows its `how`; one after it may be reached first. A world that names no line has no panel. Nothing is stored: the panel is worked out from what the server keeps and what the window saw (`objectives/Goals.ts`).
+
+A goal is written as a condition is, and reads other facts:
+
+| Fact | Is |
+|---|---|
+| `walked`, `flown` | whether this window's player set foot in the world, and flew in it |
+| `laid.<design>`, `built.<design>` | whether one was laid out in the world, and finished |
+| `handedIn.<contract>` | whether the player handed it in |
+| `pack.<material>`, `hold.<material>` | how much the player carries, and all the world's holds have |
+| `food` | the rations carried |
+
+An id with dashes is written `handedIn['first-job']`. `story.CompileGoal` and the engine's `goal` agree through the `goals` of `testdata/conditions.json`. `game.check` refuses a goal that reads a fact there is not, or a design, contract or material the game does not have, and a step of `goals` without `reached`.
+
+**Words.** Every line the world view says is in `story/WorldWords.ts`, plain, and in `story/words.json` beside the story's: `world`, `ships`, `buildings`, `making`, `wilds` and `outpost`. A game says any of them its own way with a `texts` scene of that id, as a story does; `{names}` in a line are filled in, and a scene may only name lines there are. A change reaches a window that is open.
+
+- **To add a line**: put it in `WorldWords.ts` and `words.json` (`Condition.test.ts` compares them), and say it with `this.say.<scene>(name, vars)`; never write one in the viewport.
+- **What is said about something done** (what was crafted, forged or fitted) stays 2.5 s, a landing 5 s, before the line of keys comes back.
+
+Tests: `story` `TestWorldGoals` and the tests of conditions; the engine's `objectives/Goals.test.ts` and `story/Condition.test.ts`.
 
 ## Decisions to review after seeing it
 

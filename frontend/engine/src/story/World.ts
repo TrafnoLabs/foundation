@@ -1,4 +1,5 @@
 import type { ContractList, Progress } from '../outpost/Outpost.ts'
+import type { LineDef, SceneDef, StoryStepDef } from './Package.ts'
 
 // A world of a game (backend/features/game/story/World.go): what its ships
 // and buildings are made of and can do, and the jobs its outpost gives, as
@@ -12,11 +13,16 @@ export interface WorldPackage {
   materials?: Readonly<Record<string, Material>>
   recipes?: Readonly<Record<string, Recipe>>
   tools?: Readonly<Record<string, Tool>>
+  // what the world says in its own words, and the steps it leads players through
+  scenes?: Readonly<Record<string, SceneDef>>
+  lines?: Readonly<Record<string, LineDef>>
+  steps?: Readonly<Record<string, StoryStepDef>>
 }
 
 // How the world is made beside its moon, and what there is in it (the server's
 // story/Land.go says what each number is). What is left out is not there.
 export interface World {
+  goals?: string // the line whose steps it shows
   outpost?: { name: string; title: string; line?: string; contracts?: readonly string[] }
   planet?: Planet
   asteroids?: Asteroids

@@ -98,6 +98,9 @@ type Step struct {
 	// Ready is when it can be reached; empty, once the step before it in
 	// its line was.
 	Ready string `json:"ready,omitempty" of:"condition"`
+	// Reached is what says a goal of the world is done (CompileGoal). Every
+	// step of the line world.json names as its goals has it, and no other.
+	Reached string `json:"reached,omitempty" of:"goal"`
 	// Gives and Spends change what the player holds, the first time only.
 	// Spending never takes more than is held.
 	Gives  map[string]int `json:"gives,omitempty" of:"item"`
@@ -301,6 +304,12 @@ func sorted[T any](m map[string]T) []string {
 
 // check reports the first thing wrong with the package.
 func (p *Package) check() error {
+	if err := p.checkLines(); err != nil {
+		return err
+	}
+	if err := p.checkScenes(); err != nil {
+		return err
+	}
 	if p.hasStory() {
 		if err := p.checkStory(); err != nil {
 			return err
@@ -308,6 +317,43 @@ func (p *Package) check() error {
 	}
 	if p.hasWorld() {
 		return p.checkWorld()
+	}
+	return nil
+}
+
+// checkLines refuses lines without steps, steps in no line or in two, and
+// steps that say nothing.
+func (p *Package) checkLines() error {
+	in := map[string]string{} // each step's line
+	for _, id := range sorted(p.Lines) {
+		l, file := p.Lines[id], "story/lines/"+id+".json"
+		if l.Title == "" || len(l.Steps) == 0 {
+			return fmt.Errorf("%s: a line needs a title and steps", file)
+		}
+		for _, s := range l.Steps {
+			if p.Steps[s] == nil {
+				return fmt.Errorf("%s: there is no step %q", file, s)
+			}
+			if in[s] != "" {
+				return fmt.Errorf("%s: the step %q is in the line %q already", file, s, in[s])
+			}
+			in[s] = id
+		}
+	}
+	for _, id := range sorted(p.Steps) {
+		s, file := p.Steps[id], "story/steps/"+id+".json"
+		if s.Title == "" || s.How == "" {
+			return fmt.Errorf("%s: a step needs a title and how it is done", file)
+		}
+		if in[id] == "" {
+			return fmt.Errorf("%s: the step is in no line", file)
+		}
+		if goal := p.goals() == in[id]; goal != (s.Reached != "") {
+			if goal {
+				return fmt.Errorf("%s: a world's goals show it, so it needs reached: what says it is done", file)
+			}
+			return fmt.Errorf("%s: only a step of the line that world.json names as its goals has reached; a story reaches this one", file)
+		}
 	}
 	return nil
 }
@@ -321,29 +367,16 @@ func (p *Package) checkStory() error {
 	}
 	main := ""
 	before := map[string]string{} // the step before each in its line
-	in := map[string]string{}     // each step's line
 	for _, id := range sorted(p.Lines) {
-		l, file := p.Lines[id], "story/lines/"+id+".json"
-		if l.Title == "" || len(l.Steps) == 0 {
-			return fmt.Errorf("%s: a line needs a title and steps", file)
-		}
+		l := p.Lines[id]
 		if l.Main {
 			if main != "" {
-				return fmt.Errorf("%s: the line %q is the main one already", file, main)
+				return fmt.Errorf("story/lines/%s.json: the line %q is the main one already", id, main)
 			}
 			main = id
 		}
-		for i, s := range l.Steps {
-			if p.Steps[s] == nil {
-				return fmt.Errorf("%s: there is no step %q", file, s)
-			}
-			if in[s] != "" {
-				return fmt.Errorf("%s: the step %q is in the line %q already", file, s, in[s])
-			}
-			in[s] = id
-			if i > 0 {
-				before[s] = l.Steps[i-1]
-			}
+		for i := 1; i < len(l.Steps); i++ {
+			before[l.Steps[i]] = l.Steps[i-1]
 		}
 	}
 	if main == "" {
@@ -352,11 +385,8 @@ func (p *Package) checkStory() error {
 	waits := map[string][]string{}
 	for _, id := range sorted(p.Steps) {
 		s, file := p.Steps[id], "story/steps/"+id+".json"
-		if s.Title == "" || s.How == "" {
-			return fmt.Errorf("%s: a step needs a title and how it is done", file)
-		}
-		if in[id] == "" {
-			return fmt.Errorf("%s: the step is in no line", file)
+		if s.Reached != "" {
+			continue // a world's goal, which checkGoals looks at
 		}
 		for _, change := range []map[string]int{s.Gives, s.Spends} {
 			for _, item := range sorted(change) {
@@ -374,7 +404,7 @@ func (p *Package) checkStory() error {
 			}
 		}
 		if t := s.Then; t != nil {
-			if p.Steps[t.Step] == nil || t.Step == id {
+			if p.storyStep(t.Step) == nil || t.Step == id {
 				return fmt.Errorf("%s: there is no other step %q to follow it", file, t.Step)
 			}
 			if t.After < 0 || (t.Sound != "" && !slices.Contains(Sounds, t.Sound)) {
@@ -395,20 +425,6 @@ func (p *Package) checkStory() error {
 	}
 	if err := circle(waits); err != nil {
 		return err
-	}
-	for _, id := range sorted(p.Scenes) {
-		s, file := p.Scenes[id], "story/scenes/"+id+".json"
-		if s.Title == "" {
-			return fmt.Errorf("%s: a scene needs a title", file)
-		}
-		if err := p.checkScene(file, s); err != nil {
-			return err
-		}
-		if s.When != "" {
-			if _, err := p.condition(file, s.When); err != nil {
-				return err
-			}
-		}
 	}
 	for _, id := range sorted(p.Items) {
 		i, file := p.Items[id], "items/"+id+".json"
@@ -441,7 +457,7 @@ func (p *Package) checkStory() error {
 				return err
 			}
 		}
-		if d.Reaches != "" && p.Steps[d.Reaches] == nil {
+		if d.Reaches != "" && p.storyStep(d.Reaches) == nil {
 			return fmt.Errorf("%s: there is no step %q for its end to reach", file, d.Reaches)
 		}
 	}
@@ -454,11 +470,29 @@ func (p *Package) checkStory() error {
 	return p.checkPlay()
 }
 
+func (p *Package) checkScenes() error {
+	for _, id := range sorted(p.Scenes) {
+		s, file := p.Scenes[id], "story/scenes/"+id+".json"
+		if s.Title == "" {
+			return fmt.Errorf("%s: a scene needs a title", file)
+		}
+		if err := p.checkScene(file, s); err != nil {
+			return err
+		}
+		if s.When != "" {
+			if _, err := p.condition(file, s.When); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // checkScene refuses a scene without what its kind needs, or with what
 // belongs to another kind.
 func (p *Package) checkScene(file string, s *Scene) error {
 	ends := func() error {
-		if s.Step == "" || p.Steps[s.Step] == nil {
+		if s.Step == "" || p.storyStep(s.Step) == nil {
 			return fmt.Errorf("%s: there is no step %q for it to end with", file, s.Step)
 		}
 		return nil
@@ -513,7 +547,7 @@ func (p *Package) condition(file, src string) (*Condition, error) {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
 	for _, s := range slices.Concat(c.Steps, c.not) {
-		if p.Steps[s] == nil {
+		if p.storyStep(s) == nil {
 			return nil, fmt.Errorf("%s: %q reads a step %q that does not exist", file, src, s)
 		}
 	}
@@ -556,13 +590,25 @@ func circle(waits map[string][]string) error {
 	return nil
 }
 
-// StepIDs are the steps' ids, the main line's in order and then the others'.
+// storyStep is a step a story can reach: not a world's goal, which is only
+// looked at.
+func (p *Package) storyStep(id string) *Step {
+	if s := p.Steps[id]; s != nil && s.Reached == "" {
+		return s
+	}
+	return nil
+}
+
+// StepIDs are the story's steps' ids, the main line's in order and then the
+// others'.
 func (p *Package) StepIDs() []string {
 	lines := sorted(p.Lines)
 	sort.SliceStable(lines, func(i, j int) bool { return p.Lines[lines[i]].Main && !p.Lines[lines[j]].Main })
 	var out []string
 	for _, l := range lines {
-		out = append(out, p.Lines[l].Steps...)
+		if l != p.goals() {
+			out = append(out, p.Lines[l].Steps...)
+		}
 	}
 	return out
 }
