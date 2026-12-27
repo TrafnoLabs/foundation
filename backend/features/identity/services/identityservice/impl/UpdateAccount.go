@@ -42,10 +42,15 @@ func (s *service) UpdateAccount(args identityservice.UpdateAccountArgs) identity
 		updates["email"], u.Email = email, email
 	}
 	if args.NewPassword != "" {
+		try := s.limits().Try(args.Context(), u.Username, args.Visitor)
+		if f := try.Refusal(args.ServiceArgs); f != nil {
+			return identityservice.UpdateAccountResponse{Common: *f, RetryAfter: try.RetryAfter}
+		}
 		if !identity.VerifyPassword(u.PasswordHash, args.CurrentPassword) {
 			return identityservice.UpdateAccountResponse{Common: *args.Fail(http.StatusForbidden,
 				log.Code("bad_credentials").Public("The current password is wrong").New("wrong current password"))}
 		}
+		try.Right(args.Context())
 		if err := identity.CheckPassword(args.NewPassword); err != nil {
 			return identityservice.UpdateAccountResponse{Common: *invalid(args.ServiceArgs, err)}
 		}

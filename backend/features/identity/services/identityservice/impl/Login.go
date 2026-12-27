@@ -13,7 +13,8 @@ import (
 
 // Login checks a username and password and starts a session in the tenant
 // asked for, else the one the user last used, else their first. A wrong
-// username and a wrong password fail alike, taking as long.
+// username and a wrong password fail alike, taking as long, and count alike
+// against the limits, which refuse before the password is looked at.
 func (s *service) Login(args identityservice.LoginArgs) identityservice.LoginResponse {
 	if f := check(args.ServiceArgs, "session.login"); f != nil {
 		return identityservice.LoginResponse{Common: *f}
@@ -21,6 +22,10 @@ func (s *service) Login(args identityservice.LoginArgs) identityservice.LoginRes
 	if s.auth.SingleUser() {
 		return identityservice.LoginResponse{Common: *args.Fail(http.StatusConflict,
 			log.Code("no_account").Public("Set up accounts first").New("no user exists yet"))}
+	}
+	try := s.limits().Try(args.Context(), args.Username, args.Visitor)
+	if f := try.Refusal(args.ServiceArgs); f != nil {
+		return identityservice.LoginResponse{Common: *f, RetryAfter: try.RetryAfter}
 	}
 	tx := s.db.WithContext(args.Context())
 	var u identity.User
@@ -35,6 +40,7 @@ func (s *service) Login(args identityservice.LoginArgs) identityservice.LoginRes
 	if !identity.VerifyPassword(u.PasswordHash, args.Password) {
 		return identityservice.LoginResponse{Common: *badCredentials(args.ServiceArgs)}
 	}
+	try.Right(args.Context())
 	if u.Disabled {
 		return identityservice.LoginResponse{Common: *args.Fail(http.StatusForbidden,
 			log.Code("account_disabled").With("userId", u.ID).Public("This account is disabled").New("a disabled user tried to sign in"))}

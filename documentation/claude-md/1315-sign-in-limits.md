@@ -1,0 +1,1 @@
+**Sign-in limits** (forge 88l-1, `documentation/MultiTenant.md` › *Changed in forge 88l-1*): wherever a member's password is checked, ask `limits.Installed().Try(ctx, username, visitor)` first, return its `Refusal`, and call `Right` on the right one; the visitor is `rest.Visitor(c)`, passed in the service's args.

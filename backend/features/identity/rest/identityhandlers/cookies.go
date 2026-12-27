@@ -1,7 +1,9 @@
 package identityhandlers
 
 import (
+	"math"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/identity"
@@ -24,6 +26,14 @@ func SetSession(c *gin.Context, s identity.Session) { setSession(c, s) }
 
 // RefusedOnGuestHost is refusedOnGuestHost for them.
 func RefusedOnGuestHost(c *gin.Context) bool { return refusedOnGuestHost(c) }
+
+// RetryAfter tells the browser when to try again, in whole seconds, on an
+// answer that refuses for now; nothing for 0.
+func RetryAfter(c *gin.Context, d time.Duration) {
+	if d > 0 {
+		c.Header("Retry-After", strconv.Itoa(int(math.Ceil(d.Seconds()))))
+	}
+}
 
 // clearSession removes both cookies.
 func clearSession(c *gin.Context) {
