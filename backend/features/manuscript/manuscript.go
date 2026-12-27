@@ -22,6 +22,10 @@ const (
 	EntitySection = "msSection"
 	EntityDay     = "msDay"
 	EntityNaming  = "msNaming" // names asked for (forge 81b-4)
+	// EntityMap is a map of the story's world, and EntityMapChange one
+	// change somebody made to it (forge 81b-5)
+	EntityMap       = "msMap"
+	EntityMapChange = "msMapChange"
 )
 
 // What a section is.
