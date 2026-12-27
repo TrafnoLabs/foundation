@@ -135,6 +135,8 @@ func TestRoomSeedRelaySaveHandover(t *testing.T) {
 
 	// The first client is the writer and seeds the document
 	a := connect()
+	a.in <- syncMessage(syncStep1, emptyStateVector)
+	a.expectSync(t, "step 2 for a", syncStep2, emptyUpdate)
 	a.expectSync(t, "step 1 for a", syncStep1, emptyStateVector)
 	a.expectControl(t, "writer role with seed", func(c control) bool {
 		return c.Op == "role" && c.Writer && c.Seed != nil && *c.Seed == "hello"
@@ -148,6 +150,7 @@ func TestRoomSeedRelaySaveHandover(t *testing.T) {
 	b.expectControl(t, "reader role", func(c control) bool { return c.Op == "role" && !c.Writer && c.Ready })
 	b.in <- syncMessage(syncStep1, emptyStateVector)
 	b.expectSync(t, "step 2 with the seed", syncStep2, []byte{1, 2, 3})
+	b.expectSync(t, "step 1 for b, after the log", syncStep1, emptyStateVector)
 	a.in <- syncMessage(syncUpdate, []byte{4, 5})
 	b.expectSync(t, "relayed update", syncUpdate, []byte{4, 5})
 

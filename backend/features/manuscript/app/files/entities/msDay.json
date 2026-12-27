@@ -32,6 +32,18 @@
       "description": "How many words they added"
     },
     {
+      "id": "page",
+      "name": "Last written in",
+      "type": "text",
+      "description": "The page they last added words to that day (forge 81a-2)"
+    },
+    {
+      "id": "at",
+      "name": "Last written at",
+      "type": "dateTime",
+      "description": "When that was"
+    },
+    {
       "id": "seen",
       "name": "Counted",
       "type": "list",

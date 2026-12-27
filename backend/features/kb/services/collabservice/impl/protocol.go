@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 
@@ -26,6 +27,11 @@ const (
 
 // emptyUpdate is a Yjs update with no structs and an empty delete set.
 var emptyUpdate = []byte{0, 0}
+
+// isEmpty reports whether an update changes nothing.
+func isEmpty(update []byte) bool {
+	return len(update) == 0 || bytes.Equal(update, emptyUpdate)
+}
 
 // emptyStateVector asks the client for its whole document.
 var emptyStateVector = []byte{0}

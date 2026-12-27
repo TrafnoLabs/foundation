@@ -20,7 +20,9 @@
     "msEdition",
     "msMatter",
     "msEditionFile",
-    "msShare"
+    "msShare",
+    "msReplace",
+    "msGoal"
   ],
   "commands": [
     {
@@ -365,18 +367,46 @@
       "action": "entity:msShare.update",
       "title": "Keep how sharing went",
       "description": "Keeps whether a channel has a shared book as its author wants it, or why not (forge 81n-2). Only the app sends it, from Send book to its channel."
+    },
+    {
+      "type": "replace.start",
+      "graph": "cmd-manuscript-replace-start",
+      "action": "entity:msReplace.create",
+      "title": "Replace words over a book",
+      "description": "Starts replacing some words over the whole text of a book (forge 81a-2), in the background and as its sender: the places the story.find query gave, but for those left out. What is changed is kept, so manuscript.replace.undo takes it all back in one step. A scene somebody is writing in at that moment is left as it is, and said. Not from the chat: a model's words come in only as suggestions."
+    },
+    {
+      "type": "replace.report",
+      "graph": "cmd-manuscript-replace-report",
+      "action": "entity:msReplace.update",
+      "title": "Say how a replacement goes",
+      "description": "Keeps what replacing words over a book is about to change, and what it changed (forge 81a-2); only its own job sends it. Refused unless it is running."
+    },
+    {
+      "type": "replace.undo",
+      "graph": "cmd-manuscript-replace-undo",
+      "action": "entity:msReplace.update",
+      "title": "Undo replacing words",
+      "description": "Puts back all that replacing words over a book changed (forge 81a-2), in one step and in the background: every place that still has what was put in gets what was there. A place written anew since stays as it is, and its scene is said. Only who did it."
+    },
+    {
+      "type": "goal.set",
+      "graph": "cmd-manuscript-goal-set",
+      "action": "entity:msGoal.update",
+      "title": "Set my goal for a book",
+      "description": "Says how many words a day its sender wants to write of a book (forge 81a-2), or none. It is theirs alone. The date the book should be done by, and how long it should be, are the book's (manuscript.book.set)."
     }
   ],
   "queries": [
     {
       "name": "books",
       "graph": "qry-manuscript-books",
-      "description": "The books the caller may read, by title: {series: [{id, title, genre, synopsis, volume}], books: [{id, title, series, kind, genre, author, number, settled, storyNumber, years, synopsis, status, target, due, cover, volume, words, outside, counts, savedAt}]}; params {volume?}"
+      "description": "The books the caller may read, by title: {series: [{id, title, genre, synopsis, volume}], books: [{id, title, series, kind, genre, author, number, settled, storyNumber, years, synopsis, status, target, due, cover, front (the cover its shelf shows: the first edition's, else its own, as {entity, id, file}), last (the page the caller last added words to: {id, title}), volume, words, outside, counts, savedAt}]}; params {volume?}"
     },
     {
       "name": "outline",
       "graph": "qry-manuscript-outline",
-      "description": "One book in reading order: {book: {id, title, access, …}, words, outside, counts, sections: [{id, title, parent, depth, kind, number, status, synopsis, pov, place, storyTime, storyRank, target, words, total, export, inBook, subpages, savedAt}]}, or null when there is no such book the caller may read; params {book}. For what happens in a book, its chapters, its word count."
+      "description": "One book in reading order: {book: {id, title, access, …}, words, outside, counts, sections: [{id, title, parent, depth, kind, number, status, synopsis, pov, place, storyTime, storyRank, notes, target, words, total, export, inBook, subpages, savedAt}]}, or null when there is no such book the caller may read; params {book}. For what happens in a book, its chapters, its word count."
     },
     {
       "name": "days",
@@ -392,6 +422,16 @@
       "name": "import",
       "graph": "qry-manuscript-import",
       "description": "One import: {id, title, state, volume, ai, series, seriesTitle, files: [{id, name, folder, title, words, comments, warnings}], left: [{name, why}], layout: {books: [{title, sections: [{kind, title, file, from, to, head, words, start}]}], out: [{file, from, to, words, why}], rules: [{file, chapters, scenes}], unsure, questions: [{ask, options, pick}], say}, helper: {state, error, turns: [{who, text}], back}, words, total, made, started, books, drive, error}, or null; params {import}. For a drive's folder drive is {name, link, more, files: [{id, name, folder, kind, size, modified, why}], taken, copied}, why being why a file cannot be a book. from and to are paragraph numbers of the file, to not included."
+    },
+    {
+      "name": "replaces",
+      "graph": "qry-manuscript-replaces",
+      "description": "What the caller replaced over a book, newest first, the last five: [{id, words, with, state (working, done, failed, undoing or undone), count, scenes (in how many), left: [{scene, title, why}], error, at}]; params {book}."
+    },
+    {
+      "name": "goal",
+      "graph": "qry-manuscript-goal",
+      "description": "The caller's own goal for a book: {id (the target of manuscript.goal.set), words (a day; null for none), today (words written today), date, due (when the book should be done), days (left until then, today included; 0 when it is past), target (how long the book should be)}; params {book}. For how much did I write today."
     }
   ],
   "roles": [
@@ -415,7 +455,9 @@
         "entity:msEdition.*",
         "entity:msMatter.*",
         "entity:msEditionFile.*",
-        "entity:msShare.*"
+        "entity:msShare.*",
+        "entity:msReplace.*",
+        "entity:msGoal.*"
       ]
     },
     {
@@ -438,7 +480,9 @@
         "entity:msEdition.*",
         "entity:msMatter.*",
         "entity:msEditionFile.*",
-        "entity:msShare.*"
+        "entity:msShare.*",
+        "entity:msReplace.*",
+        "entity:msGoal.*"
       ],
       "rowRules": {
         "docsPage": "principal.may('volume.read', string(record.volume ?? '')) || principal.hasRole('pageMember', concat([string(record._id ?? '')], record.ancestors ?? [])) || principal.hasRole('pageCommenter', concat([string(record._id ?? '')], record.ancestors ?? [])) || principal.hasRole('pageGuest', concat([string(record._id ?? '')], record.ancestors ?? []))"
@@ -465,7 +509,9 @@
         "entity:msEdition.*",
         "entity:msMatter.*",
         "entity:msEditionFile.*",
-        "entity:msShare.*"
+        "entity:msShare.*",
+        "entity:msReplace.*",
+        "entity:msGoal.*"
       ]
     }
   ],

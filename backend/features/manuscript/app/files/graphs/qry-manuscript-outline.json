@@ -8,7 +8,7 @@
   "spec": {
     "query": "outline",
     "title": "A book's outline",
-    "description": "One book in reading order: {book: {id, title, access, …}, words, outside, counts, sections: [{id, title, parent, depth, kind, number, status, synopsis, pov, place, storyTime, storyRank, target, words, total, export, inBook, subpages, savedAt}]}, or null when there is no such book the caller may read; params {book}. For what happens in a book, its chapters, its word count.",
+    "description": "One book in reading order: {book: {id, title, access, …}, words, outside, counts, sections: [{id, title, parent, depth, kind, number, status, synopsis, pov, place, storyTime, storyRank, notes, target, words, total, export, inBook, subpages, savedAt}]}, or null when there is no such book the caller may read; params {book}. For what happens in a book, its chapters, its word count.",
     "params": {
       "type": "object",
       "properties": {
