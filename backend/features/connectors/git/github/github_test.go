@@ -49,8 +49,10 @@ func TestMetadata(t *testing.T) {
 func TestSuite(t *testing.T) {
 	fake, sess, ctx := open(t, "tok")
 	contracttest.Run(t, contracttest.SessionCaller(sess, ctx), contracttest.Options{
-		Review: true,
-		Push:   func(branch string) (string, error) { return fake.Push(branch, "outside.md", "from outside"), nil },
+		Review:  true,
+		Merging: true,
+		Check:   func(branch, name, state string) error { fake.Check(branch, name, state); return nil },
+		Push:    func(branch string) (string, error) { return fake.Push(branch, "outside.md", "from outside"), nil },
 		Watch: func(t *testing.T, emit func(adapter.Event)) func() {
 			wctx, cancel := context.WithCancel(context.Background())
 			x := ctx(git.RepoRef, "")
@@ -156,5 +158,5 @@ func TestRealRepository(t *testing.T) {
 		return adapter.Context{Context: context.Background(), Contract: contract, Operation: op,
 			Args: features.ServiceArgs{Ctx: context.Background(), Principal: features.Principal{Kind: features.PrincipalUser, TenantID: 1, UserID: 2}}}
 	}
-	contracttest.Run(t, contracttest.SessionCaller(sess, ctx), contracttest.Options{Review: true, Run: "-" + time.Now().UTC().Format("20060102-150405")})
+	contracttest.Run(t, contracttest.SessionCaller(sess, ctx), contracttest.Options{Review: true, Merging: true, Run: "-" + time.Now().UTC().Format("20060102-150405")})
 }

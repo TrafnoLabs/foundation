@@ -5,6 +5,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
+	"github.com/SgtFlame/foundation/backend/features/connectors/git"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 )
 
@@ -14,6 +15,7 @@ const (
 	NodeReadFile    = "git.readFile"
 	NodeCommit      = "git.commit"
 	NodePullRequest = "git.pullRequest"
+	NodeMerge       = "git.mergePullRequest"
 	NodeMirror      = "git.mirror"
 )
 
@@ -202,6 +204,37 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				return outcome(e)
 			}
 			return cognition.Values{"number": pr.Number, "url": pr.URL, "state": pr.State, "pullRequest": map[string]any(asValues(pr))}, cognition.Then, nil
+		},
+	})
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: NodeMerge, Source: source, Order: 963}, Title: "Merge pull request", Category: "Git",
+		Effects: true, External: true,
+		Description: "Merges a pull request into its base, for the person who pressed Merge: it works only in a run that person started themselves on a page, never for an agent, an app, a job or the chat. Expect head is the commit they looked at (the pull request's headSha); when there are newer ones nothing is merged, and the error names them. Everything that stops it leaves by Error, too while the host is still merging (unavailable, retryable: run it again in a moment, which merges once).",
+		Example:     "Merge pull request 7 at the commit the reviewer read, when they press Merge",
+		Tags:        []string{"git", "code", "review", "pull request", "merge"},
+		Sample:      cognition.Values{"state": "merged", "sha": sha},
+		Pins: cognition.Pins{
+			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), connectionPin(),
+				req("number", "Number", "number", "The pull request's number"),
+				req("expectHead", "Expect head", "string", "The commit the person looked at"),
+				opt("method", "Method", "string", "merge, squash or rebase; merge when empty"),
+				opt("title", "Title", "string", "The commit's title; the host's own when empty"),
+				opt("message", "Message", "string", "The rest of the commit's message"),
+				opt("repository", "Repository", "string", "owner/name, for a connection that reaches several")},
+			Out: execs(
+				cognition.DataPin("state", "State", "string", "merged, or queued when the host merges it in its turn"),
+				cognition.DataPin("sha", "Commit", "string", "The commit it made on the base, once merged")),
+		},
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			n, _ := cognition.Get[float64](in, "number")
+			m := MergeInput{Connection: str(in, "connection"), Repository: str(in, "repository"),
+				MergeArgs: git.MergeArgs{Number: int(n), ExpectHead: str(in, "expectHead"), Method: str(in, "method"), Title: str(in, "title"), Message: str(in, "message")}}
+			m.Key = Key(x.ServiceArgs, "node:"+x.ServiceArgs.Meta.NodeID, []any{m.Connection, m.Repository, m.Number, m.ExpectHead})
+			res, e := deps().Merge(x.ServiceArgs, m)
+			if e != nil {
+				return cognition.Values{"error": map[string]any(asValues(e))}, Failed, nil
+			}
+			return cognition.Values{"state": res.State, "sha": res.SHA}, cognition.Then, nil
 		},
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{

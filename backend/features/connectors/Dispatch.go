@@ -79,6 +79,25 @@ func WithSecretCall(ctx context.Context) context.Context {
 
 func secretCall(ctx context.Context) bool { v, _ := ctx.Value(secretKey{}).(bool); return v }
 
+type unattendedKey struct{}
+
+// Unattended is ctx for work nobody is doing at the moment, whoever it
+// runs as: a job's (forge 393f). An operation for a person to do
+// themselves (Operation.Person) is refused in it.
+func Unattended(ctx context.Context) context.Context {
+	return context.WithValue(ctx, unattendedKey{}, true)
+}
+
+// byPerson reports whether a member does the work themselves: not an
+// agent, app or service, nor a chat round or a job on their behalf (forge
+// 393f).
+func byPerson(args features.ServiceArgs) bool {
+	if v, _ := args.Context().Value(unattendedKey{}).(bool); v {
+		return false
+	}
+	return args.Principal.Kind == features.PrincipalUser && !args.Principal.Guest && args.Meta.RoundID == 0 && args.Meta.ConversationID == 0
+}
+
 // Calls that went out to an adapter (forge 72b-1).
 var (
 	connectorCalls   = metrics.Counter("axiom_connector_calls_total", "Calls to outside services through connectors, by how they ended (outcome: ok, or the error's kind).", "type", "operation", "outcome")
@@ -112,6 +131,9 @@ func (d *Dispatcher) Call(args features.ServiceArgs, c Call) (result json.RawMes
 	}
 	if op.Secret && !secretCall(ctx) {
 		return nil, Errorf(CodeInvalid, "%s %s takes a secret: only its own form sends it (connection.secretCall)", info.Ref, op.ID)
+	}
+	if op.Person && !byPerson(args) {
+		return nil, Errorf(CodeInvalid, "%s is for a person to do themselves: an agent, an app or the chat may not", op.Title)
 	}
 	if op.Effect != EffectRead && d.Held != nil && d.Held() {
 		return nil, Errorf(CodeUnavailable, "this server was restored from a backup and its work is held: nothing is sent or changed outside until an administrator releases it")
