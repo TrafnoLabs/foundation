@@ -63,10 +63,17 @@ func readPlanted(t *testing.T, name string) []plantedBook {
 func (s *stack) plantIt(b plantedBook) (book string, scenes, entries map[string]string) {
 	s.t.Helper()
 	book = s.made("createBook", cognition.Values{"title": b.Title, "volume": volumeID, "genre": b.Genre})
-	scenes, entries = map[string]string{}, map[string]string{}
+	scenes = map[string]string{}
 	for _, sc := range b.Scenes {
 		scenes[sc.Title] = s.made("createSection", cognition.Values{"parent": book, "title": sc.Title, "markdown": sc.Text})
 	}
+	return book, scenes, s.bibleOf(b, book, scenes)
+}
+
+// bibleOf makes the story bible of a planted book whose scenes are there.
+func (s *stack) bibleOf(b plantedBook, book string, scenes map[string]string) (entries map[string]string) {
+	s.t.Helper()
+	entries = map[string]string{}
 	for _, e := range b.Bible {
 		resp := s.entries.Create(chronicleservice.CreateArgs{ServiceArgs: s.args(), EntryInput: chronicleservice.EntryInput{
 			Type: e.Type, Title: e.Title, ShortSummary: e.Summary, Scope: "project:" + book, Fields: e.Fields}})
@@ -78,7 +85,7 @@ func (s *stack) plantIt(b plantedBook) (book string, scenes, entries map[string]
 	for _, l := range b.Ties {
 		s.tie(entries[l.From], l.Kind, entries[l.To], chronicleservice.LinkDetails{Begins: scenes[l.Begins], Ends: scenes[l.Ends]})
 	}
-	return book, scenes, entries
+	return entries
 }
 
 func (s *stack) findings(book string) *story.FindingsView {
