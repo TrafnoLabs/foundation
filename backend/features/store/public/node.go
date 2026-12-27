@@ -12,6 +12,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	gtmlanding "github.com/SgtFlame/foundation/backend/features/gtm/landing"
 	"github.com/SgtFlame/foundation/backend/features/store/etsy"
+	"github.com/SgtFlame/foundation/backend/features/store/listing"
 	"github.com/SgtFlame/foundation/backend/features/store/postage"
 	"github.com/SgtFlame/foundation/backend/features/text/landinghtml"
 	"github.com/SgtFlame/foundation/backend/features/text/storehtml"
@@ -30,6 +31,7 @@ const (
 // Contribute registers the shop's nodes. deps is read when one runs.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	etsy.Contribute(reg, func() etsy.Deps { return deps().Bring })
+	listing.Contribute(reg, func() listing.Deps { return deps().Listing })
 	in := func(id, name, typ, about string) cognition.Pin {
 		return cognition.Pin{ID: id, Name: name, Type: typ, Optional: true, Description: about}
 	}

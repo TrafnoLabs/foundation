@@ -224,3 +224,17 @@ A seller brings their shop from the files Etsy gives them; there is no connectio
 Making a product again under the id of a deleted one now takes the Billing item that was kept, in place of being refused.
 
 Not tried with a seller's real export: the columns are those Etsy's help and other tools' documentation name. Tested by `go test ./features/store/etsy ./features/web` and forge's `starter/crm` `TestStoreEtsy`, `TestStoreEtsyIncome`.
+
+## Built in forge 74e-2: the shop helper
+
+The 🛍️ **Shop helper** (`shopHelper`, `features/store/mode`, an editable built-in mode graph) helps a seller with their shop in the chat. It is chosen for a conversation begun on the Store app and offered everywhere. Its tools are the library app's: `findProducts`, `getProduct`, `lookAtPictures`, `proposeListing`, `draftProduct`, `compareFees`, `salesSummary`, `findOrder`. It has none that sets a price, puts something on sale or gives money back without the seller's own press.
+
+- **Nothing is invented, and the prompt is not what sees to it.** *Check listing* (`store.checkListing`, `features/store/listing`) holds what a tool is about to keep against what the seller said in this conversation and what the product already says: care, safety, origin, material, promises, sizes, prices and counts, and weight. A question (*is it dishwasher safe?*) and a denial count as such, not as the claim. It knows words, not things: it cannot say that a claim is true, only that the seller never made it. A refusal names the claims, and the model leaves them out or asks.
+- **Somebody else's listing is not copied**: ten words in a row from a message of 120 words or more are refused, unless the tool is told that the text is the seller's `own`, which the seller sees on the approval.
+- Outside a chat (a graph, a client) there is no conversation to hold it to: `checked` is false and nothing is refused.
+- **A better listing is a proposal** (`storeProposal`, its id the product's; `store.proposal.make`, `store.proposal.drop {parts?}`): title, description, tags and a line for each picture, never a price. `store.product` gives it as `proposal` beside what the product says now (`older` when the product changed since), and `better`, what would help a product that lacks nothing.
+- **Pictures** (`lookAtPictures`): *Show product pictures* (`store.showPictures`) makes the first six at most 1024 pixels wide in the child process, and the agent graph `store-describePictures` says what each plainly shows. It has no tools, and says nothing of materials or sizes.
+- **What is left of a sale** (`compareFees`, *Compare fees*, `features/store/fees`): exact arithmetic over a table of Etsy's and Stripe's fees for a seller in the United States, each with its source and the day it was read. From `ReviewBy` on it says that the fees may be out of date: read the sources again, change what changed and move both dates.
+- **A tool's reason goes in `error`**: an installed app's tool gives the model its result without `summary`, which is the line on the chat's card. `draftProduct` and `refund` said why they refused only there; they now give both.
+
+Not tried with a real model. Tested by `go test ./features/store/listing ./features/store/fees ./features/store/mode` and forge's `starter/crm` `TestStoreHelper`, `TestStoreAppHelper`.

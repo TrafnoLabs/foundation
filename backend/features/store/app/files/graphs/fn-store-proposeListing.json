@@ -1,0 +1,596 @@
+{
+  "id": "fn-store-proposeListing",
+  "name": "Propose words for a product",
+  "description": "Proposes a better name, description, tags or picture words for a product, on sale or not (forge 74e-2), shown beside what it says now until a person uses or drops them. Refuses a claim, a size, a material or a price the person never gave in the conversation, and text taken from somebody else's listing.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The product's id"
+          },
+          {
+            "id": "title",
+            "type": "string",
+            "description": "The name proposed",
+            "optional": true
+          },
+          {
+            "id": "description",
+            "type": "string",
+            "description": "The description proposed, as Markdown",
+            "optional": true
+          },
+          {
+            "id": "tags",
+            "type": "json",
+            "description": "All the tags proposed, a list",
+            "optional": true
+          },
+          {
+            "id": "pictures",
+            "type": "json",
+            "description": "Words for its pictures: [{picture, words}]",
+            "optional": true
+          },
+          {
+            "id": "why",
+            "type": "string",
+            "description": "What it changes and why, in a sentence",
+            "optional": true
+          },
+          {
+            "id": "own",
+            "type": "bool",
+            "description": "Whether the person said that a long text they pasted is their own",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: id}"
+      }
+    },
+    {
+      "id": "q",
+      "type": "live.runQuery",
+      "title": "As it is",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "store.product"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let alts = filter(ps ?? [], trim(string(#.words ?? \"\")) != \"\"); fromPairs(filter([[\"title\", title], [\"description\", description], [\"tags\", tags], [\"alts\", len(alts) == 0 ? nil : fromPairs(map(alts, [string(#.picture ?? \"\"), trim(string(#.words))]))], [\"why\", why]], #[1] != nil \u0026\u0026 string(#[1]) != \"\"))"
+      }
+    },
+    {
+      "id": "check",
+      "type": "store.checkListing",
+      "title": "Nothing they did not say",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "made",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(p ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "title": "Something they did not say",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "nope",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "false"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "askS",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Not done: it said something you never told it, and is asked to leave that out\""
+      }
+    },
+    {
+      "id": "save",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "command": "store.proposal.make"
+      }
+    },
+    {
+      "id": "whyNot",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"it was not kept\")"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:storeProduct/\" + id"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Proposed on the product's page, beside what it says now\""
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "link",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "params",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "title"
+      },
+      "to": {
+        "node": "args",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "description"
+      },
+      "to": {
+        "node": "args",
+        "pin": "description"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "tags"
+      },
+      "to": {
+        "node": "args",
+        "pin": "tags"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "pictures"
+      },
+      "to": {
+        "node": "args",
+        "pin": "ps"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "why"
+      },
+      "to": {
+        "node": "args",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "check",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "listing"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "check",
+        "pin": "product"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "own"
+      },
+      "to": {
+        "node": "check",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "made",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "askS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "save",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "message"
+      },
+      "to": {
+        "node": "whyNot",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "whyNot",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "whyNot",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "link",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "ok",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    }
+  ]
+}
