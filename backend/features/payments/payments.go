@@ -13,7 +13,9 @@ package payments
 import (
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -66,6 +68,50 @@ type Line struct {
 	UnitAmount int64  `json:"unitAmount,omitempty"`
 	Currency   string `json:"currency,omitempty"`
 	Quantity   int64  `json:"quantity,omitempty"`
+	// Of a one-off line (forge 74b-1): what else the payment page shows of
+	// it, and Stripe's tax code for what it is.
+	Description string   `json:"description,omitempty"`
+	Images      []string `json:"images,omitempty"`
+	TaxCode     string   `json:"taxCode,omitempty"`
+}
+
+// Address is where somebody lives or something is sent.
+type Address struct {
+	Line1      string `json:"line1,omitempty"`
+	Line2      string `json:"line2,omitempty"`
+	City       string `json:"city,omitempty"`
+	State      string `json:"state,omitempty"`
+	PostalCode string `json:"postalCode,omitempty"`
+	Country    string `json:"country,omitempty"` // two capital letters
+}
+
+// Recipient is who something is sent to.
+type Recipient struct {
+	Name    string  `json:"name,omitempty"`
+	Address Address `json:"address"`
+}
+
+// ShippingAddress asks the customer where to send it, in these countries.
+type ShippingAddress struct {
+	Countries []string `json:"countries"`
+}
+
+// ShippingOption is one way of sending it, which the customer chooses
+// from; its Reference comes back on the session when it was chosen.
+type ShippingOption struct {
+	Name      string `json:"name"`
+	Amount    int64  `json:"amount"` // 0 is free
+	Reference string `json:"reference,omitempty"`
+	MinDays   int64  `json:"minDays,omitempty"` // business days
+	MaxDays   int64  `json:"maxDays,omitempty"`
+	TaxCode   string `json:"taxCode,omitempty"`
+}
+
+// ShippingChosen is the way of sending it the customer chose.
+type ShippingChosen struct {
+	Name      string `json:"name,omitempty"`
+	Reference string `json:"reference,omitempty"`
+	Amount    int64  `json:"amount"`
 }
 
 // CheckoutArgs are checkout.create's arguments.
@@ -80,6 +126,14 @@ type CheckoutArgs struct {
 	TrialDays       int               `json:"trialDays,omitempty"`
 	ClientReference string            `json:"clientReference,omitempty"`
 	Metadata        map[string]string `json:"metadata,omitempty"`
+	// ShippingAddress and ShippingOptions are for something sent, and
+	// AutomaticTax has Stripe Tax work the tax out from where the customer
+	// is (forge 74b-1); prices are then without tax. ExpiresAt is RFC 3339,
+	// 30 minutes to 24 hours from now; 24 hours when left out.
+	ShippingAddress *ShippingAddress `json:"shippingAddress,omitempty"`
+	ShippingOptions []ShippingOption `json:"shippingOptions,omitempty"`
+	AutomaticTax    bool             `json:"automaticTax,omitempty"`
+	ExpiresAt       string           `json:"expiresAt,omitempty"`
 }
 
 // Session is a Checkout session.
@@ -99,6 +153,18 @@ type Session struct {
 	ClientReference string            `json:"clientReference,omitempty"`
 	Metadata        map[string]string `json:"metadata,omitempty"`
 	ExpiresAt       string            `json:"expiresAt,omitempty"`
+	// What the total is made of, and who the customer is and where it goes,
+	// once they have said (forge 74b-1). AmountTotal is AmountSubtotal less
+	// AmountDiscount, with AmountShipping and AmountTax.
+	AmountSubtotal int64           `json:"amountSubtotal"`
+	AmountDiscount int64           `json:"amountDiscount"`
+	AmountShipping int64           `json:"amountShipping"`
+	AmountTax      int64           `json:"amountTax"`
+	CustomerName   string          `json:"customerName,omitempty"`
+	CustomerPhone  string          `json:"customerPhone,omitempty"`
+	BillingAddress *Address        `json:"billingAddress,omitempty"`
+	ShipTo         *Recipient      `json:"shipTo,omitempty"`
+	Shipping       *ShippingChosen `json:"shipping,omitempty"`
 }
 
 // PaymentIntent is a payment's state.
@@ -249,10 +315,26 @@ func CheckCheckout(a CheckoutArgs) error {
 		return connectors.Errorf(connectors.CodeInvalid, "successUrl is the address the customer comes back to, starting https://")
 	case len(a.Lines) == 0 || len(a.Lines) > 100:
 		return connectors.Errorf(connectors.CodeInvalid, "a Checkout session takes 1 to 100 lines, not %d", len(a.Lines))
+	case a.Mode != "payment" && (a.ShippingAddress != nil || len(a.ShippingOptions) > 0):
+		return connectors.Errorf(connectors.CodeInvalid, "shippingAddress and shippingOptions are for a one-off payment")
+	case a.ShippingAddress != nil && (len(a.ShippingAddress.Countries) == 0 || slices.ContainsFunc(a.ShippingAddress.Countries, func(c string) bool { return !country.MatchString(c) })):
+		return connectors.Errorf(connectors.CodeInvalid, "shippingAddress names the countries it can be sent to, as two capital letters like US")
+	case len(a.ShippingOptions) > 5 || (len(a.ShippingOptions) > 0 && a.ShippingAddress == nil):
+		return connectors.Errorf(connectors.CodeInvalid, "a session takes at most 5 shippingOptions, with a shippingAddress")
+	case a.ExpiresAt != "" && !isTime(a.ExpiresAt):
+		return connectors.Errorf(connectors.CodeInvalid, "expiresAt is a time like 2026-12-27T15:00:00Z")
 	case a.TrialDays < 0 || (a.TrialDays > 0 && a.Mode != "subscription"):
 		return connectors.Errorf(connectors.CodeInvalid, "trialDays is for a subscription, and not below 0")
 	}
+	for i, o := range a.ShippingOptions {
+		if strings.TrimSpace(o.Name) == "" || len(o.Name) > 100 || o.Amount < 0 || o.MinDays < 0 || o.MaxDays < 0 || (o.MaxDays > 0 && o.MinDays > o.MaxDays) {
+			return connectors.Errorf(connectors.CodeInvalid, "shipping option %d needs a name of at most 100 characters, an amount of 0 or more, and days that are not back to front", i+1)
+		}
+	}
 	for i, l := range a.Lines {
+		if len(l.Images) > 8 {
+			return connectors.Errorf(connectors.CodeInvalid, "line %d has more than 8 images", i+1)
+		}
 		if l.Quantity < 0 {
 			return connectors.Errorf(connectors.CodeInvalid, "line %d has a quantity below 0", i+1)
 		}
@@ -266,6 +348,13 @@ func CheckCheckout(a CheckoutArgs) error {
 		}
 	}
 	return nil
+}
+
+var country = regexp.MustCompile(`^[A-Z]{2}$`)
+
+func isTime(s string) bool {
+	_, err := time.Parse(time.RFC3339, s)
+	return err == nil
 }
 
 // ValidCurrency is a lowercase three-letter ISO currency code.
@@ -305,6 +394,13 @@ const (
   "recurring":` + recurringSchema + `,
   "nickname":{"type":"string","description":"A name for the price, e.g. Team monthly"},
   "active":{"type":"boolean","description":"Whether it can be used"}},"required":["id","product","currency","unitAmount","active"]}`
+	addressSchema = `{"type":"object","description":"An address","properties":{
+  "line1":{"type":"string","description":"Street and number"},
+  "line2":{"type":"string","description":"Flat or unit"},
+  "city":{"type":"string","description":"Town or city"},
+  "state":{"type":"string","description":"State or province, as two letters in the United States"},
+  "postalCode":{"type":"string","description":"ZIP or postal code"},
+  "country":{"type":"string","description":"Country, as two capital letters"}}}`
 	SessionSchema = `{"type":"object","description":"A Checkout session: Stripe's payment page","properties":{
   "id":{"type":"string","description":"The session's id, cs_..."},
   "url":{"type":"string","description":"The page to send the customer to, while it is open"},
@@ -320,7 +416,16 @@ const (
   "currency":{"type":"string","description":"Lowercase ISO currency"},
   "clientReference":{"type":"string","description":"Our id for what is paid for, as given"},
   "metadata":` + metadata + `,
-  "expiresAt":{"type":"string","description":"When an open session expires, RFC 3339"}},"required":["id","mode","status","paymentStatus","amountTotal"]}`
+  "expiresAt":{"type":"string","description":"When an open session expires, RFC 3339"},
+  "amountSubtotal":{"type":"integer","description":"The lines alone, before discount, shipping and tax"},
+  "amountDiscount":{"type":"integer","description":"What was taken off"},
+  "amountShipping":{"type":"integer","description":"What sending it costs"},
+  "amountTax":{"type":"integer","description":"The tax Stripe worked out; 0 until the customer has said where they are"},
+  "customerName":{"type":"string","description":"The name the customer gave"},
+  "customerPhone":{"type":"string","description":"Their phone number, when it was asked for"},
+  "billingAddress":` + addressSchema + `,
+  "shipTo":{"type":"object","description":"Who it is sent to, when it is sent","properties":{"name":{"type":"string","description":"Their name"},"address":` + addressSchema + `}},
+  "shipping":{"type":"object","description":"The way of sending it the customer chose","properties":{"name":{"type":"string","description":"What it is called"},"reference":{"type":"string","description":"Our reference of that option"},"amount":{"type":"integer","description":"What it costs"}}}},"required":["id","mode","status","paymentStatus","amountTotal"]}`
 	PaymentIntentSchema = `{"type":"object","description":"A payment","properties":{
   "id":{"type":"string","description":"The payment's id, pi_..."},
   "status":{"type":"string","description":"succeeded, processing, requiresPaymentMethod, requiresConfirmation, requiresAction, requiresCapture or canceled"},
@@ -383,7 +488,17 @@ const (
   "name":{"type":"string","description":"A one-off line's name"},
   "unitAmount":{"type":"integer","minimum":1,"description":"A one-off line's amount, in the currency's smallest unit"},
   "currency":{"type":"string","description":"A one-off line's currency, e.g. usd"},
-  "quantity":{"type":"integer","minimum":1,"description":"How many; 1 when left out"}}}`
+  "quantity":{"type":"integer","minimum":1,"description":"How many; 1 when left out"},
+  "description":{"type":"string","description":"More about a one-off line, such as the size chosen"},
+  "images":{"type":"array","maxItems":8,"items":{"type":"string"},"description":"Addresses of pictures of a one-off line, which anybody can open"},
+  "taxCode":{"type":"string","description":"Stripe's tax code for what a one-off line is, e.g. txcd_10000000, with automaticTax"}}}`
+	shippingOptionSchema = `{"type":"object","description":"One way of sending it","properties":{
+  "name":{"type":"string","description":"What the customer sees it called, e.g. Standard post"},
+  "amount":{"type":"integer","minimum":0,"description":"What it costs, in the smallest unit of the lines' currency; 0 is free"},
+  "reference":{"type":"string","description":"Our id for it, given back when it was chosen"},
+  "minDays":{"type":"integer","minimum":1,"description":"The fewest business days it takes"},
+  "maxDays":{"type":"integer","minimum":1,"description":"The most business days it takes"},
+  "taxCode":{"type":"string","description":"Stripe's tax code for it with automaticTax; that of shipping when left out"}},"required":["name","amount"]}`
 )
 
 // noticeSchema is an event's payload schema, about an object of schema.
@@ -504,7 +619,11 @@ func Contract() connectors.Contract {
   "cancelUrl":{"type":"string","description":"Where the customer goes if they go back"},
   "trialDays":{"type":"integer","minimum":1,"description":"Days of free trial, in subscription mode"},
   "clientReference":{"type":"string","description":"Our id for what is paid for, e.g. the invoice's record id"},
-  "metadata":`+metadata, "key", "mode", "lines", "successUrl"),
+  "metadata":`+metadata+`,
+  "shippingAddress":{"type":"object","description":"Ask where to send it","properties":{"countries":{"type":"array","minItems":1,"items":{"type":"string"},"description":"The countries it can be sent to, as two capital letters"}},"required":["countries"]},
+  "shippingOptions":{"type":"array","maxItems":5,"items":`+shippingOptionSchema+`,"description":"The ways of sending it the customer chooses from, with a shippingAddress"},
+  "automaticTax":{"type":"boolean","description":"Have Stripe Tax add the tax for where the customer is; the account must have it turned on. Prices are then without tax"},
+  "expiresAt":{"type":"string","description":"When it can no longer be paid, RFC 3339, 30 minutes to 24 hours from now; 24 hours when left out"}`, "key", "mode", "lines", "successUrl"),
 				Result: json.RawMessage(SessionSchema), Examples: ex(`{"key":"inv-1042-pay-1","mode":"payment","customer":"cus_1","lines":[{"name":"Invoice AX-1042","unitAmount":12000,"currency":"usd","quantity":1}],"successUrl":"https://ledgerly.test/paid","clientReference":"inv-1042"}`, exSession),
 				Errors: errs(connectors.CodeInvalid, connectors.CodeNotFound, connectors.CodeConflict),
 			},
@@ -513,6 +632,12 @@ func Contract() connectors.Contract {
 				Effect: connectors.EffectRead, Args: byID("session"),
 				Result: json.RawMessage(SessionSchema), Examples: ex(`{"id":"cs_1"}`, exSessionPaid),
 				Errors: errs(connectors.CodeNotFound),
+			},
+			{
+				ID: "checkout.expire", Title: "Close a Checkout session", Description: "Closes an open Checkout session, so that it can no longer be paid, such as when what is in it is no longer kept for the customer; the checkoutExpired event follows. One already closed is given as it is; one that was paid is refused.",
+				Effect: connectors.EffectWrite, Args: byID("session"),
+				Result: json.RawMessage(SessionSchema), Examples: ex(`{"id":"cs_2"}`, `{"id":"cs_2","mode":"payment","status":"expired","paymentStatus":"unpaid","amountTotal":12000,"currency":"usd"}`),
+				Errors: errs(connectors.CodeNotFound, connectors.CodeConflict),
 			},
 			{
 				ID: "payment.get", Title: "Read a payment", Description: "A payment (payment intent) by id: its status and the amount taken.",

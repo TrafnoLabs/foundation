@@ -11,7 +11,9 @@
     "storeFile",
     "storeAddress",
     "billingItem",
-    "billingSettings"
+    "billingSettings",
+    "storeOrder",
+    "billingTaxRate"
   ],
   "commands": [
     {
@@ -111,13 +113,48 @@
       "action": "entity:storeShop.update",
       "title": "Open or close the shop",
       "description": "Lets anybody into the shop at its address, or closes it (forge 74a-2). It opens only with something on sale, a returns policy and an email address buyers can write to; a refusal says everything it lacks."
+    },
+    {
+      "type": "checkout.start",
+      "graph": "cmd-store-checkout-start",
+      "action": "entity:storeOrder.create",
+      "title": "Start an order",
+      "description": "Makes an order from what a buyer has in the cart (forge 74b-1), the target its long random id. Every price, the stock, the tax and the total are the shop's own, whatever the buyer's page says; what is counted leaves the stock now and comes back if it is not paid."
+    },
+    {
+      "type": "checkout.opened",
+      "graph": "cmd-store-checkout-opened",
+      "action": "entity:storeOrder.update",
+      "title": "Keep where an order is paid",
+      "description": "Keeps the Stripe page an order is paid on (forge 74b-1)."
+    },
+    {
+      "type": "order.wait",
+      "graph": "cmd-store-order-wait",
+      "action": "entity:storeOrder.update",
+      "title": "A payment is on its way",
+      "description": "Says that a buyer has finished but their payment takes time (forge 74b-1), as a bank payment does: what it holds stays held."
+    },
+    {
+      "type": "order.release",
+      "graph": "cmd-store-order-release",
+      "action": "entity:storeOrder.update",
+      "title": "Let an unpaid order go",
+      "description": "Says that an order was not paid (forge 74b-1) and puts what it held back in stock, once however often it is sent. One that is paid stays."
+    },
+    {
+      "type": "order.paid",
+      "graph": "cmd-store-order-paid",
+      "action": "entity:storeOrder.update",
+      "title": "An order is paid",
+      "description": "Marks an order paid because Stripe said so (forge 74b-1), once however often it is sent, with who bought it, where it goes, and its number. What the amount or the address says that a person should look at is kept with it."
     }
   ],
   "queries": [
     {
       "name": "shop",
       "graph": "qry-store-shop",
-      "description": "The shop: {there (whether it was set up), name, slug, intro, email, returns, shipping, privacy, countries, weightUnit, saves, currency (Billing's), billing (whether Billing is set up), stripe (whether it has a Stripe connection), collections: [{id, title, slug, description}], url (its public address), open (whether anybody is let in), openMissing: [what it needs before it can open], home: [the front page's sections as saved], theme, published (whether the front page was published), publishedAt, changed (whether what is saved differs from what visitors see)}."
+      "description": "The shop: {there (whether it was set up), name, slug, intro, email, returns, shipping, privacy, countries, weightUnit, tax (none, rates or stripe), taxRates: [{place, rate}], news, saves, currency (Billing's), billing (whether Billing is set up), stripe (whether it has a Stripe connection), collections: [{id, title, slug, description}], url (its public address), open (whether anybody is let in), openMissing: [what it needs before it can open], home: [the front page's sections as saved], theme, themeFrom (the made theme its colours were copied from: {id, title, theme}, or empty), published (whether the front page was published), publishedAt, changed (whether what is saved differs from what visitors see)}."
     },
     {
       "name": "products",
@@ -127,7 +164,7 @@
     {
       "name": "product",
       "graph": "qry-store-product",
-      "description": "One product whole: {id, title, slug, description, kind, status, images: [{file, alt}], tags, collections, options, from, to, taxCode, note, madeIn, serviceHow, bookingPage, length, saves, onceOnSale, currency, variants: [{id, option1, option2, price, was, sku, weight (grams), stock, item (Billing's)}], files: [{id, name, file}], missing: [what it needs before it can be sold]}, or null when there is none; params {id}."
+      "description": "One product whole: {id, title, slug, description, kind, status, images: [{file, alt}], tags, collections, options, from, to, taxCode, noTax, note, madeIn, serviceHow, bookingPage, length, saves, onceOnSale, currency, variants: [{id, option1, option2, price, was, sku, weight (grams), stock, item (Billing's)}], files: [{id, name, file}], missing: [what it needs before it can be sold]}, or null when there is none; params {id}."
     }
   ],
   "roles": [
@@ -135,7 +172,7 @@
       "id": "owner",
       "title": "Shop owner",
       "installer": true,
-      "description": "Everything in the shop: what it sells, at what price, and what is on sale",
+      "description": "Everything in the shop: what it sells, at what price, what is on sale, and its orders",
       "actions": [
         "entity:storeShop.*",
         "entity:storeProduct.*",
@@ -146,13 +183,15 @@
         "entity:billingItem.create",
         "entity:billingItem.read",
         "entity:billingItem.update",
-        "entity:billingSettings.read"
+        "entity:billingSettings.read",
+        "entity:billingTaxRate.read",
+        "entity:storeOrder.read"
       ]
     },
     {
       "id": "helper",
       "title": "Shop helper",
-      "description": "Sees what the shop sells and has in stock; changes no price and puts nothing on sale",
+      "description": "Sees what the shop sells, what is in stock and its orders; changes no price and puts nothing on sale",
       "actions": [
         "entity:storeShop.read",
         "entity:storeProduct.read",
@@ -160,7 +199,8 @@
         "entity:storeCollection.read",
         "entity:storeFile.read",
         "entity:storeAddress.read",
-        "entity:billingSettings.read"
+        "entity:billingSettings.read",
+        "entity:storeOrder.read"
       ]
     },
     {
@@ -194,7 +234,7 @@
       "id": "keeper",
       "title": "Shop keeper",
       "byApp": true,
-      "description": "Held by the app itself (not given to people): keeps prices the same as Billing's",
+      "description": "Held by the app itself (not given to people): takes orders, and keeps prices the same as Billing's",
       "actions": [
         "entity:storeShop.*",
         "entity:storeProduct.*",
@@ -205,7 +245,9 @@
         "entity:billingItem.create",
         "entity:billingItem.read",
         "entity:billingItem.update",
-        "entity:billingSettings.read"
+        "entity:billingSettings.read",
+        "entity:billingTaxRate.read",
+        "entity:storeOrder.*"
       ]
     }
   ],
@@ -238,6 +280,30 @@
       "title": "A price changed in Billing",
       "description": "When the rate of an item the shop sells changes in Billing, the shop's price follows (forge 74a-1): there is one price.",
       "graph": "store-onItem"
+    },
+    {
+      "id": "onCheckoutCompleted",
+      "title": "A buyer finished paying",
+      "description": "When Stripe says a payment page was finished, the order behind it is looked at (forge 74b-1).",
+      "graph": "store-onCheckoutCompleted"
+    },
+    {
+      "id": "onCheckoutExpired",
+      "title": "A payment page is over",
+      "description": "When Stripe says a payment page ran out, what its order held goes back in stock (forge 74b-1).",
+      "graph": "store-onCheckoutExpired"
+    },
+    {
+      "id": "onPaymentSucceeded",
+      "title": "A payment arrived",
+      "description": "When a payment that took its time arrives, its order is looked at (forge 74b-1).",
+      "graph": "store-onPaymentSucceeded"
+    },
+    {
+      "id": "onPaymentFailed",
+      "title": "A payment failed",
+      "description": "When a payment that took its time fails, its order is looked at (forge 74b-1).",
+      "graph": "store-onPaymentFailed"
     }
   ],
   "requires": {
