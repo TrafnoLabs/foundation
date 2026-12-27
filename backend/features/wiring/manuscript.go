@@ -28,10 +28,7 @@ func init() {
 				return imports.Deps{Parse: parseService(env), Files: env.RecordFiles(), Docs: docsDeps(env)}
 			})
 			// Who and what is in a scene, and how they stand (forge 81b-1)
-			storyDeps := func() story.Deps {
-				return story.Deps{Docs: docsDeps(env), Chronicle: env.Chronicle, Changes: env.ChronicleChanges, Price: priceOf(env), Epub: epub.ChildReader(env.Executable()),
-					Base: func(ctx context.Context, tenant uint64) string { return formsBase(ctx, env, tenant) }}
-			}
+			storyDeps := storyDepsOf(env)
 			story.Contribute(reg, storyDeps)
 			// The ✒️ Story companion (forge 81c-1)
 			companion.Contribute(reg, func() companion.Deps {
@@ -39,13 +36,22 @@ func init() {
 			})
 			return nil
 		},
-		// A book sent to one person by a link (forge 81n-4)
+		// A book sent to one person by a link (forge 81n-4), and one as it
+		// is about to be published (forge 81d-2)
 		Routes: func(router gin.IRouter, env *Env) {
 			share.Register(router, func() share.Deps {
 				return share.Deps{Records: env.RecordDeps(), Files: env.RecordFiles()}
 			}, books(env))
+			share.RegisterPreview(router, storyDepsOf(env), books(env))
 		},
 	})
+}
+
+func storyDepsOf(env *Env) func() story.Deps {
+	return func() story.Deps {
+		return story.Deps{Docs: docsDeps(env), Chronicle: env.Chronicle, Changes: env.ChronicleChanges, Price: priceOf(env), Epub: epub.ChildReader(env.Executable()),
+			Base: func(ctx context.Context, tenant uint64) string { return formsBase(ctx, env, tenant) }}
+	}
 }
 
 // priceOf is about what a model asked at the default level costs for so many

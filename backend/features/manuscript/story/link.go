@@ -53,18 +53,43 @@ func (b *bookOut) epub(args features.ServiceArgs, d Deps, o BookOptions) (docs.E
 		return docs.Exported{}, 0, err
 	}
 	book := epub.Book{Title: b.title(), Author: str(b.book["author"]), ID: b.outline.Book, Novel: true, Cover: b.cover(args, d)}
+	book.Chapters = b.chapters(sections, nil)
+	w, err := epub.Write(book)
+	if err != nil {
+		return docs.Exported{}, 0, fmt.Errorf("the book cannot be written as an EPUB: %v", err)
+	}
+	if len(w.Bytes) > epub.MaxBytes {
+		return docs.Exported{}, 0, errors.New("the book is too large to send as one file: send some of its chapters")
+	}
+	return docs.Exported{Name: docs.FileName(b.title()) + ".epub", ContentType: kind.EPUB, Bytes: w.Bytes, Warnings: w.Warnings}, words, nil
+}
+
+// chapters are the sections as an EPUB has them: a page for each part and
+// chapter, with its scenes on it. An edition may say more of each: named is
+// asked for every section that has a place in the contents.
+func (b *bookOut) chapters(sections []docx.BookSection, named func(id string, c *epub.Chapter, scene string)) []epub.Chapter {
+	var out []epub.Chapter
 	inPart := false
 	for _, s := range sections {
 		// a page with only an empty line holds nothing, so no break stands by it
 		s.Doc.Content = docx.TrimBlank(prosemirror.RejectSuggestions(s.Doc).Content)
-		if s.Level == 0 && len(book.Chapters) > 0 {
-			last := &book.Chapters[len(book.Chapters)-1]
+		if s.Level == 0 && len(out) > 0 {
+			last := &out[len(out)-1]
 			if len(s.Doc.Content) > 0 {
+				anchor := ""
 				// one document, so that its notes are numbered through
 				if len(last.Doc.Content) > 0 {
-					last.Doc.Content = append(last.Doc.Content, prosemirror.Node{Type: "horizontalRule"})
+					rule := prosemirror.Node{Type: "horizontalRule"}
+					if named != nil {
+						anchor = "s" + s.ID
+						rule.Attrs = map[string]any{"anchor": anchor}
+					}
+					last.Doc.Content = append(last.Doc.Content, rule)
 				}
 				last.Doc.Content = append(last.Doc.Content, s.Doc.Content...)
+				if named != nil {
+					named(s.ID, last, anchor)
+				}
 			}
 			continue
 		}
@@ -80,16 +105,12 @@ func (b *bookOut) epub(args features.ServiceArgs, d Deps, o BookOptions) (docs.E
 		} else if s.Level == 2 && inPart && b.parent(s.ID) != b.outline.Book {
 			c.Level = 1
 		}
-		book.Chapters = append(book.Chapters, c)
+		out = append(out, c)
+		if named != nil && s.Level > 0 {
+			named(s.ID, &out[len(out)-1], "")
+		}
 	}
-	w, err := epub.Write(book)
-	if err != nil {
-		return docs.Exported{}, 0, fmt.Errorf("the book cannot be written as an EPUB: %v", err)
-	}
-	if len(w.Bytes) > epub.MaxBytes {
-		return docs.Exported{}, 0, errors.New("the book is too large to send as one file: send some of its chapters")
-	}
-	return docs.Exported{Name: docs.FileName(b.title()) + ".epub", ContentType: kind.EPUB, Bytes: w.Bytes, Warnings: w.Warnings}, words, nil
+	return out
 }
 
 func (b *bookOut) section(id string) manuscript.Section {
@@ -108,7 +129,21 @@ const maxCover = 5 << 20
 
 // cover is the book's cover, when it has one that an EPUB may hold.
 func (b *bookOut) cover(args features.ServiceArgs, d Deps) []byte {
-	ref, _ := b.book["cover"].(map[string]any)
+	raw := fileOf(args, d, b.book["cover"], maxCover)
+	if !isCover(raw) {
+		return nil
+	}
+	return raw
+}
+
+func isCover(raw []byte) bool {
+	return bytes.HasPrefix(raw, []byte("\x89PNG\r\n\x1a\n")) || bytes.HasPrefix(raw, []byte{0xFF, 0xD8, 0xFF})
+}
+
+// fileOf is a file a record of the book holds, nil when it is gone or
+// larger than most.
+func fileOf(args features.ServiceArgs, d Deps, held any, most int64) []byte {
+	ref, _ := held.(map[string]any)
 	if ref == nil || d.Docs.Files == nil {
 		return nil
 	}
@@ -117,8 +152,8 @@ func (b *bookOut) cover(args features.ServiceArgs, d Deps) []byte {
 		return nil
 	}
 	defer in.Close()
-	raw, err := io.ReadAll(io.LimitReader(in, maxCover+1))
-	if err != nil || len(raw) > maxCover || !bytes.HasPrefix(raw, []byte("\x89PNG\r\n\x1a\n")) && !bytes.HasPrefix(raw, []byte{0xFF, 0xD8}) {
+	raw, err := io.ReadAll(io.LimitReader(in, most+1))
+	if err != nil || int64(len(raw)) > most {
 		return nil
 	}
 	return raw

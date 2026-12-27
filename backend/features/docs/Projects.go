@@ -151,7 +151,7 @@ func (d Deps) referencePages(args features.ServiceArgs, ref string) []ReferenceP
 				volumeservice.Hold(args.Context(), dir, dir)
 				if raw, err := os.ReadFile(dir + "/" + PagesFolder + "/" + id + ".doc.json"); err == nil {
 					if doc, err := prosemirror.Parse(raw); err == nil {
-						md := strings.TrimSpace(prosemirror.Markdown(prosemirror.RejectSuggestions(doc)))
+						md := strings.TrimSpace(prosemirror.BriefPictures(prosemirror.Markdown(prosemirror.RejectSuggestions(doc))))
 						title := strings.TrimSpace(fmt.Sprint(p["title"]))
 						if title == "" || title == "<nil>" {
 							title = "Untitled"

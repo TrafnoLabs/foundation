@@ -44,10 +44,13 @@ func (p *plainer) block(n Node) []string {
 	case "horizontalRule", "horizontal_rule", "pageBreak", "sectionBreak", "tableOfContents":
 		return nil
 	case "image":
-		if alt := n.attr("alt"); alt != "" {
-			return []string{alt}
+		var out []string
+		for _, t := range []string{n.attr("alt"), n.attr("caption")} {
+			if t != "" {
+				out = append(out, t)
+			}
 		}
-		return nil
+		return out
 	case "mathBlock", "math_display", "blockMath":
 		return []string{latex(n)}
 	case "pageLink", "embed", "fileBlock":

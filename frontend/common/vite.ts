@@ -6,6 +6,7 @@ import { themeBoot } from './src/theme/boot.ts'
 // Backend routes, passed through to the server by the dev server
 const routes = [
   'kb',
+  'manuscript',
   'ai',
   'index',
   'extensions',

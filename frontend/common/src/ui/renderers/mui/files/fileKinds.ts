@@ -35,3 +35,7 @@ export function viewOf(contentType: string | undefined, compact: boolean, small 
   if (type === 'text/plain') return small ? 'link' : 'text'
   return 'link'
 }
+
+// canOpen tells the files a browser shows by itself; the server serves any
+// other as a download
+export const canOpen = (contentType: string | undefined): boolean => viewOf(contentType, false) !== 'link'
