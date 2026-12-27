@@ -2865,3 +2865,7 @@ Tables and pictures in Markdown documents: *Live Preview* and `MarkdownText` dra
 ### Forge 170j-13
 
 Links between the files of a space's library open in the Library, for guests too: `mui.markdown`'s `open {path}` event, and `MarkdownText` going to a heading of its own text (2026-12-27; `Nexus.md` and `MarkdownEditor.md` › *Changed in forge 170j-13*).
+
+### Forge 099-083
+
+Text pasted into a message or post keeps its formatting, `chat.textField` begins from a document and has headings, `mui.box` takes `upTo`, and *Close tab* closes a page's own tab (2026-12-27; `ServerUI.md` › *Changed in forge 099-083*).
