@@ -706,3 +706,8 @@ A record takes only files its writer uploaded, so a file on one record cannot be
 
 - ***Zip files*** (`records.zipFiles`) packs texts and files that records hold into a zip kept for an entity type's file fields. The run's principal must read each record whose file it takes. Over the `records` section's `maxFileMB` it makes several, in the order given. A file that is gone is left out and named in `problems`; two at one path are told apart by a number.
 - ***Format CSV*** leaves a plain negative number, such as `-12.50`, as it is, so a spreadsheet adds it up; any other cell starting with `-` is still made safe.
+
+## Built in forge 55l-1: CSV as text, and rows already there
+
+- ***Parse CSV*** with `asText` gives every cell as it is written, so a graph decides itself what is a date or a number.
+- ***Write records*** with `existing: skip` passes over a record whose id is there already, and `made` says which were made.

@@ -18,6 +18,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/ai/services/chatservice"
 	"github.com/SgtFlame/foundation/backend/features/billing/books"
+	"github.com/SgtFlame/foundation/backend/features/billing/statement"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/logging"
@@ -48,10 +49,12 @@ type Deps struct {
 
 var filePin = cognition.Pin{ID: "file", Name: "File", Type: "json", Description: "The file: {id} the caller uploaded, or {id, heldBy: {entity, record, field}} held by a record the caller may read"}
 
-// Contribute registers the nodes, and Split payments, which the billing
-// app's graphs need as well (forge 55l-2); deps is read when one runs.
+// Contribute registers the nodes, and Split payments (forge 55l-2) and
+// those of bank statements (forge 55l-1), which the billing app's graphs
+// need as well; deps is read when one runs.
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	books.Contribute(reg)
+	statement.Contribute(reg)
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: KeepID, Source: "billing", Order: 1200}, Title: "Keep receipt", Category: "Billing", Effects: true,
 		Description: "Takes a receipt's file into the caller's own keeping: a file somebody else's record holds, such as an email's attachment, is copied as an upload of the caller's, so a command of theirs may set it; one the caller uploaded is given back as it is. The hash is of the file's bytes, the same for the same file however often it is sent. Kind is what it is by its own bytes: image, pdf, heic (Apple's photo format, which is not read) or empty for anything else.",
