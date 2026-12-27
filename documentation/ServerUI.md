@@ -879,3 +879,7 @@ The browser has a session's tree a moment before the server has finished opening
 - **An item of `mui.list` takes them with `accepts`**, the same word. It is outlined under them, and a drop sends `drop {id, dropped, next}`; the list they come from gets `taken {ids, next}`, to go to the next row. Rows of several words dragged together are taken by nothing. A row of the selection outside the list's window has no word yet, so what handles `drop` checks the rows, as it checks anything a person sends.
 - **The two lists are on one page.** What is carried is kept in the page (`components/order/carry.ts`); the browser's drag holds the word alone, since any page a drag passes over can read it.
 - **Not on a phone**, where a drag scrolls: offer the same in the rows' `menu`. `mui.list`'s own dragging into another order (`drag`) works beside it.
+
+## Changed in forge 68w-4: smaller actions
+
+**`mui.actions` takes `size`**: `small` draws the row with `0.75rem` words and `1rem` icons, for actions repeated under every item of a list, such as each message's. Its buttons stay 24 px high or more. On a phone nothing changes: the sheet keeps its touch targets.
