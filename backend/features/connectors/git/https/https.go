@@ -118,6 +118,8 @@ type Transport struct {
 	Auth func() (transport.AuthMethod, error)
 	// CanWrite is what check reports.
 	CanWrite bool
+	// LFS is the repository's Git LFS server, nil when none is reached.
+	LFS *git.LFS
 }
 
 // New makes a session from settings.
@@ -126,11 +128,12 @@ func New(st Settings, o Options) (*Session, error) {
 		return nil, connectors.Errorf(connectors.CodeInvalid, "the repository URL must start with https://")
 	}
 	tr := Transport{TypeID: TypeID, CanWrite: st.Token != ""}
+	user := st.Username
+	if user == "" {
+		user = "git"
+	}
+	tr.LFS = git.NewLFS(st.URL, user, st.Token, nil)
 	if st.Token != "" || st.Username != "" {
-		user := st.Username
-		if user == "" {
-			user = "git"
-		}
 		auth := &githttp.BasicAuth{Username: user, Password: st.Token}
 		tr.Auth = func() (transport.AuthMethod, error) { return auth, nil }
 	}
@@ -461,7 +464,7 @@ func (s *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		}
 		return git.Result(git.Tree{SHA: c.Hash.String(), Entries: page, Next: next})
 	case "readFile":
-		var a struct{ Ref, Path string }
+		var a git.ReadArgs
 		if err := git.Unmarshal(args, &a); err != nil {
 			return nil, err
 		}
@@ -469,6 +472,7 @@ func (s *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		if err != nil {
 			return nil, err
 		}
+		a.Path = p
 		_, c, err := s.commitAt(ctx, a.Ref, 1)
 		if err != nil {
 			return nil, err
@@ -489,7 +493,7 @@ func (s *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		if err != nil {
 			return nil, connectors.Errorf(connectors.CodeUnavailable, "reading %s: %v", p, err)
 		}
-		res, err := git.FileResult(ctx, s.o.Files, p, f.Hash.String(), data)
+		res, err := git.ReadResult(ctx, s.o.Files, s.tr.LFS, a, f.Hash.String(), data)
 		if err != nil {
 			return nil, err
 		}
@@ -591,6 +595,9 @@ func (s *Session) commit(ctx context.Context, a git.CommitArgs, writes []git.Wri
 	}
 	if head != "" && parent.Hash.String() != head {
 		return git.CommitResult{}, connectors.Errorf(connectors.CodeConflict, "branch %s moved while committing: read it again", a.Branch)
+	}
+	if err := s.tr.LFS.Keep(ctx, writes); err != nil {
+		return git.CommitResult{}, err
 	}
 	files, err := s.files(parent)
 	if err != nil {

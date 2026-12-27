@@ -167,19 +167,23 @@ func RepoContract() connectors.Contract {
 				Errors:   []string{connectors.CodeNotFound, connectors.CodeAuth, connectors.CodeUnavailable},
 			},
 			{
-				ID: "readFile", Title: "Read a file", Description: "Reads one file at a ref. Text up to 1 MB comes inline (base64 for binary content); a larger file is stored in the tenant's file store as the caller and given as a file reference.",
+				ID: "readFile", Title: "Read a file", Description: "Reads one file at a ref. Text up to 1 MB comes inline (base64 for binary content); a larger file, up to 95 MB, is stored in the tenant's file store as the caller and given as a file reference. A file kept with Git LFS is given as itself, not as the pointer git holds.",
 				Effect: connectors.EffectRead,
 				Args: j(`{"type":"object","properties":{` + ref + `,
-  "path":{"type":"string","description":"The file's path from the repository's root"}},"required":["ref","path"]}`),
+  "path":{"type":"string","description":"The file's path from the repository's root"},
+  "pointer":{"type":"boolean","description":"For a file kept with Git LFS, give only its lfs, without fetching the content; any other file is given as usual"}},"required":["ref","path"]}`),
 				Result: j(`{"type":"object","properties":{
   "path":{"type":"string","description":"The file's path"},
   "sha":{"type":"string","description":"Its blob sha"},
   "size":{"type":"integer","description":"Its size in bytes"},
   "encoding":{"type":"string","enum":["text","base64"],"description":"How content is written: text for UTF-8, base64 otherwise"},
   "content":{"type":"string","description":"The content, when it is at most 1 MB"},
-  "file":` + sprintf(fileRef, "The content in the tenant's file store, when it is over 1 MB") + `},"required":["path","sha","size"]}`),
+  "file":` + sprintf(fileRef, "The content in the tenant's file store, when it is over 1 MB") + `,
+  "lfs":{"type":"object","description":"For a file kept with Git LFS, what it keeps","properties":{
+    "sha256":{"type":"string","description":"The content's SHA-256"},
+    "size":{"type":"integer","description":"The content's size in bytes"}},"required":["sha256","size"]}},"required":["path","sha","size"]}`),
 				Examples: []connectors.Example{{Args: j(`{"ref":"main","path":"www/hugo.toml"}`), Result: j(`{"path":"www/hugo.toml","sha":"3b18e512dba79e4c8300dd08aeb37f8e728b8dad","size":44,"encoding":"text","content":"baseURL = \"https://codeandcastles.com/\"\n"}`)}},
-				Errors:   []string{connectors.CodeNotFound, connectors.CodeAuth, connectors.CodeUnavailable},
+				Errors:   []string{connectors.CodeNotFound, connectors.CodeInvalid, connectors.CodeAuth, connectors.CodeNotSupported, connectors.CodeUnavailable},
 			},
 			{
 				ID: "compare", Title: "Compare two commits", Description: "Lists the paths that differ between two refs or commits (base to head), each added, modified or deleted.",
@@ -197,7 +201,7 @@ func RepoContract() connectors.Contract {
 				Errors:   []string{connectors.CodeNotFound, connectors.CodeAuth, connectors.CodeUnavailable},
 			},
 			{
-				ID: "commit", Title: "Commit changes", Description: "Commits changes to files on a branch as one commit: each change writes a file's content (inline, or a file from the tenant's file store) or deletes it. A missing branch is created from base (the default branch when left out). expectHead refuses with conflict when the branch has moved since it was read. Changes that leave every file as it was make no commit. Calls with the same key make one commit.",
+				ID: "commit", Title: "Commit changes", Description: "Commits changes to files on a branch as one commit: each change writes a file's content (inline, or a file from the tenant's file store) or deletes it. A missing branch is created from base (the default branch when left out). expectHead refuses with conflict when the branch has moved since it was read. Changes that leave every file as it was make no commit. When Git LFS will not take a file (its storage is used up), nothing is committed. Calls with the same key make one commit.",
 				Effect: connectors.EffectWrite, Destructive: true, Key: "key",
 				Args: j(`{"type":"object","properties":{
   "branch":{"type":"string","description":"The branch to commit to, without refs/heads/"},
@@ -211,7 +215,8 @@ func RepoContract() connectors.Contract {
     "content":{"type":"string","description":"The new content; give this, file or delete"},
     "encoding":{"type":"string","enum":["text","base64"],"description":"How content is written; text when left out"},
     "file":` + sprintf(fileRef, "The new content from the tenant's file store; give this, content or delete") + `,
-    "delete":{"type":"boolean","description":"Delete the file"}},"required":["path"]}},
+    "delete":{"type":"boolean","description":"Delete the file"},
+    "lfs":{"type":"boolean","description":"Keep the content with Git LFS, for a large file: git holds a pointer to it. Its path needs a line in the repository's .gitattributes (<path> filter=lfs diff=lfs merge=lfs -text), written in the same commit when it is not there"}},"required":["path"]}},
   "key":{"type":"string","description":"An idempotency key, such as the command or run id: calls with the same key make one commit"}},"required":["branch","message","changes"]}`),
 				Result: j(commitResult),
 				Examples: []connectors.Example{{

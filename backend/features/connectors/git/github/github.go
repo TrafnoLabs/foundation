@@ -237,7 +237,7 @@ func (s *Session) send(ctx context.Context, method, u string, body any) (*http.R
 		return nil, nil, &connectors.Error{Code: connectors.CodeUnavailable, Message: "GitHub did not answer", Retry: true}
 	}
 	defer resp.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 2*git.MaxFileBytes))
 	return resp, raw, nil
 }
 
@@ -508,7 +508,7 @@ func (s *Session) call(ctx adapter.Context, op string, args json.RawMessage) (js
 		}
 		return git.Result(git.Tree{SHA: c.SHA, Entries: page, Next: next})
 	case "readFile":
-		var a struct{ Ref, Path string }
+		var a git.ReadArgs
 		if err := git.Unmarshal(args, &a); err != nil {
 			return nil, err
 		}
@@ -516,11 +516,12 @@ func (s *Session) call(ctx adapter.Context, op string, args json.RawMessage) (js
 		if err != nil {
 			return nil, err
 		}
+		a.Path = p
 		sha, data, err := s.readFile(ctx, a.Ref, p)
 		if err != nil {
 			return nil, err
 		}
-		f, err := git.FileResult(ctx, s.files, p, sha, data)
+		f, err := git.ReadResult(ctx, s.files, s.lfs(), a, sha, data)
 		if err != nil {
 			return nil, err
 		}
@@ -739,6 +740,9 @@ func (s *Session) commit(ctx adapter.Context, a git.CommitArgs, writes []git.Wri
 	if err != nil {
 		return git.CommitResult{}, err
 	}
+	if err := s.lfs().Keep(ctx, writes); err != nil {
+		return git.CommitResult{}, err
+	}
 	entries := make([]treeEntry, 0, len(writes))
 	for _, w := range writes {
 		e := treeEntry{Path: w.Path, Mode: "100644", Type: "blob"}
@@ -800,6 +804,15 @@ func (s *Session) commit(ctx adapter.Context, a git.CommitArgs, writes []git.Wri
 		return git.CommitResult{}, err
 	}
 	return git.CommitResult{SHA: made.SHA, Branch: a.Branch, Before: head, Created: head == "", URL: s.commitURL(made.SHA)}, nil
+}
+
+// lfs is the repository's Git LFS server.
+func (s *Session) lfs() *git.LFS {
+	host := "https://github.com"
+	if s.base != DefaultBase {
+		host = strings.TrimSuffix(s.base, "/api/v3")
+	}
+	return git.NewLFS(host+"/"+url.PathEscape(s.st.Owner)+"/"+url.PathEscape(s.st.Repo), "x-access-token", s.st.Token, s.hc)
 }
 
 func (s *Session) commitURL(sha string) string {

@@ -20,6 +20,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors/git"
 	"github.com/SgtFlame/foundation/backend/features/connectors/git/contracttest"
 	githttps "github.com/SgtFlame/foundation/backend/features/connectors/git/https"
+	"github.com/SgtFlame/foundation/backend/features/connectors/git/lfstest"
 )
 
 const backend = "/usr/lib/git-core/git-http-backend"
@@ -61,7 +62,12 @@ func start(t *testing.T) *server {
 	run(t, work, "commit", "-m", "Initial commit")
 	run(t, work, "push", "origin", "HEAD:main")
 	h := &cgi.Handler{Path: backend, Env: []string{"GIT_PROJECT_ROOT=" + root, "GIT_HTTP_EXPORT_ALL=1", "REMOTE_USER=u"}}
+	large := lfstest.New("tok")
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if lfstest.Mine(r.URL.Path) {
+			large.ServeHTTP(w, r)
+			return
+		}
 		if u, p, ok := r.BasicAuth(); !ok || u != "u" || p != "tok" {
 			w.Header().Set("WWW-Authenticate", `Basic realm="git"`)
 			w.WriteHeader(http.StatusUnauthorized)
@@ -118,6 +124,7 @@ func TestSuite(t *testing.T) {
 	s := start(t)
 	sess := open(t, s, "tok")
 	contracttest.Run(t, contracttest.SessionCaller(sess, ctxFor), contracttest.Options{
+		LFS:  true,
 		Push: func(branch string) (string, error) { return s.push(branch, "outside.md", "from outside"), nil },
 		Watch: func(t *testing.T, emit func(adapter.Event)) func() {
 			wctx, cancel := context.WithCancel(context.Background())
