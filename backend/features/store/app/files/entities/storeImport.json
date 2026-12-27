@@ -1,0 +1,136 @@
+{
+  "id": "storeImport",
+  "owner": "app:store",
+  "name": "Listings brought",
+  "description": "One time listings were brought from Etsy (forge 74e-1), from the file a seller downloaded there: which file, how far it is, and what could not be brought. The products are drafts of their own.",
+  "fields": [
+    {
+      "id": "name",
+      "name": "File",
+      "type": "text",
+      "description": "The file's name"
+    },
+    {
+      "id": "file",
+      "name": "The file",
+      "type": "file",
+      "description": "The file as it was uploaded",
+      "required": true
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "working or done",
+      "options": [
+        {
+          "id": "working",
+          "name": "Being brought"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        }
+      ],
+      "required": true,
+      "default": "working"
+    },
+    {
+      "id": "as",
+      "name": "They are",
+      "type": "enum",
+      "description": "What the listings are",
+      "options": [
+        {
+          "id": "guess",
+          "name": "What each listing's words say"
+        },
+        {
+          "id": "physical",
+          "name": "Things to post"
+        },
+        {
+          "id": "digital",
+          "name": "Things to download"
+        }
+      ],
+      "default": "guess"
+    },
+    {
+      "id": "bare",
+      "name": "Without prices",
+      "type": "bool",
+      "description": "Whether prices in another currency are left out, for them to be set by hand"
+    },
+    {
+      "id": "skip",
+      "name": "Left out",
+      "type": "list",
+      "description": "What the person chose to leave out",
+      "items": {
+        "id": "item",
+        "name": "A listing's id",
+        "type": "text",
+        "description": "A listing's id"
+      }
+    },
+    {
+      "id": "at",
+      "name": "So far",
+      "type": "number",
+      "description": "How many rows were looked at"
+    },
+    {
+      "id": "count",
+      "name": "Rows",
+      "type": "number",
+      "description": "How many rows the file has"
+    },
+    {
+      "id": "made",
+      "name": "New",
+      "type": "number",
+      "description": "How many drafts it made"
+    },
+    {
+      "id": "again",
+      "name": "Brought up to date",
+      "type": "number",
+      "description": "How many untouched drafts it brought up to date"
+    },
+    {
+      "id": "problems",
+      "name": "Not brought",
+      "type": "json",
+      "description": "What was refused: [{title, why}]"
+    },
+    {
+      "id": "startedAt",
+      "name": "Started",
+      "type": "createdAt",
+      "description": "When it was started"
+    },
+    {
+      "id": "who",
+      "name": "By",
+      "type": "createdBy",
+      "description": "Who started it"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byStart",
+      "fields": [
+        "startedAt"
+      ]
+    }
+  ],
+  "access": {
+    "delete": "false",
+    "commands": [
+      "store.import.start",
+      "store.import.step"
+    ]
+  },
+  "titleField": "name"
+}

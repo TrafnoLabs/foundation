@@ -1,0 +1,868 @@
+{
+  "id": "store-bringEtsy",
+  "name": "Bring listings from Etsy",
+  "description": "Makes drafts of twenty listings of an Etsy file (forge 74e-1), or brings untouched ones up to date, as the person who started it, then tells the import how far it is. Run again, it does the same twenty and nothing twice.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:store",
+  "variables": [
+    {
+      "id": "todo",
+      "name": "",
+      "type": "json",
+      "description": "The listings of this run, as they were found"
+    },
+    {
+      "id": "bad",
+      "name": "",
+      "type": "json",
+      "description": "What was refused"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "import",
+            "type": "string",
+            "description": "The import's id"
+          },
+          {
+            "id": "after",
+            "type": "string",
+            "description": "The row after which it begins"
+          }
+        ]
+      }
+    },
+    {
+      "id": "imp",
+      "type": "records.get",
+      "title": "The import",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeImport"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "i != nil \u0026\u0026 i.status == \"working\" \u0026\u0026 int(i.at ?? 0) == int(a)"
+      }
+    },
+    {
+      "id": "ifGo",
+      "type": "flow.branch",
+      "title": "Still to do?",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "noneW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"nothing\""
+      }
+    },
+    {
+      "id": "none",
+      "type": "flow.return",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "file",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "i.file"
+      }
+    },
+    {
+      "id": "as",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string((i ?? {})[\"as\"] ?? \"guess\")"
+      }
+    },
+    {
+      "id": "bare",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "i.bare == true"
+      }
+    },
+    {
+      "id": "read",
+      "type": "flow.callGraph",
+      "title": "What it holds",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "graph": "fn-store-readEtsy",
+        "inputs": [
+          {
+            "id": "file",
+            "name": "file",
+            "type": "json",
+            "description": "The file the caller uploaded: {id}"
+          },
+          {
+            "id": "as",
+            "name": "as",
+            "type": "string",
+            "optional": true,
+            "description": "guess (each listing's words, when left out), physical or digital"
+          },
+          {
+            "id": "bare",
+            "name": "bare",
+            "type": "bool",
+            "optional": true,
+            "description": "Whether a price in another currency is left out, to be set by hand"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "rows",
+            "name": "rows",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "listings",
+            "name": "listings",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "counts",
+            "name": "counts",
+            "type": "json",
+            "optional": true
+          },
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string",
+            "optional": true
+          },
+          {
+            "id": "summary",
+            "name": "summary",
+            "type": "string",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "todo",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let from = int(a); let them = ls ?? []; {error: string(e ?? \"\"), count: len(them), at: min(from + 20, len(them)), listings: from \u003e= len(them) ? [] : filter(them[from:min(from + 20, len(them))], #.state in [\"new\", \"again\"] \u0026\u0026 !(string(#.id) in (i.skip ?? [])))}"
+      }
+    },
+    {
+      "id": "hold",
+      "type": "data.setVariable",
+      "title": "As it was found",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "variable": "todo",
+        "type": "json"
+      }
+    },
+    {
+      "id": "t",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "todo",
+        "type": "json"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "variable": "bad",
+        "type": "json"
+      }
+    },
+    {
+      "id": "ls",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "t.listings"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each listing",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "pid",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(l.id)"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let left = filter(l.images, !(# in l.had)); fromPairs(concat([[\"title\", l.title], [\"kind\", l.kind], [\"description\", l.description], [\"tags\", l.tags], [\"options\", l.options],\n  [\"brought\", {\"from\": \"etsy\", key: l.key, import: imp, note: l.note, left: left, failed: []}]], len(l.variants) == 0 ? [[\"variants\", [fromPairs(concat([[\"price\", l.price], [\"stock\", l.stock]], l.sku contains \",\" ? [] : [[\"sku\", l.sku]]))]]] : [[\"variants\", map(l.variants, ({option1: #.option1, option2: string(#.option2 ?? \"\"), price: l.price}))]]))"
+      }
+    },
+    {
+      "id": "save",
+      "type": "live.sendCommand",
+      "title": "Its draft",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "command": "store.product.save"
+      }
+    },
+    {
+      "id": "badV",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat(b ?? [], [{id: string(l.id), title: string(l.title), why: string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)}])"
+      }
+    },
+    {
+      "id": "keepBad",
+      "type": "data.setVariable",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "variable": "bad",
+        "type": "json"
+      }
+    },
+    {
+      "id": "step",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let lost = map(b ?? [], string(#.id)); let ok = filter(t.listings, !(string(#.id) in lost)); {after: int(a), at: t.count == 0 ? 0 : t.at, count: t.count, made: len(filter(ok, #.state == \"new\")), again: len(filter(ok, #.state == \"again\")),\n  problems: concat(t.error == \"\" ? [] : [{title: \"\", why: t.error}], map(b ?? [], ({title: #.title, why: #.why}))), products: map(filter(ok, { let l = #; any(l.images, !(# in l.had)) }), string(#.id))}"
+      }
+    },
+    {
+      "id": "tell",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "command": "store.import.step"
+      }
+    },
+    {
+      "id": "tellM",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "tellA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "doneW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"brought\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "imp",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "imp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "go",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "after"
+      },
+      "to": {
+        "node": "go",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifGo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifGo",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGo",
+        "pin": "false"
+      },
+      "to": {
+        "node": "none",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noneW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "none",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "imp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "file",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "imp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "as",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "imp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "bare",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGo",
+        "pin": "true"
+      },
+      "to": {
+        "node": "read",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "file",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "file"
+      }
+    },
+    {
+      "from": {
+        "node": "as",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "as"
+      }
+    },
+    {
+      "from": {
+        "node": "bare",
+        "pin": "value"
+      },
+      "to": {
+        "node": "read",
+        "pin": "bare"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "listings"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "ls"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "error"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "after"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "imp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "todo",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "read",
+        "pin": "then"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "todo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ls",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "hold",
+        "pin": "then"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ls",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "pid",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "args",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "args",
+        "pin": "imp"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "pid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badV",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "badV",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "message"
+      },
+      "to": {
+        "node": "badV",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "keepBad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepBad",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "step",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "step",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "after"
+      },
+      "to": {
+        "node": "step",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "import"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "step",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "message"
+      },
+      "to": {
+        "node": "tellM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "tellA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tellM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "tell",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "doneW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "status"
+      }
+    }
+  ]
+}

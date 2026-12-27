@@ -1,0 +1,719 @@
+{
+  "id": "store-etsyPictures",
+  "name": "Fetch a listing's pictures",
+  "description": "Fetches the pictures of one listing brought from Etsy (forge 74e-1), from the public addresses in the seller's own file, and puts them on its draft. One that cannot be fetched is listed on the product with why; a site that is busy is asked again later.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:store",
+  "variables": [
+    {
+      "id": "got",
+      "name": "",
+      "type": "json",
+      "description": "What became of each address: [{url, file, why, again}]"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "product",
+            "type": "string",
+            "description": "The product's id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "product",
+      "type": "records.get",
+      "title": "The product",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "left",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "(p?.brought?.left ?? [])[:min(20, len(p?.brought?.left ?? []))]"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(l) \u003e 0"
+      }
+    },
+    {
+      "id": "ifGo",
+      "type": "flow.branch",
+      "title": "Any to fetch?",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "noneW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"nothing\""
+      }
+    },
+    {
+      "id": "none",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each address",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "url",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(u)"
+      }
+    },
+    {
+      "id": "name",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p?.title ?? \"\")"
+      }
+    },
+    {
+      "id": "fetch",
+      "type": "store.bringPicture",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "got",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "got",
+        "type": "json"
+      }
+    },
+    {
+      "id": "gotV",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat(g ?? [], [{url: string(u), file: f, why: string(w ?? \"\"), again: again == true}])"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "data.setVariable",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "variable": "got",
+        "type": "json"
+      }
+    },
+    {
+      "id": "job",
+      "type": "jobs.info",
+      "position": {
+        "x": 0,
+        "y": 600
+      }
+    },
+    {
+      "id": "now",
+      "type": "records.get",
+      "title": "As it is now",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "save",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let got = g ?? []; let ok = filter(got, #.file != nil); let over = int(n ?? 1) \u003e= 4; let wait = over ? [] : filter(got, #.file == nil \u0026\u0026 #.again); let lost = filter(got, #.file == nil \u0026\u0026 (over || !#.again)); let had = p?.images ?? []; let room = max(0, 20 - len(had)); let b = p?.brought ?? {};\n  fromPairs(concat(len(ok) == 0 ? [] : [[\"images\", concat(map(had, ({file: #, alt: string((p?.alts ?? {})[string(#.id)] ?? \"\")})), map(ok[:min(room, len(ok))], ({file: #.file, alt: string(p?.title ?? \"\") + (len(had) + #index == 0 ? \"\" : \", picture \" + string(len(had) + #index + 1))})))]],\n    [[\"brought\", {had: uniq(concat(b.had ?? [], map(ok, #.url))), left: map(wait, #.url), failed: concat(b.failed ?? [], map(lost, ({url: #.url, why: #.why})))}]]))"
+      }
+    },
+    {
+      "id": "put",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "command": "store.product.save"
+      }
+    },
+    {
+      "id": "putM",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "putA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "again",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(filter(g ?? [], #.again)) \u003e 0 \u0026\u0026 int(n ?? 1) \u003c 4"
+      }
+    },
+    {
+      "id": "ifAgain",
+      "type": "flow.branch",
+      "title": "Any to ask for again?",
+      "position": {
+        "x": 2380,
+        "y": 400
+      }
+    },
+    {
+      "id": "busy",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"some pictures could not be fetched yet\""
+      }
+    },
+    {
+      "id": "later",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "doneW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"fetched\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "product"
+      },
+      "to": {
+        "node": "product",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "left",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "left",
+        "pin": "value"
+      },
+      "to": {
+        "node": "go",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifGo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifGo",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGo",
+        "pin": "false"
+      },
+      "to": {
+        "node": "none",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noneW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "none",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "ifGo",
+        "pin": "true"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "left",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "url",
+        "pin": "u"
+      }
+    },
+    {
+      "from": {
+        "node": "product",
+        "pin": "record"
+      },
+      "to": {
+        "node": "name",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "fetch",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "url",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fetch",
+        "pin": "url"
+      }
+    },
+    {
+      "from": {
+        "node": "name",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fetch",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "got",
+        "pin": "value"
+      },
+      "to": {
+        "node": "gotV",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "gotV",
+        "pin": "u"
+      }
+    },
+    {
+      "from": {
+        "node": "fetch",
+        "pin": "file"
+      },
+      "to": {
+        "node": "gotV",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "fetch",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "gotV",
+        "pin": "w"
+      }
+    },
+    {
+      "from": {
+        "node": "fetch",
+        "pin": "again"
+      },
+      "to": {
+        "node": "gotV",
+        "pin": "again"
+      }
+    },
+    {
+      "from": {
+        "node": "fetch",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "gotV",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "product"
+      },
+      "to": {
+        "node": "now",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "got",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "record"
+      },
+      "to": {
+        "node": "save",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "job",
+        "pin": "attempt"
+      },
+      "to": {
+        "node": "save",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "put",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "product"
+      },
+      "to": {
+        "node": "put",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "value"
+      },
+      "to": {
+        "node": "put",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "message"
+      },
+      "to": {
+        "node": "putM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "putA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "putM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "putA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "got",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "job",
+        "pin": "attempt"
+      },
+      "to": {
+        "node": "again",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifAgain",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAgain",
+        "pin": "true"
+      },
+      "to": {
+        "node": "later",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "busy",
+        "pin": "value"
+      },
+      "to": {
+        "node": "later",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "ifAgain",
+        "pin": "false"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "doneW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "status"
+      }
+    }
+  ]
+}

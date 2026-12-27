@@ -34,7 +34,8 @@
     "storeDownload",
     "storeKey",
     "storeStock",
-    "storePrint"
+    "storePrint",
+    "storeImport"
   ],
   "commands": [
     {
@@ -330,6 +331,20 @@
       "action": "entity:storeOrder.update",
       "title": "Keep what was made of a line",
       "description": "Keeps the invoice made for the rest of a deposit, or the project made of a service (forge 74c-3), so that neither is made twice."
+    },
+    {
+      "type": "import.start",
+      "graph": "cmd-store-import-start",
+      "action": "entity:storeImport.create",
+      "title": "Bring Etsy listings",
+      "description": "Starts bringing the listings of an Etsy file into the shop (forge 74e-1), as drafts nobody sees. It goes on by itself, twenty at a time, and fetches their pictures after."
+    },
+    {
+      "type": "import.step",
+      "graph": "cmd-store-import-step",
+      "action": "entity:storeImport.update",
+      "title": "Listings were brought",
+      "description": "Keeps how far an import from Etsy is (forge 74e-1), and in the same commit asks for the next twenty listings and for the pictures of those just made. The import's own job sends it."
     }
   ],
   "queries": [
@@ -346,7 +361,7 @@
     {
       "name": "product",
       "graph": "qry-store-product",
-      "description": "One product whole: {id, title, slug, description, kind, status, images: [{file, alt}], tags, collections, options, from, to, taxCode, noTax, note, madeIn, serviceHow, bookingPage, length, deposit, notice, brief, saves, onceOnSale, currency, variants: [{id, option1, option2, price, was, sku, weight (grams), stock, item (Billing's)}], files: [{id, name, file}], missing: [what it needs before it can be sold]}, or null when there is none; params {id}."
+      "description": "One product whole: {id, title, slug, description, kind, status, images: [{file, alt}], tags, collections, options, from, to, taxCode, noTax, note, madeIn, serviceHow, bookingPage, length, deposit, notice, brief, saves, onceOnSale, currency, variants: [{id, option1, option2, price, was, sku, weight (grams), stock, item (Billing's)}], files: [{id, name, file}], brought (from Etsy, else null): {left: how many pictures are still to be fetched, failed: [{url, why}], note: what to look at}, missing: [what it needs before it can be sold]}, or null when there is none; params {id}."
     },
     {
       "name": "me",
@@ -382,6 +397,11 @@
       "name": "stock",
       "graph": "qry-store-stock",
       "description": "How the stock of one variant changed, newest first: params {variant}. Gives {changes: [{id, at, by (more, or fewer when below nothing), left, why, says (why in words), order (its id), number, who (a user id; empty when the shop did it itself), note}], more: whether there are older ones}."
+    },
+    {
+      "name": "imports",
+      "graph": "qry-store-imports",
+      "description": "The last imports of listings from Etsy, newest first: {imports: [{id, name, status (working or done), at, count, made, again, problems: [{title, why}], startedAt}], pictures: {got, left, failed: [{product, title, url, why}]} and notes: [{product, title, note}] of the newest}."
     }
   ],
   "roles": [
@@ -416,7 +436,8 @@
         "entity:storeStock.read",
         "entity:storePrint.create",
         "entity:storePrint.read",
-        "entity:storePrint.update"
+        "entity:storePrint.update",
+        "entity:storeImport.*"
       ]
     },
     {
@@ -441,7 +462,8 @@
         "entity:storeStock.read",
         "entity:storePrint.create",
         "entity:storePrint.read",
-        "entity:storePrint.update"
+        "entity:storePrint.update",
+        "entity:storeImport.read"
       ]
     },
     {
@@ -455,7 +477,8 @@
         "entity:storeCollection.read",
         "entity:storeFile.read",
         "entity:storeAddress.read",
-        "entity:billingSettings.read"
+        "entity:billingSettings.read",
+        "entity:storeImport.read"
       ]
     },
     {
@@ -520,7 +543,8 @@
         "entity:storeDownload.*",
         "entity:storeKey.*",
         "entity:storeStock.create",
-        "entity:storeStock.read"
+        "entity:storeStock.read",
+        "entity:storeImport.*"
       ]
     }
   ],
@@ -580,6 +604,20 @@
       "title": "Make a project of a service",
       "effect": "write",
       "description": "Makes a Tasks project of a service somebody ordered: args order (its id), line (its place in the order, from 1). It holds what the buyer said they need."
+    },
+    {
+      "name": "readEtsy",
+      "graph": "fn-store-readEtsy",
+      "title": "Read an Etsy listings file",
+      "effect": "read",
+      "description": "Reads an Etsy listings file the person uploaded: args file ({id}), as? (guess, physical or digital), bare? (leave prices in another currency out). Says for each row whether it is new, a draft that would be brought up to date, already here, or needs something."
+    },
+    {
+      "name": "etsyIncome",
+      "graph": "fn-store-etsyIncome",
+      "title": "Past Etsy sales as income",
+      "effect": "write",
+      "description": "Adds up an Etsy orders file the person uploaded by month: args file ({id}), keep? (true makes a draft of income in Billing for each month that has none; false or left out only shows the amounts). Etsy's fees are not in the file. The drafts count once a person posts them in Billing."
     }
   ],
   "triggers": [

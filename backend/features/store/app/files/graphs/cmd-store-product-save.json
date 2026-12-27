@@ -8,7 +8,7 @@
   "spec": {
     "command": "product.save",
     "title": "Make or change a product",
-    "description": "Makes a product (the target a new id) as a draft, or changes only the fields given: args {title?, kind? digital|physical|service, slug?, description?, images? [{file, alt}], tags?, collections?, options? (names, at most 2), variants? [{id?, option1?, option2?, price?, was?, sku?, weight? (grams), stock?}] (all of them, in order: one left out is no longer offered), taxCode?, note?, madeIn?, serviceHow? contact|book, bookingPage?, length?, deposit? (percent paid at once), notice? (hours), brief? (questions, one a line), expect?}. For a product with nothing to choose, give price, was, sku, weight and stock beside the title in place of variants. A new one needs a title. With expect, its saves as you saw it, it refuses to save over somebody else's change. Put it on sale with product.setStatus.",
+    "description": "Makes a product (the target a new id) as a draft, or changes only the fields given: args {title?, kind? digital|physical|service, slug?, description?, images? [{file, alt}], tags?, collections?, options? (names, at most 2), variants? [{id?, option1?, option2?, price?, was?, sku?, weight? (grams), stock?}] (all of them, in order: one left out is no longer offered), taxCode?, note?, madeIn?, serviceHow? contact|book, bookingPage?, length?, deposit? (percent paid at once), notice? (hours), brief? (questions, one a line), brought?, expect?}. For a product with nothing to choose, give price, was, sku, weight and stock beside the title in place of variants. A new one needs a title. With expect, its saves as you saw it, it refuses to save over somebody else's change. Put it on sale with product.setStatus.",
     "args": {
       "type": "object",
       "properties": {
@@ -193,6 +193,10 @@
           "type": "string",
           "description": "For a service that is arranged: what the buyer is asked once they have paid, one question on each line"
         },
+        "brought": {
+          "type": "object",
+          "description": "Where it was brought from: {from (etsy), key, import, note, left: [picture addresses still to fetch], failed: [{url, why}], had: [the addresses fetched]}; what is given is changed. A draft nobody changed since is brought up to date when it is brought again"
+        },
         "expect": {
           "type": "integer",
           "description": "The product's saves as you saw it (0 when it had none)"
@@ -374,7 +378,7 @@
       }
     },
     {
-      "id": "plan",
+      "id": "keptQ",
       "type": "data.expression",
       "position": {
         "x": 1360,
@@ -382,14 +386,38 @@
       },
       "config": {
         "type": "json",
-        "expr": "let a = args ?? {}; let isNew = state == nil; let title = trim(string(a.title ?? state?.title ?? \"\")); let kindNow = string(a.kind ?? state?.kind ?? \"physical\");\nlet others = filter(taken ?? [], string(#.of) != target); let had = string(state?.slug ?? \"\"); let asked = trim(string(a.slug ?? \"\"));\nlet free = filter(map(1..20, base + (# == 1 ? \"\" : \"-\" + string(#))), { let s = #; none(others, string(#.slug) == s) });\nlet slug = asked != \"\" ? base : had != \"\" ? had : len(free) \u003e 0 ? free[0] : base + \"-\" + target;\nlet badSlug = asked == \"\" ? \"\" : asked != base ? \"an address has small letters, digits and dashes only, such as \" + base : any(others, string(#.slug) == base \u0026\u0026 #.now == true) ? \"another product has the address \" + base : \"\";\nlet claimId = \"main-p-\" + slug;\nlet addresses = slug == had ? [] : concat(had == \"\" ? [] : [{id: \"main-p-\" + had, set: {now: false}}],\n  [any(taken ?? [], string(#.slug) == slug) ? {id: claimId, set: {of: target, now: true}} : {id: claimId, values: {shop: \"main\", what: \"product\", of: target, slug: slug, now: true}}]);\nlet pics = a.images == nil ? (state?.images ?? []) : map(a.images, #.file); let badPic = filter(pics, !(string(#.contentType ?? \"\") in [\"image/png\", \"image/jpeg\", \"image/webp\", \"image/gif\"]) || float(#.size ?? 0) \u003e 10485760);\nlet plain = filter(toPairs(a), #[0] in [\"description\", \"tags\", \"taxCode\", \"note\", \"madeIn\", \"serviceHow\", \"bookingPage\", \"length\", \"noTax\", \"snippet\", \"downloads\", \"downloadDays\", \"deposit\", \"notice\", \"brief\"]);\nlet next = fromPairs(concat(state == nil ? [] : toPairs(state), plain, [[\"kind\", kindNow], [\"images\", pics], [\"alts\", a.images == nil ? (state?.alts ?? {}) : fromPairs(map(a.images, [string(#.file.id), trim(string(#.alt ?? \"\"))]))]]));\nlet shown = string(state?.status ?? \"\") in [\"active\", \"soldOut\"]; let prices = map(filter(vs.on, #.price != nil), decRound(#.price, 2)); let sorted = sort(map(prices, { let p = string(#); repeat(\"0\", 14 - len(p)) + p }));\nlet lacks = shown ? concat(\n    len(vs.on) == 0 || any(vs.on, #.price == nil) ? [len(vs.on) \u003e 1 ? \"a price on every option\" : \"a price\"] : any(vs.on, decCmp(#.price, \"0.50\") \u003c 0) ? [\"a price of at least 0.50, the least a card is charged\"] : next.kind == \"service\" \u0026\u0026 next.deposit != nil \u0026\u0026 any(vs.on, decCmp(decMul(#.price, decMul(string(next.deposit), \"0.01\"), 2), \"0.50\") \u003c 0) ? [\"a deposit of at least 0.50, the least a card is charged\"] : [],\n    len(next.images ?? []) == 0 ? [\"a picture\"] : any(next.images, trim(string((next.alts ?? {})[string(#.id)] ?? \"\")) == \"\") ? [\"words for every picture, for those who cannot see it\"] : [],\n    next.kind == \"digital\" \u0026\u0026 len(files ?? []) == 0 \u0026\u0026 none(vs.on, #.keyed == true) \u0026\u0026 trim(string(next.snippet ?? \"\")) == \"\" ? [\"what people get: a file, keys, or something to copy\"] : [],\n    next.kind == \"physical\" \u0026\u0026 any(vs.on, float(#.weight ?? 0) \u003c= 0) ? [len(vs.on) \u003e 1 ? \"a weight on every option\" : \"its weight\"] : [],\n    next.kind == \"service\" \u0026\u0026 next.serviceHow == \"book\" \u0026\u0026 trim(string(next.bookingPage ?? \"\")) == \"\" ? [\"the booking page people choose a time on\"] : [],\n    next.kind == \"physical\" \u0026\u0026 !(len(shop?.postage?.zones ?? []) \u003e 0 || shop?.postage?.pickup?.on == true) ? [\"what posting costs, in the shop's settings\"] : [],\n    trim(string(shop?.returns ?? \"\")) == \"\" ? [\"the shop's returns policy\"] : []) : [];\nlet label = {name: title, was: string(state?.title ?? \"\")};\n{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : !isNew \u0026\u0026 a.expect != nil \u0026\u0026 int(a.expect) != int(state.saves ?? 0) ? \"the product was changed since you opened it: look at it again before you save\"\n   : title == \"\" ? \"a product needs a title\" : !isNew \u0026\u0026 kindNow != state.kind \u0026\u0026 state.status != \"draft\" ? \"what it is changes only while it is a draft\" : vs.problem != \"\" ? vs.problem : badSlug != \"\" ? badSlug\n   : len(badPic) \u003e 0 ? \"a picture is PNG, JPEG, WebP or GIF, at most 10 MB\" : any([a.madeIn, a.length, a.downloads, a.downloadDays], # != nil \u0026\u0026 int(#) \u003c 1) ? \"a number of days, minutes or downloads is at least 1\"\n   : a.deposit != nil \u0026\u0026 (int(a.deposit) \u003c 1 || int(a.deposit) \u003e 99) ? \"a deposit is from 1 to 99 percent of the price: leave it out to be paid all at once\" : a.notice != nil \u0026\u0026 (int(a.notice) \u003c 0 || int(a.notice) \u003e 720) ? \"a notice is from 0 to 720 hours\" : len(filter(split(string(a.brief ?? \"\"), \"\\n\"), trim(#) != \"\")) \u003e 8 || len(string(a.brief ?? \"\")) \u003e 2000 ? \"ask at most 8 questions, each on its own line\"\n   : len(string(a.snippet ?? \"\")) \u003e 20000 ? \"what buyers copy is too long: at most 20,000 characters\"\n   : len(lacks) \u003e 0 ? \"it is on sale, so it still needs \" + join(lacks, \", \") + \": hide it first to leave that out\" : \"\",\n create: isNew, addresses: addresses,\n values: fromPairs(concat(plain, a.images == nil ? [] : [[\"images\", pics], [\"alts\", next.alts]], a.collections == nil ? [] : [[\"collections\", uniq(map(a.collections, string(#)))]],\n   isNew ? [[\"shop\", \"main\"], [\"status\", \"draft\"]] : [], [[\"title\", title], [\"kind\", kindNow], [\"slug\", slug], [\"options\", vs.options], [\"from\", len(sorted) == 0 ? nil : decRound(sorted[0], 2)], [\"to\", len(sorted) == 0 ? nil : decRound(sorted[len(sorted) - 1], 2)], [\"saves\", int(state?.saves ?? 0) + 1]])),\n variants: concat(map(vs.want, { let w = #; let vals = concat(toPairs(w.v), [[\"product\", target], [\"item\", w.v.item ?? (w.v.price == nil ? nil : \"store-\" + w.id)]]); w.old == nil ? {id: w.id, values: fromPairs(filter(vals, #[1] != nil))} : {id: w.id, set: fromPairs(filter(vals, #[0] != \"stock\" || w.counts))} }), map(vs.gone, ({id: string(#._id), set: {active: false}}))),\n items: concat(filter(map(vs.want, { let w = #; let says = trim(join(filter([w.v.option1, w.v.option2], # != \"\"), \", \")); let name = title + (says == \"\" ? \"\" : \" (\" + says + \")\");\n     let hadSays = w.old == nil ? \"\" : trim(join(filter([string(w.old.option1 ?? \"\"), string(w.old.option2 ?? \"\")], # != \"\"), \", \")); let nameWas = label.was + (hadSays == \"\" ? \"\" : \" (\" + hadSays + \")\");\n     let set = concat(name != nameWas ? [[\"name\", name]] : [], w.old?.price != nil \u0026\u0026 w.v.price != nil \u0026\u0026 decCmp(w.old.price, w.v.price) == 0 ? [] : [[\"rate\", decRound(w.v.price ?? \"0\", 2)]], w.old?.active == false ? [[\"active\", true]] : []);\n     w.v.item == nil ? (w.v.price == nil ? nil : {id: \"store-\" + w.id, values: {name: name, rate: decRound(w.v.price, 2), active: true}}) : len(set) == 0 ? nil : {id: w.v.item, set: fromPairs(set)} }), # != nil),\n   vs.changed || title == label.was ? [] : map(filter(vs.on, #.item != nil), { let says = trim(join(filter([string(#.option1 ?? \"\"), string(#.option2 ?? \"\")], # != \"\"), \", \")); ({id: string(#.item), set: {name: title + (says == \"\" ? \"\" : \" (\" + says + \")\")}}) }),\n   map(filter(vs.gone, #.item != nil), ({id: string(#.item), set: {active: false}})))}"
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], map(filter(vs.want ?? [], #.v.item == nil), \"store-\" + #.id))}, limit: 101, fields: [\"name\"]}"
+      }
+    },
+    {
+      "id": "keptItems",
+      "type": "records.query",
+      "title": "Items Billing kept of it",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingItem"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let a = args ?? {}; let isNew = state == nil; let title = trim(string(a.title ?? state?.title ?? \"\")); let kindNow = string(a.kind ?? state?.kind ?? \"physical\");\nlet others = filter(taken ?? [], string(#.of) != target); let had = string(state?.slug ?? \"\"); let asked = trim(string(a.slug ?? \"\"));\nlet free = filter(map(1..20, base + (# == 1 ? \"\" : \"-\" + string(#))), { let s = #; none(others, string(#.slug) == s) });\nlet slug = asked != \"\" ? base : had != \"\" ? had : len(free) \u003e 0 ? free[0] : base + \"-\" + target;\nlet badSlug = asked == \"\" ? \"\" : asked != base ? \"an address has small letters, digits and dashes only, such as \" + base : any(others, string(#.slug) == base \u0026\u0026 #.now == true) ? \"another product has the address \" + base : \"\";\nlet claimId = \"main-p-\" + slug;\nlet addresses = slug == had ? [] : concat(had == \"\" ? [] : [{id: \"main-p-\" + had, set: {now: false}}],\n  [any(taken ?? [], string(#.slug) == slug) ? {id: claimId, set: {of: target, now: true}} : {id: claimId, values: {shop: \"main\", what: \"product\", of: target, slug: slug, now: true}}]);\nlet pics = a.images == nil ? (state?.images ?? []) : map(a.images, #.file); let badPic = filter(pics, !(string(#.contentType ?? \"\") in [\"image/png\", \"image/jpeg\", \"image/webp\", \"image/gif\"]) || float(#.size ?? 0) \u003e 10485760);\nlet plain = filter(toPairs(a), #[0] in [\"description\", \"tags\", \"taxCode\", \"note\", \"madeIn\", \"serviceHow\", \"bookingPage\", \"length\", \"noTax\", \"snippet\", \"downloads\", \"downloadDays\", \"deposit\", \"notice\", \"brief\"]);\nlet next = fromPairs(concat(state == nil ? [] : toPairs(state), plain, [[\"kind\", kindNow], [\"images\", pics], [\"alts\", a.images == nil ? (state?.alts ?? {}) : fromPairs(map(a.images, [string(#.file.id), trim(string(#.alt ?? \"\"))]))]]));\nlet shown = string(state?.status ?? \"\") in [\"active\", \"soldOut\"]; let prices = map(filter(vs.on, #.price != nil), decRound(#.price, 2)); let sorted = sort(map(prices, { let p = string(#); repeat(\"0\", 14 - len(p)) + p }));\nlet lacks = shown ? concat(\n    len(vs.on) == 0 || any(vs.on, #.price == nil) ? [len(vs.on) \u003e 1 ? \"a price on every option\" : \"a price\"] : any(vs.on, decCmp(#.price, \"0.50\") \u003c 0) ? [\"a price of at least 0.50, the least a card is charged\"] : next.kind == \"service\" \u0026\u0026 next.deposit != nil \u0026\u0026 any(vs.on, decCmp(decMul(#.price, decMul(string(next.deposit), \"0.01\"), 2), \"0.50\") \u003c 0) ? [\"a deposit of at least 0.50, the least a card is charged\"] : [],\n    len(next.images ?? []) == 0 ? [\"a picture\"] : any(next.images, trim(string((next.alts ?? {})[string(#.id)] ?? \"\")) == \"\") ? [\"words for every picture, for those who cannot see it\"] : [],\n    next.kind == \"digital\" \u0026\u0026 len(files ?? []) == 0 \u0026\u0026 none(vs.on, #.keyed == true) \u0026\u0026 trim(string(next.snippet ?? \"\")) == \"\" ? [\"what people get: a file, keys, or something to copy\"] : [],\n    next.kind == \"physical\" \u0026\u0026 any(vs.on, float(#.weight ?? 0) \u003c= 0) ? [len(vs.on) \u003e 1 ? \"a weight on every option\" : \"its weight\"] : [],\n    next.kind == \"service\" \u0026\u0026 next.serviceHow == \"book\" \u0026\u0026 trim(string(next.bookingPage ?? \"\")) == \"\" ? [\"the booking page people choose a time on\"] : [],\n    next.kind == \"physical\" \u0026\u0026 !(len(shop?.postage?.zones ?? []) \u003e 0 || shop?.postage?.pickup?.on == true) ? [\"what posting costs, in the shop's settings\"] : [],\n    trim(string(shop?.returns ?? \"\")) == \"\" ? [\"the shop's returns policy\"] : []) : [];\nlet label = {name: title, was: string(state?.title ?? \"\")}; let cameBy = state?.brought ?? {}; let saves = int(state?.saves ?? 0) + 1;\nlet brought = a.brought != nil ? fromPairs(concat(filter(toPairs(cameBy), { let k = #[0]; none(keys(a.brought), # == k) \u0026\u0026 k != \"saves\" }), toPairs(a.brought), [[\"saves\", isNew || cameBy.saves != nil \u0026\u0026 int(cameBy.saves) == saves - 1 ? saves : int(cameBy.saves ?? 0)]])) : a.images != nil \u0026\u0026 len(cameBy.failed ?? []) \u003e 0 ? fromPairs(concat(filter(toPairs(cameBy), #[0] != \"failed\"), [[\"failed\", []]])) : nil;\n{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : !isNew \u0026\u0026 a.expect != nil \u0026\u0026 int(a.expect) != int(state.saves ?? 0) ? \"the product was changed since you opened it: look at it again before you save\"\n   : title == \"\" ? \"a product needs a title\" : !isNew \u0026\u0026 kindNow != state.kind \u0026\u0026 state.status != \"draft\" ? \"what it is changes only while it is a draft\" : vs.problem != \"\" ? vs.problem : badSlug != \"\" ? badSlug\n   : len(badPic) \u003e 0 ? \"a picture is PNG, JPEG, WebP or GIF, at most 10 MB\" : any([a.madeIn, a.length, a.downloads, a.downloadDays], # != nil \u0026\u0026 int(#) \u003c 1) ? \"a number of days, minutes or downloads is at least 1\"\n   : a.deposit != nil \u0026\u0026 (int(a.deposit) \u003c 1 || int(a.deposit) \u003e 99) ? \"a deposit is from 1 to 99 percent of the price: leave it out to be paid all at once\" : a.notice != nil \u0026\u0026 (int(a.notice) \u003c 0 || int(a.notice) \u003e 720) ? \"a notice is from 0 to 720 hours\" : len(filter(split(string(a.brief ?? \"\"), \"\\n\"), trim(#) != \"\")) \u003e 8 || len(string(a.brief ?? \"\")) \u003e 2000 ? \"ask at most 8 questions, each on its own line\"\n   : len(string(a.snippet ?? \"\")) \u003e 20000 ? \"what buyers copy is too long: at most 20,000 characters\"\n   : len(lacks) \u003e 0 ? \"it is on sale, so it still needs \" + join(lacks, \", \") + \": hide it first to leave that out\" : \"\",\n create: isNew, addresses: addresses,\n values: fromPairs(concat(plain, a.images == nil ? [] : [[\"images\", pics], [\"alts\", next.alts]], brought == nil ? [] : [[\"brought\", brought]], string(a.brought?.import ?? \"\") == \"\" ? [] : [[\"import\", string(a.brought.import)]], a.collections == nil ? [] : [[\"collections\", uniq(map(a.collections, string(#)))]],\n   isNew ? [[\"shop\", \"main\"], [\"status\", \"draft\"]] : [], [[\"title\", title], [\"kind\", kindNow], [\"slug\", slug], [\"options\", vs.options], [\"from\", len(sorted) == 0 ? nil : decRound(sorted[0], 2)], [\"to\", len(sorted) == 0 ? nil : decRound(sorted[len(sorted) - 1], 2)], [\"saves\", saves]])),\n variants: concat(map(vs.want, { let w = #; let vals = concat(toPairs(w.v), [[\"product\", target], [\"item\", w.v.item ?? (w.v.price == nil ? nil : \"store-\" + w.id)]]); w.old == nil ? {id: w.id, values: fromPairs(filter(vals, #[1] != nil))} : {id: w.id, set: fromPairs(filter(vals, #[0] != \"stock\" || w.counts))} }), map(vs.gone, ({id: string(#._id), set: {active: false}}))),\n items: concat(filter(map(vs.want, { let w = #; let says = trim(join(filter([w.v.option1, w.v.option2], # != \"\"), \", \")); let name = title + (says == \"\" ? \"\" : \" (\" + says + \")\");\n     let hadSays = w.old == nil ? \"\" : trim(join(filter([string(w.old.option1 ?? \"\"), string(w.old.option2 ?? \"\")], # != \"\"), \", \")); let nameWas = label.was + (hadSays == \"\" ? \"\" : \" (\" + hadSays + \")\");\n     let set = concat(name != nameWas ? [[\"name\", name]] : [], w.old?.price != nil \u0026\u0026 w.v.price != nil \u0026\u0026 decCmp(w.old.price, w.v.price) == 0 ? [] : [[\"rate\", decRound(w.v.price ?? \"0\", 2)]], w.old?.active == false ? [[\"active\", true]] : []);\n     w.v.item == nil ? (w.v.price == nil ? nil : any(olds ?? [], string(#._id) == \"store-\" + w.id) ? {id: \"store-\" + w.id, set: {name: name, rate: decRound(w.v.price, 2), active: true}} : {id: \"store-\" + w.id, values: {name: name, rate: decRound(w.v.price, 2), active: true}}) : len(set) == 0 ? nil : {id: w.v.item, set: fromPairs(set)} }), # != nil),\n   vs.changed || title == label.was ? [] : map(filter(vs.on, #.item != nil), { let says = trim(join(filter([string(#.option1 ?? \"\"), string(#.option2 ?? \"\")], # != \"\"), \", \")); ({id: string(#.item), set: {name: title + (says == \"\" ? \"\" : \" (\" + says + \")\")}}) }),\n   map(filter(vs.gone, #.item != nil), ({id: string(#.item), set: {active: false}})))}"
       }
     },
     {
       "id": "refused",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -401,7 +429,7 @@
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 2040,
+        "x": 2720,
         "y": 0
       }
     },
@@ -409,7 +437,7 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 200
       },
       "config": {
@@ -421,7 +449,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 0
       }
     },
@@ -429,7 +457,7 @@
       "id": "isNew",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 400
       },
       "config": {
@@ -442,7 +470,7 @@
       "type": "flow.branch",
       "title": "New or changed",
       "position": {
-        "x": 2380,
+        "x": 3060,
         "y": 200
       }
     },
@@ -483,7 +511,7 @@
       "id": "newVals",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 600
       },
       "config": {
@@ -495,7 +523,7 @@
       "id": "vals",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 800
       },
       "config": {
@@ -507,7 +535,7 @@
       "id": "create",
       "type": "records.create",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -518,7 +546,7 @@
       "id": "update",
       "type": "records.update",
       "position": {
-        "x": 2720,
+        "x": 3400,
         "y": 200
       },
       "config": {
@@ -529,7 +557,7 @@
       "id": "itemsList",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 1000
       },
       "config": {
@@ -542,7 +570,7 @@
       "type": "records.writeMany",
       "title": "What Billing charges for it",
       "position": {
-        "x": 3060,
+        "x": 3740,
         "y": 0
       },
       "config": {
@@ -553,7 +581,7 @@
       "id": "varsList",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 1200
       },
       "config": {
@@ -566,7 +594,7 @@
       "type": "records.writeMany",
       "title": "Its variants",
       "position": {
-        "x": 3400,
+        "x": 4080,
         "y": 0
       },
       "config": {
@@ -577,7 +605,7 @@
       "id": "addrList",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 1400
       },
       "config": {
@@ -590,7 +618,7 @@
       "type": "records.writeMany",
       "title": "Where its page is",
       "position": {
-        "x": 3740,
+        "x": 4420,
         "y": 0
       },
       "config": {
@@ -602,7 +630,7 @@
       "type": "data.expression",
       "title": "What changed in the count",
       "position": {
-        "x": 1700,
+        "x": 2380,
         "y": 1600
       },
       "config": {
@@ -615,7 +643,7 @@
       "type": "records.writeMany",
       "title": "Written down",
       "position": {
-        "x": 4080,
+        "x": 4760,
         "y": 0
       },
       "config": {
@@ -776,6 +804,26 @@
     },
     {
       "from": {
+        "node": "variants",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keptQ",
+        "pin": "vs"
+      }
+    },
+    {
+      "from": {
+        "node": "keptQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keptItems",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
         "node": "event",
         "pin": "args"
       },
@@ -822,6 +870,16 @@
       "to": {
         "node": "plan",
         "pin": "vs"
+      }
+    },
+    {
+      "from": {
+        "node": "keptItems",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "olds"
       }
     },
     {
