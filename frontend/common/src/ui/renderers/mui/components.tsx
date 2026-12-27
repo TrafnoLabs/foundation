@@ -164,8 +164,12 @@ export function MuiGrid(p: P) {
   )
 }
 
+// upTo: as tall as what it holds, up to a share of the column it is in, then
+// scrolling (forge 099-083)
+const upToOf = (p: P) => (typeof p.props.upTo === 'number' ? { flex: '0 1 auto', minHeight: 0, maxHeight: `${p.props.upTo}%`, overflow: 'auto' } : undefined)
+
 export function MuiBox(p: P) {
-  return <Box sx={{ ...fillOf(p), ...growOf(p), ...sxOf(p) }}>{p.children}</Box>
+  return <Box sx={{ ...fillOf(p), ...growOf(p), ...upToOf(p), ...sxOf(p) }}>{p.children}</Box>
 }
 
 export function MuiCard(p: P) {

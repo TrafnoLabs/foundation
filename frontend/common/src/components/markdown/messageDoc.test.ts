@@ -59,3 +59,11 @@ test("a post's document", () => {
   assert.deepEqual(postDoc('|a|\n|-|\n|b|')?.content, [{ type: 'table', content: [{ type: 'tableRow', content: [cell('tableHeader', 'a')] }, { type: 'tableRow', content: [cell('tableCell', 'b')] }] }])
   assert.deepEqual(postDoc('[x](javascript:alert(1))'), p(t('[x](javascript:alert(1))')))
 })
+
+test("a post's document goes back to its Markdown", () => {
+  for (const s of ['# Title\n\n**one** and *two*', '- [x] done\n  - more\n- [ ] not yet', '- a\n  1. b\n  2. c', '| a | b |\n| --- | --- |\n| **1** | x \\| y |', '> said\n>\n> - so', '```go\nx := 1\n```'])
+    assert.equal(markdownOf(postDoc(s)!), s)
+  // What Markdown has no words for is left out, its text kept
+  const doc: DocNode = { type: 'doc', content: [{ type: 'callout', content: [{ type: 'paragraph', content: [t('red', 'textStyle', 'bold')] }, { type: 'paragraph', content: [t('two')] }] }] }
+  assert.equal(markdownOf(doc), '**red**\n\ntwo')
+})

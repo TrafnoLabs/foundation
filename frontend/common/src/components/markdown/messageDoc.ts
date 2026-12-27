@@ -128,6 +128,9 @@ function postText(n: DocNode): DocNode {
 
 // ---- Document to Markdown
 
+// markdownOf writes a message's document, and a post's too, with that
+// editor's tables and check lists (forge 099-083); colours and the like,
+// which Markdown has no words for, are left out
 export function markdownOf(doc: DocNode): string {
   return blocksText(doc.content ?? [])
 }
@@ -141,7 +144,7 @@ function blocksText(nodes: DocNode[], tight = false): string {
     bullet = before?.type === n.type && bullet === '-' ? '*' : '-'
     const text = blockText(n, bullet)
     if (!text && n.type !== 'listItem') continue
-    const list = n.type === 'bulletList' || (n.type === 'orderedList' && (n.attrs?.start ?? 1) === 1)
+    const list = n.type === 'bulletList' || n.type === 'taskList' || (n.type === 'orderedList' && (n.attrs?.start ?? 1) === 1)
     out += (before ? (tight && list && before.type === 'paragraph' ? '\n' : '\n\n') : '') + text
     before = n
   }
@@ -171,19 +174,24 @@ function blockText(n: DocNode, bullet: string): string {
       return '---'
     case 'keptBlock':
       return String(n.attrs?.markdown ?? '')
+    case 'taskList':
+      return inside.map((item) => itemText(item, bullet + ' ', item.attrs?.checked ? '[x] ' : '[ ] ')).join('\n')
+    case 'table':
+      return tableOf(n)
     default:
-      return inlineText(inside)
+      // A block this editor does not know is what is in it
+      return inside.some((c) => c.content || c.type === 'paragraph') ? blocksText(inside) : inlineText(inside)
   }
 }
 
-function itemText(item: DocNode, mark: string): string {
-  const text = blocksText(item.content ?? [], true)
+function itemText(item: DocNode, mark: string, box = ''): string {
+  const text = box + blocksText(item.content ?? [], true)
   return (mark + text.split('\n').join('\n' + ' '.repeat(mark.length))).replace(/ +$/gm, '')
 }
 
-function inlineText(nodes: DocNode[], prefix = ''): string {
-  const runs = tidy(nodes.map((n): Run => {
-    if (n.type === 'hardBreak') return { text: prefix ? ' ' : '\n' } // a heading is one line
+function runsIn(nodes: DocNode[], oneLine: boolean): Run[] {
+  return nodes.map((n): Run => {
+    if (n.type === 'hardBreak') return { text: oneLine ? ' ' : '\n' } // a heading is one line
     if (n.type === 'keptInline') return { kept: true, text: String(n.attrs?.markdown ?? '') }
     const r: Run = { text: n.text ?? '' }
     for (const m of n.marks ?? []) {
@@ -192,7 +200,11 @@ function inlineText(nodes: DocNode[], prefix = ''): string {
       else if (k) r[k] = true
     }
     return r
-  }))
+  })
+}
+
+function inlineText(nodes: DocNode[], prefix = ''): string {
+  const runs = tidy(runsIn(nodes, prefix !== ''))
   if (runs.length === 0) return ''
   // Markdown has no way to end bold after a stop with a letter against it
   // (**Note:**this): the stop is left plain then, or at worst all of it
@@ -205,11 +217,18 @@ function inlineText(nodes: DocNode[], prefix = ''): string {
   return ''
 }
 
-// tableText writes a table back, each cell on its line
-function tableText(b: Extract<Block, { t: 'table' }>): string {
-  const cell = (c: Inline[]) => write(tidy(runsOf(c)), true).replace(/\n/g, ' ')
-  const row = (cells: Inline[][]) => '| ' + cells.map(cell).join(' | ') + ' |'
-  return [row(b.head), '|' + ' --- |'.repeat(b.head.length), ...b.rows.map(row)].join('\n')
+// tableText writes a table back, each row on its line
+const tableText = (b: Extract<Block, { t: 'table' }>) => tableRows([b.head, ...b.rows].map((row) => row.map((c) => runsOf(c))))
+
+// tableOf writes an editor's table; what is in a cell becomes one line
+const tableOf = (n: DocNode) => tableRows((n.content ?? []).map((row) => (row.content ?? []).map((cell) => (cell.content ?? []).flatMap((b, i) => [...(i > 0 ? [{ text: ' ' }] : []), ...wordsIn(b)]))))
+
+const wordsIn = (b: DocNode): Run[] => ((b.content ?? []).some((c) => c.content) ? b.content!.flatMap((c, i) => [...(i > 0 ? [{ text: ' ' }] : []), ...wordsIn(c)]) : runsIn(b.content ?? [], true))
+
+function tableRows(rows: Run[][][]): string {
+  const width = Math.max(1, ...rows.map((r) => r.length))
+  const row = (cells: Run[][]) => '| ' + Array.from({ length: width }, (_, i) => write(tidy(cells[i] ?? []), true).replace(/\n/g, ' ')).join(' | ') + ' |'
+  return [row(rows[0] ?? []), '|' + ' --- |'.repeat(width), ...rows.slice(1).map(row)].join('\n')
 }
 
 // tidy joins what looks the same, keeps the spaces at the edge of what is

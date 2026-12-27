@@ -3,7 +3,7 @@
 // new paragraph and Ctrl+Enter sends. Loaded only when it is opened.
 
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Box, Button, Divider, IconButton, Paper, Popover, Popper, Stack, TextField, Tooltip, Typography } from '@mui/material'
+import { Box, Button, Divider, IconButton, MenuItem, Paper, Popover, Popper, Select, Stack, TextField, Tooltip, Typography } from '@mui/material'
 import CloseFullscreenIcon from '@mui/icons-material/CloseFullscreen'
 import CodeIcon from '@mui/icons-material/Code'
 import DataObjectIcon from '@mui/icons-material/DataObject'
@@ -14,8 +14,9 @@ import FormatListNumberedIcon from '@mui/icons-material/FormatListNumbered'
 import FormatQuoteIcon from '@mui/icons-material/FormatQuote'
 import InsertLinkIcon from '@mui/icons-material/InsertLink'
 import StrikethroughSIcon from '@mui/icons-material/StrikethroughS'
+import type { Level } from '@tiptap/extension-heading'
 import { useEditor, useEditorState, type Editor } from '@tiptap/react'
-import { Node as PMNode, Slice } from '@tiptap/pm/model'
+import { Node as PMNode, Slice, type Schema } from '@tiptap/pm/model'
 import { EmojiButton } from '../../emoji/EmojiPicker.tsx'
 import { EmojiTyping } from '../../editors/richtext/emojiTyping.tsx'
 import { StableEditorContent } from '../../editors/richtext/StableEditorContent.tsx'
@@ -25,10 +26,16 @@ import { docOf, markdownOf, type DocNode } from '../markdown/messageDoc.ts'
 import { messageTextSx } from '../markdown/MessageText.tsx'
 import type { MessageBoxProps } from './MessageBox.tsx'
 import { MentionMenu } from './MentionMenu.tsx'
+import { pastedMarkdown } from './pasted.ts'
 import { messageExtensions } from './richMessage.ts'
 
 const mac = /Mac|iPhone|iPad/.test(navigator.platform)
 const ctrl = (key: string) => (mac ? '⌘' + key : 'Ctrl+' + key)
+
+function sliceOf(schema: Schema, markdown: string): Slice {
+  const doc = PMNode.fromJSON(schema, docOf(markdown))
+  return new Slice(doc.content, doc.firstChild?.isTextblock ? 1 : 0, doc.lastChild?.isTextblock ? 1 : 0)
+}
 
 export default function RichMessageBox({ value, onChange, onSubmit, onBlur, people = [], label, showLabel, placeholder, rows, disabled, compact, focus, onCollapse }: MessageBoxProps & { focus: boolean; onCollapse: () => void }) {
   const written = useRef(value) // the Markdown the document stands for
@@ -58,9 +65,20 @@ export default function RichMessageBox({ value, onChange, onSubmit, onBlur, peop
         return false
       },
       // Pasted Markdown is formatted, as it will be for readers
-      clipboardTextParser: (text, _context, _plain, view) => {
-        const doc = PMNode.fromJSON(view.state.schema, docOf(text))
-        return new Slice(doc.content, doc.firstChild?.isTextblock ? 1 : 0, doc.lastChild?.isTextblock ? 1 : 0)
+      clipboardTextParser: (text, _context, _plain, view) => sliceOf(view.state.schema, text),
+      // and so is what was copied from a page, read as the plain box reads
+      // it (forge 099-083); what this editor copied it takes as it is
+      handlePaste: (view, e) => {
+        const data = e.clipboardData
+        const html = data?.getData('text/html') ?? ''
+        if (!data || !html || html.includes('data-pm-slice') || view.state.selection.$from.parent.type.spec.code) return false
+        const markdown = pastedMarkdown(data)
+        if (markdown) {
+          view.dispatch(view.state.tr.replaceSelection(sliceOf(view.state.schema, markdown)).scrollIntoView().setMeta('paste', true).setMeta('uiEvent', 'paste'))
+          return true
+        }
+        const text = data.getData('text/plain')
+        return data.files.length === 0 && text !== '' && view.pasteText(text)
       },
     },
     onUpdate: ({ editor: e }) => {
@@ -90,11 +108,11 @@ export default function RichMessageBox({ value, onChange, onSubmit, onBlur, peop
   return (
     <Paper variant="outlined" sx={{ flex: 1, minWidth: 0, bgcolor: 'transparent', '&:focus-within': { borderColor: 'primary.main' } }} data-message-editor>
       {showLabel && <Typography variant="caption" color="text.secondary" component="div" sx={{ px: 1.5, pt: 0.75 }}>{label}</Typography>}
-      <Toolbar editor={editor} disabled={disabled} compact={compact} onLink={() => openLink.current()} onCollapse={onCollapse} />
+      <Toolbar editor={editor} disabled={disabled} compact={compact} long={!!rows} onLink={() => openLink.current()} onCollapse={onCollapse} />
       <Divider />
       <Box
         sx={(theme) => ({
-          position: 'relative', px: 1.5, py: 1, maxHeight: '45vh', overflowY: 'auto',
+          position: 'relative', px: 1.5, py: 1, maxHeight: rows ? '60vh' : '45vh', overflowY: 'auto',
           '& .ProseMirror': { ...messageTextSx(theme), outline: 'none', minHeight: `${Math.max(3, rows ?? 0) * 1.6}em` },
           '& .ProseMirror li > p': { display: 'block' },
           '& [data-kept]': { opacity: 0.8 },
@@ -113,12 +131,13 @@ export default function RichMessageBox({ value, onChange, onSubmit, onBlur, peop
   )
 }
 
-function Toolbar({ editor, disabled, compact, onLink, onCollapse }: { editor: Editor; disabled?: boolean; compact?: boolean; onLink: () => void; onCollapse: () => void }) {
+function Toolbar({ editor, disabled, compact, long, onLink, onCollapse }: { editor: Editor; disabled?: boolean; compact?: boolean; long?: boolean; onLink: () => void; onCollapse: () => void }) {
   const on = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
       bold: e.isActive('bold'), italic: e.isActive('italic'), strike: e.isActive('strike'), code: e.isActive('code'), codeBlock: e.isActive('codeBlock'),
       bullet: e.isActive('bulletList'), ordered: e.isActive('orderedList'), quote: e.isActive('blockquote'), link: e.isActive('link'),
+      heading: e.isActive('heading') ? Number(e.getAttributes('heading').level) : 0,
     }),
   })
   const button = (title: string, icon: ReactNode, run: () => void, pressed?: boolean, hint?: string) => (
@@ -136,6 +155,20 @@ function Toolbar({ editor, disabled, compact, onLink, onCollapse }: { editor: Ed
     <Stack direction="row" role="toolbar" aria-label="Formatting" sx={{ px: 0.5, py: 0.25, alignItems: 'center' }}>
       {/* On a phone the buttons scroll, and the way back stays in reach */}
       <Stack direction="row" sx={{ flex: 1, minWidth: 0, overflowX: 'auto', alignItems: 'center' }}>
+        {long && (
+          <Select variant="standard" disableUnderline value={on.heading} disabled={disabled} inputProps={{ 'aria-label': 'Text style' }}
+            onChange={(e) => {
+              const level = Number(e.target.value)
+              if (level) run().setHeading({ level: level as Level }).run()
+              else run().setParagraph().run()
+            }}
+            // The text is written in again, not the menu
+            MenuProps={{ disableRestoreFocus: true }}
+            sx={{ mx: 1, minWidth: 92, flexShrink: 0, typography: 'body2', ...(compact ? { height: 44 } : {}) }}>
+            <MenuItem value={0}>Text</MenuItem>
+            {(on.heading > 3 ? [1, 2, 3, on.heading] : [1, 2, 3]).map((l) => <MenuItem key={l} value={l}>Heading {l}</MenuItem>)}
+          </Select>
+        )}
         {button('Bold', <FormatBoldIcon fontSize="small" />, () => run().toggleBold().run(), on.bold, ctrl('B'))}
         {button('Italic', <FormatItalicIcon fontSize="small" />, () => run().toggleItalic().run(), on.italic, ctrl('I'))}
         {button('Strikethrough', <StrikethroughSIcon fontSize="small" />, () => run().toggleStrike().run(), on.strike)}

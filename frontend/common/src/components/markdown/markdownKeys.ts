@@ -60,3 +60,15 @@ export function inFence(text: string, caret: number): boolean {
   }
   return fence !== ''
 }
+
+// placed puts pasted Markdown where the selection was: a few words among the
+// words there, a list, a heading or several paragraphs on lines of their own
+export function placed(text: string, start: number, end: number, markdown: string): { text: string; caret: number } {
+  let before = text.slice(0, start)
+  let after = text.slice(end)
+  if (/\n/.test(markdown) || /^(#{1,6} |> |[-*] |\d+[.)] |```|\|)/.test(markdown)) {
+    if (before.trim()) before = before.replace(/[^\S\n]*\n{0,2}$/, '\n\n')
+    if (after.trim()) after = after.replace(/^\n{0,2}/, '\n\n')
+  }
+  return { text: before + markdown + after, caret: before.length + markdown.length }
+}
