@@ -206,7 +206,7 @@
       "id": "postage",
       "name": "Postage",
       "type": "json",
-      "description": "What posting costs a buyer (forge 74c-2): {zones: [{name, to: [countries such as GB, states such as US-TX, or * for everywhere else it sells to], ways: [{id, name, price or steps: [{upTo: grams, price}], free: goods from which it costs nothing}]}], pickup: {on, words, state}}"
+      "description": "What posting costs a buyer (forge 74c-2): {zones: [{name, to: [countries such as GB, states such as US-TX, or * for everywhere else it sells to], ways: [{id, name, price or steps: [{upTo: grams, price}], free: goods posted from which it costs nothing}]}], pickup: {on, words, state}}"
     }
   ],
   "indexes": [],

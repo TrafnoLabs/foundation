@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"html/template"
 	"math"
-	"net"
 	"net/http"
 	"regexp"
 	"sort"
@@ -23,6 +22,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/SgtFlame/foundation/backend/features/tools"
 	"github.com/gin-gonic/gin"
 	"github.com/nats-io/nats.go/jetstream"
@@ -511,11 +511,7 @@ func (s *Server) allow(c *gin.Context, d Deps, p *bookingPage, what string, rate
 	if err != nil {
 		return true
 	}
-	ip := c.ClientIP()
-	if h, _, err := net.SplitHostPort(ip); err == nil {
-		ip = h
-	}
-	key := what + "." + p.ID + "." + strings.NewReplacer(".", "_", ":", "_").Replace(ip)
+	key := what + "." + p.ID + "." + ClientKey(c)
 	ok, wait, err := take(ctx, kv, key, rate, burst, d.now())
 	if err != nil || ok {
 		return true
@@ -605,11 +601,7 @@ func RateBucket(ctx context.Context, js jetstream.JetStream, bucket, description
 
 // ClientKey is a request's address as one KV key token.
 func ClientKey(c *gin.Context) string {
-	ip := c.ClientIP()
-	if h, _, err := net.SplitHostPort(ip); err == nil {
-		ip = h
-	}
-	return strings.NewReplacer(".", "_", ":", "_").Replace(ip)
+	return strings.NewReplacer(".", "_", ":", "_").Replace(rest.Visitor(c))
 }
 
 // visitorRE is a tracking visitor id as the snippet makes it (forge 62f-2).

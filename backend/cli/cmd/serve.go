@@ -441,7 +441,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 			return bootstrapimpl.CreateService(bootstrapimpl.WithBootstrap(boot), bootstrapimpl.WithWorkHeld(func() bool { return work.Load().Held() }))
 		})
 		bootstrapHandler := &bootstraphandlers.BootstrapHandler{}
-		sealed := gin.New()
+		sealed := rest.NewRouter()
 		sealed.Use(rest.Middleware(rest.WithAuthenticate(func(*http.Request) (features.Principal, error) { return features.AnonymousPrincipal(), nil })), rest.Recovery())
 		bootstrapHandler.Register(sealed.Group("/api/v1"), bootstrapService)
 		sealed.NoRoute(gin.WrapF(secrets.NotReady(boot)))
@@ -1541,7 +1541,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 
 		// rest.Middleware finds each request's principal and logs it in place
 		// of gin's logger. Only the identity routes work signed out
-		router := gin.New()
+		router := rest.NewRouter()
 		router.Use(rest.Middleware(rest.WithAuthenticate(auth.Authenticate)), rest.Recovery())
 		public := router.Group("/api/v1")
 		api := public.Group("", rest.RequireUser())
