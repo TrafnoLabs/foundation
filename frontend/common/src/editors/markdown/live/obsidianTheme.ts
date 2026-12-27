@@ -76,7 +76,24 @@ export function obsidianTheme(theme: Theme) {
       '.cm-lp-checkbox': { margin: '0 6px 0 0', verticalAlign: 'middle', cursor: 'pointer' },
       '.cm-lp-task-done': { color: palette.text.secondary, textDecoration: 'line-through' },
       '.cm-lp-hr': { border: 'none', borderTop: `1px solid ${palette.divider}`, margin: '0.6em 0' },
-      '.cm-lp-image': { maxWidth: '100%', verticalAlign: 'middle' },
+      // A tall one, such as a phone's screen, still fits the window
+      '.cm-lp-image': { maxWidth: '100%', maxHeight: '75vh', verticalAlign: 'middle' },
+      '.cm-lp-image-opens': { cursor: 'zoom-in' },
+      '.cm-lp-picture-text': { color: palette.text.secondary, fontStyle: 'italic' },
+      '.cm-lp-figure': { display: 'inline-block', maxWidth: '100%', margin: '0.4em 0' },
+      '.cm-lp-caption': { display: 'block', color: palette.text.secondary, fontSize: '0.875em', lineHeight: 1.45, marginTop: '0.4em' },
+      // A wide table scrolls in its own box, so the text around it stays put
+      '.cm-lp-table': { overflowX: 'auto', padding: '0.5em 4px', whiteSpace: 'normal', wordBreak: 'normal', overflowWrap: 'break-word' },
+      '.cm-lp-table table': { borderCollapse: 'collapse', fontSize: '0.95em', lineHeight: 1.5 },
+      '.cm-lp-table th, .cm-lp-table td': {
+        border: `1px solid ${palette.divider}`,
+        padding: '6px 12px',
+        textAlign: 'left',
+        verticalAlign: 'top',
+        minWidth: '64px',
+      },
+      '.cm-lp-table th': { fontWeight: 600, backgroundColor: alpha(palette.text.primary, 0.04) },
+      '.cm-lp-table code': { fontFamily: mono, fontSize: '0.9em', backgroundColor: codeBackground, borderRadius: '3px' },
     },
     { dark },
   )

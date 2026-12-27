@@ -227,6 +227,12 @@ The global documentation holds a guide for every application there is, and a ten
 - **The index page** loses the list items that lead to those guides, only as it is drawn: Live Preview hides the lines (`editors/markdown/guides.ts`, `live/hiddenLines.ts`; *Source* shows the whole file), and `nexus.space.file` leaves them out (`volumeservice.WithoutGuides`, the same rule).
 - **A space's library** (Nexus) takes `all` on `nexus.space.library`, `nexus.space.file` and `nexus.space.search`, and `left` in the listing is how many guides are left out, for a page to offer them.
 
+### Changed in forge 170j-11: pictures in Volumes
+- **A Volume may hold pictures beside its pages** (`volumeservice.IsPicture`: `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`), which a page shows with `![what it shows](picture.jpg)`: a managed Volume's come with its deploy, a repository mirror's from the repository. They are no file type of their own: listings, the index and `CreateFile` leave them out.
+- **Read** at `GET /api/v1/kb/volumes/pictures/<path>` (`volumeservice.ReadPicture`, by whoever may read the Volume, global ones through `Locate`), and for a file of a Nexus space's library under `/api/v1/nexus/library/` and, for guests, `/api/v1/guest/library/` (`<tenant>/<space>/<volume>/<path>`, checked as the file's text is). `PictureAt` serves only what its bytes say is a JPEG, PNG, GIF or WebP, never an SVG, up to 6 MB; the answer is sandboxed, `nosniff`, and asked for again each time (`ETag`), so one a reader may no longer see is gone at once.
+- **Deployed**: a file of `volumeservice.Deploy` is a page (`text`) or a picture, by its bytes (`data`, base64) or by the `hash` of one the Volume holds. A hash it does not hold is refused with 409 `pictures_missing`; a dry run lists it under `written`. `add: true` only adds files, removing nothing and leaving the version, title and apps alone, for sending many pictures ahead in small requests.
+- Tests: `volumeservice/impl` `deploy_test.go`, `nexus` `TestSpaceLibrary`.
+
 ## Built in forge 88g: inviting people to a tenant of their own
 Administration › Users has **Invite someone** and an **Invitations** tab for who holds `user.invite`, `tenant.create` and `appCatalog.offer` on `app` (today a *Super Administrator*). Not in single-user mode (409 `no_accounts`), which a first invited person would end.
 
