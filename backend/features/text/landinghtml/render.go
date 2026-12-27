@@ -631,6 +631,9 @@ func themeOf(t Theme) Theme {
 	if f := strings.TrimSpace(t.Font); f != "" && len(f) <= 120 && fontRE.MatchString(f) {
 		out.Font = f
 	}
+	if f := strings.TrimSpace(t.HeadingFont); f != "" && len(f) <= 120 && fontRE.MatchString(f) {
+		out.HeadingFont = f
+	}
 	if t.Width >= 720 && t.Width <= 1280 {
 		out.Width = t.Width
 	}
@@ -643,6 +646,10 @@ func themeOf(t Theme) Theme {
 // css is the page's stylesheet; every value in it comes from themeOf.
 func (r *renderer) css() string {
 	t := r.theme
+	headings := ""
+	if t.HeadingFont != "" {
+		headings = "h1,h2,h3,h4{font-family:" + t.HeadingFont + "}\n"
+	}
 	return fmt.Sprintf(`:root{--bg:%s;--surface:%s;--text:%s;--muted:%s;--accent:%s;--btn-text:%s;--radius:%dpx;--width:%dpx}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%%}
 body{margin:0;background:var(--bg);color:var(--text);font-family:%s;font-size:17px;line-height:1.6}
@@ -676,7 +683,7 @@ summary{cursor:pointer;font-weight:600}details p{margin:12px 0 0}
 figure{margin:0}.image figcaption{color:var(--muted);font-size:.9rem;margin-top:8px;text-align:center}
 .footer{padding:40px 0;border-top:1px solid rgba(127,127,127,.2)}
 @media (min-width:900px){.hero.a-left .wrap{flex-direction:row}.hero.a-left .hero-copy{flex:1}.hero.a-left .hero-img{flex:1;max-width:50%%}}
-`, t.Background, t.Surface, t.Text, t.Muted, t.Accent, t.ButtonText, t.Radius, t.Width, t.Font)
+`, t.Background, t.Surface, t.Text, t.Muted, t.Accent, t.ButtonText, t.Radius, t.Width, t.Font) + headings
 }
 
 func alignOf(a, def string) string {

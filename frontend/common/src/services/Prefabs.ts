@@ -57,6 +57,7 @@ export interface QueryDecl {
   params?: Record<string, unknown>
   bind?: Record<string, string> // param → props.<prop> or state.<value>
   members?: boolean // held only in members' sessions, never guests' (forge 68g-2)
+  optional?: boolean // reads as nothing for a person who may not ask it (forge 82g-3)
   description?: string
 }
 

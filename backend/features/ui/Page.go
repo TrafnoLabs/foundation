@@ -419,7 +419,7 @@ func (h *Handle) Subscribe(path, query string, params any) error {
 	if q := h.s.queries[held]; q != nil && q.ref.Query == query && string(h.s.boundParams(ref)) == string(q.params) {
 		return nil
 	}
-	if p := h.s.holdAs(inst, held, ref, inst.scoped(path)); p != nil {
+	if p, _ := h.s.holdAs(inst, held, ref, inst.scoped(path)); p != nil {
 		return fmt.Errorf("%s", p.Message)
 	}
 	inst.subs[path] = held

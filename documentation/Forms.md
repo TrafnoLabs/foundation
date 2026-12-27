@@ -117,3 +117,7 @@ The Forms library app (forge iteration 45, `forge/documentation/plans/045-Forms.
 - **`form.revert`** drops a form's unpublished changes in one commit: its title, record type, match, pages, fields and their order, and extra targets become what `form.publish` last froze (`Revert.go`). A published field's id is its record's, so removed fields come back under their own ids, and conditions and answers still fit. What takes effect without publishing stays. With `definition` the form becomes that one instead, so a page can undo a revert. An unpublished form is refused (`form_unpublished`).
 - `forms.definition` gives `changed`: whether a published form differs from what it serves (`Same`, which ignores the targets' order).
 - Tests: `TestRevert`; `TestSubmitText` in `features/forms` and in `features/forms/public`.
+
+## Changed in forge 82g-3: a theme's look
+
+`formsForm` keeps `themeFrom`, where its look was copied from (`Themes.md` › *Themes on public pages*). A form's background and text count only together, as before.
