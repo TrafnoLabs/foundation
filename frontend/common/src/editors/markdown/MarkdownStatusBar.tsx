@@ -1,5 +1,6 @@
 import { Avatar, AvatarGroup, Chip, Stack, Tooltip, Typography } from '@mui/material'
 import type { CollabState, CollabStatus } from './collab/CollabSession.ts'
+import { textOn } from '../../theme/color.ts'
 
 const statusChips: Record<CollabStatus, { label: string; color: 'default' | 'success' | 'warning' | 'error' }> = {
   connecting: { label: 'Connecting', color: 'default' },
@@ -41,7 +42,7 @@ function MarkdownStatusBar({ state }: { state: CollabState }) {
       <AvatarGroup max={6} sx={{ '& .MuiAvatar-root': { width: 22, height: 22, fontSize: 11 } }}>
         {state.peers.map((peer) => (
           <Tooltip key={peer.clientId} title={peer.name}>
-            <Avatar sx={{ bgcolor: peer.color }}>{peer.name.at(0)}</Avatar>
+            <Avatar sx={{ bgcolor: peer.color, color: textOn(peer.color) }}>{peer.name.at(0)}</Avatar>
           </Tooltip>
         ))}
       </AvatarGroup>

@@ -15,7 +15,6 @@ const allowed: Record<string, string> = {
   'editors/richtext/RichTextView.tsx': "the document's own text and highlight colours",
   'guides/pick.ts': 'the frame over any page while a place is picked',
   'guides/player/GuidePlayer.tsx': 'the dimmed page behind a guide',
-  'live/PresenceAvatars.tsx': "text on people's presence colours",
   'maintenance/staleBuild.ts': 'drawn without React, before a theme',
   'ui/renderers/doc/ChatAttachments.tsx': 'the dark ground behind a picture',
   'ui/renderers/doc/HtmlView.tsx': "mail's own page",

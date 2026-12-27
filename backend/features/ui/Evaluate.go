@@ -547,7 +547,7 @@ func (e *evaluator) presence(r *Render, sc *scope, src string) (string, error) {
 	// A query's name holds no '.', which would start a path into its data
 	held := inst.kp + "#" + PresencePrefix + typ + "~" + id
 	if e.s.queries[held] == nil {
-		if p := e.s.holdAs(inst, held, QueryRef{Query: "live.presence", Params: map[string]any{"object": object}}, ""); p != nil {
+		if p, _ := e.s.holdAs(inst, held, QueryRef{Query: "live.presence", Params: map[string]any{"object": object}}, ""); p != nil {
 			return "", fmt.Errorf("%s", p.Message)
 		}
 	}
@@ -809,25 +809,31 @@ func (s *Session) holdFor(inst *instance, name string, d QueryDecl) *Problem {
 	if q != nil && q.ref.Query == ref.Query && string(s.boundParams(ref)) == string(q.params) {
 		return nil
 	}
-	return s.holdAs(inst, held, ref, "")
+	p, code := s.holdAs(inst, held, ref, "")
+	if d.Optional && code == "access_denied" {
+		delete(s.queries, held) // reads as nothing, as a guest's does
+		return nil
+	}
+	return p
 }
 
-// holdAs holds a query for an instance, within the session's cap.
-func (s *Session) holdAs(inst *instance, held string, ref QueryRef, into string) *Problem {
+// holdAs holds a query for an instance, within the session's cap. A refused
+// one gives its error code too.
+func (s *Session) holdAs(inst *instance, held string, ref QueryRef, into string) (*Problem, string) {
 	if s.queries[held] == nil && len(s.queries) >= MaxSubscriptions {
 		return &Problem{Message: fmt.Sprintf("this page holds %d queries, as many as it may", MaxSubscriptions),
-			Fix: "pass records down as props from one query, rather than a query in each repeated instance"}
+			Fix: "pass records down as props from one query, rather than a query in each repeated instance"}, ""
 	}
 	if s.o.Subs == nil {
-		return &Problem{Message: "queries cannot be held here"}
+		return &Problem{Message: "queries cannot be held here"}, ""
 	}
 	if fail := s.hold(held, ref); fail != nil {
-		return &Problem{Message: fail.Message}
+		return &Problem{Message: fail.Message}, fail.ErrorCode
 	}
 	q := s.queries[held]
 	q.owner, q.into = inst, into
 	s.fresh = append(s.fresh, q)
-	return nil
+	return nil, ""
 }
 
 // sweep unmounts the instances under the key path prefix that the last

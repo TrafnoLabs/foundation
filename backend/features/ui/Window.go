@@ -163,7 +163,7 @@ func (e *evaluator) windowed(r *Render, sc *scope, n *Node, path []string, key s
 		used[full] = true
 		ref := QueryRef{Query: s.page.Query(query), Params: p}
 		if q := s.queries[full]; q == nil || q.ref.Query != ref.Query || string(s.boundParams(ref)) != string(q.params) {
-			if prob := s.holdAs(sc.inst, full, ref, ""); prob != nil {
+			if prob, _ := s.holdAs(sc.inst, full, ref, ""); prob != nil {
 				return prob
 			}
 			q := s.queries[full]
@@ -472,7 +472,7 @@ func (e *evaluator) locate(r *Render, s *Session, sc *scope, here, statePath str
 		full := here + "#locate"
 		ref := QueryRef{Query: s.page.Query("records.find"), Params: p}
 		if q := s.queries[full]; q == nil || q.ref.Query != ref.Query || string(s.boundParams(ref)) != string(q.params) {
-			if prob := s.holdAs(sc.inst, full, ref, ""); prob != nil {
+			if prob, _ := s.holdAs(sc.inst, full, ref, ""); prob != nil {
 				st["scrolled"] = target
 				delete(st, "scrolledAt")
 				return ""

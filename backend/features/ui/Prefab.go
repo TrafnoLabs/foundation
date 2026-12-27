@@ -84,6 +84,10 @@ type QueryDecl struct {
 	// a guest's it is never opened and reads as nothing, for what guests
 	// may not ask (installed apps, workbench-only counts).
 	Members bool `json:"members,omitempty"`
+	// Optional reads as nothing for a person who may not ask the query
+	// (forge 82g-3), rather than failing the prefab: for a part of a page
+	// that leans on another app, which its reader may have no role in.
+	Optional bool `json:"optional,omitempty"`
 }
 
 // GuideName is what a node's guide name may be (forge 170k-1).

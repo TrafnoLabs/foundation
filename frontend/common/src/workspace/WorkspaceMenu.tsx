@@ -183,7 +183,7 @@ function WorkspaceMenu({ collapsed }: { collapsed?: boolean }) {
       <MenuButton guide="workspace-menu" name={title} label={label} text={tenant ? <Place tenant={tenant} workspace={current?.name ?? '…'} /> : undefined} tooltip={`${label}${note}`} popup="menu" collapsed={collapsed} onClick={(e) => setAnchor(e.currentTarget)}>
         <Box
           sx={{
-            width: 26, height: 26, borderRadius: 1, border: 1, borderColor: 'primary.main', color: 'primary.main',
+            width: 26, height: 26, borderRadius: 1, border: 1, borderColor: 'primary.main', color: 'text.primary',
             display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 600, letterSpacing: 0.3,
           }}
         >
