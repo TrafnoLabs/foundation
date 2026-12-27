@@ -2844,3 +2844,6 @@ Built 2026-12-27 (`Store.md` › *Built in forge 74e-2*). A chat mode for one-pe
 
 ### Forge part 74f-1: the store tried whole
 Built 2026-12-27 (`Store.md` › *Changed in forge 74f-1*). Orders of several kinds send and finish each part by itself; free postage counts only what is posted. `rest.NewRouter` makes both servers' router and believes `X-Forwarded-For` only from the server's own proxy; `rest.Visitor` is who a public page's limits count. Later parts: a new public page counts visitors with `rest.Visitor`, never by a header or `RemoteAddr`.
+
+### Forge part 74g-1: Stripe's form in the shop's page
+Built 2026-12-27 (`Payments.md` and `Store.md` › *Changed in forge 74g-1*). `checkout.create` and `checkout.get` take `embed`; a Stripe connection has a `publishableKey`. Later parts: a session has either `url` or `clientSecret` and `publishableKey`, never keep the secret, and give Stripe's script to no other page.
