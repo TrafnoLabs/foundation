@@ -19,6 +19,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/manuscript"
+	nexusfiles "github.com/SgtFlame/foundation/backend/features/nexus/files"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/text/epub"
 	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
@@ -37,6 +38,11 @@ type Deps struct {
 	// Base is where a tenant's public pages are reached, "" when it is not
 	// known
 	Base func(ctx context.Context, tenant uint64) string
+	// Channels is where a book is shared with those who read a channel
+	// (forge 81n-2), and Member the caller as they are in the tenant of a
+	// global space (liveservice.MemberArgs)
+	Channels func() nexusfiles.Deps
+	Member   func(args features.ServiceArgs, tenant string) (features.ServiceArgs, *features.ServiceResponse)
 }
 
 // ErrNone says that there is no such story for the reader.

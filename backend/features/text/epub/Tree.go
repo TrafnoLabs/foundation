@@ -215,7 +215,7 @@ func (b *opening) pages(t tree) error {
 	if body == nil {
 		body = t.root
 	}
-	w := &writer{b: b, file: t.file}
+	w := &writer{b: b, file: t.file, page: Page{Part: t.at}}
 	b.starts[t.file] = len(b.out.Pages)
 	w.anchor(body)
 	w.kids(body)
@@ -240,7 +240,7 @@ func (w *writer) end() {
 	if len(w.page.Blocks) > 0 || strings.Contains(w.page.HTML, "<img") {
 		w.b.out.Pages = append(w.b.out.Pages, w.page)
 	}
-	w.page = Page{}
+	w.page = Page{Part: w.page.Part}
 	w.html.Reset()
 	for _, o := range w.open {
 		w.html.WriteString(o)

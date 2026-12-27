@@ -302,3 +302,20 @@ func TestPlaceInANewText(t *testing.T) {
 		t.Errorf("the beginning is at %+v", got)
 	}
 }
+
+// A passage is quoted as its page has it, with no script (forge 81n-2).
+func TestQuoteAPassage(t *testing.T) {
+	b := &opened{Opened: epub.Opened{Pages: []epub.Page{
+		{Blocks: []string{"Low water"}},
+		{Part: 1, Blocks: []string{"High water", "“The ferry’s late,” she  said.", "Nobody answered her."}},
+	}}}
+	k, text, ok := b.passageAt(1, "\"The ferry's late,\" she said.\n\nNobody answered")
+	if !ok || k != 1 || text != "“The ferry’s late,” she said.\n\nNobody answered" {
+		t.Errorf("%v %d %q", ok, k, text)
+	}
+	for _, no := range []string{"", "  ", "Low water", "The ferry was early"} {
+		if _, _, ok := b.passageAt(1, no); ok {
+			t.Errorf("%q is on the page", no)
+		}
+	}
+}

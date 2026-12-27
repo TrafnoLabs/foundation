@@ -529,9 +529,12 @@ func isBlank(p epub.Matter) bool {
 }
 
 // book is the edition as the EPUB writer takes it.
-func (e *edition) book(args features.ServiceArgs, d Deps) (epub.Book, int, error) {
+//
+// Only some of its parts and chapters are in it when only names them, by id;
+// then the pages after the text, which are read when a book is, are not.
+func (e *edition) book(args features.ServiceArgs, d Deps, only []string) (epub.Book, int, error) {
 	numbered, _ := e.rec["numbered"].(bool)
-	sections, words, err := e.b.sections(BookOptions{Numbered: numbered})
+	sections, words, err := e.b.sections(BookOptions{Numbered: numbered, Only: only})
 	if err != nil {
 		return epub.Book{}, 0, err
 	}
@@ -547,6 +550,9 @@ func (e *edition) book(args features.ServiceArgs, d Deps) (epub.Book, int, error
 	}
 	ed.Described = !slices.ContainsFunc(e.advice(args, d), func(a Advice) bool { return a.Kind == "described" })
 	for i, list := range []*[]epub.Matter{&ed.Front, &ed.Back} {
+		if i == 1 && len(only) > 0 {
+			break
+		}
 		for _, id := range strs(e.rec[[]string{"front", "back"}[i]]) {
 			if m := e.matter[id]; m != nil && m["on"] == true {
 				if p := e.page(args, d, m, true); !isBlank(p) {
@@ -590,7 +596,7 @@ func (e *edition) stamp() string {
 	enc := json.NewEncoder(h)
 	rec := map[string]any{}
 	for k, v := range e.rec {
-		if !strings.HasPrefix(k, "_") && k != "name" && k != "volume" && k != "scope" && k != "trashed" {
+		if !strings.HasPrefix(k, "_") && k != "name" && k != "select" && k != "volume" && k != "scope" && k != "trashed" {
 			rec[k] = v
 		}
 	}
@@ -644,7 +650,7 @@ func editionByID(args features.ServiceArgs, d Deps, id string) (*edition, error)
 }
 
 func (e *edition) write(args features.ServiceArgs, d Deps) (epub.Written, int, error) {
-	b, words, err := e.book(args, d)
+	b, words, err := e.book(args, d, nil)
 	if err != nil {
 		return epub.Written{}, 0, err
 	}

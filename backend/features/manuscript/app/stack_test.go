@@ -24,6 +24,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/docs/drive/drivetest"
 	"github.com/SgtFlame/foundation/backend/features/jobs"
 	jobsnodes "github.com/SgtFlame/foundation/backend/features/jobs/nodes"
+	nexusfiles "github.com/SgtFlame/foundation/backend/features/nexus/files"
 	"github.com/SgtFlame/foundation/backend/features/notifications"
 	toolsnodes "github.com/SgtFlame/foundation/backend/features/tools/nodes"
 	"github.com/nats-io/nats.go/jetstream"
@@ -47,6 +48,7 @@ import (
 	cognitionnodes "github.com/SgtFlame/foundation/backend/features/cognition/nodes"
 	"github.com/SgtFlame/foundation/backend/features/cognition/traces"
 	"github.com/SgtFlame/foundation/backend/features/conversation"
+	dashboardnodes "github.com/SgtFlame/foundation/backend/features/dashboards/nodes"
 	"github.com/SgtFlame/foundation/backend/features/db"
 	"github.com/SgtFlame/foundation/backend/features/docs"
 	docsapp "github.com/SgtFlame/foundation/backend/features/docs/app"
@@ -128,6 +130,10 @@ type stack struct {
 	// the story bible beside the scenes (forge 81b-1)
 	entries chronicleservice.Service
 	changes *chronicle.Changes
+	// where books are shared (forge 81n-2), nil but in its test
+	channels func() nexusfiles.Deps
+	member   func(features.ServiceArgs, string) (features.ServiceArgs, *features.ServiceResponse)
+	apps     appservice.Service
 }
 
 type jobSettings struct{ s jobs.Settings }
@@ -149,7 +155,8 @@ func (s *stack) runTriggers() {
 // owner is the local user, the tenant's Owner.
 const owner = 1
 
-func newStack(t *testing.T) *stack {
+// More gives the server what an app beside these needs, before it starts.
+func newStack(t *testing.T, more ...func(s *stack, reg *extensions.Registry)) *stack {
 	reg := extensions.NewRegistry()
 	cognitionnodes.Contribute(reg)
 	uinodes.Contribute(reg)
@@ -181,6 +188,9 @@ func newStack(t *testing.T) *stack {
 	}
 	volumes := volumeimpl.New(volumeimpl.WithRoot(s.root), volumeimpl.WithFileEvents(s.events))
 	s.volumes = volumes
+	for _, f := range more {
+		f(s, reg)
+	}
 	livenodes.Contribute(reg, func() livenodes.Deps { return nodeDeps })
 	drafts.Contribute(reg, func() drafts.Deps { return draftDeps })
 	entities.Contribute(reg, func() entities.Deps { return entityDeps })
@@ -213,12 +223,13 @@ func newStack(t *testing.T) *stack {
 	s.chat = &model{}
 	toolsnodes.Contribute(reg, func() toolsnodes.Deps { return toolsnodes.Deps{Calls: noCalls{}, Chat: s.chat, Registry: reg} })
 	calendarnodes.Contribute(reg)
+	dashboardnodes.Contribute(reg, func() data.Deps { return dataDeps }) // Next report time, for a book shared by itself (forge 81n-2)
 	s.changes = chronicle.NewChanges()
 	chroniclenodes.Contribute(reg, func() chroniclenodes.Deps { return chroniclenodes.Deps{Entries: s.entries} })
 	story.Settle = 50 * time.Millisecond
 	storyDeps := func() story.Deps {
 		return story.Deps{Docs: docs.Deps{Root: s.root, Volumes: volumes, Records: s.data, Collab: s.collab, Files: s.files}, Chronicle: func() chronicleservice.Service { return s.entries }, Changes: s.changes, Epub: epub.InProcess,
-			Base: func(context.Context, uint64) string { return "https://axiom.example.com" }}
+			Base: func(context.Context, uint64) string { return "https://axiom.example.com" }, Channels: s.channels, Member: s.member}
 	}
 	story.Contribute(reg, storyDeps)
 	kbnodes.ContributeMakeVolume(reg, func() volumeservice.Service { return volumes })
@@ -263,6 +274,7 @@ func newStack(t *testing.T) *stack {
 	t.Cleanup(func() { data.SetClosedVolumes(nil) })
 	srv := natsd.StartTest(t)
 	p := project.New(srv.JS(), reg)
+	p.SetResolver(installs.ProjectorResolver(func() installs.Deps { return installDep }))
 	s.js = srv.JS()
 	s.files = recordsfiles.New(srv.JS())
 	uploads := filesimpl.New(filesimpl.WithStore(s.files))
@@ -343,6 +355,7 @@ func newStack(t *testing.T) *stack {
 	svc := appimpl.New(appimpl.WithDeps(func() appimpl.Deps {
 		return appimpl.Deps{Projections: p, DB: gdb, Bus: b, Subscriptions: subs, Registry: reg}
 	}))
+	s.apps = svc
 	s.graphs = map[string]cognition.Graph{}
 	for _, read := range []func() (apps.Document, error){docsapp.Document, people.Document, manuscriptapp.Document} {
 		d, err := read()

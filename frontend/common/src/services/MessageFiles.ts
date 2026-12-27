@@ -25,12 +25,19 @@ export const MessageFiles = {
   url(tenant: string | undefined, message: string, file: string): string {
     return API_BASE + filePath(guest, tenant, message, file)
   },
-  // The page an EPUB file is read on (forge 81n-1), drawn by the server
-  readUrl(tenant: string | undefined, message: string, file: string): string {
-    return API_BASE + readPath(guest, tenant, message, file)
+  // Where an EPUB file is read (forge 81n-1), on pages drawn by the server
+  readPath(tenant: string | undefined, message: string, file: string): string {
+    return readPath(guest, tenant, message, file)
   },
-  async about(tenant: string | undefined, message: string, file: string): Promise<BookAbout> {
-    return (await http.get<BookAbout>(readPath(guest, tenant, message, file) + '/about')).data
+  // Where a book shared in a channel is read (forge 81n-2)
+  sharedPath(tenant: string | undefined, book: string): string {
+    return readPath(guest, tenant, 'book', book)
+  },
+  pageUrl(path: string): string {
+    return API_BASE + path
+  },
+  async about(path: string): Promise<BookAbout> {
+    return (await http.get<BookAbout>(path + '/about')).data
   },
   // Uploads a file for a message in channel; the message then posted holds
   // the reference it gives. progress is told from 0 to 1.

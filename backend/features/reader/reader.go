@@ -53,6 +53,19 @@ type Visit struct {
 	Note  string
 	// Download is where the file itself is given, when it may be.
 	Download string
+	// Opened is told which file of the book, from 0 in reading order, each
+	// page drawn for its reader is of (epub.Page.Part).
+	Opened func(ctx context.Context, part int)
+	// Quote takes a passage to where the book is talked about; nil where
+	// there is no such place.
+	Quote func(ctx context.Context, q Quoted) error
+}
+
+// Quoted is a passage of a page, as the page has it, and what its reader
+// says of it.
+type Quoted struct {
+	Part, Page, Block int
+	Text, Words       string
 }
 
 // Refusal is an answer for the person, not a failure.
@@ -121,6 +134,9 @@ func (s *Server) Mount(g gin.IRoutes, find Find) {
 	g.GET("/search", with(s.search))
 	g.POST("/look", with(s.saveLook))
 	g.POST("/place", with(s.savePlace))
+	g.GET("/at", with(s.passage))
+	g.GET("/quote", with(s.quote))
+	g.POST("/quote", with(s.quote))
 }
 
 // opened is a book on the shelf.

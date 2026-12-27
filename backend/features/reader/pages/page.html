@@ -13,7 +13,8 @@
 <header>
 <a class="tool" href="{{.Base}}/contents" title="Contents and search" aria-label="Contents and search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></a>
 <p class="name">{{with .Chapter}}{{.}}{{else}}{{.Title}}{{end}}</p>
-<details id="look">
+{{with .Quote}}<a class="tool" id="quote" href="{{.}}" title="Talk about a passage" aria-label="Talk about a passage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4z"/></svg></a>
+{{end}}<details id="look">
 <summary class="tool" title="Font, size and colors" aria-label="Font, size and colors">Aa</summary>
 <form method="post" action="{{.Base}}/look">
 <input type="hidden" name="here" value="{{.Here}}">
@@ -31,7 +32,8 @@
 <main id="view"><article id="book"{{with .Dir}} dir="{{.}}"{{end}}>
 {{.HTML}}
 <span id="end"></span></article></main>
-<footer>
+{{with .Quote}}<a id="say" href="{{.}}" hidden>Talk about this</a>
+{{end}}<footer>
 {{if .Prev}}<a id="prev" class="tool" rel="prev" href="{{.Prev}}">‹ Back</a>{{else}}<a id="prev" class="tool none">‹ Back</a>{{end}}
 <p id="percent">{{.Percent}}%</p>
 {{if .Next}}<a id="next" class="tool" rel="next" href="{{.Next}}">Next ›</a>{{else}}<a id="next" class="tool none">Next ›</a>{{end}}
