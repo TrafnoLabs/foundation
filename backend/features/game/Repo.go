@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"time"
 
@@ -75,6 +76,15 @@ type RepoBranch struct {
 	// Seen is where the branch was there when the problem was met: until
 	// it moves, looking again finds the same.
 	Seen string `json:"seen,omitempty"`
+	// Missing are the files the commit names whose content never came to
+	// the repository.
+	Missing []RepoMissing `json:"missing,omitempty"`
+}
+
+// RepoMissing is a file of a game the repository names and does not have.
+type RepoMissing struct {
+	Path string `json:"path"`
+	Why  string `json:"why"`
 }
 
 // RepoProblem is why a branch's commits wait, in words for whoever
@@ -114,6 +124,8 @@ type repoSaid struct {
 	Git     string       `json:"git,omitempty"`
 	Problem *RepoProblem `json:"problem,omitempty"`
 	Seen    string       `json:"seen,omitempty"`
+	// Missing, when it is given, is all that is said.
+	Missing *[]RepoMissing `json:"missing,omitempty"`
 	// Repository and URL are its name and page since it was renamed.
 	Repository string `json:"repository,omitempty"`
 	URL        string `json:"url,omitempty"`
@@ -154,6 +166,11 @@ func foldRepo(f live.Fold) (json.RawMessage, error) {
 			break
 		}
 		b := r.Branches[s.Branch]
+		if s.Missing != nil {
+			b.Missing = *s.Missing
+			r.Branches[s.Branch] = b
+			break
+		}
 		if s.Commit != "" {
 			b.Commit, b.Git = s.Commit, s.Git
 		}
@@ -190,7 +207,7 @@ func repoOf(d live.Decision, game string) (*Repo, error) {
 // keep is a person's choice when the branch was rewritten there.
 func RepoJob(r Repo, tenant uint64, branch, keep, id string) live.Job {
 	in, _ := json.Marshal(map[string]string{"game": r.Game, "branch": branch, "keep": keep})
-	return live.Job{ID: "game-repo-" + id, Graph: RepoGraph, Inputs: in, Queue: RepoQueue, Key: "game-repo-" + r.Game,
+	return live.Job{ID: "game-repo-" + id, Graph: RepoGraph, Inputs: in, Queue: RepoQueue, Key: "game-repo-" + r.Game, WallSeconds: 3600,
 		As: features.Principal{Kind: features.PrincipalUser, UserID: r.LinkedBy, TenantID: tenant}.Ref()}
 }
 
@@ -324,6 +341,7 @@ func contributeRepo(reg *extensions.Registry, deps func() Deps) {
   "commit":{"type":"string","description":"The game's commit"},
   "git":{"type":"string","description":"The git commit that holds the same"},
   "seen":{"type":"string","description":"Where the branch was there when it was stopped"},
+  "missing":{"type":"array","description":"The files the branch names whose content is not in the repository; given, nothing else is said","items":{"type":"object","properties":{"path":{"type":"string","description":"The file"},"why":{"type":"string","description":"Why it is not here"}}}},
   "repository":{"type":"string","description":"owner/name, when it was renamed"},
   "url":{"type":"string","description":"Its page then"},
   "problem":{"type":"object","description":"What stopped it: {code, message, merge}","properties":{"code":{"type":"string","description":"What kind"},"message":{"type":"string","description":"In words for whoever commits"},"merge":{"type":"string","description":"The merge to settle"}}}},"required":["link"]}`),
@@ -343,6 +361,12 @@ func contributeRepo(reg *extensions.Registry, deps func() Deps) {
 			return keepCommit(d, *r, a.Branch, a.Commit, a.Git)
 		}
 		was := r.Branches[a.Branch]
+		if a.Missing != nil {
+			if _, ok := r.Branches[a.Branch]; !ok || slices.Equal(was.Missing, *a.Missing) {
+				return nil, nil
+			}
+			return []live.NewEvent{{Type: EventRepoSaid, Data: repoSaid{Branch: a.Branch, Missing: a.Missing}}}, nil
+		}
 		if a.Repository == "" && was.Seen == a.Seen && (was.Problem == a.Problem || was.Problem != nil && a.Problem != nil && *was.Problem == *a.Problem) {
 			return nil, nil
 		}
@@ -425,7 +449,7 @@ func contributeRepo(reg *extensions.Registry, deps func() Deps) {
 	})
 }
 
-const repoFields = "{game, link, connection, repository (owner/name), url, default (its default branch, which is the game's main), linkedBy, linkedAt, branches: {<branch>: {commit (the last commit written), git (the git commit that holds it), at, problem: {code, message, merge} (why it waits, and the merge a person settles when both sides changed one thing)}}}, unlinked."
+const repoFields = "{game, link, connection, repository (owner/name), url, default (its default branch, which is the game's main), linkedBy, linkedAt, branches: {<branch>: {commit (the last commit written), git (the git commit that holds it), at, problem: {code, message, merge} (why it waits, and the merge a person settles when both sides changed one thing), missing: [{path, why}] (files the commit names whose content never came to the repository; asked for again until they do)}}}, unlinked."
 
 // keepCommit are the events that say a commit of the game is held by a git
 // commit.

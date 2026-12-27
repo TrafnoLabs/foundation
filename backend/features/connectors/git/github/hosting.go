@@ -135,7 +135,7 @@ func (s *Session) accounts(ctx context.Context) ([]git.Account, error) {
 
 func (r repoInfo) toRepository() git.Repository {
 	return git.Repository{Repository: r.FullName, Account: r.Owner.Login, Name: r.Name, Private: r.Private, DefaultBranch: r.DefaultBranch,
-		Description: r.Description, URL: r.HTMLURL, CanWrite: r.Permissions.Push, CreatedAt: stamp(r.CreatedAt), UpdatedAt: stamp(r.UpdatedAt)}
+		Description: r.Description, URL: r.HTMLURL, CanWrite: r.Permissions.Push, CreatedAt: stamp(r.CreatedAt), UpdatedAt: stamp(r.UpdatedAt), Size: r.Size << 10}
 }
 
 func stamp(t time.Time) string {

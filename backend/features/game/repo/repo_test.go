@@ -26,6 +26,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/game"
 	gamebuild "github.com/SgtFlame/foundation/backend/features/game/build"
+	gamefiles "github.com/SgtFlame/foundation/backend/features/game/files"
 	gamerepo "github.com/SgtFlame/foundation/backend/features/game/repo"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
@@ -33,6 +34,7 @@ import (
 	livenodes "github.com/SgtFlame/foundation/backend/features/live/nodes"
 	"github.com/SgtFlame/foundation/backend/features/live/project"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
+	recordsfiles "github.com/SgtFlame/foundation/backend/features/records/files"
 )
 
 type obj = map[string]any
@@ -41,16 +43,17 @@ type obj = map[string]any
 const repository = "tester/the-mill"
 
 type stack struct {
-	t    *testing.T
-	p    *project.Projections
-	bus  *bus.Bus
-	reg  *extensions.Registry
-	deps gamerepo.Deps
-	subs *subscribe.Subscriptions
-	git  adapter.Session
-	mu   sync.Mutex
-	jobs int // times a command enqueued one
-	asks int // calls made to the connector
+	t     *testing.T
+	p     *project.Projections
+	bus   *bus.Bus
+	reg   *extensions.Registry
+	deps  gamerepo.Deps
+	subs  *subscribe.Subscriptions
+	files *recordsfiles.Store
+	git   adapter.Session
+	mu    sync.Mutex
+	jobs  int // times a command enqueued one
+	asks  int // calls made to the connector
 }
 
 func newStack(t *testing.T) *stack {
@@ -93,13 +96,15 @@ func newStack(t *testing.T) *stack {
 	gameDeps = game.Deps{Store: st.p, Outbox: func(features.ServiceArgs, live.Area) error { st.jobs++; return nil }}
 	branchDeps = branches.Deps{Projections: st.p}
 
-	server := gittest.New(nil)
+	st.files = recordsfiles.New(srv.JS())
+	server := gittest.New(st.files)
 	st.git, err = server.Impl().Open(adapter.Context{Context: context.Background(), Args: user(1), Connection: "host"}, adapter.Connection{ID: "host", Type: gittest.TypeID, Tenant: 1, Settings: json.RawMessage(`{}`)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	st.deps = gamerepo.Deps{
 		Store: st.p, Send: st.bus.Execute,
+		Kept: gamefiles.Store{JetStreamFor: st.p.JetStreamFor, Look: gamefiles.InProcess}, Files: st.files,
 		MayUse:  func(args features.ServiceArgs, _ string) bool { return args.Principal.UserID == 1 },
 		States:  branches.StatesOf(reg, func() branches.Deps { return branchDeps }),
 		Changes: branches.ChangesOf(reg, func() branches.Deps { return branchDeps }),

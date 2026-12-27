@@ -24,6 +24,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"github.com/SgtFlame/foundation/backend/features/retrieval/services/retrievalservice"
+	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
 	"github.com/SgtFlame/foundation/backend/features/tools"
 )
 
@@ -114,6 +115,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			// whose lines its citations name
 			_, typ, _ := kbservice.SplitFile(filepath.Base(file))
 			body, err := volumeservice.TextOf(typ, content)
+			if typ == "document" {
+				body = prosemirror.BriefPictures(body)
+			}
 			if err != nil {
 				return tools.Result{}, fmt.Errorf("%q is not a readable document", rel)
 			}

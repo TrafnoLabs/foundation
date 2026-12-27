@@ -39,6 +39,7 @@ func init() {
 					return d
 				}
 				records := env.RecordDeps()
+				d.Kept, d.Files = gameFiles(env), env.RecordFiles()
 				d.Send = func(r bus.Request) bus.Result { return records.Bus.Execute(r) }
 				d.Call = func(args foundation.ServiceArgs, c connectors.Call) (json.RawMessage, *connectors.Error) {
 					dp := env.Connectors().Dispatcher

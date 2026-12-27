@@ -16,7 +16,10 @@
     "docsProject",
     "peopleProfile",
     "msAuthor",
-    "msLink"
+    "msLink",
+    "msEdition",
+    "msMatter",
+    "msEditionFile"
   ],
   "commands": [
     {
@@ -256,6 +259,76 @@
       "action": "entity:msLink.update",
       "title": "Keep how far a reader is",
       "description": "Keeps when a reading link was last read and how far its reader is, for its owner to see (forge 81n-4). Only the app sends it, from the pages the reader reads."
+    },
+    {
+      "type": "edition.make",
+      "graph": "cmd-manuscript-edition-make",
+      "action": "entity:msEdition.create",
+      "title": "Make an edition",
+      "description": "Makes an edition of a book, the settings it is published by, with its pages before and after the text (forge 81d-2). Refused unless the sender may change the book."
+    },
+    {
+      "type": "edition.set",
+      "graph": "cmd-manuscript-edition-set",
+      "action": "entity:msEdition.update",
+      "title": "Change an edition",
+      "description": "Changes how a book is published (forge 81d-2): its cover, look, contents, what a shop is told of it. The manuscript is not changed. Refused unless the sender may change the book."
+    },
+    {
+      "type": "edition.remove",
+      "graph": "cmd-manuscript-edition-remove",
+      "action": "entity:msEdition.delete",
+      "title": "Remove an edition",
+      "description": "Removes an edition of a book with its pages and the files made of it (forge 81d-2); the book is not touched. Refused unless the sender may change the book."
+    },
+    {
+      "type": "edition.picture",
+      "graph": "cmd-manuscript-edition-picture",
+      "action": "entity:msEdition.update",
+      "title": "Give a chapter a picture",
+      "description": "Puts a picture over one chapter in an edition of a book, or takes it away (forge 81d-2). Refused unless the sender may change the book."
+    },
+    {
+      "type": "edition.keep",
+      "graph": "cmd-manuscript-edition-keep",
+      "action": "entity:msEditionFile.create",
+      "title": "Keep a file of an edition",
+      "description": "Keeps an EPUB made of a book (forge 81d-2), from the file Make EPUB of edition gave. Refused unless the sender may change the book."
+    },
+    {
+      "type": "editionFile.remove",
+      "graph": "cmd-manuscript-editionFile-remove",
+      "action": "entity:msEditionFile.delete",
+      "title": "Remove a file of an edition",
+      "description": "Removes one EPUB made of a book (forge 81d-2). Refused unless the sender may change the book."
+    },
+    {
+      "type": "matter.add",
+      "graph": "cmd-manuscript-matter-add",
+      "action": "entity:msMatter.create",
+      "title": "Add a page to an edition",
+      "description": "Adds a page of the author's own, or a whole page picture, before or after the text of an edition (forge 81d-2). Refused unless the sender may change the book."
+    },
+    {
+      "type": "matter.set",
+      "graph": "cmd-manuscript-matter-set",
+      "action": "entity:msMatter.update",
+      "title": "Change a page of an edition",
+      "description": "Changes a page before or after the text of an edition: whether it is in the book, its title, text and picture (forge 81d-2). Refused unless the sender may change the book."
+    },
+    {
+      "type": "matter.place",
+      "graph": "cmd-manuscript-matter-place",
+      "action": "entity:msMatter.update",
+      "title": "Move a page of an edition",
+      "description": "Moves a page before or after the text of an edition to another place (forge 81d-2). Refused unless the sender may change the book."
+    },
+    {
+      "type": "matter.remove",
+      "graph": "cmd-manuscript-matter-remove",
+      "action": "entity:msMatter.delete",
+      "title": "Remove a page of an edition",
+      "description": "Removes a page somebody added to an edition (forge 81d-2); those every edition has are only left out. Refused unless the sender may change the book."
     }
   ],
   "queries": [
@@ -302,7 +375,10 @@
         "entity:msDay.read",
         "entity:docsPage.read",
         "entity:msAuthor.*",
-        "entity:msLink.*"
+        "entity:msLink.*",
+        "entity:msEdition.*",
+        "entity:msMatter.*",
+        "entity:msEditionFile.*"
       ]
     },
     {
@@ -321,7 +397,10 @@
         "entity:msDay.read",
         "entity:docsPage.read",
         "entity:msAuthor.*",
-        "entity:msLink.*"
+        "entity:msLink.*",
+        "entity:msEdition.*",
+        "entity:msMatter.*",
+        "entity:msEditionFile.*"
       ],
       "rowRules": {
         "docsPage": "principal.may('volume.read', string(record.volume ?? '')) || principal.hasRole('pageMember', concat([string(record._id ?? '')], record.ancestors ?? [])) || principal.hasRole('pageCommenter', concat([string(record._id ?? '')], record.ancestors ?? [])) || principal.hasRole('pageGuest', concat([string(record._id ?? '')], record.ancestors ?? []))"
@@ -344,7 +423,10 @@
         "entity:docsPage.read",
         "entity:docsProject.read",
         "entity:peopleProfile.read",
-        "entity:msLink.*"
+        "entity:msLink.*",
+        "entity:msEdition.*",
+        "entity:msMatter.*",
+        "entity:msEditionFile.*"
       ]
     }
   ],
@@ -460,6 +542,20 @@
       "title": "Draw a map",
       "effect": "write",
       "description": "Draws a map for a story, from nothing or again: land, coast, rivers, hills and the places of its story bible, so that what the books say of where they are holds as far as it can. project (the book's or series' page id), map? (draw this one again), place? (for a new map, the place it is a map of, by entry id), shape? (island, islands, coast, inland, blank or picture), seed? (another number, other land), keep? ([{at: [x, y], radius}] to leave as they are), put? (places to put on the map as it is, by entry id, in place of drawing). Then read the story.atlas query: bearings with state broken or clash are what does not fit."
+    },
+    {
+      "name": "newEdition",
+      "graph": "fn-manuscript-newEdition",
+      "title": "New edition of a book",
+      "effect": "write",
+      "description": "Begins publishing a book, or a new edition of one that was: book (its page id), name? (e.g. Second edition). It begins as the newest edition is, or for the first with a title and a copyright page. Gives the edition's id; manuscript.edition.set then changes it, and manuscript.makeEpub makes the file."
+    },
+    {
+      "name": "makeEpub",
+      "graph": "fn-manuscript-makeEpub",
+      "title": "Make the EPUB of an edition",
+      "effect": "write",
+      "description": "Makes the EPUB of an edition of a book and keeps it among its files: edition (its id, from the story.edition query or manuscript.newEdition). Says in error what must be put right first. It publishes nothing: the author takes the file to the shops."
     }
   ],
   "triggers": [

@@ -21,6 +21,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/SgtFlame/foundation/backend/features/connectors/git/lfstest"
 )
 
 type commit struct {
@@ -95,6 +97,8 @@ type Server struct {
 	clock  *clock
 	faults []*fault
 	host
+	// LFS is the Git LFS server of all its repositories.
+	LFS *lfstest.Server
 	// Requests counts the requests served, by "METHOD path", the path
 	// after /repos/<owner>/<repo> for the first repository.
 	Requests map[string]int
@@ -102,7 +106,7 @@ type Server struct {
 
 // Start starts a fake with one commit on main (README.md).
 func Start(owner, name, token string) *Server {
-	s := &Server{Token: token, clock: &clock{time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)}, Requests: map[string]int{}, host: newHost()}
+	s := &Server{Token: token, clock: &clock{time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)}, Requests: map[string]int{}, host: newHost(), LFS: lfstest.New(token)}
 	s.repo = s.add(owner, name)
 	s.repo.private = true
 	s.Server = httptest.NewServer(http.HandlerFunc(s.serve))
@@ -233,6 +237,10 @@ func (s *repo) pullJSON(p *pull) map[string]any {
 }
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
+	if lfstest.Mine(r.URL.Path) {
+		s.LFS.ServeHTTP(w, r)
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if r.Header.Get("Authorization") != "Bearer "+s.Token {

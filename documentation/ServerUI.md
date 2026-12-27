@@ -826,3 +826,9 @@ A `layout.flex` arrangement a person keeps (`ui.layouts`) says only where the ta
 
 - `mui.select` shows the label of an option whose value is empty (*None*), where the field looked unfilled.
 - `doc.richText` takes `page` and `ai`: the page it shows, for links to open it at their words (`reveal.ts`), and `ai: false` for a text closed to AI, which offers none of the selection's AI actions.
+
+## Changed in forge 81d-2: a book preview, and files to download
+
+- **`book.preview`** (`url`, `version`, `device`, `height`, `title`) shows an EPUB reader's pages in a frame of a phone, a tablet or a computer; a new `version` draws it again at the reader's place.
+- **`mui.fileView`** offers *Download*, by the file's name, for a kind of file no browser shows, where it said *Open*.
+- `mui.icon` knows `tablet`, `computer` and `image`.

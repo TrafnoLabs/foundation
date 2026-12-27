@@ -4,6 +4,7 @@
 package contracttest
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -52,6 +53,9 @@ type Options struct {
 	// Repository names the repository of every call, on a connection that
 	// reaches several (forge 393e).
 	Repository string
+	// LFS is set when the type reaches the repository's Git LFS server
+	// (forge 393j-2); one that does not says so.
+	LFS bool
 	// Run names the run, so its branches differ from an earlier run's on
 	// a real host; empty for a fresh repository.
 	Run string
@@ -203,6 +207,7 @@ func Run(t *testing.T, call Caller, o Options) {
 		t.Fatalf("an empty commit gave %+v", same)
 	}
 
+	large(t, call, o, b)
 	if o.Push != nil && o.Watch != nil {
 		pushed(t, o, main)
 	}
@@ -323,4 +328,45 @@ func hasRef(refs []git.Ref, name, sha string) bool {
 		}
 	}
 	return false
+}
+
+// large keeps a file with Git LFS: git holds its pointer, and reading it
+// gives the file.
+func large(t *testing.T, call Caller, o Options, branch string) {
+	t.Helper()
+	body := []byte("\x00 a large file" + o.Run)
+	ptr := git.PointerTo(body)
+	args := map[string]any{"branch": branch, "message": "A large file", "changes": []map[string]any{
+		{"path": ".gitattributes", "content": git.Attribute("big.bin") + "\n"},
+		{"path": "big.bin", "content": base64.StdEncoding.EncodeToString(body), "encoding": "base64", "lfs": true},
+	}}
+	raw, err := call(git.RepoRef, "commit", args)
+	if !o.LFS {
+		if code(err) != connectors.CodeNotSupported {
+			t.Fatalf("a large file without Git LFS: %v, want notSupported", err)
+		}
+		return
+	}
+	if err != nil {
+		t.Fatalf("a large file: %v", err)
+	}
+	var done git.CommitResult
+	_ = json.Unmarshal(raw, &done)
+	for _, pointer := range []bool{true, false} {
+		raw, err := call(git.RepoRef, "readFile", map[string]any{"ref": done.SHA, "path": "big.bin", "pointer": pointer})
+		var f git.File
+		if err != nil || json.Unmarshal(raw, &f) != nil || f.LFS == nil || *f.LFS != ptr || f.Size != ptr.Size {
+			t.Fatalf("the large file: %s %v", raw, err)
+		}
+		if content, _ := base64.StdEncoding.DecodeString(f.Content); pointer != (f.Content == "") || !pointer && string(content) != string(body) {
+			t.Fatalf("the large file's content (pointer %v): %q", pointer, f.Content)
+		}
+	}
+	unsent := string(git.PointerTo([]byte("never sent" + o.Run)).Bytes())
+	if _, err := call(git.RepoRef, "commit", map[string]any{"branch": branch, "message": "Not sent", "changes": []map[string]any{{"path": "lost.bin", "content": unsent}}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := call(git.RepoRef, "readFile", map[string]any{"ref": branch, "path": "lost.bin"}); code(err) != connectors.CodeNotFound || !strings.Contains(err.Error(), "lost.bin is kept with Git LFS") {
+		t.Fatalf("a pointer to nothing: %v, want notFound naming it", err)
+	}
 }

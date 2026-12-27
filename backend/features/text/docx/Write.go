@@ -260,6 +260,9 @@ func (w *writer) block(b *strings.Builder, n prosemirror.Node, c blockCtx) {
 		}
 	case "image":
 		w.paragraph(b, []prosemirror.Node{n}, "", "", blockCtx{})
+		if caption, _ := n.Attrs["caption"].(string); caption != "" {
+			w.paragraph(b, []prosemirror.Node{{Type: "text", Text: caption, Marks: []prosemirror.Mark{{Type: "italic"}}}}, "", "", blockCtx{})
+		}
 	case "horizontalRule", "horizontal_rule":
 		b.WriteString(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="auto"/></w:pBdr></w:pPr></w:p>`)
 	case "pageBreak", "sectionBreak":
