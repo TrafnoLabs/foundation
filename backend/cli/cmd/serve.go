@@ -844,9 +844,9 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		infratest.Contribute(registry)                                                 // the Infrastructure test server connector type (forge 22c)
 		// Features wired from their own files in features/wiring (calendar,
 		// tasks, …): a new feature adds a file there, not lines here
-		var gitMirrors volumeservice.Mirrors // the mirrored Volumes (forge 24e), set once the file events exist
-		var imageProvider providers.Images   // set once the AI provider is made (forge 35f-7)
-		var usageRecorder *usage.Recorder    // set once it is made (forge 62k-2)
+		var gitMirrors volumeservice.Mirrors       // the mirrored Volumes (forge 24e), set once the file events exist
+		var imageProvider providers.Images         // set once the AI provider is made (forge 35f-7)
+		var usageRecorder *usage.Recorder          // set once it is made (forge 62k-2)
 		chronicleChanges := chronicle.NewChanges() // tells who has a story bible open that it changed (forge 81b-1)
 		wiringEnv = &wiring.Env{Chronicle: func() chronicleservice.Service { return chronicleToolDeps.Entries }, ChronicleChanges: chronicleChanges, ConnectorDeps: &connectorDeps, ConnectionDeps: &connectionDeps, OAuth: &oauthDeps, Files: &transcriptFiles, Images: &imageProvider, Usage: &usageRecorder, Locator: loc, Records: &recordDeps, Mirrors: &gitMirrors, KB: &kbToolDeps, Infra: &infraDeps}
 		if err := wiring.ContributeAll(registry, wiringEnv); err != nil {
@@ -1364,6 +1364,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		jobNodeDeps = jobsnodes.Deps{Runner: jobRunner, Store: projections}
 		branchDeps.Outbox = jobRunner.Outbox   // a commit's semantic diff job (forge 19d)
 		wiringEnv.FireTrigger = jobRunner.Fire // a changed group's audience sweep (forge 88e)
+		gameDeps.Outbox = jobRunner.Outbox     // a linked game's commits are written by jobs (forge 393g)
 		wiringEnv.Outbox = jobRunner.Outbox    // jobs a feature's Go commands enqueue (forge 170k-5: narration)
 		infraOutbox = jobRunner.Outbox         // an apply's step jobs (forge 22f)
 		tenantIDs := func() ([]uint64, error) {
