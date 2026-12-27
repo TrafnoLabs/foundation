@@ -124,6 +124,9 @@ type CheckInput struct {
 	Before   []CheckNote `json:"before"` // as things happen, the latest last
 	Canon    []CanonFact `json:"canon"`  // what settled books say, before and after
 	Checks   []string    `json:"checks"` // what to look for, besides
+	// Map is how long it takes between the places of the scene, by the
+	// author's map; left out without one, so it changes no scene's hash
+	Map []string `json:"map,omitempty"`
 	// Meant are quotes the author said are meant; not part of the hash
 	Meant []string `json:"meant"`
 }
@@ -302,6 +305,7 @@ func (s *Story) CheckInput(i int, checks []string) CheckInput {
 	}
 	in.Before = s.before(i, dead)
 	in.Canon = s.canon(i, here, order)
+	in.Map = s.mapped(i, order)
 	return in
 }
 

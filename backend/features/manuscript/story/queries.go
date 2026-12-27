@@ -41,14 +41,15 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeCheck(reg, deps)
 	contributeUses(reg, deps)
 	contributeNaming(reg, deps)
+	contributeMap(reg, deps)
 	type params struct {
-		Project, Page, Entry, Around, At string
-		Reader, Fields                   bool
-		Types                            []string
-		Show, Who, Find                  string
-		From, Like, Check, Words         string
-		Seed                             uint64
-		Skip, Again                      []string
+		Project, Page, Entry, Around, At  string
+		Reader, Fields                    bool
+		Types                             []string
+		Show, Who, Find                   string
+		From, Like, Check, Words, Map, To string
+		Seed                              uint64
+		Skip, Again                       []string
 	}
 	registerWith := func(id, title, description, schema, example string, view func(args features.ServiceArgs, d Deps, s *Story, p params) any) {
 		live.Queries.Register(reg, live.Query{
@@ -132,6 +133,16 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			}
 			return nil
 		})
+	registerWith(AtlasQuery, "A story's map of its world",
+		"The maps of a writing project's world, one of them drawn: {project, story, write, maps: [{id, title, place (what it is a map of; empty for the whole world), in (the map it is inside of), label}], map: {id, title, shape, width (km), tall (its height for a width of 1), speeds (km in a day: foot, horse, ship), style, picture (the author's own), svg (without its places, but with them for the reader's), places: [{id, title, at: [x, y] from the upper left, mark, scenes, reader (the reader's map shows it), inside (the map of it)}], lines, regions, undo and redo (the caller's change each is about, by id), changes}, or null when there is none yet, off: [{id, title, scenes, in, here (it belongs on this map)}] places that are not on it, bearings: [{key, text, quote, scene, own (the author said it on the map), days, by, state (holds, broken, clash, dropped or off), why, with: [{key, text, quote, scene}]}] where the books say places are, broken (how many it does not keep to), places and people to choose from, trips: [{by, label, text, km, days, path}] between from and to, walk: {who, stops: [{n, place, at, scenes, label}], path, lost} where somebody goes, as things happen}."+who,
+		projectParam+`,`+pageParam+`,"map":{"type":"string","description":"Which map, by id; the whole world's when empty"},"from":{"type":"string","description":"A place on it, by entry id, to travel from"},"to":{"type":"string","description":"A place on it, by entry id, to travel to"},"who":{"type":"string","description":"Whose path through the story to show, by entry id"},"reader":{"type":"boolean","description":"The map as its readers get it: only what the author chose to show"}`,
+		`{"page":"0N3K"}`, func(args features.ServiceArgs, d Deps, s *Story, p params) any {
+			list, err := readMaps(args, d, s)
+			if err != nil {
+				return nil
+			}
+			return s.Atlas(list, AtlasArgs{Map: p.Map, From: p.From, To: p.To, Who: p.Who, Reader: p.Reader, User: strconv.FormatUint(uint64(args.Principal.UserID), 10)})
+		})
 	register(MapQuery, "How a story's people stand to each other",
 		"A map of the ties between a story bible's entries, laid out: {project, nodes: [{id, label, position, type, around}], edges: [{id, source, target, label, secret}], left (how many there was no room for), scenes (to choose from, as things happen)}; around one entry or all, as things stand at a scene (at) or ever, with reader only what a reader who has read that far knows, of some types or all, and with fields also what entries' fields name."+who,
 		projectParam+`,`+pageParam+`,"around":{"type":"string","description":"An entry to draw it around, by id; all of them when empty"},"at":{"type":"string","description":"A scene, by page id: the ties as they stand there; every tie when empty"},"reader":{"type":"boolean","description":"Leave out what the reader does not know yet there"},"fields":{"type":"boolean","description":"Also draw what the entries' fields name, such as where somebody lives"},"types":{"type":"array","items":{"type":"string"},"description":"Only entries of these types; all when empty"}`,
@@ -182,7 +193,7 @@ func follow(f live.Feed, d Deps, value func(args features.ServiceArgs, d Deps) (
 			}
 		})()
 	}
-	for _, entity := range []string{docs.EntityPage, manuscript.EntityBook, manuscript.EntitySection, manuscript.EntityNaming, docs.EntityProject} {
+	for _, entity := range []string{docs.EntityPage, manuscript.EntityBook, manuscript.EntitySection, manuscript.EntityNaming, manuscript.EntityMap, manuscript.EntityMapChange, docs.EntityProject} {
 		updates, err := d.Docs.Records.Projections.Updates(ctx, args.Principal.TenantID, data.Projector, entity+".*")
 		if err != nil {
 			return err

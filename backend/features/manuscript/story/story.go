@@ -44,10 +44,13 @@ type Story struct {
 	Books   []Book // in the order they are read
 	Scenes  []Scene
 
+	Maps []Map // its maps of its world, once withMaps has read them (forge 81b-5)
+
 	scene  map[string]int // by page id
 	entry  map[string]int // by entry id, in View.Entries
 	finder *Finder
-	abouts map[string][]string // whom facts are about, by what they say
+	abouts map[string][]string  // whom facts are about, by what they say
+	trips  map[[2]string]string // what the map says of a journey
 }
 
 // Book is one of the project's books.

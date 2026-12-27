@@ -1,6 +1,7 @@
 package story
 
 import (
+	"cmp"
 	"encoding/json"
 	"slices"
 
@@ -48,7 +49,7 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 			cognition.DataPin("at", "At", "number", "Which it is, from 0; how many there are when none is left"),
 			cognition.DataPin("of", "Of", "number", "How many scenes with a text there are"),
 			cognition.DataPin("passed", "Passed", "number", "How many were passed over"),
-			cognition.DataPin("input", "Input", "json", "All a check reads: {title, book, when, text, entries: [{ref, id, title, kind, here, text}], ties, rules, societies, stayDead, dead: [{ref, title, scene, now}], before: [{ref, title, book, when, happens, facts: [{ref, id, fact, quote}]}], canon: [{ref, scene, fact, book, title, later, kind (always, by_then or first), says, past, life, text, quote}], years, checks, meant}"),
+			cognition.DataPin("input", "Input", "json", "All a check reads: {title, book, when, text, entries: [{ref, id, title, kind, here, text}], ties, rules, societies, stayDead, dead: [{ref, title, scene, now}], before: [{ref, title, book, when, happens, facts: [{ref, id, fact, quote}]}], map: [how long it takes between the places of the scene, by the author's map], canon: [{ref, scene, fact, book, title, later, kind (always, by_then or first), says, past, life, text, quote}], years, checks, meant}"),
 		}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			page, _ := cognition.Get[string](in, "page")
@@ -56,7 +57,7 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 			again, _ := cognition.Get[bool](in, "again")
 			out := cognition.Values{"found": false, "scene": "", "at": 0, "of": 0, "passed": 0, "input": nil}
 			d := deps()
-			s, err := storyOf(x.ServiceArgs, d, "", page, "")
+			s, err := withMaps(x.ServiceArgs, d, page)
 			if s == nil || err != nil {
 				return out, "", err
 			}
@@ -113,7 +114,7 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 				}
 			}
 			d := deps()
-			s, err := storyOf(x.ServiceArgs, d, "", scene, "")
+			s, err := withMaps(x.ServiceArgs, d, scene)
 			if err != nil {
 				return nil, "", err
 			}
@@ -158,7 +159,7 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: FindingsQuery, Source: manuscript.AppID},
 		Title:      "What checks of a story found",
-		Description: "The contradictions checks found in a writing project's books, and what can be seen without a model: {project, story, write, books: [{id, title, check (how far one is), open}], findings: [{key, id, kind, label, severity (error, warning or question), state (open, meant, or fixed when its words are gone), quote, message, in (the scene), against (an entry), at (another scene), other (the words there), was and is (who seems to be back, and as whom), settled (the settled book it is held to; the finding's own is the one to change), both (its own is settled too)}], notices: [{key, kind, message, who, in, state, severity, at and says (of somebody who dies in one book and is alive later in a settled one)}], open, run: {scenes, read (new or changed), canon (of settled books, read first), calls, tokens, usd}} where run is about what checking the page would take. " +
+		Description: "The contradictions checks found in a writing project's books, and what can be seen without a model: {project, story, write, books: [{id, title, check (how far one is), open}], findings: [{key, id, kind, label, severity (error, warning or question), state (open, meant, or fixed when its words are gone), quote, message, in (the scene), against (an entry), at (another scene), other (the words there), was and is (who seems to be back, and as whom), settled (the settled book it is held to; the finding's own is the one to change), both (its own is settled too)}], notices: [{key, kind (names, life, tie, early, death, places for two sentences about where a place is that cannot both be so, or travel for a journey the map has otherwise), message, who, in, state, severity, at and says (of somebody who dies in one book and is alive later in a settled one)}], open, run: {scenes, read (new or changed), canon (of settled books, read first), calls, tokens, usd}} where run is about what checking the page would take. " +
 			"For those who may read the project; null for anyone else, and when there is none.",
 		Params:   json.RawMessage(`{"type":"object","properties":{"project":{"type":"string","description":"The writing project's page id"},"page":{"type":"string","description":"A page of the book, by id: run is about what checking it would take"}}}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"page":"0N3K"}`)},
@@ -166,7 +167,7 @@ func contributeCheck(reg *extensions.Registry, deps func() Deps) {
 			var p struct{ Project, Page string }
 			_ = json.Unmarshal(f.Params(), &p)
 			return follow(f, deps(), func(args features.ServiceArgs, d Deps) (any, error) {
-				s, err := storyOf(args, d, p.Project, p.Page, "")
+				s, err := withMaps(args, d, cmp.Or(p.Page, p.Project))
 				if s == nil || err != nil {
 					return nil, err
 				}

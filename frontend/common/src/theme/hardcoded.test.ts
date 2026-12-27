@@ -21,6 +21,7 @@ const allowed: Record<string, string> = {
   'ui/renderers/doc/HtmlView.tsx': "mail's own page",
   'ui/renderers/doc/htmlSanitize.ts': "mail's own page",
   'ui/renderers/doc/highlights.ts': 'highlighter pens, over any theme',
+  'ui/renderers/mui/map/MapCanvas.tsx': 'what is drawn over a printed map, on its paper',
   'ui/renderers/neon/BusMap.tsx': "the monitoring pages' own look",
   'ui/renderers/neon/TimeSeries.tsx': "the monitoring pages' own look",
   'ui/renderers/neon/look.ts': "the monitoring pages' own look",

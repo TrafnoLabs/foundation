@@ -153,11 +153,102 @@
       }
     },
     {
+      "id": "mapsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {project: id}, fields: [\"project\"]}"
+      }
+    },
+    {
+      "id": "maps",
+      "type": "records.query",
+      "title": "The maps of its world",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "entity": "msMap"
+      }
+    },
+    {
+      "id": "changes",
+      "type": "records.query",
+      "title": "The maps' changes",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "entity": "msMapChange"
+      }
+    },
+    {
+      "id": "mapsGone",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat(map(maps ?? [], ({entity: \"msMap\", id: string(#._id)})), map(changes ?? [], ({entity: \"msMapChange\", id: string(#._id)})))"
+      }
+    },
+    {
+      "id": "eachMapGone",
+      "type": "flow.forEach",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "mapGoneId",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "item.id"
+      }
+    },
+    {
+      "id": "mapGoneArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: item.entity}"
+      }
+    },
+    {
+      "id": "delMap",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "command": "record.delete"
+      }
+    },
+    {
       "id": "place",
       "type": "data.expression",
       "position": {
         "x": 680,
-        "y": 600
+        "y": 1000
       },
       "config": {
         "type": "bool",
@@ -178,7 +269,7 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 200
+        "y": 400
       },
       "config": {
         "type": "json",
@@ -203,7 +294,7 @@
       "title": "A book or a series",
       "position": {
         "x": 2040,
-        "y": 200
+        "y": 400
       }
     },
     {
@@ -211,7 +302,7 @@
       "type": "flow.forEach",
       "position": {
         "x": 2380,
-        "y": 200
+        "y": 600
       }
     },
     {
@@ -219,7 +310,7 @@
       "type": "data.expression",
       "position": {
         "x": 2720,
-        "y": 0
+        "y": 200
       },
       "config": {
         "type": "json",
@@ -238,11 +329,66 @@
       }
     },
     {
+      "id": "mapsKept",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(maps ?? [], string(#._id))"
+      }
+    },
+    {
+      "id": "eachMap",
+      "type": "flow.forEach",
+      "position": {
+        "x": 2720,
+        "y": 400
+      }
+    },
+    {
+      "id": "mapId",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item)"
+      }
+    },
+    {
+      "id": "mapArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"msMap\", set: {volume: string(record?.volume ?? \"\"), scope: concat([id], map(record?.ancestors ?? [], string(#))), trashed: record?.trashedAt != nil}}"
+      }
+    },
+    {
+      "id": "keepMap",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "command": "record.update"
+      }
+    },
+    {
       "id": "aboveQ",
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 800
+        "y": 1200
       },
       "config": {
         "type": "json",
@@ -255,7 +401,7 @@
       "title": "The books it is or is in",
       "position": {
         "x": 680,
-        "y": 800
+        "y": 1200
       },
       "config": {
         "entity": "msBook"
@@ -266,7 +412,7 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 400
+        "y": 800
       },
       "config": {
         "type": "bool",
@@ -279,7 +425,7 @@
       "title": "In a book, or once in one",
       "position": {
         "x": 2380,
-        "y": 400
+        "y": 800
       }
     },
     {
@@ -300,7 +446,7 @@
       "title": "Keep its section",
       "position": {
         "x": 2720,
-        "y": 200
+        "y": 600
       },
       "config": {
         "command": "manuscript.section.set"
@@ -311,7 +457,7 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 600
+        "y": 1000
       },
       "config": {
         "type": "json",
@@ -336,7 +482,7 @@
       "title": "Each person who wrote",
       "position": {
         "x": 2040,
-        "y": 400
+        "y": 600
       }
     },
     {
@@ -345,7 +491,7 @@
       "title": "Their profile (People is optional, so the type is named here)",
       "position": {
         "x": 2380,
-        "y": 600
+        "y": 1000
       },
       "config": {
         "type": "json",
@@ -357,7 +503,7 @@
       "type": "records.query",
       "position": {
         "x": 2720,
-        "y": 400
+        "y": 800
       },
       "config": {
         "quiet": true
@@ -368,7 +514,7 @@
       "type": "data.expression",
       "position": {
         "x": 3060,
-        "y": 200
+        "y": 400
       },
       "config": {
         "type": "string",
@@ -380,7 +526,7 @@
       "type": "data.expression",
       "position": {
         "x": 2380,
-        "y": 800
+        "y": 1200
       },
       "config": {
         "type": "string",
@@ -392,7 +538,7 @@
       "type": "time.convert",
       "position": {
         "x": 3400,
-        "y": 0
+        "y": 200
       }
     },
     {
@@ -449,7 +595,7 @@
       "title": "A merge brought words",
       "position": {
         "x": 2380,
-        "y": 1000
+        "y": 1400
       }
     },
     {
@@ -469,7 +615,7 @@
       "type": "live.sendCommand",
       "position": {
         "x": 2720,
-        "y": 600
+        "y": 1000
       },
       "config": {
         "command": "record.update"
@@ -699,6 +845,126 @@
     },
     {
       "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "mapsQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "mapsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "maps",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "mapsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "changes",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "maps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "mapsGone",
+        "pin": "maps"
+      }
+    },
+    {
+      "from": {
+        "node": "changes",
+        "pin": "records"
+      },
+      "to": {
+        "node": "mapsGone",
+        "pin": "changes"
+      }
+    },
+    {
+      "from": {
+        "node": "eachGone",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "eachMapGone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "mapsGone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eachMapGone",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "eachMapGone",
+        "pin": "item"
+      },
+      "to": {
+        "node": "mapGoneId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "eachMapGone",
+        "pin": "item"
+      },
+      "to": {
+        "node": "mapGoneArgs",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "eachMapGone",
+        "pin": "body"
+      },
+      "to": {
+        "node": "delMap",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "mapGoneId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "delMap",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "mapGoneArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "delMap",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
         "node": "what",
         "pin": "value"
       },
@@ -844,6 +1110,96 @@
       },
       "to": {
         "node": "keepTop",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "maps",
+        "pin": "records"
+      },
+      "to": {
+        "node": "mapsKept",
+        "pin": "maps"
+      }
+    },
+    {
+      "from": {
+        "node": "eachTop",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "eachMap",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "mapsKept",
+        "pin": "value"
+      },
+      "to": {
+        "node": "eachMap",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "eachMap",
+        "pin": "item"
+      },
+      "to": {
+        "node": "mapId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "mapArgs",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "mapArgs",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "eachMap",
+        "pin": "body"
+      },
+      "to": {
+        "node": "keepMap",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "mapId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepMap",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "mapArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepMap",
         "pin": "args"
       }
     },
