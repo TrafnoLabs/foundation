@@ -4,9 +4,12 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/nexus"
+	nexusfiles "github.com/SgtFlame/foundation/backend/features/nexus/files"
+	"github.com/SgtFlame/foundation/backend/features/records/data"
 )
 
 // Forge 68f-2: the support and training templates, audiences given up
@@ -109,4 +112,89 @@ func TestAcademySpace(t *testing.T) {
 	s.ok(ana, "lesson.add", "acd-l1", map[string]any{"channel": "acd-lessons", "section": "acd-s1", "title": "Create a lesson"})
 	// an unknown template is still refused
 	s.refused(ana, "space.create", "bad", map[string]any{"name": "Bad", "template": "nope"}, "there is no template nope")
+}
+
+// Forge 81n-3: a space for authors: its channels, who says what it is,
+// what its people are offered, and a few words of one's own.
+func TestAuthorsSpace(t *testing.T) {
+	s := newStack(t)
+	s.contributeMine(nil)
+	one := s.fileServer(nexusfiles.Settings{}, time.Now)
+	data.GuardFiles("nexus", nexusfiles.Guard{Deps: func() nexusfiles.Deps { return one.d }})
+	t.Cleanup(func() { data.GuardFiles("nexus", nil) })
+	const book = "PK\x03\x04\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x14\x00\x00\x00\x14\x00\x00\x00\x08\x00\x00\x00mimetypeapplication/epub+zip"
+
+	s.ok(ana, "space.create", "au", map[string]any{"name": "Authors", "template": "authors"})
+	for id, style := range map[string]string{"au-new-chapters": "posts", "au-books": "posts", "au-ask-a-reader": "forum", "au-craft": "forum"} {
+		if c := s.get(ana, nexus.EntityChannel, id); c == nil || str(c, "style") != style {
+			t.Fatalf("channel %s: %v", id, c)
+		}
+	}
+	sp := s.get(ana, nexus.EntitySpace, "au")
+	if str(sp, "authors") != "true" || str(sp, "markAdult") != "true" || !strings.HasPrefix(str(sp, "writeLink"), "https://") || !strings.Contains(str(sp, "docText"), "Reading is free") {
+		t.Fatalf("the space: %v", sp)
+	}
+	s.ok(ana, "space.addMember", "au", map[string]any{"user": fmt.Sprint(bo), "role": "writer"})
+	until(t, "Bo in books", func() bool { return s.get(ana, nexus.EntityMember, fmt.Sprintf("au-books-%d", bo)) != nil })
+
+	// both lists of spaces offer writing
+	row := func(u uint64) string {
+		for _, x := range s.query(u, "channels", map[string]any{})["spaces"].([]any) {
+			if r := x.(map[string]any); r["id"] == "au" {
+				return fmt.Sprint(r["authors"], " ", r["write"], " ", r["markAdult"])
+			}
+		}
+		return ""
+	}
+	list := s.mine(bo)
+	mine := func() string {
+		for _, x := range list.get().Spaces {
+			if x.ID == "au" {
+				return fmt.Sprint(x.Authors, " ", x.Write, " ", x.MarkAdult)
+			}
+		}
+		return ""
+	}
+	want := "true https://www.trafnoai.com/pricing/ true"
+	until(t, "nexus.channels tells of it", func() bool { return row(bo) == want })
+	until(t, "nexus.mine tells of it", func() bool { return mine() == want })
+
+	// books come from the writing app: no file, by an upload or a message
+	one.refused(bo, "au-books", "mine.epub", book, 403, "share them from the writing app")
+	one.must(bo, "au-books", "cover.png", pngHead)
+	s.ok(ana, "channel.create", "side", map[string]any{"name": "side"})
+	s.ok(bo, "channel.join", "side", nil)
+	s.settle()
+	one.must(bo, "side", "mine.epub", book)
+	s.ok(ana, "space.setAuthors", "au", map[string]any{"authors": false})
+	s.settle()
+	ref := one.must(bo, "au-books", "mine.epub", book)
+	s.ok(ana, "space.setAuthors", "au", map[string]any{"authors": true})
+	s.settle()
+	s.refused(bo, "message.post", "e1", map[string]any{"channel": "au-books", "text": "x", "subject": "x", "files": []any{ref}}, "share them from the writing app")
+
+	// what it is for authors is its owner's and moderators' to say
+	s.refused(bo, "space.setAuthors", "au", map[string]any{"authors": false}, "does not let you")
+	s.refused(ana, "space.setAuthors", "au", map[string]any{"writeLink": "javascript:alert(1)"}, "starts with https://")
+	s.refused(ana, "space.setAuthors", "au", map[string]any{}, "say what changes")
+	s.ok(ana, "space.setRole", "au", map[string]any{"user": fmt.Sprint(bo), "role": "moderator"})
+	s.ok(bo, "space.setAuthors", "au", map[string]any{"writeLink": "", "markAdult": false})
+	if sp := s.get(ana, nexus.EntitySpace, "au"); str(sp, "authors") != "true" || str(sp, "markAdult") != "false" || str(sp, "writeLink") != "" {
+		t.Errorf("after Bo's change: %v", sp)
+	}
+
+	// a few words, on one's own page alone
+	page := func() map[string]any {
+		return s.query(ana, "author", map[string]any{"id": fmt.Sprintf("au-%d", bo)})
+	}
+	s.ok(bo, "author.setAbout", "au", map[string]any{"about": " I write about the sea. "})
+	until(t, "Bo's page", func() bool { p := page(); return p["found"] == true && p["about"] == "I write about the sea." })
+	if p := page(); p["me"] != false || p["user"] != fmt.Sprint(bo) || p["spaceName"] != "Authors" || len(p["books"].([]any)) != 0 {
+		t.Errorf("Bo's page: %v", p)
+	}
+	s.refused(bo, "author.setAbout", "au", map[string]any{"about": strings.Repeat("x", 601)}, "at most 600")
+	s.refused(cy, "author.setAbout", "au", map[string]any{"about": "hello"}, "")
+	if p := s.query(ana, "author", map[string]any{"id": fmt.Sprintf("au-%d", cy)}); p["found"] != false {
+		t.Errorf("a page of somebody not in the space: %v", p)
+	}
 }

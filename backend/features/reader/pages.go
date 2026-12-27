@@ -298,10 +298,11 @@ type About struct {
 	Cover   bool   `json:"cover"`
 	Started bool   `json:"started"`
 	Percent int    `json:"percent"`
+	Adult   bool   `json:"adult,omitempty"`
 }
 
 func (s *Server) about(c *gin.Context, v Visit, b *opened) {
-	a := About{Title: b.Title, Author: b.Author, Cover: b.Cover != ""}
+	a := About{Title: b.Title, Author: b.Author, Cover: b.Cover != "", Adult: v.Adult}
 	if p, ok := s.place(c.Request.Context(), v, b); ok {
 		a.Started, a.Percent = true, b.percent(p.Page, b.at(p.Page, p.Block))
 	}

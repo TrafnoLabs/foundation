@@ -15,6 +15,7 @@ export interface BookAbout {
   cover: boolean
   started: boolean
   percent: number
+  adult?: boolean // its author marked it as for adults (forge 81n-3)
 }
 
 export const MessageFiles = {

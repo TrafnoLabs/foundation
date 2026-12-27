@@ -357,7 +357,7 @@
       "graph": "cmd-manuscript-share-set",
       "action": "entity:msShare.update",
       "title": "Change a shared book",
-      "description": "Changes a book shared in a channel (forge 81n-2): whether its readers may download the file, when the next chapter goes by itself, or takes it back, which deletes the copy and is for good. Only its author."
+      "description": "Changes a book shared in a channel (forge 81n-2): whether its readers may download the file, whether it is marked as for adults, when the next chapter goes by itself, or takes it back, which deletes the copy and is for good. Only its author."
     },
     {
       "type": "share.kept",

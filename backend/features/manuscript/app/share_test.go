@@ -77,6 +77,7 @@ func withChannels(s *stack, reg *extensions.Registry) {
 	invites.Contribute(reg, func() invites.Deps { return invites.Deps{} })
 	invites.ContributeAccess(reg, func() invites.AccessDeps { return invites.AccessDeps{} })
 	badges.Contribute(reg, records)
+	nexusfiles.ContributeNodes(reg, func() nexusfiles.Deps { return s.channels() })
 	library.Contribute(reg, func() library.Deps { return library.Deps{Records: s.data, Root: s.root} })
 	conversations.Contribute(reg, func() conversations.Deps { return conversations.Deps{Records: records()} })
 	kbnodes.ContributeVolumes(reg, func() string { return s.root })
@@ -94,6 +95,11 @@ func withChannels(s *stack, reg *extensions.Registry) {
 // town is a global space of the author's, with Gina in it.
 func (s *stack) town() {
 	s.t.Helper()
+	runner := jobs.New(s.jobs, jobs.Options{Name: "g", Discover: 200 * time.Millisecond})
+	s.t.Cleanup(runner.Close)
+	if err := runner.Serve(global); err != nil {
+		s.t.Fatal(err)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s.t.Cleanup(cancel)
 	if err := nexus.Seed(features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipal(global)}, s.p, s.apps, s.bus); err != nil {
@@ -211,11 +217,6 @@ func (a atChannel) everything(id string) string {
 func TestShareInAChannel(t *testing.T) {
 	s := newStack(t, withChannels)
 	s.runTriggers()
-	runner := jobs.New(s.jobs, jobs.Options{Name: "g", Discover: 200 * time.Millisecond})
-	t.Cleanup(runner.Close)
-	if err := runner.Serve(global); err != nil {
-		t.Fatal(err)
-	}
 	s.town()
 
 	book := s.made("createBook", cognition.Values{"title": "The Salt Road", "volume": volumeID})

@@ -12,6 +12,12 @@
       "description": "The channel it is shared in"
     },
     {
+      "id": "space",
+      "name": "Space",
+      "type": "text",
+      "description": "The channel's space, for its author's page there; empty for a channel of none"
+    },
+    {
       "id": "private",
       "name": "Private",
       "type": "bool",
@@ -93,6 +99,13 @@
       "description": "Whether its readers may take the file itself"
     },
     {
+      "id": "adult",
+      "name": "For adults",
+      "type": "bool",
+      "default": false,
+      "description": "Whether its author marked it as for adults, which its card says before it opens"
+    },
+    {
       "id": "ended",
       "name": "Taken back",
       "type": "bool",
@@ -126,5 +139,14 @@
     "create": "principal.kind == 'app' || principal.kind == 'service'",
     "update": "principal.kind == 'app' || principal.kind == 'service'",
     "delete": "principal.kind == 'app' || principal.kind == 'service'"
-  }
+  },
+  "indexes": [
+    {
+      "id": "byAuthor",
+      "fields": [
+        "space",
+        "user"
+      ]
+    }
+  ]
 }

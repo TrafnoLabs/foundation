@@ -547,6 +547,20 @@
       "description": "Sets who may start direct messages through the target space (forge 68k-1): args.dms everyone (members and guests, the default), members (guests only answer) or off. Only the space's owner and moderators (whose role holds space.manageDirectMessages), or a tenant administrator, set it."
     },
     {
+      "type": "space.setAuthors",
+      "graph": "cmd-nexus-space-setAuthors",
+      "action": "entity:nexusSpace.read",
+      "title": "Set a space for authors",
+      "description": "Sets a space for authors (forge 81n-3): args.authors whether it is one, where books come from the writing app only and everybody is offered Start writing; writeLink the web page (https) where somebody without the app reads how to begin; markAdult whether authors are asked to mark a book for adults. What is left out stays. Only those whose role holds space.manageAuthors (its owner and moderators), or a tenant administrator, set it."
+    },
+    {
+      "type": "author.setAbout",
+      "graph": "cmd-nexus-author-setAbout",
+      "action": "entity:nexusSpace.read",
+      "title": "Say a few words on one's author's page",
+      "description": "Sets what the caller says about themselves on their author's page in the target space (forge 81n-3): args.about, plain text of at most 600 characters, empty for nothing. Anybody in the space, for themselves alone."
+    },
+    {
       "type": "channel.setChangelog",
       "graph": "cmd-nexus-channel-setChangelog",
       "action": "entity:nexusChannel.read",
@@ -744,6 +758,12 @@
       "name": "card",
       "graph": "qry-nexus-card",
       "description": "A message's record card (forge 66g-2), params {message}: {found, shared, entity, id, view, title, record} as the reader may read the card's record; shared false (Not shared with you) when they may not. The view names the query that draws the rest, such as approvals.card.",
+      "guests": true
+    },
+    {
+      "name": "author",
+      "graph": "qry-nexus-author",
+      "description": "An author's page in a space (forge 81n-3), params {id}, the space's id, a dash and the person's: {found, me (it is the caller's own), user, name, space, spaceName, about (a few words of theirs), books: [{id, title, author, label (such as Chapters 1 to 3 of 31), words, adult, download, version, channel, message (the first card of it still there), at}], the newest first}. Only the books the caller may read, and none that was taken back or whose cards are all gone.",
       "guests": true
     },
     {
