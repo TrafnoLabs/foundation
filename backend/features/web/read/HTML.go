@@ -217,7 +217,11 @@ func links(body *html.Node, base *url.URL) []Link {
 							text = clean(attr(n, "aria-label"))
 						}
 					}
-					out = append(out, Link{URL: u, Text: cut(text, 200), Rel: attr(n, "rel"), Area: area})
+					l := Link{URL: u, Text: cut(text, 200), Rel: attr(n, "rel"), Area: area}
+					if to, err := url.Parse(u); err == nil && area == "main" && base != nil && to.Host != base.Host {
+						l.Near = near(n)
+					}
+					out = append(out, l)
 				}
 				return
 			}
@@ -231,6 +235,34 @@ func links(body *html.Node, base *url.URL) []Link {
 	}
 	visit(body, "main")
 	return out
+}
+
+// near is the text of the smallest block round a link that says something
+// besides its links, or "" when that is more than a card's worth.
+func near(a *html.Node) string {
+	for n := a.Parent; n != nil && n.Type == html.ElementNode && n.DataAtom != atom.Body && n.DataAtom != atom.Main; n = n.Parent {
+		said := clean(ownText(n))
+		if len([]rune(said)) < 4 { // nothing, or what stands between links
+			continue
+		}
+		if said = clean(textOf(n)); len(said) > MaxNear {
+			return ""
+		}
+		return said
+	}
+	return ""
+}
+
+// ownText is a block's text but for its links'.
+func ownText(n *html.Node) string {
+	var b strings.Builder
+	walk(n, func(c *html.Node) bool {
+		if c.Type == html.TextNode {
+			b.WriteString(c.Data + " ")
+		}
+		return c.Type != html.ElementNode || (c.DataAtom != atom.A && !dropped[c.DataAtom])
+	})
+	return b.String()
 }
 
 // mainOf finds the page's main content: <main>, role=main or the one

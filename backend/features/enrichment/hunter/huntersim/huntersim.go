@@ -43,9 +43,13 @@ func New() *Simulator {
 	c.Category.Industry, c.Category.Sector = "Accounting software", "Information Technology"
 	c.Geo = hunter.HGeo{City: "Denver", State: "Colorado", Country: "United States"}
 	c.Linkedin.Handle = "company/ledgerly"
+	c.Twitter.Handle, c.Facebook.Handle, c.Instagram.Handle = "ledgerlyhq", "ledgerly", "https://www.instagram.com/ledgerly/"
 	c.Metrics.Employees, c.Metrics.EmployeesCount = "11-50", 34
 	s.companies[c.Domain] = c
 	s.AddPerson("Dana Reyes", "dana@ledgerly.test", "Head of Growth", "director", "marketing", "dana-reyes-ledgerly")
+	dana := s.people["dana@ledgerly.test"]
+	dana.Twitter.Handle, dana.Github.Handle, dana.Facebook.Handle = "@danareyes", "dreyes", "100004212345678"
+	s.people[dana.Email] = dana
 	s.AddPerson("Sam Ito", "sam@ledgerly.test", "CTO", "executive", "engineering", "")
 	s.catchAll["catchall.test"] = true
 	s.claimed["claimed@ledgerly.test"] = true

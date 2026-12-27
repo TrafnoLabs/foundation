@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -94,7 +95,7 @@ func ContributeNodes(reg *extensions.Registry, deps func() connectors.Deps) {
 				cognition.DataPin("description", "Description", "string", "Its meta description"),
 				cognition.DataPin("text", "Text", "string", "Its main content as plain text"),
 				cognition.DataPin("markdown", "Markdown", "string", "Its main content as Markdown"),
-				cognition.DataPin("links", "Links", "json", "[{url, text, area}]"),
+				cognition.DataPin("links", "Links", "json", "[{url, text, area, near}]"),
 				cognition.DataPin("published", "Published", "string", "When it says it was published, RFC 3339, or empty"),
 				cognition.DataPin("url", "Final URL", "string", "The address read, after redirects"),
 				failurePin},
@@ -161,6 +162,7 @@ func ContributeNodes(reg *extensions.Registry, deps func() connectors.Deps) {
 			return cognition.Values{"entries": asValue(r.Entries), "title": r.Title}, cognition.Then, nil
 		},
 	})
+	contributeSocial(reg)
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: ToolID, Source: source}, Title: "Read web page", Effect: tools.EffectExternal,
 		Description: "Reads one public web page and returns its title, description, publish date, main text and its links (the first 60). Use it to learn what a company does from its own website, or to read a press release the user names. The page's text is citable. Private addresses and pages robots.txt forbids are refused.",
@@ -178,6 +180,10 @@ func ContributeNodes(reg *extensions.Registry, deps func() connectors.Deps) {
 			links := r.Links
 			if len(links) > 60 {
 				links = links[:60]
+			}
+			links = slices.Clone(links)
+			for i := range links { // the model has the page's text
+				links[i].Near = ""
 			}
 			text := clip(r.Text, 24<<10)
 			content := map[string]any{"url": r.FinalURL, "title": r.Title, "description": r.Description, "published": r.Published, "text": text, "links": links}

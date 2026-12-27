@@ -25,6 +25,21 @@ const (
 	ContractRef = "crm.enrichment@1"
 )
 
+// Profiles are the addresses of a person's or a company's profiles beside
+// LinkedIn (forge 099-086); a provider gives those it has.
+type Profiles struct {
+	XURL         string `json:"xUrl,omitempty"`
+	GithubURL    string `json:"githubUrl,omitempty"`
+	FacebookURL  string `json:"facebookUrl,omitempty"`
+	InstagramURL string `json:"instagramUrl,omitempty"`
+}
+
+const profileProps = `
+  "xUrl":{"type":"string","description":"The X (once Twitter) profile"},
+  "githubUrl":{"type":"string","description":"The GitHub profile or organization"},
+  "facebookUrl":{"type":"string","description":"The Facebook page"},
+  "instagramUrl":{"type":"string","description":"The Instagram profile"}`
+
 // Company is what a provider knows of a company.
 type Company struct {
 	Name        string `json:"name,omitempty"`
@@ -36,19 +51,21 @@ type Company struct {
 	LinkedinURL string `json:"linkedinUrl,omitempty"`
 	Description string `json:"description,omitempty"`
 	Founded     int    `json:"founded,omitempty"`
+	Profiles
 }
 
 // Person is what a provider knows of a person.
 type Person struct {
-	Name        string   `json:"name,omitempty"`
-	Email       string   `json:"email,omitempty"`
-	Title       string   `json:"title,omitempty"`
-	Seniority   string   `json:"seniority,omitempty"`
-	Department  string   `json:"department,omitempty"`
-	LinkedinURL string   `json:"linkedinUrl,omitempty"`
-	Location    string   `json:"location,omitempty"`
-	Phone       string   `json:"phone,omitempty"`
-	Company     *Company `json:"company,omitempty"`
+	Name        string `json:"name,omitempty"`
+	Email       string `json:"email,omitempty"`
+	Title       string `json:"title,omitempty"`
+	Seniority   string `json:"seniority,omitempty"`
+	Department  string `json:"department,omitempty"`
+	LinkedinURL string `json:"linkedinUrl,omitempty"`
+	Location    string `json:"location,omitempty"`
+	Phone       string `json:"phone,omitempty"`
+	Profiles
+	Company *Company `json:"company,omitempty"`
 }
 
 // PersonResult is person.enrich's result.
@@ -181,7 +198,7 @@ const CompanySchema = `{"type":"object","description":"What the provider knows o
   "location":{"type":"string","description":"Where it is based: city, region, country"},
   "linkedinUrl":{"type":"string","description":"Its LinkedIn page"},
   "description":{"type":"string","description":"What it does, in a sentence or two"},
-  "founded":{"type":"integer","description":"The year it was founded"}}}`
+  "founded":{"type":"integer","description":"The year it was founded"},` + profileProps + `}}`
 
 // PersonSchema is a person's JSON Schema.
 const PersonSchema = `{"type":"object","description":"What the provider knows of a person","properties":{
@@ -192,7 +209,7 @@ const PersonSchema = `{"type":"object","description":"What the provider knows of
   "department":{"type":"string","description":"Their department, e.g. sales, engineering, operations"},
   "linkedinUrl":{"type":"string","description":"Their LinkedIn profile"},
   "location":{"type":"string","description":"Where they are: city, region, country"},
-  "phone":{"type":"string","description":"A work phone, E.164"},
+  "phone":{"type":"string","description":"A work phone, E.164"},` + profileProps + `,
   "company":` + CompanySchema + `}}`
 
 const costProp = `"cost":{"type":"number","description":"Credits the call spent at the provider; 0 when nothing was found or the answer came from its cache"}`
@@ -211,7 +228,7 @@ func Contract() connectors.Contract {
 	keyProp := `"key":{"type":"string","description":"Our id for this lookup, so a retried call is answered from the first and pays once"}`
 	return connectors.Contract{
 		ID: ContractID, Version: 1,
-		Meta: connectors.Meta{Title: "Enrichment", Description: "Fills in what a data provider the tenant pays for knows about a person or a company (Hunter.io, later People Data Labs and Apollo): a person's title, seniority, LinkedIn profile, location and company from their email or name; a company's industry, size, location and description from its domain; a likely work email from a name and domain; and whether an address takes mail. Each lookup is keyed so a retry pays once and says what it cost; nothing found costs nothing.", Tags: []string{"crm", "enrichment", "prospecting", "email", "verification"}},
+		Meta: connectors.Meta{Title: "Enrichment", Description: "Fills in what a data provider the tenant pays for knows about a person or a company (Hunter.io, later People Data Labs and Apollo): a person's title, seniority, LinkedIn, X, GitHub and other profiles, location and company from their email or name; a company's industry, size, location, profiles and description from its domain; a likely work email from a name and domain; and whether an address takes mail. Each lookup is keyed so a retry pays once and says what it cost; nothing found costs nothing.", Tags: []string{"crm", "enrichment", "prospecting", "email", "verification"}},
 		Operations: []connectors.Operation{
 			{
 				ID: "person.enrich", Title: "Enrich a person", Description: "What the provider knows of a person, found by their email, by their name with their company's domain, or by their LinkedIn profile URL. found is false (and nothing is charged) when the provider does not know them.",

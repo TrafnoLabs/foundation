@@ -72,6 +72,7 @@
       "id": "website",
       "name": "Website",
       "type": "text",
+      "format": "url",
       "description": "Its website, such as https://example.com; research reads it (forge 63l-2)"
     },
     {
@@ -168,7 +169,71 @@
       "id": "linkedinUrl",
       "name": "LinkedIn",
       "type": "text",
+      "format": "url",
       "description": "Its LinkedIn page"
+    },
+    {
+      "id": "xUrl",
+      "name": "X",
+      "type": "text",
+      "format": "url",
+      "description": "Its X (once Twitter) profile (forge 099-086)"
+    },
+    {
+      "id": "githubUrl",
+      "name": "GitHub",
+      "type": "text",
+      "format": "url",
+      "description": "Its GitHub organization (forge 099-086)"
+    },
+    {
+      "id": "hackerNewsUrl",
+      "name": "Hacker News",
+      "type": "text",
+      "format": "url",
+      "description": "Its Hacker News account: the one that posts for it, https://news.ycombinator.com/user?id=<name> (forge 099-086)"
+    },
+    {
+      "id": "blueskyUrl",
+      "name": "Bluesky",
+      "type": "text",
+      "format": "url",
+      "description": "Its Bluesky profile (forge 099-086)"
+    },
+    {
+      "id": "mastodonUrl",
+      "name": "Mastodon",
+      "type": "text",
+      "format": "url",
+      "description": "Its Mastodon profile, on whichever server it is (forge 099-086)"
+    },
+    {
+      "id": "facebookUrl",
+      "name": "Facebook",
+      "type": "text",
+      "format": "url",
+      "description": "Its Facebook page (forge 099-086)"
+    },
+    {
+      "id": "instagramUrl",
+      "name": "Instagram",
+      "type": "text",
+      "format": "url",
+      "description": "Its Instagram profile (forge 099-086)"
+    },
+    {
+      "id": "youtubeUrl",
+      "name": "YouTube",
+      "type": "text",
+      "format": "url",
+      "description": "Its YouTube channel (forge 099-086)"
+    },
+    {
+      "id": "tiktokUrl",
+      "name": "TikTok",
+      "type": "text",
+      "format": "url",
+      "description": "Its TikTok profile (forge 099-086)"
     },
     {
       "id": "location",

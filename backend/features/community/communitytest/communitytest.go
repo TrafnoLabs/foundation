@@ -426,7 +426,10 @@ func (st *site) thread(a community.ThreadArgs) (community.ThreadResult, error) {
 func (st *site) add(p community.Post, at time.Time, parent *item) string {
 	n := st.next
 	st.next++
-	p.ID, p.Site, p.URL = strconv.FormatInt(n, 10), SiteName, fmt.Sprintf("https://%s/item?id=%d", Host, n)
+	if p.Site == "" { // a test may stand in for another site, such as hackernews
+		p.Site = SiteName
+	}
+	p.ID, p.URL = strconv.FormatInt(n, 10), fmt.Sprintf("https://%s/item?id=%d", Host, n)
 	p.PostedAt = community.Stamp(at)
 	if parent != nil {
 		p.Parent, p.Title, p.Kind = parent.ID, parent.Title, community.KindComment

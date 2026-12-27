@@ -156,7 +156,7 @@ const optionSchema = `{"type":"object","properties":{"id":{"type":"string"},"nam
 const fieldProps = `"name":{"type":"string","description":"What people call it, unique in the entity type"},"type":{"type":"string","description":"A field type (entity.listFieldTypes, forge.catalog fields)"},"description":{"type":"string","description":"What it holds, for a model"},"required":{"type":"boolean","description":"A record must have a value"},"default":{"description":"A new record's value when none is given"},` +
 	`"options":{"type":"array","items":` + optionSchema + `,"description":"enum, multiEnum"},` +
 	`"relation":{"type":"object","properties":{"entity":{"type":"string"},"many":{"type":"boolean"},"inverse":{"type":"string"}},"required":["entity"],"description":"relation: the entity type it points to; \"user\" is the tenant's users"},` +
-	`"scale":{"type":"integer","description":"decimal, money"},"currency":{"type":"string","description":"money"},"kind":{"type":"string","description":"principal: the kind of principal its records are (agent)"},` +
+	`"scale":{"type":"integer","description":"decimal, money"},"currency":{"type":"string","description":"money"},"format":{"type":"string","description":"text: \"url\" when it holds the address of a web page, shown with a button that opens it in a new tab"},"kind":{"type":"string","description":"principal: the kind of principal its records are (agent)"},` +
 	`"items":{"type":"object","description":"list: what each item is, {type, …}"},"fields":{"type":"array","items":{"type":"object"},"description":"object: nested fields"},` +
 	`"schema":{"type":"object","description":"json"},"formula":{"type":"string","description":"formula: an expression over the fields above it by id, e.g. quantity * price"},` +
 	`"rollup":{"type":"object","properties":{"relation":{"type":"string"},"field":{"type":"string"},"aggregate":{"type":"string"}},"required":["relation","aggregate"],"description":"rollup: {relation: a relation field's id, field: the related field, aggregate: count|sum|min|max|avg}"}`
@@ -465,7 +465,7 @@ func commandSpecs() []spec {
 				var newType string
 				if _ = json.Unmarshal(patch["type"], &newType); newType != "" && newType != old.Type {
 					// What the old type needed goes, unless the patch gives it again
-					for _, k := range []string{"options", "relation", "scale", "currency", "items", "fields", "schema", "formula", "rollup", "default"} {
+					for _, k := range []string{"options", "relation", "scale", "currency", "format", "items", "fields", "schema", "formula", "rollup", "default"} {
 						delete(merged, k)
 					}
 				}

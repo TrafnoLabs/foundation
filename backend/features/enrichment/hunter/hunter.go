@@ -39,6 +39,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/enrichment"
+	"github.com/SgtFlame/foundation/backend/features/web/social"
 )
 
 // TypeID is the connector type.
@@ -62,7 +63,7 @@ const SettingsSchema = `{"type":"object","properties":{
 func Type() connectors.Type {
 	return connectors.Type{
 		ID: TypeID, Contracts: []string{enrichment.ContractRef}, Source: connectors.SourceBuiltin, Settings: json.RawMessage(SettingsSchema),
-		Meta: connectors.Meta{Title: "Hunter.io", Description: "Enrichment through the tenant's own Hunter.io account: implements crm.enrichment@1, a person's title, seniority, LinkedIn profile and company from their email, LinkedIn profile or name and domain; a company's industry, size, location and description from its domain; a work email from a name and domain, with Hunter's score; and whether an address takes mail. Lookups that find nothing cost no credit.", Tags: []string{"crm", "enrichment", "email", "verification", "hunter"}},
+		Meta: connectors.Meta{Title: "Hunter.io", Description: "Enrichment through the tenant's own Hunter.io account: implements crm.enrichment@1, a person's title, seniority, LinkedIn, X, GitHub and Facebook profiles and company from their email, LinkedIn profile or name and domain; a company's industry, size, location, profiles and description from its domain; a work email from a name and domain, with Hunter's score; and whether an address takes mail. Lookups that find nothing cost no credit.", Tags: []string{"crm", "enrichment", "email", "verification", "hunter"}},
 	}
 }
 
@@ -273,11 +274,17 @@ type HPerson struct {
 		Role      string `json:"role"`
 		Seniority string `json:"seniority"`
 	} `json:"employment"`
-	Linkedin struct {
-		Handle string `json:"handle"`
-	} `json:"linkedin"`
-	Phone string `json:"phone"`
-	Fuzzy bool   `json:"fuzzy"`
+	Linkedin HHandle `json:"linkedin"`
+	Twitter  HHandle `json:"twitter"`
+	Github   HHandle `json:"github"`
+	Facebook HHandle `json:"facebook"`
+	Phone    string  `json:"phone"`
+	Fuzzy    bool    `json:"fuzzy"`
+}
+
+// HHandle is an account on a network, null when Hunter knows none.
+type HHandle struct {
+	Handle string `json:"handle"`
 }
 
 // HGeo is Hunter's place.
@@ -305,14 +312,15 @@ type HCompany struct {
 		Industry string `json:"industry"`
 		Sector   string `json:"sector"`
 	} `json:"category"`
-	Description string `json:"description"`
-	FoundedYear int    `json:"foundedYear"`
-	Location    string `json:"location"`
-	Geo         HGeo   `json:"geo"`
-	Linkedin    struct {
-		Handle string `json:"handle"`
-	} `json:"linkedin"`
-	Metrics struct {
+	Description string  `json:"description"`
+	FoundedYear int     `json:"foundedYear"`
+	Location    string  `json:"location"`
+	Geo         HGeo    `json:"geo"`
+	Linkedin    HHandle `json:"linkedin"`
+	Twitter     HHandle `json:"twitter"`
+	Facebook    HHandle `json:"facebook"`
+	Instagram   HHandle `json:"instagram"`
+	Metrics     struct {
 		Employees      string `json:"employees"`
 		EmployeesCount int    `json:"employeesCount"`
 	} `json:"metrics"`
@@ -327,6 +335,7 @@ type HFound struct {
 	Domain      string `json:"domain"`
 	Position    string `json:"position"`
 	LinkedinURL string `json:"linkedin_url"`
+	Twitter     string `json:"twitter"`
 	Phone       string `json:"phone_number"`
 	Company     string `json:"company"`
 }
@@ -367,6 +376,27 @@ func linkedinCompany(h string) string {
 		return "https://www.linkedin.com/" + h
 	}
 	return "https://www.linkedin.com/company/" + h
+}
+
+// profile is a handle's address on a network, in the one form the CRM
+// keeps: a handle may come as a name, @name or a whole address, and one
+// that is no profile there gives nothing.
+func profile(site, handle string) string {
+	h := strings.TrimPrefix(strings.TrimSpace(handle), "@")
+	if h == "" {
+		return ""
+	}
+	if !strings.Contains(h, "://") {
+		if strings.HasPrefix(strings.ToLower(h), site+"/") {
+			h = h[len(site)+1:]
+		}
+		h = "https://" + site + "/" + h
+	}
+	p, ok := social.Recognize(h)
+	if !ok {
+		return ""
+	}
+	return p.URL
 }
 
 // handleOf is a LinkedIn profile URL's handle: /in/<handle>.
@@ -416,7 +446,7 @@ func (x *Session) person(ctx adapter.Context, args json.RawMessage) (enrichment.
 			name = a.Name
 		}
 		return enrichment.PersonResult{Found: true, Confidence: clamp(f.Score), Cost: CostSearch, Person: &enrichment.Person{
-			Name: name, Email: strings.ToLower(f.Email), Title: f.Position, LinkedinURL: f.LinkedinURL, Phone: f.Phone,
+			Name: name, Email: strings.ToLower(f.Email), Title: f.Position, LinkedinURL: f.LinkedinURL, Phone: f.Phone, Profiles: enrichment.Profiles{XURL: profile("x.com", f.Twitter)},
 			Company: &enrichment.Company{Name: f.Company, Domain: enrichment.Domain(f.Domain)},
 		}}, nil
 	}
@@ -438,6 +468,7 @@ func (x *Session) person(ctx adapter.Context, args json.RawMessage) (enrichment.
 	out := &enrichment.Person{
 		Name: p.Name.FullName, Email: strings.ToLower(p.Email), Title: p.Employment.Title, Seniority: seniority(p.Employment.Seniority),
 		Department: p.Employment.Role, LinkedinURL: linkedinPerson(p.Linkedin.Handle), Location: place(p.Location, p.Geo), Phone: p.Phone,
+		Profiles: enrichment.Profiles{XURL: profile("x.com", p.Twitter.Handle), GithubURL: profile("github.com", p.Github.Handle), FacebookURL: profile("facebook.com", p.Facebook.Handle)},
 	}
 	if out.Name == "" {
 		out.Name = strings.TrimSpace(p.Name.GivenName + " " + p.Name.FamilyName)
@@ -479,6 +510,7 @@ func (x *Session) company(ctx adapter.Context, args json.RawMessage) (enrichment
 	return enrichment.CompanyResult{Found: true, Confidence: 90, Cost: CostSearch, Company: &enrichment.Company{
 		Name: c.Name, Domain: domain, Industry: industry, Size: size, Employees: c.Metrics.EmployeesCount,
 		Location: place(c.Location, c.Geo), LinkedinURL: linkedinCompany(c.Linkedin.Handle), Description: c.Description, Founded: c.FoundedYear,
+		Profiles: enrichment.Profiles{XURL: profile("x.com", c.Twitter.Handle), FacebookURL: profile("facebook.com", c.Facebook.Handle), InstagramURL: profile("instagram.com", c.Instagram.Handle)},
 	}}, nil
 }
 
