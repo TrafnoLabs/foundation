@@ -802,3 +802,7 @@ Tested by `TestConversationsOfSeveralPeople` and `TestConversationsWithGuests`.
 - `guest.home`'s channels carry `count` (read and unread), `move` and `menu`, and leave archived channels out.
 
 Tested by `TestChannelOrder`, `TestRowActions` and `TestSpacePermissionMatrix`.
+
+## Changed in forge 099-076: guests who manage a space
+
+The `spaceModerator` role holds the records the Access page's commands write (`nexusSpace.update`, `nexusSpaceMember.update`, `nexusInvite.create|update`, `nexusBlock.create`, and badges and their holders), so a guest who moderates a space changes roles, invites, lets people in, blocks, gives badges and sets who may start direct messages, as 68w-3 did for a channel's own actions. Each command still asks the space's permission, these types are written only by their commands, and `record.*` stays closed to guests. Tested by `TestGuestRunsAccessPage`.
