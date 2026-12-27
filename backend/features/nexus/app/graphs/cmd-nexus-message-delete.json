@@ -1,14 +1,14 @@
 {
   "id": "cmd-nexus-message-delete",
   "name": "nexus.message.delete",
-  "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it.",
+  "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it. Its unpublished changes (nexusPostDraft, forge 68z-3) go with it.",
   "kind": "command",
   "version": 1,
   "owner": "app:nexus",
   "spec": {
     "command": "message.delete",
     "title": "Delete a message",
-    "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it.",
+    "description": "Deletes the target message: it keeps its place in the channel, with no text, mentions or files. Only its author deletes it. Its unpublished changes (nexusPostDraft, forge 68z-3) go with it.",
     "args": {
       "type": "object",
       "properties": {}
@@ -47,11 +47,11 @@
       "id": "plan",
       "type": "data.expression",
       "position": {
-        "x": 340,
+        "x": 680,
         "y": 0
       },
       "config": {
-        "expr": "{problem: state == nil ? \"there is no message \" + target : string(state.author ?? \"\") != me ? \"only its author deletes a message\" : state.deleted ?? false ? \"the message is already deleted\" : \"\",\n messages: [{id: target, set: {deleted: true, text: \"\", mentions: [], files: []}, expect: state?._seq}]}\n",
+        "expr": "{problem: state == nil ? \"there is no message \" + target : string(state.author ?? \"\") != me ? \"only its author deletes a message\" : state.deleted ?? false ? \"the message is already deleted\" : \"\",\n messages: [{id: target, set: {deleted: true, text: \"\", mentions: [], files: []}, expect: state?._seq}],\n drafts: dr != nil ? [{id: target}] : []}\n",
         "type": "json"
       }
     },
@@ -59,7 +59,7 @@
       "id": "refused",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1020,
         "y": 0
       },
       "config": {
@@ -71,7 +71,7 @@
       "id": "if",
       "type": "flow.branch",
       "position": {
-        "x": 1020,
+        "x": 1360,
         "y": 0
       }
     },
@@ -79,7 +79,7 @@
       "id": "why",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1020,
         "y": 200
       },
       "config": {
@@ -91,7 +91,7 @@
       "id": "no",
       "type": "live.reject",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 0
       }
     },
@@ -99,7 +99,7 @@
       "id": "w0list",
       "type": "data.expression",
       "position": {
-        "x": 680,
+        "x": 1020,
         "y": 400
       },
       "config": {
@@ -112,7 +112,7 @@
       "type": "flow.forEach",
       "title": "update nexusMessage (messages)",
       "position": {
-        "x": 1360,
+        "x": 1700,
         "y": 200
       }
     },
@@ -120,7 +120,7 @@
       "id": "w0id",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 0
       },
       "config": {
@@ -132,7 +132,7 @@
       "id": "w0w",
       "type": "records.update",
       "position": {
-        "x": 2040,
+        "x": 2380,
         "y": 0
       },
       "config": {
@@ -143,7 +143,7 @@
       "id": "w0s",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 200
       },
       "config": {
@@ -155,12 +155,68 @@
       "id": "w0x",
       "type": "data.expression",
       "position": {
-        "x": 1700,
+        "x": 2040,
         "y": 400
       },
       "config": {
         "expr": "item.expect",
         "type": "number"
+      }
+    },
+    {
+      "id": "w1list",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "expr": "plan.drafts ?? []",
+        "type": "json"
+      }
+    },
+    {
+      "id": "w1",
+      "type": "flow.forEach",
+      "title": "Its unpublished changes",
+      "position": {
+        "x": 2040,
+        "y": 600
+      }
+    },
+    {
+      "id": "w1id",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "expr": "item.id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "w1w",
+      "type": "records.delete",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusPostDraft"
+      }
+    },
+    {
+      "id": "dr",
+      "type": "records.get",
+      "title": "Its unpublished changes (forge 68z-3)",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "nexusPostDraft"
       }
     }
   ],
@@ -353,6 +409,86 @@
       "to": {
         "node": "w0w",
         "pin": "expect"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1list",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "w0",
+        "pin": "completed"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "item"
+      },
+      "to": {
+        "node": "w1id",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "body"
+      },
+      "to": {
+        "node": "w1w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "dr",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "dr",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "dr"
       }
     }
   ]

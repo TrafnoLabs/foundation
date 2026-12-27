@@ -72,6 +72,7 @@ const (
 	EntityLessonSection = "nexusLessonSection" // forge 170j-2: a section of a lessons channel
 	EntityLessonDone    = "nexusLessonDone"    // forge 170j-2: one reader's mark that they finished a lesson
 	EntityLessonDraft   = "nexusLessonDraft"   // forge 170j-7: a lesson's working copy, written together by its leads
+	EntityPostDraft     = "nexusPostDraft"     // forge 68z-3: a post being written, or changes to a published one
 	EntityCardOut       = "nexusCardOut"       // forge 66c-4: what a record card says on an outside chat service
 	EntityCardPress     = "nexusCardPress"     // forge 66c-4: a linked person's press of such a card's button
 	EntityFeedback      = "nexusFeedback"      // forge 68n-1: a message and the piece of work it became

@@ -29,7 +29,7 @@
     {"id": "lessonGuide", "name": "Lesson guide", "type": "text", "description": "Forge 170k-7: the guide a guided lesson plays (its id in the lesson's tenant), published; empty on other lessons and messages"},
     {"id": "lessonMinutes", "name": "Minutes", "type": "number", "description": "Forge 170j-2: about how long the lesson takes"},
     {"id": "lessonSpace", "name": "Lesson space", "type": "text", "description": "Forge 170j-2: the space of a lesson's channel, kept by nexus.lesson.add: that space's moderators edit the lesson and read it while it is a draft"},
-    {"id": "draft", "name": "Draft", "type": "bool", "default": false, "description": "Forge 170j-2: a lesson not published yet (nexus.lesson.publish), read only by its author and its space's moderators"},
+    {"id": "draft", "name": "Draft", "type": "bool", "default": false, "description": "A lesson not published yet (nexus.lesson.publish, forge 170j-2), read only by its author and its space's moderators; or a post taken back to a draft (nexus.message.unpublish, forge 68z-3) and its replies, hidden from everyone but their authors until it is published again"},
     {"id": "doneCount", "name": "Done by", "type": "number", "description": "Forge 170j-2: how many readers marked the lesson done, kept by the app; never who"},
     {"id": "parent", "name": "Reply to", "type": "text", "description": "The message whose thread it is in; empty in the channel itself"},
     {"id": "mentions", "name": "Mentions", "type": "tags", "description": "The ids it mentions: users', and agents' (their nexusAgent records'), which runs those that are members of the channel"},

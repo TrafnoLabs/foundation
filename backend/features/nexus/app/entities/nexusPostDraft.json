@@ -1,0 +1,123 @@
+{
+  "name": "Draft post",
+  "description": "A post its author is still writing, or changes to one that is published (forge 68z-3), its id the post's: kept beside the messages, so nothing that starts when a message is posted (notifications, unread counts, agents, bridges) starts before it is published with nexus.message.post and fromDraft. Read only by its author, the channel's owner and whoever holds space.readDrafts in its space (its owner and moderators); changed only by its author.",
+  "owner": "app:nexus",
+  "titleField": "subject",
+  "fields": [
+    {
+      "id": "channel",
+      "name": "Channel",
+      "type": "text",
+      "required": true,
+      "description": "The posts channel it is for"
+    },
+    {
+      "id": "space",
+      "name": "Space",
+      "type": "text",
+      "description": "The channel's space, whose owner and moderators read it"
+    },
+    {
+      "id": "private",
+      "name": "Private",
+      "type": "bool",
+      "default": false,
+      "description": "Its channel's, copied so the row rule needs no lookup"
+    },
+    {
+      "id": "author",
+      "name": "Author",
+      "type": "relation",
+      "required": true,
+      "relation": {
+        "entity": "user"
+      },
+      "description": "Who writes it"
+    },
+    {
+      "id": "owner",
+      "name": "Channel owner",
+      "type": "text",
+      "description": "The channel's owner when it was last saved, who reads it"
+    },
+    {
+      "id": "subject",
+      "name": "Subject",
+      "type": "text",
+      "description": "The post's title; a draft may have none yet"
+    },
+    {
+      "id": "body",
+      "name": "Body",
+      "type": "richText",
+      "description": "The article, a ProseMirror document"
+    },
+    {
+      "id": "bodyText",
+      "name": "Body text",
+      "type": "formula",
+      "formula": "body",
+      "description": "The article as plain text, for its first lines in a list"
+    },
+    {
+      "id": "files",
+      "name": "Files",
+      "type": "json",
+      "description": "Its attachments: [{id, name, size, contentType}], uploaded as files of nexusMessage and given to the post when it is published"
+    },
+    {
+      "id": "mentions",
+      "name": "Mentions",
+      "type": "tags",
+      "description": "The user ids it mentions, notified when it is published"
+    },
+    {
+      "id": "published",
+      "name": "Published",
+      "type": "bool",
+      "default": false,
+      "description": "Whether the post was published before: its draft is then a change to it"
+    },
+    {
+      "id": "hides",
+      "name": "Taken back",
+      "type": "bool",
+      "default": false,
+      "description": "Whether the published post was taken back, and is hidden until the draft is published"
+    },
+    {
+      "id": "at",
+      "name": "Last saved",
+      "type": "text",
+      "description": "When it was last saved, in UTC"
+    },
+    {
+      "id": "createdAt",
+      "name": "Begun",
+      "type": "createdAt"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_channel",
+      "fields": [
+        "channel",
+        "at"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.author ?? '') == principal.user || string(record.owner ?? '') == principal.user || (string(record.space ?? '') != '' && principal.may('space.readDrafts', record.space ?? ''))))",
+    "create": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && string(record.author ?? '') == principal.user)",
+    "update": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && string(record.author ?? '') == principal.user)",
+    "delete": "principal.kind == 'app' || principal.kind == 'service' || (principal.kind == 'user' && (string(record.author ?? '') == principal.user || string(record.owner ?? '') == principal.user || (string(record.space ?? '') != '' && principal.may('space.readDrafts', record.space ?? ''))))",
+    "commands": [
+      "nexus.draft.save",
+      "nexus.draft.discard",
+      "nexus.message.unpublish",
+      "nexus.message.post",
+      "nexus.message.edit",
+      "nexus.message.delete"
+    ]
+  }
+}
