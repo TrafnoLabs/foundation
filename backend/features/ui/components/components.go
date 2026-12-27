@@ -164,7 +164,7 @@ var specs = []spec{
 		example: `{"type":"mui.table","key":"t","props":{"columns":[{"field":"name","title":"Name"}],"rows":[{"id":"1","name":"Ada"}]}}`},
 	// Containers
 	{id: "mui.tabs", title: "Tabs", category: "Container", tags: []string{"navigation", "sections"}, description: "Plain tabs: one child per tab, keyed by the tab's value; only the selected one is shown.",
-		props: `"tabs":{"type":"array","items":{"type":"object","properties":{"value":{"type":"string"},"label":{"type":"string"}}}},"selected":{"type":"string"}`, required: `"tabs"`,
+		props: `"tabs":{"type":"array","items":{"type":"object","properties":{"value":{"type":"string"},"label":{"type":"string"}}}},"selected":{"type":"string"},"keep":{"type":"boolean","description":"Keep a tab's content once it was shown, hidden while another tab is, so what was typed there and not saved stays (forge 099-088); set it when a tab holds a form"}`, required: `"tabs"`,
 		children: true, events: ev("change", "A tab was chosen: payload {value}"),
 		example: `{"type":"mui.tabs","key":"t","props":{"tabs":[{"value":"a","label":"A"}],"selected":"a"},"children":[{"type":"mui.text","key":"a","props":{"text":"A"}}]}`},
 	{id: "mui.dialog", title: "Dialog", category: "Container", tags: []string{"modal", "popup", "overlay"}, description: "A modal dialog shown while open is true; its actions slot holds the buttons.",
