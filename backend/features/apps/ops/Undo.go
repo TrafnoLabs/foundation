@@ -148,7 +148,7 @@ func describe(e Entry, title Titles) string {
 		return fmt.Sprintf("%s (%s)", title(e.Command), strings.Join(keys, ", "))
 	}
 	for _, it := range Items(e) {
-		if it.Key != "" {
+		if it.Key != "" && it.Kind != "part" { // a part's key is the op's own
 			return fmt.Sprintf("%s (%s %s)", title(e.Command), e.Target, it.Key)
 		}
 	}
@@ -452,6 +452,7 @@ func runStack(f live.Feed) error {
 		return err
 	}
 	args := f.Args()
+	settleOnce(f)
 	entries, err := f.Store().Watch(f.Context(), args.Principal.TenantID, Projector, ">")
 	if err != nil {
 		return err
@@ -486,7 +487,8 @@ func runStack(f live.Feed) error {
 		if !e.Deleted && json.Unmarshal(e.Value.Value, &x) == nil {
 			list = append(list, x)
 		}
-		if started {
+		// Those that wait already are told together
+		if started && len(entries) == 0 {
 			send()
 		}
 	}
@@ -531,6 +533,7 @@ func runStatus(f live.Feed) error {
 	if err := json.Unmarshal(f.Params(), &q); err != nil || q.Request == "" {
 		return log.Code("invalid_params").New("name a request")
 	}
+	settleOnce(f)
 	entries, err := f.Store().Watch(f.Context(), f.Args().Principal.TenantID, Projector, ">")
 	if err != nil {
 		return err
@@ -565,7 +568,8 @@ func runStatus(f live.Feed) error {
 		if !e.Deleted && json.Unmarshal(e.Value.Value, &x) == nil && may(x) {
 			list = append(list, x)
 		}
-		if started {
+		// Those that wait already are told together
+		if started && len(entries) == 0 {
 			send()
 		}
 	}

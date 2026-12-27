@@ -278,6 +278,52 @@ func contributeQueries(reg *extensions.Registry, r *reader, o Owner) {
 		},
 	})
 	register(live.Query{
+		Descriptor: extensions.Descriptor{ID: "app.changes", Source: "apps"}, Title: "What changed in an app",
+		Description: "What changed in an app, part by part, as it goes on: {app, branch, from (the commit compared with), to (the commit compared, empty for the branch as it is now), parts: [{type, id, title, state (added, removed, changed), changes: [{path, kind, before, after}]}]}. With commit, what that commit changed; with since main, all a branch changed since it parted from main, committed or not; else what a branch changed since its last commit.",
+		Params:      json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},` + changesParams + `},"required":["app"]}`),
+		Examples:    []json.RawMessage{json.RawMessage(`{"app":"tasks","branch":"refund-limits","since":"main"}`)},
+		Action:      "app.read", Resource: resource,
+		Run: func(f live.Feed) error {
+			app, _, err := param(f)
+			if err != nil {
+				return err
+			}
+			var a changesArgs
+			_ = json.Unmarshal(f.Params(), &a)
+			if a.Commit != "" && (!live.ValidToken(a.Commit) || AppOfCommit(a.Commit) != app) {
+				return fmt.Errorf("%q is not a commit of the %s", a.Commit, o.who(app))
+			}
+			if a.Branch != "" && a.Branch != live.Main && !live.ValidBranchName(a.Branch) {
+				return fmt.Errorf("%q is not a branch's name", a.Branch)
+			}
+			last := ""
+			watches := append([][2]string{{Projector, TargetType + ".*"}}, drafts()...)
+			if a.Commit != "" {
+				watches = [][2]string{{CommitProjector, CommitType + "." + a.Commit}} // it never changes
+			}
+			return watchAll(f, r.deps().Projections, watches, func(initial bool, pos live.Position) {
+				v, err := r.compare(f.Context(), f.Args().Principal.TenantID, app, a, o)
+				if err != nil {
+					log.Error(f.Context(), err, "cannot read what changed in %s", app)
+					if initial {
+						f.Snapshot(nil, pos)
+					}
+					return
+				}
+				raw, _ := json.Marshal(v)
+				switch {
+				case initial:
+					f.Snapshot(v, pos)
+				case string(raw) != last:
+					f.Change(live.Delta{Op: "replace", Value: raw}, pos)
+				default:
+					f.Change(live.Reached, pos)
+				}
+				last = string(raw)
+			})
+		},
+	})
+	register(live.Query{
 		Descriptor: extensions.Descriptor{ID: "app.merges", Source: "apps"}, Title: "An app's merges",
 		Description: "An app's merges of one branch into another (forge 19e), newest first: {app, merges: [{id, source, target, base, sourceHead, targetHead, status (conflicts, ready, landed, merged), open, kinds, approved, waiting, approvals, commit, parts: [{type, id, both, removed, conflicts: [{path, base, ours, theirs, absent}], resolutions, changes}]}]}. A merge whose branches were committed since it was prepared is stale: request it again.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"}},"required":["app"]}`),

@@ -304,8 +304,8 @@ func (b *Bus) transact(r Request, ops []live.Op, dryRun bool, check func(Plan) *
 			}
 			var op *live.LoggedOp
 			if d.Op != nil && len(events) > 0 {
-				op = &live.LoggedOp{Command: s.op.Command, Target: s.tg.ID, Args: s.op.Args, App: cmp.Or(d.Op.App, r.App),
-					Inverse: d.Op.Inverse, Irreversible: d.Op.Irreversible, Decided: read[br.physical(s.tg).Key()], Undoes: r.Undoes, Events: len(events) - opAt, Branch: br.name()}
+				op = live.LoggedOp{Command: s.op.Command, Target: s.tg.ID, Args: s.op.Args, App: cmp.Or(d.Op.App, r.App),
+					Inverse: d.Op.Inverse, Irreversible: d.Op.Irreversible, Decided: read[br.physical(s.tg).Key()], Undoes: r.Undoes, Events: len(events) - opAt, Branch: br.name()}.Carried(s.tg, events[opAt:])
 				if op.Inverse == nil {
 					op.Inverse = []live.Op{}
 				}

@@ -310,3 +310,75 @@ func TestPlaceOnBranch(t *testing.T) {
 	mine := st.follow("game.story", obj{"story": snow})
 	mine.until("the place on the branch", func(v any) bool { return at(v, "done", "slip") == true })
 }
+
+// What changed on a branch, not committed, committed and since main; and an
+// earlier version brought back, whole and a part alone, undone as one
+func TestChangesAndBringBack(t *testing.T) {
+	st := newStack(t)
+	st.mill()
+	head := func(branch string) string {
+		t.Helper()
+		rec, ok := branches.GetRecord(context.Background(), st.p, 1, game.BranchOwner("mill"), branch)
+		if !ok || rec.Head == "" {
+			t.Fatalf("%s has no commit", branch)
+		}
+		return rec.Head
+	}
+	parts := func(v any) map[string]any {
+		m, _ := v.(map[string]any)
+		list, _ := m["parts"].([]any)
+		out := map[string]any{}
+		for _, p := range list {
+			p := p.(map[string]any)
+			out[p["id"].(string)] = p
+		}
+		return out
+	}
+	first := head("snow")
+	greeting := st.said("snow", "greet")
+	now := st.follow("game.changes", obj{"game": "mill", "branch": "snow"})
+	all := st.follow("game.changes", obj{"game": "mill", "branch": "snow", "since": "main"})
+	now.until("nothing", func(v any) bool { return at(v, "from") == first && len(parts(v)) == 0 })
+
+	st.on("snow", "game.changePart", "", say("greet", "Mind the ice."))
+	st.on("snow", "game.placePiece", "mill_mill", obj{"id": "fir", "piece": "tree", "x": 0, "z": 0})
+	now.until("a talk and an area", func(v any) bool {
+		p := parts(v)
+		talk, area := p["mill_dialogue_miller"], p["mill_mill"]
+		return len(p) == 2 && at(talk, "state") == "changed" && at(talk, "title") != nil && at(talk, "before") == nil &&
+			at(area, "before", "pieces", "fir") == nil && at(area, "after", "pieces", "fir", "piece") == "tree"
+	})
+	st.ok("game.commit", "", obj{"game": "mill", "branch": "snow", "message": "Ice"})
+	second := head("snow")
+	now.until("nothing any more", func(v any) bool { return at(v, "from") == second && len(parts(v)) == 0 })
+	st.on("snow", "game.putFiles", "mill", obj{"files": obj{"items/rope.json": obj{"id": "rope", "title": "A rope"}, "cards/kite.json": nil}})
+	all.until("four parts since main", func(v any) bool {
+		p := parts(v)
+		return len(p) == 4 && at(v, "from") == first && at(p["mill_item_rope"], "state") == "added" && at(p["mill_card_kite"], "state") == "removed"
+	})
+	st.follow("game.changes", obj{"game": "mill", "commit": second}).until("the commit's two", func(v any) bool {
+		return len(parts(v)) == 2 && at(v, "from") == first && at(v, "to") == second
+	})
+
+	// One part of the first commit, then all of it
+	st.ok("game.commit", "", obj{"game": "mill", "branch": "snow", "message": "Rope"})
+	st.on("snow", "game.createArea", "loft", obj{"name": "Loft", "game": "mill"})
+	st.on("snow", "game.deleteArea", "mill_spare", obj{})
+	st.on("snow", "game.bringBack", "mill", obj{"commit": first, "parts": []obj{{"type": "gamePart", "id": "mill_dialogue_miller"}}})
+	if got := st.said("snow", "greet"); got != greeting {
+		t.Errorf("the miller says %q", got)
+	}
+	if st.areaOn("snow", "mill_mill").Pieces["fir"].ID == "" {
+		t.Error("the area came back with the talk")
+	}
+	st.on("snow", "game.bringBack", "mill", obj{"commit": first})
+	all.until("as main", func(v any) bool { return len(parts(v)) == 0 })
+	if st.areaOn("snow", "mill_spare").Deleted || !st.areaOn("snow", "loft").Deleted || st.areaOn("snow", "mill_mill").Pieces["fir"].ID != "" {
+		t.Error("the areas are not as they stood")
+	}
+	if head("snow") == first {
+		t.Error("a commit is lost")
+	}
+	st.refusedOn("nothing_changed", game.BranchOwner("mill"), "snow", "game.bringBack", "mill", obj{"commit": first})
+	st.refusedOn("commit_not_found", game.BranchOwner("mill"), "snow", "game.bringBack", "mill", obj{"commit": "game_other-c1"})
+}
