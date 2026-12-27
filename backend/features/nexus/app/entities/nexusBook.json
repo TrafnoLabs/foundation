@@ -1,0 +1,130 @@
+{
+  "name": "Shared book",
+  "description": "A book, or some of its chapters, its author shared in a channel (forge 81n-2): what its card says and where the copy is. The copy holds the chapters shared and nothing else of the book. Written only by the app, as the author's own record of the share says (manuscript.share.*); read by everyone who reads the channel. The copy itself is given out only a page at a time, by the reader.",
+  "owner": "app:nexus",
+  "titleField": "title",
+  "fields": [
+    {
+      "id": "channel",
+      "name": "Channel",
+      "type": "text",
+      "required": true,
+      "description": "The channel it is shared in"
+    },
+    {
+      "id": "private",
+      "name": "Private",
+      "type": "bool",
+      "default": false,
+      "description": "The channel's private, copied so its readers are those of the channel"
+    },
+    {
+      "id": "part",
+      "name": "Part",
+      "type": "text",
+      "description": "The part of a group conversation its last card is in, which people added later do not read"
+    },
+    {
+      "id": "user",
+      "name": "Author",
+      "type": "text",
+      "required": true,
+      "description": "Who shared it, by user id"
+    },
+    {
+      "id": "title",
+      "name": "Title",
+      "type": "text",
+      "required": true,
+      "description": "The book's title"
+    },
+    {
+      "id": "author",
+      "name": "Author's name",
+      "type": "text",
+      "description": "Its author as printed"
+    },
+    {
+      "id": "label",
+      "name": "What is shared",
+      "type": "text",
+      "description": "Such as Chapters 1 to 3 of 31, or The whole book"
+    },
+    {
+      "id": "of",
+      "name": "Chapters in all",
+      "type": "number",
+      "description": "How many chapters the whole book has"
+    },
+    {
+      "id": "words",
+      "name": "Words",
+      "type": "number",
+      "description": "How many words are shared"
+    },
+    {
+      "id": "chapters",
+      "name": "Chapters",
+      "type": "json",
+      "description": "What is shared, in order: [{key, title, part (which file of the copy), message (the card that shared it)}]"
+    },
+    {
+      "id": "messages",
+      "name": "Cards",
+      "type": "list",
+      "items": {
+        "id": "item",
+        "name": "Message",
+        "type": "text"
+      },
+      "description": "The messages that shared it, the first one first"
+    },
+    {
+      "id": "file",
+      "name": "Copy",
+      "type": "text",
+      "description": "The copy in the file store, by id: not a file field, so that nothing but the reader gives it out"
+    },
+    {
+      "id": "download",
+      "name": "May be downloaded",
+      "type": "bool",
+      "default": false,
+      "description": "Whether its readers may take the file itself"
+    },
+    {
+      "id": "ended",
+      "name": "Taken back",
+      "type": "bool",
+      "default": false,
+      "description": "Whether its author took it back, which deleted the copy"
+    },
+    {
+      "id": "rev",
+      "name": "Change",
+      "type": "number",
+      "description": "Which change of its author's it shows"
+    },
+    {
+      "id": "text",
+      "name": "Text",
+      "type": "number",
+      "description": "Which of those changes the copy was made for"
+    },
+    {
+      "id": "createdAt",
+      "name": "Shared",
+      "type": "createdAt"
+    },
+    {
+      "id": "updatedAt",
+      "name": "Changed",
+      "type": "updatedAt"
+    }
+  ],
+  "access": {
+    "create": "principal.kind == 'app' || principal.kind == 'service'",
+    "update": "principal.kind == 'app' || principal.kind == 'service'",
+    "delete": "principal.kind == 'app' || principal.kind == 'service'"
+  }
+}

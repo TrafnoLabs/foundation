@@ -2806,6 +2806,9 @@ Built 2026-12-27 ([GitConnector.md](GitConnector.md) › *Built in forge 393j-2*
 ### Forge 74b-2: orders, refunds and the books
 Built 2026-12-27 ([Store.md](Store.md) › *Built in forge 74b-2*). A shop's sales and refunds in Billing's books in the commit that changes the order, by the new node *Send commands together* ([Live.md](Live.md)); refunds by a person, by event from Stripe, and failed ones; disputes; the receipt, mail and CRM contact of a buyer; the ticked box as a consent. **Later parts**: whatever sends or makes something sets the order's `fulfilment`; an app that takes money itself posts it with a `billingTaking` ([Billing.md](Billing.md) › *Changed in forge 74b-2*), or its Stripe balance never agrees; an order's id opens its page, so no tool or notification text says it.
 
+### Forge 81n-2: share a book or a chapter in a channel
+Built 2026-12-27 ([Manuscript.md](Manuscript.md) › *Built in forge 81n-2*; [Nexus.md](Nexus.md), [Reader.md](Reader.md) and [ServerUI.md](ServerUI.md) › *Changed in forge 81n-2*). An author's `msShare`, the channel's `nexusBook` and its copy, the card `chat.book`, passages quoted from a book, and a next chapter by hand or on a schedule. Later parts: the authors' space (81n-3) is a global space whose channels hold these.
+
 ### Forge 393j-3: files said beforehand, and files that never came
 Built 2026-12-27 ([Game.md](Game.md) › *A game in its repository*): `game.repo.weigh` says what a commit would send to a game's repository and what the repository would mind; a file that does not come from there is named on its branch while the rest is taken in, and asked for again at each look; `git.hosting`'s repositories tell their `size`. Later parts: whoever shows a game's files calls the viewport's `filesCame` when `missing` changes, since the part itself does not.
 

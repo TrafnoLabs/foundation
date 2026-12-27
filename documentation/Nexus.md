@@ -810,3 +810,15 @@ The `spaceModerator` role holds the records the Access page's commands write (`n
 ## Changed in forge 81n-1: books in messages
 
 An `.epub` is a kind of file a message may hold (`kind.EPUB`, told by its bytes). `chat.attachments` draws it as a card with *Read*, whose pages are at `/api/v1/nexus/read/<message>/<file>` for members and `/api/v1/guest/read/<tenant>/<message>/<file>` for guests ([Reader.md](Reader.md)). Each request asks again who may read the message, as the file itself does, so a removed message or a guest taken out ends the reading at the next page. The file can still be downloaded. Tested by `TestReadBook`.
+
+## Changed in forge 81n-2: a book shared in a channel
+
+Built 2026-12-27 (`features/nexus/files/book.go`; the author's side is in [Manuscript.md](Manuscript.md) › *Built in forge 81n-2*). An author puts a book, or some of its chapters, in a channel, one of a global space too, and whoever reads the channel reads it there.
+
+- **`nexusBook`** is the shared book in the channel's tenant: what its card says, its chapters, and the file it names. That file is a copy of the chapters shared and holds nothing else of the book. Its id is made from the author's tenant and own record (`files.BookID`), so nobody can aim it at another author's. Only the app writes it.
+- **`files.ShareBook`** brings a channel in step with what its author wants, as that person in the channel's tenant. The card is posted first, which is what decides whether they may share there, and the copy follows. It may be run again and by several processes at once: each card is posted once.
+- **The card** is a record card with the view `nexus.book`, drawn by the primitive `chat.book` from its own record: cover, title, author, *Chapters 1 to 3 of 31*, how far this reader is, and *Read* or *Go on reading*. A prefab that draws record cards names the views it draws, so a new view is added to each of them.
+- **Reading** is the EPUB reader ([Reader.md](Reader.md)) at `/api/v1/nexus/read/…` and `/api/v1/guest/read/…`. `files.OpenBook` decides again for every page: the person reads the book's record and one of its cards, and their role in the space lets them open files. Taken back, an address answers 410.
+- **The file itself** is given out only when its author switched that on.
+- **A passage** a reader selects is posted under the card that gave its chapter, as a `docQuote` whose source is `workbench:nexusBook/…`; *Read it there* opens the book at those words, wherever they are in its text now.
+- **`nexusBookOpen`** notes which chapters a person opened. The app alone reads it, and tells the author numbers only.

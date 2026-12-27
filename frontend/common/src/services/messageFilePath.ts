@@ -8,3 +8,22 @@ export function filePath(guest: boolean, tenant: string | undefined, ...parts: s
 export function readPath(guest: boolean, tenant: string | undefined, message: string, file: string): string {
   return filePath(guest, tenant, message, file).replace('/files/', '/read/')
 }
+
+// A passage quoted from a book shared in a channel (forge 81n-2), as a
+// message's docQuote names it; undefined for any other source.
+export interface BookPassage {
+  book: string
+  page: number
+  at: number
+}
+
+export function bookPassage(source: string): BookPassage | undefined {
+  const m = /^workbench:nexusBook\/([A-Za-z0-9_-]+)\?page=(\d+)&at=(\d+)$/.exec(source)
+  return m ? { book: m[1], page: Number(m[2]), at: Number(m[3]) } : undefined
+}
+
+// Where in the book it is: by its words, which are looked for in the text as
+// it is now, and by its place when they are gone.
+export function passageQuery(p: BookPassage, words: string): string {
+  return `/at?page=${p.page}&at=${p.at}&q=${encodeURIComponent(words.slice(0, 300))}`
+}

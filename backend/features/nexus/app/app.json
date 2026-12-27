@@ -44,7 +44,9 @@
     "nexusFeedback",
     "nexusFeedbackBoard",
     "nexusFeedbackItem",
-    "nexusTriage"
+    "nexusTriage",
+    "nexusBook",
+    "nexusBookOpen"
   ],
   "commands": [
     {
@@ -817,7 +819,9 @@
         "entity:nexusFeedback.*",
         "entity:nexusFeedbackBoard.*",
         "entity:nexusFeedbackItem.*",
-        "entity:nexusTriage.*"
+        "entity:nexusTriage.*",
+        "entity:nexusBook.*",
+        "entity:nexusBookOpen.*"
       ]
     },
     {
@@ -908,6 +912,7 @@
         "entity:nexusDmAsk.create",
         "entity:nexusGroupAsk.read",
         "entity:nexusGroupAsk.create",
+        "entity:nexusBook.read",
         "entity:nexusLessonSection.read",
         "entity:nexusLessonSection.create",
         "entity:nexusLessonSection.update",
@@ -946,6 +951,7 @@
         "nexusBlock": "string(record.by ?? '') == principal.user || principal.may('space.block', record.space)",
         "nexusUserBlock": "string(record.by ?? '') == principal.user || string(record.user ?? '') == principal.user",
         "nexusDmAsk": "string(record.by ?? '') == principal.user || string(record.user ?? '') == principal.user",
+        "nexusBook": "(!(record.private ?? false) || principal.hasRole('member', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusLessonSection": "!(record.private ?? false) || principal.hasRole('member', record.channel)",
         "nexusLessonDone": "string(record.user ?? '') == principal.user",
         "nexusLessonDraft": "string(record.channel ?? '') != ''",
@@ -976,6 +982,7 @@
         "entity:nexusDocSeen.read",
         "entity:nexusDocSeen.create",
         "entity:nexusDocSeen.update",
+        "entity:nexusBook.read",
         "entity:nexusLessonSection.read",
         "entity:nexusLessonDraft.read"
       ],
@@ -992,6 +999,7 @@
         "nexusTopicMark": "principal.hasRole('member', record.channel)",
         "nexusModAction": "principal.hasRole('member', record.channel)",
         "nexusDocSeen": "string(record.user) == principal.user",
+        "nexusBook": "(principal.hasRole('member', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusLessonSection": "principal.hasRole('member', record.channel)",
         "nexusLessonDraft": "principal.hasRole('member', record.channel)"
       },
@@ -1029,6 +1037,7 @@
         "entity:nexusPin.read",
         "entity:nexusPin.create",
         "entity:nexusUserBlock.read",
+        "entity:nexusBook.read",
         "entity:nexusLessonSection.read"
       ],
       "rowRules": {
@@ -1041,6 +1050,7 @@
         "nexusBoard": "principal.hasRole('channelAgent', record.channel)",
         "nexusPin": "principal.hasRole('channelAgent', record.channel)",
         "nexusUserBlock": "false",
+        "nexusBook": "(principal.hasRole('channelAgent', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusLessonSection": "principal.hasRole('channelAgent', record.channel)"
       }
     },
@@ -1171,6 +1181,7 @@
         "entity:nexusDocSeen.create",
         "entity:nexusDocSeen.update",
         "entity:nexusUserBlock.read",
+        "entity:nexusBook.read",
         "entity:nexusLessonSection.read",
         "entity:nexusLessonSection.create",
         "entity:nexusLessonSection.update",
@@ -1197,6 +1208,7 @@
         "nexusReport": "string(record.by ?? '') == principal.user || principal.user in map(record.mods ?? [], string(#))",
         "nexusDocSeen": "string(record.user) == principal.user",
         "nexusUserBlock": "string(record.by ?? '') == principal.user || string(record.user ?? '') == principal.user",
+        "nexusBook": "(principal.hasRole('channelGuest', record.channel)) && !principal.hasRole('latecomer', string(record.part ?? ''))",
         "nexusLessonSection": "principal.hasRole('channelGuest', record.channel)",
         "nexusLessonDone": "string(record.user ?? '') == principal.user",
         "nexusLessonDraft": "principal.hasRole('channelGuest', record.channel)"

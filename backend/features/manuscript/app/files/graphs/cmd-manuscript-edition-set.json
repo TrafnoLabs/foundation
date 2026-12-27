@@ -72,6 +72,10 @@
           "type": "boolean",
           "description": "Whether each chapter has its number above its title"
         },
+        "select": {
+          "type": "boolean",
+          "description": "Whether it is in Amazon's KDP Select"
+        },
         "subtitle": {
           "type": "string",
           "description": "The subtitle"
@@ -233,7 +237,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let given = filter(toPairs(args ?? {}), #[0] in [\"name\", \"cover\", \"ground\", \"design\", \"ornament\", \"breakPicture\", \"chapterPicture\", \"chapterAlt\", \"depth\", \"printed\", \"numbered\", \"subtitle\", \"series\", \"number\", \"author\", \"others\", \"language\", \"publisher\", \"isbn\", \"description\", \"subjects\", \"rights\"]); let e = args?.entry; let had = state?.entries ?? {}; let old = e == nil ? {} : (had[string(e.section)] ?? {});\nlet line = e == nil ? {} : {title: trim(string(e.title ?? old.title ?? \"\")), hide: e.hide ?? old.hide ?? false};\n{problem: (state) == nil ? \"there is no such edition\" : page == nil ? \"the book is gone\" : kind != \"app\" \u0026\u0026 !may ? \"you may not change this book\" :  \"name\" in (args ?? {}) \u0026\u0026 trim(string(args.name ?? \"\")) == \"\" ? \"an edition needs a name\" : any(given, #[0] == \"description\" ? len(string(#[1] ?? \"\")) \u003e 4000 : type(#[1]) == \"string\" \u0026\u0026 len(#[1]) \u003e 1000) ? \"that is too long\" : len(line.title ?? \"\") \u003e 200 ? \"that title is too long\" : \"\",\n values: fromPairs(concat(given, e == nil ? [] : [[\"entries\", fromPairs(concat(filter(toPairs(had), #[0] != string(e.section)), line.title == \"\" \u0026\u0026 !line.hide ? [] : [[string(e.section), line]]))]]))}"
+        "expr": "let given = filter(toPairs(args ?? {}), #[0] in [\"name\", \"cover\", \"ground\", \"design\", \"ornament\", \"breakPicture\", \"chapterPicture\", \"chapterAlt\", \"depth\", \"printed\", \"numbered\", \"select\", \"subtitle\", \"series\", \"number\", \"author\", \"others\", \"language\", \"publisher\", \"isbn\", \"description\", \"subjects\", \"rights\"]); let e = args?.entry; let had = state?.entries ?? {}; let old = e == nil ? {} : (had[string(e.section)] ?? {});\nlet line = e == nil ? {} : {title: trim(string(e.title ?? old.title ?? \"\")), hide: e.hide ?? old.hide ?? false};\n{problem: (state) == nil ? \"there is no such edition\" : page == nil ? \"the book is gone\" : kind != \"app\" \u0026\u0026 !may ? \"you may not change this book\" :  \"name\" in (args ?? {}) \u0026\u0026 trim(string(args.name ?? \"\")) == \"\" ? \"an edition needs a name\" : any(given, #[0] == \"description\" ? len(string(#[1] ?? \"\")) \u003e 4000 : type(#[1]) == \"string\" \u0026\u0026 len(#[1]) \u003e 1000) ? \"that is too long\" : len(line.title ?? \"\") \u003e 200 ? \"that title is too long\" : \"\",\n values: fromPairs(concat(given, e == nil ? [] : [[\"entries\", fromPairs(concat(filter(toPairs(had), #[0] != string(e.section)), line.title == \"\" \u0026\u0026 !line.hide ? [] : [[string(e.section), line]]))]]))}"
       }
     },
     {

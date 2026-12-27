@@ -1,0 +1,269 @@
+{
+  "id": "manuscript-shareNext",
+  "name": "Share the next chapter by itself",
+  "description": "Shares the next chapter with words of a book in its channel at the time its author set (forge 81n-2), as the author. A time that was changed meanwhile does nothing.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:manuscript",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "share",
+            "type": "string",
+            "description": "The share, by id"
+          },
+          {
+            "id": "at",
+            "type": "string",
+            "description": "The time it is for"
+          }
+        ]
+      }
+    },
+    {
+      "id": "share",
+      "type": "records.get",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "msShare"
+      }
+    },
+    {
+      "id": "due",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "share != nil \u0026\u0026 share.ended != true \u0026\u0026 string(share.next ?? \"\") == at"
+      }
+    },
+    {
+      "id": "ifDue",
+      "type": "flow.branch",
+      "title": "Still for now",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "next",
+      "type": "manuscript.nextToShare",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{at: at, chapter: chapter, subject: title == \"\" ? \"\" : string(share.title ?? \"\") + \": \" + title}"
+      }
+    },
+    {
+      "id": "do",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "command": "manuscript.share.next"
+      }
+    },
+    {
+      "id": "again",
+      "type": "jobs.fail",
+      "title": "Its author did something at the same moment",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "share"
+      },
+      "to": {
+        "node": "share",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "share",
+        "pin": "record"
+      },
+      "to": {
+        "node": "due",
+        "pin": "share"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "at"
+      },
+      "to": {
+        "node": "due",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifDue",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "due",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifDue",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifDue",
+        "pin": "true"
+      },
+      "to": {
+        "node": "next",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "share"
+      },
+      "to": {
+        "node": "next",
+        "pin": "share"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "at"
+      },
+      "to": {
+        "node": "args",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "chapter"
+      },
+      "to": {
+        "node": "args",
+        "pin": "chapter"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "title"
+      },
+      "to": {
+        "node": "args",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "share",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "share"
+      }
+    },
+    {
+      "from": {
+        "node": "next",
+        "pin": "then"
+      },
+      "to": {
+        "node": "do",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "share"
+      },
+      "to": {
+        "node": "do",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "do",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "do",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "again",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "do",
+        "pin": "message"
+      },
+      "to": {
+        "node": "again",
+        "pin": "message"
+      }
+    }
+  ]
+}

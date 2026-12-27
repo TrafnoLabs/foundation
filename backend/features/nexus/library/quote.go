@@ -27,7 +27,9 @@ const (
 	QuoteScheme = "workbench:nexusLibrary/"
 )
 
-// Quote is a message's docQuote.
+// Quote is a message's docQuote. One of a book shared in a channel (forge
+// 81n-2) has a source of nexus/files' BookScheme and is opened by the
+// reader, which finds its words again itself.
 type Quote struct {
 	Source      string   `json:"source"`
 	Title       string   `json:"title,omitempty"`

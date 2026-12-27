@@ -1,0 +1,47 @@
+{
+  "name": "Shared book opened",
+  "description": "Which chapters of a shared book one person opened (forge 81n-2), its id <book>-<user>. The app alone reads it, to tell the book's author how many people opened each chapter: nobody is told who, an administrator neither.",
+  "owner": "app:nexus",
+  "titleField": "book",
+  "fields": [
+    {
+      "id": "book",
+      "name": "Book",
+      "type": "text",
+      "required": true,
+      "description": "The nexusBook"
+    },
+    {
+      "id": "user",
+      "name": "Person",
+      "type": "text",
+      "required": true,
+      "description": "Who opened it, by user id"
+    },
+    {
+      "id": "chapters",
+      "name": "Chapters",
+      "type": "list",
+      "items": {
+        "id": "item",
+        "name": "Chapter",
+        "type": "text"
+      },
+      "description": "The chapters opened, by key"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byBook",
+      "fields": [
+        "book"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' || principal.kind == 'service'",
+    "create": "principal.kind == 'app' || principal.kind == 'service'",
+    "update": "principal.kind == 'app' || principal.kind == 'service'",
+    "delete": "principal.kind == 'app' || principal.kind == 'service'"
+  }
+}

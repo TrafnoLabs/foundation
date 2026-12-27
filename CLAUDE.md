@@ -499,3 +499,6 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 
 **Publishing a book** (forge 81d-2, `documentation/Manuscript.md`): what a book looks like as a file is its `msEdition`, never the manuscript; a new thing an EPUB holds goes in `epub.Book.Edition` and is held to EPUBCheck in `TestPublishABook`, and a picture in a document says what it shows (`alt`), its `caption` and its `place`.
+
+
+**A book in a channel** (forge 81n-2, `documentation/Nexus.md`): what leaves an author's tenant is only a copy made of the chapters chosen, brought in step by `files.ShareBook` from their own `msShare`; read it only through `files.OpenBook`, which decides for every page, and never tell an author who opened it.
