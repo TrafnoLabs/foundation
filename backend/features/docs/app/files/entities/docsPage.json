@@ -152,6 +152,12 @@
       "description": "How many words its document held when last saved (forge 81a-1): suggestions not accepted are not counted"
     },
     {
+      "id": "fromAI",
+      "name": "AI text accepted",
+      "type": "json",
+      "description": "What its last save that changed any did to text a model suggested (forge 81d-1): {at, took: [{id, words}] suggestions accepted, back: [id] those waiting again}. An app that counts them reads it from the change"
+    },
+    {
       "id": "docKind",
       "name": "Page kind",
       "type": "enum",

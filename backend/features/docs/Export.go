@@ -85,7 +85,7 @@ func (d Deps) ExportWith(args features.ServiceArgs, pageID, format string, subpa
 	if title == "" || title == "<nil>" {
 		title = "Untitled"
 	}
-	name := fileName(title)
+	name := FileName(title)
 	var out Exported
 	switch format {
 	case FormatMarkdown, "md":
@@ -375,8 +375,8 @@ func plainMarkdown(md string) string {
 
 var unsafeName = regexp.MustCompile(`[^\p{L}\p{N} ._-]+`)
 
-// fileName is a title as a file's name, without its extension.
-func fileName(title string) string {
+// FileName is a title as a file's name, without its extension.
+func FileName(title string) string {
 	n := strings.TrimSpace(unsafeName.ReplaceAllString(title, ""))
 	if r := []rune(n); len(r) > 80 {
 		n = strings.TrimSpace(string(r[:80]))

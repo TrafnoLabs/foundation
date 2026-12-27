@@ -22,6 +22,9 @@ type FileEvent struct {
 	// By are the users whose edits a collaboration room's save holds
 	// (forge 35b-4), when known
 	By []uint64
+	// Was is what the file held before a save, when whoever saved it knows
+	// (forge 81d-1)
+	Was []byte
 }
 
 // FileEvents carries FileEvents between the services that write volume files

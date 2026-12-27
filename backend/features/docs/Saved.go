@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strconv"
 	"time"
 
@@ -31,7 +32,13 @@ func FollowSaves(ctx context.Context, root string, events volumeservice.FileEven
 			return
 		}
 		s.By = e.By
-		go MarkSaved(ctx, b(), s, time.Now().UTC())
+		at := time.Now().UTC()
+		if len(e.Was) > 0 {
+			if now, err := os.ReadFile(e.File); err == nil {
+				s.FromAI = ChangedFromAI(e.Was, now)
+			}
+		}
+		go MarkSaved(ctx, b(), s, at)
 	})
 }
 
@@ -77,7 +84,12 @@ func MarkSaved(ctx context.Context, b *bus.Bus, s Saved, at time.Time) {
 	for _, u := range s.By {
 		savedBy = append(savedBy, strconv.FormatUint(u, 10))
 	}
-	raw, _ := json.Marshal(map[string]any{"entity": EntityPage, "set": map[string]any{"lastSavedAt": at.Format(time.RFC3339), "hash": hash, "links": links, "words": s.Words, "savedBy": savedBy}})
+	set := map[string]any{"lastSavedAt": at.Format(time.RFC3339), "hash": hash, "links": links, "words": s.Words, "savedBy": savedBy}
+	if s.FromAI != nil {
+		s.FromAI.At = at.UnixMilli()
+		set["fromAI"] = s.FromAI
+	}
+	raw, _ := json.Marshal(map[string]any{"entity": EntityPage, "set": set})
 	res := b.Execute(bus.Request{ServiceArgs: args, ID: fmt.Sprintf("docs-saved-%s-%s-%d", page, hash[:16], at.UnixMilli()), Type: "record.update", Target: page, Args: raw})
 	if res.Common.Code >= 300 {
 		log.Debug(ctx, "page %s was saved but not marked: %s", page, res.Common.Message)
