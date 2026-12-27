@@ -1,0 +1,501 @@
+{
+  "id": "fn-billing-startBalance",
+  "name": "Put the starting balance in the books",
+  "description": "Puts what a bank account held, or a card owed, before its first statement line into the books (forge 55l-1) against 3000 Owner's equity, dated the day before that line, as the caller: without it every month's check is off by it. It takes the amount billing.statementCheck names, and is refused when that changed meanwhile.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "account",
+            "type": "string",
+            "description": "The account"
+          },
+          {
+            "id": "amount",
+            "type": "string",
+            "description": "The amount the person saw, above zero for money held"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ask",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{account: string(a ?? \"\")}"
+      }
+    },
+    {
+      "id": "look",
+      "type": "live.runQuery",
+      "title": "What is missing at the start",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "billing.statementCheck"
+      }
+    },
+    {
+      "id": "accId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(a ?? \"\") matches \"^[A-Za-z0-9_-]+$\" ? string(a) : \"none\""
+      }
+    },
+    {
+      "id": "oldQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {sourceKind: \"opening\", sourceId: id}, limit: 100}"
+      }
+    },
+    {
+      "id": "old",
+      "type": "records.query",
+      "title": "Those posted before",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingEntry"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let v = string(k?.start ?? \"0\"); let up = decCmp(v, 0) \u003e 0; let amt = up ? dec(v, 2) : dec(decNeg(v), 2); let memo = \"Held before the first bank line\"; let e = \"open-\" + id + \"-\" + string(len(old ?? []) + 1);\n{error: k == nil || string(k?.account ?? \"\") != id || k.known != true ? \"say first what the bank says the account held\" : k.startReady != true ? \"match the lines of the first days first: an entry of theirs may be from before them\" : decCmp(v, 0) == 0 ? \"nothing is missing at the start\" : !(string(want ?? \"\") matches \"^-?[0-9]+([.][0-9]+)?$\") || decCmp(string(want), v) != 0 ? \"it changed meanwhile: it is \" + v + \" now\" : \"\",\n target: e, args: {date: string(k?.startDate ?? \"\"), memo: memo, sourceKind: \"opening\", sourceId: id, lines: up ? [{account: id, debit: amt, memo: memo}, {account: \"3000\", credit: amt, memo: memo}] : [{account: \"3000\", debit: amt, memo: memo}, {account: id, credit: amt, memo: memo}]}, done: {entry: e, amount: dec(v, 2), date: string(k?.startDate ?? \"\")}}"
+      }
+    },
+    {
+      "id": "badE",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.error != \"\""
+      }
+    },
+    {
+      "id": "bad",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.error"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "started",
+            "type": "json",
+            "description": "{entry, amount, date}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "target",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.target"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.args"
+      }
+    },
+    {
+      "id": "put",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.entry.post"
+      }
+    },
+    {
+      "id": "done",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.done"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "started",
+            "type": "json",
+            "description": "{entry, amount, date}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "no",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "started",
+            "type": "json",
+            "description": "{entry, amount, date}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "account"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "look",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "account"
+      },
+      "to": {
+        "node": "accId",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "accId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "oldQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "oldQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "old",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "look",
+        "pin": "data"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "accId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "old",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "amount"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "want"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "badE",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "badE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "true"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "target",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "false"
+      },
+      "to": {
+        "node": "put",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "target",
+        "pin": "value"
+      },
+      "to": {
+        "node": "put",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "put",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "done",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "started"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "put",
+        "pin": "message"
+      },
+      "to": {
+        "node": "no",
+        "pin": "error"
+      }
+    }
+  ]
+}

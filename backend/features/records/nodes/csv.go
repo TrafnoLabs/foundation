@@ -55,7 +55,8 @@ func contributeParseCSV(reg *extensions.Registry) {
 		Config: json.RawMessage(`{"type":"object","properties":{` +
 			`"delimiter":{"type":"string","enum":["",",",";","\t","|"],"title":"Delimiter","description":"Detected when left empty"},` +
 			`"header":{"type":"string","enum":["auto","yes","no"],"title":"Header row","description":"Whether the first row names the columns; detected when auto"},` +
-			`"sample":{"type":"integer","minimum":0,"title":"Sample","description":"Rows to return (a preview); every row when 0"}}}`),
+			`"sample":{"type":"integer","minimum":0,"title":"Sample","description":"Rows to return (a preview); every row when 0"},` +
+			`"asText":{"type":"boolean","title":"As text","description":"Gives every value as it is written, without working out what the columns hold: for a file whose dates or amounts are read by something else, such as a bank's"}}}`),
 		Pins: cognition.Pins{
 			In: []cognition.Pin{
 				cognition.ExecPin(cognition.Then, ""),
@@ -85,6 +86,7 @@ func contributeParseCSV(reg *extensions.Registry) {
 			var c struct {
 				Delimiter, Header string
 				Sample            int
+				AsText            bool
 			}
 			if err := x.Config(&c); err != nil {
 				return nil, "", err
@@ -93,7 +95,7 @@ func contributeParseCSV(reg *extensions.Registry) {
 			if d.Parse == nil {
 				return fail("CSV files cannot be parsed here")
 			}
-			a := parseservice.ParseCSVArgs{ServiceArgs: x.ServiceArgs, Delimiter: c.Delimiter, Sample: c.Sample}
+			a := parseservice.ParseCSVArgs{ServiceArgs: x.ServiceArgs, Delimiter: c.Delimiter, Sample: c.Sample, AsText: c.AsText}
 			if in["sample"] != nil {
 				if n, err := cognition.Get[float64](in, "sample"); err == nil {
 					a.Sample = int(n)

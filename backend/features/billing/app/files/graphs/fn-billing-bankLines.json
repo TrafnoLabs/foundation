@@ -1,0 +1,219 @@
+{
+  "id": "fn-billing-bankLines",
+  "name": "Look at a bank's lines",
+  "description": "The statement lines of a bank account or card and what each may be in the books (forge 55l-1), as billing.statement gives them, with the month's check, read as the caller.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "account",
+            "type": "string",
+            "description": "The account; the first with lines to match when left out"
+          },
+          {
+            "id": "show",
+            "type": "string",
+            "description": "open (when left out), matched or ignored"
+          },
+          {
+            "id": "month",
+            "type": "string",
+            "description": "The month to check, YYYY-MM; the newest line's when left out"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ask",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(string(a ?? \"\") == \"\" ? [] : [[\"account\", string(a)]], string(s ?? \"\") in [\"matched\", \"ignored\"] ? [[\"show\", string(s)]] : []))"
+      }
+    },
+    {
+      "id": "st",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "billing.statement"
+      }
+    },
+    {
+      "id": "ask2",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat([[\"account\", string(st?.account ?? \"\")]], string(m ?? \"\") == \"\" ? [] : [[\"month\", string(m)]]))"
+      }
+    },
+    {
+      "id": "ck",
+      "type": "live.runQuery",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "query": "billing.statementCheck"
+      }
+    },
+    {
+      "id": "out_",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{statement: st, check: ck}"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "bank",
+            "type": "json",
+            "description": "{statement: as billing.statement gives it, check: as billing.statementCheck gives it}"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not done"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "account"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "show"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "ask",
+        "pin": "value"
+      },
+      "to": {
+        "node": "st",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "st",
+        "pin": "data"
+      },
+      "to": {
+        "node": "ask2",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "month"
+      },
+      "to": {
+        "node": "ask2",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "ask2",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ck",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "st",
+        "pin": "data"
+      },
+      "to": {
+        "node": "out_",
+        "pin": "st"
+      }
+    },
+    {
+      "from": {
+        "node": "ck",
+        "pin": "data"
+      },
+      "to": {
+        "node": "out_",
+        "pin": "ck"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "out_",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "bank"
+      }
+    }
+  ]
+}

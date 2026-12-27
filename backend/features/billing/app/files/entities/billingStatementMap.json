@@ -1,0 +1,32 @@
+{
+  "id": "billingStatementMap",
+  "name": "Statement columns",
+  "owner": "app:billing",
+  "description": "Which columns of an account's files hold what (forge 55l-1), so nobody says it twice. Its id is the account's.",
+  "titleField": "account",
+  "fields": [
+    {
+      "id": "account",
+      "name": "Account",
+      "type": "relation",
+      "description": "The account",
+      "relation": {
+        "entity": "billingAccount"
+      },
+      "required": true
+    },
+    {
+      "id": "map",
+      "name": "Columns",
+      "type": "json",
+      "description": "{date, description, amount | in, out, sign, balance, dates, flip, since}, as Read bank statement takes it"
+    }
+  ],
+  "indexes": [],
+  "access": {
+    "delete": "false",
+    "commands": [
+      "billing.statement.add"
+    ]
+  }
+}

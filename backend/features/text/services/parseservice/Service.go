@@ -112,6 +112,7 @@ type ParseCSVArgs struct {
 	Delimiter string // ",", ";", "\t" or "|"; detected when empty
 	Header    *bool  // whether the first row names the columns; detected when nil
 	Sample    int    // rows returned; every row when 0
+	AsText    bool   // every value as written, no column's type worked out
 	MaxRows   int    // data rows allowed (the records section's importMaxRows); 50 000 when 0
 }
 

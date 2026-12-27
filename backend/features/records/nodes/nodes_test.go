@@ -128,6 +128,19 @@ var graphs = []cognition.Graph{
 			Area: "rec", TargetType: "plan", Projection: data.Projector, Action: "record.create", Events: []string{"created", "updated", "deleted"}}),
 	},
 	{
+		// The same list sent twice makes each record once (forge 55l-1)
+		ID: "cmd-task-heap", Name: "task.heap", Kind: livenodes.KindCommand,
+		Nodes: []cognition.Node{
+			node("event", livenodes.OnCommand, map[string]any{"outputs": []any{map[string]any{"id": "writes", "type": "json"}}}),
+			node("many", "records.writeMany", map[string]any{"entity": "task", "existing": "skip"}),
+			node("tell", "flow.branch", nil),
+			node("some", "data.expression", map[string]any{"expr": `len(made) > 0`, "type": "bool"}),
+		},
+		Edges: edges("event.then -> many.then", "event.writes -> many.writes", "many.then -> tell.then", "many.made -> some.made", "some.value -> tell.condition"),
+		Spec: spec(livenodes.CommandSpec{Command: "task.heap", Title: "Heap", Description: "Writes many tasks at once, each once.",
+			Area: "rec", TargetType: "plan", Projection: data.Projector, Action: "record.create", Events: []string{"created", "updated", "deleted"}}),
+	},
+	{
 		ID: "qry-task-open", Name: "task.open", Kind: livenodes.KindQuery,
 		Nodes: []cognition.Node{
 			node("event", livenodes.OnQuery, nil),
@@ -314,6 +327,27 @@ func TestWriteManyCommitsAsOneBatch(t *testing.T) {
 	bad = f.on("task.pile", "p3", map[string]any{"n": 1, "writes": []any{map[string]any{"id": "e1", "set": map[string]any{}, "delete": true}}})
 	if bad.Common.Code < 400 || !strings.Contains(bad.Common.Message+fmt.Sprint(bad.Problems), "one of values, set and delete") {
 		t.Errorf("want an unclear write refused, got %d %+v", bad.Common.Code, bad)
+	}
+}
+
+func TestWriteRecordsSkipsWhatIsThere(t *testing.T) {
+	f := setup(t)
+	mk := func(id, title string) any {
+		return map[string]any{"id": id, "values": map[string]any{"title": title}}
+	}
+	f.ok("task.heap", "h1", map[string]any{"writes": []any{mk("w1", "One"), mk("w2", "Two")}})
+	f.tasks()
+	f.ok("task.heap", "h2", map[string]any{"writes": []any{mk("w2", "Two again"), mk("w3", "Three"), mk("w3", "Three twice")}})
+	got := f.tasks()
+	if len(got) != 3 || got["One"] == nil || got["Two"] == nil || got["Three"] == nil {
+		t.Fatalf("want One, Two and Three once each, got %v", got)
+	}
+	// One that was deleted may be made again
+	f.ok("task.heap", "h3", map[string]any{"writes": []any{map[string]any{"id": "w1", "delete": true}}})
+	f.tasks()
+	f.ok("task.heap", "h4", map[string]any{"writes": []any{mk("w1", "One again")}})
+	if got = f.tasks(); len(got) != 3 || got["One again"] == nil {
+		t.Fatalf("want One made again, got %v", got)
 	}
 }
 
