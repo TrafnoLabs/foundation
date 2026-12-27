@@ -238,6 +238,81 @@
       "name": "Paid",
       "type": "dateTime",
       "description": "When Stripe's word that it is paid arrived"
+    },
+    {
+      "id": "taxed",
+      "name": "Taxed",
+      "type": "decimal",
+      "description": "What of it sales tax was charged on, without the tax",
+      "scale": 2
+    },
+    {
+      "id": "refunded",
+      "name": "Given back",
+      "type": "decimal",
+      "description": "What Stripe gave back so far",
+      "scale": 2
+    },
+    {
+      "id": "back",
+      "name": "Asked to give back",
+      "type": "json",
+      "description": "What of it was given back or is on its way back, each part apart: {goods, shipping, tax, taxed}"
+    },
+    {
+      "id": "fulfilment",
+      "name": "To send",
+      "type": "enum",
+      "description": "Whether what is posted was sent, or a service done",
+      "options": [
+        {
+          "id": "none",
+          "name": "Nothing to send"
+        },
+        {
+          "id": "todo",
+          "name": "To send"
+        },
+        {
+          "id": "partly",
+          "name": "Partly sent"
+        },
+        {
+          "id": "done",
+          "name": "Sent"
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "id": "buyer",
+      "name": "Buyer",
+      "type": "text",
+      "description": "The id of the buyer's CRM contact"
+    },
+    {
+      "id": "dispute",
+      "name": "Dispute",
+      "type": "json",
+      "description": "When the buyer's bank took the money back or asks about it: {id, status, reason, amount, dueBy}"
+    },
+    {
+      "id": "receipt",
+      "name": "Receipt",
+      "type": "file",
+      "description": "The receipt as a PDF, as the buyer was sent it"
+    },
+    {
+      "id": "mailed",
+      "name": "Written to",
+      "type": "json",
+      "description": "What the buyer was sent, and when: {paid: time, a refund's id: time}"
+    },
+    {
+      "id": "mailProblem",
+      "name": "Mail problem",
+      "type": "text",
+      "description": "Why mail to the buyer was refused; empty when it was not"
     }
   ],
   "indexes": [
@@ -254,18 +329,43 @@
       "fields": [
         "session"
       ]
+    },
+    {
+      "id": "byPayment",
+      "fields": [
+        "paymentIntent"
+      ]
+    },
+    {
+      "id": "byNumber",
+      "fields": [
+        "shop",
+        "number"
+      ]
+    },
+    {
+      "id": "byEmail",
+      "fields": [
+        "email",
+        "paidAt"
+      ]
     }
   ],
   "access": {
     "create": "(principal.kind == 'app' && principal.app == 'store')",
-    "update": "(principal.kind == 'app' && principal.app == 'store')",
     "delete": "false",
     "commands": [
       "store.checkout.start",
       "store.checkout.opened",
       "store.order.wait",
       "store.order.release",
-      "store.order.paid"
+      "store.order.paid",
+      "store.order.keep",
+      "store.order.dispute",
+      "store.refund.start",
+      "store.refund.done",
+      "store.refund.failed",
+      "store.refund.found"
     ]
   }
 }

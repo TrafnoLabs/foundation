@@ -188,6 +188,17 @@ type Refund struct {
 	Reason        string `json:"reason,omitempty"`
 }
 
+// Dispute is a payment the buyer's bank took back, or asks about.
+type Dispute struct {
+	ID            string `json:"id"`
+	Status        string `json:"status"` // needsResponse, underReview, won, lost, warningNeedsResponse, ...
+	Amount        int64  `json:"amount"`
+	Currency      string `json:"currency"`
+	PaymentIntent string `json:"paymentIntent"`
+	Reason        string `json:"reason,omitempty"`
+	DueBy         string `json:"dueBy,omitempty"` // when Stripe wants an answer by
+}
+
 // Invoice is a Stripe invoice, such as a subscription's each period.
 type Invoice struct {
 	ID           string `json:"id"`
@@ -272,7 +283,11 @@ var Events = []struct{ Name, Type string }{
 	{"checkoutExpired", "checkout.session.expired"},
 	{"paymentSucceeded", "payment_intent.succeeded"},
 	{"paymentFailed", "payment_intent.payment_failed"},
+	{"refundCreated", "refund.created"},
 	{"refundUpdated", "refund.updated"},
+	{"refundFailed", "refund.failed"},
+	{"disputeOpened", "charge.dispute.created"},
+	{"disputeClosed", "charge.dispute.closed"},
 	{"invoicePaid", "invoice.paid"},
 	{"invoicePaymentFailed", "invoice.payment_failed"},
 	{"subscriptionCreated", "customer.subscription.created"},
@@ -441,6 +456,16 @@ const (
   "currency":{"type":"string","description":"Lowercase ISO currency"},
   "paymentIntent":{"type":"string","description":"The payment refunded"},
   "reason":{"type":"string","description":"duplicate, fraudulent or requestedByCustomer"}},"required":["id","status","amount","currency","paymentIntent"]}`
+
+	// DisputeSchema is Dispute's.
+	DisputeSchema = `{"type":"object","description":"A payment the buyer's bank took back, or asks about","properties":{
+  "id":{"type":"string","description":"The dispute's id"},
+  "status":{"type":"string","description":"needsResponse, underReview, won, lost; warningNeedsResponse, warningUnderReview or warningClosed for a question that took no money; or prevented"},
+  "amount":{"type":"integer","description":"How much, in the currency's smallest unit"},
+  "currency":{"type":"string","description":"Its currency, lower case"},
+  "paymentIntent":{"type":"string","description":"The payment it is about"},
+  "reason":{"type":"string","description":"What the buyer said, e.g. fraudulent, productNotReceived, productUnacceptable, duplicate"},
+  "dueBy":{"type":"string","description":"When Stripe wants an answer by, RFC 3339; empty when none is awaited"}},"required":["id","status","amount","currency","paymentIntent"]}`
 	InvoiceSchema = `{"type":"object","description":"A Stripe invoice, such as a subscription's for each period","properties":{
   "id":{"type":"string","description":"The invoice's id, in_..."},
   "number":{"type":"string","description":"Its number"},
@@ -516,6 +541,7 @@ const (
 	exSession      = `{"id":"cs_1","url":"https://checkout.stripe.com/c/pay/cs_1","mode":"payment","status":"open","paymentStatus":"unpaid","customer":"cus_1","paymentIntent":"pi_1","amountTotal":12000,"currency":"usd","clientReference":"inv-1042","expiresAt":"2026-12-12T15:00:00Z"}`
 	exSessionPaid  = `{"id":"cs_1","mode":"payment","status":"complete","paymentStatus":"paid","customer":"cus_1","paymentIntent":"pi_1","amountTotal":12000,"currency":"usd","clientReference":"inv-1042"}`
 	exPayment      = `{"id":"pi_1","status":"succeeded","amount":12000,"amountReceived":12000,"currency":"usd","customer":"cus_1"}`
+	exDispute      = `{"id":"du_1","status":"needsResponse","amount":12000,"currency":"usd","paymentIntent":"pi_1","reason":"productNotReceived","dueBy":"2026-12-20T00:00:00Z"}`
 	exRefund       = `{"id":"re_1","status":"succeeded","amount":2000,"currency":"usd","paymentIntent":"pi_1","reason":"requestedByCustomer"}`
 	exInvoice      = `{"id":"in_1","number":"AX-0001","status":"paid","customer":"cus_1","subscription":"sub_1","amountDue":2900,"amountPaid":2900,"currency":"usd","paidAt":"2026-12-11T15:00:00Z","periodStart":"2026-12-11T15:00:00Z","periodEnd":"2027-01-11T15:00:00Z"}`
 	exSubscription = `{"id":"sub_1","status":"active","customer":"cus_1","items":[{"id":"si_1","price":"price_1","quantity":3}],"currentPeriodEnd":"2027-01-11T15:00:00Z","cancelAtPeriodEnd":false}`
@@ -546,7 +572,11 @@ func Contract() connectors.Contract {
 		{"checkoutExpired", "Checkout expired", "A Checkout session expired without being paid.", SessionSchema, `{"id":"cs_2","mode":"payment","status":"expired","paymentStatus":"unpaid","amountTotal":12000,"currency":"usd"}`},
 		{"paymentSucceeded", "Payment succeeded", "A payment's money was taken.", PaymentIntentSchema, exPayment},
 		{"paymentFailed", "Payment failed", "A payment attempt failed, such as a declined card; the customer may try again.", PaymentIntentSchema, `{"id":"pi_2","status":"requiresPaymentMethod","amount":12000,"amountReceived":0,"currency":"usd","customer":"cus_1"}`},
+		{"refundCreated", "Refund made", "Money was given back on a payment, by refund.create or by somebody on Stripe's own pages. Compare it with the refunds already known, by its id, before recording it.", RefundSchema, exRefund},
 		{"refundUpdated", "Refund updated", "A refund's status changed, such as from pending to succeeded or failed.", RefundSchema, exRefund},
+		{"refundFailed", "Refund failed", "A refund could not be made after all, such as to a card that was closed: the money is back in the Stripe balance.", RefundSchema, `{"id":"re_2","status":"failed","amount":2000,"currency":"usd","paymentIntent":"pi_1"}`},
+		{"disputeOpened", "Payment disputed", "A buyer's bank took a payment back, or asks about it. Somebody must answer on Stripe's page before dueBy, or the money is lost.", DisputeSchema, exDispute},
+		{"disputeClosed", "Dispute decided", "A dispute is over: won, and the money comes back, or lost.", DisputeSchema, `{"id":"du_1","status":"won","amount":12000,"currency":"usd","paymentIntent":"pi_1","reason":"productNotReceived"}`},
 		{"invoicePaid", "Invoice paid", "A Stripe invoice was paid, such as a subscription's renewal; record and post it once, keyed by the event.", InvoiceSchema, exInvoice},
 		{"invoicePaymentFailed", "Invoice payment failed", "Paying a Stripe invoice failed, such as a renewal on an expired card; Stripe tries again on its schedule.", InvoiceSchema, `{"id":"in_2","status":"open","customer":"cus_1","subscription":"sub_1","amountDue":2900,"amountPaid":0,"currency":"usd"}`},
 		{"subscriptionCreated", "Subscription created", "A subscription began.", SubscriptionSchema, exSubscription},

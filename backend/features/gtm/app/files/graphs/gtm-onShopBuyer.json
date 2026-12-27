@@ -1,0 +1,738 @@
+{
+  "id": "gtm-onShopBuyer",
+  "name": "A buyer wants to hear from the shop",
+  "description": "When the buyer of a paid order in the shop is in the CRM and had ticked the box to hear from the shop (forge 74b-2), records their consent for each active topic that is offered in the shop, once, as the app: the words they were shown, pending when the topic asks for double opt-in, else granted. A pending one gets the topic's confirmation email. Somebody whose consent already counts is left as they are.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:gtm",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder",
+        "events": [
+          "updated"
+        ]
+      }
+    },
+    {
+      "id": "says",
+      "type": "data.expression",
+      "title": "They ticked the box",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(chg?.buyer ?? \"\") != \"\" \u0026\u0026 record?.news == true \u0026\u0026 record?.payment != \"pending\""
+      }
+    },
+    {
+      "id": "ifSays",
+      "type": "flow.branch",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "topicsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {shop: true}, limit: 200}"
+      }
+    },
+    {
+      "id": "topics",
+      "type": "records.query",
+      "title": "The topics offered in the shop",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "gtmTopic"
+      }
+    },
+    {
+      "id": "contactId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(record?.buyer ?? \"\")"
+      }
+    },
+    {
+      "id": "person",
+      "type": "records.get",
+      "title": "The buyer",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "crmContact"
+      }
+    },
+    {
+      "id": "hadQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {contact: contact == \"\" ? \"-\" : contact}, sort: [{field: \"at\", desc: true}], limit: 500}"
+      }
+    },
+    {
+      "id": "had",
+      "type": "records.query",
+      "title": "What they agreed to before",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "gtmConsent"
+      }
+    },
+    {
+      "id": "mine",
+      "type": "data.expression",
+      "title": "What to ask them to confirm",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "person == nil ? [] : filter(map(filter(topics ?? [], string(#.status ?? \"active\") == \"active\"), {\n  let t = #; let before = filter(had ?? [], string(#.topic ?? \"\") == string(t._id)); let id = order + \"-\" + string(t._id);\n  {topic: t, id: id, known: any(before, string(#._id) == id), counts: len(before) \u003e 0 \u0026\u0026 string(before[0].state) == \"granted\",\n   mails: t.doubleOptIn != false \u0026\u0026 string(t.connection ?? \"\") != \"\" \u0026\u0026 trim(string(person.email ?? \"\")) != \"\"}}), !#.counts)"
+      }
+    },
+    {
+      "id": "each",
+      "type": "flow.forEach",
+      "title": "Each topic",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "known",
+      "type": "data.expression",
+      "title": "It is recorded already",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "item.known == true"
+      }
+    },
+    {
+      "id": "ifKnown",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "cid",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.id)"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{contact: contact, topic: string(item.topic._id), state: item.topic.doubleOptIn == false ? \"granted\" : \"pending\", how: \"form\", source: \"shop, order \" + string(record?.number ?? \"\"), shown: string(record?.newsWords ?? \"\") != \"\" ? string(record.newsWords) : string(item.topic.shown ?? \"\")}"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "command": "gtm.consent.record"
+      }
+    },
+    {
+      "id": "mails",
+      "type": "data.expression",
+      "title": "It asks for a confirmation by email",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "item.mails == true"
+      }
+    },
+    {
+      "id": "mailsIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "topicId",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.topic._id)"
+      }
+    },
+    {
+      "id": "link",
+      "type": "gtm.preferencesLink",
+      "title": "The confirm link",
+      "position": {
+        "x": 2380,
+        "y": 200
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(item.topic.connection)"
+      }
+    },
+    {
+      "id": "msg",
+      "type": "data.expression",
+      "title": "The confirmation email",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let who = trim(string(p.name ?? \"\")) != \"\" ? split(trim(string(p.name)), \" \")[0] : \"there\";\nlet to = [{name: string(p.name ?? \"\"), address: trim(string(p.email))}];\nlet subject = \"Please confirm your subscription to \" + string(topic.name);\nlet body = \"Hi \" + who + \",\\n\\nPlease confirm that you want \" + string(topic.name) + \" by opening this link and pressing Confirm:\\n\\n\" + url + \"\\n\\nIf you did not sign up, ignore this email and nothing will be sent to you.\";\nstring(topic.from ?? \"\") != \"\" ? {from: {address: string(topic.from)}, to: to, subject: subject, format: \"text\", body: body} : {to: to, subject: subject, format: \"text\", body: body}"
+      }
+    },
+    {
+      "id": "shown",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "item.topic"
+      }
+    },
+    {
+      "id": "mail",
+      "type": "connector.call",
+      "title": "Send a message",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "contract": "mail.transport@1",
+        "operation": "send",
+        "inputs": [
+          {
+            "id": "message",
+            "name": "Message",
+            "type": "json",
+            "description": "The message to send"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "accepted",
+            "name": "Accepted",
+            "type": "json",
+            "description": "The addresses the server accepted"
+          },
+          {
+            "id": "messageId",
+            "name": "MessageId",
+            "type": "string",
+            "description": "The sent message's Message-ID"
+          },
+          {
+            "id": "raw",
+            "name": "Raw",
+            "type": "json",
+            "description": "The MIME sent, in the tenant's file store, uploaded as the caller (for a Sent folder)"
+          },
+          {
+            "id": "rejected",
+            "name": "Rejected",
+            "type": "json",
+            "description": "The addresses it refused, each with the server's reason"
+          }
+        ],
+        "connection": true,
+        "effect": "send",
+        "sample": {
+          "accepted": [
+            "ana@example.com"
+          ],
+          "messageId": "r1.7f3a@example.org",
+          "raw": {
+            "contentType": "message/rfc822",
+            "id": "7340040",
+            "name": "message.eml",
+            "size": 2210
+          },
+          "rejected": []
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "says",
+        "pin": "chg"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "says",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifSays",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "says",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifSays",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "topicsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "topics",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "contactId",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "contactId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "person",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "contactId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hadQ",
+        "pin": "contact"
+      }
+    },
+    {
+      "from": {
+        "node": "hadQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "had",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "topics",
+        "pin": "records"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "topics"
+      }
+    },
+    {
+      "from": {
+        "node": "had",
+        "pin": "records"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "had"
+      }
+    },
+    {
+      "from": {
+        "node": "person",
+        "pin": "record"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "person"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "mine",
+        "pin": "order"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSays",
+        "pin": "true"
+      },
+      "to": {
+        "node": "each",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "mine",
+        "pin": "value"
+      },
+      "to": {
+        "node": "each",
+        "pin": "list"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "known",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "body"
+      },
+      "to": {
+        "node": "ifKnown",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifKnown",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "cid",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "args",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "contactId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "contact"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "args",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "ifKnown",
+        "pin": "false"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "cid",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "mails",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "mailsIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "ifKnown",
+        "pin": "true"
+      },
+      "to": {
+        "node": "mailsIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "mails",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mailsIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "topicId",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "contactId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "contact"
+      }
+    },
+    {
+      "from": {
+        "node": "topicId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "topic"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "shown",
+        "pin": "value"
+      },
+      "to": {
+        "node": "msg",
+        "pin": "topic"
+      }
+    },
+    {
+      "from": {
+        "node": "person",
+        "pin": "record"
+      },
+      "to": {
+        "node": "msg",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "url"
+      },
+      "to": {
+        "node": "msg",
+        "pin": "url"
+      }
+    },
+    {
+      "from": {
+        "node": "each",
+        "pin": "item"
+      },
+      "to": {
+        "node": "shown",
+        "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "mailsIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "mail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mail",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "msg",
+        "pin": "value"
+      },
+      "to": {
+        "node": "mail",
+        "pin": "message"
+      }
+    }
+  ]
+}

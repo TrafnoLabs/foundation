@@ -374,3 +374,7 @@ Whoever applied a change can take it back. Two more live calls beside `change.pr
 ## Changed in forge 77c-1: an applied change is read with its commands
 
 `change.read {request}` gives one change the caller applied from a preview, for as long as it is listed: title, summary, time, tenant, and its commands in order, each with its target and the type, id and first event of everything it touched (`features/live/changes/read.go`). The commands are kept beside the change in `changes_made_<tenant>`, compressed, under `<account>.<preview>.ops`; what each touched is read from the stream. A change that takes another back has none, since they would carry the old values. Another account's change is `change_not_found`, one applied before this `commands_not_kept`, and an account that is in the tenant only to help it is refused (`helping`): what it changed there is the tenant's. Test: `TestReadChange`.
+
+## Changed in forge 74b-2: commands sent together
+
+*Send commands together* (`live.sendCommands`, in `server.action` graphs) sends a list of `{command, target, args}` through `bus.Transact` as the run's principal: one commit, all of them or none, each decided on what the ones before it leave, across apps as long as they are of one area. Its *Rejected* exit names the command that refused (`refused`). Use it where two records must agree, such as an order and its entry in the books. In a sandboxed run they are decided in turn. Tested by `go test ./features/jobs -run TestCommandsSentTogether`.

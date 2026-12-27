@@ -100,7 +100,8 @@
       "store.variant.follow",
       "store.checkout.start",
       "store.order.release",
-      "store.order.paid"
+      "store.order.paid",
+      "store.refund.done"
     ]
   }
 }

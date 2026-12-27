@@ -95,3 +95,28 @@ Only the app sends them, and each does nothing the second time. A payment that a
 `storeShop.themeFrom` keeps which made theme the shop's colours were copied from, set with `store.shop.design` and never counted as a change to publish (forge 82g-3).
 
 Tested by `go test ./features/store/... ./features/text/storehtml` and forge's `starter/crm` `TestStoreCheckout`, which buys against the Stripe test server.
+
+## Built in forge 74b-2: orders, refunds and the books
+
+**In the books in the commit that marks it paid.** `store-settle` sends `store.order.paid` and `billing.entry.post` together (*Send commands together*, `live.sendCommands`): both happen or neither. A sale debits Stripe balance (1050) with the total and credits income by account (the item's, else Billing's `incomeAccount`, else 4000; one entry whatever the number of lines), *Postage charged* (4200, else income) and sales tax payable (the rate's account, else 2100). The entry keeps a `billingTaking` with the payment's id, so Billing's reading of Stripe's balance posts only the fee, and its sales tax report counts the sale; a paid order is never also an invoice. When the month is closed the sale counts on the first day of the next. When the books refuse, nothing changes, whoever is told of orders reads why, and the job tries again; `store.checkout.start` takes no order while Billing lacks the two accounts a sale needs.
+
+**Refunds** are `storeRefund` records, started only by a person (`store.refund.start {order, all | lines | amount, shipping?, restock?, reason?, note?}`, the role *Shop owner*).
+
+- The order's `back` holds what of its goods, postage, tax and taxed goods was given back *or is on its way*, so two people cannot give the same money back. Tax goes back in proportion, and the refund that takes the last of something takes its last cent.
+- The job `store-refund` asks Stripe, keyed by the refund; then `store.refund.done`, the entry (Refunds 4800, tax, postage, 1050) and the stock that came back commit together. An order's refunds run one at a time.
+- Stripe refusing it, or the buyer's bank sending it back days later, makes it `failed`: the money can be given back again, the order's `check` says so, and a posted one is posted the other way.
+- One made on Stripe's own pages is found by its event (`store-refundHeard`) and split over tax and goods in proportion.
+
+`payment` (`paid`, `partRefunded`, `refunded`) and `fulfilment` (`none`, `todo`, `partly`, `done`) are two fields, since one order may hold a download and a parcel; what is sent sets the second (74c).
+
+**A dispute** is kept on the order (`dispute {id, status, reason, amount, dueBy}`) and told to the shop when it opens and when it is decided. What Stripe took for it waits in Billing for a person to say what it is.
+
+**After paying**, the job `store-follow` does four things, each once however often it runs: the buyer becomes a CRM contact or is found by their email address (`buyer`); a receipt is drawn as a PDF (`receipt`); the buyer is written to, with the receipt, when the shop has a mail connection (`storeShop.mail`, `mailFrom`); and the people in `storeShop.tell` (whoever set the shop up, until changed) are notified. A refund is written to the buyer too. Mail that is refused is said in `mailProblem` and stops nothing else.
+
+**The buyer's page** says what was given back and gives the receipt at `/o/<order>/receipt`.
+
+**The box to hear from the shop** becomes a consent in Go to market when that app has a topic with *Offered in the shop* (`gtmTopic.shop`): with the words the buyer was shown, pending until confirmed by email when the topic asks for that, and never in place of a consent that counts already ([GTM.md](GTM.md)).
+
+**Tools**: `store.findOrder` and `store.salesSummary` read; `store.refund` always asks. An order's id opens its page, so no tool gives it: orders are named by number.
+
+Tested by forge's `starter/crm` `TestStoreOrders` (sales, thirds, a race, refusals, refunds made and failed at Stripe, after each of which 1050 equals Stripe's balance and 2100 the tax collected less what went back) and `TestStoreBuyers`.

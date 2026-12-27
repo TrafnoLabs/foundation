@@ -170,6 +170,31 @@
       "name": "Orders",
       "type": "number",
       "description": "How many orders were paid, which gives the next one its number"
+    },
+    {
+      "id": "tell",
+      "name": "Told of orders",
+      "type": "list",
+      "description": "Who is told when something is bought, given back or disputed: whoever set the shop up until it is changed",
+      "items": {
+        "id": "item",
+        "name": "A person's user id",
+        "type": "text",
+        "description": "A person's user id"
+      }
+    },
+    {
+      "id": "mail",
+      "name": "Mail connection",
+      "type": "connection",
+      "description": "The outgoing mail connection buyers are written to through; without one nobody is sent a receipt",
+      "contract": "mail.transport@1"
+    },
+    {
+      "id": "mailFrom",
+      "name": "Mail is from",
+      "type": "text",
+      "description": "The address buyers' mail is from; the shop's own when empty"
     }
   ],
   "indexes": [],

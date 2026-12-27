@@ -466,14 +466,195 @@
       }
     },
     {
-      "id": "pay",
-      "type": "live.sendCommand",
+      "id": "biz",
+      "type": "data.expression",
       "position": {
-        "x": 2720,
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "business",
+      "type": "records.get",
+      "title": "Billing's settings",
+      "position": {
+        "x": 340,
         "y": 200
       },
       "config": {
-        "command": "store.order.paid"
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "chartQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {active: true}, limit: 1000, fields: [\"type\"]}"
+      }
+    },
+    {
+      "id": "chart",
+      "type": "records.query",
+      "title": "The accounts there are",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "rateId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(o?.taxRate ?? \"\") == \"\" ? \"none\" : string(o.taxRate)"
+      }
+    },
+    {
+      "id": "rate",
+      "type": "records.get",
+      "title": "The tax charged",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "entity": "billingTaxRate"
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "title": "Today, for the business",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "let z = string(b?.zone ?? \"\"); date(time).In(timezone(z matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? z : \"UTC\")).Format(\"2006-01-02\")"
+      }
+    },
+    {
+      "id": "monthId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "today[0:7]"
+      }
+    },
+    {
+      "id": "month",
+      "type": "records.get",
+      "title": "Is its month open?",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingPeriod"
+      }
+    },
+    {
+      "id": "day",
+      "type": "data.expression",
+      "title": "The day it counts on",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "month?.status == \"closed\" ? date(today[0:7] + \"-01T00:00:00Z\").AddDate(0, 1, 0).Format(\"2006-01-02\") : today"
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "itemsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: concat([\"none\"], map(o?.lines ?? [], \"store-\" + string(#.variant)))}, limit: 30, fields: [\"account\"]}"
+      }
+    },
+    {
+      "id": "items",
+      "type": "records.query",
+      "title": "Where each thing counts",
+      "position": {
+        "x": 1020,
+        "y": 1200
+      },
+      "config": {
+        "entity": "billingItem"
+      }
+    },
+    {
+      "id": "sends",
+      "type": "data.expression",
+      "title": "The order and its entry",
+      "position": {
+        "x": 2380,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "let s = x.session; let cents = {ship: decDiv(string(int(s.amountShipping ?? 0)), 100, 2), tax: decDiv(string(int(s.amountTax ?? 0)), 100, 2), off: decDiv(string(int(s.amountDiscount ?? 0)), 100, 2)};\n  let has = map(chart ?? [], string(#._id)); let own = string(b?.incomeAccount ?? \"\"); let inc = own in has ? own : \"4000\"; let post = \"4200\" in has ? \"4200\" : inc; let taxAt = string(rate?.account ?? \"\") in has ? string(rate.account) : \"2100\"; let total = decDiv(string(int(s.amountTotal ?? 0)), 100, 2); let tax = dec(string((o?.taxHow == \"rates\" ? o?.tax : cents.tax) ?? \"0\"), 2); let number = max(int(sh?.orders ?? 0), 1000) + 1; let label = \"Shop order \" + string(number); let pi = string(s.paymentIntent ?? \"\");\n  let sold = map(o?.lines ?? [], { let l = #; let it = find(items ?? [], string(#._id) == \"store-\" + string(l.variant)); ({a: string(it?.account ?? \"\") in has ? string(it.account) : inc, total: l.total}) }); let by = groupBy(sold, #.a); let many = len(by) \u003e 9;\n  let goods = many ? [{account: inc, v: decNeg(decSum(sold, \"total\"))}] : map(sort(keys(by)), ({account: #, v: decNeg(decSum(by[#], \"total\"))}));\n  let rest = decSub(decSub(decSub(total, tax), cents.ship), decSum(sold, \"total\"));\n  let sides = concat([{account: \"1050\", v: total}], goods, [{account: post, v: decNeg(cents.ship)}, {account: taxAt, v: decNeg(tax)}, {account: inc, v: decNeg(rest)}]);\n  let paid = {command: \"store.order.paid\", target: string(o?._id ?? \"\"), args: {session: s, number: number}};\n  decCmp(total, 0) == 0 || pi == \"\" ? [paid] : [paid, {command: \"billing.entry.post\", target: \"sale-\" + pi, args: {date: day, memo: label, sourceKind: \"sale\", sourceId: pi, lines: map(filter(sides, decCmp(#.v, 0) != 0), (decCmp(#.v, 0) \u003e 0 ? {account: #.account, debit: dec(#.v, 2), memo: label} : {account: #.account, credit: dec(decNeg(#.v), 2), memo: label})),\n     effects: {record: {entity: \"billingTaking\", id: pi, values: {label: label, kind: \"sale\", payment: pi, amount: total, tax: tax, taxed: (decCmp(tax ?? \"0\", 0) == 0 ? \"0.00\" : decRound(decSub(decSum(filter(o?.lines ?? [], #.noTax != true), \"total\"), cents.off ?? \"0\"), 2)), taxRate: o?.taxHow == \"rates\" ? string(o?.taxRate ?? \"\") : \"\", taxName: string(rate?.name ?? \"\"), taxPercent: string(rate?.percent ?? \"\")}}}}}]"
+      }
+    },
+    {
+      "id": "pay",
+      "type": "live.sendCommands",
+      "title": "Paid, and in the books",
+      "position": {
+        "x": 2720,
+        "y": 200
       }
     },
     {
@@ -481,7 +662,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 1000
+        "y": 1600
       },
       "config": {
         "type": "string",
@@ -506,11 +687,103 @@
       }
     },
     {
-      "id": "payM",
+      "id": "payBk",
       "type": "data.expression",
       "position": {
         "x": 3060,
         "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(cmd ?? \"\") == \"billing.entry.post\""
+      }
+    },
+    {
+      "id": "payIf",
+      "type": "flow.branch",
+      "title": "Was it the books?",
+      "position": {
+        "x": 3400,
+        "y": 0
+      }
+    },
+    {
+      "id": "payWho",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "sh?.tell ?? []"
+      }
+    },
+    {
+      "id": "payTi",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"A paid order could not be put in the books\""
+      }
+    },
+    {
+      "id": "payBo",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Billing says: \" + string(m ?? \"\") + \". It is tried again by itself; nothing is lost.\""
+      }
+    },
+    {
+      "id": "payLn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:storeOrder/\" + id"
+      }
+    },
+    {
+      "id": "payKe",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"store-books-\" + id"
+      }
+    },
+    {
+      "id": "payTell",
+      "type": "notify.send",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "kind": "store"
+      }
+    },
+    {
+      "id": "payM",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 600
       },
       "config": {
         "type": "string",
@@ -522,7 +795,7 @@
       "type": "jobs.fail",
       "title": "Again in a moment",
       "position": {
-        "x": 3400,
+        "x": 4080,
         "y": 0
       },
       "config": {
@@ -555,7 +828,7 @@
       "type": "live.sendCommand",
       "position": {
         "x": 3060,
-        "y": 400
+        "y": 800
       },
       "config": {
         "command": "store.order.release"
@@ -566,7 +839,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 1200
+        "y": 2000
       },
       "config": {
         "type": "string",
@@ -608,7 +881,7 @@
       "title": "Again in a moment",
       "position": {
         "x": 3740,
-        "y": 0
+        "y": 200
       },
       "config": {
         "retryable": true
@@ -632,7 +905,7 @@
       "title": "Finished, not paid yet?",
       "position": {
         "x": 3060,
-        "y": 600
+        "y": 1000
       }
     },
     {
@@ -640,7 +913,7 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 800
+        "y": 1400
       },
       "config": {
         "type": "bool",
@@ -661,7 +934,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 1400
+        "y": 2200
       },
       "config": {
         "type": "string",
@@ -673,7 +946,7 @@
       "type": "flow.return",
       "position": {
         "x": 3740,
-        "y": 200
+        "y": 400
       },
       "config": {
         "outputs": [
@@ -691,7 +964,7 @@
       "title": "Close a Checkout session",
       "position": {
         "x": 3740,
-        "y": 400
+        "y": 600
       },
       "config": {
         "contract": "payments.stripe@1",
@@ -867,7 +1140,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 1600
+        "y": 2400
       },
       "config": {
         "type": "string",
@@ -880,7 +1153,7 @@
       "title": "Again in a moment",
       "position": {
         "x": 4080,
-        "y": 0
+        "y": 200
       },
       "config": {
         "retryable": true
@@ -891,7 +1164,7 @@
       "type": "data.expression",
       "position": {
         "x": 4080,
-        "y": 200
+        "y": 400
       },
       "config": {
         "type": "string",
@@ -990,7 +1263,7 @@
       "type": "data.expression",
       "position": {
         "x": 3740,
-        "y": 600
+        "y": 800
       },
       "config": {
         "type": "string",
@@ -1002,7 +1275,7 @@
       "type": "jobs.fail",
       "position": {
         "x": 4080,
-        "y": 400
+        "y": 600
       }
     },
     {
@@ -1010,7 +1283,7 @@
       "type": "data.expression",
       "position": {
         "x": 3740,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "type": "bool",
@@ -1023,7 +1296,7 @@
       "title": "Did it fail?",
       "position": {
         "x": 4080,
-        "y": 600
+        "y": 800
       }
     },
     {
@@ -1042,7 +1315,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 1800
+        "y": 2600
       },
       "config": {
         "type": "string",
@@ -1106,7 +1379,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 2000
+        "y": 2800
       },
       "config": {
         "type": "string",
@@ -1618,6 +1891,216 @@
     },
     {
       "from": {
+        "node": "biz",
+        "pin": "value"
+      },
+      "to": {
+        "node": "business",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "chartQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chart",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "rateId",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "rateId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rate",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "today",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "monthId",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "monthId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "month",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "day",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "month",
+        "pin": "record"
+      },
+      "to": {
+        "node": "day",
+        "pin": "month"
+      }
+    },
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "itemsQ",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "itemsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "items",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "session",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "x"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "items",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "items"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "chart",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "rate",
+        "pin": "record"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "rate"
+      }
+    },
+    {
+      "from": {
+        "node": "day",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sends",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
         "node": "ifPaid",
         "pin": "true"
       },
@@ -1628,22 +2111,12 @@
     },
     {
       "from": {
-        "node": "call",
-        "pin": "order"
-      },
-      "to": {
-        "node": "pay",
-        "pin": "target"
-      }
-    },
-    {
-      "from": {
-        "node": "session",
+        "node": "sends",
         "pin": "value"
       },
       "to": {
         "node": "pay",
-        "pin": "args"
+        "pin": "commands"
       }
     },
     {
@@ -1669,6 +2142,136 @@
     {
       "from": {
         "node": "pay",
+        "pin": "refused"
+      },
+      "to": {
+        "node": "payBk",
+        "pin": "cmd"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "payIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "payBk",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "payWho",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
+        "pin": "message"
+      },
+      "to": {
+        "node": "payBo",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "payLn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "payKe",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "payIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "payTell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "payWho",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payTell",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "payTi",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payTell",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "payBo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payTell",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "payLn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payTell",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "payKe",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payTell",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "pay",
         "pin": "message"
       },
       "to": {
@@ -1678,8 +2281,8 @@
     },
     {
       "from": {
-        "node": "pay",
-        "pin": "rejected"
+        "node": "payTell",
+        "pin": "then"
       },
       "to": {
         "node": "payA",
@@ -1694,6 +2297,16 @@
       "to": {
         "node": "payA",
         "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "payIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "payA",
+        "pin": "then"
       }
     },
     {

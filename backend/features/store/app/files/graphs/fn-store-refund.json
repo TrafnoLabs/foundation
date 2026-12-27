@@ -1,0 +1,408 @@
+{
+  "id": "fn-store-refund",
+  "name": "Give money back",
+  "description": "Gives a buyer money back on an order, named by its number (forge 74b-2).",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "number",
+            "type": "number",
+            "description": "The order's number"
+          },
+          {
+            "id": "all",
+            "type": "bool",
+            "description": "Give back everything that is left",
+            "optional": true
+          },
+          {
+            "id": "lines",
+            "type": "json",
+            "description": "The things given back for: [{line, quantity}]",
+            "optional": true
+          },
+          {
+            "id": "amount",
+            "type": "string",
+            "description": "A part of it, tax included, such as 5.00",
+            "optional": true
+          },
+          {
+            "id": "shipping",
+            "type": "string",
+            "description": "With lines, how much of the postage goes back too",
+            "optional": true
+          },
+          {
+            "id": "restock",
+            "type": "bool",
+            "description": "Whether the things go back in stock; not with an amount",
+            "optional": true
+          },
+          {
+            "id": "note",
+            "type": "string",
+            "description": "What the shop wants to remember; the buyer does not see it",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {shop: \"main\", number: int(number ?? 0)}, limit: 1}"
+      }
+    },
+    {
+      "id": "orders",
+      "type": "records.query",
+      "title": "The order",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "rid",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat([[\"order\", len(found ?? []) == 0 ? \"none\" : string(found[0]._id)]], filter([[\"all\", every], [\"lines\", len(lines ?? []) == 0 ? nil : lines], [\"amount\", string(amount ?? \"\") == \"\" ? nil : amount], [\"shipping\", string(shipping ?? \"\") == \"\" ? nil : shipping], [\"restock\", restock], [\"note\", string(note ?? \"\") == \"\" ? nil : note]], #[1] != nil)))"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "command": "store.refund.start"
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "okS",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"The refund of order \" + string(int(n)) + \" is on its way\""
+      }
+    },
+    {
+      "id": "no",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "false"
+      }
+    },
+    {
+      "id": "noS",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"It was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "ok",
+            "type": "bool"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ret2",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "ok",
+            "type": "bool"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "number"
+      },
+      "to": {
+        "node": "q",
+        "pin": "number"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "orders",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "orders",
+        "pin": "records"
+      },
+      "to": {
+        "node": "args",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "all"
+      },
+      "to": {
+        "node": "args",
+        "pin": "every"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "lines"
+      },
+      "to": {
+        "node": "args",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "amount"
+      },
+      "to": {
+        "node": "args",
+        "pin": "amount"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "shipping"
+      },
+      "to": {
+        "node": "args",
+        "pin": "shipping"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "restock"
+      },
+      "to": {
+        "node": "args",
+        "pin": "restock"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "note"
+      },
+      "to": {
+        "node": "args",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "rid",
+        "pin": "id"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "number"
+      },
+      "to": {
+        "node": "okS",
+        "pin": "n"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noS",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "ok"
+      }
+    },
+    {
+      "from": {
+        "node": "okS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "ret2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret2",
+        "pin": "ok"
+      }
+    },
+    {
+      "from": {
+        "node": "noS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret2",
+        "pin": "summary"
+      }
+    }
+  ]
+}

@@ -198,7 +198,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "t.category in [\"charge\", \"refund\"] && t.paymentIntent != \"\" && len(pays ?? []) == 0 && ignore != true"
+        "expr": "t.category in [\"charge\", \"refund\"] && t.paymentIntent != \"\" && len(pays ?? []) == 0 && k == nil && sold == nil && ignore != true"
       }
     },
     {
@@ -495,7 +495,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let zs = string(s?.zone ?? \"\"); let zone = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\";\nlet books = lower(string(s?.currency ?? \"usd\"));\nlet known = map(filter(chart ?? [], {#.active != false}), string(#._id));\nlet acct = trim(string(chosen ?? \"\"));\nlet refunds = \"4800\" in known ? \"4800\" : \"4000\";\nlet neg = dec(decNeg(t.amount), 2);\nlet name = t.category == \"charge\" ? \"Stripe payment\" : t.category == \"refund\" ? \"Refund\" : t.category == \"payout\" ? \"Stripe payout\" : t.category == \"payoutReversal\" ? \"Stripe payout that came back\" : t.category == \"fee\" ? \"Stripe fee\" : \"Stripe \" + t.category;\nlet label = name + (inv != nil ? \" for \" + string(inv.number ?? \"\") : t.description != \"\" ? \": \" + t.description : \"\");\nlet share = inv == nil || decCmp(inv.total ?? \"0\", 0) == 0 ? {} : groupBy(filter(inv.lines ?? [], {string(#.taxAccount ?? \"\") != \"\" && decCmp(#.tax ?? \"0\", 0) > 0}), string(#.taxAccount));\nlet taxes = map(sort(keys(share)), ({account: #, v: decDiv(decMul(neg, decSum(share[#], \"tax\")), inv.total, 2)}));\nlet settled = pay != nil && t.category == \"charge\";\nlet rest = settled ? dec(decSub(t.amount, pay.amount), 2) : t.amount;\nlet against = dec(decNeg(rest), 2);\nlet own = [{account: \"1050\", v: dec(decAdd(rest, decNeg(t.fee)), 2)}, {account: \"6600\", v: t.fee}];\nlet act = ignore == true ? {status: \"noted\", note: \"A person said it does not count\"}\n  : t.currency != books ? {status: \"check\", note: \"It is in \" + upper(t.currency) + \", and the books are in \" + upper(books) + \": enter it by hand, then mark it as not counting\"}\n  : acct != \"\" ? (!(acct in known) ? {status: \"failed\", note: \"there is no active account \" + acct} : acct == \"1050\" ? {status: \"failed\", note: \"choose where it counts, not the Stripe balance itself\"} : {status: \"posted\", lines: concat(own, [{account: acct, v: against}])})\n  : t.category == \"charge\" ? (pay == nil ? {status: \"check\", note: \"No invoice here was paid by it. Count it as income, or say it does not count\"}\n      : decCmp(rest, 0) != 0 ? {status: \"check\", note: \"Stripe took \" + t.amount + \", and \" + dec(pay.amount, 2) + \" is recorded on the invoice\"} : {status: \"posted\", lines: own})\n  : t.category == \"refund\" ? (pay != nil ? {status: \"posted\", lines: concat(own, taxes, [{account: refunds, v: dec(decSub(neg, decSum(taxes, \"v\")), 2)}])}\n      : len(prior ?? []) > 0 ? {status: \"posted\", lines: concat(own, [{account: refunds, v: neg}])}\n      : {status: \"check\", note: \"It gives back a payment the books do not have\"})\n  : t.category in [\"payout\", \"payoutReversal\"] ? {status: \"posted\", lines: concat(own, [{account: \"1000\", v: neg}])}\n  : t.category == \"fee\" ? {status: \"posted\", lines: concat(own, [{account: \"6600\", v: neg}])}\n  : {status: \"check\", note: \"Stripe changed the balance (\" + t.type + \"). Choose the account it counts under, or say it does not count\"};\nlet lines = map(filter(act.lines ?? [], {decCmp(#.v, 0) != 0}), (decCmp(#.v, 0) > 0 ? {account: #.account, debit: #.v, memo: label} : {account: #.account, credit: dec(decNeg(#.v), 2), memo: label}));\nlet status = act.status == \"posted\" && len(lines) == 0 ? \"noted\" : act.status;\nlet late = string(m?.status ?? \"\") == \"closed\";\nlet note = status == \"noted\" && act.status == \"posted\" ? \"Nothing to post: Stripe took no fee\" : string(act.note ?? \"\");\n{status: status, note: note, same: r != nil && string(r.status ?? \"\") == status && string(r.note ?? \"\") == note,\n entry: \"st-\" + t.id, noteArgs: {status: status, note: note, values: t},\n args: {date: late ? date(clock).In(timezone(zone)).Format(\"2006-01-02\") : t.date, memo: label + (late ? \" (Stripe, \" + t.date + \")\" : \"\"), sourceKind: \"stripe\", sourceId: t.id, lines: lines,\n   effects: {record: {entity: \"billingStripeTxn\", id: t.id, values: t}}}}"
+        "expr": "let zs = string(s?.zone ?? \"\"); let zone = zs matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? zs : \"UTC\";\nlet books = lower(string(s?.currency ?? \"usd\"));\nlet known = map(filter(chart ?? [], {#.active != false}), string(#._id));\nlet acct = trim(string(chosen ?? \"\"));\nlet refunds = \"4800\" in known ? \"4800\" : \"4000\";\nlet neg = dec(decNeg(t.amount), 2);\nlet name = t.category == \"charge\" ? \"Stripe payment\" : t.category == \"refund\" ? \"Refund\" : t.category == \"payout\" ? \"Stripe payout\" : t.category == \"payoutReversal\" ? \"Stripe payout that came back\" : t.category == \"fee\" ? \"Stripe fee\" : \"Stripe \" + t.category;\nlet label = name + (inv != nil ? \" for \" + string(inv.number ?? \"\") : (k ?? sold) != nil ? \" for \" + string((k ?? sold).label ?? \"\") : t.description != \"\" ? \": \" + t.description : \"\");\nlet share = inv == nil || decCmp(inv.total ?? \"0\", 0) == 0 ? {} : groupBy(filter(inv.lines ?? [], {string(#.taxAccount ?? \"\") != \"\" && decCmp(#.tax ?? \"0\", 0) > 0}), string(#.taxAccount));\nlet taxes = map(sort(keys(share)), ({account: #, v: decDiv(decMul(neg, decSum(share[#], \"tax\")), inv.total, 2)}));\nlet settled = pay != nil && t.category == \"charge\";\nlet rest = settled ? dec(decSub(t.amount, pay.amount), 2) : t.amount;\nlet against = dec(decNeg(rest), 2);\nlet own = [{account: \"1050\", v: dec(decAdd(rest, decNeg(t.fee)), 2)}, {account: \"6600\", v: t.fee}];\nlet act = ignore == true ? {status: \"noted\", note: \"A person said it does not count\"}\n  : t.currency != books ? {status: \"check\", note: \"It is in \" + upper(t.currency) + \", and the books are in \" + upper(books) + \": enter it by hand, then mark it as not counting\"}\n  : acct != \"\" ? (!(acct in known) ? {status: \"failed\", note: \"there is no active account \" + acct} : acct == \"1050\" ? {status: \"failed\", note: \"choose where it counts, not the Stripe balance itself\"} : {status: \"posted\", lines: concat(own, [{account: acct, v: against}])})\n  : t.category in [\"charge\", \"refund\", \"refundFailure\"] && k != nil ? (decCmp(t.amount, t.category == \"refund\" ? decNeg(k.amount) : k.amount) != 0 ? {status: \"check\", note: \"Stripe moved \" + t.amount + \", and \" + dec(k.amount, 2) + \" is in the books for \" + string(k.label)}\n      : {status: \"posted\", lines: [{account: \"1050\", v: dec(decNeg(t.fee), 2)}, {account: \"6600\", v: t.fee}]})\n  : t.category == \"refund\" && sold != nil ? {status: \"check\", note: \"It gives back part of \" + string(sold.label) + \", which has not recorded it yet. Nothing to do unless it stays here\"}\n  : t.category == \"charge\" ? (pay == nil ? {status: \"check\", note: \"No invoice here was paid by it. Count it as income, or say it does not count\"}\n      : decCmp(rest, 0) != 0 ? {status: \"check\", note: \"Stripe took \" + t.amount + \", and \" + dec(pay.amount, 2) + \" is recorded on the invoice\"} : {status: \"posted\", lines: own})\n  : t.category == \"refund\" ? (pay != nil ? {status: \"posted\", lines: concat(own, taxes, [{account: refunds, v: dec(decSub(neg, decSum(taxes, \"v\")), 2)}])}\n      : len(prior ?? []) > 0 ? {status: \"posted\", lines: concat(own, [{account: refunds, v: neg}])}\n      : {status: \"check\", note: \"It gives back a payment the books do not have\"})\n  : t.category in [\"payout\", \"payoutReversal\"] ? {status: \"posted\", lines: concat(own, [{account: \"1000\", v: neg}])}\n  : t.category == \"fee\" ? {status: \"posted\", lines: concat(own, [{account: \"6600\", v: neg}])}\n  : {status: \"check\", note: \"Stripe changed the balance (\" + t.type + \"). Choose the account it counts under, or say it does not count\"};\nlet lines = map(filter(act.lines ?? [], {decCmp(#.v, 0) != 0}), (decCmp(#.v, 0) > 0 ? {account: #.account, debit: #.v, memo: label} : {account: #.account, credit: dec(decNeg(#.v), 2), memo: label}));\nlet status = act.status == \"posted\" && len(lines) == 0 ? \"noted\" : act.status;\nlet late = string(m?.status ?? \"\") == \"closed\";\nlet note = status == \"noted\" && act.status == \"posted\" ? k != nil ? \"In the books as \" + string(k.label) : \"Nothing to post: Stripe took no fee\" : string(act.note ?? \"\");\n{status: status, note: note, same: r != nil && string(r.status ?? \"\") == status && string(r.note ?? \"\") == note,\n entry: \"st-\" + t.id, noteArgs: {status: status, note: note, values: t},\n args: {date: late ? date(clock).In(timezone(zone)).Format(\"2006-01-02\") : t.date, memo: label + (late ? \" (Stripe, \" + t.date + \")\" : \"\"), sourceKind: \"stripe\", sourceId: t.id, lines: lines,\n   effects: {record: {entity: \"billingStripeTxn\", id: t.id, values: t}}}}"
       }
     },
     {
@@ -904,6 +904,54 @@
             "description": "Why it failed"
           }
         ]
+      }
+    },
+    {
+      "id": "takId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 40
+      },
+      "config": {
+        "type": "string",
+        "expr": "let i = t.category == \"refund\" ? t.source : t.category == \"refundFailure\" ? t.source + \"-back\" : t.paymentIntent; i matches \"^[A-Za-z0-9_-]+$\" ? i : \"none\""
+      }
+    },
+    {
+      "id": "tak",
+      "type": "records.get",
+      "title": "What another app posted for it",
+      "position": {
+        "x": 1700,
+        "y": 40
+      },
+      "config": {
+        "entity": "billingTaking"
+      }
+    },
+    {
+      "id": "soldId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": -120
+      },
+      "config": {
+        "type": "string",
+        "expr": "t.paymentIntent matches \"^[A-Za-z0-9_-]+$\" ? t.paymentIntent : \"none\""
+      }
+    },
+    {
+      "id": "sold",
+      "type": "records.get",
+      "title": "The sale it gives back",
+      "position": {
+        "x": 1700,
+        "y": -120
+      },
+      "config": {
+        "entity": "billingTaking"
       }
     }
   ],
@@ -1906,6 +1954,86 @@
       "to": {
         "node": "t",
         "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "takId",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "takId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tak",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "t",
+        "pin": "value"
+      },
+      "to": {
+        "node": "soldId",
+        "pin": "t"
+      }
+    },
+    {
+      "from": {
+        "node": "soldId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sold",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "tak",
+        "pin": "record"
+      },
+      "to": {
+        "node": "lookE",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "sold",
+        "pin": "record"
+      },
+      "to": {
+        "node": "lookE",
+        "pin": "sold"
+      }
+    },
+    {
+      "from": {
+        "node": "tak",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "k"
+      }
+    },
+    {
+      "from": {
+        "node": "sold",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "sold"
       }
     }
   ]
