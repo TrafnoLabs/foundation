@@ -2830,5 +2830,8 @@ Built 2026-12-27 ([Manuscript.md](Manuscript.md) and [ServerUI.md](ServerUI.md) 
 ### Forge part 74c-2: things to post
 Built 2026-12-27 (`Store.md` › *Built in forge 74c-2*). `features/store/postage` (zones, ways, weights, collecting) behind *Work out postage*, *Check postage* and *Country name*; the place and the way chosen in the cart; `store.order.send` in parcels; `storeStock`, a history of every change of stock; slips and labels (`pdfdoc` size `label`). An expression's `fromPairs` now gives an object other nodes can read (`Cognition.md`). Later parts: whatever changes a variant's stock writes its `storeStock` in the same commit.
 
+### Forge part 74c-3: services
+Built 2026-12-27 (`Store.md` and `GTM.md` › *Built in forge 74c-3*). Times of a booking page sold in the shop: held while somebody pays (`gtm.slot.hold`), booked when they have, moved or called off from the order's page; briefs; deposits with the rest as a Billing invoice; a Tasks project of a service. Later parts: a deposit is the price of its line, so anything that asks what a service costs in full reads `line.full`; and a Call graph's pins must name every pin of its callee, so a new optional pin on a shared function changes its callers too.
+
 ### Forge 81e-1: one test of the whole writing app
 Built 2026-12-27 ([Manuscript.md](Manuscript.md) › *Changed in forge 81e-1*). `TestABookFromFileToReaders`; a collaboration room no longer counts whoever only opens a file among its editors. Later parts: a new step between a book and its readers goes into that test.
