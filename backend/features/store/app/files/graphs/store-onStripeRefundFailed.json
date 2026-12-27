@@ -1,0 +1,282 @@
+{
+  "id": "store-onStripeRefundFailed",
+  "name": "A refund came back",
+  "description": "When Stripe tells of a refund, the order it is of and the books follow (forge 74b-2).",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "heard",
+      "type": "connector.on",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "event": "refundFailed",
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The Stripe event's id, evt_..."
+          },
+          {
+            "id": "type",
+            "name": "Type",
+            "type": "string",
+            "description": "The Stripe event's type, e.g. invoice.paid"
+          },
+          {
+            "id": "at",
+            "name": "At",
+            "type": "string",
+            "description": "When it happened, RFC 3339"
+          },
+          {
+            "id": "object",
+            "name": "Object",
+            "type": "json",
+            "description": "Money given back on a payment"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {paymentIntent: string(object?.paymentIntent ?? \"\") == \"\" ? \"-\" : string(object.paymentIntent)}, limit: 1}"
+      }
+    },
+    {
+      "id": "orders",
+      "type": "records.query",
+      "title": "Whose payment is it?",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(found ?? []) \u003e 0 \u0026\u0026 string(object?.id ?? \"\") matches \"^[A-Za-z0-9_-]+$\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "title": "Is it an order of the shop's?",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(found ?? []) == 0 ? \"none\" : string(found[0]._id)"
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"store-ev-\" + string(ev)"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{order: id, refund: string(object?.id ?? \"\"), amount: decDiv(string(int(object?.amount ?? 0)), 100, 2), status: string(object?.status ?? \"\")}"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "graph": "store-refundHeard"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "q",
+        "pin": "object"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "orders",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "orders",
+        "pin": "records"
+      },
+      "to": {
+        "node": "go",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "go",
+        "pin": "object"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "orders",
+        "pin": "records"
+      },
+      "to": {
+        "node": "id",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "ev"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "object"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

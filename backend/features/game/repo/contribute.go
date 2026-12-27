@@ -32,6 +32,7 @@ const linkSays = "Keeps a game in a private git repository from now on: every co
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributePlaces(reg, deps)
 	contributePulls(reg, deps)
+	contributeWeigh(reg, deps)
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: LinkCall, Source: source}, Title: "Keep a game in a repository",
 		Description: linkSays + " {game?, connection, repository, or make {account, name, description?, key} for a new private repository} ends with one result event {game, repository, found (empty, same, or made)}.",

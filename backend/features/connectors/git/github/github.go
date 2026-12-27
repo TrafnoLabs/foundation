@@ -312,6 +312,7 @@ type repoInfo struct {
 	DefaultBranch string    `json:"default_branch"`
 	NodeID        string    `json:"node_id"`
 	HTMLURL       string    `json:"html_url"`
+	Size          int64     `json:"size"` // in KB
 	Owner         struct {
 		Login string `json:"login"`
 	} `json:"owner"`

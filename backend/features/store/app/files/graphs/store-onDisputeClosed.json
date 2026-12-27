@@ -1,0 +1,515 @@
+{
+  "id": "store-onDisputeClosed",
+  "name": "A dispute is over",
+  "description": "When a buyer's bank takes money back, or a dispute ends, the order says so and the shop is told (forge 74b-2).",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "heard",
+      "type": "connector.on",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "event": "disputeClosed",
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The Stripe event's id, evt_..."
+          },
+          {
+            "id": "type",
+            "name": "Type",
+            "type": "string",
+            "description": "The Stripe event's type, e.g. invoice.paid"
+          },
+          {
+            "id": "at",
+            "name": "At",
+            "type": "string",
+            "description": "When it happened, RFC 3339"
+          },
+          {
+            "id": "object",
+            "name": "Object",
+            "type": "json",
+            "description": "A payment the buyer's bank took back, or asks about"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {paymentIntent: string(object?.paymentIntent ?? \"\") == \"\" ? \"-\" : string(object.paymentIntent)}, limit: 1}"
+      }
+    },
+    {
+      "id": "orders",
+      "type": "records.query",
+      "title": "Whose payment is it?",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(found ?? []) \u003e 0 \u0026\u0026 string(object?.id ?? \"\") matches \"^[A-Za-z0-9_-]+$\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "title": "Is it an order of the shop's?",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(found ?? []) == 0 ? \"none\" : string(found[0]._id)"
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{dispute: {id: string(object?.id ?? \"\"), status: string(object?.status ?? \"\"), reason: string(object?.reason ?? \"\"), amount: decDiv(string(int(object?.amount ?? 0)), 100, 2), dueBy: string(object?.dueBy ?? \"\")}}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "command": "store.order.dispute"
+      }
+    },
+    {
+      "id": "to",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "sh?.tell ?? []"
+      }
+    },
+    {
+      "id": "ti",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "let s = string(object?.status ?? \"\"); let n = \"order \" + (len(found ?? []) == 0 ? \"\" : string(int(found[0].number ?? 0))); s == \"won\" ? \"The dispute over \" + n + \" was won\" : s == \"lost\" ? \"The dispute over \" + n + \" was lost\" : \"A buyer's bank disputes \" + n"
+      }
+    },
+    {
+      "id": "bo",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "let d = decDiv(string(int(object?.amount ?? 0)), 100, 2) + \" \" + upper(string(object?.currency ?? \"usd\")); let s = string(object?.status ?? \"\"); s == \"won\" ? \"Stripe gives the \" + d + \" back.\" : s == \"lost\" ? \"The buyer keeps the \" + d + \".\" : \"Stripe took the \" + d + \" back and a fee. Answer on Stripe's dashboard\" + (string(object?.dueBy ?? \"\") == \"\" ? \"\" : \" by \" + date(string(object.dueBy)).Format(\"January 2\")) + \", with what shows the order was sent.\""
+      }
+    },
+    {
+      "id": "ln",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:storeOrder/\" + id"
+      }
+    },
+    {
+      "id": "ke",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"store-dispute-\" + string(object?.id ?? \"\") + \"-\" + (string(object?.status ?? \"\") in [\"won\", \"lost\"] ? \"closed\" : \"open\")"
+      }
+    },
+    {
+      "id": "tells",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(to ?? []) \u003e 0"
+      }
+    },
+    {
+      "id": "ifTell",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "tell",
+      "type": "notify.send",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "kind": "store"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "q",
+        "pin": "object"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "orders",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "orders",
+        "pin": "records"
+      },
+      "to": {
+        "node": "go",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "go",
+        "pin": "object"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "orders",
+        "pin": "records"
+      },
+      "to": {
+        "node": "id",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "args",
+        "pin": "object"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "to",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "ti",
+        "pin": "object"
+      }
+    },
+    {
+      "from": {
+        "node": "orders",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ti",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "bo",
+        "pin": "object"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ln",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "heard",
+        "pin": "object"
+      },
+      "to": {
+        "node": "ke",
+        "pin": "object"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tells",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ifTell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tells",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifTell",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifTell",
+        "pin": "true"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "ti",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "bo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "ln",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "ke",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tell",
+        "pin": "key"
+      }
+    }
+  ]
+}

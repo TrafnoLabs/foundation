@@ -1,0 +1,238 @@
+{
+  "id": "billing-onTaking",
+  "name": "Another app posted a payment",
+  "description": "When another app posts money it took or gave back through Stripe (forge 74b-2), a change of the Stripe balance that waited for somebody to say what it is gets looked at again.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingTaking",
+        "events": [
+          "created"
+        ],
+        "ownChanges": true
+      }
+    },
+    {
+      "id": "waitQ",
+      "type": "data.expression",
+      "position": {
+        "x": 260,
+        "y": 180
+      },
+      "config": {
+        "type": "json",
+        "expr": "let p = string(record?.payment ?? \"\"); {where: {paymentIntent: p == \"\" ? \"none\" : p, status: \"check\"}, limit: 1}"
+      }
+    },
+    {
+      "id": "wait",
+      "type": "records.query",
+      "title": "What waits",
+      "position": {
+        "x": 520,
+        "y": 180
+      },
+      "config": {
+        "entity": "billingStripeTxn"
+      }
+    },
+    {
+      "id": "go",
+      "type": "data.expression",
+      "position": {
+        "x": 780,
+        "y": 180
+      },
+      "config": {
+        "type": "bool",
+        "expr": "len(found ?? []) > 0 && string(found[0].connection ?? \"\") matches \"^[A-Za-z0-9_-]+$\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1040,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 1040,
+        "y": 180
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"billing-tak-\" + string(id)"
+      }
+    },
+    {
+      "id": "key",
+      "type": "data.expression",
+      "position": {
+        "x": 1040,
+        "y": 340
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"billing-stripe-\" + string(found[0]?.connection ?? \"\")"
+      }
+    },
+    {
+      "id": "inputs",
+      "type": "data.expression",
+      "position": {
+        "x": 1040,
+        "y": 500
+      },
+      "config": {
+        "type": "json",
+        "expr": "{connection: string(found[0]?.connection ?? \"\"), recheck: true}"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 1300,
+        "y": 0
+      },
+      "config": {
+        "graph": "billing-stripeSync"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "waitQ",
+        "pin": "record"
+      }
+    },
+    {
+      "from": {
+        "node": "waitQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wait",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "wait",
+        "pin": "records"
+      },
+      "to": {
+        "node": "go",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "go",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "wait",
+        "pin": "records"
+      },
+      "to": {
+        "node": "key",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "wait",
+        "pin": "records"
+      },
+      "to": {
+        "node": "inputs",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "key",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "inputs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "inputs"
+      }
+    }
+  ]
+}

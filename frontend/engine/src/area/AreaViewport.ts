@@ -1911,6 +1911,12 @@ export class AreaViewport {
     this.begun.clear()
   }
 
+  // Files that were not there have come: what shows them asks again
+  filesCame(): void {
+    this.redrawThings()
+    if (this.story) this.showStory()
+  }
+
   // What stands there is drawn again, from other files
   private redrawThings(): void {
     for (const objects of this.drawn.values()) {

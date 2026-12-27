@@ -57,7 +57,8 @@
     "gtmJoin",
     "gtmAsset",
     "peopleProfile",
-    "peopleAway"
+    "peopleAway",
+    "storeOrder"
   ],
   "commands": [
     {
@@ -407,7 +408,8 @@
         "entity:gtmSegment.read",
         "entity:gtmPersona.read",
         "entity:gtmSend.*",
-        "entity:gtmSendTo.*"
+        "entity:gtmSendTo.*",
+        "entity:storeOrder.read"
       ],
       "agentWarning": "A Lifecycle keeper reads every CRM contact, company, deal, stage and activity"
     },
@@ -815,6 +817,12 @@
       "description": "When a form that subscribes to a topic is submitted, records the contact's consent as the app: pending with a confirmation email when the topic asks for double opt-in, else granted (forge 62b-2)"
     },
     {
+      "id": "onShopBuyer",
+      "graph": "gtm-onShopBuyer",
+      "title": "A buyer wants to hear from the shop",
+      "description": "When a buyer ticked the box in the shop, records their consent as the app and asks them to confirm by email when the topic asks for that (forge 74b-2)"
+    },
+    {
       "id": "onScoreForm",
       "graph": "gtm-onScoreForm",
       "title": "A form was submitted",
@@ -1005,7 +1013,8 @@
       "forms",
       "billing",
       "dashboards",
-      "people"
+      "people",
+      "store"
     ]
   },
   "queries": [

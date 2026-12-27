@@ -104,6 +104,12 @@
       "description": "The design's colours, font and width: {background, body, text, muted, accent, line, buttonText, font, width, radius}"
     },
     {
+      "id": "themeFrom",
+      "name": "Theme copied from",
+      "type": "json",
+      "description": "The made theme the colours were copied from and the copy as it was taken: {id, title, theme}. The colours stay as they are when that theme changes, until somebody asks for its new ones"
+    },
+    {
       "id": "designed",
       "name": "Designed",
       "type": "bool",

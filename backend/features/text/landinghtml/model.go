@@ -153,9 +153,11 @@ type Theme struct {
 	Muted      string `json:"muted,omitempty"`
 	Accent     string `json:"accent,omitempty"` // links and buttons
 	ButtonText string `json:"buttonText,omitempty"`
-	Font       string `json:"font,omitempty"`  // a CSS font stack
-	Width      int    `json:"width,omitempty"` // the content's pixels, 720 to 1280
-	Radius     int    `json:"radius,omitempty"`
+	Font       string `json:"font,omitempty"` // a CSS font stack
+	// HeadingFont is the headings' own, a CSS font stack; Font when empty
+	HeadingFont string `json:"headingFont,omitempty"`
+	Width       int    `json:"width,omitempty"` // the content's pixels, 720 to 1280
+	Radius      int    `json:"radius,omitempty"`
 }
 
 // DefaultTheme is what a theme's unset or invalid fields become.

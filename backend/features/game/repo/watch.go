@@ -135,11 +135,13 @@ func Look(args features.ServiceArgs, d Deps, r game.Repo) {
 			}
 		case code == ProblemPublic, code == ProblemGone, code == ProblemAccess, code == ProblemUnreachable, code == ProblemMoved:
 			// What stopped it is over
+		case head == b.Git && code == "" && len(b.Missing) > 0:
+			// Files it names may have been sent since
 		case head == b.Git && code == "", head == b.Seen && code != "":
 			continue
 		}
 		found := fmt.Sprintf("%s-%s-%s-%d", r.Link, name, head[:min(12, len(head))], b.At.Unix())
-		if code == ProblemUnreachable || code == ProblemMoved { // tried anew each time
+		if code == ProblemUnreachable || code == ProblemMoved || code == "" && head == b.Git { // tried anew each time
 			found += fmt.Sprintf("-%d", time.Now().Unix()/int64(LookOften/time.Second))
 		}
 		j := game.RepoJob(r, tenant, name, "", found)

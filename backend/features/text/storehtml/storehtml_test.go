@@ -64,6 +64,10 @@ func TestGolden(t *testing.T) {
 	}
 	waiting := order("pending")
 	waiting.Pay, waiting.Email, waiting.SentTo, waiting.Next = "https://checkout.stripe.test/c/1", "", "", base+"/o/abc?look=1"
+	given := order("refunded")
+	given.Back, given.Receipt = given.Total, base+"/o/abc/receipt"
+	some := given
+	some.State, some.Back = "partRefunded", "5.00"
 	for name, res := range map[string]landinghtml.Result{
 		"buy":            Page(sells, choose),
 		"cart":           CartPage(sells, full),
@@ -73,7 +77,8 @@ func TestGolden(t *testing.T) {
 		"order-still":    OrderPage(sells, order("pending")),
 		"order-paid":     OrderPage(sells, order("paid")),
 		"order-dropped":  OrderPage(sells, order("dropped")),
-		"order-refunded": OrderPage(sells, order("refunded")),
+		"order-refunded": OrderPage(sells, given),
+		"order-partly":   OrderPage(sells, some),
 		"home":           Home(site(), "Prints and mugs.", []landinghtml.Section{{Type: "hero", Title: "Owl & Thread", Text: "Things with owls on."}, {Type: "products", Title: "New"}, {Type: "collection", Collection: "prints"}, {Type: "collection", Collection: "gone"}}),
 		"list":           Listing(site(), List{Title: "Prints", Text: "On paper.", URL: base + "/c/prints?page=2", Cards: cards(), Prev: base + "/c/prints", Next: base + "/c/prints?page=3", Page: 2}),
 		"empty":          Listing(preview, List{Title: "Prints", URL: base + "/c/prints", Page: 1}),

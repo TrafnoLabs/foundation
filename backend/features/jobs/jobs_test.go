@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -58,6 +59,57 @@ func TestJobRunsOnceAfterRestart(t *testing.T) {
 	time.Sleep(700 * time.Millisecond)
 	if len(f.hits.named("a")) != 1 || f.job("first").Dispatch != 1 {
 		t.Errorf("a duplicate ran: %+v", f.job("first"))
+	}
+}
+
+// Commands sent together (forge 74b-2) are one commit: when one of them is
+// refused none of them happened, and it is named; else all of them did.
+func TestCommandsSentTogether(t *testing.T) {
+	f := setup(t, fast)
+	res := f.ok("entity.create", "note", map[string]any{"name": "Note", "fields": []map[string]any{{"name": "text", "type": "text"}}})
+	res = f.ok("entity.publish", "note", map[string]any{"rev": 1})
+	f.wait(entities.PublishedProjector, "entity.note", res.Seq)
+	send := func(id, second string) jobs.Job {
+		t.Helper()
+		f.publishGraph(id, map[string]any{"name": id, "kind": livenodes.KindAction,
+			"nodes": []any{
+				node("event", "event.call", nil),
+				node("both", "data.expression", map[string]any{"type": "json", "expr": `[{command: "record.create", target: "` + id + `-1", args: {entity: "note", values: {text: "one"}}}, ` + second + `]`}),
+				node("send", "live.sendCommands", nil),
+				node("why", "data.expression", map[string]any{"type": "string", "expr": `"refused " + cmd + ": " + why`}),
+				node("no", "jobs.fail", map[string]any{"retryable": false}),
+			},
+			"edges": edges("event.then -> send.then", "both.value -> send.commands", "send.refused -> why.cmd", "send.message -> why.why", "send.rejected -> no.then", "why.value -> no.message"),
+		})
+		f.enqueue(jobs.Request{ID: id, Graph: id})
+		return f.until(id, "over", 8*time.Second, func(j jobs.Job) bool { return j.Status == jobs.StatusDone || j.Status == jobs.StatusDead })
+	}
+	f.start("a", 700*time.Millisecond)
+	// the second changes what the first made; then one that names nothing
+	if j := send("good", `{command: "record.update", target: "good-1", args: {entity: "note", set: {text: "two"}}}`); j.Status != jobs.StatusDone {
+		t.Errorf("both: %+v", j)
+	}
+	notes := func() string {
+		raw, _ := json.Marshal(map[string]any{"entity": "note"})
+		v, _, fail := f.subs.Once(args(), "records.list", raw)
+		if fail != nil {
+			t.Fatal(fail.Message)
+		}
+		b, _ := json.Marshal(v)
+		return string(b)
+	}
+	for end := time.Now().Add(3 * time.Second); !strings.Contains(notes(), `"two"`) && time.Now().Before(end); {
+		time.Sleep(50 * time.Millisecond)
+	}
+	if n := notes(); !strings.Contains(n, `"two"`) || strings.Contains(n, `"one"`) {
+		t.Errorf("the notes are %s", n)
+	}
+	if j := send("bad", `{command: "record.update", target: "nobody", args: {entity: "note", set: {text: "two"}}}`); j.Status != jobs.StatusDead || !strings.Contains(j.Error, "refused record.update") {
+		t.Errorf("one refused: %+v", j)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if n := notes(); strings.Contains(n, "bad-1") {
+		t.Errorf("half of it happened: %s", n)
 	}
 }
 

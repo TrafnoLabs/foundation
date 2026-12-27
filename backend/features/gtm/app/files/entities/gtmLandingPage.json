@@ -44,6 +44,12 @@
       "description": "{background, surface, text, muted, accent, buttonText (#rrggbb), font, width (720-1280), radius}"
     },
     {
+      "id": "themeFrom",
+      "name": "Theme copied from",
+      "type": "json",
+      "description": "The made theme the colours were copied from and the copy as it was taken: {id, title, theme}. The colours stay as they are when that theme changes, until somebody asks for its new ones"
+    },
+    {
       "id": "campaign",
       "name": "Campaign",
       "type": "relation",
