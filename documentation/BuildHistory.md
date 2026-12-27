@@ -2777,3 +2777,6 @@ Built 2026-12-26 ([Manuscript.md](Manuscript.md) › *Built in forge 81b-4*). `t
 
 ### Forge 393l-4a: a world is as its game says
 Built 2026-12-26 ([Game.md](Game.md) › *The world itself*): the planet, asteroids, wrecks, crop, herd, fish, surges, turret, the body's needs, the jump and the landing are the `world` part of a game, read by the blueprints and the engine. Later parts: a new thing in a world is a key of `story/Land.go` and `story/World.ts` that may be left out, never a constant; ask how far a point is from a body only with *Where in a world*; and test a view with a world that has none of it.
+
+### Forge 393l-4b: a world's goals and words
+Built 2026-12-26 ([Game.md](Game.md) › *Goals and words of a world*): the goals beside the view are a line of the game's steps, reached by conditions over what a player built, carries and handed in, and every line the world view says is a word a game may say its own way. Later parts: a new line goes in `story/WorldWords.ts` and `words.json`, a new fact a goal may read in both `Condition.go` and `Condition.ts` with a case in `testdata/conditions.json`.
