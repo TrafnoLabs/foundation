@@ -1,13 +1,13 @@
 {
   "id": "cmd-game-takeFabricated",
   "name": "game.takeFabricated",
-  "description": "Decides a finished circuit board taken from a cabin's fabricator.",
+  "description": "Decides a finished circuit board taken from a fabricator.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.takeFabricated",
     "title": "Take a circuit board from a fabricator",
-    "description": "Takes the finished work from the fabricator of a cabin (V23) into the sender's pack: a circuit board into circuits (at most 20), or (V24) an ion thruster kit into kits; the target is the cabin's id. Refused while the work is still going (30 s for a board, 60 s for a kit) or when the fabricator is empty. V27: a jump drive goes into the pack as drives.",
+    "description": "Takes the finished work from the fabricator of a building (V23) into the sender's pack: a circuit board into circuits (at most 20), or (V24) an ion thruster kit into kits; the target is the building's id. Refused while the work is still going (30 s for a board, 60 s for a kit) or when the fabricator is empty. V27: a jump drive goes into the pack as drives.",
     "args": {
       "type": "object",
       "properties": {}
@@ -53,7 +53,7 @@
     {
       "id": "ship",
       "type": "live.readProjection",
-      "title": "Read the cabin",
+      "title": "Read the building",
       "position": {
         "x": 500,
         "y": 150
@@ -96,7 +96,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let f = ship?.fab; let left = f == nil ? 0 : (f.item == \"jumpDrive\" ? 90000 : f.item == \"ionKit\" ? 60000 : 30000) - (now().UnixMilli() - f.at); !found ? \"there is no cabin \" + target : ship.design != \"cabin\" ? \"only a cabin has a fabricator\" : f == nil ? \"the fabricator is empty: start work with game.fabricate\" : left > 0 ? \"the fabricator is still at work: \" + string(int(ceil(left / 1000))) + \" s left\" : f.item == \"circuit\" && (pack?.circuits ?? 0) >= 20 ? \"you can carry no more than 20 circuit boards\" : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let f = ship?.fab; let left = f == nil ? 0 : (f.item == \"jumpDrive\" ? 90000 : f.item == \"ionKit\" ? 60000 : 30000) - (now().UnixMilli() - f.at); !found ? \"there is no building \" + target : can?.fabricator == nil ? \"the \" + name + \" has no fabricator\" : f == nil ? \"the fabricator is empty: start work with game.fabricate\" : left > 0 ? \"the fabricator is still at work: \" + string(int(ceil(left / 1000))) + \" s left\" : f.item == \"circuit\" && (pack?.circuits ?? 0) >= 20 ? \"you can carry no more than 20 circuit boards\" : \"\"",
         "type": "string"
       }
     },
@@ -154,7 +154,29 @@
       },
       "config": {
         "path": "args",
-        "fix": "put ore in the forge with game.smelt, wait 45 s a m³, and make room in your pack"
+        "fix": "start work with game.fabricate, wait until it is done, and make room in your pack"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 560
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 560
       }
     }
   ],
@@ -327,6 +349,36 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

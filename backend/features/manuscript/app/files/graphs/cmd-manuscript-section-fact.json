@@ -1,0 +1,388 @@
+{
+  "id": "cmd-manuscript-section-fact",
+  "name": "manuscript.section.fact",
+  "description": "Says of something a check noted in a scene (forge 81b-3) that it is not so (struck), that no other book will tell it (untold), or that it stands after all; or puts it in the author's own words. What is struck out holds no other book to it, and stays struck when the scene is read again, while its words are there. It changes nothing in the book. Refused unless the sender may change the page.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:manuscript",
+  "spec": {
+    "command": "section.fact",
+    "title": "Settle what a book says",
+    "description": "Settles a fact of the story.canon query in the target scene: args {fact (its id), state? (struck, untold, or empty when it stands), own? (the author's words for it; empty for those it was noted in)}.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "fact": {
+          "type": "string",
+          "description": "The fact's id"
+        },
+        "state": {
+          "type": "string",
+          "description": "struck when it is not so, untold when no other book will tell it, empty when it stands",
+          "enum": [
+            "",
+            "struck",
+            "untold"
+          ]
+        },
+        "own": {
+          "type": "string",
+          "description": "The author's words for it; empty for those it was noted in"
+        }
+      },
+      "required": [
+        "fact"
+      ]
+    },
+    "area": "rec",
+    "targetType": "msSection",
+    "projection": "records.record",
+    "action": "entity:msSection.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "page",
+      "type": "records.get",
+      "title": "The page",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "docsPage"
+      }
+    },
+    {
+      "id": "volumeId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(page?.volume ?? \"\")"
+      }
+    },
+    {
+      "id": "write",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"write\""
+      }
+    },
+    {
+      "id": "may",
+      "type": "docs.mayUseVolume",
+      "title": "May change the page",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let c = state?.check ?? {}; let list = c.facts ?? []; let words = args.own == nil ? nil : trim(string(args.own));\n{problem: state == nil ? target + \" is not in a book\" : kind != \"app\" \u0026\u0026 !may ? \"you may not change page \" + target : !any(list, #.id == args.fact) ? \"that is no longer noted there\" : words != nil \u0026\u0026 len(words) \u003e 500 ? \"that is more than one fact\" : \"\",\n values: {check: fromPairs(concat(toPairs(c), [[\"facts\", map(list, #.id == args.fact ? fromPairs(concat(toPairs(#), args.state == nil ? [] : [[\"state\", args.state]], words == nil ? [] : [[\"own\", words == #.fact ? \"\" : words]])) : #)]]))}}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "entity": "msSection"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "page",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "volumeId",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "volumeId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "volume"
+      }
+    },
+    {
+      "from": {
+        "node": "write",
+        "pin": "value"
+      },
+      "to": {
+        "node": "may",
+        "pin": "access"
+      }
+    },
+    {
+      "from": {
+        "node": "page",
+        "pin": "record"
+      },
+      "to": {
+        "node": "may",
+        "pin": "page"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "may",
+        "pin": "allowed"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "may"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

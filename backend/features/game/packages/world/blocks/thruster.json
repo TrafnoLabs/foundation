@@ -1,0 +1,13 @@
+{
+  "assembled": true,
+  "color": "#4e5b63",
+  "cost": {
+    "nozzle": 1,
+    "plate": 1,
+    "wire": 1
+  },
+  "does": "thrust",
+  "id": "thruster",
+  "mass": 80,
+  "title": "Thruster"
+}

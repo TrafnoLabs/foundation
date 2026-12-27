@@ -1,13 +1,13 @@
 {
   "id": "cmd-game-takeIngots",
   "name": "game.takeIngots",
-  "description": "Decides the iron taken from a cabin's forge.",
+  "description": "Decides the iron taken from a forge.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.takeIngots",
     "title": "Take iron from a forge",
-    "description": "Takes what a cabin's forge has made into the sender's pack (V20); the target is the cabin's id. The forge gives 0.8 m³ of iron for each m³ of ore once its time is up (45 s a m³ since game.smelt), and is empty again. V30: a load of a mineral or rock gives its components instead (parts: plates, wire, solarCell, nozzle, cell or cement, counts that take no room) once 60 s a m³ (30 s for rock) are up. Refused for a ship that is not a cabin, a forge with nothing in it or still working, or a pack without room for iron. V35: a refinery's too. V36: into names a finished storage building within 30 m: what the forge made goes into its stock instead of the pack.",
+    "description": "Takes what a forge has made into the sender's pack (V20); the target is the building's id. The forge gives 0.8 m³ of iron for each m³ of ore once its time is up (45 s a m³ since game.smelt), and is empty again. V30: a load of a mineral or rock gives its components instead (parts: plates, wire, solarCell, nozzle, cell or cement, counts that take no room) once 60 s a m³ (30 s for rock) are up. Refused for a building without a forge, a forge with nothing in it or still working, or a pack without room for iron. V36: into names a finished storage building within 30 m: what the forge made goes into its stock instead of the pack.",
     "args": {
       "type": "object",
       "properties": {
@@ -68,7 +68,7 @@
     {
       "id": "ship",
       "type": "live.readProjection",
-      "title": "Read the cabin",
+      "title": "Read the building",
       "position": {
         "x": 500,
         "y": 150
@@ -111,7 +111,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let f = ship?.forge; let r = {ferrite: [\"plate\", 8, 60000], malachite: [\"wire\", 10, 60000], silica: [\"solarCell\", 4, 60000], wolframite: [\"nozzle\", 3, 60000], spodumene: [\"cell\", 4, 60000], rock: [\"cement\", 6, 30000], limestone: [\"lime\", 6, 30000]}; let k = f?.kind ?? \"\"; let ms = k == \"\" ? 45000 : r[k][2]; let left = f == nil ? 0 : f.ore * ms / (f?.rate ?? 1) - (now().UnixMilli() - f.at); let held = (pack?.dust ?? 0) + (pack?.rock ?? 0) + (pack?.ore ?? 0) + (pack?.iron ?? 0) + sum(values(pack?.minerals ?? {})); !found ? \"there is no cabin \" + target : !(ship.design in [\"cabin\", \"refinehouse\"]) ? \"only a cabin or a refinery has a forge\" : f == nil ? \"the forge is empty: put ore, a mineral or rock in with game.smelt\" : left > 0 ? \"the forge is still smelting: \" + string(int(ceil(left / 1000))) + \" s left\" : (into ?? \"\") != \"\" && !(hasDep && dep?.design == \"depot\" && len(dep?.placed ?? []) >= (dep?.blocks ?? 1) && (ship.x - dep.x) ** 2 + (ship.y - dep.y) ** 2 + (ship.z - dep.z) ** 2 <= 30 ** 2) ? \"into names a finished storage building within 30 m of the forge\" : (into ?? \"\") == \"\" && k == \"\" && held + f.ore * 0.8 > 4.0001 ? \"your pack has no room for the iron\" : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let f = ship?.forge; let r = {ferrite: [\"plate\", 8, 60000], malachite: [\"wire\", 10, 60000], silica: [\"solarCell\", 4, 60000], wolframite: [\"nozzle\", 3, 60000], spodumene: [\"cell\", 4, 60000], rock: [\"cement\", 6, 30000], limestone: [\"lime\", 6, 30000]}; let k = f?.kind ?? \"\"; let ms = k == \"\" ? 45000 : r[k][2]; let left = f == nil ? 0 : f.ore * ms / (f?.rate ?? 1) - (now().UnixMilli() - f.at); let held = (pack?.dust ?? 0) + (pack?.rock ?? 0) + (pack?.ore ?? 0) + (pack?.iron ?? 0) + sum(values(pack?.minerals ?? {})); !found ? \"there is no building \" + target : can?.forge == nil ? \"the \" + name + \" has no forge\" : f == nil ? \"the forge is empty: put ore, a mineral or rock in with game.smelt\" : left > 0 ? \"the forge is still smelting: \" + string(int(ceil(left / 1000))) + \" s left\" : (into ?? \"\") != \"\" && !(hasDep && designs[dep?.design ?? \"\"]?.can?.store != nil && len(dep?.placed ?? []) >= (dep?.blocks ?? 1) && (ship.x - dep.x) ** 2 + (ship.y - dep.y) ** 2 + (ship.z - dep.z) ** 2 <= 30 ** 2) ? \"into names a finished storage building within 30 m of the forge\" : (into ?? \"\") == \"\" && k == \"\" && held + f.ore * 0.8 > 4.0001 ? \"your pack has no room for the iron\" : \"\"",
         "type": "string"
       }
     },
@@ -242,6 +242,28 @@
       "config": {
         "expr": "let r = {ferrite: \"plate\", malachite: \"wire\", silica: \"solarCell\", wolframite: \"nozzle\", spodumene: \"cell\", rock: \"cement\", limestone: \"lime\"}; let per = {ferrite: 8, malachite: 10, silica: 4, wolframite: 3, spodumene: 4, rock: 6, limestone: 6}; let k = ship.forge?.kind ?? \"\"; {world: ship.world, stock: k == \"\" ? {iron: round(ship.forge.ore * 0.8 * 1000) / 1000} : fromPairs([[r[k], int(floor(ship.forge.ore * per[k] + 0.000001))]])}",
         "type": "json"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 760
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 760
       }
     }
   ],
@@ -544,6 +566,36 @@
       "to": {
         "node": "ingots",
         "pin": "into"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

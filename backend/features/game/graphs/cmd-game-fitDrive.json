@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.fitDrive",
     "title": "Fit a jump drive to a ship",
-    "description": "Fits a jump drive from the sender's pack to a ship (V27); the target is the ship's id. A ship with a jump drive jumps between the moon and the planet with air from its cockpit, spending half its battery. Refused for a building, the skiff (it has no battery to charge the drive), a ship that already has one, or a pack without a drive.",
+    "description": "Fits a jump drive from the sender's pack to a ship (V27); the target is the ship's id. A ship with a jump drive jumps between the moon and the planet with air from its cockpit, spending half its battery. Refused for a building, a ship without a battery to charge the drive, a ship that already has one, or a pack without a drive.",
     "args": {
       "type": "object",
       "properties": {}
@@ -96,7 +96,7 @@
         "y": 150
       },
       "config": {
-        "expr": "!found ? \"there is no ship \" + target : ship.design == \"cabin\" ? \"a cabin cannot jump\" : ship.design == \"skiff\" ? \"the skiff has no battery to charge a jump drive\" : ship?.jump ?? false ? \"the ship already has a jump drive\" : (pack?.drives ?? 0) < 1 ? \"you have no jump drive: make one at a cabin's fabricator\" : \"\"",
+        "expr": "!found ? \"there is no ship \" + target : designs[ship.design]?.static ?? false ? \"a \" + designs[ship.design].name + \" cannot jump\" : !(designs[ship.design]?.powered ?? false) ? \"the \" + (designs[ship.design]?.name ?? \"ship\") + \" has no battery to charge a jump drive\" : ship?.jump ?? false ? \"the ship already has a jump drive\" : (pack?.drives ?? 0) < 1 ? \"you have no jump drive: make one at a fabricator\" : \"\"",
         "type": "string"
       }
     },
@@ -154,7 +154,29 @@
       },
       "config": {
         "path": "args",
-        "fix": "make a jump drive at a cabin's fabricator (game.fabricate with item jumpDrive, then game.takeFabricated) and fit it to a powered ship"
+        "fix": "make a jump drive at a fabricator (game.fabricate with item jumpDrive, then game.takeFabricated) and fit it to a powered ship"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 560
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 560
       }
     }
   ],
@@ -327,6 +349,36 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

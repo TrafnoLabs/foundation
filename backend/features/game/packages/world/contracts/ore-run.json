@@ -1,0 +1,11 @@
+{
+  "description": "Job board, any time: bring 8 m³ of asteroid ore in one trip, more than a prospector's hold carries.",
+  "id": "ore-run",
+  "job": true,
+  "needs": {
+    "ore": 8
+  },
+  "skill": "trade",
+  "title": "An ore run",
+  "xp": 70
+}

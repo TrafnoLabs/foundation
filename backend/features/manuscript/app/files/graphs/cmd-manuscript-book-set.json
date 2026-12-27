@@ -8,7 +8,7 @@
   "spec": {
     "command": "book.set",
     "title": "Set a book",
-    "description": "Makes the target page a book, or changes only the fields given: args {kind?, genre?, author?, number?, settled? (the other books of its series follow this one), storyNumber? (when it happens in the series' story), synopsis?, status?, target? (words), due?, cover?}. Its title is changed as any page's is.",
+    "description": "Makes the target page a book, or changes only the fields given: args {kind?, genre?, author?, number?, settled? (the other books of its series follow this one), storyNumber? (when it happens in the series' story), years? (it is set in, in words), synopsis?, status?, target? (words), due?, cover?}. Its title is changed as any page's is.",
     "args": {
       "type": "object",
       "properties": {
@@ -43,6 +43,10 @@
         },
         "storyNumber": {
           "description": "When it happens in its series' story, 1 first; a prequel comes before the book it leads to, a number; null for none"
+        },
+        "years": {
+          "type": "string",
+          "description": "The years it is set in, in the author's words, e.g. 1798 to 1801; empty for none"
         },
         "status": {
           "type": "string",
@@ -184,7 +188,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let anc = map(page?.ancestors ?? [], string(#));\nlet bookIds = map(books ?? [], string(#._id)); let seriesIds = map(series ?? [], string(#._id));\nlet given = fromPairs(filter(toPairs(args ?? {}), #[0] in [\"kind\", \"genre\", \"author\", \"number\", \"synopsis\", \"settled\", \"storyNumber\", \"status\", \"target\", \"due\", \"cover\"]));\n{problem: kind == \"app\" ? \"\" : page == nil ? \"there is no page \" + target\n  : !may ? \"you may not change page \" + target\n  : page.trashedAt != nil ? \"the page is in the trash: restore it first\"\n  : target in seriesIds ? \"a series is not a book; add the book under it\" : len(filter(bookIds, # != target)) \u003e 0 ? \"a book cannot be inside another book\" : \"\",\n create: state == nil,\n values: fromPairs(concat(toPairs({volume: string(page?.volume ?? \"\"), scope: concat([target], anc), trashed: page?.trashedAt != nil}), state == nil ? toPairs({kind: \"novel\", status: \"planning\"}) : [], toPairs(given)))}"
+        "expr": "let anc = map(page?.ancestors ?? [], string(#));\nlet bookIds = map(books ?? [], string(#._id)); let seriesIds = map(series ?? [], string(#._id));\nlet given = fromPairs(filter(toPairs(args ?? {}), #[0] in [\"kind\", \"genre\", \"author\", \"number\", \"synopsis\", \"settled\", \"storyNumber\", \"years\", \"status\", \"target\", \"due\", \"cover\"]));\n{problem: kind == \"app\" ? \"\" : page == nil ? \"there is no page \" + target\n  : !may ? \"you may not change page \" + target\n  : page.trashedAt != nil ? \"the page is in the trash: restore it first\"\n  : target in seriesIds ? \"a series is not a book; add the book under it\" : len(filter(bookIds, # != target)) \u003e 0 ? \"a book cannot be inside another book\" : \"\",\n create: state == nil,\n values: fromPairs(concat(toPairs({volume: string(page?.volume ?? \"\"), scope: concat([target], anc), trashed: page?.trashedAt != nil}), state == nil ? toPairs({kind: \"novel\", status: \"planning\"}) : [], toPairs(given)))}"
       }
     },
     {

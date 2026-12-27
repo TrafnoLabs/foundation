@@ -1,0 +1,3158 @@
+{
+  "id": "billing-makeExport",
+  "name": "Make the accountant's files",
+  "description": "Makes the files an accountant asks for (forge 55l-2), as the app, in the keyed job of a billingExport: the books of its days as CSV files (the trial balance, the general ledger, income and expenses and sales tax by payment and by invoice date, invoices, payments, credit notes, expenses, other income and transfers) and the receipts named by their expense, zipped; then tells who asked. Too many lines for one file is said, never a file cut short.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "export",
+            "type": "string",
+            "description": "The billingExport's id"
+          }
+        ]
+      }
+    },
+    {
+      "id": "exp",
+      "type": "records.get",
+      "title": "What was asked for",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingExport"
+      }
+    },
+    {
+      "id": "goIfE",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(x?.status ?? \"\") == \"making\""
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "tellIfE",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(x?.status ?? \"\") == \"ready\""
+      }
+    },
+    {
+      "id": "tellIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "skippedS",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"skipped\""
+      }
+    },
+    {
+      "id": "skipped",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "made, failed, told or skipped"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "range",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{\"from\": string(get(x ?? {}, \"from\") ?? \"2000-01-01\"), to: string(x?.to ?? \"2000-01-01\"), basis: \"cash\", unit: \"days\", beforeFrom: \"\", beforeTo: \"\", today: \"\"}"
+      }
+    },
+    {
+      "id": "allQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{limit: 1000}"
+      }
+    },
+    {
+      "id": "accts",
+      "type": "records.query",
+      "title": "The chart of accounts",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "rates",
+      "type": "records.query",
+      "title": "The tax rates",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingTaxRate"
+      }
+    },
+    {
+      "id": "entQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}]}, sort: [{field: \"date\"}], limit: 10000}"
+      }
+    },
+    {
+      "id": "ents",
+      "type": "records.query",
+      "title": "The entries of those days",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingEntry"
+      }
+    },
+    {
+      "id": "sent",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "filter(ents ?? [], string(#.sourceKind ?? \"\") == \"invoice\" \u0026\u0026 string(#.status ?? \"\") == \"posted\")"
+      }
+    },
+    {
+      "id": "credQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}]}, limit: 10000}"
+      }
+    },
+    {
+      "id": "creds",
+      "type": "records.query",
+      "title": "Credit notes",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingCreditNote"
+      }
+    },
+    {
+      "id": "payQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}]}, limit: 10000}"
+      }
+    },
+    {
+      "id": "pays",
+      "type": "records.query",
+      "title": "What customers paid",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingPayment"
+      }
+    },
+    {
+      "id": "invIds",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = uniq(filter(concat(map(pays ?? [], string(#.invoice ?? \"\")), map(sent ?? [], string(#.sourceId ?? \"\")), map(creds ?? [], string(#.invoice ?? \"\"))), # != \"\")); len(ids) == 0 ? [\"none\"] : ids"
+      }
+    },
+    {
+      "id": "invQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: ids}, limit: 10000}"
+      }
+    },
+    {
+      "id": "invs",
+      "type": "records.query",
+      "title": "The invoices",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingInvoice"
+      }
+    },
+    {
+      "id": "onQ",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"invoice\", op: \"in\", value: ids}, limit: 10000}"
+      }
+    },
+    {
+      "id": "allPays",
+      "type": "records.query",
+      "title": "Everything paid on them",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingPayment"
+      }
+    },
+    {
+      "id": "allCreds",
+      "type": "records.query",
+      "title": "Their credit notes",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingCreditNote"
+      }
+    },
+    {
+      "id": "parts",
+      "type": "billing.splitPayments",
+      "title": "Which part is income and which is tax",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "taxIds",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "uniq(concat([\"2100\"], filter(map(rates ?? [], string(#.account ?? \"\")), # != \"\")))"
+      }
+    },
+    {
+      "id": "taxQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"account\", op: \"in\", value: ids}]}, limit: 10000}"
+      }
+    },
+    {
+      "id": "taxLines",
+      "type": "records.query",
+      "title": "The tax accounts' lines",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "heldQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"lte\", value: range.to}, {field: \"account\", op: \"in\", value: ids}]}, aggregates: [{op: \"sum\", field: \"debit\", as: \"debit\"}, {op: \"sum\", field: \"credit\", as: \"credit\"}]}"
+      }
+    },
+    {
+      "id": "held",
+      "type": "records.aggregate",
+      "title": "What is held for the tax office",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "tax",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let sentIds = fromPairs(map(sent ?? [], [string(#.sourceId ?? \"\"), true])); let within = filter(parts ?? [], #.date \u003e= range[\"from\"] \u0026\u0026 #.date \u003c= range.to);\nlet on = range.basis == \"cash\" ? filter(within, #.kind == \"payment\")\n  : concat(filter(parts ?? [], #.kind == \"invoice\" \u0026\u0026 sentIds[#.invoice] == true), map(filter(within, #.kind == \"credit\"), ({kind: #.kind, type: #.type, account: #.account, rate: #.rate, percent: #.percent, amount: dec(decNeg(#.amount), 2)})));\nlet names = fromPairs(map(rates ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet groups = groupBy(filter(on, #.rate != \"\"), #.rate + \" \" + #.percent);\nlet rows = map(sort(keys(groups)), (let l = groups[#]; {rate: l[0].rate, name: names[l[0].rate] ?? \"A rate deleted since\", percent: l[0].percent, sales: dec(decSum(filter(l, .type == \"income\"), \"amount\"), 2), tax: dec(decSum(filter(l, .type == \"tax\"), \"amount\"), 2)}));\nlet kinds = fromPairs(map(ents ?? [], [string(#._id), #])); let old = map(lines ?? [], ({k: string(kinds[string(#.entry)]?.sourceKind ?? \"\"), v: decSub(#.credit ?? \"0\", #.debit ?? \"0\")}));\nlet back = decSum(filter(old, #.k == \"stripe\"), \"v\"); let sentOff = decSum(filter(old, #.k == \"transfer\"), \"v\"); let hand = decSum(filter(old, !(#.k in [\"stripe\", \"transfer\", \"invoice\", \"creditNote\"])), \"v\");\nlet collected = decSum(rows, \"tax\"); let h = first(held ?? [])?.values;\n{\"from\": range[\"from\"], to: range.to, beforeFrom: range.beforeFrom, beforeTo: range.beforeTo, today: range.today, unit: range.unit, basis: range.basis, currency: string(s?.currency ?? \"usd\"), rates: rows, untaxed: dec(decSum(filter(on, #.rate == \"\" \u0026\u0026 #.type == \"income\"), \"amount\"), 2),\n collected: dec(collected, 2), refunded: dec(decNeg(back), 2), other: dec(hand, 2), total: dec(decAdd(decAdd(collected, back), hand), 2), paid: dec(decNeg(sentOff), 2), owed: dec(decSub(h?.credit ?? \"0\", h?.debit ?? \"0\"), 2)}"
+      }
+    },
+    {
+      "id": "nowQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}]}, groupBy: \"account\", aggregates: [{op: \"sum\", field: \"debit\", as: \"debit\"}, {op: \"sum\", field: \"credit\", as: \"credit\"}]}"
+      }
+    },
+    {
+      "id": "now",
+      "type": "records.aggregate",
+      "title": "Each account",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "openQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"date\", op: \"lt\", value: range[\"from\"]}, groupBy: \"account\", aggregates: [{op: \"sum\", field: \"debit\", as: \"debit\"}, {op: \"sum\", field: \"credit\", as: \"credit\"}]}"
+      }
+    },
+    {
+      "id": "open",
+      "type": "records.aggregate",
+      "title": "Each account before",
+      "position": {
+        "x": 1360,
+        "y": 1400
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "nowArQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"account\", op: \"eq\", value: range.basis == \"cash\" ? \"1100\" : \"none\"}]}, groupBy: \"entry\", aggregates: [{op: \"count\", as: \"count\"}]}"
+      }
+    },
+    {
+      "id": "nowAr",
+      "type": "records.aggregate",
+      "title": "Entries of invoices",
+      "position": {
+        "x": 1360,
+        "y": 1600
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "nowLessQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"entry\", op: \"in\", value: len(ar ?? []) == 0 ? [\"none\"] : map(ar, string(#.key))}]}, groupBy: \"account\", aggregates: [{op: \"sum\", field: \"debit\", as: \"debit\"}, {op: \"sum\", field: \"credit\", as: \"credit\"}]}"
+      }
+    },
+    {
+      "id": "nowLess",
+      "type": "records.aggregate",
+      "title": "What counts when paid instead",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "linesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}]}, sort: [{field: \"date\"}], limit: 10000}"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "records.query",
+      "title": "The ledger's lines",
+      "position": {
+        "x": 1360,
+        "y": 1800
+      },
+      "config": {
+        "entity": "billingLine"
+      }
+    },
+    {
+      "id": "expensesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 2000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"status\", op: \"ne\", value: \"draft\"}]}, sort: [{field: \"date\"}], limit: 10000, expand: [\"vendor\"]}"
+      }
+    },
+    {
+      "id": "expenses",
+      "type": "records.query",
+      "title": "Expenses",
+      "position": {
+        "x": 1360,
+        "y": 2000
+      },
+      "config": {
+        "entity": "billingExpense"
+      }
+    },
+    {
+      "id": "incomesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 2200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"status\", op: \"ne\", value: \"draft\"}]}, sort: [{field: \"date\"}], limit: 10000}"
+      }
+    },
+    {
+      "id": "incomes",
+      "type": "records.query",
+      "title": "Other income",
+      "position": {
+        "x": 1360,
+        "y": 2200
+      },
+      "config": {
+        "entity": "billingIncome"
+      }
+    },
+    {
+      "id": "movesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 2400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}]}, sort: [{field: \"date\"}], limit: 10000}"
+      }
+    },
+    {
+      "id": "moves",
+      "type": "records.query",
+      "title": "Transfers",
+      "position": {
+        "x": 1360,
+        "y": 2400
+      },
+      "config": {
+        "entity": "billingTransfer"
+      }
+    },
+    {
+      "id": "sentInvQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 2600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"date\", op: \"gte\", value: range[\"from\"]}, {field: \"date\", op: \"lte\", value: range.to}, {field: \"status\", op: \"ne\", value: \"draft\"}]}, expand: [\"customer\"], limit: 10000}"
+      }
+    },
+    {
+      "id": "sentInv",
+      "type": "records.query",
+      "title": "Invoices of those days",
+      "position": {
+        "x": 1360,
+        "y": 2600
+      },
+      "config": {
+        "entity": "billingInvoice"
+      }
+    },
+    {
+      "id": "custQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ids = uniq(filter(map(pays ?? [], string(#.customer ?? \"\")), # != \"\")); {filter: {field: \"_id\", op: \"in\", value: len(ids) == 0 ? [\"none\"] : ids}, limit: 10000}"
+      }
+    },
+    {
+      "id": "custs",
+      "type": "records.query",
+      "title": "Who paid",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "entity": "crmCompany"
+      }
+    },
+    {
+      "id": "full",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "any([a, b, c, d, e, f, g, h, i], string(# ?? \"\") != \"\")"
+      }
+    },
+    {
+      "id": "fullIfE",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "full == true"
+      }
+    },
+    {
+      "id": "fullIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 400
+      }
+    },
+    {
+      "id": "tooMany",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: \"These days hold more than 10,000 entries of one kind, which is more than one set of files takes. Ask for fewer days, such as a quarter.\"}"
+      }
+    },
+    {
+      "id": "keepFail",
+      "type": "live.sendCommand",
+      "title": "Say why not",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "command": "billing.export.keep"
+      }
+    },
+    {
+      "id": "failedS",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"failed\""
+      }
+    },
+    {
+      "id": "failed",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "made, failed, told or skipped"
+          }
+        ]
+      }
+    },
+    {
+      "id": "notSaid",
+      "type": "jobs.fail",
+      "title": "Say why it was not kept",
+      "position": {
+        "x": 3060,
+        "y": 400
+      },
+      "config": {
+        "retryable": false
+      }
+    },
+    {
+      "id": "acctName",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(map(chart ?? [], [string(#._id), string(#.name ?? \"\")]))"
+      }
+    },
+    {
+      "id": "cashSet",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sums: a, gone: b, open: o}"
+      }
+    },
+    {
+      "id": "trial",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "let sums = fromPairs(map(s.sums ?? [], [string(#.key), #.values])); let was = fromPairs(map(s.open ?? [], [string(#.key), #.values]));\nfilter(map(sortBy(chart ?? [], string(#._id)), (let k = string(#._id); let o = decSub(was[k]?.debit ?? \"0\", was[k]?.credit ?? \"0\"); let d = sums[k]?.debit ?? \"0\"; let cr = sums[k]?.credit ?? \"0\"; let e = decSub(decAdd(o, d), cr);\n {code: k, name: string(#.name ?? k), type: string(#.type ?? \"\"), opening: dec(o, 2), debit: dec(d, 2), credit: dec(cr, 2), closing: dec(e, 2)})), #.opening != \"0.00\" || #.debit != \"0.00\" || #.credit != \"0.00\")"
+      }
+    },
+    {
+      "id": "ledger",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "let by = fromPairs(map(ents ?? [], [string(#._id), #]));\nmap(sortBy(lines ?? [], string(#.date) + \" \" + string(#.entry)), (let e = by[string(#.entry)]; {date: string(#.date), entry: string(#.entry), code: string(#.account), name: names[string(#.account)] ?? \"\", debit: string(#.debit ?? \"\"), credit: string(#.credit ?? \"\"), memo: string(#.memo ?? \"\"), what: string(e?.memo ?? \"\"), \"from\": string(e?.sourceKind ?? \"\"), status: string(e?.status ?? \"\"), other: string(e?.reverses ?? \"\") != \"\" ? \"takes back \" + string(e.reverses) : string(e?.reversedBy ?? \"\") != \"\" ? \"taken back by \" + string(e.reversedBy) : \"\"}))"
+      }
+    },
+    {
+      "id": "made",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "let sums = fromPairs(map(s.sums ?? [], [string(#.key), #.values])); let gone = fromPairs(map(s.gone ?? [], [string(#.key), #.values]));\nlet more = groupBy(filter(parts ?? [], #.kind == \"payment\" \u0026\u0026 #.type == \"income\" \u0026\u0026 #.date \u003e= range[\"from\"] \u0026\u0026 #.date \u003c= range.to), #.account);\nlet rows = map(sortBy(filter(chart ?? [], string(#.type ?? \"\") in [\"income\", \"expense\"]), string(#._id)), (let k = string(#._id); let up = string(#.type) == \"income\" ? 1 : -1;\n let sent = decSub(sums[k]?.credit ?? \"0\", sums[k]?.debit ?? \"0\"); let paid = decSub(decAdd(sent, decSum(more[k] ?? [], \"amount\")), decSub(gone[k]?.credit ?? \"0\", gone[k]?.debit ?? \"0\"));\n {type: string(#.type), code: k, name: string(#.name ?? k), cash: dec(decMul(paid, up), 2), accrual: dec(decMul(sent, up), 2)}));\nlet shown = filter(rows, #.cash != \"0.00\" || #.accrual != \"0.00\"); let i = filter(shown, #.type == \"income\"); let e = filter(shown, #.type == \"expense\");\nconcat(i, [{type: \"total income\", code: \"\", name: \"\", cash: dec(decSum(i, \"cash\"), 2), accrual: dec(decSum(i, \"accrual\"), 2)}], e, [{type: \"total expenses\", code: \"\", name: \"\", cash: dec(decSum(e, \"cash\"), 2), accrual: dec(decSum(e, \"accrual\"), 2)},\n {type: \"profit\", code: \"\", name: \"\", cash: dec(decSub(decSum(i, \"cash\"), decSum(e, \"cash\")), 2), accrual: dec(decSub(decSum(i, \"accrual\"), decSum(e, \"accrual\")), 2)}])"
+      }
+    },
+    {
+      "id": "byInvoice",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 2800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{\"from\": range[\"from\"], to: range.to, basis: \"accrual\", unit: \"days\", beforeFrom: \"\", beforeTo: \"\", today: \"\"}"
+      }
+    },
+    {
+      "id": "taxSent",
+      "type": "data.expression",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let sentIds = fromPairs(map(sent ?? [], [string(#.sourceId ?? \"\"), true])); let within = filter(parts ?? [], #.date \u003e= range[\"from\"] \u0026\u0026 #.date \u003c= range.to);\nlet on = range.basis == \"cash\" ? filter(within, #.kind == \"payment\")\n  : concat(filter(parts ?? [], #.kind == \"invoice\" \u0026\u0026 sentIds[#.invoice] == true), map(filter(within, #.kind == \"credit\"), ({kind: #.kind, type: #.type, account: #.account, rate: #.rate, percent: #.percent, amount: dec(decNeg(#.amount), 2)})));\nlet names = fromPairs(map(rates ?? [], [string(#._id), string(#.name ?? \"\")]));\nlet groups = groupBy(filter(on, #.rate != \"\"), #.rate + \" \" + #.percent);\nlet rows = map(sort(keys(groups)), (let l = groups[#]; {rate: l[0].rate, name: names[l[0].rate] ?? \"A rate deleted since\", percent: l[0].percent, sales: dec(decSum(filter(l, .type == \"income\"), \"amount\"), 2), tax: dec(decSum(filter(l, .type == \"tax\"), \"amount\"), 2)}));\nlet kinds = fromPairs(map(ents ?? [], [string(#._id), #])); let old = map(lines ?? [], ({k: string(kinds[string(#.entry)]?.sourceKind ?? \"\"), v: decSub(#.credit ?? \"0\", #.debit ?? \"0\")}));\nlet back = decSum(filter(old, #.k == \"stripe\"), \"v\"); let sentOff = decSum(filter(old, #.k == \"transfer\"), \"v\"); let hand = decSum(filter(old, !(#.k in [\"stripe\", \"transfer\", \"invoice\", \"creditNote\"])), \"v\");\nlet collected = decSum(rows, \"tax\"); let h = first(held ?? [])?.values;\n{\"from\": range[\"from\"], to: range.to, beforeFrom: range.beforeFrom, beforeTo: range.beforeTo, today: range.today, unit: range.unit, basis: range.basis, currency: string(s?.currency ?? \"usd\"), rates: rows, untaxed: dec(decSum(filter(on, #.rate == \"\" \u0026\u0026 #.type == \"income\"), \"amount\"), 2),\n collected: dec(collected, 2), refunded: dec(decNeg(back), 2), other: dec(hand, 2), total: dec(decAdd(decAdd(collected, back), hand), 2), paid: dec(decNeg(sentOff), 2), owed: dec(decSub(h?.credit ?? \"0\", h?.debit ?? \"0\"), 2)}"
+      }
+    },
+    {
+      "id": "taxRows",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let of = [[cash, \"by payment date\"], [sent, \"by invoice date\"]];\nflatten(map(of, (let t = #[0]; let w = #[1]; concat(map(t.rates, ({basis: w, name: #.name + \" \" + #.percent + \"%\", sales: #.sales, tax: #.tax})), [{basis: w, name: \"Not taxed\", sales: t.untaxed, tax: \"0.00\"}, {basis: w, name: \"Given back through Stripe\", sales: \"\", tax: dec(decNeg(t.refunded), 2)}, {basis: w, name: \"Entered by hand\", sales: \"\", tax: t.other}, {basis: w, name: \"Total collected\", sales: \"\", tax: t.total}, {basis: w, name: \"Paid to the tax office\", sales: \"\", tax: t.paid}, {basis: w, name: \"Held for the tax office at the end\", sales: \"\", tax: t.owed}]))))"
+      }
+    },
+    {
+      "id": "invRows",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(sortBy(l ?? [], string(#.date) + \" \" + string(#.number)), ({number: string(#.number ?? \"\"), date: string(#.date), due: string(#.due ?? \"\"), customer: string(#._expanded?.customer?.name ?? \"\"), subtotal: string(#.subtotal ?? \"0\"), tax: string(#.tax ?? \"0\"), total: string(#.total ?? \"0\"), paid: string(#.paid ?? \"0\"), credited: string(#.credited ?? \"0\"), balance: string(#.balance ?? \"0\"), status: string(#.status), entry: string(#.entry ?? \"\")}))"
+      }
+    },
+    {
+      "id": "payRows",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "let inv = fromPairs(map(invs ?? [], [string(#._id), string(#.number ?? \"\")])); let who = fromPairs(map(cust ?? [], [string(#._id), string(#.name ?? \"\")])); map(sortBy(l ?? [], string(#.date)), ({date: string(#.date), invoice: inv[string(#.invoice ?? \"\")] ?? \"\", customer: who[string(#.customer ?? \"\")] ?? \"\", amount: string(#.amount), method: string(#.method ?? \"\"), reference: string(#.reference ?? \"\"), account: names[string(#.account ?? \"\")] ?? \"\", entry: string(#.entry ?? \"\")}))"
+      }
+    },
+    {
+      "id": "credRows",
+      "type": "data.expression",
+      "position": {
+        "x": 3060,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "let inv = fromPairs(map(invs ?? [], [string(#._id), string(#.number ?? \"\")])); map(sortBy(l ?? [], string(#.date)), ({date: string(#.date), invoice: inv[string(#.invoice ?? \"\")] ?? \"\", amount: string(#.amount), reason: string(#.reason ?? \"\"), entry: string(#.entry ?? \"\")}))"
+      }
+    },
+    {
+      "id": "expRows",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(expenses ?? [], (let f = #.receipt; let v = string(#._expanded?.vendor?.name ?? #.name ?? \"expense\"); let clean = trim(replace(replace(replace(replace(replace(v, \"/\", \"-\"), \"\\\\\", \"-\"), \":\", \"-\"), \"..\", \".\"), \"\\n\", \" \"));\n let bits = split(string(f?.name ?? \"\"), \".\"); let ext = len(bits) \u003e 1 \u0026\u0026 last(bits) matches \"^[A-Za-z0-9]{1,5}$\" ? \".\" + lower(last(bits)) : \"\";\n {id: string(#._id), date: string(#.date), vendor: v, amount: string(#.amount), tax: string(#.tax ?? \"\"), category: names[string(#.category ?? \"\")] ?? \"\", paidFrom: names[string(#.paidFrom ?? \"\")] ?? \"\", memo: string(#.memo ?? \"\"), status: string(#.status), entry: string(#.entry ?? \"\"), fileId: string(f?.id ?? \"\"),\n  receipt: string(f?.id ?? \"\") == \"\" ? \"\" : \"receipts/\" + string(#.date) + \" \" + (len(clean) \u003e 60 ? clean[0:60] : clean) + \" \" + string(#.amount) + \" \" + string(#._id)[max(0, len(string(#._id)) - 5):] + ext}))"
+      }
+    },
+    {
+      "id": "incRows",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], ({date: string(#.date), who: string(get(#, \"from\") ?? #.name ?? \"\"), amount: string(#.amount), tax: string(#.tax ?? \"\"), category: names[string(#.category ?? \"\")] ?? \"\", paidInto: names[string(#.paidInto ?? \"\")] ?? \"\", memo: string(#.memo ?? \"\"), status: string(#.status), entry: string(#.entry ?? \"\")}))"
+      }
+    },
+    {
+      "id": "moveRows",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], ({date: string(#.date), source: names[string(get(#, \"from\") ?? \"\")] ?? \"\", into: names[string(#.to ?? \"\")] ?? \"\", amount: string(#.amount), memo: string(#.memo ?? \"\"), status: string(#.status ?? \"\"), entry: string(#.entry ?? \"\")}))"
+      }
+    },
+    {
+      "id": "cols0",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{\"id\": \"code\", \"title\": \"Account\"}, {\"id\": \"name\", \"title\": \"Name\"}, {\"id\": \"type\", \"title\": \"Kind\"}, {\"id\": \"opening\", \"title\": \"Opening balance (debit less credit)\"}, {\"id\": \"debit\", \"title\": \"Debit\"}, {\"id\": \"credit\", \"title\": \"Credit\"}, {\"id\": \"closing\", \"title\": \"Closing balance (debit less credit)\"}]"
+      }
+    },
+    {
+      "id": "csv0",
+      "type": "records.formatCsv",
+      "title": "1 trial-balance.csv",
+      "position": {
+        "x": 3060,
+        "y": 1000
+      }
+    },
+    {
+      "id": "cols1",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{\"id\": \"date\", \"title\": \"Date\"}, {\"id\": \"entry\", \"title\": \"Entry\"}, {\"id\": \"code\", \"title\": \"Account\"}, {\"id\": \"name\", \"title\": \"Name\"}, {\"id\": \"debit\", \"title\": \"Debit\"}, {\"id\": \"credit\", \"title\": \"Credit\"}, {\"id\": \"what\", \"title\": \"What\"}, {\"id\": \"memo\", \"title\": \"Note\"}, {\"id\": \"from\", \"title\": \"From\"}, {\"id\": \"status\", \"title\": \"Status\"}, {\"id\": \"other\", \"title\": \"Reversal\"}]"
+      }
+    },
+    {
+      "id": "csv1",
+      "type": "records.formatCsv",
+      "title": "2 general-ledger.csv",
+      "position": {
+        "x": 2040,
+        "y": 800
+      }
+    },
+    {
+      "id": "cols2",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1600
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{\"id\": \"type\", \"title\": \"Kind\"}, {\"id\": \"code\", \"title\": \"Account\"}, {\"id\": \"name\", \"title\": \"Name\"}, {\"id\": \"cash\", \"title\": \"By payment date\"}, {\"id\": \"accrual\", \"title\": \"By invoice date\"}]"
+      }
+    },
+    {
+      "id": "csv2",
+      "type": "records.formatCsv",
+      "title": "3 income-and-expenses.csv",
+      "position": {
+        "x": 3740,
+        "y": 200
+      }
+    },
+    {
+      "id": "cols3",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{\"id\": \"basis\", \"title\": \"Counted\"}, {\"id\": \"name\", \"title\": \"Rate\"}, {\"id\": \"sales\", \"title\": \"Sales\"}, {\"id\": \"tax\", \"title\": \"Tax\"}]"
+      }
+    },
+    {
+      "id": "csv3",
+      "type": "records.formatCsv",
+      "title": "4 sales-tax.csv",
+      "position": {
+        "x": 4080,
+        "y": 0
+      }
+    },
+    {
+      "id": "cols4",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 2000
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{\"id\": \"number\", \"title\": \"Number\"}, {\"id\": \"date\", \"title\": \"Date\"}, {\"id\": \"due\", \"title\": \"Due\"}, {\"id\": \"customer\", \"title\": \"Customer\"}, {\"id\": \"subtotal\", \"title\": \"Before tax\"}, {\"id\": \"tax\", \"title\": \"Tax\"}, {\"id\": \"total\", \"title\": \"Total\"}, {\"id\": \"paid\", \"title\": \"Paid so far\"}, {\"id\": \"credited\", \"title\": \"Credited so far\"}, {\"id\": \"balance\", \"title\": \"Left to pay\"}, {\"id\": \"status\", \"title\": \"Status\"}, {\"id\": \"entry\", \"title\": \"Entry\"}]"
+      }
+    },
+    {
+      "id": "csv4",
+      "type": "records.formatCsv",
+      "title": "5 invoices.csv",
+      "position": {
+        "x": 2040,
+        "y": 1000
+      }
+    },
+    {
+      "id": "cols5",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 2200
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{\"id\": \"date\", \"title\": \"Date\"}, {\"id\": \"invoice\", \"title\": \"Invoice\"}, {\"id\": \"customer\", \"title\": \"Customer\"}, {\"id\": \"amount\", \"title\": \"Amount\"}, {\"id\": \"method\", \"title\": \"How\"}, {\"id\": \"reference\", \"title\": \"Reference\"}, {\"id\": \"account\", \"title\": \"Into\"}, {\"id\": \"entry\", \"title\": \"Entry\"}]"
+      }
+    },
+    {
+      "id": "csv5",
+      "type": "records.formatCsv",
+      "title": "6 payments.csv",
+      "position": {
+        "x": 3400,
+        "y": 600
+      }
+    },
+    {
+      "id": "cols6",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 2400
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{\"id\": \"date\", \"title\": \"Date\"}, {\"id\": \"invoice\", \"title\": \"Invoice\"}, {\"id\": \"amount\", \"title\": \"Amount\"}, {\"id\": \"reason\", \"title\": \"Reason\"}, {\"id\": \"entry\", \"title\": \"Entry\"}]"
+      }
+    },
+    {
+      "id": "csv6",
+      "type": "records.formatCsv",
+      "title": "7 credit-notes.csv",
+      "position": {
+        "x": 3400,
+        "y": 800
+      }
+    },
+    {
+      "id": "cols7",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 2600
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{\"id\": \"date\", \"title\": \"Date\"}, {\"id\": \"vendor\", \"title\": \"Paid to\"}, {\"id\": \"amount\", \"title\": \"Amount\"}, {\"id\": \"tax\", \"title\": \"Tax in it\"}, {\"id\": \"category\", \"title\": \"Category\"}, {\"id\": \"paidFrom\", \"title\": \"Paid from\"}, {\"id\": \"memo\", \"title\": \"Note\"}, {\"id\": \"status\", \"title\": \"Status\"}, {\"id\": \"receipt\", \"title\": \"Receipt\"}, {\"id\": \"entry\", \"title\": \"Entry\"}]"
+      }
+    },
+    {
+      "id": "csv7",
+      "type": "records.formatCsv",
+      "title": "8 expenses.csv",
+      "position": {
+        "x": 2040,
+        "y": 1200
+      }
+    },
+    {
+      "id": "cols8",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 2800
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{\"id\": \"date\", \"title\": \"Date\"}, {\"id\": \"who\", \"title\": \"From\"}, {\"id\": \"amount\", \"title\": \"Amount\"}, {\"id\": \"tax\", \"title\": \"Tax in it\"}, {\"id\": \"category\", \"title\": \"Category\"}, {\"id\": \"paidInto\", \"title\": \"Into\"}, {\"id\": \"memo\", \"title\": \"Note\"}, {\"id\": \"status\", \"title\": \"Status\"}, {\"id\": \"entry\", \"title\": \"Entry\"}]"
+      }
+    },
+    {
+      "id": "csv8",
+      "type": "records.formatCsv",
+      "title": "9 other-income.csv",
+      "position": {
+        "x": 2040,
+        "y": 1400
+      }
+    },
+    {
+      "id": "cols9",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 3000
+      },
+      "config": {
+        "type": "json",
+        "expr": "[{\"id\": \"date\", \"title\": \"Date\"}, {\"id\": \"source\", \"title\": \"From\"}, {\"id\": \"into\", \"title\": \"To\"}, {\"id\": \"amount\", \"title\": \"Amount\"}, {\"id\": \"memo\", \"title\": \"Note\"}, {\"id\": \"status\", \"title\": \"Status\"}, {\"id\": \"entry\", \"title\": \"Entry\"}]"
+      }
+    },
+    {
+      "id": "csv9",
+      "type": "records.formatCsv",
+      "title": "10 transfers.csv",
+      "position": {
+        "x": 2040,
+        "y": 1600
+      }
+    },
+    {
+      "id": "readme",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 3000
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(s?.legalName ?? s?.name ?? \"The business\") + \"\\nThe books from \" + range[\"from\"] + \" to \" + range.to + \", in \" + upper(string(s?.currency ?? \"usd\")) + \". Made by Axiom.\\n\\n\"\n + \"1 trial-balance: every account, with what it held before these days, what moved, and what it held after.\\n2 general-ledger: every line of every entry. An entry taken back is there twice, once each way.\\n\"\n + \"3 income-and-expenses: by category, counted by payment date (cash) and by invoice date (accrual).\\n4 sales-tax: what customers were charged at each rate, less credits, counted both ways.\\n\"\n + \"5 to 10: invoices, payments, credit notes, expenses, other income and transfers. Drafts are left out.\\nreceipts: the receipt of each expense, under the name expenses.csv gives it.\\n\\nThe column Entry is the same number in every file. The files are as the books were when they were made.\\n\""
+      }
+    },
+    {
+      "id": "items",
+      "type": "data.expression",
+      "position": {
+        "x": 4420,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "concat([{path: \"README.txt\", text: readme}], [{path: \"01-trial-balance.csv\", text: t0}, {path: \"02-general-ledger.csv\", text: t1}, {path: \"03-income-and-expenses.csv\", text: t2}, {path: \"04-sales-tax.csv\", text: t3}, {path: \"05-invoices.csv\", text: t4}, {path: \"06-payments.csv\", text: t5}, {path: \"07-credit-notes.csv\", text: t6}, {path: \"08-expenses.csv\", text: t7}, {path: \"09-other-income.csv\", text: t8}, {path: \"10-transfers.csv\", text: t9}], map(filter(exp ?? [], #.receipt != \"\"), ({path: #.receipt, file: {id: #.fileId, heldBy: {entity: \"billingExpense\", record: #.id, field: \"receipt\"}}})))"
+      }
+    },
+    {
+      "id": "zipName",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 3200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"books-\" + range[\"from\"] + \"-to-\" + range.to + \".zip\""
+      }
+    },
+    {
+      "id": "zip",
+      "type": "records.zipFiles",
+      "title": "Pack them",
+      "position": {
+        "x": 4760,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingExport"
+      }
+    },
+    {
+      "id": "keepArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{files: files ?? [], receipts: len(filter(exp ?? [], #.receipt != \"\")) - len(left ?? []), left: map(left ?? [], string(#))}"
+      }
+    },
+    {
+      "id": "keep",
+      "type": "live.sendCommand",
+      "title": "Keep them",
+      "position": {
+        "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "command": "billing.export.keep"
+      }
+    },
+    {
+      "id": "gone",
+      "type": "jobs.fail",
+      "title": "Say why they were not kept",
+      "position": {
+        "x": 5780,
+        "y": 0
+      },
+      "config": {
+        "retryable": false
+      }
+    },
+    {
+      "id": "who",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(x?._createdBy ?? \"\")"
+      }
+    },
+    {
+      "id": "tTitle",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 3200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Your accountant's files are ready\""
+      }
+    },
+    {
+      "id": "tBody",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(x?.name ?? \"\")"
+      }
+    },
+    {
+      "id": "tLink",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 3400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:billing/books/accountant\""
+      }
+    },
+    {
+      "id": "tKey",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"billing:export-\" + string(id ?? \"\") + \":ready\""
+      }
+    },
+    {
+      "id": "tAbout",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{entity: \"billingExport\", id: string(id ?? \"\")}"
+      }
+    },
+    {
+      "id": "notify",
+      "type": "notify.send",
+      "title": "Tell who asked",
+      "position": {
+        "x": 5780,
+        "y": 200
+      }
+    },
+    {
+      "id": "madeS",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 3600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"made\""
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 6120,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "made, failed, told or skipped"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "export"
+      },
+      "to": {
+        "node": "exp",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "exp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "goIfE",
+        "pin": "x"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goIfE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "exp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "tellIfE",
+        "pin": "x"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "tellIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tellIfE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tellIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "tellIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "skipped",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "skippedS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "skipped",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "exp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "range",
+        "pin": "x"
+      }
+    },
+    {
+      "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accts",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "allQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rates",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "entQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "entQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ents",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "ents",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sent",
+        "pin": "ents"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "credQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "credQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "creds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "payQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pays",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "pays",
+        "pin": "records"
+      },
+      "to": {
+        "node": "invIds",
+        "pin": "pays"
+      }
+    },
+    {
+      "from": {
+        "node": "sent",
+        "pin": "value"
+      },
+      "to": {
+        "node": "invIds",
+        "pin": "sent"
+      }
+    },
+    {
+      "from": {
+        "node": "creds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "invIds",
+        "pin": "creds"
+      }
+    },
+    {
+      "from": {
+        "node": "invIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "invQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "invQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "invs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "invIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "onQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "onQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "allPays",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "onQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "allCreds",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "invs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "parts",
+        "pin": "invoices"
+      }
+    },
+    {
+      "from": {
+        "node": "allPays",
+        "pin": "records"
+      },
+      "to": {
+        "node": "parts",
+        "pin": "payments"
+      }
+    },
+    {
+      "from": {
+        "node": "allCreds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "parts",
+        "pin": "credits"
+      }
+    },
+    {
+      "from": {
+        "node": "rates",
+        "pin": "records"
+      },
+      "to": {
+        "node": "taxIds",
+        "pin": "rates"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taxQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "taxIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taxQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "taxQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taxLines",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "heldQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "taxIds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "heldQ",
+        "pin": "ids"
+      }
+    },
+    {
+      "from": {
+        "node": "heldQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "held",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "parts",
+        "pin": "parts"
+      },
+      "to": {
+        "node": "tax",
+        "pin": "parts"
+      }
+    },
+    {
+      "from": {
+        "node": "sent",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tax",
+        "pin": "sent"
+      }
+    },
+    {
+      "from": {
+        "node": "rates",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tax",
+        "pin": "rates"
+      }
+    },
+    {
+      "from": {
+        "node": "taxLines",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tax",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "ents",
+        "pin": "records"
+      },
+      "to": {
+        "node": "tax",
+        "pin": "ents"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "tax",
+        "pin": "held"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "tax",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "tax",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nowQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "nowQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "now",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "openQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "openQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "open",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nowArQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "nowArQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nowAr",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "nowAr",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "nowLessQ",
+        "pin": "ar"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nowLessQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "nowLessQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "nowLess",
+        "pin": "request"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linesQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "linesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "expensesQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "expensesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "expenses",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incomesQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "incomesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incomes",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "movesQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "movesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "moves",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sentInvQ",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "sentInvQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sentInv",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "pays",
+        "pin": "records"
+      },
+      "to": {
+        "node": "custQ",
+        "pin": "pays"
+      }
+    },
+    {
+      "from": {
+        "node": "custQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "custs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "next"
+      },
+      "to": {
+        "node": "full",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "ents",
+        "pin": "next"
+      },
+      "to": {
+        "node": "full",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "expenses",
+        "pin": "next"
+      },
+      "to": {
+        "node": "full",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "incomes",
+        "pin": "next"
+      },
+      "to": {
+        "node": "full",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "moves",
+        "pin": "next"
+      },
+      "to": {
+        "node": "full",
+        "pin": "e"
+      }
+    },
+    {
+      "from": {
+        "node": "sentInv",
+        "pin": "next"
+      },
+      "to": {
+        "node": "full",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "pays",
+        "pin": "next"
+      },
+      "to": {
+        "node": "full",
+        "pin": "g"
+      }
+    },
+    {
+      "from": {
+        "node": "creds",
+        "pin": "next"
+      },
+      "to": {
+        "node": "full",
+        "pin": "h"
+      }
+    },
+    {
+      "from": {
+        "node": "taxLines",
+        "pin": "next"
+      },
+      "to": {
+        "node": "full",
+        "pin": "i"
+      }
+    },
+    {
+      "from": {
+        "node": "full",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fullIfE",
+        "pin": "full"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "fullIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "fullIfE",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fullIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "fullIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "keepFail",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "export"
+      },
+      "to": {
+        "node": "keepFail",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "tooMany",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepFail",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keepFail",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "failedS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "keepFail",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "notSaid",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keepFail",
+        "pin": "message"
+      },
+      "to": {
+        "node": "notSaid",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "accts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "acctName",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "cashSet",
+        "pin": "a"
+      }
+    },
+    {
+      "from": {
+        "node": "nowLess",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "cashSet",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "open",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "cashSet",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "cashSet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "trial",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "accts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "trial",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ledger",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "ents",
+        "pin": "records"
+      },
+      "to": {
+        "node": "ledger",
+        "pin": "ents"
+      }
+    },
+    {
+      "from": {
+        "node": "acctName",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ledger",
+        "pin": "names"
+      }
+    },
+    {
+      "from": {
+        "node": "cashSet",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "parts",
+        "pin": "parts"
+      },
+      "to": {
+        "node": "made",
+        "pin": "parts"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "made",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "accts",
+        "pin": "records"
+      },
+      "to": {
+        "node": "made",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "byInvoice",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "parts",
+        "pin": "parts"
+      },
+      "to": {
+        "node": "taxSent",
+        "pin": "parts"
+      }
+    },
+    {
+      "from": {
+        "node": "sent",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taxSent",
+        "pin": "sent"
+      }
+    },
+    {
+      "from": {
+        "node": "rates",
+        "pin": "records"
+      },
+      "to": {
+        "node": "taxSent",
+        "pin": "rates"
+      }
+    },
+    {
+      "from": {
+        "node": "taxLines",
+        "pin": "records"
+      },
+      "to": {
+        "node": "taxSent",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "ents",
+        "pin": "records"
+      },
+      "to": {
+        "node": "taxSent",
+        "pin": "ents"
+      }
+    },
+    {
+      "from": {
+        "node": "held",
+        "pin": "groups"
+      },
+      "to": {
+        "node": "taxSent",
+        "pin": "held"
+      }
+    },
+    {
+      "from": {
+        "node": "byInvoice",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taxSent",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "taxSent",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "tax",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taxRows",
+        "pin": "cash"
+      }
+    },
+    {
+      "from": {
+        "node": "taxSent",
+        "pin": "value"
+      },
+      "to": {
+        "node": "taxRows",
+        "pin": "sent"
+      }
+    },
+    {
+      "from": {
+        "node": "sentInv",
+        "pin": "records"
+      },
+      "to": {
+        "node": "invRows",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "pays",
+        "pin": "records"
+      },
+      "to": {
+        "node": "payRows",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "invs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "payRows",
+        "pin": "invs"
+      }
+    },
+    {
+      "from": {
+        "node": "custs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "payRows",
+        "pin": "cust"
+      }
+    },
+    {
+      "from": {
+        "node": "acctName",
+        "pin": "value"
+      },
+      "to": {
+        "node": "payRows",
+        "pin": "names"
+      }
+    },
+    {
+      "from": {
+        "node": "creds",
+        "pin": "records"
+      },
+      "to": {
+        "node": "credRows",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "invs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "credRows",
+        "pin": "invs"
+      }
+    },
+    {
+      "from": {
+        "node": "expenses",
+        "pin": "records"
+      },
+      "to": {
+        "node": "expRows",
+        "pin": "expenses"
+      }
+    },
+    {
+      "from": {
+        "node": "acctName",
+        "pin": "value"
+      },
+      "to": {
+        "node": "expRows",
+        "pin": "names"
+      }
+    },
+    {
+      "from": {
+        "node": "incomes",
+        "pin": "records"
+      },
+      "to": {
+        "node": "incRows",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "acctName",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incRows",
+        "pin": "names"
+      }
+    },
+    {
+      "from": {
+        "node": "moves",
+        "pin": "records"
+      },
+      "to": {
+        "node": "moveRows",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "acctName",
+        "pin": "value"
+      },
+      "to": {
+        "node": "moveRows",
+        "pin": "names"
+      }
+    },
+    {
+      "from": {
+        "node": "trial",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv0",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "cols0",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv0",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "ledger",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv1",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "cols1",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv1",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv2",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "cols2",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv2",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "taxRows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv3",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "cols3",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv3",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "invRows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv4",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "cols4",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv4",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "payRows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv5",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "cols5",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv5",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "credRows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv6",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "cols6",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv6",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "expRows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv7",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "cols7",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv7",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "incRows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv8",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "cols8",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv8",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "moveRows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv9",
+        "pin": "rows"
+      }
+    },
+    {
+      "from": {
+        "node": "cols9",
+        "pin": "value"
+      },
+      "to": {
+        "node": "csv9",
+        "pin": "columns"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "readme",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "readme",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "readme",
+        "pin": "value"
+      },
+      "to": {
+        "node": "items",
+        "pin": "readme"
+      }
+    },
+    {
+      "from": {
+        "node": "expRows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "items",
+        "pin": "exp"
+      }
+    },
+    {
+      "from": {
+        "node": "csv0",
+        "pin": "text"
+      },
+      "to": {
+        "node": "items",
+        "pin": "t0"
+      }
+    },
+    {
+      "from": {
+        "node": "csv1",
+        "pin": "text"
+      },
+      "to": {
+        "node": "items",
+        "pin": "t1"
+      }
+    },
+    {
+      "from": {
+        "node": "csv2",
+        "pin": "text"
+      },
+      "to": {
+        "node": "items",
+        "pin": "t2"
+      }
+    },
+    {
+      "from": {
+        "node": "csv3",
+        "pin": "text"
+      },
+      "to": {
+        "node": "items",
+        "pin": "t3"
+      }
+    },
+    {
+      "from": {
+        "node": "csv4",
+        "pin": "text"
+      },
+      "to": {
+        "node": "items",
+        "pin": "t4"
+      }
+    },
+    {
+      "from": {
+        "node": "csv5",
+        "pin": "text"
+      },
+      "to": {
+        "node": "items",
+        "pin": "t5"
+      }
+    },
+    {
+      "from": {
+        "node": "csv6",
+        "pin": "text"
+      },
+      "to": {
+        "node": "items",
+        "pin": "t6"
+      }
+    },
+    {
+      "from": {
+        "node": "csv7",
+        "pin": "text"
+      },
+      "to": {
+        "node": "items",
+        "pin": "t7"
+      }
+    },
+    {
+      "from": {
+        "node": "csv8",
+        "pin": "text"
+      },
+      "to": {
+        "node": "items",
+        "pin": "t8"
+      }
+    },
+    {
+      "from": {
+        "node": "csv9",
+        "pin": "text"
+      },
+      "to": {
+        "node": "items",
+        "pin": "t9"
+      }
+    },
+    {
+      "from": {
+        "node": "range",
+        "pin": "value"
+      },
+      "to": {
+        "node": "zipName",
+        "pin": "range"
+      }
+    },
+    {
+      "from": {
+        "node": "fullIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "zip",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "zipName",
+        "pin": "value"
+      },
+      "to": {
+        "node": "zip",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "items",
+        "pin": "value"
+      },
+      "to": {
+        "node": "zip",
+        "pin": "items"
+      }
+    },
+    {
+      "from": {
+        "node": "zip",
+        "pin": "files"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "zip",
+        "pin": "problems"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "left"
+      }
+    },
+    {
+      "from": {
+        "node": "expRows",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keepArgs",
+        "pin": "exp"
+      }
+    },
+    {
+      "from": {
+        "node": "zip",
+        "pin": "then"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "export"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "keepArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "keep",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "message"
+      },
+      "to": {
+        "node": "gone",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "exp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "who",
+        "pin": "x"
+      }
+    },
+    {
+      "from": {
+        "node": "exp",
+        "pin": "record"
+      },
+      "to": {
+        "node": "tBody",
+        "pin": "x"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "export"
+      },
+      "to": {
+        "node": "tKey",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "export"
+      },
+      "to": {
+        "node": "tAbout",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "keep",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "tellIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "tTitle",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "tBody",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "tLink",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "tKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "tAbout",
+        "pin": "value"
+      },
+      "to": {
+        "node": "notify",
+        "pin": "subject"
+      }
+    },
+    {
+      "from": {
+        "node": "notify",
+        "pin": "then"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "madeS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "status"
+      }
+    }
+  ]
+}

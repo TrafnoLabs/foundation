@@ -1,0 +1,11 @@
+{
+  "description": "The quartermaster wants proof the old drives can be made to work again: bring a ship with a jump drive fitted, its hold carrying 2 m³ of iron for the farm on the green planet.",
+  "id": "jump-trial",
+  "needs": {
+    "iron": 2,
+    "jump": true
+  },
+  "skill": "piloting",
+  "title": "A ship that can jump",
+  "xp": 150
+}

@@ -33,15 +33,17 @@ func TestSchema(t *testing.T) {
 		}
 		names(k.ID, s)
 	}
-	_, parts, err := story.Files(os.DirFS("../packages/sample"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, p := range parts {
-		k, _ := story.KindOf(p.Kind)
-		var v any
-		_ = json.Unmarshal(p.Value, &v)
-		fits(t, p.Kind+"/"+p.ID, v, k.Schema(), nil)
+	for _, of := range []string{"sample", "world"} {
+		_, parts, err := story.Files(os.DirFS("../packages/" + of))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range parts {
+			k, _ := story.KindOf(p.Kind)
+			var v any
+			_ = json.Unmarshal(p.Value, &v)
+			fits(t, of+" "+p.Kind+"/"+p.ID, v, k.Schema(), nil)
+		}
 	}
 }
 

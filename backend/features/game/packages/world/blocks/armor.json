@@ -1,0 +1,10 @@
+{
+  "assembled": true,
+  "color": "#8d949c",
+  "cost": {
+    "plate": 2
+  },
+  "id": "armor",
+  "mass": 120,
+  "title": "Armour"
+}

@@ -147,7 +147,7 @@
       "id": "check",
       "name": "Last check",
       "type": "json",
-      "description": "What the last check of it left (forge 81b-2): hashes of what was read, notes for later scenes (happens, facts, dies) and findings, each open or meant; written by the check and by who settles a finding"
+      "description": "What the last check of it left (forge 81b-2): hashes of what was read, notes for other scenes and books (happens, facts, dies, alive, shows) and findings, each open or meant; written by the check and by who settles a finding"
     },
     {
       "id": "volume",
@@ -194,7 +194,8 @@
       "manuscript.section.place",
       "manuscript.section.cast",
       "manuscript.section.checked",
-      "manuscript.section.finding"
+      "manuscript.section.finding",
+      "manuscript.section.fact"
     ]
   }
 }

@@ -1,13 +1,13 @@
 {
   "id": "cmd-game-fabricate",
   "name": "game.fabricate",
-  "description": "Decides a circuit board started at a cabin's fabricator.",
+  "description": "Decides a circuit board started at a fabricator.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.fabricate",
     "title": "Make a circuit board at a fabricator",
-    "description": "Starts work in the fabricator of a cabin (V23); the target is the cabin's id. item circuit (the default) is a circuit board: 0.5 m³ of iron and 0.25 m³ of ore from the sender's pack and 30 s; item ionKit (V24) is an ion thruster kit: 1 m³ of iron and 2 circuit boards and 60 s. It is powered by the cabin's solar panel (the ship's fab gives {item, at}); game.takeFabricated then takes the work into the pack (circuits or kits). Refused for a ship that is not a cabin, a cabin whose fabricator or solar panel is not placed, a fabricator already at work, an unknown item, or a pack without what the item takes. V27: item jumpDrive takes a jump coil, 1 m³ of iron, 1 m³ of ore and 2 circuit boards, and 90 s.",
+    "description": "Starts work in the fabricator of a building (V23); the target is the building's id. item circuit (the default) is a circuit board: 0.5 m³ of iron and 0.25 m³ of ore from the sender's pack and 30 s; item ionKit (V24) is an ion thruster kit: 1 m³ of iron and 2 circuit boards and 60 s. It is powered by the building's solar panel (the ship's fab gives {item, at}); game.takeFabricated then takes the work into the pack (circuits or kits). Refused for a building without a fabricator, or whose fabricator or solar panel is not placed, a fabricator already at work, an unknown item, or a pack without what the item takes. V27: item jumpDrive takes a jump coil, 1 m³ of iron, 1 m³ of ore and 2 circuit boards, and 90 s.",
     "args": {
       "type": "object",
       "properties": {
@@ -67,7 +67,7 @@
     {
       "id": "ship",
       "type": "live.readProjection",
-      "title": "Read the cabin",
+      "title": "Read the building",
       "position": {
         "x": 500,
         "y": 150
@@ -110,7 +110,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let it = item ?? \"circuit\"; !found ? \"there is no cabin \" + target : ship.design != \"cabin\" ? \"only a cabin has a fabricator\" : !(76 in ship.placed) ? \"the cabin's fabricator is not built yet\" : !(77 in ship.placed) ? \"the fabricator has no power: place the solar panel on the roof\" : ship?.fab != nil ? \"the fabricator is already at work: take its work first\" : !(it in [\"\", \"circuit\", \"ionKit\", \"jumpDrive\"]) ? \"the fabricator makes circuit boards (circuit), ion thruster kits (ionKit) and jump drives (jumpDrive)\" : it == \"jumpDrive\" ? ((pack?.coils ?? 0) < 1 ? \"a jump drive needs a jump coil: salvage the drive core of a wreck on the moon\" : (pack?.iron ?? 0) < 1 || (pack?.ore ?? 0) < 1 || (pack?.circuits ?? 0) < 2 ? \"a jump drive takes a jump coil, 1 m³ of iron, 1 m³ of ore and 2 circuit boards from your pack\" : \"\") : it == \"ionKit\" ? ((pack?.iron ?? 0) < 1 || (pack?.circuits ?? 0) < 2 ? \"an ion thruster kit takes 1 m³ of iron and 2 circuit boards from your pack\" : \"\") : (pack?.iron ?? 0) < 0.5 || (pack?.ore ?? 0) < 0.25 ? \"a circuit board takes 0.5 m³ of iron and 0.25 m³ of ore from your pack\" : \"\"",
+        "expr": "let name = designs[ship?.design ?? \"\"]?.name ?? \"building\"; let can = designs[ship?.design ?? \"\"]?.can; let it = item ?? \"circuit\"; !found ? \"there is no building \" + target : can?.fabricator == nil ? \"the \" + name + \" has no fabricator\" : (can.fabricator.alone ? none(can.fabricator.at, # in ship.placed) : len(ship.placed) < ship.blocks) ? \"the \" + name + \"'s fabricator is not built yet\" : len(can.fabricator.power) > 0 && none(can.fabricator.power, # in ship.placed) ? \"the fabricator has no power: place the solar panel on the roof\" : ship?.fab != nil ? \"the fabricator is already at work: take its work first\" : !(it in [\"\", \"circuit\", \"ionKit\", \"jumpDrive\"]) ? \"the fabricator makes circuit boards (circuit), ion thruster kits (ionKit) and jump drives (jumpDrive)\" : it == \"jumpDrive\" ? ((pack?.coils ?? 0) < 1 ? \"a jump drive needs a jump coil: salvage the drive core of a wreck on the moon\" : (pack?.iron ?? 0) < 1 || (pack?.ore ?? 0) < 1 || (pack?.circuits ?? 0) < 2 ? \"a jump drive takes a jump coil, 1 m³ of iron, 1 m³ of ore and 2 circuit boards from your pack\" : \"\") : it == \"ionKit\" ? ((pack?.iron ?? 0) < 1 || (pack?.circuits ?? 0) < 2 ? \"an ion thruster kit takes 1 m³ of iron and 2 circuit boards from your pack\" : \"\") : (pack?.iron ?? 0) < 0.5 || (pack?.ore ?? 0) < 0.25 ? \"a circuit board takes 0.5 m³ of iron and 0.25 m³ of ore from your pack\" : \"\"",
         "type": "string"
       }
     },
@@ -168,7 +168,29 @@
       },
       "config": {
         "path": "args",
-        "fix": "build the forge (block 75) with game.placeBlock, take any iron waiting in it with game.takeIngots, and bring ore from the asteroids or the wrecks"
+        "fix": "build the fabricator and its solar panel with game.placeBlock, take the work waiting in it with game.takeFabricated, and bring what the item takes in your pack"
+      }
+    },
+    {
+      "id": "shipWorld",
+      "type": "data.expression",
+      "title": "The ship's world",
+      "position": {
+        "x": 600,
+        "y": 560
+      },
+      "config": {
+        "expr": "ship?.world ?? \"\"",
+        "type": "string"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 760,
+        "y": 560
       }
     }
   ],
@@ -361,6 +383,36 @@
       "to": {
         "node": "fabricating",
         "pin": "item"
+      }
+    },
+    {
+      "from": {
+        "node": "ship",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shipWorld",
+        "pin": "ship"
+      }
+    },
+    {
+      "from": {
+        "node": "shipWorld",
+        "pin": "value"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "designs"
+      },
+      "to": {
+        "node": "check",
+        "pin": "designs"
       }
     }
   ]

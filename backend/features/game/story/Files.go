@@ -18,7 +18,8 @@ type Kind struct {
 	Title       string
 	Folder      string // where its files are; "" for a Single one
 	Description string // what it is, for a person or a model writing one (Fields says what its file holds)
-	// Single kinds have one file, named after them: rules and play.
+	// Single kinds have one file, named after them: rules, play and world. A
+	// story has the first two, a game with a world to build in the last.
 	Single bool
 
 	ids *regexp.Regexp
@@ -79,6 +80,14 @@ var Kinds = []Kind{
 		func(p *Package) *map[string]*Prop { return &p.Props }, func(v *Prop) string { return v.ID }),
 	many("model", "Model", "models", dashedID, "How something looks, made of plain shapes.",
 		func(p *Package) *map[string]*Model { return &p.Models }, func(v *Model) string { return v.ID }),
+	single("world", "World", "What there is in a world to dig, build and fly in: its outpost, who speaks for it, and the contracts it offers, in order.",
+		func(p *Package) **WorldRules { return &p.World }),
+	many("block", "Block", "blocks", plainID, "A type of block that ships and buildings are made of: its mass in kg, how it looks, what it does in a ship (seat, thrust, turn, store, power, hold or refine) and what it costs of each component.",
+		func(p *Package) *map[string]*Block { return &p.Blocks }, func(v *Block) string { return v.ID }),
+	many("design", "Ship or building", "designs", plainID, "A ship or a building as a player lays it out: its blocks in its own grid (x right, y up, -z forward), when it opens, and what it can do: a bed, bench, forge, fabricator, store, assembler, arms, bay, pad or tower, each at a block of it. A chip design's blocks cost what they cost.",
+		func(p *Package) *map[string]*Design { return &p.Designs }, func(v *Design) string { return v.ID }),
+	many("contract", "Contract", "contracts", dashedID, "What the outpost asks for, handed in with a ship beside it, the skill it teaches and the design it opens. A job is done again and again.",
+		func(p *Package) *map[string]*Contract { return &p.Contracts }, func(v *Contract) string { return v.ID }),
 }
 
 // KindOf is a kind by its id.
@@ -153,6 +162,12 @@ func many[T any](id, title, folder string, ids *regexp.Regexp, description strin
 
 func single[T any](id, title, description string, field func(*Package) **T) Kind {
 	return Kind{ID: id, Title: title, Description: description, Single: true,
+		has: func(p *Package) []string {
+			if *field(p) == nil {
+				return nil
+			}
+			return []string{""}
+		},
 		put: func(p *Package, _, name string, raw []byte) error {
 			v := new(T)
 			*field(p) = v
@@ -246,11 +261,7 @@ func Files(files fs.FS) (Game, []File, error) {
 	}
 	var out []File
 	for _, k := range Kinds {
-		ids := []string{""}
-		if !k.Single {
-			ids = k.has(p)
-		}
-		for _, id := range ids {
+		for _, id := range k.has(p) {
 			raw, err := file(files, k.Path(id))
 			if err != nil {
 				return g, nil, err
@@ -295,12 +306,6 @@ func Build(g Game, parts []File) (*Package, error) {
 			return nil, err
 		}
 	}
-	if p.Rules == nil {
-		return nil, fmt.Errorf("rules.json: the file is missing or cannot be read")
-	}
-	if p.Play == nil {
-		return nil, fmt.Errorf("play.json: the file is missing or cannot be read")
-	}
 	if err := p.check(); err != nil {
 		return nil, err
 	}
@@ -315,6 +320,7 @@ func empty() *Package {
 		Creatures: map[string]*Creature{}, Cards: map[string]*Card{}, Dishes: map[string]*Dish{}, Notes: map[string]*Note{}, Links: map[string]*Link{},
 		Wards: map[string]*Ward{}, Senses: map[string]*Sense{}, Finds: map[string]*Find{}, Companions: map[string]*Companion{}, Nights: map[string]*Night{},
 		Areas: map[string]*Area{}, Places: map[string]*Place{}, Props: map[string]*Prop{}, Models: map[string]*Model{},
+		Designs: map[string]*Design{}, Blocks: map[string]*Block{}, Contracts: map[string]*Contract{},
 	}
 }
 

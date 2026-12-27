@@ -224,3 +224,39 @@ The query's `run` says what a check would read before it is asked for: scenes, t
 ### Not covered
 
 Real societies are compared with what the model remembers, not looked up on the web, and are always a question. A tenant's own edit of a built-in check's graph is not read here; edit `manuscript-sceneChecker`.
+
+## Built in forge 81b-3: one book held to another
+
+Built 2026-12-26 (`features/manuscript/story/canon.go`, and `check.go`, `findings.go`). A series has a book that is finished and one that is not, and the unfinished one may be set before it. Mark a book *settled* (`msBook.settled`) and it is the truth: when another book does not agree with it, the other is the one to change, whichever happens first.
+
+### What a settled book says
+
+The reading of a scene that finds contradictions (81b-2) also notes what the scene establishes, so nothing is read twice. A fact is kept in `msSection.check` with its quote, the entries it is about, and:
+
+- `kind`: *always* so, so *by then* (another book may differ before it, but not make it impossible), or the *first* time something happens;
+- `says`: who in the story says it, when it is not the story that does. A lie or a legend is then a question, never a mistake;
+- `past`: it is of the time before the scene, so a prequel might tell it.
+
+`manuscript.section.fact {fact, state?, own?}` is the author's word on one: struck out (*the narrator is wrong here*), left untold, or put another way. It survives another reading of the scene.
+
+### What a scene of another book is held to
+
+`Story.CheckInput` adds `C1`, `C2`… beside the entries, rules and earlier scenes: the settled books' facts about whoever and whatever is in the scene or tied to it, the nearest first, at most 20,000 characters. A fact about something the scene speaks of without naming is found by two telling words they share. Somebody with several lives is held only to the facts of the life that is living in that scene. A settled book is held to itself and to other settled books only. When a whole book is checked by somebody who may write in the settled ones, their unread scenes are read first.
+
+`Settle` decides how bad a finding across books can be: what somebody says is at most a question, *by then* at most a warning. The finding keeps the ids of the scene and the fact, and no words of the other book. `story.findings` puts those in as it is read, from what the reader may read, so somebody who has only the prequel is shown nothing of the settled book.
+
+### A death in one book, alive in another
+
+`deaths` needs no model: who dies in a scene and is alive in a later one of another book. It is a mistake where the dead stay dead, and the question *a later life, or a slip?* where some come back, with what the settled book says of that person's past beside it. Two lives tied *reborn as* end it for good.
+
+### Reading it
+
+`story.canon {page, show?, who?, find?}` gives the books as things happen (their years, whether they are settled, how much was read) and the facts: those that stand, those struck out, or what is *left to tell*, the facts of the past that no other book has shown. `msBook.years` is free text (*1911 to 1914*) and is told to the model.
+
+### Tests
+
+`testdata/series.json` is an invented settled book and a prequel with 15 contradictions and 8 traps. `TestSeriesCheck` shows with a scripted reader that each contradicted fact is in front of the model when it reads the scene that breaks it, that the traps are not made worse than a question, that a struck fact stays out, that a mended scene is the only one read again, and that a reader of the prequel alone sees nothing of the other book. `TestDeathAcrossBooks` covers lives. `TestSeriesCheckForReal` (`CHECK_REPORT=1`, `GEMINI_API_KEY`) measures a real model. **It has not been run with a real one.**
+
+### Not covered
+
+The model's own explanation of a finding across books is not kept, since it could quote the other book. The order of books is by their place in the story (`storyNumber`); books whose times overlap are read one after the other.

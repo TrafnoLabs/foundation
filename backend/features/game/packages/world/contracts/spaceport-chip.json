@@ -1,0 +1,15 @@
+{
+  "description": "With ships coming off the shipyard, the quartermaster will trust you with the spaceport tower's blueprint: bring 10 steel plates, 6 coils of copper wire and 4 solar cells in your pack, with a ship parked within 40 m of the beacon. The tower opens a spaceport over its landing pads once storage holds ice for fuel (forge 360 V39).",
+  "id": "spaceport-chip",
+  "needs": {
+    "parts": {
+      "plate": 10,
+      "solarCell": 4,
+      "wire": 6
+    }
+  },
+  "skill": "prospecting",
+  "title": "A blueprint chip for the spaceport tower",
+  "unlocks": "tower",
+  "xp": 200
+}
