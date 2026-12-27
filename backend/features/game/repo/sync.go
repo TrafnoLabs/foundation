@@ -97,7 +97,14 @@ func Sync(args features.ServiceArgs, d Deps, id, branch, keep string) (string, e
 	if r == nil {
 		return SyncUnlinked, nil
 	}
-	status, err := (&syncing{args: args, d: d, r: r, branch: branch, name: r.GitBranch(branch), keep: keep}).run()
+	work := &syncing{args: args, d: d, r: r, branch: branch, name: r.GitBranch(branch), keep: keep}
+	status, err := work.run()
+	if err == nil && branch == live.Main {
+		// What was merged there is here now: its branches are done
+		if err := work.settle(); err != nil {
+			return "", err
+		}
+	}
 	s, ok := err.(*stop)
 	if err != nil && !ok {
 		return "", err
@@ -238,6 +245,9 @@ func (s *syncing) run() (string, error) {
 			case KeepThere:
 				return s.abandon()
 			default:
+				if done, err := s.landed(s.args.Context()); err != nil || done {
+					return SyncTaken, err
+				}
 				return "", stopped(ProblemBranchGone, "the branch %s was deleted in %s. Say which side stays: the branch here, which is then made there again, or nothing of it", s.name, s.r.Repository)
 			}
 			if start, err = s.over(rec, s.r.Default); err != nil {

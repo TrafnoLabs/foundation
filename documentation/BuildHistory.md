@@ -2769,3 +2769,6 @@ Built 2026-12-27 ([Game.md](Game.md) › *Branches of a game*): conflicts that w
 
 ### Forge 81a-6: a whole book beside its parts
 Built 2026-12-27 ([Manuscript.md](Manuscript.md) › *81a-6*). `layout.Guess` finds a file that holds what two or more others do and makes the book of those; a new `why` of a span left out must be in `outWhys`, in the helper's prompt and in the app's labels. In a test of it, text made of a few stock phrases looks like a text kept twice: make it of random words.
+
+### Forge 393h-4: pull requests of a game's repository
+Built 2026-12-27 ([Game.md](Game.md) › *A game in its repository*): `game.pulls` and `game.pull` read a repository's pull requests live, the `game.pull.*` calls open, change, comment, mark ready, close, review and merge, and a branch whose pull request was merged ends here once `main` here has it. Later parts: whatever is done for somebody through the linker's connection is signed with their name (`signed`), and a decision (`person` on a `pullOp`) stays a call of the person's own, never a tool.
