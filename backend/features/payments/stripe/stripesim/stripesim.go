@@ -609,6 +609,65 @@ func (s *Sim) createRefund(w http.ResponseWriter, a *Account, f url.Values) {
 	reply(w, o)
 }
 
+// FailRefund makes a refund fail after it was made, as one to a closed
+// card does: the money is back in the balance.
+func (s *Sim) FailRefund(key, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.account(key)
+	r := a.objects[id]
+	if r == nil || r["object"] != "refund" || r["status"] != "succeeded" {
+		return fmt.Errorf("there is no refund %s to fail", id)
+	}
+	r["status"] = "failed"
+	pi := a.objects[r["payment_intent"].(string)]
+	pi["_refunded"] = toInt(pi["_refunded"]) - toInt(r["amount"])
+	s.move(a, "refund_failure", "refund_failure", toInt(r["amount"]), 0, pi["currency"].(string), "", r)
+	s.event(a, "refund.failed", r)
+	return nil
+}
+
+// disputeFee is what Stripe takes for a dispute.
+const disputeFee = 1500
+
+// Dispute takes a payment back for the buyer's bank; it gives the
+// dispute's id.
+func (s *Sim) Dispute(key, payment, reason string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.account(key)
+	pi := a.objects[payment]
+	if pi == nil || pi["object"] != "payment_intent" || pi["status"] != "succeeded" {
+		return "", fmt.Errorf("there is no payment %s to dispute", payment)
+	}
+	if reason == "" {
+		reason = "product_not_received"
+	}
+	d := map[string]any{"id": a.id("du"), "object": "dispute", "status": "needs_response", "amount": pi["amount_received"], "currency": pi["currency"], "payment_intent": payment, "reason": reason,
+		"evidence_details": map[string]any{"due_by": s.now().AddDate(0, 0, 9).Unix()}, "created": s.now().Unix()}
+	s.move(a, "adjustment", "dispute", -toInt(d["amount"]), disputeFee, pi["currency"].(string), "Chargeback withdrawal", d)
+	s.event(a, "charge.dispute.created", d)
+	return d["id"].(string), nil
+}
+
+// CloseDispute decides a dispute: won gives the money back.
+func (s *Sim) CloseDispute(key, id string, won bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.account(key)
+	d := a.objects[id]
+	if d == nil || d["object"] != "dispute" || d["status"] != "needs_response" {
+		return fmt.Errorf("there is no open dispute %s", id)
+	}
+	d["status"] = "lost"
+	if won {
+		d["status"] = "won"
+		s.move(a, "adjustment", "dispute_reversal", toInt(d["amount"]), 0, d["currency"].(string), "Chargeback reversal", d)
+	}
+	s.event(a, "charge.dispute.closed", d)
+	return nil
+}
+
 func toInt(v any) int64 {
 	switch n := v.(type) {
 	case int64:

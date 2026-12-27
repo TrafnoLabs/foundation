@@ -1,0 +1,338 @@
+{
+  "id": "cmd-store-order-keep",
+  "name": "store.order.keep",
+  "description": "Keeps who bought an order in the CRM, its receipt and what the buyer was written (forge 74b-2).",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:store",
+  "spec": {
+    "command": "order.keep",
+    "title": "Keep what was done for an order",
+    "description": "The app sends it as it follows an order up: args {buyer? (the CRM contact's id), receipt? (the PDF's file), mailed? (paid, or a refund's id), problem? (why mail was refused; empty when it was not)} on the target order.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "buyer": {
+          "type": "string",
+          "description": "The CRM contact's id"
+        },
+        "receipt": {
+          "type": "object",
+          "description": "The receipt's file, as uploaded: {id, name, size, contentType}"
+        },
+        "mailed": {
+          "type": "string",
+          "description": "What the buyer was written about: paid, or a refund's id"
+        },
+        "problem": {
+          "type": "string",
+          "description": "Why mail to the buyer was refused; empty when it was not"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "storeOrder",
+    "projection": "records.record",
+    "action": "entity:storeOrder.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{problem: kind != \"app\" ? \"the shop does this itself, when a buyer pays\" : state == nil ? \"there is no such order\" : !(string(state.payment) in [\"paid\", \"partRefunded\", \"refunded\"]) ? \"it is not paid\" : \"\", same: args.buyer == nil \u0026\u0026 args.receipt == nil \u0026\u0026 args.mailed == nil \u0026\u0026 args.problem == nil,\n   set: fromPairs(concat(args.buyer == nil ? [] : [[\"buyer\", args.buyer]], args.receipt == nil ? [] : [[\"receipt\", args.receipt]], args.mailed == nil ? [] : [[\"mailed\", fromPairs(concat(toPairs(state?.mailed ?? {}), [[args.mailed, time]]))]], args.problem == nil ? [] : [[\"mailProblem\", args.problem]]))}"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "same",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.same"
+      }
+    },
+    {
+      "id": "ifSame",
+      "type": "flow.branch",
+      "title": "Nothing to do",
+      "position": {
+        "x": 1360,
+        "y": 200
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.set"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "same",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifSame",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "same",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifSame",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "ifSame",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

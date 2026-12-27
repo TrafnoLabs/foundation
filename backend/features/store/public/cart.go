@@ -152,6 +152,8 @@ type order struct {
 	TaxName  string      `json:"taxName"`
 	Place    string      `json:"taxPlace"`
 	Total    string      `json:"total"`
+	Refunded string      `json:"refunded"`
+	Receipt  *fileRef    `json:"receipt"`
 	Currency string      `json:"currency"`
 	Email    string      `json:"email"`
 	ShipTo   *struct {
@@ -684,7 +686,7 @@ func orderPage(v *visit) {
 		v.missing("Order")
 		return
 	}
-	page := storehtml.Order{Number: int(o.Number), State: o.Payment, Pay: o.PayURL, Currency: o.Currency, Subtotal: o.Subtotal, Shipping: o.Shipping, Discount: o.Discount, Tax: o.Tax, TaxName: o.TaxName, Total: o.Total, Email: masked(o.Email)}
+	page := storehtml.Order{Number: int(o.Number), State: o.Payment, Pay: o.PayURL, Currency: o.Currency, Subtotal: o.Subtotal, Shipping: o.Shipping, Discount: o.Discount, Tax: o.Tax, TaxName: o.TaxName, Total: o.Total, Back: o.Refunded, Email: masked(o.Email)}
 	if n, _ := strconv.Atoi(v.c.Query("look")); o.Payment == "pending" && n >= 0 && n < maxLooks {
 		page.Next = v.home + "/o/" + o.ID + "?look=" + strconv.Itoa(n+1)
 	}
@@ -712,9 +714,41 @@ func orderPage(v *visit) {
 		v.keepCart(cart{})
 		v.keep(orderCookie, "", -time.Second)
 	}
+	if paid && o.Receipt != nil && v.d.Files != nil {
+		page.Receipt = v.home + "/o/" + o.ID + "/receipt"
+	}
 	res := storehtml.OrderPage(v.dressed(), page)
 	v.own("no-referrer", "'none'")
 	v.c.String(http.StatusOK, res.HTML)
+}
+
+// orderReceipt gives an order's receipt to whoever has the order's address.
+func orderReceipt(v *visit) {
+	o := v.order(v.c.Param("order"))
+	if v.failed != nil {
+		trouble(v.c, v.failed)
+		return
+	}
+	if o == nil || o.Receipt == nil || v.d.Files == nil {
+		v.missing("Receipt")
+		return
+	}
+	rc, _, ok, err := v.d.Files(v.c.Request.Context(), v.tenant, o.Receipt.ID)
+	if err != nil {
+		trouble(v.c, err)
+		return
+	}
+	if !ok {
+		v.missing("Receipt")
+		return
+	}
+	defer rc.Close()
+	v.own("no-referrer", "'none'")
+	v.c.Header("X-Content-Type-Options", "nosniff")
+	v.c.Header("Content-Security-Policy", "default-src 'none'; sandbox")
+	v.c.Header("Content-Type", "application/pdf") // the page headers above said HTML
+	v.c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="receipt-%d.pdf"`, int(o.Number)))
+	v.c.DataFromReader(http.StatusOK, -1, "application/pdf", rc, nil)
 }
 
 func after(kind string, days int) string {

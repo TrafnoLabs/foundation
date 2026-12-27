@@ -1,0 +1,216 @@
+{
+  "id": "fn-store-findOrder",
+  "name": "Find orders",
+  "description": "Finds paid orders by number, buyer or what was bought (forge 74b-2), newest first.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "number",
+            "type": "number",
+            "description": "The order's number, such as 1042",
+            "optional": true
+          },
+          {
+            "id": "email",
+            "type": "string",
+            "description": "The buyer's email address",
+            "optional": true
+          },
+          {
+            "id": "text",
+            "type": "string",
+            "description": "Words in the buyer's name or in what they bought",
+            "optional": true
+          },
+          {
+            "id": "waiting",
+            "type": "bool",
+            "description": "Only orders with something still to send",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = int(number ?? 0); let e = lower(trim(string(email ?? \"\"))); n \u003e 0 ? {where: {shop: \"main\", number: n}, limit: 1} : e != \"\" ? {where: {email: e}, sort: [{field: \"paidAt\", desc: true}], limit: 20} : {filter: {\"and\": [{field: \"shop\", op: \"eq\", value: \"main\"}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\", \"refunded\"]}]}, sort: [{field: \"paidAt\", desc: true}], limit: 500}"
+      }
+    },
+    {
+      "id": "orders",
+      "type": "records.query",
+      "title": "Orders",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "list",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let words = filter(split(lower(string(text ?? \"\")), \" \"), # != \"\"); let hits = filter(found ?? [], { let o = #; let hay = lower(string(o.name ?? \"\") + \" \" + join(map(o.lines ?? [], string(#.title) + \" \" + string(#.options ?? \"\")), \" \")); string(o.payment) in [\"paid\", \"partRefunded\", \"refunded\"] \u0026\u0026 all(words, hay contains #) \u0026\u0026 (waiting != true || o.fulfilment in [\"todo\", \"partly\"]) }); map(hits[:min(20, len(hits))], ({number: int(#.number ?? 0), paidAt: #.paidAt, payment: #.payment, name: string(#.name ?? \"\"), email: string(#.email ?? \"\"), lines: map(#.lines ?? [], ({line: #index + 1, title: #.title, options: string(#.options ?? \"\"), quantity: int(#.quantity), price: #.price, total: #.total, givenBack: int(#.back ?? 0)})), subtotal: #.subtotal, shipping: #.shipping, tax: #.tax, total: #.total, refunded: string(#.refunded ?? \"0.00\"), currency: #.currency, toSend: #.fulfilment, sendTo: #.shipTo, lookAt: #.check ?? [], dispute: #.dispute}))"
+      }
+    },
+    {
+      "id": "summary",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "len(l) == 0 ? \"No such order\" : len(l) == 1 ? \"Order \" + string(l[0].number) : string(len(l)) + \" orders\""
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "orders",
+            "type": "json"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "number"
+      },
+      "to": {
+        "node": "q",
+        "pin": "number"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "email"
+      },
+      "to": {
+        "node": "q",
+        "pin": "email"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "orders",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "orders",
+        "pin": "records"
+      },
+      "to": {
+        "node": "list",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "text"
+      },
+      "to": {
+        "node": "list",
+        "pin": "text"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "waiting"
+      },
+      "to": {
+        "node": "list",
+        "pin": "waiting"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "list",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "orders"
+      }
+    },
+    {
+      "from": {
+        "node": "summary",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    }
+  ]
+}

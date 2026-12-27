@@ -13,6 +13,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -646,4 +647,41 @@ func Send(x *cognition.Exec, b *bus.Bus, typ, target string, args any) ([]live.P
 		return nil, x.Fail(503, log.Code("no_bus").New("there is no command bus"))
 	}
 	return busSender{args: x.ServiceArgs, bus: b}.Command(typ, target, args)
+}
+
+// SendTogether sends several commands as one atomic commit, as the run's
+// principal (forge 74b-2): all of them or none. In a sandboxed run they are
+// decided in turn, those before a refused one staying decided there. A page
+// and a preview send one command at a time, each its own gesture, so a host
+// that sends for the run is refused, except a test's, which records them.
+func SendTogether(x *cognition.Exec, b *bus.Bus, ops []live.Op) ([]live.Problem, *features.ServiceResponse) {
+	if t, ok := x.Host.(*TestSender); ok {
+		for _, op := range ops {
+			t.Command(op.Command, op.Target, op.Args)
+		}
+		return nil, nil
+	}
+	if _, ok := x.Host.(Sender); ok {
+		return nil, x.Fail(http.StatusBadRequest, log.Code("not_together").New("a page sends one command at a time: send them together from a job"))
+	}
+	if dry := bus.DryOf(x.Context()); dry != nil {
+		for i, op := range ops {
+			problems, fail := (busSender{args: x.ServiceArgs}).Command(op.Command, op.Target, op.Args)
+			if fail != nil {
+				for j := range problems {
+					problems[j].Path = strings.TrimSuffix(fmt.Sprintf("ops.%d.%s", i, problems[j].Path), ".")
+				}
+				return problems, fail
+			}
+		}
+		return nil, nil
+	}
+	if b == nil {
+		return nil, x.Fail(http.StatusServiceUnavailable, log.Code("no_bus").New("there is no command bus"))
+	}
+	res := b.Transact(bus.Request{ServiceArgs: x.ServiceArgs, ID: "bp-" + strconv.FormatUint(features.NewTSID(), 10)}, ops, false)
+	if res.Common.Code >= 300 {
+		return res.Problems, &res.Common
+	}
+	return nil, nil
 }

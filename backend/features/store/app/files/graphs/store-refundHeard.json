@@ -1,0 +1,1545 @@
+{
+  "id": "store-refundHeard",
+  "name": "A refund at Stripe",
+  "description": "Looks at a refund Stripe told of (forge 74b-2): one started here is finished if it was not; one made on Stripe's own pages is kept on its order and posted; one that came back is taken back everywhere. One at a time for an order, and nothing twice.",
+  "kind": "server.action",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "order",
+            "type": "string",
+            "description": "The order's id"
+          },
+          {
+            "id": "refund",
+            "type": "string",
+            "description": "Stripe's id of the refund"
+          },
+          {
+            "id": "amount",
+            "type": "string",
+            "description": "How much, such as 5.00"
+          },
+          {
+            "id": "status",
+            "type": "string",
+            "description": "Where Stripe says it is"
+          }
+        ]
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "order",
+      "type": "records.get",
+      "title": "The order",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "knownQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {order: id}, limit: 200}"
+      }
+    },
+    {
+      "id": "known",
+      "type": "records.query",
+      "title": "Its refunds",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeRefund"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let o = order; let b = o?.back ?? {}; let paid = {ship: dec(string(o?.shipping ?? \"0\"), 2), tax: dec(string(o?.tax ?? \"0\"), 2)}; let G = decSub(decSub(o?.total ?? \"0\", paid.ship), paid.tax);\n  let rg = dec(decSub(G, b.goods ?? \"0\"), 2); let rs = dec(decSub(paid.ship, b.shipping ?? \"0\"), 2); let rt = dec(decSub(paid.tax, b.tax ?? \"0\"), 2); let rx = dec(decSub(o?.taxed ?? \"0\", b.taxed ?? \"0\"), 2); let left = dec(decAdd(decAdd(rg, rs), rt), 2);\nlet it = find(had ?? [], string(#.stripe ?? \"\") == re); let open = filter(had ?? [], #.status == \"pending\" \u0026\u0026 decCmp(#.amount, amount) == 0); let bad = status in [\"failed\", \"canceled\"];\n  let what = o == nil ? \"nothing\" : bad ? (it != nil \u0026\u0026 it.status == \"done\" ? \"back\" : \"nothing\") : it != nil ? \"nothing\" : len(open) \u003e 0 ? \"ours\" : decCmp(amount, left) \u003e 0 ? \"over\" : \"found\"; let mine = what == \"ours\" ? open[0] : it; let part = what == \"found\" ? (decCmp(amount, left) == 0 ? {goods: rg, shipping: rs, tax: rt, taxed: rx} : (let t = decDiv(decMul(rt, amount), left, 2); let net = decSub(amount, t); let g = decCmp(net, rg) \u003e 0 ? rg : dec(net, 2); ({goods: g, shipping: dec(decSub(net, g), 2), tax: dec(t, 2), taxed: decCmp(rt, 0) == 0 ? \"0.00\" : dec(decDiv(decMul(rx, t), rt, 2), 2)}))) : {};\n  let r = what == \"found\" ? {goods: part.goods, shipping: part.shipping, tax: part.tax, taxed: part.taxed, amount: amount} : what == \"back\" ? {goods: decNeg(mine.goods ?? \"0\"), shipping: decNeg(mine.shipping ?? \"0\"), tax: decNeg(mine.tax ?? \"0\"), amount: decNeg(mine.amount)} : mine ?? {};\n  {what: what, r: r, also: what == \"ours\" ? [{command: \"store.refund.done\", target: string(mine._id), args: {stripe: re}}] : what == \"found\" ? [{command: \"store.refund.found\", target: re, args: {order: string(o._id), amount: amount, goods: part.goods, shipping: part.shipping, tax: part.tax, taxed: part.taxed}}] : [],\n   mine: string(mine?._id ?? \"none\"), taxed: string(mine?.taxed ?? \"0\")}"
+      }
+    },
+    {
+      "id": "isNew",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p.what in [\"ours\", \"found\"]"
+      }
+    },
+    {
+      "id": "r",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.r"
+      }
+    },
+    {
+      "id": "also",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "p.also"
+      }
+    },
+    {
+      "id": "ifNew",
+      "type": "flow.branch",
+      "title": "Is it new here?",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "biz",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "business",
+      "type": "records.get",
+      "title": "Billing's settings",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "chartQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {active: true}, limit: 1000, fields: [\"type\"]}"
+      }
+    },
+    {
+      "id": "chart",
+      "type": "records.query",
+      "title": "The accounts there are",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
+      "id": "rateId",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(o?.taxRate ?? \"\") == \"\" ? \"none\" : string(o.taxRate)"
+      }
+    },
+    {
+      "id": "rate",
+      "type": "records.get",
+      "title": "The tax charged",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingTaxRate"
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "title": "Today, for the business",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "let z = string(b?.zone ?? \"\"); date(time).In(timezone(z matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? z : \"UTC\")).Format(\"2006-01-02\")"
+      }
+    },
+    {
+      "id": "monthId",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "today[0:7]"
+      }
+    },
+    {
+      "id": "month",
+      "type": "records.get",
+      "title": "Is its month open?",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingPeriod"
+      }
+    },
+    {
+      "id": "day",
+      "type": "data.expression",
+      "title": "The day it counts on",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "month?.status == \"closed\" ? date(today[0:7] + \"-01T00:00:00Z\").AddDate(0, 1, 0).Format(\"2006-01-02\") : today"
+      }
+    },
+    {
+      "id": "main",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"main\""
+      }
+    },
+    {
+      "id": "shop",
+      "type": "records.get",
+      "title": "The shop",
+      "position": {
+        "x": 340,
+        "y": 800
+      },
+      "config": {
+        "entity": "storeShop"
+      }
+    },
+    {
+      "id": "giveS",
+      "type": "data.expression",
+      "title": "The refund and its entry",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let has = map(chart ?? [], string(#._id)); let own = string(b?.incomeAccount ?? \"\"); let inc = own in has ? own : \"4000\"; let post = \"4200\" in has ? \"4200\" : inc; let taxAt = string(rate?.account ?? \"\") in has ? string(rate.account) : \"2100\"; let back = \"4800\" in has ? \"4800\" : inc; let label = \"Refund for shop order \" + string(int(o?.number ?? 0)); let id = string(re ?? \"\");\n  let sides = [{account: back, v: r.goods ?? \"0\"}, {account: post, v: r.shipping ?? \"0\"}, {account: taxAt, v: r.tax ?? \"0\"}, {account: \"1050\", v: decNeg(r.amount ?? \"0\")}];\n  concat(also ?? [], [{command: \"billing.entry.post\", target: \"refund-\" + id, args: {date: day, memo: label, sourceKind: \"saleRefund\", sourceId: id, lines: map(filter(sides, decCmp(#.v, 0) != 0), (decCmp(#.v, 0) \u003e 0 ? {account: #.account, debit: dec(#.v, 2), memo: label} : {account: #.account, credit: dec(decNeg(#.v), 2), memo: label})),\n     effects: {record: {entity: \"billingTaking\", id: id, values: {label: label, kind: \"refund\", payment: string(o?.paymentIntent ?? \"\"), amount: r.amount, tax: r.tax, taxed: r.taxed, taxRate: o?.taxHow == \"rates\" ? string(o?.taxRate ?? \"\") : \"\", taxName: string(rate?.name ?? \"\"), taxPercent: string(rate?.percent ?? \"\")}}}}}])"
+      }
+    },
+    {
+      "id": "give",
+      "type": "live.sendCommands",
+      "title": "Given back, and in the books",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "giveDW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"done\""
+      }
+    },
+    {
+      "id": "giveD",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "giveBk",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(cmd ?? \"\") == \"billing.entry.post\""
+      }
+    },
+    {
+      "id": "giveIf",
+      "type": "flow.branch",
+      "title": "Was it the books?",
+      "position": {
+        "x": 3060,
+        "y": 0
+      }
+    },
+    {
+      "id": "giveWho",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "sh?.tell ?? []"
+      }
+    },
+    {
+      "id": "giveTi",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"A refund could not be put in the books\""
+      }
+    },
+    {
+      "id": "giveBo",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Billing says: \" + string(m ?? \"\") + \". It is tried again by itself; nothing is lost.\""
+      }
+    },
+    {
+      "id": "giveLn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:storeOrder/\" + string(o?._id ?? \"\")"
+      }
+    },
+    {
+      "id": "giveKe",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"store-books-\" + string(re)"
+      }
+    },
+    {
+      "id": "giveTell",
+      "type": "notify.send",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "kind": "store"
+      }
+    },
+    {
+      "id": "giveM",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "giveA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "retryable": true
+      }
+    },
+    {
+      "id": "back",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "p.what == \"back\""
+      }
+    },
+    {
+      "id": "ifBack",
+      "type": "flow.branch",
+      "title": "Did it come back?",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "noneW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"nothing\""
+      }
+    },
+    {
+      "id": "none",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "undoS",
+      "type": "data.expression",
+      "title": "The refund taken back, and its entry",
+      "position": {
+        "x": 2040,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "let has = map(chart ?? [], string(#._id)); let own = string(b?.incomeAccount ?? \"\"); let inc = own in has ? own : \"4000\"; let post = \"4200\" in has ? \"4200\" : inc; let taxAt = string(rate?.account ?? \"\") in has ? string(rate.account) : \"2100\"; let back = \"4800\" in has ? \"4800\" : inc; let label = \"Refund for shop order \" + string(int(o?.number ?? 0)) + \" that came back\"; let id = string(re ?? \"\") + \"-back\";\n  let sides = [{account: back, v: r.goods ?? \"0\"}, {account: post, v: r.shipping ?? \"0\"}, {account: taxAt, v: r.tax ?? \"0\"}, {account: \"1050\", v: decNeg(r.amount ?? \"0\")}];\n  [{command: \"store.refund.failed\", target: p.mine, args: {why: \"the buyer's bank sent it back\"}}, {command: \"billing.entry.post\", target: \"refund-\" + id, args: {date: day, memo: label, sourceKind: \"saleRefund\", sourceId: id, lines: map(filter(sides, decCmp(#.v, 0) != 0), (decCmp(#.v, 0) \u003e 0 ? {account: #.account, debit: dec(#.v, 2), memo: label} : {account: #.account, credit: dec(decNeg(#.v), 2), memo: label})),\n     effects: {record: {entity: \"billingTaking\", id: id, values: {label: label, kind: \"sale\", payment: string(o?.paymentIntent ?? \"\"), amount: decNeg(r.amount), tax: decNeg(r.tax ?? \"0\"), taxed: p.taxed, taxRate: o?.taxHow == \"rates\" ? string(o?.taxRate ?? \"\") : \"\", taxName: string(rate?.name ?? \"\"), taxPercent: string(rate?.percent ?? \"\")}}}}}]"
+      }
+    },
+    {
+      "id": "undo",
+      "type": "live.sendCommands",
+      "title": "Taken back, here and in the books",
+      "position": {
+        "x": 2380,
+        "y": 400
+      }
+    },
+    {
+      "id": "undoDW",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"came back\""
+      }
+    },
+    {
+      "id": "undoD",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 800
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "status",
+            "type": "string",
+            "description": "What was done"
+          }
+        ]
+      }
+    },
+    {
+      "id": "undoBk",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 1000
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(cmd ?? \"\") == \"billing.entry.post\""
+      }
+    },
+    {
+      "id": "undoIf",
+      "type": "flow.branch",
+      "title": "Was it the books?",
+      "position": {
+        "x": 3060,
+        "y": 200
+      }
+    },
+    {
+      "id": "undoWho",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "sh?.tell ?? []"
+      }
+    },
+    {
+      "id": "undoTi",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1800
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"A refund that came back could not be put in the books\""
+      }
+    },
+    {
+      "id": "undoBo",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Billing says: \" + string(m ?? \"\") + \". It is tried again by itself; nothing is lost.\""
+      }
+    },
+    {
+      "id": "undoLn",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:storeOrder/\" + string(o?._id ?? \"\")"
+      }
+    },
+    {
+      "id": "undoKe",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"store-books-back-\" + string(re)"
+      }
+    },
+    {
+      "id": "undoTell",
+      "type": "notify.send",
+      "position": {
+        "x": 3400,
+        "y": 200
+      },
+      "config": {
+        "kind": "store"
+      }
+    },
+    {
+      "id": "undoM",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 1400
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"\") == \"\" ? \"it was refused\" : string(m)"
+      }
+    },
+    {
+      "id": "undoA",
+      "type": "jobs.fail",
+      "title": "Again in a moment",
+      "position": {
+        "x": 3740,
+        "y": 200
+      },
+      "config": {
+        "retryable": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "order",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "order"
+      },
+      "to": {
+        "node": "knownQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "knownQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "known",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "order"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "had"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "refund"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "re"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "amount"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "amount"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "status"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "isNew",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "r",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "also",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifNew",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isNew",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifNew",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "value"
+      },
+      "to": {
+        "node": "business",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "chartQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "chart",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "rateId",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "rateId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rate",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "today",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "monthId",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "monthId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "month",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "day",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "month",
+        "pin": "record"
+      },
+      "to": {
+        "node": "day",
+        "pin": "month"
+      }
+    },
+    {
+      "from": {
+        "node": "main",
+        "pin": "value"
+      },
+      "to": {
+        "node": "shop",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "r",
+        "pin": "value"
+      },
+      "to": {
+        "node": "giveS",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "refund"
+      },
+      "to": {
+        "node": "giveS",
+        "pin": "re"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "giveS",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "also",
+        "pin": "value"
+      },
+      "to": {
+        "node": "giveS",
+        "pin": "also"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "giveS",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "chart",
+        "pin": "records"
+      },
+      "to": {
+        "node": "giveS",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "rate",
+        "pin": "record"
+      },
+      "to": {
+        "node": "giveS",
+        "pin": "rate"
+      }
+    },
+    {
+      "from": {
+        "node": "day",
+        "pin": "value"
+      },
+      "to": {
+        "node": "giveS",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNew",
+        "pin": "true"
+      },
+      "to": {
+        "node": "give",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "giveS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "give",
+        "pin": "commands"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "giveD",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "giveDW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "giveD",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "refused"
+      },
+      "to": {
+        "node": "giveBk",
+        "pin": "cmd"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "giveIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "giveBk",
+        "pin": "value"
+      },
+      "to": {
+        "node": "giveIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "giveWho",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "message"
+      },
+      "to": {
+        "node": "giveBo",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "giveLn",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "refund"
+      },
+      "to": {
+        "node": "giveKe",
+        "pin": "re"
+      }
+    },
+    {
+      "from": {
+        "node": "giveIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "giveTell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "giveWho",
+        "pin": "value"
+      },
+      "to": {
+        "node": "giveTell",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "giveTi",
+        "pin": "value"
+      },
+      "to": {
+        "node": "giveTell",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "giveBo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "giveTell",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "giveLn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "giveTell",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "giveKe",
+        "pin": "value"
+      },
+      "to": {
+        "node": "giveTell",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "give",
+        "pin": "message"
+      },
+      "to": {
+        "node": "giveM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "giveTell",
+        "pin": "then"
+      },
+      "to": {
+        "node": "giveA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "giveM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "giveA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "giveIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "giveA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "back",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "ifNew",
+        "pin": "false"
+      },
+      "to": {
+        "node": "ifBack",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "back",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifBack",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifBack",
+        "pin": "false"
+      },
+      "to": {
+        "node": "none",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noneW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "none",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "r",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undoS",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "refund"
+      },
+      "to": {
+        "node": "undoS",
+        "pin": "re"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "undoS",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undoS",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "undoS",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "chart",
+        "pin": "records"
+      },
+      "to": {
+        "node": "undoS",
+        "pin": "chart"
+      }
+    },
+    {
+      "from": {
+        "node": "rate",
+        "pin": "record"
+      },
+      "to": {
+        "node": "undoS",
+        "pin": "rate"
+      }
+    },
+    {
+      "from": {
+        "node": "day",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undoS",
+        "pin": "day"
+      }
+    },
+    {
+      "from": {
+        "node": "ifBack",
+        "pin": "true"
+      },
+      "to": {
+        "node": "undo",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "undoS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undo",
+        "pin": "commands"
+      }
+    },
+    {
+      "from": {
+        "node": "undo",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "undoD",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "undoDW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undoD",
+        "pin": "status"
+      }
+    },
+    {
+      "from": {
+        "node": "undo",
+        "pin": "refused"
+      },
+      "to": {
+        "node": "undoBk",
+        "pin": "cmd"
+      }
+    },
+    {
+      "from": {
+        "node": "undo",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "undoIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "undoBk",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undoIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "shop",
+        "pin": "record"
+      },
+      "to": {
+        "node": "undoWho",
+        "pin": "sh"
+      }
+    },
+    {
+      "from": {
+        "node": "undo",
+        "pin": "message"
+      },
+      "to": {
+        "node": "undoBo",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "order",
+        "pin": "record"
+      },
+      "to": {
+        "node": "undoLn",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "refund"
+      },
+      "to": {
+        "node": "undoKe",
+        "pin": "re"
+      }
+    },
+    {
+      "from": {
+        "node": "undoIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "undoTell",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "undoWho",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undoTell",
+        "pin": "recipients"
+      }
+    },
+    {
+      "from": {
+        "node": "undoTi",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undoTell",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "undoBo",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undoTell",
+        "pin": "body"
+      }
+    },
+    {
+      "from": {
+        "node": "undoLn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undoTell",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "undoKe",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undoTell",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "undo",
+        "pin": "message"
+      },
+      "to": {
+        "node": "undoM",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "undoTell",
+        "pin": "then"
+      },
+      "to": {
+        "node": "undoA",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "undoM",
+        "pin": "value"
+      },
+      "to": {
+        "node": "undoA",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "undoIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "undoA",
+        "pin": "then"
+      }
+    }
+  ]
+}

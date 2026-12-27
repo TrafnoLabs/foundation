@@ -247,3 +247,12 @@ Tests: `features/billing/statement`, and forge's `starter/crm` `TestBillingState
 Which recurring invoice or late notice is due is still decided by the UTC day, once a day.
 
 Tests: forge's `starter/crm` `TestBillingPayNow`, `TestBillingStripeBalance`, `TestBillingSubscriptions` (in a zone where it is another day than in UTC), `TestBillingInvoices`, and its golden test `billing-month`.
+
+## Changed in forge 74b-2: money another app takes
+
+An app that takes money through Billing's Stripe connection itself, as the Store does, posts it with `billing.entry.post` and `effects.record {entity: "billingTaking", id, values}`: the id is Stripe's of the payment or refund, the values `{label, kind: sale | refund, payment, amount, taxed, tax, taxRate or taxName, taxPercent}`, and what the entry moves on 1050 must be the amount. Then:
+
+- the reading of Stripe's balance knows the payment and posts only its fee; a refund of such a payment that has no taking of its own waits (`check`) until the app posts it, and a taking arriving later makes the reading look again (`onTaking`);
+- `billing.salesTax` counts it, by its rate, or as *Worked out by Stripe*, with an empty percent, when Stripe Tax did.
+
+`billing.setup` makes one more account, 4200 *Postage charged*; a business set up before gets it by pressing set up again, and until then postage counts as income. An entry's lines are written by one node, since a loop came near the 200 steps a run may take.
