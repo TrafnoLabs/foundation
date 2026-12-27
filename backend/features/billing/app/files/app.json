@@ -9,6 +9,7 @@
     "billingCreditNote",
     "billingEntry",
     "billingExpense",
+    "billingExport",
     "billingIncome",
     "billingInvoice",
     "billingItem",
@@ -203,6 +204,27 @@
       "action": "entity:billingReceipt.update",
       "title": "Follow the expense of a receipt",
       "description": "Brings a receipt in step with its expense; target its id."
+    },
+    {
+      "type": "period.reopen",
+      "graph": "cmd-billing-period-reopen",
+      "action": "entity:billingPeriod.update",
+      "title": "Open a month again",
+      "description": "Opens the closed target month (YYYY-MM) again, so entries post in it; only the billing Owner or the tenant's Owner may. Files already given to an accountant do not change."
+    },
+    {
+      "type": "export.ask",
+      "graph": "cmd-billing-export-ask",
+      "action": "entity:billingExport.create",
+      "title": "Make the files for the accountant",
+      "description": "Asks for the books of a range of days as files for an accountant: args {from, to} (YYYY-MM-DD, at most two years). The app makes them in the background and tells who asked."
+    },
+    {
+      "type": "export.keep",
+      "graph": "cmd-billing-export-keep",
+      "action": "entity:billingExport.update",
+      "title": "Keep the files for the accountant",
+      "description": "Keeps the files made for an accountant, or why they could not be made. The app's own."
     }
   ],
   "queries": [
@@ -230,6 +252,26 @@
       "name": "spent",
       "graph": "qry-billing-spent",
       "description": "What the business spent in a month and in its year, from its posted expenses: {month, from, to, year, yearFrom, yearTo, currency, total, count, categories: [{id, name, amount, count}], vendors: [{id, name, amount, count, category}] (the year's, the most spent first), yearTotal, drafts}. params {month?: YYYY-MM, this month in the business's time zone when left out}."
+    },
+    {
+      "name": "books",
+      "graph": "qry-billing-books",
+      "description": "What the business made: {unit, from, to, beforeFrom, beforeTo, today, basis, currency, income: [{account, name, amount, before}], expenses: [the same], incomeTotal, incomeBefore, expenseTotal, expenseBefore, profit, profitBefore}, before being the same span before it. params {unit?: month, quarter or year; day?: a day in it; or from and to; basis?: cash or accrual, the business's own choice when left out}."
+    },
+    {
+      "name": "bookLines",
+      "graph": "qry-billing-bookLines",
+      "description": "The records one figure of billing.books is made of: {from, to, basis, account, name, type, total, rows: [{id, date, memo, amount, kind, source, reversed}], more}, the newest first; what was taken back is there twice, once each way. params {account, from, to, basis?}."
+    },
+    {
+      "name": "salesTax",
+      "graph": "qry-billing-salesTax",
+      "description": "Sales tax over a span: {from, to, basis, currency, rates: [{rate, name, percent, sales, tax}] (what customers were charged at each rate, less credit notes), untaxed, collected, refunded (given back through Stripe), other (income entered by hand and corrections), total, paid (sent to the tax office), owed (what the books hold for it at the end, tax on unpaid invoices included)}. params {unit?, day?; or from and to; basis?}."
+    },
+    {
+      "name": "closing",
+      "graph": "qry-billing-closing",
+      "description": "What is left to do before a month is closed: {month, status: open or closed, over (the month has ended), today, canClose, receipts, expenses, income, stripe, invoices (how many wait), left (their sum), balanced, months: [{month, status, entries, closedAt}] (the newest first)}. params {month?: YYYY-MM; the oldest open month that has ended when left out}."
     }
   ],
   "tools": [
@@ -266,7 +308,7 @@
       "graph": "fn-billing-issueCreditNote",
       "title": "Credit an invoice",
       "effect": "write",
-      "description": "Takes an amount off an open invoice with a credit note (args invoice, amount, reason, date?): posts Sales against Accounts receivable."
+      "description": "Takes an amount off an open invoice with a credit note (args invoice, amount, reason, date?): gives back its share of the income and the sales tax, against Accounts receivable."
     },
     {
       "name": "findInvoice",
@@ -364,7 +406,7 @@
       "graph": "fn-billing-moneySummary",
       "title": "Money in and out",
       "effect": "read",
-      "description": "What came in and went out over a range of days (from, to): the total of each income and expense account, the totals and the profit, worked out from the books. Answer questions about how much was earned or spent with this, never by adding up yourself."
+      "description": "What came in and went out over a range of days (from, to): the total of each income and expense account, the totals and the profit, worked out from the books, by cash (an invoice counts when it is paid) or accrual (when it was sent; args basis, the business's own choice when left out). Say which when you answer. Answer questions about how much was earned or spent with this, never by adding up yourself."
     },
     {
       "name": "testPayment",
@@ -400,6 +442,7 @@
         "entity:billingCreditNote.*",
         "entity:billingEntry.*",
         "entity:billingExpense.*",
+        "entity:billingExport.*",
         "entity:billingIncome.*",
         "entity:billingInvoice.*",
         "entity:billingItem.*",
@@ -432,6 +475,7 @@
         "entity:billingCreditNote.*",
         "entity:billingEntry.*",
         "entity:billingExpense.*",
+        "entity:billingExport.*",
         "entity:billingIncome.*",
         "entity:billingInvoice.*",
         "entity:billingItem.*",
@@ -464,6 +508,7 @@
         "entity:billingCreditNote.read",
         "entity:billingEntry.read",
         "entity:billingExpense.read",
+        "entity:billingExport.read",
         "entity:billingIncome.read",
         "entity:billingInvoice.read",
         "entity:billingItem.read",
@@ -581,6 +626,12 @@
       "graph": "billing-onExpense",
       "title": "The expense of a receipt changed",
       "description": "Marks a receipt as in the books once its expense is posted, and as set aside when the draft is deleted"
+    },
+    {
+      "id": "onExport",
+      "graph": "billing-onExport",
+      "title": "An accountant's files were asked for",
+      "description": "Makes the files in the background, once, and tells who asked"
     }
   ]
 }

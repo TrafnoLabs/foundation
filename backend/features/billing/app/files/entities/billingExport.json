@@ -1,0 +1,106 @@
+{
+  "id": "billingExport",
+  "name": "Files for the accountant",
+  "owner": "app:billing",
+  "description": "The books of a range of days as files for an accountant (forge 55l-2): a zip of CSV files and the receipts. Asked for with billing.export.ask and made by the app in the background; it holds the books as they were when it was made.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What it holds, such as Books 2026-01-01 to 2026-12-31"
+    },
+    {
+      "id": "from",
+      "name": "From",
+      "type": "date",
+      "description": "The first day",
+      "required": true
+    },
+    {
+      "id": "to",
+      "name": "To",
+      "type": "date",
+      "description": "The last day",
+      "required": true
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "making, ready or failed",
+      "options": [
+        {
+          "id": "making",
+          "name": "Being made"
+        },
+        {
+          "id": "ready",
+          "name": "Ready"
+        },
+        {
+          "id": "failed",
+          "name": "Not made"
+        }
+      ],
+      "default": "making"
+    },
+    {
+      "id": "files",
+      "name": "Files",
+      "type": "list",
+      "description": "The zip; several when the receipts do not fit in one, the books in the first",
+      "items": {
+        "id": "item",
+        "name": "File",
+        "type": "file"
+      }
+    },
+    {
+      "id": "receipts",
+      "name": "Receipts",
+      "type": "number",
+      "description": "How many receipts are in it"
+    },
+    {
+      "id": "left",
+      "name": "Left out",
+      "type": "tags",
+      "description": "The files that could not be put in, and why"
+    },
+    {
+      "id": "problem",
+      "name": "Problem",
+      "type": "text",
+      "description": "Why it could not be made"
+    },
+    {
+      "id": "askedAt",
+      "name": "Asked for",
+      "type": "dateTime",
+      "description": "When it was asked for"
+    },
+    {
+      "id": "readyAt",
+      "name": "Ready at",
+      "type": "dateTime",
+      "description": "When it was made"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_asked",
+      "fields": [
+        "askedAt"
+      ]
+    }
+  ],
+  "access": {
+    "commands": [
+      "billing.export.ask",
+      "billing.export.keep",
+      "record.delete"
+    ]
+  }
+}
