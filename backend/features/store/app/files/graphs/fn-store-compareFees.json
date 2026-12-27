@@ -1,0 +1,213 @@
+{
+  "id": "fn-store-compareFees",
+  "name": "Compare fees with Etsy",
+  "description": "What is left of a sale on Etsy and in the seller's own shop (forge 74e-2), fee by fee, with where each was read and when.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "price",
+            "type": "string",
+            "description": "What the thing costs, such as 24.00"
+          },
+          {
+            "id": "postage",
+            "type": "string",
+            "description": "What the buyer pays for posting; left out when it is free or a download",
+            "optional": true
+          },
+          {
+            "id": "tax",
+            "type": "string",
+            "description": "The sales tax the buyer pays",
+            "optional": true
+          },
+          {
+            "id": "large",
+            "type": "bool",
+            "description": "Whether they sold for $10,000 or more on Etsy in a year",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "fees",
+      "type": "store.compareFees",
+      "position": {
+        "x": 340,
+        "y": 0
+      }
+    },
+    {
+      "id": "comparison",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "c"
+      }
+    },
+    {
+      "id": "summary",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(p ?? \"\") != \"\" ? string(p) : \"Left on Etsy \" + string(c.etsy.left) + \", in your own shop \" + string(c.own.left)"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "comparison",
+            "type": "json"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "price"
+      },
+      "to": {
+        "node": "fees",
+        "pin": "price"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "postage"
+      },
+      "to": {
+        "node": "fees",
+        "pin": "postage"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "tax"
+      },
+      "to": {
+        "node": "fees",
+        "pin": "tax"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "large"
+      },
+      "to": {
+        "node": "fees",
+        "pin": "large"
+      }
+    },
+    {
+      "from": {
+        "node": "fees",
+        "pin": "comparison"
+      },
+      "to": {
+        "node": "comparison",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "fees",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "fees",
+        "pin": "comparison"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "c"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "comparison",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "comparison"
+      }
+    },
+    {
+      "from": {
+        "node": "fees",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "summary",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    }
+  ]
+}

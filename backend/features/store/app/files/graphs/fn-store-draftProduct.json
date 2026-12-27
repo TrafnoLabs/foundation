@@ -76,6 +76,12 @@
             "type": "json",
             "description": "Every combination: [{option1, option2?, price, weight?, stock?}]",
             "optional": true
+          },
+          {
+            "id": "own",
+            "type": "bool",
+            "description": "Whether the person said that a long text they pasted is their own",
+            "optional": true
           }
         ]
       }
@@ -219,6 +225,10 @@
             "type": "bool"
           },
           {
+            "id": "error",
+            "type": "string"
+          },
+          {
             "id": "summary",
             "type": "string"
           }
@@ -238,10 +248,76 @@
       }
     },
     {
+      "id": "check",
+      "type": "store.checkListing",
+      "title": "Nothing they did not say",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "made",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "string(p ?? \"\") != \"\""
+      }
+    },
+    {
+      "id": "ifMade",
+      "type": "flow.branch",
+      "title": "Something they did not say",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "ask",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "error",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "askS",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Not done: it said something you never told it, and is asked to leave that out\""
+      }
+    },
+    {
       "id": "save",
       "type": "live.sendCommand",
       "position": {
-        "x": 1700,
+        "x": 2720,
         "y": 200
       },
       "config": {
@@ -252,7 +328,7 @@
       "id": "whyNot",
       "type": "data.expression",
       "position": {
-        "x": 2040,
+        "x": 3060,
         "y": 0
       },
       "config": {
@@ -264,7 +340,7 @@
       "id": "failed",
       "type": "flow.return",
       "position": {
-        "x": 2380,
+        "x": 3400,
         "y": 0
       },
       "config": {
@@ -272,6 +348,10 @@
           {
             "id": "done",
             "type": "bool"
+          },
+          {
+            "id": "error",
+            "type": "string"
           },
           {
             "id": "summary",
@@ -297,7 +377,7 @@
       "type": "data.expression",
       "position": {
         "x": 0,
-        "y": 1000
+        "y": 1200
       },
       "config": {
         "type": "string",
@@ -308,7 +388,7 @@
       "id": "ret",
       "type": "flow.return",
       "position": {
-        "x": 2040,
+        "x": 3060,
         "y": 200
       },
       "config": {
@@ -471,6 +551,16 @@
       },
       "to": {
         "node": "refused",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
         "pin": "summary"
       }
     },
@@ -560,6 +650,116 @@
         "pin": "false"
       },
       "to": {
+        "node": "check",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "check",
+        "pin": "listing"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "check",
+        "pin": "product"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "own"
+      },
+      "to": {
+        "node": "check",
+        "pin": "own"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "made",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifMade",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "made",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifMade",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMade",
+        "pin": "true"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "check",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "askS",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ask",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "ifMade",
+        "pin": "false"
+      },
+      "to": {
         "node": "save",
         "pin": "then"
       }
@@ -612,6 +812,16 @@
       "to": {
         "node": "failed",
         "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "whyNot",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "error"
       }
     },
     {

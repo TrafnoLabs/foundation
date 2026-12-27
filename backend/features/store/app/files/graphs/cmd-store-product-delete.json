@@ -146,7 +146,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : state == nil ? \"there is no product \" + target : state.publishedAt != nil ? \"it was on sale once, so it is kept for its orders: hide it\" : \"\",\n   items: map(filter(has ?? [], #.item != nil \u0026\u0026 #.active != false), ({id: string(#.item), set: {active: false}})), variants: map(has ?? [], ({id: string(#._id), delete: true})), files: map(files ?? [], ({id: string(#._id), delete: true})), addresses: map(addrs ?? [], ({id: string(#._id), delete: true}))}"
+        "expr": "{problem: kind != \"user\" ? \"only a person changes what the shop sells\" : state == nil ? \"there is no product \" + target : state.publishedAt != nil ? \"it was on sale once, so it is kept for its orders: hide it\" : \"\",\n   items: map(filter(has ?? [], #.item != nil && #.active != false), ({id: string(#.item), set: {active: false}})), variants: map(has ?? [], ({id: string(#._id), delete: true})), files: map(files ?? [], ({id: string(#._id), delete: true})), addresses: map(addrs ?? [], ({id: string(#._id), delete: true}))}"
       }
     },
     {
@@ -290,6 +290,49 @@
       },
       "config": {
         "entity": "storeProduct"
+      }
+    },
+    {
+      "id": "offer",
+      "type": "records.get",
+      "title": "Words proposed for it",
+      "position": {
+        "x": 3400,
+        "y": 400
+      },
+      "config": {
+        "entity": "storeProposal"
+      }
+    },
+    {
+      "id": "anyOffer",
+      "type": "data.expression",
+      "position": {
+        "x": 3740,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "o != nil"
+      }
+    },
+    {
+      "id": "ifOffer",
+      "type": "flow.branch",
+      "position": {
+        "x": 3740,
+        "y": 0
+      }
+    },
+    {
+      "id": "offerGone",
+      "type": "records.delete",
+      "position": {
+        "x": 4080,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeProposal"
       }
     }
   ],
@@ -621,6 +664,66 @@
       },
       "to": {
         "node": "del",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "offer",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "offer",
+        "pin": "record"
+      },
+      "to": {
+        "node": "anyOffer",
+        "pin": "o"
+      }
+    },
+    {
+      "from": {
+        "node": "del",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ifOffer",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "anyOffer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ifOffer",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "ifOffer",
+        "pin": "true"
+      },
+      "to": {
+        "node": "offerGone",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "offerGone",
         "pin": "id"
       }
     }

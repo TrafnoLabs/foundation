@@ -35,7 +35,8 @@
     "storeKey",
     "storeStock",
     "storePrint",
-    "storeImport"
+    "storeImport",
+    "storeProposal"
   ],
   "commands": [
     {
@@ -345,6 +346,20 @@
       "action": "entity:storeImport.update",
       "title": "Listings were brought",
       "description": "Keeps how far an import from Etsy is (forge 74e-1), and in the same commit asks for the next twenty listings and for the pictures of those just made. The import's own job sends it."
+    },
+    {
+      "type": "proposal.make",
+      "graph": "cmd-store-proposal-make",
+      "action": "entity:storeProduct.update",
+      "title": "Propose words for a product",
+      "description": "Keeps words for a product beside the ones it has (forge 74e-2), for whoever runs the shop to use or drop. Changes nothing a buyer sees, and takes no price. Parts proposed before and not given again stay."
+    },
+    {
+      "type": "proposal.drop",
+      "graph": "cmd-store-proposal-drop",
+      "action": "entity:storeProduct.update",
+      "title": "Drop proposed words",
+      "description": "Takes away words proposed for a product (forge 74e-2): some parts, or all of them. The product stays as it is. Dropping what is gone already does nothing."
     }
   ],
   "queries": [
@@ -361,7 +376,7 @@
     {
       "name": "product",
       "graph": "qry-store-product",
-      "description": "One product whole: {id, title, slug, description, kind, status, images: [{file, alt}], tags, collections, options, from, to, taxCode, noTax, note, madeIn, serviceHow, bookingPage, length, deposit, notice, brief, saves, onceOnSale, currency, variants: [{id, option1, option2, price, was, sku, weight (grams), stock, item (Billing's)}], files: [{id, name, file}], brought (from Etsy, else null): {left: how many pictures are still to be fetched, failed: [{url, why}], note: what to look at}, missing: [what it needs before it can be sold]}, or null when there is none; params {id}."
+      "description": "One product whole: {id, title, slug, description, kind, status, images: [{file, alt}], tags, collections, options, from, to, taxCode, noTax, note, madeIn, serviceHow, bookingPage, length, deposit, notice, brief, saves, onceOnSale, currency, variants: [{id, option1, option2, price, was, sku, weight (grams), stock, item (Billing's)}], files: [{id, name, file}], brought (from Etsy, else null): {left: how many pictures are still to be fetched, failed: [{url, why}], note: what to look at}, missing: [what it needs before it can be sold], better: [what would help it to be found and bought], proposal (words the shop helper wrote and nobody used yet, else null): {title?, description?, tags?, alts?: [{picture, file, now, words}], why, at, older (whether the product was saved since)}}, or null when there is none; params {id}."
     },
     {
       "name": "me",
@@ -437,7 +452,8 @@
         "entity:storePrint.create",
         "entity:storePrint.read",
         "entity:storePrint.update",
-        "entity:storeImport.*"
+        "entity:storeImport.*",
+        "entity:storeProposal.*"
       ]
     },
     {
@@ -463,7 +479,8 @@
         "entity:storePrint.create",
         "entity:storePrint.read",
         "entity:storePrint.update",
-        "entity:storeImport.read"
+        "entity:storeImport.read",
+        "entity:storeProposal.read"
       ]
     },
     {
@@ -478,7 +495,8 @@
         "entity:storeFile.read",
         "entity:storeAddress.read",
         "entity:billingSettings.read",
-        "entity:storeImport.read"
+        "entity:storeImport.read",
+        "entity:storeProposal.read"
       ]
     },
     {
@@ -544,7 +562,8 @@
         "entity:storeKey.*",
         "entity:storeStock.create",
         "entity:storeStock.read",
-        "entity:storeImport.*"
+        "entity:storeImport.*",
+        "entity:storeProposal.*"
       ]
     }
   ],
@@ -561,14 +580,14 @@
       "graph": "fn-store-getProduct",
       "title": "Read a product",
       "effect": "read",
-      "description": "Reads one product by its id (from store.findProducts): its description, options, every price with its stock, its files' names, and missing, what it still needs before it can be put on sale."
+      "description": "Reads one product by its id (from store.findProducts): its description, options, every price with its stock, its files' names, missing, what it still needs before it can be put on sale, better, what would help it, and proposal, words you wrote before that nobody used yet."
     },
     {
       "name": "draftProduct",
       "graph": "fn-store-draftProduct",
       "title": "Draft a product",
       "effect": "write",
-      "description": "Drafts something to sell, or changes a draft: title, kind (digital to download, physical to post, service), description as Markdown, price like 24.00, weight in grams, tags, or for one with choices options (names, at most 2) and variants [{option1, option2?, price, weight?, stock?}]; id only to change a draft there is. Say only what the person said about it: never make up a price, a size, a material or a claim. It is not on sale until the person puts it there themselves. The reply names what it still needs."
+      "description": "Drafts something to sell, or changes a draft: title, kind (digital to download, physical to post, service), description as Markdown, price like 24.00, weight in grams, tags, or for one with choices options (names, at most 2) and variants [{option1, option2?, price, weight?, stock?}]; id only to change a draft there is. Say only what the person said about it: a price, a size, a material, an origin or a claim they did not give in this conversation is refused, so leave it out and ask. It is not on sale until the person puts it there themselves. The reply names what it still needs."
     },
     {
       "name": "findOrder",
@@ -618,6 +637,27 @@
       "title": "Past Etsy sales as income",
       "effect": "write",
       "description": "Adds up an Etsy orders file the person uploaded by month: args file ({id}), keep? (true makes a draft of income in Billing for each month that has none; false or left out only shows the amounts). Etsy's fees are not in the file. The drafts count once a person posts them in Billing."
+    },
+    {
+      "name": "lookAtPictures",
+      "graph": "fn-store-lookAtPictures",
+      "title": "Look at a product's pictures",
+      "effect": "read",
+      "description": "Looks at a product's first six pictures (its id from store.findProducts) and says for each what it plainly shows, and words to describe it to somebody who cannot see it: pictures [{picture: its id, now: the words it has, shows, words}]. It does not know what the thing is made of, how big it is or where it comes from: ask the person. For what does the picture show, write alt text, describe my photos."
+    },
+    {
+      "name": "proposeListing",
+      "graph": "fn-store-proposeListing",
+      "title": "Propose words for a product",
+      "effect": "write",
+      "description": "Proposes better words for a product there is, on sale or a draft: id, and only the parts that change: title, description as Markdown, tags (all of them, at most 13), pictures [{picture: its id from store.lookAtPictures, words}], and why, a sentence on what is better. Nothing changes in the shop: it is shown beside the old words on the product's page, where the person uses it or drops it. There is no price in it. A material, size, origin or claim that neither the product nor the person said is refused: leave it out and ask. For improve this listing, better title, suggest tags, alt text."
+    },
+    {
+      "name": "compareFees",
+      "graph": "fn-store-compareFees",
+      "title": "Compare fees with Etsy",
+      "effect": "none",
+      "description": "Works out what is left of one sale on Etsy and in the person's own shop, for a seller in the United States: price like 24.00, postage and tax the buyer pays, large (whether they sold for $10,000 or more on Etsy in a year). Gives every fee with how it was worked out and its source, the case where an Etsy ad brought the buyer, and notes to say along with it. Say it when stale is not empty. For Etsy fees, is it worth leaving Etsy, what do I keep."
     }
   ],
   "triggers": [
