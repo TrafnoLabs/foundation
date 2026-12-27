@@ -2778,3 +2778,6 @@ Built 2026-12-27 ([Reader.md](Reader.md)). `epub.Open` reads any EPUB into clean
 
 ### Forge 74a-1: products of the online store
 Built 2026-12-27 ([Store.md](Store.md)). The `store` library app over Billing: the shop, products of three kinds, variants, collections, files and addresses, their commands, queries and tools. Later parts sell variants, never products; read a price from the variant; use Billing's currency and Stripe connection, never one of the store's own; and give a visitor only what is `active` or `soldOut`, since the app itself reads drafts.
+
+### Forge 81n-4: a reading link for one person
+Built 2026-12-27 ([Manuscript.md](Manuscript.md) › *Built in forge 81n-4*; [Reader.md](Reader.md) › *Changed in forge 81n-4*). `story.WriteEpub` writes a book as an EPUB; `msLink` and `manuscript/share` give one person a copy to read with no account; the reader keeps a place through a new text. Later parts: *Publish* (81d-2) adds its cover, pictures and matter to `WriteEpub`, and sharing in a channel (81n-2) makes its copies the same way.

@@ -488,4 +488,7 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 **The EPUB reader** (`features/reader`, `features/text/epub`, forge 81n-1, `documentation/Reader.md`): a book is opened only by `epub.ChildReader` and shown only by `reader.Server.Mount`, whose `find` decides **for every request** whether this person may read it, so a new place for books is another `find`, never another page. Its script and styles must run on Safari 12 (`TestOldPhones`) and everything must work with no script.
 
+
+**Reading links** (forge 81n-4, `documentation/Manuscript.md`): a book is given to somebody without an account only as a copy, made by *Copy book for a reader* and shown at `/b/<token>` from its `msLink`; a feature that replaces what a person is reading sets `reader.Visit.Book`, so that they stay at their paragraph.
+
 **Store** (`features/store/app`, forge 74a-1, `documentation/Store.md`): the `store` library app, seeded by Forge's starter after `billing`; what is sold is a `storeVariant`, whose price is the rate of its Billing item (`store-<variant>`) and changes only with it through `store.product.save`; ask what a product still needs of `store.product`'s `missing`, and put one on sale, or change what somebody can pay, only by a person's own press.
