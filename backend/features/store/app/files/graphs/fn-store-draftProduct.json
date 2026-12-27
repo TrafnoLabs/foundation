@@ -1,0 +1,688 @@
+{
+  "id": "fn-store-draftProduct",
+  "name": "Draft a product",
+  "description": "Makes a product as a draft nobody sees, or changes one that is still a draft (forge 74a-1). It never changes what is on sale, nor a price somebody can pay.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "variables": [
+    {
+      "id": "id",
+      "name": "Id",
+      "type": "string",
+      "description": "The product's id"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "title",
+            "type": "string",
+            "description": "What it is called; needed for a new one",
+            "optional": true
+          },
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The id of a draft to change; left out, a new one",
+            "optional": true
+          },
+          {
+            "id": "kind",
+            "type": "string",
+            "description": "digital, physical or service",
+            "optional": true
+          },
+          {
+            "id": "description",
+            "type": "string",
+            "description": "What it is, as Markdown",
+            "optional": true
+          },
+          {
+            "id": "price",
+            "type": "string",
+            "description": "What it costs, such as 24.00, when there is nothing to choose",
+            "optional": true
+          },
+          {
+            "id": "weight",
+            "type": "number",
+            "description": "What it weighs packed, in grams",
+            "optional": true
+          },
+          {
+            "id": "tags",
+            "type": "json",
+            "description": "Words to find it by, a list",
+            "optional": true
+          },
+          {
+            "id": "options",
+            "type": "json",
+            "description": "What a buyer chooses, a list of at most 2 names",
+            "optional": true
+          },
+          {
+            "id": "variants",
+            "type": "json",
+            "description": "Every combination: [{option1, option2?, price, weight?, stock?}]",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "newId",
+      "type": "data.newId",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "which",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "trim(string(given ?? \"\")) == \"\" ? new : trim(string(given))"
+      }
+    },
+    {
+      "id": "hold",
+      "type": "data.setVariable",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "variable": "id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.getVariable",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "variable": "id",
+        "type": "string"
+      }
+    },
+    {
+      "id": "params",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: id}"
+      }
+    },
+    {
+      "id": "q",
+      "type": "live.runQuery",
+      "title": "As it is",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "query": "store.product"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "trim(string(given ?? \"\")) != \"\" \u0026\u0026 p == nil || p != nil \u0026\u0026 p.status != \"draft\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "title": "Not a draft",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "p == nil ? \"there is no such product\" : string(p.title) + \" is not a draft: what is on sale is changed by the person, in the Store\""
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "nope",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "false"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter([[\"title\", title], [\"kind\", what], [\"description\", description], [\"price\", price], [\"weight\", weight], [\"tags\", tags], [\"options\", options], [\"variants\", variants]], #[1] != nil \u0026\u0026 string(#[1]) != \"\"))"
+      }
+    },
+    {
+      "id": "save",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "command": "store.product.save"
+      }
+    },
+    {
+      "id": "whyNot",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(m ?? \"it was not kept\")"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "link",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"workbench:storeProduct/\" + id"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"A draft in the shop, not on sale\""
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "done",
+            "type": "bool"
+          },
+          {
+            "id": "id",
+            "type": "string"
+          },
+          {
+            "id": "link",
+            "type": "string"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "which",
+        "pin": "given"
+      }
+    },
+    {
+      "from": {
+        "node": "newId",
+        "pin": "id"
+      },
+      "to": {
+        "node": "which",
+        "pin": "new"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "which",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hold",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "params",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "params",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "given"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "hold",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "why",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "title"
+      },
+      "to": {
+        "node": "args",
+        "pin": "title"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "args",
+        "pin": "what"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "description"
+      },
+      "to": {
+        "node": "args",
+        "pin": "description"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "price"
+      },
+      "to": {
+        "node": "args",
+        "pin": "price"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "weight"
+      },
+      "to": {
+        "node": "args",
+        "pin": "weight"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "tags"
+      },
+      "to": {
+        "node": "args",
+        "pin": "tags"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "options"
+      },
+      "to": {
+        "node": "args",
+        "pin": "options"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "variants"
+      },
+      "to": {
+        "node": "args",
+        "pin": "variants"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "message"
+      },
+      "to": {
+        "node": "whyNot",
+        "pin": "m"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "nope",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "whyNot",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failed",
+        "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "link",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "done"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "link",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "link"
+      }
+    },
+    {
+      "from": {
+        "node": "ok",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    }
+  ]
+}

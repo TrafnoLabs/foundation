@@ -2772,3 +2772,9 @@ Built 2026-12-27 ([Manuscript.md](Manuscript.md) › *81a-6*). `layout.Guess` fi
 
 ### Forge 393h-4: pull requests of a game's repository
 Built 2026-12-27 ([Game.md](Game.md) › *A game in its repository*): `game.pulls` and `game.pull` read a repository's pull requests live, the `game.pull.*` calls open, change, comment, mark ready, close, review and merge, and a branch whose pull request was merged ends here once `main` here has it. Later parts: whatever is done for somebody through the linker's connection is signed with their name (`signed`), and a decision (`person` on a `pullOp`) stays a call of the person's own, never a tool.
+
+### Forge 81n-1: the EPUB reader
+Built 2026-12-27 ([Reader.md](Reader.md)). `epub.Open` reads any EPUB into clean pages, in a child; `features/reader` serves them as plain pages for old phones, with the look and the place kept per person; messages take `.epub` files and draw them as cards. A server's binary must check `epub.ChildRequested` first in its `main`, as Forge's does. The next to mount a book: a reading link (81n-4), the preview of *Publish* (81d-2), chapters in a channel (81n-2), each with its own `find`.
+
+### Forge 74a-1: products of the online store
+Built 2026-12-27 ([Store.md](Store.md)). The `store` library app over Billing: the shop, products of three kinds, variants, collections, files and addresses, their commands, queries and tools. Later parts sell variants, never products; read a price from the variant; use Billing's currency and Stripe connection, never one of the store's own; and give a visitor only what is `active` or `soldOut`, since the app itself reads drafts.
