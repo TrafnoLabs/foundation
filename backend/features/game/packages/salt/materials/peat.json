@@ -1,0 +1,14 @@
+{
+  "color": "#4a3c30",
+  "found": {
+    "planet": 0.15
+  },
+  "fuel": {
+    "rate": 2,
+    "takes": 0.1
+  },
+  "id": "peat",
+  "kind": "vein",
+  "order": 3,
+  "title": "peat"
+}

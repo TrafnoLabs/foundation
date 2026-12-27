@@ -1,4 +1,4 @@
-// Ships (forge 360 V3, a thin 364, 365 and 369): a grid of 1 m blocks laid
+// Ships: a grid of 1 m blocks laid
 // out from a premade design, placed block by block, then flown by a pilot
 // in its cockpit. This module holds the design and state types, the
 // little quaternion maths they need, and ShipBody, the flight model: only
@@ -27,25 +27,25 @@ export interface ShipState {
   q: Quat
   v: [number, number, number]
   pilot: string
-  crew?: string[] // V7: the users riding as its crew
-  cargo?: Readonly<Record<string, number>> // V4: its hold, m³ by material
-  charge?: number // V4: its battery, 0 to 1
-  forge?: ForgeState // V20: the load working in a building's forge
-  stock?: Record<string, number> // V36: what a storage building holds, by name
-  port?: string[] // V39: an open spaceport tower's landing pads
-  bay?: string // V40: the bay floor whose docking clamp holds this ship until it is launched
-  holds?: string // V40: the ship a bay floor holds
-  fab?: FabState // V23: what a building's fabricator is making
-  boost?: number // V24: what ion thruster kits add to its thrust
-  jump?: boolean // V27: a jump drive is fitted
-  types?: string[] // V31: a chip design's block types by index; each block costs components
+  crew?: string[] // the users riding as its crew
+  cargo?: Readonly<Record<string, number>> // its hold, m³ by material
+  charge?: number // its battery, 0 to 1
+  forge?: ForgeState // the load working in a building's forge
+  stock?: Record<string, number> // what a storage building holds, by name
+  port?: string[] // an open tower's landing pads
+  bay?: string // the bay floor whose docking clamp holds this ship until it is launched
+  holds?: string // the ship a bay floor holds
+  fab?: FabState // what a building's fabricator is making
+  boost?: number // what fittings that add thrust add to its thrust
+  jump?: boolean // a jump drive is fitted
+  types?: string[] // a chip design's block types by index; each block costs components
   seq: number
   updatedAt?: string
 }
 
 const PLAIN_MASS = 100 // kg, of a block the game does not say
 
-// Power (V4, a thin 367): a design with a battery or solar panels runs on
+// Power (a thin 367): a design with a battery or solar panels runs on
 // power. Thrusters draw by how hard they push, the gyroscope while turning;
 // panels give a steady trickle. A battery stores it; without one only what
 // the panels give right now drives the ship. A design with no power blocks
@@ -56,15 +56,15 @@ export const SOLAR_KW = 2
 export const BATTERY_KJ = 3000
 export const CARGO_PER_HOLD = 6 // m³; the loadShip blueprint holds the same
 
-// V25: the share of a design's holds its thrusters lift with the ion kits'
-// boost fitted (the ore barge: half, a quarter more for each kit), as the
+// the share of a design's holds its thrusters lift with its fittings'
+// boost fitted (half, say, and a quarter more for each), as the
 // loadShip blueprint has it
-// V26: what a m³ in the hold weighs (kg): a full hold is heavy, so a
-// loaded ship climbs slower, and the ore barge's thrusters cannot lift more
-// than half its hold without ion kits, as the loadShip rule says
+// what a m³ in the hold weighs (kg): a full hold is heavy, so a
+// loaded ship climbs slower, and one whose thrusters lift only half its
+// hold needs fittings for more, as the loadShip rule says
 export const CARGO_KG = 300
 
-// V26: all a ship's hold carries, m³
+// all a ship's hold carries, m³
 export function cargoOf(s: Pick<ShipState, 'cargo'>): number {
   return Object.values(s.cargo ?? {}).reduce((sum, n) => sum + n, 0)
 }
@@ -73,7 +73,7 @@ export function liftOf(design: Pick<ShipDesign, 'lift'>, boost = 0): number {
   return design.lift ? Math.min(1, design.lift + boost) : 1
 }
 
-// Crashes (V5, a thin 366): striking the ground faster than SAFE_IMPACT
+// Crashes (a thin 366): striking the ground faster than SAFE_IMPACT
 // (m/s, along up) breaks some of the blocks that struck, all of them at
 // WRECK_IMPACT; broken blocks are gone until placed again from the outline
 export const SAFE_IMPACT = 5
@@ -164,7 +164,7 @@ export function blockWorld(state: { x: number; y: number; z: number; q: Quat }, 
   return { x: state.x + o.x, y: state.y + o.y, z: state.z + o.z }
 }
 
-// V13: the signed distance from a point to a building's nearest placed
+// the signed distance from a point to a building's nearest placed
 // block (a frame is open; a bed is a slab half a block high), Infinity with none
 export function buildingDistance(design: ShipDesign, blocks: Blocks, placed: Iterable<number>, pose: { x: number; y: number; z: number; q: Quat }, p: Vec3): number {
   const size = design.blockSize
@@ -212,11 +212,11 @@ export class ShipBody {
   q: Quat
   v: Vec3
   grounded = false
-  // What its placed blocks give; refit when blocks break (V5)
+  // What its placed blocks give; refit when blocks break
   mass = 1
   thrust: Record<NonNullable<DesignBlock['push']>, number> = { up: 0, down: 0, forward: 0, back: 0, left: 0, right: 0 }
   canTurn = false
-  // Power (V4): whether it counts power, its battery store (kJ, 0 without
+  // Power: whether it counts power, its battery store (kJ, 0 without
   // one), what its panels give (kW), and its charge, 0 to 1
   readonly powered: boolean
   store = 0
@@ -229,11 +229,11 @@ export class ShipBody {
   private readonly blockTypes: Blocks
   private placed: DesignBlock[] = []
   private placedIdx: number[] = []
-  // blocks broken in crashes since the host last took them (V5)
+  // blocks broken in crashes since the host last took them
   private broken: number[] = []
   private readonly terrain: ShipTerrain
 
-  // V26: what its hold carries (m³), part of its mass
+  // what its hold carries (m³), part of its mass
   private load = 0
   private blockMass = 1
 
@@ -269,7 +269,7 @@ export class ShipBody {
     this.solar = this.placed.filter((b) => this.does(b, 'power')).length * SOLAR_KW
   }
 
-  // V26: what its hold now carries (m³), which it weighs
+  // what its hold now carries (m³), which it weighs
   setLoad(m3: number): void {
     this.load = Math.max(0, m3)
     this.mass = this.blockMass + this.load * CARGO_KG
@@ -299,7 +299,7 @@ export class ShipBody {
     return { x: [-t.left / m, t.right / m], y: [-t.down / m, t.up / m], z: [-t.forward / m, t.back / m] }
   }
 
-  // How much harder the thrusters answer this pilot (V6: piloting levels)
+  // How much harder the thrusters answer this pilot (piloting levels)
   thrustScale = 1
 
   // The panels' charge over a time it was left parked
@@ -384,7 +384,7 @@ export class ShipBody {
     }
     this.grounded = touching || deepest > 0
     if (!deepest) return
-    // A hard landing breaks the blocks that struck, the deepest first (V5)
+    // A hard landing breaks the blocks that struck, the deepest first
     const impact = -dot(this.v, up)
     if (impact > SAFE_IMPACT && hit.length) {
       const count = Math.ceil(Math.min(1, (impact - SAFE_IMPACT) / (WRECK_IMPACT - SAFE_IMPACT)) * hit.length)

@@ -445,7 +445,7 @@ func (p *Package) checkContract(c *Contract) string {
 	}
 	if n := c.Needs; n != nil {
 		for id := range n.Hold {
-			if m := p.Materials[id]; m != nil && !m.Room() {
+			if m := p.Materials[id]; m != nil && (!m.Room() || m.Kind == "vein") { // only what the ground is made of, and what is refined of it, is loaded
 				return fmt.Sprintf("a ship's hold carries no %s; ask for it from the pack", m.Several())
 			}
 		}

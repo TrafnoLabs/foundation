@@ -1,0 +1,11 @@
+{
+  "assembled": true,
+  "color": "#fff0a8",
+  "cost": {
+    "glaze": 1
+  },
+  "glow": "#fff0a8",
+  "id": "lamp",
+  "mass": 20,
+  "title": "Lamp"
+}

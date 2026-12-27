@@ -4,8 +4,8 @@ import { listed, sentence, several, type Making, type PackLike } from '../craft/
 import { aName, nameOf, type Contract, type Designs } from '../story/World.ts'
 import { wordsOf, type Say } from '../story/Words.ts'
 
-// The outpost (forge 360 V6): a beacon at the moon's north pole and its
-// quartermaster, who offers contracts (game.contracts) handed in with a
+// The outpost: a beacon at the moon's north pole and
+// someone who offers contracts (game.contracts) handed in with a
 // ship parked by the beacon (game.handIn). Skills (game.player) level up
 // from what the contracts pay. The beacon's place on the server is the
 // north pole at the moon's radius plus its hills; within 40 m counts.
@@ -19,13 +19,13 @@ export interface Progress {
   done: Record<string, boolean>
   xp: Record<string, number>
   levels: Record<string, number>
-  unlocked?: Record<string, boolean> // V8: designs contracts opened
-  at?: [number, number, number] // V8: where the player last stood; missing until they land
-  needs?: { air: number; fed: number; health: number } // V10: their body's needs when last saved
-  jobs?: Record<string, number> // V11: how many times they did each job
-  home?: string // V13: the cabin whose bed they last slept in
-  tools?: Record<string, boolean> // V14: the tools they crafted (drill)
-  manuals?: Record<string, boolean> // V18: manuals salvaged from wrecks (powerDrill)
+  unlocked?: Record<string, boolean> // designs contracts opened
+  at?: [number, number, number] // where the player last stood; missing until they land
+  needs?: { air: number; fed: number; health: number } // their body's needs when last saved
+  jobs?: Record<string, number> // how many times they did each job
+  home?: string // the building whose bed they last slept in
+  tools?: Record<string, boolean> // the tools they crafted (drill)
+  manuals?: Record<string, boolean> // manuals salvaged from wrecks (powerDrill)
 }
 
 export const OUTPOST_REACH = 40
@@ -62,7 +62,7 @@ export function handInProblem(m: Making, c: Contract, s: ShipState | null, p: Pr
   return ''
 }
 
-// The beacon mast and the quartermaster, standing on the ground at the pole
+// The beacon mast and whoever speaks for the outpost, standing on the ground at the pole
 export class OutpostModel {
   readonly group = new THREE.Group()
   private readonly lamp: THREE.Mesh
@@ -79,7 +79,7 @@ export class OutpostModel {
     this.lamp = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), new THREE.MeshBasicNodeMaterial({ color: 0xff5252 }))
     this.lamp.position.y = 9.3
     this.group.add(this.lamp)
-    // the quartermaster: a suit of a body and a helmet
+    // them: a suit of a body and a helmet
     const suit = new THREE.MeshStandardNodeMaterial({ color: 0xe0a040, roughness: 0.6 })
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 1.2, 10), suit)
     body.position.set(2, 0.9, 1)
@@ -96,7 +96,7 @@ export class OutpostModel {
     this.group.updateMatrixWorld(true)
   }
 
-  // Where the quartermaster stands in the world
+  // Where they stand in the world
   giver(): Vec3 {
     const p = this.giverAt.clone().applyMatrix4(this.group.matrixWorld)
     return { x: p.x, y: p.y, z: p.z }
@@ -107,7 +107,7 @@ export class OutpostModel {
   }
 }
 
-// The quartermaster's panel: their line, each contract with Hand in, and
+// The panel of whoever speaks for it: their line, each contract with Hand in, and
 // the player's skills. Pure DOM; the viewport owns it.
 export class ContractPanel {
   private readonly el: HTMLDivElement
@@ -139,7 +139,7 @@ export class ContractPanel {
     let board = false
     for (const c of list.contracts) {
       if (c.job && !board) {
-        // V11: the job board below the quartermaster's own contracts
+        // the job board below their own contracts
         board = true
         const jb = document.createElement('div')
         jb.dataset.jobBoard = ''

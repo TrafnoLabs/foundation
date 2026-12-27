@@ -3,7 +3,7 @@ import { docked, launchPlan, parkPlan } from '../ship/Dock.ts'
 import { padCharge, padUnder, portOf, portPads, PORT_RATE } from '../ship/Pad.ts'
 import { BAY_TOP, bayNear, clamped } from '../ship/Bay.ts'
 import { blockCost, costLine, type Cost } from '../ship/Blueprint.ts'
-import { armPicks, DEPOT_REACH, nextAssembly, wantedBlocks, yardShip } from '../ship/BlockWorks.ts'
+import { armPicks, DEPOT_REACH, nextAssembly, wantedBlocks, yardShip } from '../ship/Assembly.ts'
 import { components, forgeAction, forgeSpec, smeltMs, storable, taken, type ForgeState } from '../craft/Forge.ts'
 import { FAB_KEYS, fabAction, recipeOf, type FabState } from '../craft/Fabricator.ts'
 import { canJump, jumpTarget } from '../ship/Jump.ts'
@@ -43,28 +43,28 @@ export interface EditIntent {
   z: number
   radius: number
   // What a dig took (m³ by material) or a fill needs, as this viewport
-  // reckons it from the terrain it has; the server bounds it (V2)
+  // reckons it from the terrain it has; the server bounds it
   took?: { dust: number; rock: number; ore?: number; minerals?: Record<string, number> }
   needs?: number
 }
 
-// What the player carries, as the server keeps it (V2; craft/Making.ts reads
+// What the player carries, as the server keeps it (craft/Making.ts reads
 // and changes it by its game's materials)
 export interface Carried {
   dust: number
   rock: number
-  ore?: number // V8: from the asteroids
-  food?: number // V9: rations harvested on the planet
-  iron?: number // V20: smelted at a cabin's forge
-  minerals?: Amounts // V29: what veins the rock, m³ by its id
+  ore?: number // from the asteroids
+  food?: number // rations harvested on the planet
+  iron?: number // smelted at a building's forge
+  minerals?: Amounts // what veins the rock, m³ by its id
   // everything else a game makes is kept by its own id
-  coils?: number // V27: jump coils from the wrecks' drive cores
-  parts?: Amounts // V30: what blocks are made of, a count by its id
-  blocks?: Amounts // V37: finished blocks from the block works, a count by type
+  coils?: number // found in wrecks, which let a ship jump
+  parts?: Amounts // what blocks are made of, a count by its id
+  blocks?: Amounts // finished blocks from the building, a count by type
   capacity: number
 }
 
-// V9: a crop in the planet's soil, as game.crops keeps it
+// a crop in the planet's soil, as game.crops keeps it
 export interface CropState {
   x: number
   y: number
@@ -74,38 +74,38 @@ export interface CropState {
 
 export type ViewMode = 'fly' | 'walk'
 
-// What the player asks of a ship (V3); the host sends each as a command
+// What the player asks of a ship; the host sends each as a command
 export type ShipIntent =
-  | { kind: 'start'; id: string; design: string; x: number; y: number; z: number; q: Quat; bay?: string } // V34: a chip ship names its bay floor
+  | { kind: 'start'; id: string; design: string; x: number; y: number; z: number; q: Quat; bay?: string } // a chip ship names its bay floor
   | { kind: 'place'; id: string; index: number }
   | { kind: 'fly'; id: string; x: number; y: number; z: number; q: Quat; v: [number, number, number]; pilot: boolean; charge?: number }
-  | { kind: 'load'; id: string } // V4: empty the pack into its hold
-  | { kind: 'refine'; id: string } // V4: one run of its refinery
-  | { kind: 'damage'; id: string; blocks: number[] } // V5: blocks a crash broke
-  | { kind: 'handIn'; id: string; contract: string } // V6: a contract at the outpost
-  | { kind: 'crew'; id: string; aboard: boolean } // V7: board or leave as crew
-  | { kind: 'stand'; x: number; y: number; z: number; needs?: Needs } // V8: save where the player stands (V10: and their needs)
-  | { kind: 'eat' } // V10: one ration from the pack
-  | { kind: 'downDrone'; surge: number; drone: number } // V16: a swarm surge's drone shot down
-  | { kind: 'placeTurret'; x: number; y: number; z: number } // V17: the player's sentry turret set down on the moon
-  | { kind: 'salvage'; wreck: string; index: number; x: number; y: number; z: number } // V15: a wreck's block torn off for scrap
-  | { kind: 'forage'; what: 'fish' | 'hunt'; animal?: string; x: number; y: number; z: number } // V12: a fish caught, a grazer hunted
-  | { kind: 'sleep'; id: string } // V13: a night in a cabin's bed
-  | { kind: 'craft'; id: string; item: string } // V14: a tool made at a cabin's bench
-  | { kind: 'smelt'; id: string; what?: string; from?: string } // V20: a load from the pack put in a building's forge (V36: or from a storage building)
-  | { kind: 'takeIngots'; id: string; into?: string } // V20: what the forge made taken into the pack (V36: or into a storage building)
-  | { kind: 'store' | 'withdraw'; id: string; stock: Record<string, number> } // V36: stock between the pack and a storage building
-  | { kind: 'assemble'; id: string; block: string; count: number; from: string } // V37: finished blocks made at the block works from storage
-  | { kind: 'armBuild'; id: string; ship: string; from: string } // V38: the shipyard's arms place a ship's blocks from storage
-  | { kind: 'openPort'; id: string; pad: string; pad2?: string; from: string } // V39: a spaceport opened over its landing pads
-  | { kind: 'launch'; id: string; tower?: string } // V40: a ship's docking clamp lets it go (a freighter or barge through an open spaceport)
-  | { kind: 'dock'; id: string; bay: string } // V41: a flown ship parked back on a free bay floor
-  | { kind: 'fabricate'; id: string; item: string } // V23: a recipe started at a building's fabricator
-  | { kind: 'fitKit'; id: string } // V24: an ion thruster kit fitted to a ship
-  | { kind: 'fitDrive'; id: string } // V27: a jump drive fitted to a ship
-  | { kind: 'takeFabricated'; id: string } // V23: what the fabricator made taken into the pack
-  | { kind: 'plant'; x: number; y: number; z: number } // V9: barley in the planet's soil
-  | { kind: 'harvest'; crop: string } // V9: a ripe crop, as food
+  | { kind: 'load'; id: string } // empty the pack into its hold
+  | { kind: 'refine'; id: string } // one run of its refinery
+  | { kind: 'damage'; id: string; blocks: number[] } // blocks a crash broke
+  | { kind: 'handIn'; id: string; contract: string } // a contract at the outpost
+  | { kind: 'crew'; id: string; aboard: boolean } // board or leave as crew
+  | { kind: 'stand'; x: number; y: number; z: number; needs?: Needs } // save where the player stands (and their needs)
+  | { kind: 'eat' } // one ration from the pack
+  | { kind: 'downDrone'; surge: number; drone: number } // a swarm surge's drone shot down
+  | { kind: 'placeTurret'; x: number; y: number; z: number } // the player's turret set down on the moon
+  | { kind: 'salvage'; wreck: string; index: number; x: number; y: number; z: number } // a wreck's block torn off for scrap
+  | { kind: 'forage'; what: 'fish' | 'hunt'; animal?: string; x: number; y: number; z: number } // a fish caught, a grazer hunted
+  | { kind: 'sleep'; id: string } // a night in a building's bed
+  | { kind: 'craft'; id: string; item: string } // a tool made at a building's bench
+  | { kind: 'smelt'; id: string; what?: string; from?: string } // a load from the pack put in a building's forge (or from a storage building)
+  | { kind: 'takeIngots'; id: string; into?: string } // what the forge made taken into the pack (or into a storage building)
+  | { kind: 'store' | 'withdraw'; id: string; stock: Record<string, number> } // stock between the pack and a storage building
+  | { kind: 'assemble'; id: string; block: string; count: number; from: string } // finished blocks made at an assembler from storage
+  | { kind: 'armBuild'; id: string; ship: string; from: string } // a building's arms place a ship's blocks from storage
+  | { kind: 'openPort'; id: string; pad: string; pad2?: string; from: string } // a port opened over its landing pads
+  | { kind: 'launch'; id: string; tower?: string } // a ship's docking clamp lets it go (one whose design says so through an open port)
+  | { kind: 'dock'; id: string; bay: string } // a flown ship parked back on a free bay floor
+  | { kind: 'fabricate'; id: string; item: string } // a recipe started at a building's fabricator
+  | { kind: 'fitKit'; id: string } // a fitting that adds thrust fitted to a ship
+  | { kind: 'fitDrive'; id: string } // a jump drive fitted to a ship
+  | { kind: 'takeFabricated'; id: string } // what the fabricator made taken into the pack
+  | { kind: 'plant'; x: number; y: number; z: number } // a crop in the planet's soil
+  | { kind: 'harvest'; crop: string } // a ripe crop, as food
 
 export interface CameraState {
   x: number
@@ -130,10 +130,10 @@ export interface VoxelViewportOptions {
   viewDistance?: number
   // Show the frame-time overlay
   stats?: boolean
-  // Start by flying the camera (the editor's view) or walking (V2)
+  // Start by flying the camera (the editor's view) or walking
   mode?: ViewMode
   onModeChange?: (m: ViewMode) => void
-  // Ships (V3): what the player asks of them, and who the player is, to
+  // Ships: what the player asks of them, and who the player is, to
   // know which ship they fly
   onShipIntent?: (i: ShipIntent) => void
   userId?: string
@@ -166,22 +166,22 @@ export interface ViewportStats {
   ships: number
   crashes: number
   piloting: string | null
-  // V6: the outpost's panel is open, and the player's skill levels
+  // the outpost's panel is open, and the player's skill levels
   outpost: boolean
   levels: Record<string, number>
-  // V7: the ship this player rides as crew
+  // the ship this player rides as crew
   crew: string | null
-  // V8: the first hour's steps done, and whether the drop pod is coming down
+  // the first hour's steps done, and whether the drop pod is coming down
   goals: string[] // the world's goals reached
   landing: boolean
-  // V9: the crops shown, and how deep in the planet's air the camera is (0 out of it, 1 on the ground)
+  // the crops shown, and how deep in the planet's air the camera is (0 out of it, 1 on the ground)
   crops: number
   air: number
-  // V10: the body's needs while playing, and how often the player blacked out
+  // the body's needs while playing, and how often the player blacked out
   needs: Needs | null
   breathable: boolean
   blackouts: number
-  // V12: the grazers shown near the player, and the fishing line
+  // the grazers shown near the player, and the fishing line
   grazers: number
   fishing: 'idle' | 'waiting' | 'bite'
 }
@@ -215,7 +215,7 @@ export class VoxelViewport {
   private repeat = 0
   // When each edit still on its way was asked for, oldest first
   private sentAt: number[] = []
-  // Working the ground by holding (the user, 2026-11-26): the spot held, its
+  // Working the ground by holding: the spot held, its
   // contents, the ring that fills and the chips that fly
   private readonly mining = new Hold()
   private miningSpot: { key: string; has: Contents & { empty: number }; centre: THREE.Vector3; radius: number } | null = null
@@ -237,7 +237,7 @@ export class VoxelViewport {
   readonly shipLayer = new ShipLayer()
   private ghostHit: GhostHit | null = null
   private flyTick = 0
-  // The outpost (V6)
+  // The outpost
   private readonly outpost = new OutpostModel()
   private readonly contracts: ContractPanel
   private contractList: ContractList | null = null
@@ -245,7 +245,7 @@ export class VoxelViewport {
   private making = NOTHING
   private progress: Progress | null = null
   private outpostPlaced = false
-  // V8: the first hour, and what this window saw of it
+  // the first hour, and what this window saw of it
   private readonly goals: StepsPanel
   private game: WorldPackage | null = null
   private saying?: number // while something said stands where the keys do
@@ -265,7 +265,7 @@ export class VoxelViewport {
   // How this world is made and what is in it, as its game says
   private land: World = {}
   private known = false // the game has come
-  // V9: the planet with air seen from afar with its glow and sea, the crops and the sky's depth of air
+  // the planet with air seen from afar with its glow and sea, the crops and the sky's depth of air
   private globe: Globe | null = null
   private readonly planetGroup = new THREE.Group()
   private readonly cropsGroup = new THREE.Group()
@@ -273,37 +273,37 @@ export class VoxelViewport {
   private airDepth = 0
   private stars: THREE.Points | null = null
   private nearCrop: { id: string; ripe: boolean; left: number } | null = null
-  // V8: the landing and the saved place
+  // the landing and the saved place
   private readonly pod = new DropPod()
   private placed = false // the walker has been put where it belongs this session
   private savedAt: { x: number; y: number; z: number } | null = null
   private saveTick = 15
-  // V7: the ship this player rides as crew, as the server says
+  // the ship this player rides as crew, as the server says
   private riding: string | null = null
   private nearGiver = false
-  // V10: the body's needs, shown while on foot or aboard
+  // the body's needs, shown while on foot or aboard
   private needs: Needs = { ...FRESH }
   private savedNeeds: Needs | null = null
   private readonly needsHud: NeedsHud
   private breathable = true
   private blackouts = 0
-  // V12: the sea, the herd and the fishing line
+  // the sea, the herd and the fishing line
   private readonly wildGroup = new THREE.Group()
-  private readonly wreckGroup = new THREE.Group() // V15
+  private readonly wreckGroup = new THREE.Group()
   private wrecks: { id: string; meshes: THREE.Mesh[]; centres: WVec3[] }[] = []
   private salvaged: Record<string, boolean> = {}
   private nearWreck: { wreck: string; index: number } | null = null
-  // V16: swarm surges
+  // swarm surges
   surgeOffset = 0 // ms added to the clock (tests)
   private readonly surgeGroup = new THREE.Group()
   private surgeHud: HTMLDivElement | null = null
   private surgeIndex = -1
   private swarm: { d: Drone; mesh: THREE.Mesh; at: THREE.Vector3 | null; gone: boolean }[] = []
   private surgeTick = 0
-  // V17: sentry turrets, by user id, and when each fires next
+  // turrets, by user id, and when each fires next
   private turrets: Record<string, { at: THREE.Vector3; mesh: THREE.Group; head: THREE.Object3D; reload: number }> = {}
   private readonly turretGroup = new THREE.Group()
-  // V21: the ore scanner's marks and its timers
+  // the ore scanner's marks and its timers
   private readonly scanGroup = new THREE.Group()
   private scanLeft = 0
   private scanCool = 0
@@ -417,9 +417,9 @@ export class VoxelViewport {
     this.scene.add(this.planetGroup, this.cropsGroup, this.wildGroup, this.float, this.wreckGroup, this.surgeGroup, this.turretGroup, this.scanGroup, this.chips)
   }
 
-  // V9: the planet with air, a flight away: a sphere seen from afar (just
+  // the planet with air, a flight away: a sphere seen from afar (just
   // under its lowest ground, so its terrain covers it close up), a thin glow
-  // of air round it and, V12, the sea in its hollows
+  // of air round it, and the sea in its hollows
   private buildPlanet(): void {
     for (const o of [...this.planetGroup.children] as THREE.Mesh[]) {
       this.planetGroup.remove(o)
@@ -451,7 +451,7 @@ export class VoxelViewport {
     return new THREE.Vector3(p.x - o.x, p.y - o.y, p.z - o.z).normalize()
   }
 
-  // V9: the sky turns blue and the stars fade as the camera goes down into the planet's air
+  // the sky turns blue and the stars fade as the camera goes down into the planet's air
   private stepSky(): void {
     const o = this.globe
     const t = o ? Math.min(1, Math.max(0, 1 - (this.fromPlanet(this.fly.camera.position) - o.radius - o.hills - 6) / o.air)) : 0
@@ -461,7 +461,7 @@ export class VoxelViewport {
     if (this.stars) this.stars.visible = t < 0.6
   }
 
-  // V9: the world's crops, as game.crops keeps them
+  // the world's crops, as game.crops keeps them
   setCrops(crops: Record<string, CropState>): void {
     for (const [id, c] of this.crops) {
       if (crops[id]) continue
@@ -530,7 +530,7 @@ export class VoxelViewport {
     }
   }
 
-  // --- Fishing and hunting (V12) ---
+  // --- Fishing and hunting ---
 
   // The grazers taken lately, as game.wildlife keeps them
   setWildlife(w: { taken: Record<string, number> } | null): void {
@@ -680,7 +680,7 @@ export class VoxelViewport {
     this.updateHint()
   }
 
-  // V9: what P and H do here
+  // what P and H do here
   private farmHint(): (string | false)[] {
     const c = this.nearCrop
     const { crop, herd } = this.land
@@ -745,11 +745,11 @@ export class VoxelViewport {
     return r ? listed(this.making.inOrder(r.takes).map((id) => this.making.several(id))) : ''
   }
 
-  // --- Walking (V2) ---
+  // --- Walking ---
 
   private terrain(): WalkerTerrain {
     const w = this.world
-    // V13: buildings' blocks are solid to the walker as the ground is
+    // buildings' blocks are solid to the walker as the ground is
     const ships = this.shipLayer
     return { density: (x, y, z) => Math.min(w.densityAt(x, y, z), ships.densityAt({ x, y, z })), gravity: (x, y, z, out) => w.generator.gravity(x, y, z, out) }
   }
@@ -1059,7 +1059,7 @@ export class VoxelViewport {
     return { centre, radius: Number(this.brushRadius.toFixed(2)) }
   }
 
-  // --- Ships (V3) ---
+  // --- Ships ---
 
   private nearSeat: string | null = null
   private nearBed: string | null = null
@@ -1069,7 +1069,7 @@ export class VoxelViewport {
   private fabShown = ''
   private forgeShown = ''
 
-  // What a ship within reach offers: its hold and its refinery (V4)
+  // What a ship within reach offers: its hold and its refinery
   private nearShip: ShipState | null = null
   private nearShipHint(): (string | false)[] {
     const s = this.nearShip
@@ -1086,13 +1086,13 @@ export class VoxelViewport {
     ]
   }
 
-  // V24: something in the pack that adds thrust, and a ship with room for it
+  // something in the pack that adds thrust, and a ship with room for it
   private canFitKit(s: ShipState): boolean {
     const fits = this.making.fitting(this.carried, 'thrust')?.fits
     return !!fits && !this.shipLayer.design(s.design)?.static && (s.boost ?? 0) < (fits.most ?? 0) - 1e-6
   }
 
-  // V27: something in the pack to jump with, and a powered ship without one
+  // something in the pack to jump with, and a powered ship without one
   private canFitDrive(s: ShipState): boolean {
     const d = this.shipLayer.design(s.design)
     return !!this.making.fitting(this.carried, 'jump') && !!d && !d.static && this.blockDoes(d, 'store') && !s.jump
@@ -1102,7 +1102,7 @@ export class VoxelViewport {
     return d.blocks.some((b) => what.includes(this.shipLayer.blocks()[b.type]?.does ?? 'nothing'))
   }
 
-  // V24: a ship's thrust: the pilot's skill and its ion thruster kits
+  // a ship's thrust: the pilot's skill and its fittings that add thrust
   private thrustOf(id: string): number {
     return thrustFor(this.progress?.levels) * (1 + (this.shipLayer.ships().find((s) => s.id === id)?.boost ?? 0))
   }
@@ -1121,7 +1121,7 @@ export class VoxelViewport {
       parts.push(say(body && body.power < 0.999 ? 'chargePower' : 'charge', { charge: Math.round(charge * 100), power: Math.round((body?.power ?? 1) * 100) }))
     }
     const kits = this.making.fitters('thrust').map((m) => this.making.several(m.id)).join(' or ')
-    // V26: a full hold weighs; say when the thrusters cannot lift it here
+    // a full hold weighs; say when the thrusters cannot lift it here
     if (body) {
       const g = this.terrain().gravity(body.x, body.y, body.z, { x: 0, y: 0, z: 0 })
       const pull = Math.hypot(g.x, g.y, g.z)
@@ -1135,7 +1135,7 @@ export class VoxelViewport {
     return parts.join(' · ')
   }
 
-  // --- Wrecks (V15) ---
+  // --- Wrecks ---
 
   // The blocks salvaged from the moon's wrecks, as game.wrecks keeps them
   setWrecks(w: { salvaged: Record<string, boolean> } | null): void {
@@ -1157,7 +1157,7 @@ export class VoxelViewport {
     const t = this.terrain()
     const rust = [0x6b4a3a, 0x5a4034, 0x7a5a44].map((color) => new THREE.MeshStandardNodeMaterial({ color, roughness: 1, metalness: 0.2 }))
     const box = new THREE.BoxGeometry(d.blockSize * 0.96, d.blockSize * 0.96, d.blockSize * 0.96)
-    // V18: a block holding a manual shows a faint light through its seams
+    // a block holding a manual shows a faint light through its seams
     const lit = new THREE.MeshStandardNodeMaterial({ color: 0x6b4a3a, emissive: 0x3a5a2a, roughness: 1, metalness: 0.2 })
     for (const site of wreckSites(g.seed, wrecks)) {
       const top = { x: site.dir.x * (g.radius + g.amplitude + 15), y: site.dir.y * (g.radius + g.amplitude + 15), z: site.dir.z * (g.radius + g.amplitude + 15) }
@@ -1217,13 +1217,13 @@ export class VoxelViewport {
     if (c) this.carried = this.making.changed(this.making.changed(c, wrecks.gives), find?.gives ?? {})
     this.drawPack()
     this.opts.onShipIntent?.({ kind: 'salvage', wreck, index, x: round2(p.x), y: round2(p.y), z: round2(p.z) })
-    // V18: the manual a block holds; V27: or a part
+    // the manual a block holds; or a part
     if (find?.manual && this.progress) this.progress = { ...this.progress, manuals: { ...this.progress.manuals, [find.manual]: true } }
     this.flashHint(find?.says ?? this.say.wilds('salvaged', { what: listed(this.making.each(wrecks.gives)) }))
     if (find?.manual) this.updateHint()
   }
 
-  // --- The ore scanner (V21) ---
+  // --- The ore scanner ---
 
   // K with a scanner sends a pulse; its marks fade after SCAN_SHOW s
   private stepScan(dt: number): void {
@@ -1275,7 +1275,7 @@ export class VoxelViewport {
     }
   }
 
-  // --- Swarm surges (V16) ---
+  // --- Swarm surges ---
 
   // Each frame: the countdown on the moon, and while a surge is on its
   // drones coming down at the player in the open; Q shoots
@@ -1335,7 +1335,7 @@ export class VoxelViewport {
     return this.mode === 'walk' && !!w && Math.hypot(w.pos.x, w.pos.y, w.pos.z) < this.world.generator.params.radius + 60
   }
 
-  // --- Sentry turrets (V17) ---
+  // --- Turrets ---
 
   // The players' turrets, as game.surges keeps them
   setTurrets(t: Record<string, { x: number; y: number; z: number }> | null | undefined): void {
@@ -1498,15 +1498,15 @@ export class VoxelViewport {
       this.updateHint()
     }
     if (seat && input.locked && input.pressed('KeyF')) this.sit(seat)
-    // V13: F by a cabin's bed sleeps in it
+    // F by a building's bed sleeps in it
     const bed = this.walker && !seat ? this.shipLayer.useNear('bed', this.walker.pos) : null
     if (bed !== this.nearBed) {
       this.nearBed = bed
       this.updateHint()
     }
     if (bed && input.locked && input.pressed('KeyF')) this.sleepIn(bed)
-    // V14: U at a cabin's field bench crafts
-    // V20: U at a cabin's forge smelts ore, then takes the iron; nearer than the bench, it wins U
+    // U at a building's field bench crafts
+    // U at a building's forge smelts ore, then takes the iron; nearer than the bench, it wins U
     const forge = this.walker && !seat ? this.shipLayer.useNear('forge', this.walker.pos, 1.7) : null
     const line = forge ? this.forgeHint() : ''
     if (forge !== this.nearForge || line !== this.forgeShown) {
@@ -1515,7 +1515,7 @@ export class VoxelViewport {
       this.updateHint()
     }
     if (forge && input.locked && input.pressed('KeyU')) this.forgeAt(forge)
-    // V36: U at storage puts the pack in, H takes components out
+    // U at storage puts the pack in, H takes components out
     const depot = this.walker && !seat && !forge ? this.shipLayer.useNear('store', this.walker.pos) : null
     if (depot !== this.nearDepot) {
       this.nearDepot = depot
@@ -1523,28 +1523,28 @@ export class VoxelViewport {
     }
     if (depot && input.locked && input.pressed('KeyU')) this.storeAt(depot)
     if (depot && input.locked && input.pressed('KeyH')) this.withdrawAt(depot)
-    // V37: U at the block works' assembler makes blocks from nearby storage
+    // U at an assembler' assembler makes blocks from nearby storage
     const works = this.walker && !seat && !forge && !depot ? this.shipLayer.useNear('assembler', this.walker.pos) : null
     if (works !== this.nearWorks) {
       this.nearWorks = works
       this.updateHint()
     }
     if (works && input.locked && input.pressed('KeyU')) this.assembleAt(works)
-    // V38: U at a shipyard's crane sets its arms to the ship on its bay
+    // U at a yard's crane sets its arms to the ship on its bay
     const yard = this.walker && !seat && !forge && !depot && !works ? this.shipLayer.useNear('arms', this.walker.pos, 2.6) : null
     if (yard !== this.nearYard) {
       this.nearYard = yard
       this.updateHint()
     }
     if (yard && input.locked && input.pressed('KeyU')) this.armsAt(yard)
-    // V39: U at the spaceport tower's tanks opens the port
+    // U at the tower's tanks opens the port
     const tower = this.walker && !seat && !forge && !depot && !works && !yard ? this.shipLayer.useNear('tower', this.walker.pos, 2.6) : null
     if (tower !== this.nearTower) {
       this.nearTower = tower
       this.updateHint()
     }
     if (tower && input.locked && input.pressed('KeyU')) this.openPortAt(tower)
-    // V23: U at the fabricator, when the forge is not nearer
+    // U at the fabricator, when the forge is not nearer
     const fab = this.walker && !seat && !forge && !depot ? this.shipLayer.useNear('fabricator', this.walker.pos, 1.7) : null
     const fabLine = fab ? this.fabHint().join() : ''
     if (fab !== this.nearFab || fabLine !== this.fabShown) {
@@ -1573,10 +1573,10 @@ export class VoxelViewport {
     this.stepOutpost()
   }
 
-  // --- Landing and the saved place (V8) ---
+  // --- Landing and the saved place ---
 
   // Once a walk starts and the player's progress is known: back where they
-  // last stood, or, the first time in this world, down in a drop pod
+  // last stood, or, the first time in this world, down in a landing pod
   private arrive(): void {
     const w = this.walker
     if (!w || this.placed || !this.progress || !this.known) return
@@ -1630,7 +1630,7 @@ export class VoxelViewport {
     }
   }
 
-  // --- The body's needs (V10) ---
+  // --- The body's needs ---
 
   // Air fills in a planet's air, a ship's cockpit or crew seat, and the outpost's dome
   private canBreathe(): boolean {
@@ -1657,7 +1657,7 @@ export class VoxelViewport {
     if (this.needs.health <= 0) this.blackOut()
   }
 
-  // V14: how digging goes on foot (bare hands, or the drill once crafted);
+  // how digging goes on foot (bare hands, or the drill once crafted);
   // flying the camera digs as before
   private dig(): DigLimits {
     return digLimits(this.making, this.progress?.tools, this.say.world)
@@ -1675,7 +1675,7 @@ export class VoxelViewport {
     return say(moreToLearn(this.making, this.progress?.manuals) ? 'benchManual' : 'benchDone')
   }
 
-  // V31: what the outline block under the cursor costs, for a chip design
+  // what the outline block under the cursor costs, for a chip design
   private ghostCost(): { type: string; cost: Cost; short: string[]; finished?: boolean } | null {
     const g = this.ghostHit
     if (!g) return null
@@ -1692,7 +1692,7 @@ export class VoxelViewport {
     return say(c.short.length ? 'placeShort' : 'placePaid', { block: c.type, cost: costLine(this.making, c.cost) })
   }
 
-  // V20 outline blocks; V31: a chip design's block is paid from the pack
+  // outline blocks; a chip design's block is paid from the pack
   placeGhost(): void {
     const g = this.ghostHit
     if (!g) return
@@ -1711,7 +1711,7 @@ export class VoxelViewport {
     this.opts.onShipIntent?.({ kind: 'place', id: g.ship, index: g.index })
   }
 
-  // V34: a ship resting on a finished bay floor, its helm idle, is held by
+  // a ship resting on a finished bay floor, its helm idle, is held by
   // the docking clamp: no drift, no wheels needed
   private lastHelm: Helm = IDLE_HELM
   private clampedOn = ''
@@ -1728,7 +1728,7 @@ export class VoxelViewport {
     b.v = { x: 0, y: 0, z: 0 }
   }
 
-  // V33: a ship resting on a finished landing pad charges from its mains
+  // a ship resting on a finished landing pad charges from its mains
   private onPadSince = 0
   private stepPad(dt: number): void {
     const b = this.shipLayer.body
@@ -1744,12 +1744,12 @@ export class VoxelViewport {
     b.charge = padCharge(b.charge, dt, port ? PORT_RATE : 1)
   }
 
-  // V36: finished storage within 30 m of a forge that is fed from it
+  // finished storage within 30 m of a forge that is fed from it
   private depotFor(id: string | null): ShipState | null {
     return id && this.canDo(id, 'forge')?.fed ? this.storageNear(id) : null
   }
 
-  // V36: U at storage puts the pack in, H takes its components out
+  // U at storage puts the pack in, H takes its components out
   private nearDepot: string | null = null
   private depotHint(): string {
     if (!this.nearDepot) return ''
@@ -1770,7 +1770,7 @@ export class VoxelViewport {
     this.flashHint(this.say.buildings('taken', { what: this.making.each(stock, true).join(', ') }))
   }
 
-  // V37: the block works' assembler makes finished blocks from the
+  // the building's assembler makes finished blocks from the
   // components in a finished storage building within 30 m
   private nearWorks: string | null = null
   private storageNear(id: string | null): ShipState | null {
@@ -1795,7 +1795,7 @@ export class VoxelViewport {
     this.flashHint(this.say.buildings('assembled', { count: next.count, block: next.block }))
   }
 
-  // V38: the shipyard's robot arms place the blocks of the ship laid out on
+  // a building's arms place the blocks of the ship laid out on
   // a bay in the yard, from finished blocks in storage within 30 m
   private nearYard: string | null = null
   private yardPlan(id: string) {
@@ -1822,7 +1822,7 @@ export class VoxelViewport {
     this.flashHint(this.say.buildings('armsPlaced', { count: p.picks.length, ship: this.nameOf(p.ship) }))
   }
 
-  // V39: the spaceport tower opens a port over its landing pads once storage
+  // the tower opens a port over its landing pads once storage
   // within 30 m holds what its design burns
   private nearTower: string | null = null
   private portPlan(id: string) {
@@ -1853,7 +1853,7 @@ export class VoxelViewport {
     this.flashHint(this.say.buildings('portOpened'))
   }
 
-  // V35: a refinery's kilns take bigger loads, faster
+  // a refinery's kilns take bigger loads, faster
   private forgeSpecOf(id: string) {
     return forgeSpec(this.shipLayer.design(this.shipLayer.ships().find((s) => s.id === id)?.design ?? ''))
   }
@@ -1896,7 +1896,7 @@ export class VoxelViewport {
     if (!id) return []
     const say = this.say.making
     const now = this.making.at('fabricator').map((r) => this.fabAction(id, r))
-    // V24: each thing it can make now, by its key
+    // each thing it can make now, by its key
     const makes = now.flatMap((a, i) => (a.kind === 'make' ? [say('make', { key: FAB_KEYS[i], what: aName(a.recipe.title), takes: this.making.each(a.recipe.takes, true).join(', ') })] : []))
     const a = now[0]
     if (makes.length || !a) return makes
@@ -1910,7 +1910,7 @@ export class VoxelViewport {
     return fabAction(this.making, this.fabOf(id), this.carried, this.shipLayer.powered(id, 'fabricator'), Date.now(), r, this.say.making, power && this.shipLayer.blocks()[power]?.title.toLowerCase())
   }
 
-  // V23: a recipe's key at the fabricator starts it, or takes what is done
+  // a recipe's key at the fabricator starts it, or takes what is done
   fabAt(id: string, item: string): void {
     const recipe = recipeOf(this.making, item)
     if (!recipe) return
@@ -1930,7 +1930,7 @@ export class VoxelViewport {
     this.updateHint()
   }
 
-  // V24: O by a ship fits what adds thrust from the pack
+  // O by a ship fits what adds thrust from the pack
   fitKit(id: string): void {
     const kit = this.making.fitting(this.carried, 'thrust')
     if (!kit) return
@@ -1941,7 +1941,7 @@ export class VoxelViewport {
     this.updateHint()
   }
 
-  // V27: M by a ship fits what lets it jump from the pack
+  // M by a ship fits what lets it jump from the pack
   fitDrive(id: string): void {
     const drive = this.making.fitting(this.carried, 'jump')
     if (!drive) return
@@ -1952,7 +1952,7 @@ export class VoxelViewport {
     this.updateHint()
   }
 
-  // V27: M in the cockpit jumps to the other body, spending half the battery
+  // M in the cockpit jumps to the other body, spending half the battery
   jump(): boolean {
     const b = this.shipLayer.body
     const id = this.shipLayer.pilotOf
@@ -1975,7 +1975,7 @@ export class VoxelViewport {
     return true
   }
 
-  // V20: U at the forge puts a load in, or takes what it made
+  // U at the forge puts a load in, or takes what it made
   forgeAt(id: string): void {
     const say = this.say.making
     const depot = this.depotFor(id)
@@ -1983,7 +1983,7 @@ export class VoxelViewport {
     if (a.kind === 'smelt') {
       const what = a.recipe.load!
       const fuel = a.fuel ? this.making.materials[a.fuel] : undefined
-      // V36: storage feeds the load, the pack its fuel
+      // storage feeds the load, the pack its fuel
       const takes: Amounts = a.fromStock ? {} : taken(this.making, a.recipe, a.load)
       if (this.carried) this.carried = this.making.without(this.making.without(this.carried, takes), fuel ? { [fuel.id]: fuel.fuel!.takes } : {})
       this.opts.onShipIntent?.({ kind: 'smelt', id, what, ...(a.fromStock && depot ? { from: depot.id } : {}) })
@@ -1997,7 +1997,7 @@ export class VoxelViewport {
       }
       this.flashHint(say('willTake', { said, seconds: secs }))
     } else if (a.kind === 'take' && depot) {
-      // V36: a storage building near takes what the forge made
+      // a storage building near takes what the forge made
       this.opts.onShipIntent?.({ kind: 'takeIngots', id, into: depot.id })
       this.flashHint(say(this.making.room(a.what) ? 'toStorage' : 'manyToStorage', { what: this.madeOf(a.what, a.count) }))
     } else if (a.kind === 'take') {
@@ -2011,7 +2011,7 @@ export class VoxelViewport {
     this.updateHint()
   }
 
-  // V14: U at the bench makes the next tool when the pack holds what it takes
+  // U at the bench makes the next tool when the pack holds what it takes
   craftAt(id: string): void {
     const r = nextRecipe(this.making, this.progress?.tools, this.progress?.manuals)
     if (!r) {
@@ -2034,7 +2034,7 @@ export class VoxelViewport {
     this.updateHint()
   }
 
-  // V13: a night in a cabin's bed: full health, and the cabin is home
+  // a night in a building's bed: full health, and the building is home
   sleepIn(id: string): void {
     this.needs = { ...this.needs, health: 100 }
     this.opts.onShipIntent?.({ kind: 'sleep', id })
@@ -2078,7 +2078,7 @@ export class VoxelViewport {
     if (this.riding) this.opts.onShipIntent?.({ kind: 'crew', id: this.riding, aboard: false })
     const w = this.walker
     this.needs = { air: 100, fed: Math.max(this.needs.fed, 40), health: 60 }
-    // V13: home is the cabin whose bed they last slept in, while it stands
+    // home is the building whose bed they last slept in, while it stands
     const home = this.progress?.home ? this.shipLayer.bedPoint(this.progress.home) : null
     if (w && home) {
       w.pos = home
@@ -2118,7 +2118,7 @@ export class VoxelViewport {
     return wordsOf(scene, () => this.game?.scenes?.[scene]?.texts)
   }
 
-  // --- The world's goals (V8) ---
+  // --- The world's goals ---
 
   private worldGoals() {
     return goalsOf(this.game, this.making, { walked: this.walked, flown: this.flown, pack: this.carried, ships: this.shipLayer.ships(), progress: this.progress })
@@ -2132,7 +2132,7 @@ export class VoxelViewport {
     this.goals.show(title, steps, playing && !this.contracts.open)
   }
 
-  // --- Crew (V7) ---
+  // --- Crew ---
 
   // A finished ship someone else may fly with its crew seat free
   private canBoard(s: ShipState): boolean {
@@ -2190,7 +2190,7 @@ export class VoxelViewport {
     this.drawPack()
   }
 
-  // --- The outpost (V6) ---
+  // --- The outpost ---
 
   // Stands the beacon on the ground at the north pole, once the terrain is
   // there and if the game has an outpost
@@ -2205,7 +2205,7 @@ export class VoxelViewport {
     this.outpostPlaced = true
   }
 
-  // T beside the quartermaster opens or closes the contracts
+  // T beside whoever speaks for the outpost opens or closes the contracts
   private stepOutpost(): void {
     const w = this.walker
     let near = false
@@ -2269,7 +2269,7 @@ export class VoxelViewport {
   sit(id: string): boolean {
     const st = this.shipLayer.ships().find((s) => s.id === id)
     if (!st || (st.pilot && st.pilot !== (this.opts.userId ?? ''))) return false
-    // V40: a ship still on its bay floor is launched first; the clamp lets go
+    // a ship still on its bay floor is launched first; the clamp lets go
     if (docked(st)) {
       const plan = launchPlan(st, this.shipLayer.ships(), this.shipLayer.design, this.say.ships)
       if (!plan.ok) {
@@ -2291,7 +2291,7 @@ export class VoxelViewport {
     return true
   }
 
-  // V40: F at a clamped ship's cockpit launches it from its bay floor
+  // F at a clamped ship's cockpit launches it from its bay floor
   private seatHint(): string {
     if (!this.nearSeat) return ''
     const st = this.shipLayer.ships().find((s) => s.id === this.nearSeat)
@@ -2303,7 +2303,7 @@ export class VoxelViewport {
 
   private lastParkHint = ''
 
-  // V41: what parking the flown ship on a bay floor needs right now
+  // what parking the flown ship on a bay floor needs right now
   private parkNow() {
     const id = this.shipLayer.pilotOf
     const b = this.shipLayer.body
@@ -2313,7 +2313,7 @@ export class VoxelViewport {
     return { id, st, plan: parkPlan(st, s, Math.hypot(b.v.x, b.v.y, b.v.z), this.shipLayer.ships(), this.shipLayer.design, this.say.ships) }
   }
 
-  // V41: P while flying over a free bay floor parks the ship on it
+  // P while flying over a free bay floor parks the ship on it
   private parkHint(): string {
     const p = this.parkNow()
     if (!p) return ''
@@ -2321,7 +2321,7 @@ export class VoxelViewport {
     return this.say.ships('park', { ship: this.nameOf(p.st) })
   }
 
-  // V41: the clamp takes the ship back and the pilot stands up beside it
+  // the clamp takes the ship back and the pilot stands up beside it
   park(): boolean {
     const p = this.parkNow()
     if (!p) return false
@@ -2369,7 +2369,7 @@ export class VoxelViewport {
     })
   }
 
-  // A hard landing broke blocks (V5): tell the server, throw the pieces,
+  // A hard landing broke blocks: tell the server, throw the pieces,
   // and put the pilot out when the cockpit broke; true when they were
   private crashed(): boolean {
     const b = this.shipLayer.body
@@ -2434,7 +2434,7 @@ export class VoxelViewport {
     if (this.packTick <= 0) {
       this.packTick = 0.2
       this.drawPack()
-      // V41: show P to park as the ship comes over a free bay floor
+      // show P to park as the ship comes over a free bay floor
       const park = this.parkHint()
       if (park !== this.lastParkHint) {
         this.lastParkHint = park
@@ -2532,7 +2532,7 @@ export class VoxelViewport {
     const gl = Math.hypot(g.x, g.y, g.z) || 1
     const up = { x: -g.x / gl, y: -g.y / gl, z: -g.z / gl }
     const lift = { x: ahead.x + up.x * 20, y: ahead.y + up.y * 20, z: ahead.z + up.z * 20 }
-    // V34: a chip ship is laid out on a finished bay floor near, standing on its deck
+    // a chip ship is laid out on a finished bay floor near, standing on its deck
     let bay: ShipState | null = null
     if (d.needsBay) {
       bay = bayNear(ahead, this.shipLayer.ships(), this.shipLayer.design) ?? bayNear(from, this.shipLayer.ships(), this.shipLayer.design)

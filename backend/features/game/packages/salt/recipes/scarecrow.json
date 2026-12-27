@@ -1,0 +1,11 @@
+{
+  "at": "bench",
+  "id": "scarecrow",
+  "order": 2,
+  "takes": {
+    "ore": 1,
+    "rock": 1
+  },
+  "title": "scarecrow",
+  "tool": "scarecrow"
+}

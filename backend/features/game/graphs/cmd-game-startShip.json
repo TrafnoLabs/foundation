@@ -100,7 +100,7 @@
           {
             "id": "bay",
             "type": "string",
-            "description": "V34: the finished bay floor a chip ship is laid out on (its ship id); a design that needs one names it, within 12 m"
+            "description": "the finished bay floor a chip ship is laid out on (its ship id); a design that needs one names it, within 12 m"
           }
         ]
       }

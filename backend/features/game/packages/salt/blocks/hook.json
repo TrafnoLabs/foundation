@@ -1,0 +1,9 @@
+{
+  "color": "#cf9c3e",
+  "cost": {
+    "bar": 2
+  },
+  "id": "hook",
+  "mass": 300,
+  "title": "Mooring hook"
+}

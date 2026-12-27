@@ -20,8 +20,8 @@ test('a pulse gathers ore into pockets, nearest first', () => {
   assert.match(scanLine([], 36, called), /finds nothing/)
 })
 
-test('a pulse keeps each mineral in its own pockets and names them (V29)', () => {
-  const found = scan((x) => (x < 0 ? 'ferrite' : x < 6 ? 'silica' : null), { x: 0, y: 0, z: 0 }, 10)
-  assert.ok(found.some((p) => p.kind === 'ferrite') && found.some((p) => p.kind === 'silica'))
-  assert.match(scanLine(found, 36, called), /ferrite|silica/)
+test('a pulse keeps each mineral in its own pockets and names them', () => {
+  const found = scan((x) => (x < 0 ? 'tin' : x < 6 ? 'salt' : null), { x: 0, y: 0, z: 0 }, 10)
+  assert.ok(found.some((p) => p.kind === 'tin') && found.some((p) => p.kind === 'salt'))
+  assert.match(scanLine(found, 36, called), /tin|salt/)
 })

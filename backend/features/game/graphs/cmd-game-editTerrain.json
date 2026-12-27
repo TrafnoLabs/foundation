@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.editTerrain",
     "title": "Dig or fill terrain",
-    "description": "Digs (removes) or fills (adds) a smooth sphere of a world's terrain; the target is the world's id. Everyone viewing the world sees the edit, in the server's order. A player walking the world sends took (what a dig takes into their pack) or needs (what a fill spends from it); the pack holds 4 m³, and a fill spends dust and rock, never ore. Refused when the world does not exist, the radius is outside 0.5 to 6 m, the brush is far from the world's bodies, a dig would overfill the pack or a fill needs more than it holds. V29: took.minerals {<vein>: m³}, the veins being the materials of the world's game of that kind (game.package), goes into the pack as minerals, within the sphere and the pack's room.",
+    "description": "Digs (removes) or fills (adds) a smooth sphere of a world's terrain; the target is the world's id. Everyone viewing the world sees the edit, in the server's order. A player walking the world sends took (what a dig takes into their pack) or needs (what a fill spends from it); the pack holds 4 m³, and a fill spends dust and rock, never ore. Refused when the world does not exist, the radius is outside 0.5 to 6 m, the brush is far from the world's bodies, a dig would overfill the pack or a fill needs more than it holds. took.minerals {<vein>: m³}, the veins being the materials of the world's game of that kind (game.package), goes into the pack as minerals, within the sphere and the pack's room.",
     "args": {
       "type": "object",
       "properties": {
@@ -54,7 +54,7 @@
             "ore": {
               "type": "number",
               "minimum": 0,
-              "description": "Cubic metres of ore, found in the asteroids (V8)"
+              "description": "Cubic metres of ore, found in the asteroids"
             }
           }
         },

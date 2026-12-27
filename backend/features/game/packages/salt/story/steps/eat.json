@@ -1,0 +1,6 @@
+{
+  "how": "Plant one on the green planet with P and pull it up with H.",
+  "id": "eat",
+  "reached": "built.gnat && food > 0",
+  "title": "Grow a beet"
+}

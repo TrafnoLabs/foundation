@@ -1,8 +1,0 @@
-{
-  "id": "scanner",
-  "line": "marks ore on K: a pulse finds what lies within 36 m, through the rock",
-  "scans": {
-    "range": 36
-  },
-  "title": "ore scanner"
-}

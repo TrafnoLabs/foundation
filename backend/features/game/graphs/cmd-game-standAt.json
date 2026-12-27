@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.standAt",
     "title": "Save where I stand",
-    "description": "Saves where the sender stands in a world, so they come back there next time; the target is the world's id. The first one is their landing: until then game.player has no at, and the World tab brings them down in a drop pod. needs (V10) saves their body's air, food and health with it. Refused when the world does not exist or the point is far from its bodies.",
+    "description": "Saves where the sender stands in a world, so they come back there next time; the target is the world's id. The first one is their landing: until then game.player has no at, and the World tab brings them down in a landing pod. needs saves their body's air, food and health with it. Refused when the world does not exist or the point is far from its bodies.",
     "args": {
       "type": "object",
       "properties": {
@@ -25,7 +25,7 @@
         },
         "needs": {
           "type": "object",
-          "description": "V10: the body's needs as they are now, each 0 to 100: {air, fed, health}; left out, the saved needs stay",
+          "description": "the body's needs as they are now, each 0 to 100: {air, fed, health}; left out, the saved needs stay",
           "properties": {
             "air": {
               "type": "number",

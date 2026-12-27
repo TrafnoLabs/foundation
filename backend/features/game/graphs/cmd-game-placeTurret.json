@@ -1,13 +1,13 @@
 {
   "id": "cmd-game-placeTurret",
   "name": "game.placeTurret",
-  "description": "Decides where the sender's sentry turret stands on the moon.",
+  "description": "Decides where the sender's turret stands on the moon.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.placeTurret",
-    "title": "Set down a sentry turret",
-    "description": "Sets the sender's sentry turret down on the moon, or moves it there; the target is the world's id and x, y, z the point, metres from the moon's centre. During a surge the turret shoots down the drones near it (game.package, world.turret says how far). Refused until the sender has crafted a tool that guards at a bench (game.craft), or for a point off the moon.",
+    "title": "Set down a turret",
+    "description": "Sets the sender's turret down on the moon, or moves it there; the target is the world's id and x, y, z the point, metres from the moon's centre. During a surge the turret shoots down the drones near it (game.package, world.turret says how far). Refused until the sender has crafted a tool that guards at a bench (game.craft), or for a point off the moon.",
     "args": {
       "type": "object",
       "properties": {

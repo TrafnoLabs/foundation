@@ -1,0 +1,10 @@
+{
+  "digs": {
+    "bite": 3,
+    "every": 0.15,
+    "power": 4
+  },
+  "id": "pick",
+  "line": "bites wider than bare hands",
+  "title": "pick"
+}

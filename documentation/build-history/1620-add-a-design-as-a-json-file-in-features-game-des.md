@@ -1,1 +1,0 @@
-- a design is a file of its game's package, `features/game/packages/world/designs/` for the built-in one (superseded by forge 393l-2, which reads block counts and what a design can do from the file, not from the blueprints);

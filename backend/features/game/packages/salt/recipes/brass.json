@@ -1,0 +1,17 @@
+{
+  "at": "forge",
+  "gives": {
+    "brass": 0.8
+  },
+  "id": "brass",
+  "load": "ore",
+  "made": "You pour {gives} m³ of brass",
+  "order": 1,
+  "plain": true,
+  "seconds": 2,
+  "starts": "You tip {load} m³ of ore into the stove",
+  "takes": {
+    "ore": 1
+  },
+  "title": "brass"
+}

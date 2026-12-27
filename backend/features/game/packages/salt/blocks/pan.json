@@ -1,0 +1,12 @@
+{
+  "color": "#b7603f",
+  "cost": {
+    "bar": 3
+  },
+  "does": "refine",
+  "glow": "#3a1206",
+  "id": "pan",
+  "mass": 250,
+  "shape": "furnace",
+  "title": "Smelting pan"
+}

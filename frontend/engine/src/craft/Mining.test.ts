@@ -9,9 +9,9 @@ test('harder ground takes longer, and better tools go faster', () => {
   assert.equal(workFor({ dust: 0, rock: 0, ore: 0 }).main, null)
   const rock = { dust: 0, rock: 1, ore: 0 }
   assert.equal(secondsFor(making, rock, {}), 3)
-  assert.equal(secondsFor(making, rock, { drill: true }), 0.5)
+  assert.equal(secondsFor(making, rock, { pick: true }), 0.75)
   assert.ok(secondsFor(making, { dust: 0, rock: 0, ore: 1 }, {}) > secondsFor(making, rock, {}))
-  assert.ok(toolPower(making, { drill: true, powerDrill: true }) > toolPower(making, { drill: true }))
+  assert.ok(toolPower(making, { pick: true, ram: true }) > toolPower(making, { pick: true }))
 })
 
 test('a hold fills on one spot, starts over on another, and is done once', () => {
@@ -26,9 +26,9 @@ test('a hold fills on one spot, starts over on another, and is done once', () =>
   assert.equal(spotKey({ x: 1.1, y: 0, z: -0.2 }, 0.5), spotKey({ x: 1.0, y: 0.1, z: -0.1 }, 0.5))
 })
 
-test('minerals are mined harder than rock, and the main one names the work (V29)', () => {
-  const w = workFor({ dust: 0, rock: 0.2, ore: 0, minerals: { wolframite: 0.5, malachite: 0.1 } })
-  assert.equal(w.main, 'wolframite')
+test('minerals are mined harder than rock, and the main one names the work', () => {
+  const w = workFor({ dust: 0, rock: 0.2, ore: 0, minerals: { tin: 0.5, salt: 0.1 } })
+  assert.equal(w.main, 'tin')
   assert.ok(Math.abs(w.work - (0.2 * 3 + 0.6 * 4)) < 1e-9)
   assert.deepEqual(mineralsIn({ dust: 0, rock: 0, ore: 0 }), { total: 0, main: null })
 })

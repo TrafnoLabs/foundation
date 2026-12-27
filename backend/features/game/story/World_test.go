@@ -45,7 +45,7 @@ func TestWorldAlone(t *testing.T) {
 	if p.Designs["raft"] == nil || p.Contracts["seen"] == nil || p.Rules != nil || p.Play != nil {
 		t.Fatalf("%+v", p)
 	}
-	if _, err := story.Load(os.DirFS("../packages/world")); err != nil {
+	if _, err := story.Load(os.DirFS("../packages/salt")); err != nil {
 		t.Fatal(err)
 	}
 	for says, change := range map[string]map[string]string{
@@ -61,6 +61,7 @@ func TestWorldAlone(t *testing.T) {
 		"there is no such material":       {"recipes/rope.json": `{"id":"rope","title":"Rope","at":"forge","order":1,"takes":{"wax":1},"gives":{"rope":4},"load":"wax","seconds":20}`},
 		"recipes/knife.json: ":            {"tools/knife.json": ""},
 		"carries no ropes":                {"contracts/seen.json": `{"id":"seen","title":"Seen","skill":"piloting","xp":10,"needs":{"hold":{"rope":1}},"design":"raft"}`},
+		"carries no Reed":                 {"contracts/seen.json": `{"id":"seen","title":"Seen","skill":"piloting","xp":10,"needs":{"hold":{"reed":1}},"design":"raft"}`},
 		"materials/reed.json: ":           {"materials/reed.json": `{"id":"reed","title":"Reed","kind":"mud","order":1}`},
 	} {
 		if _, err := story.Load(raft(change)); err == nil || !strings.Contains(err.Error(), says) {

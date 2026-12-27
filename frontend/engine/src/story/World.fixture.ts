@@ -5,7 +5,7 @@ import type { LineDef, SceneDef, StoryStepDef } from './Package.ts'
 import type { Block, Blocks, Contract, Material, Recipe, ShipDesign, Tool, WorldPackage } from './World.ts'
 
 // The world package beside the server, as the engine's tests read it
-const root = new URL('../../../../backend/features/game/packages/world/', import.meta.url)
+const root = new URL('../../../../backend/features/game/packages/salt/', import.meta.url)
 const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, root), 'utf8')) as T
 const all = <T extends { id: string }>(folder: string): Record<string, T> =>
   Object.fromEntries(readdirSync(new URL(`${folder}/`, root)).map((f) => read<T>(`${folder}/${f}`)).map((x) => [x.id, x]))

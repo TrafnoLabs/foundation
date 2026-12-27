@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.loadShip",
     "title": "Load a ship's hold",
-    "description": "Empties the sender's pack (game.pack) into a ship's cargo hold, dust first, as much as the hold has room for (6 m³ for each cargo block placed); the target is the ship's id. Refused when the ship does not exist, has no cargo block placed, its hold is full or the pack is empty. V25: a design whose lift is under 1 loads only that part of its holds until ion thruster kits are fitted (each adds a quarter).",
+    "description": "Empties the sender's pack (game.pack) into a ship's cargo hold, dust first, as much as the hold has room for (6 m³ for each cargo block placed); the target is the ship's id. Refused when the ship does not exist, has no cargo block placed, its hold is full or the pack is empty. A design whose lift is under 1 loads only that part of its holds until fittings that add thrust are fitted (each adds a quarter).",
     "args": {
       "type": "object",
       "properties": {}

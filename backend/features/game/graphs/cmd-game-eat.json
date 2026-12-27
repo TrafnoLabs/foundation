@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.eat",
     "title": "Eat a ration",
-    "description": "Eats one ration of food from the sender's pack in a world (the body's hunger, V10); the target is the world's id. Refused when the pack holds no food.",
+    "description": "Eats one ration of food from the sender's pack in a world (the body's hunger); the target is the world's id. Refused when the pack holds no food.",
     "args": {
       "type": "object",
       "properties": {}
