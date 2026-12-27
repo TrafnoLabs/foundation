@@ -247,3 +247,7 @@ Tests: `features/billing/statement`, and forge's `starter/crm` `TestBillingState
 Which recurring invoice or late notice is due is still decided by the UTC day, once a day.
 
 Tests: forge's `starter/crm` `TestBillingPayNow`, `TestBillingStripeBalance`, `TestBillingSubscriptions` (in a zone where it is another day than in UTC), `TestBillingInvoices`, and its golden test `billing-month`.
+
+## Changed in forge 82g-3: a theme's colour
+
+`billingSettings` keeps `themeFrom`, the theme `brandColor` was taken from (`Themes.md` › *Themes on public pages*). The colour is the theme's accent, darkened until it reads on white paper.

@@ -66,3 +66,17 @@ A theme also travels as a file (`made.ts`, format `foundation.theme/1`), read in
 `theme.propose {words?, colors?, tokens?}` is a live call running the editable built-in function graph `themePropose`: a model proposes tokens from a person's words, the main colours of their picture, or both. It writes nothing.
 
 The point `theme.editor` is for the app's editor of these; Forge has one (`Themes.md` there). `theme/make.ts` is its arithmetic: `themeFromColor` makes a whole theme from one colour, and `makeReadable` moves whatever cannot be read to the nearest shade that can.
+
+## Themes on public pages
+Forge 82g-3. A landing page, an email design, a form, the shop and the business's invoices can take the look of a theme somebody made, so what customers see matches.
+
+- **A page keeps a copy.** Its own look (`theme`, or Billing's one `brandColor`) is what its renderer reads, as before. Beside it, `themeFrom` says where the look came from: `{id, title, theme}`, `theme` being the copy as it was taken; `{}` is none. A theme that changes repaints nothing by itself, and what is published changes only when it is published again.
+- **What a theme gives** is worked out in one place, `theme/pageLook.ts` in the browser, by look kind: `landing` (landing pages and the shop), `email`, `form` and `document`. A document is printed on white, so its one colour is the theme's accent, darkened until it can be read there. Fonts are named, never fetched: a visitor whose computer lacks one sees the next in its list.
+- **Taking a changed theme** (`renewed`) replaces what still equals the copy and keeps every colour the person has changed on that page since.
+- **`theme.pageLook`** is the control (`ServerUI.md` › *Changed in forge 82g-3*).
+- **`themes.pages {theme}`** (`features/ui/themes/pages`) is the live query of the pages with a copy of a theme: only those the caller may change, whatever app they are of. A new kind of page is a line in its `Kinds`, a `themeFrom` field (json) on its type, and a look kind when none of the four fits.
+
+Only themes people made are offered here. The shipped ones are for the app, and some bring fonts a visitor does not have.
+
+## Words on somebody's colour
+What is written on a colour that is not the theme's own (a person's initials on their colour) takes black or white by `textOn(fill)`, which measures both. An avatar without a colour is the theme's `quiet`. White on whatever colour a person was given could not be read on the light ones.
