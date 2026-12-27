@@ -11,6 +11,7 @@ import { log } from '../logging/index.ts'
 import { ClickWatch } from '../logging/vitals.ts'
 import { formFactor as windowFormFactor, onFormFactor } from './formFactor.ts'
 import type { FormFactor } from './formFactorRule.ts'
+import { WindowTag } from './windowTag.ts'
 import { applyPatch, type UiAction, type UiNode, type UiOn, type UiPatch, type UiSubject } from './types.ts'
 
 const logger = log.In('ui')
@@ -63,8 +64,14 @@ export function newSessionId(): string {
 // link's route is lost (forge 74f-1)
 const unsent = new Map<string, { page: string; frames: Record<string, unknown>[] }>()
 
+const windowTag = new WindowTag()
+
 export class UiSession {
+  // The tab's id, the same in every window showing its workspace
   readonly id: string
+  // This window's own session of it, as the server knows it: two windows
+  // sharing one would take it from each other (forge 099-071)
+  private tag = windowTag.get()
   readonly page: string
   readonly params: unknown
   readonly local = new LocalState()
@@ -99,14 +106,14 @@ export class UiSession {
       this.offs.push(
         onFormFactor(() => {
           this.formFactor = windowFormFactor()
-          live.send({ type: 'ui.client', session: this.id, client: { formFactor: this.formFactor } })
+          live.send({ type: 'ui.client', session: this.session, client: { formFactor: this.formFactor } })
           for (const l of this.formListeners) l()
         }),
       )
     }
     this.offs.push(
       live.on('ui.tree', (f) => {
-        if (f.session !== this.id) return
+        if (f.session !== this.session) return
         if (f.stale) logger.With('session', this.id).debug('the tree changed under an event; showing the current one')
         this.set({
           tree: f.tree as UiNode,
@@ -120,10 +127,10 @@ export class UiSession {
         this.clicks.drew()
         const queued = this.queued
         this.queued = []
-        for (const frame of queued) live.send({ ...frame, type: 'ui.event', rev: this.state.rev })
+        for (const frame of queued) live.send({ ...frame, type: 'ui.event', session: this.session, rev: this.state.rev })
       }),
       live.on('ui.patch', (f) => {
-        if (f.session !== this.id || !this.state.tree) return
+        if (f.session !== this.session || !this.state.tree) return
         let tree = this.state.tree
         for (const p of (f.patches as UiPatch[]) ?? []) tree = applyPatch(tree, p)
         // A page whose heading follows its data sends a new title and subject
@@ -134,26 +141,37 @@ export class UiSession {
         if (actions?.length) this.onActions?.(actions)
       }),
       live.on('ui.error', (f) => {
-        if (f.session !== this.id) return
+        if (f.session !== this.session) return
         const error = { message: String(f.message), errorCode: f.errorCode as string | undefined, handler: f.handler as string | undefined }
         logger.With('session', this.id, 'errorCode', error.errorCode).warn('%s', error.message)
         if (error.errorCode === 'session_not_open' || error.errorCode === 'page_changed') {
           this.open() // the server lost it (a restart), or its app was upgraded: open it again
           return
         }
+        if (error.errorCode === 'session_moved') {
+          // A duplicated browser tab, which begins with this one's tag,
+          // took the session: go on in a new one, where this one was
+          this.tag = windowTag.renew(this.tag)
+          this.open()
+          return
+        }
         this.set({ ...this.state, error, status: this.state.tree ? this.state.status : 'closed' })
         this.clicks.drew()
       }),
       live.on('ui.done', (f) => {
-        if (f.session === this.id) this.clicks.done(f.trace)
+        if (f.session === this.session) this.clicks.done(f.trace)
       }),
       live.onReopen(() => this.open()),
     )
     this.open()
   }
 
+  private get session(): string {
+    return `${this.id}_${this.tag}`
+  }
+
   private open() {
-    live.send({ type: 'ui.open', session: this.id, page: this.page, params: this.params ?? {}, client: { formFactor: this.formFactor }, trace: newTraceId(), ...(this.tenant ? { tenant: this.tenant } : {}) })
+    live.send({ type: 'ui.open', session: this.session, tab: this.id, page: this.page, params: this.params ?? {}, client: { formFactor: this.formFactor }, trace: newTraceId(), ...(this.tenant ? { tenant: this.tenant } : {}) })
   }
 
   getState = () => this.state
@@ -206,7 +224,7 @@ export class UiSession {
       else payload[k] = v
     }
     const trace = newTraceId()
-    const frame = { type: 'ui.event', session: this.id, handler: on.handler, path, payload, rev: this.state.rev, trace }
+    const frame = { type: 'ui.event', session: this.session, handler: on.handler, path, payload, rev: this.state.rev, trace }
     // a list asking for more rows is not what was clicked
     if (!on.handler.startsWith('window:')) this.clicks.made(trace)
     // Before its tree has come the server may not know the session: a deep
@@ -217,7 +235,7 @@ export class UiSession {
   // Ends the session; forget (the tab was closed) drops it on the server
   close(forget: boolean) {
     for (const off of this.offs) off()
-    if (forget) live.send({ type: 'ui.close', session: this.id })
+    if (forget) live.send({ type: 'ui.close', session: this.session })
     else if (this.queued.length) unsent.set(this.id, { page: this.page, frames: this.queued })
     this.set({ ...this.state, status: 'closed' })
   }

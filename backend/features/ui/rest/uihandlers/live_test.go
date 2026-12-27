@@ -17,6 +17,7 @@ type testConn struct {
 	sent chan any
 }
 
+func (c testConn) ID() string                 { return "c" }
 func (c testConn) Args() features.ServiceArgs { return features.ServiceArgs{} }
 func (c testConn) Send(frame any)             { c.sent <- frame }
 func (c testConn) ArgsFor(string) (features.ServiceArgs, *features.ServiceResponse) {
