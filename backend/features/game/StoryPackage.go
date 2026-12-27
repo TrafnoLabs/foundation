@@ -93,6 +93,7 @@ func contributePackage(reg *extensions.Registry, deps func() Deps) {
 		Pins: cognition.Pins{In: []cognition.Pin{
 			{ID: "game", Name: "Game", Type: "string", Optional: true, Description: "A game's id (an area's game); left out or empty, the built-in story"},
 			{ID: "world", Name: "World", Type: "string", Optional: true, Description: "A world's id, in place of a game: the game it belongs to"},
+			{ID: "branch", Name: "Branch", Type: "string", Optional: true, Description: "With game: one of its branches, as Played area gives it; empty, main"},
 		}, Out: []cognition.Pin{
 			cognition.DataPin("steps", "Steps", "json", "The steps' ids, the main line's in order and then the other lines'; none when there is no such game"),
 			cognition.DataPin("items", "Items", "json", "The ids of the items that can be gathered"),
@@ -118,7 +119,11 @@ func contributePackage(reg *extensions.Registry, deps func() Deps) {
 			if id == "" {
 				return maps.Clone(builtIn), "", nil
 			}
-			w, err := ReadGame(x.Context(), deps().Store, x.Principal.TenantID, id)
+			branch, _ := cognition.Get[string](in, "branch")
+			if err := badBranch(branch); err != nil {
+				return nil, "", err
+			}
+			w, err := ReadGame(x.Context(), onBranch(deps().Store, id, branch), x.Principal.TenantID, id)
 			if err != nil {
 				return nil, "", err
 			}

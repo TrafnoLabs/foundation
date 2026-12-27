@@ -278,14 +278,37 @@ type gameParams struct {
 	Branch string `json:"branch"`
 }
 
+func idOf(raw json.RawMessage) string {
+	var d struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(raw, &d)
+	return d.ID
+}
+
 func gameQueries(reg *extensions.Registry) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.games", Source: source}, Title: "Games",
 		Description: "Every game made here that is not deleted (with deleted: true, the deleted ones too), by key game.<id>: " + gameFields,
-		Params:      json.RawMessage(`{"type":"object","properties":{"deleted":{"type":"boolean","description":"Also list the deleted games, which game.restore brings back"}}}`),
+		Params:      json.RawMessage(`{"type":"object","properties":{"deleted":{"type":"boolean","description":"Also list the deleted games, which game.restore brings back"},"game":{"type":"string","description":"One game alone"},"branch":{"type":"string","description":"With game: the game as that branch of it has it (game.branches); left out, main"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{}`)},
 		Action:      "game.read",
-		Run:         func(f live.Feed) error { return liveDefs(f, GamesProjector, GameType) },
+		Run: func(f live.Feed) error {
+			var p gameParams
+			_ = json.Unmarshal(f.Params(), &p)
+			if err := badBranch(p.Branch); err != nil {
+				return err
+			}
+			if p.Game == "" {
+				if p.Branch != "" {
+					return fmt.Errorf("a branch is a game's: name the game too")
+				}
+				return liveDefs(f, GamesProjector, GameType)
+			}
+			return liveDefsOf(f, onBranch(f.Store(), p.Game, p.Branch), GamesProjector, GameType, func(raw json.RawMessage) bool {
+				return ownsPart(p.Game, live.Target{Type: GameType, ID: idOf(raw)}, raw)
+			})
+		},
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.parts", Source: source}, Title: "A game's parts",
