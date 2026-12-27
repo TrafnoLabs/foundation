@@ -120,3 +120,27 @@ Tested by `go test ./features/store/... ./features/text/storehtml` and forge's `
 **Tools**: `store.findOrder` and `store.salesSummary` read; `store.refund` always asks. An order's id opens its page, so no tool gives it: orders are named by number.
 
 Tested by forge's `starter/crm` `TestStoreOrders` (sales, thirds, a race, refusals, refunds made and failed at Stripe, after each of which 1050 equals Stripe's balance and 2100 the tax collected less what went back) and `TestStoreBuyers`.
+
+## Built in forge 74d-1: what the Store app asks
+
+The pages are forge's app `storeapp`; what they may show and do is decided here, so a tool or another page gets the same answer.
+
+| Query | Gives |
+|---|---|
+| `store.me` | What the caller may do: `change` (owner), `work` (owner or helper), and whether they may see Billing's fees |
+| `store.home` | Orders with something to do, each with its `next`; this month's sales, with fees for those who may see them; what is running out (3 or fewer); what is missing before opening |
+| `store.orders`, `store.order` | The orders by tab and words; one whole, with what may still be given back |
+| `store.preview` | A product's or the front page as visitors would see it, drawn by the public shop's own code |
+| `store.golive` | Each step with whether it is `done` and `required` |
+
+| Command | Does | Who |
+|---|---|---|
+| `store.order.send {order, note?}` | A paid order is `done`; the note is for the shop alone | owner, helper |
+| `store.order.looked {order}` | Clears its `check` once a person looked | owner, helper |
+| `store.variant.setStock {variant, stock, expect?}` | A new count, refused when it moved meanwhile | owner, helper |
+| `store.products.change` | Up to 50 products at once, all or none: on sale or hidden, a price by percent or amount, a sale and its end | owner |
+
+- **Opening** needs a product on sale, the policies, card payments, and an answer about sales tax: either how it is charged, or `taxSaid`, the seller's word that they know what they must collect. A test order and leaving Stripe's test mode are said and not required. The mode is known from a paid order's session, or asked of Stripe by `fn-store-stripeMode`; the key is never read.
+- **A buyer no longer waits five seconds at checkout.** The cart waited for the projection to reach its command's sequence, which is the last event of the batch and belongs to another record, so the wait on the order always ran out. It waits for any version of the new order now. `Projections.WaitFor` on one key takes the sequence of that key's own event.
+
+Tested by forge's `starter/crm` `TestStorePages`, `TestStoreApp` and `TestStoreAppSells`.

@@ -1,0 +1,188 @@
+{
+  "id": "fn-ideas-intoProduct",
+  "name": "A product from an idea",
+  "description": "Makes a draft product in the shop from an idea as its owner (forge 74d-1): its name, words and links, and its pictures, each named after it. It has no price, so nobody can buy it until one is given and it is put on sale.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:ideas",
+  "private": true,
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The id of what is to be made"
+          },
+          {
+            "id": "idea",
+            "type": "json",
+            "description": "The idea: {id, title, words, back, links, images}"
+          },
+          {
+            "id": "place",
+            "type": "string",
+            "optional": true,
+            "description": "The Volume or plan it goes in"
+          }
+        ]
+      }
+    },
+    {
+      "id": "makeArgs",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let l = filter(idea.images ?? [], string(#.contentType ?? \"\") in [\"image/png\", \"image/jpeg\", \"image/webp\", \"image/gif\"] \u0026\u0026 float(#.size ?? 0) \u003c= 10485760);\n  {title: idea.title, description: trim(idea.words), images: map(l[:min(20, len(l))], ({file: #, alt: idea.title}))}"
+      }
+    },
+    {
+      "id": "make",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "command": "store.product.save"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "note",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noNote",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "no0",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "idea"
+      },
+      "to": {
+        "node": "makeArgs",
+        "pin": "idea"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "make",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "makeArgs",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "noNote",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "note"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "no0",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "message"
+      },
+      "to": {
+        "node": "no0",
+        "pin": "error"
+      }
+    }
+  ]
+}
