@@ -487,6 +487,9 @@ type invoice struct {
 func (v *visit) service(o *order, i int, line *storehtml.OrderLine) (waits bool) {
 	l := o.Lines[i]
 	if int(l.Back) >= int(l.Quantity) {
+		if t := l.Time; t != nil && t.Start != "" && (t.State == "off" || t.Off != nil) { // the page says above that the money went back
+			line.Service = &storehtml.Service{Says: "It was to be on " + when(t.start(), v.zoned()) + ", and was called off."}
+		}
 		return false
 	}
 	s, n, home := &storehtml.Service{}, strconv.Itoa(i+1), v.home+"/o/"+o.ID

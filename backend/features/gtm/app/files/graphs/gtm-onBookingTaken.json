@@ -32,7 +32,7 @@
       },
       "config": {
         "type": "bool",
-        "expr": "record != nil \u0026\u0026 string(record.page ?? \"\") != \"\" \u0026\u0026 (old == nil || string(old.status ?? \"\") != string(record.status ?? \"\") || old.start != nil)"
+        "expr": "record != nil && string(record.page ?? \"\") != \"\" && (old == nil || string(old.status ?? \"\") != string(record.status ?? \"\") || old.start != nil)"
       }
     },
     {
@@ -105,6 +105,13 @@
             "type": "number",
             "optional": true,
             "description": "At most this many times (200 when left out)"
+          },
+          {
+            "id": "rep",
+            "name": "rep",
+            "type": "string",
+            "optional": true,
+            "description": "Only this rep's times (a user id), to move a booking that is with them"
           }
         ],
         "outputs": [
