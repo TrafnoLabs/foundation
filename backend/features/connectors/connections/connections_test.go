@@ -682,6 +682,36 @@ func TestHookRegistration(t *testing.T) {
 	}
 }
 
+// A type that receives callbacks but registers nothing (Amazon SES, Slack)
+// gives the URL for a person to paste into the service, not an error
+// (forge 099-081).
+func TestHookPastedByHand(t *testing.T) {
+	f := setup(t)
+	f.live.PublicBase = "https://axiom.test/"
+	f.deps = *f.live
+	f.installWatcher("")
+	o := connectorstest.Options("a", nil)
+	for i := range o.Impls {
+		o.Impls[i].Register = nil
+	}
+	f.serve(o)
+	f.online("test.secure")
+	c := f.create(map[string]any{"type": "test.secure", "name": "Pasted", "owner": "tenant", "settings": map[string]any{"user": "u"},
+		"secrets": map[string]any{"password": "p"}})
+	var h *connections.HookState
+	eventually(t, "the hook to paste", 5*time.Second, func() bool {
+		if err := connections.Reconcile(context.Background(), f.deps, 1); err != nil {
+			t.Fatal(err)
+		}
+		now, _, _ := connections.Get(context.Background(), f.p, 1, c.ID)
+		h = now.Hook
+		return h != nil
+	})
+	if !h.Manual || h.Error != "" || !strings.HasPrefix(h.URL, "https://axiom.test"+hooks.Path) {
+		t.Fatalf("hook: %+v", h)
+	}
+}
+
 // A registration the service drops unless it is renewed is renewed by an
 // update once it is within RenewBefore of expiring, and left alone before
 // (forge 28j).
