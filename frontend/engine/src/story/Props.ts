@@ -32,6 +32,24 @@ export interface ModelDef {
   parts: readonly Part[]
 }
 
+// A file the game is made of too: a model, a picture or a sound. sha256 is
+// what it is kept by, none while it is not here.
+export interface AssetDef {
+  id: string
+  type: string
+  title?: string
+  credit?: string
+  sha256?: string
+  size?: number
+}
+
+// Where a part's files come from: each gives something at once and fills it
+// in when the file is there (story/Files.ts)
+export interface PartFiles {
+  model(asset: string): THREE.Object3D
+  picture(asset: string, on: THREE.MeshStandardNodeMaterial | THREE.MeshBasicNodeMaterial): void
+}
+
 type V3 = readonly [number, number, number]
 
 // A shape, or a group of them. Lengths are metres, angles degrees, y up.
@@ -49,6 +67,8 @@ export interface Part {
   rough?: number
   flat?: boolean // not lit
   parts?: readonly Part[]
+  asset?: string // a model kept as a file, in place of a shape
+  picture?: string // a picture on a shape
 }
 
 export interface Step extends P {
@@ -57,10 +77,10 @@ export interface Step extends P {
 
 const color = (c: string, item: number) => (c === 'item' ? item : parseInt(c.slice(1), 16))
 
-export function buildParts(parts: readonly Part[], item = 0x888888): THREE.Group {
+export function buildParts(parts: readonly Part[], item = 0x888888, files?: PartFiles): THREE.Group {
   const g = new THREE.Group()
   for (const p of parts) {
-    const o = p.parts ? buildParts(p.parts, item) : shapeOf(p, item)
+    const o = p.parts ? buildParts(p.parts, item, files) : p.asset ? (files?.model(p.asset) ?? new THREE.Group()) : shapeOf(p, item, files)
     if (p.at) o.position.set(...p.at)
     if (p.turn) o.rotation.set(rad(p.turn[0]), rad(p.turn[1]), rad(p.turn[2]), 'YXZ')
     if (p.scale) o.scale.set(...p.scale)
@@ -69,7 +89,7 @@ export function buildParts(parts: readonly Part[], item = 0x888888): THREE.Group
   return g
 }
 
-function shapeOf(p: Part, item: number): THREE.Object3D {
+function shapeOf(p: Part, item: number, files?: PartFiles): THREE.Object3D {
   const [a = 1, b = 1, c = 1, d = 8] = p.size ?? []
   if (p.shape === 'ashes') return ashPile()
   if (p.shape === 'light') return new THREE.PointLight(color(p.color ?? '#ffffff', item), a, b)
@@ -100,13 +120,19 @@ function shapeOf(p: Part, item: number): THREE.Object3D {
       shape = new THREE.BoxGeometry(a, b, c)
   }
   const clear = p.opacity === undefined ? {} : { transparent: true, opacity: p.opacity, depthWrite: false }
-  const tint = color(p.color ?? '#888888', item)
-  if (p.flat) return new THREE.Mesh(shape, new THREE.MeshBasicNodeMaterial({ color: tint, ...clear }))
+  // a picture is seen as it is, unless a color is laid over it
+  const tint = color(p.color ?? (p.picture ? '#ffffff' : '#888888'), item)
+  if (p.flat) {
+    const m = new THREE.MeshBasicNodeMaterial({ color: tint, ...clear })
+    if (p.picture) files?.picture(p.picture, m)
+    return new THREE.Mesh(shape, m)
+  }
   const m = new THREE.MeshStandardNodeMaterial({ color: tint, roughness: p.rough ?? 1, ...clear })
   if (p.glow) {
     m.emissive = new THREE.Color(color(p.glow, item))
     m.emissiveIntensity = p.shine ?? 1
   }
+  if (p.picture) files?.picture(p.picture, m)
   return new THREE.Mesh(shape, m)
 }
 
@@ -138,7 +164,7 @@ export function glowAt({ x, z }: P): THREE.Mesh {
 
 export function dispose(g: THREE.Object3D): void {
   g.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return
+    if (!(o instanceof THREE.Mesh) || o.userData.shared) return
     o.geometry.dispose()
   })
 }

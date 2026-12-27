@@ -7,6 +7,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/cli/cmd"
 	"github.com/SgtFlame/foundation/backend/features/calendar/ical"
 	"github.com/SgtFlame/foundation/backend/features/dashboards/chart"
+	gamefiles "github.com/SgtFlame/foundation/backend/features/game/files"
 	"github.com/SgtFlame/foundation/backend/features/text"
 	"github.com/SgtFlame/foundation/backend/features/text/archive"
 	"github.com/SgtFlame/foundation/backend/features/text/docx"
@@ -32,6 +33,11 @@ func main() {
 	// A child started to read one Word document (forge 35d-1)
 	if docx.ChildRequested() {
 		docx.ServeChild()
+		return
+	}
+	// A child started to look at one file of a game (forge 393j-1)
+	if gamefiles.ChildRequested() {
+		gamefiles.ServeChild()
 		return
 	}
 	// A child started to draw one chart as a PNG (forge 48b-1a)
