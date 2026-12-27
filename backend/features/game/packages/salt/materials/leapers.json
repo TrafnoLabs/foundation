@@ -1,0 +1,10 @@
+{
+  "fits": {
+    "jump": true
+  },
+  "id": "leapers",
+  "kind": "thing",
+  "many": "leapers",
+  "order": 3,
+  "title": "leaper"
+}

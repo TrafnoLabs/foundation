@@ -1,0 +1,9 @@
+{
+  "color": "#d9a044",
+  "cost": {
+    "bar": 2
+  },
+  "id": "jib",
+  "mass": 160,
+  "title": "Jib"
+}

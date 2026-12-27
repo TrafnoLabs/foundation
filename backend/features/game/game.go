@@ -1,11 +1,9 @@
-// Package game holds the game definitions on the server (forge plans 300
-// and 360, the voxel RPG's first tracer bullet V1): a world definition,
+// Package game holds the game definitions on the server (forge plan 300): a world definition,
 // edited by game.* ops with inverses, and the terrain edits of a world,
 // decided by a server game command blueprint and projected per edit cell.
 //
 // A world is a definition on the def stream (type gameWorld, projector
-// game.worlds): its name and its generator's parameters (a seeded moon in
-// V1). Every change is an op of the operation log with its inverse, so it
+// game.worlds): its name and its generator's parameters (a seeded moon). Every change is an op of the operation log with its inverse, so it
 // is undone by request like any other definition.
 //
 // Terrain edits are not definitions: a dig or a fill is a player's action

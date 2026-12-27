@@ -1,0 +1,9 @@
+{
+  "color": "#64574d",
+  "cost": {
+    "bar": 2
+  },
+  "id": "press",
+  "mass": 400,
+  "title": "Press"
+}

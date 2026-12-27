@@ -1,0 +1,10 @@
+{
+  "assembled": true,
+  "color": "#8b7a66",
+  "cost": {
+    "bar": 1
+  },
+  "id": "plank",
+  "mass": 100,
+  "title": "Plank"
+}

@@ -3,7 +3,7 @@ import { mulberry32 } from './Noise.ts'
 import { MATERIAL_VEIN, type MoonParams, type Vein } from './Types.ts'
 import type { Asteroids, Planet, WorldPackage } from '../story/World.ts'
 
-// The bodies of a world (forge 360 V2, a thin 361a): the moon at the
+// The bodies of a world (more than one): the moon at the
 // origin and, when the world's game has them, small asteroids floating near
 // it and a planet with air. Each body is a MoonGenerator in its own frame; the world's
 // density is their union (the smallest signed distance), so the chunk
@@ -71,7 +71,7 @@ export function asteroidsOf(params: MoonParams, ground: Ground): Body[] {
       craters: 5,
       craterMaxRadius: r * 0.45,
       dustDepth: 0.6,
-      // V8: the asteroids carry the ore the moon lacks
+      // the asteroids carry the ore the moon lacks
       ore: like.ore,
     }, veinsIn('asteroid', ground.veins))
     out.push(body('asteroid', s * Math.cos(a) * d, u * d, s * Math.sin(a) * d, r, gen, like.pull))
@@ -79,7 +79,7 @@ export function asteroidsOf(params: MoonParams, ground: Ground): Body[] {
   return out
 }
 
-// V9: the planet with air, a flight from the moon (V27: or a jump with a jump
+// the planet with air, a flight from the moon (or a jump with a jump
 // drive, ship/Jump.ts): soil, gentle hills, no craters
 export function planetOf(params: MoonParams, planet: Planet, veins?: readonly Vein[]): Body {
   const gen = new MoonGenerator({
@@ -131,7 +131,7 @@ export class WorldGenerator {
   private active: Body[]
   private skipped: Body[] = []
 
-  // V29: the game's veins, as its materials have them; with none, plain rock
+  // the game's veins, as its materials have them; with none, plain rock
   readonly veins: readonly Vein[]
 
   constructor(params: MoonParams, ground: Ground = {}) {

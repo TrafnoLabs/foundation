@@ -1,9 +1,7 @@
 import type { Surge, Turret } from '../story/World.ts'
 import { mulberry32 } from '../voxel/Noise.ts'
 
-// Swarm surges (forge 360 V16; the play design's base defence: "threats
-// come on a schedule the player can see coming: a swarm surge when the
-// Silent Fleet's drones wake on a cycle, shown in the HUD ahead"). So
+// Swarm surges: a threat on a schedule the player can see coming. So
 // often of real time, for as long as the game says, drones come down out of the
 // moon's sky and dive at a player in the open; Q shoots one down, and each
 // downed gives a little scrap (game.downDrone, counted once per player and
@@ -63,8 +61,7 @@ export function shotHits(eye: Vec3, dir: Vec3, p: Vec3): number | null {
 
 export const downedKey = (surge: number, drone: number): string => `${surge}.${drone}`
 
-// Sentry turrets (forge 360 V17; the play design's base defence, its
-// second step: "a turret block that holds the line while you work"). A
+// Turrets, which hold the line while a player works elsewhere. A
 // player sets their one turret down on the moon (game.placeTurret); while
 // a surge is on, every turret shoots the nearest drone in reach, one shot
 // each time it has loaded, and a drone it downs is counted for the

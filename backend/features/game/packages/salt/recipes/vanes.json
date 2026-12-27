@@ -1,0 +1,16 @@
+{
+  "at": "fabricator",
+  "gives": {
+    "vanes": 1
+  },
+  "id": "vanes",
+  "made": "You lift out a pair of vanes",
+  "order": 1,
+  "seconds": 2,
+  "starts": "You set the lathe to cut a pair of vanes",
+  "takes": {
+    "bar": 2,
+    "brass": 0.5
+  },
+  "title": "pair of vanes"
+}

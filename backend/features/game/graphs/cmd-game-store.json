@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.store",
     "title": "Put stock into storage",
-    "description": "Moves components and materials from the sender's pack into a finished storage building (forge 360 V36; a building whose design can store); the target is the storage's id. Storage holds any amount, shared by everyone, and a forge fed from storage within 30 m takes its load from it (game.smelt from) and puts what it makes into it (game.takeIngots into). Refused for a ship that is not a finished storage building, or more than the pack holds. V37: finished blocks are block:<type> (block:armor), a count.",
+    "description": "Moves components and materials from the sender's pack into a finished storage building (a building whose design can store); the target is the storage's id. Storage holds any amount, shared by everyone, and a forge fed from storage within 30 m takes its load from it (game.smelt from) and puts what it makes into it (game.takeIngots into). Refused for a ship that is not a finished storage building, or more than the pack holds. Finished blocks are block:<type>, a count.",
     "args": {
       "type": "object",
       "properties": {

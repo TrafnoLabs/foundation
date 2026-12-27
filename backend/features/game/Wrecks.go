@@ -9,7 +9,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// Wrecks (forge 360 V15): what lies half buried in the moon, k0, k1 and so
+// Wrecks: what lies half buried in the moon, k0, k1 and so
 // on, as the game's world.json says (story.Wrecks), placed by the engine
 // from the world's seed (wreck/Wreck.ts wreckSites). game.salvage
 // (cmd-game-salvage) tears one block off for what the game says it gives; it

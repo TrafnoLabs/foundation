@@ -53,7 +53,7 @@ const gathers = (item: string, spot: string) => ({ item, place: 'race', spot, sa
 // charms to lay, notes, things to look at, a companion, and a road to go
 export const pack: StoryPackage = {
   ...sample,
-  lines: { ...sample.lines, river: { id: 'river', title: 'The river', steps: ['brew', 'sill', 'wheelhouse', 'print', 'ford', 'told', 'upriver', 'journey', 'wait', 'meeting', 'foreseen', 'barley'] } },
+  lines: { ...sample.lines, river: { id: 'river', title: 'The river', steps: ['brew', 'sill', 'wheelhouse', 'print', 'ford', 'told', 'upriver', 'journey', 'wait', 'meeting', 'foreseen', 'a crop'] } },
   steps: {
     ...sample.steps,
     ...byId(
@@ -68,7 +68,7 @@ export const pack: StoryPackage = {
       step('wait'),
       step('meeting', 'done.wait && dark && greater < 0.1'),
       step('foreseen', 'done.wheel'),
-      step('barley', 'done.wheel'),
+      step('a crop', 'done.wheel'),
     ),
   },
   scenes: {
@@ -83,7 +83,7 @@ export const pack: StoryPackage = {
       { id: 'twine', title: 'Red twine' },
       { id: 'charm', title: 'A charm', effect: { chill: 0.75 } },
       { id: 'starlist', title: 'A list of stars', effect: { hum: 1, when: 'lesser > 0.5' } },
-      { id: 'barley', title: 'Barley', gathered: { at: 'shelves', order: 1 } },
+      { id: 'a crop', title: 'Barley', gathered: { at: 'shelves', order: 1 } },
       { id: 'oats', title: 'Oats', gathered: { at: 'shelves', order: 2 } },
       { id: 'rye', title: 'Rye', gathered: { at: 'shelves', order: 3 } },
     ),
@@ -133,7 +133,7 @@ export const pack: StoryPackage = {
     ...byId<PlaceDef>(
       { id: 'race', area: 'mill', at: { piece: 'yard', cell: [1.5, 1.5], by: [-7, -6] }, reach: 3 },
       { id: 'door', area: 'spare', at: { piece: 'door', cell: [0.5, 0.5] }, reach: 2 },
-      { id: 'shelves', area: 'spare', at: { each: ['shelf'], shared: true, cell: [0, 0.5] }, reach: 2, when: 'done.wheel', gather: { step: 'barley', says: '{herb}.', model: 'sprig', spot: 'sack-' } },
+      { id: 'shelves', area: 'spare', at: { each: ['shelf'], shared: true, cell: [0, 0.5] }, reach: 2, when: 'done.wheel', gather: { step: 'a crop', says: '{herb}.', model: 'sprig', spot: 'sack-' } },
       { id: 'banks', area: 'ford', at: { middle: true }, when: 'done.print' },
       { id: 'towpath', area: 'ford', at: { middle: true, by: [8, 0], to: { edge: 'north', in: 2 } }, when: 'done.told' },
     ),

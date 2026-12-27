@@ -1,0 +1,10 @@
+{
+  "at": "bench",
+  "id": "rod",
+  "order": 4,
+  "takes": {
+    "brass": 0.5
+  },
+  "title": "finding rod",
+  "tool": "rod"
+}

@@ -4,10 +4,10 @@ import { BAY_REACH } from './Bay.ts'
 import { aName, finished, nameOf, type Designs } from '../story/World.ts'
 import { wordsOf, type Say } from '../story/Words.ts'
 
-// V40 (forge 360): a ship started on a bay floor is held by its docking
+// A ship started on a bay floor is held by its docking
 // clamp until it is launched (game.launchShip); the bay floor holds one ship
 // at a time. A ship launches from its bay anywhere, but one whose design
-// launches from a tower only through an open spaceport within PORT_REACH.
+// launches from a tower only through an open port within PORT_REACH.
 
 export type LaunchPlan = { ok: true; tower?: string } | { ok: false; why: string }
 
@@ -44,7 +44,7 @@ export function bayFree(bay: ShipState): boolean {
   return !bay.holds
 }
 
-// V41: a ship laid out on a bay floor, flown slowly back over a free,
+// a ship laid out on a bay floor, flown slowly back over a free,
 // finished bay floor parks on it (game.dockShip): the clamp holds it again
 export const PARK_SPEED = 2 // m/s: faster than this is refused
 

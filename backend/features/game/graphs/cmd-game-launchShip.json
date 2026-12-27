@@ -7,13 +7,13 @@
   "spec": {
     "command": "game.launchShip",
     "title": "Launch a ship",
-    "description": "Launches a finished ship from the bay floor whose docking clamp holds it (forge 360 V40); the target is the ship's id. The bay floor is empty again, so another ship can be started on it, and the ship flies free (game.flyShip refuses a ship still clamped). A ship launches from its bay anywhere, but one whose design launches from a tower only through an open spaceport: name a spaceport tower within 40 m whose port is open (game.openPort) as tower. Refused for a ship not held by a clamp, an unfinished ship, or one that needs a tower with no open port near.",
+    "description": "Launches a finished ship from the bay floor whose docking clamp holds it; the target is the ship's id. The bay floor is empty again, so another ship can be started on it, and the ship flies free (game.flyShip refuses a ship still clamped). A ship launches from its bay anywhere, but one whose design launches from a tower only through an open port: name a tower within 40 m whose port is open (game.openPort) as tower. Refused for a ship not held by a clamp, an unfinished ship, or one that needs a tower with no open port near.",
     "args": {
       "type": "object",
       "properties": {
         "tower": {
           "type": "string",
-          "description": "For a design that launches from a tower: a spaceport tower within 40 m whose port is open"
+          "description": "For a design that launches from a tower: a tower within 40 m whose port is open"
         }
       }
     },
@@ -40,7 +40,7 @@
           {
             "id": "tower",
             "type": "string",
-            "description": "The spaceport tower, for a design that launches from one"
+            "description": "The tower, for a design that launches from one"
           }
         ]
       }
@@ -104,7 +104,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let d2 = (!found || !hasTower) ? 0 : (shipVal.x - tw.x) ** 2 + (shipVal.y - tw.y) ** 2 + (shipVal.z - tw.z) ** 2; !found ? \"there is no ship \" + target : (shipVal.bay ?? \"\") == \"\" ? \"that ship is not held by a docking clamp: only a ship started on a bay floor is launched\" : designs[shipVal.design]?.launchesFrom == \"tower\" && (tower ?? \"\") == \"\" ? \"a \" + designs[shipVal.design].name + \" launches only through an open spaceport: name a spaceport tower within 40 m whose port is open as tower\" : designs[shipVal.design]?.launchesFrom == \"tower\" && (!hasTower || designs[tw.design]?.can?.tower == nil || tw.world != shipVal.world) ? \"there is no spaceport tower \" + (tower ?? \"\") : designs[shipVal.design]?.launchesFrom == \"tower\" && len(tw.port ?? []) == 0 ? \"that tower's port is not open: open it first (game.openPort)\" : designs[shipVal.design]?.launchesFrom == \"tower\" && d2 > 1600 ? \"that tower is more than 40 m from the ship\" : len(shipVal.placed) < shipVal.blocks ? \"finish the ship before launching it\" : \"\"",
+        "expr": "let d2 = (!found || !hasTower) ? 0 : (shipVal.x - tw.x) ** 2 + (shipVal.y - tw.y) ** 2 + (shipVal.z - tw.z) ** 2; !found ? \"there is no ship \" + target : (shipVal.bay ?? \"\") == \"\" ? \"that ship is not held by a docking clamp: only a ship started on a bay floor is launched\" : designs[shipVal.design]?.launchesFrom == \"tower\" && (tower ?? \"\") == \"\" ? \"a \" + designs[shipVal.design].name + \" launches only through an open port: name a tower within 40 m whose port is open as tower\" : designs[shipVal.design]?.launchesFrom == \"tower\" && (!hasTower || designs[tw.design]?.can?.tower == nil || tw.world != shipVal.world) ? \"there is no tower \" + (tower ?? \"\") : designs[shipVal.design]?.launchesFrom == \"tower\" && len(tw.port ?? []) == 0 ? \"that tower's port is not open: open it first (game.openPort)\" : designs[shipVal.design]?.launchesFrom == \"tower\" && d2 > 1600 ? \"that tower is more than 40 m from the ship\" : len(shipVal.placed) < shipVal.blocks ? \"finish the ship before launching it\" : \"\"",
         "type": "string"
       }
     },
@@ -205,7 +205,7 @@
       },
       "config": {
         "path": "args",
-        "fix": "finish a ship started on a bay floor and launch it; one that launches from a tower needs an open spaceport tower within 40 m (game.openPort), named as tower"
+        "fix": "finish a ship started on a bay floor and launch it; one that launches from a tower needs an open tower within 40 m (game.openPort), named as tower"
       }
     },
     {

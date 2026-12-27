@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.flyShip",
     "title": "Fly a ship",
-    "description": "Sets where a ship is and how it moves, and whether the sender is piloting it; the target is the ship's id. The pilot's window sends it a few times a second while flying, with pilot true; sitting down sends it with pilot true and leaving with pilot false. Refused when the ship does not exist, its cockpit is not placed, or someone else is flying it. V40: refused while a docking clamp holds the ship (launch it with game.launchShip).",
+    "description": "Sets where a ship is and how it moves, and whether the sender is piloting it; the target is the ship's id. The pilot's window sends it a few times a second while flying, with pilot true; sitting down sends it with pilot true and leaving with pilot false. Refused when the ship does not exist, its cockpit is not placed, or someone else is flying it. Refused while a docking clamp holds the ship (launch it with game.launchShip).",
     "args": {
       "type": "object",
       "properties": {
@@ -45,7 +45,7 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1,
-          "description": "Its battery's charge, 0 to 1, as its pilot's flight drew and its panels gave (V4)"
+          "description": "Its battery's charge, 0 to 1, as its pilot's flight drew and its panels gave"
         }
       },
       "required": [

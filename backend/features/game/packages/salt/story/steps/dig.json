@@ -1,0 +1,6 @@
+{
+  "how": "Hold the left button on the ground.",
+  "id": "dig",
+  "reached": "pack.dust + pack.rock + hold.rock > 0",
+  "title": "Dig"
+}

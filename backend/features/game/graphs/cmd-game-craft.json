@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.craft",
     "title": "Craft at a bench",
-    "description": "Crafts a tool at the field bench of a building (V14); the target is the building's id. item is a recipe of the world's game made at a bench (game.package): it takes its materials from the sender's pack, and game.player's tools then hold its tool. Refused for a building without a bench, or whose bench is not placed, an unknown item, a tool the sender already has, a manual or an earlier tool they lack, or a pack without the materials.",
+    "description": "Crafts a tool at the field bench of a building; the target is the building's id. item is a recipe of the world's game made at a bench (game.package): it takes its materials from the sender's pack, and game.player's tools then hold its tool. Refused for a building without a bench, or whose bench is not placed, an unknown item, a tool the sender already has, a manual or an earlier tool they lack, or a pack without the materials.",
     "args": {
       "type": "object",
       "properties": {

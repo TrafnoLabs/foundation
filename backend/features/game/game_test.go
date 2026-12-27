@@ -33,13 +33,11 @@ import (
 )
 
 type stack struct {
-	t      *testing.T
-	bus    *bus.Bus
-	p      *project.Projections
-	reg    *extensions.Registry
-	n      int
-	cabins int // refineParts' cabins so far
-	rec    *recording
+	t   *testing.T
+	bus *bus.Bus
+	p   *project.Projections
+	reg *extensions.Registry
+	n   int
 }
 
 func newStack(t *testing.T) *stack {
@@ -75,7 +73,6 @@ func newStack(t *testing.T) *stack {
 	branchDeps = branches.Deps{Projections: p}
 	b.Resolve = livenodes.CommandFor(func() livenodes.Deps { return liveDeps })
 	st := &stack{t: t, bus: b, p: p, reg: reg}
-	st.record(srv.JS())
 	return st
 }
 
@@ -93,9 +90,7 @@ func (st *stack) sendOn(app, branch string, user uint64, typ, target string, arg
 	st.t.Helper()
 	st.n++
 	raw, _ := json.Marshal(args)
-	res := st.bus.Execute(bus.Request{ServiceArgs: userArgs(user), ID: fmt.Sprintf("t%d", st.n), Type: typ, Target: target, App: app, Branch: branch, Args: raw})
-	st.sent(user, typ, target, raw, res)
-	return res
+	return st.bus.Execute(bus.Request{ServiceArgs: userArgs(user), ID: fmt.Sprintf("t%d", st.n), Type: typ, Target: target, App: app, Branch: branch, Args: raw})
 }
 
 func (st *stack) ok(typ, target string, args any) bus.Result {
@@ -236,7 +231,7 @@ func TestTerrainEdits(t *testing.T) {
 	t.Log(r.Summary)
 }
 
-// V2: digging while playing fills the sender's pack; filling spends it;
+// digging while playing fills the sender's pack; filling spends it;
 // the pack's bounds refuse; an editor's edits (no took or needs) leave it
 func TestPack(t *testing.T) {
 	st := newStack(t)

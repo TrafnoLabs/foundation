@@ -1,0 +1,12 @@
+{
+  "fits": {
+    "most": 0.5,
+    "thrust": 0.25
+  },
+  "id": "vanes",
+  "kind": "thing",
+  "many": "pairs of vanes",
+  "most": 4,
+  "order": 2,
+  "title": "pair of vanes"
+}

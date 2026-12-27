@@ -1,19 +1,19 @@
 {
   "id": "cmd-game-assemble",
   "name": "game.assemble",
-  "description": "Decides finished blocks assembled at the block works from a storage building's components.",
+  "description": "Decides finished blocks assembled at an assembler from a storage building's components.",
   "kind": "command",
   "version": 1,
   "spec": {
     "command": "game.assemble",
     "title": "Assemble finished blocks",
-    "description": "Assembles finished blocks at a finished block works (forge 360 V37; a building whose design has an assembler); the target is the block works' id. The components come from the stock of a finished storage building within 30 m (from), and the finished blocks go back into it as block:<type> (block:armor), to be taken with game.withdraw and placed whole: game.placeBlock takes a finished block of the type in place of its components. Refused for anything but a finished block works, an unknown block, a count outside 1 to 100, no storage near, or a storage short of the components.",
+    "description": "Assembles finished blocks at a finished building whose design has an assembler; the target is the building's id. The components come from the stock of a finished storage building within 30 m (from), and the finished blocks go back into it as block:<type>, to be taken with game.withdraw and placed whole: game.placeBlock takes a finished block of the type in place of its components. Refused for anything but a finished building with an assembler, an unknown block, a count outside 1 to 100, no storage near, or a storage short of the components.",
     "args": {
       "type": "object",
       "properties": {
         "block": {
           "type": "string",
-          "description": "The block type: armor, cockpit, thruster, gyro, battery, solar, light, cargo, concrete or deck"
+          "description": "The block type: one of the world's game's that can be assembled (game.package, blocks)"
         },
         "count": {
           "type": "integer",
@@ -81,7 +81,7 @@
     {
       "id": "ship",
       "type": "live.readProjection",
-      "title": "Read the block works",
+      "title": "Read the building",
       "position": {
         "x": 500,
         "y": 150
@@ -207,7 +207,7 @@
       },
       "config": {
         "path": "args",
-        "fix": "finish the block works, put the components in a storage building within 30 m (game.store), and name it as from"
+        "fix": "finish the building, put the components in a storage building within 30 m (game.store), and name it as from"
       }
     },
     {

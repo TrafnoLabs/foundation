@@ -1,0 +1,9 @@
+{
+  "color": "#8c9097",
+  "cost": {
+    "bar": 2
+  },
+  "id": "rack",
+  "mass": 150,
+  "title": "Rack"
+}

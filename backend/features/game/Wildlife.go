@@ -9,7 +9,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// Wildlife (forge 360 V12): fish caught from the shore of the planet's sea
+// Wildlife: fish caught from the shore of the planet's sea
 // and a herd hunted on its land. game.forage (cmd-game-forage) emits
 // foraged on the world's terrain target with the food it gives as a pack
 // change; game.wildlife keeps, per world, when each animal was last taken

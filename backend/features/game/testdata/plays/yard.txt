@@ -1,0 +1,498 @@
+# From a hut's stove to a ferry in the sky: a barn, a yard whose jibs build a
+# ship in a slip, and a mast that opens the sky over a flat.
+game.createWorld "" by 1 {"name":"yard"}
+  -> 200 <1>
+game.startShip "h1" by 1 {"design":"hut","q":[0,0,0,1],"world":"<1>","x":1200,"y":102,"z":0}
+  -> 200
+game.placeBlock "h1" by 1 {"index":2}
+  -> 200
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1,"salt":1.0},"ore":0,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {"what":"salt"}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1},"ore":0,"rock":2.0},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {"what":"rock"}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1},"ore":0,"rock":2.0},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {"what":"rock"}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.startShip "b0" by 1 {"design":"barn","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":20}
+  -> 200
+game.placeBlock "b0" by 1 {"index":0}
+  -> 422 a rack block costs 2 tin bars; your pack is short of tin bars: refine more at a forge
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1,"tin":1.0},"ore":0,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {"what":"tin"}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.startShip "s1" by 1 {"design":"gnat","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":5}
+  -> 200
+game.startShip "y1" by 1 {"design":"yard","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":30}
+  -> 422 a yard is built from Pim's plans: hand in yard-plan at the landing first
+game.startShip "m1" by 1 {"design":"mast","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":30}
+  -> 422 the mast is on the same plans as the yard: hand in yard-plan at the landing first
+game.handIn "s1" by 1 {"contract":"yard-plan"}
+  -> 200
+game.store "b0" by 1 {"stock":{"bar":1}}
+  -> 422 the storage is not finished: place its last 6 blocks first
+game.placeBlock "b0" by 1 {"index":0}
+  -> 200
+game.placeBlock "b0" by 1 {"index":1}
+  -> 200
+game.placeBlock "b0" by 1 {"index":2}
+  -> 200
+game.placeBlock "b0" by 1 {"index":3}
+  -> 200
+game.placeBlock "b0" by 1 {"index":4}
+  -> 200
+game.placeBlock "b0" by 1 {"index":5}
+  -> 200
+game.store "b0" by 1 {"stock":{"bar":5}}
+  -> 422 your pack holds only 0 tin bars
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1,"tin":1.0},"ore":0,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {"what":"tin"}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.store "b0" by 1 {"stock":{"bar":8}}
+  -> 200
+game.withdraw "b0" by 1 {"stock":{"bar":9}}
+  -> 422 the storage holds only 8 tin bars
+game.withdraw "b0" by 1 {"stock":{"bar":6}}
+  -> 200
+game.startShip "y1" by 1 {"design":"yard","q":[0,0,0,1],"world":"<1>","x":8,"y":104,"z":20}
+  -> 200
+game.smelt "y1" by 1 {"what":"tin"}
+  -> 422 the yard is not finished: place its last 8 blocks first
+game.placeBlock "y1" by 1 {"index":0}
+  -> 200
+game.placeBlock "y1" by 1 {"index":1}
+  -> 200
+game.placeBlock "y1" by 1 {"index":2}
+  -> 200
+game.placeBlock "y1" by 1 {"index":3}
+  -> 200
+game.placeBlock "y1" by 1 {"index":4}
+  -> 200
+game.placeBlock "y1" by 1 {"index":5}
+  -> 200
+game.placeBlock "y1" by 1 {"index":6}
+  -> 200
+game.placeBlock "y1" by 1 {"index":7}
+  -> 200
+# the kiln is fed from the barn
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1,"tin":2},"ore":0,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.store "b0" by 1 {"stock":{"tin":2}}
+  -> 200
+game.smelt "h1" by 1 {"from":"b0","what":"tin"}
+  -> 422 the hut's forge is not fed from storage
+game.smelt "y1" by 1 {"from":"b0","what":"tin"}
+  -> 200
+game.takeIngots "y1" by 1 {"into":"b0"}
+  -> 200
+# the slip
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1,"tin":1.0},"ore":0,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {"what":"tin"}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.withdraw "b0" by 1 {"stock":{"bar":2}}
+  -> 200
+game.startShip "f1" by 1 {"design":"ferry","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":8}
+  -> 422 a ship is hand-built on a finished bay floor: name one within 12 m as bay (lay a bay floor out from its blueprint first; game.shipDesigns has it)
+game.startShip "sl" by 1 {"design":"slip","q":[0,0,0,1],"world":"<1>","x":0,"y":102,"z":8}
+  -> 200
+game.startShip "f1" by 1 {"bay":"sl","design":"ferry","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":8}
+  -> 422 a ship is hand-built on a finished bay floor: name one within 12 m as bay (lay a bay floor out from its blueprint first; game.shipDesigns has it)
+game.placeBlock "sl" by 1 {"index":0}
+  -> 200
+game.placeBlock "sl" by 1 {"index":1}
+  -> 200
+game.placeBlock "sl" by 1 {"index":2}
+  -> 200
+game.placeBlock "sl" by 1 {"index":3}
+  -> 200
+game.placeBlock "sl" by 1 {"index":4}
+  -> 200
+game.placeBlock "sl" by 1 {"index":5}
+  -> 200
+game.placeBlock "sl" by 1 {"index":6}
+  -> 200
+game.placeBlock "sl" by 1 {"index":7}
+  -> 200
+game.placeBlock "sl" by 1 {"index":8}
+  -> 200
+game.startShip "f1" by 1 {"bay":"sl","design":"ferry","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":60}
+  -> 422 a ship is hand-built on a finished bay floor: name one within 12 m as bay (lay a bay floor out from its blueprint first; game.shipDesigns has it)
+game.startShip "f1" by 1 {"bay":"sl","design":"ferry","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":8}
+  -> 200
+game.startShip "f2" by 1 {"bay":"sl","design":"ferry","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":8}
+  -> 422 that bay floor already holds the ship f1: launch it first (game.launchShip), or lay out another bay floor
+# the press and the jibs
+game.armBuild "y1" by 1 {"from":"b0","ship":"f1"}
+  -> 422 storage holds no finished blocks this ship still needs: assemble them first (game.assemble)
+game.assemble "b0" by 1 {"block":"plank","count":1,"from":"b0"}
+  -> 422 the barn assembles no blocks
+game.assemble "y1" by 1 {"block":"plank","count":99,"from":"b0"}
+  -> 422 99 plank blocks take 99 tin bars; the storage is short of tin bars
+game.assemble "y1" by 1 {"block":"plank","count":12,"from":"b0"}
+  -> 200
+game.armBuild "y1" by 1 {"from":"b0","ship":"s1"}
+  -> 422 the arms build a ship laid out on a bay in the yard
+game.withdraw "b0" by 1 {"stock":{"block:plank":1}}
+  -> 200
+game.armBuild "y1" by 1 {"from":"b0","ship":"f1"}
+  -> 200
+game.armBuild "y1" by 1 {"from":"b0","ship":"f1"}
+  -> 200
+game.armBuild "y1" by 1 {"from":"b0","ship":"f1"}
+  -> 422 storage holds no finished blocks this ship still needs: assemble them first (game.assemble)
+# the last plank from the pack, the rest by hand
+game.launchShip "f1" by 1 {}
+  -> 422 a ferry launches only through an open port: name a tower within 40 m whose port is open as tower
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1,"tin":1.0},"ore":0,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {"what":"tin"}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.placeBlock "f1" by 1 {"index":19}
+  -> 200
+game.placeBlock "f1" by 1 {"index":2}
+  -> 422 a jar block costs a tin bar and a pot of glaze; your pack is short of pots of glaze: refine more at a forge
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1,"salt":0.375},"ore":0,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {"what":"salt"}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.placeBlock "f1" by 1 {"index":0}
+  -> 200
+game.placeBlock "f1" by 1 {"index":1}
+  -> 200
+game.placeBlock "f1" by 1 {"index":2}
+  -> 200
+game.placeBlock "f1" by 1 {"index":3}
+  -> 200
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1,"tin":1.0},"ore":0,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {"what":"tin"}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.placeBlock "f1" by 1 {"index":4}
+  -> 200
+game.placeBlock "f1" by 1 {"index":5}
+  -> 200
+game.placeBlock "f1" by 1 {"index":6}
+  -> 200
+game.placeBlock "f1" by 1 {"index":7}
+  -> 200
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1,"tin":0.875},"ore":0,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {"what":"tin"}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.placeBlock "f1" by 1 {"index":20}
+  -> 200
+game.placeBlock "f1" by 1 {"index":21}
+  -> 200
+game.placeBlock "f1" by 1 {"index":22}
+  -> 200
+game.placeBlock "f1" by 1 {"index":23}
+  -> 200
+game.placeBlock "f1" by 1 {"index":24}
+  -> 200
+game.placeBlock "f1" by 1 {"index":25}
+  -> 200
+game.placeBlock "f1" by 1 {"index":26}
+  -> 200
+game.launchShip "s1" by 1 {}
+  -> 422 that ship is not held by a docking clamp: only a ship started on a bay floor is launched
+game.launchShip "f1" by 1 {}
+  -> 422 a ferry launches only through an open port: name a tower within 40 m whose port is open as tower
+game.flyShip "f1" by 1 {"pilot":true,"q":[0,0,0,1],"x":0,"y":105,"z":8}
+  -> 422 the docking clamp still holds this ship: launch it first (game.launchShip)
+# the mast and the flat
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1,"tin":0.25},"ore":0,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {"what":"tin"}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.startShip "m1" by 1 {"design":"mast","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":12}
+  -> 200
+game.placeBlock "m1" by 1 {"index":0}
+  -> 200
+game.placeBlock "m1" by 1 {"index":1}
+  -> 200
+game.placeBlock "m1" by 1 {"index":2}
+  -> 200
+game.startShip "fl" by 1 {"design":"flat","q":[0,0,0,1],"world":"<1>","x":-10,"y":104,"z":12}
+  -> 200
+game.openPort "m1" by 1 {"from":"b0","pad":"fl"}
+  -> 422 the pad is not a finished landing pad
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1,"salt":0.5},"ore":0,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {"what":"salt"}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"peat":0.1},"ore":0,"rock":1.5},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {"what":"rock"}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.placeBlock "fl" by 1 {"index":0}
+  -> 200
+game.placeBlock "fl" by 1 {"index":1}
+  -> 200
+game.placeBlock "fl" by 1 {"index":2}
+  -> 200
+game.placeBlock "fl" by 1 {"index":3}
+  -> 200
+game.placeBlock "fl" by 1 {"index":4}
+  -> 200
+game.placeBlock "fl" by 1 {"index":5}
+  -> 200
+game.placeBlock "fl" by 1 {"index":6}
+  -> 200
+game.placeBlock "fl" by 1 {"index":7}
+  -> 200
+game.placeBlock "fl" by 1 {"index":8}
+  -> 200
+game.launchShip "f1" by 1 {"tower":"m1"}
+  -> 422 that tower's port is not open: open it first (game.openPort)
+game.openPort "m1" by 1 {"from":"b0","pad":"fl"}
+  -> 422 the port needs 2 m³ of salt in storage for fuel; it holds 0
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"minerals":{"salt":2},"ore":0,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.store "b0" by 1 {"stock":{"salt":2}}
+  -> 200
+game.openPort "m1" by 1 {"from":"b0","pad":"fl","pad2":"fl"}
+  -> 422 name two different landing pads, or leave pad2 out
+game.openPort "m1" by 1 {"from":"b0","pad":"fl"}
+  -> 200
+game.openPort "m1" by 1 {"from":"b0","pad":"fl"}
+  -> 422 the port is open already
+game.launchShip "f1" by 1 {"tower":"m1"}
+  -> 200
+game.launchShip "f1" by 1 {"tower":"m1"}
+  -> 422 that ship is not held by a docking clamp: only a ship started on a bay floor is launched
+# four crates, and jets that lift them half full
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"ore":0,"rock":3.1},"x":0,"y":100,"z":30}
+  -> 200
+game.loadShip "f1" by 1 {}
+  -> 200
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"ore":0,"rock":3.1},"x":0,"y":100,"z":30}
+  -> 200
+game.loadShip "f1" by 1 {}
+  -> 200
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"ore":0,"rock":3.1},"x":0,"y":100,"z":30}
+  -> 200
+game.loadShip "f1" by 1 {}
+  -> 200
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"ore":0,"rock":3.1},"x":0,"y":100,"z":30}
+  -> 200
+game.loadShip "f1" by 1 {}
+  -> 200
+game.loadShip "f1" by 1 {}
+  -> 422 the ferry's stock thrusters lift only 12 of its 24 m³: fit it with more thrust (O by the ship) to load more
+# and back to the slip
+game.dockShip "s1" by 1 {"bay":"sl"}
+  -> 422 only a ship laid out on a bay floor parks on one
+game.flyShip "f1" by 1 {"pilot":true,"q":[0,0,0,1],"v":[0,0,0],"x":0,"y":106,"z":40}
+  -> 200
+game.dockShip "f1" by 1 {"bay":"sl"}
+  -> 422 that bay floor is more than 12 m from the ship: fly over it
+game.flyShip "f1" by 1 {"pilot":true,"q":[0,0,0,1],"v":[3,0,0],"x":0,"y":106,"z":9}
+  -> 200
+game.dockShip "f1" by 1 {"bay":"sl"}
+  -> 422 slow down to park: the ship is still moving faster than 2 m/s
+game.flyShip "f1" by 1 {"pilot":true,"q":[0,0,0,1],"v":[0.5,0,0],"x":0,"y":106,"z":9}
+  -> 200
+game.dockShip "f1" by 1 {"bay":"sl"}
+  -> 200
+game.dockShip "f1" by 1 {"bay":"sl"}
+  -> 422 a docking clamp already holds this ship
+
+Events
+evt.1.game.gameShip.h1.started {"blocks":44,"design":"hut","q":[0,0,0,1],"world":"<1>","x":1200,"y":102,"z":0}
+evt.1.game.gameShip.h1.placed {"index":2,"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1,"salt":1},"ore":0,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"kind":"salt","ore":1,"pack":{"minerals":{"peat":-0.1,"salt":-1}},"rate":2,"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"glaze":8},"pack":{"parts":{"glaze":8}},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1},"ore":0,"rock":2},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"kind":"rock","ore":2,"pack":{"minerals":{"peat":-0.1},"parts":{"glaze":-4},"rock":-2},"rate":2,"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"brick":12},"pack":{"parts":{"brick":12}},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1},"ore":0,"rock":2},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"kind":"rock","ore":2,"pack":{"minerals":{"peat":-0.1},"parts":{"glaze":-4},"rock":-2},"rate":2,"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"brick":12},"pack":{"parts":{"brick":12}},"world":"<1>"}
+evt.1.game.gameShip.b0.started {"blocks":6,"design":"barn","q":[0,0,0,1],"types":["rack","rack","stone","stone","stone","stone"],"world":"<1>","x":0,"y":104,"z":20}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1,"tin":1},"ore":0,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"kind":"tin","ore":1,"pack":{"minerals":{"peat":-0.1,"tin":-1}},"rate":2,"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"bar":8},"pack":{"parts":{"bar":8}},"world":"<1>"}
+evt.1.game.gameShip.s1.started {"blocks":24,"design":"gnat","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":5}
+evt.1.game.gameShip.s1.handedIn {"cargo":{},"contract":"yard-plan","job":false,"pack":{"parts":{"bar":-4,"brick":-1}},"skill":"building","unlock":"yard","world":"<1>","xp":120}
+evt.1.game.gameShip.b0.placed {"index":0,"pack":{"parts":{"bar":-2}},"world":"<1>"}
+evt.1.game.gameShip.b0.placed {"index":1,"pack":{"parts":{"bar":-2}},"world":"<1>"}
+evt.1.game.gameShip.b0.placed {"index":2,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.b0.placed {"index":3,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.b0.placed {"index":4,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.b0.placed {"index":5,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1,"tin":1},"ore":0,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"kind":"tin","ore":1,"pack":{"minerals":{"peat":-0.1,"tin":-1}},"rate":2,"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"bar":8},"pack":{"parts":{"bar":8}},"world":"<1>"}
+evt.1.game.gameShip.b0.stored {"pack":{"parts":{"bar":-8}},"stock":{"bar":8},"world":"<1>"}
+evt.1.game.gameShip.b0.stored {"pack":{"parts":{"bar":6}},"stock":{"bar":-6},"world":"<1>"}
+evt.1.game.gameShip.y1.started {"blocks":8,"design":"yard","q":[0,0,0,1],"types":["press","jib","jib","kiln","stone","stone","stone","stone"],"world":"<1>","x":8,"y":104,"z":20}
+evt.1.game.gameShip.y1.placed {"index":0,"pack":{"parts":{"bar":-2}},"world":"<1>"}
+evt.1.game.gameShip.y1.placed {"index":1,"pack":{"parts":{"bar":-2}},"world":"<1>"}
+evt.1.game.gameShip.y1.placed {"index":2,"pack":{"parts":{"bar":-2}},"world":"<1>"}
+evt.1.game.gameShip.y1.placed {"index":3,"pack":{"parts":{"brick":-2}},"world":"<1>"}
+evt.1.game.gameShip.y1.placed {"index":4,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.y1.placed {"index":5,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.y1.placed {"index":6,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.y1.placed {"index":7,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1,"tin":2},"ore":0,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.b0.stored {"pack":{"minerals":{"tin":-2}},"stock":{"tin":2},"world":"<1>"}
+evt.1.game.gameShip.y1.smelting {"at":<time>,"kind":"tin","ore":2,"pack":{"minerals":{"peat":-0.1}},"rate":4,"world":"<1>"}
+evt.1.game.gameShip.b0.stored {"stock":{"tin":-2},"world":"<1>"}
+evt.1.game.gameShip.y1.ingots {"gives":{"bar":16},"pack":null,"world":"<1>"}
+evt.1.game.gameShip.b0.stored {"stock":{"bar":16},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1,"tin":1},"ore":0,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"kind":"tin","ore":1,"pack":{"minerals":{"peat":-0.1,"tin":-1}},"rate":2,"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"bar":8},"pack":{"parts":{"bar":8}},"world":"<1>"}
+evt.1.game.gameShip.b0.stored {"pack":{"parts":{"bar":2}},"stock":{"bar":-2},"world":"<1>"}
+evt.1.game.gameShip.sl.started {"blocks":9,"design":"slip","q":[0,0,0,1],"types":["hook","plank","plank","plank","plank","plank","plank","plank","plank"],"world":"<1>","x":0,"y":102,"z":8}
+evt.1.game.gameShip.sl.placed {"index":0,"pack":{"parts":{"bar":-2}},"world":"<1>"}
+evt.1.game.gameShip.sl.placed {"index":1,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.sl.placed {"index":2,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.sl.placed {"index":3,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.sl.placed {"index":4,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.sl.placed {"index":5,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.sl.placed {"index":6,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.sl.placed {"index":7,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.sl.placed {"index":8,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.f1.started {"bay":"sl","blocks":27,"design":"ferry","q":[0,0,0,1],"types":["seat","top","jar","sail","crate","crate","crate","crate","plank","plank","plank","plank","plank","plank","plank","plank","plank","plank","plank","plank","jet","jet","jet","jet","jet","jet","jet"],"world":"<1>","x":0,"y":104,"z":8}
+evt.1.game.gameShip.sl.docked {"ship":"f1","world":"<1>"}
+evt.1.game.gameShip.y1.assembled {"block":"plank","count":12,"world":"<1>"}
+evt.1.game.gameShip.b0.stored {"stock":{"bar":-12,"block:plank":12},"world":"<1>"}
+evt.1.game.gameShip.b0.stored {"pack":{"blocks":{"plank":1}},"stock":{"block:plank":-1},"world":"<1>"}
+evt.1.game.gameShip.y1.armsWorked {"count":8,"ship":"f1","world":"<1>"}
+evt.1.game.gameShip.f1.armPlaced {"indices":[8,9,10,11,12,13,14,15],"world":"<1>"}
+evt.1.game.gameShip.b0.stored {"stock":{"block:plank":-8},"world":"<1>"}
+evt.1.game.gameShip.y1.armsWorked {"count":3,"ship":"f1","world":"<1>"}
+evt.1.game.gameShip.f1.armPlaced {"indices":[16,17,18],"world":"<1>"}
+evt.1.game.gameShip.b0.stored {"stock":{"block:plank":-3},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1,"tin":1},"ore":0,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"kind":"tin","ore":1,"pack":{"minerals":{"peat":-0.1,"tin":-1}},"rate":2,"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"bar":8},"pack":{"parts":{"bar":8}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":19,"pack":{"blocks":{"plank":-1}},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1,"salt":0.375},"ore":0,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"kind":"salt","ore":0.375,"pack":{"minerals":{"peat":-0.1,"salt":-0.375}},"rate":2,"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"glaze":3},"pack":{"parts":{"glaze":3}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":0,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":1,"pack":{"parts":{"bar":-2}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":2,"pack":{"parts":{"bar":-1,"glaze":-1}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":3,"pack":{"parts":{"glaze":-1}},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1,"tin":1},"ore":0,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"kind":"tin","ore":1,"pack":{"minerals":{"peat":-0.1,"tin":-1}},"rate":2,"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"bar":8},"pack":{"parts":{"bar":8}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":4,"pack":{"parts":{"bar":-2}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":5,"pack":{"parts":{"bar":-2}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":6,"pack":{"parts":{"bar":-2}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":7,"pack":{"parts":{"bar":-2}},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1,"tin":0.875},"ore":0,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"kind":"tin","ore":0.875,"pack":{"minerals":{"peat":-0.1,"tin":-0.875}},"rate":2,"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"bar":7},"pack":{"parts":{"bar":7}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":20,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":21,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":22,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":23,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":24,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":25,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.gameShip.f1.placed {"index":26,"pack":{"parts":{"bar":-1}},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1,"tin":0.25},"ore":0,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"kind":"tin","ore":0.25,"pack":{"minerals":{"peat":-0.1,"tin":-0.25}},"rate":2,"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"bar":2},"pack":{"parts":{"bar":2}},"world":"<1>"}
+evt.1.game.gameShip.m1.started {"blocks":3,"design":"mast","q":[0,0,0,1],"types":["drum","lamp","stone"],"world":"<1>","x":0,"y":104,"z":12}
+evt.1.game.gameShip.m1.placed {"index":0,"pack":{"parts":{"bar":-2}},"world":"<1>"}
+evt.1.game.gameShip.m1.placed {"index":1,"pack":{"parts":{"glaze":-1}},"world":"<1>"}
+evt.1.game.gameShip.m1.placed {"index":2,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.fl.started {"blocks":9,"design":"flat","q":[0,0,0,1],"types":["stone","stone","stone","stone","stone","stone","stone","stone","stone"],"world":"<1>","x":-10,"y":104,"z":12}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1,"salt":0.5},"ore":0,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"kind":"salt","ore":0.5,"pack":{"minerals":{"peat":-0.1,"salt":-0.5}},"rate":2,"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"glaze":4},"pack":{"parts":{"glaze":4}},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"peat":0.1},"ore":0,"rock":1.5},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"kind":"rock","ore":1.5,"pack":{"minerals":{"peat":-0.1},"parts":{"glaze":-3},"rock":-1.5},"rate":2,"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"brick":9},"pack":{"parts":{"brick":9}},"world":"<1>"}
+evt.1.game.gameShip.fl.placed {"index":0,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.fl.placed {"index":1,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.fl.placed {"index":2,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.fl.placed {"index":3,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.fl.placed {"index":4,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.fl.placed {"index":5,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.fl.placed {"index":6,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.fl.placed {"index":7,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.gameShip.fl.placed {"index":8,"pack":{"parts":{"brick":-1}},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"minerals":{"salt":2},"ore":0,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.b0.stored {"pack":{"minerals":{"salt":-2}},"stock":{"salt":2},"world":"<1>"}
+evt.1.game.gameShip.m1.portOpened {"pads":["fl"],"world":"<1>"}
+evt.1.game.gameShip.f1.launched {"tower":"m1","world":"<1>"}
+evt.1.game.gameShip.sl.undocked {"ship":"f1","world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"ore":0,"rock":3.1},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.f1.loaded {"cargo":{"dust":0,"ore":0,"rock":3.1},"pack":{"dust":-0,"ore":0,"rock":-3.1},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"ore":0,"rock":3.1},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.f1.loaded {"cargo":{"dust":0,"ore":0,"rock":3.1},"pack":{"dust":-0,"ore":0,"rock":-3.1},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"ore":0,"rock":3.1},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.f1.loaded {"cargo":{"dust":0,"ore":0,"rock":3.1},"pack":{"dust":-0,"ore":0,"rock":-3.1},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"ore":0,"rock":3.1},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.f1.loaded {"cargo":{"dust":0,"ore":0,"rock":2.6999999999999993},"pack":{"dust":-0,"ore":0,"rock":-2.6999999999999993},"world":"<1>"}
+evt.1.game.gameShip.f1.flown {"charge":null,"pilot":"1","q":[0,0,0,1],"v":[0,0,0],"world":"<1>","x":0,"y":106,"z":40}
+evt.1.game.gameShip.f1.flown {"charge":null,"pilot":"1","q":[0,0,0,1],"v":[3,0,0],"world":"<1>","x":0,"y":106,"z":9}
+evt.1.game.gameShip.f1.flown {"charge":null,"pilot":"1","q":[0,0,0,1],"v":[0.5,0,0],"world":"<1>","x":0,"y":106,"z":9}
+evt.1.game.gameShip.f1.parked {"bay":"sl","world":"<1>"}
+evt.1.game.gameShip.sl.docked {"ship":"f1","world":"<1>"}
+
+game.ships
+gameShip.b0 {"id":"b0","world":"<1>","design":"barn","blocks":6,"placed":[0,1,2,3,4,5],"x":0,"y":104,"z":20,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{},"charge":1,"types":["rack","rack","stone","stone","stone","stone"],"stock":{"bar":4,"salt":2},"seq":121,"updatedAt":"<time>"}
+gameShip.f1 {"id":"f1","world":"<1>","design":"ferry","blocks":27,"placed":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26],"x":0,"y":106,"z":9,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{"rock":12},"charge":1,"types":["seat","top","jar","sail","crate","crate","crate","crate","plank","plank","plank","plank","plank","plank","plank","plank","plank","plank","plank","plank","jet","jet","jet","jet","jet","jet","jet"],"bay":"sl","seq":136,"updatedAt":"<time>"}
+gameShip.fl {"id":"fl","world":"<1>","design":"flat","blocks":9,"placed":[0,1,2,3,4,5,6,7,8],"x":-10,"y":104,"z":12,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{},"charge":1,"types":["stone","stone","stone","stone","stone","stone","stone","stone","stone"],"seq":119,"updatedAt":"<time>"}
+gameShip.h1 {"id":"h1","world":"<1>","design":"hut","blocks":44,"placed":[2],"x":1200,"y":102,"z":0,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{},"charge":1,"seq":110,"updatedAt":"<time>"}
+gameShip.m1 {"id":"m1","world":"<1>","design":"mast","blocks":3,"placed":[0,1,2],"x":0,"y":104,"z":12,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{},"charge":1,"types":["drum","lamp","stone"],"port":["fl"],"seq":122,"updatedAt":"<time>"}
+gameShip.s1 {"id":"s1","world":"<1>","design":"gnat","blocks":24,"placed":[],"x":0,"y":104,"z":5,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{},"charge":1,"seq":17,"updatedAt":"<time>"}
+gameShip.sl {"id":"sl","world":"<1>","design":"slip","blocks":9,"placed":[0,1,2,3,4,5,6,7,8],"x":0,"y":102,"z":8,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{},"charge":1,"types":["hook","plank","plank","plank","plank","plank","plank","plank","plank"],"holds":"f1","seq":137,"updatedAt":"<time>"}
+gameShip.y1 {"id":"y1","world":"<1>","design":"yard","blocks":8,"placed":[0,1,2,3,4,5,6,7],"x":8,"y":104,"z":20,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{},"charge":1,"types":["press","jib","jib","kiln","stone","stone","stone","stone"],"seq":42,"updatedAt":"<time>"}
+
+game.packs
+<1>.1 {"capacity":4,"dust":0,"parts":{"bar":4,"brick":12,"glaze":1},"rock":0.4}
+
+game.players
+<1>.1 {"done":{"yard-plan":true},"xp":{"building":120},"levels":{"building":2},"unlocked":{"yard":true}}
+
+game.crops
+terrain.<1> {"crops":{},"next":0}
+
+game.wildlife
+terrain.<1> {"taken":{},"fish":0,"hunted":0}
+
+game.wrecks
+terrain.<1> {"salvaged":{},"count":0}
+
+game.surges
+terrain.<1> {"downed":{},"count":0}

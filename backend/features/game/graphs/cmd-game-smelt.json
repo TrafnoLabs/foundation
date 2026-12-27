@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.smelt",
     "title": "Smelt ore at a forge",
-    "description": "Puts a load from the sender's pack into the forge of a building (V20); the target is the building's id. what is the load of a recipe of the world's game made at a forge (game.package), the plain one's when left out; the recipe says how long a m³ takes, what else it takes and what it gives, which game.takeIngots takes once it is ready (the ship's forge gives {ore (m³ of the load), at, kind, rate}). How much a forge takes at once and how fast it works are its design's; a fuel in the pack is burnt with a load to do it faster. Refused for a building without a forge, or whose forge is not placed, a forge already holding a load, an unknown what, or a pack without it. V36: from names a finished storage building within 30 m of a forge that is fed from storage: the load comes from its stock (what the ground is made of excepted).",
+    "description": "Puts a load from the sender's pack into the forge of a building; the target is the building's id. what is the load of a recipe of the world's game made at a forge (game.package), the plain one's when left out; the recipe says how long a m³ takes, what else it takes and what it gives, which game.takeIngots takes once it is ready (the ship's forge gives {ore (m³ of the load), at, kind, rate}). How much a forge takes at once and how fast it works are its design's; a fuel in the pack is burnt with a load to do it faster. Refused for a building without a forge, or whose forge is not placed, a forge already holding a load, an unknown what, or a pack without it. From names a finished storage building within 30 m of a forge that is fed from storage: the load comes from its stock (what the ground is made of excepted).",
     "args": {
       "type": "object",
       "properties": {
@@ -17,7 +17,7 @@
         },
         "from": {
           "type": "string",
-          "description": "V36: a finished storage building within 30 m whose stock feeds the load (minerals only); the pack still gives the coal"
+          "description": "a finished storage building within 30 m whose stock feeds the load (minerals only); the pack still gives the fuel"
         }
       }
     },
@@ -48,7 +48,7 @@
           {
             "id": "from",
             "type": "string",
-            "description": "V36: a finished storage building within 30 m whose stock feeds the load (minerals only); the pack still gives the coal"
+            "description": "a finished storage building within 30 m whose stock feeds the load (minerals only); the pack still gives the fuel"
           }
         ]
       }

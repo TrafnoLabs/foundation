@@ -9,7 +9,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
 
-// Swarm surges (forge 360 V16): at set times drones come down out of the
+// Swarm surges: at set times drones come down out of the
 // moon's sky for a while, as the game's world.json says (story.Surge; the
 // engine's surge/Surge.ts places them from the surge's number).
 // game.downDrone (cmd-game-downDrone) pays for one shot down, once per
@@ -21,7 +21,7 @@ const (
 	SurgesProjector = "game.surges"
 	// EventDowned is a surge's drone shot down: {surge, drone, pack}.
 	EventDowned = "downed"
-	// EventTurretPlaced is the sender's sentry turret set down (V17): {x, y, z}.
+	// EventTurretPlaced is the sender's turret set down: {x, y, z}.
 	EventTurretPlaced = "turretPlaced"
 )
 
@@ -29,10 +29,10 @@ const (
 type Surges struct {
 	Downed  map[string]bool   `json:"downed"` // <surge>.<drone>.<userId>
 	Count   int               `json:"count"`
-	Turrets map[string]Turret `json:"turrets,omitempty"` // by user id (V17)
+	Turrets map[string]Turret `json:"turrets,omitempty"` // by user id
 }
 
-// Turret is a player's sentry turret, set down on the moon (V17).
+// Turret is a player's turret, set down on the moon.
 type Turret struct {
 	X float64 `json:"x"`
 	Y float64 `json:"y"`
@@ -88,7 +88,7 @@ func contributeSurges(reg *extensions.Registry) {
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.surges", Source: source}, Title: "Swarm surges",
-		Description: "A world's swarm surges: {downed: {<surge>.<drone>.<userId>: true}, count, turrets: {<userId>: {x, y, z}}}, then each change. A surge is numbered by the time: Unix seconds / the game's world.surge.every (game.package); each drone shot down with game.downDrone gave its shooter what the game says; turrets are the players' sentry turrets set down with game.placeTurret.",
+		Description: "A world's swarm surges: {downed: {<surge>.<drone>.<userId>: true}, count, turrets: {<userId>: {x, y, z}}}, then each change. A surge is numbered by the time: Unix seconds / the game's world.surge.every (game.package); each drone shot down with game.downDrone gave its shooter what the game says; turrets are the players' turrets set down with game.placeTurret.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"world":{"type":"string","description":"The world's id"}},"required":["world"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"world":"w123"}`)},
 		Action:      "game.read",

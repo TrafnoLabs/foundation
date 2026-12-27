@@ -6,9 +6,9 @@ import { about } from '../story/World.fixture.ts'
 const herd = about.herd!
 const { radius } = about.planet!
 
-test('a seed gives the same herd, and each grazer roams near its home (V12)', () => {
+test('a seed gives the same herd, and each grazer roams near its home', () => {
   const a = herdOf(7, herd)
-  assert.equal(a.length, 12)
+  assert.equal(a.length, herd.groups * herd.each)
   assert.deepEqual(a, herdOf(7, herd))
   assert.notDeepEqual(a[0].home, herdOf(8, herd)[0].home)
   for (const g of a) {

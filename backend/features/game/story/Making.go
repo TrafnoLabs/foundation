@@ -12,8 +12,8 @@ import (
 // Material is what is dug, refined or made.
 type Material struct {
 	ID    string `json:"id"`
-	Title string `json:"title"`          // one of it, or some: jump coil, iron
-	Many  string `json:"many,omitempty"` // several of it: jump coils; else its title
+	Title string `json:"title"`          // one of it, or some: spring, brass
+	Many  string `json:"many,omitempty"` // several of it: springs; else its title
 	// Kind says how it is counted and kept. ground is what the engine's
 	// ground is made of (dust above, rock below, ore in seams), vein runs
 	// through the rock, bulk is made: these are m³ and take room in a pack.

@@ -1,0 +1,147 @@
+# A wreck gives scrap, a booklet that teaches the bench, and a spring that
+# makes a ship leap.
+game.createWorld "" by 1 {"name":"wreck"}
+  -> 200 <1>
+game.salvage "<1>" by 1 {"index":3,"wreck":"k0","x":1200,"y":101,"z":0}
+  -> 422 the wrecks lie on the moon
+game.salvage "<1>" by 1 {"index":3,"wreck":"k9","x":40,"y":90,"z":0}
+  -> 422 there is no wreck k9
+game.salvage "<1>" by 1 {"index":30,"wreck":"k0","x":40,"y":90,"z":0}
+  -> 422 a wreck's blocks are 0 to 23
+game.salvage "<1>" by 1 {"index":3,"wreck":"k0","x":40,"y":90,"z":0}
+  -> 200
+game.salvage "<1>" by 1 {"index":3,"wreck":"k0","x":40,"y":90,"z":0}
+  -> 422 that block was salvaged already
+game.startShip "h1" by 1 {"design":"hut","q":[0,0,0,1],"world":"<1>","x":1200,"y":102,"z":0}
+  -> 200
+game.placeBlock "h1" by 1 {"index":1}
+  -> 200
+game.placeBlock "h1" by 1 {"index":2}
+  -> 200
+game.placeBlock "h1" by 1 {"index":3}
+  -> 200
+game.placeBlock "h1" by 1 {"index":4}
+  -> 200
+game.craft "h1" by 1 {"item":"ram"}
+  -> 422 the bench needs the ram's manual: salvage it from a wreck
+game.salvage "<1>" by 1 {"index":0,"wreck":"k0","x":40,"y":90,"z":0}
+  -> 200
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"ore":2.4,"rock":1},"x":0,"y":100,"z":30}
+  -> 200
+game.craft "h1" by 1 {"item":"ram"}
+  -> 422 a ram is built on a pick: craft that first
+game.craft "h1" by 1 {"item":"pick"}
+  -> 200
+game.craft "h1" by 1 {"item":"ram"}
+  -> 200
+game.fabricate "h1" by 1 {"item":"leaper"}
+  -> 422 a leaper needs a leaping spring: salvage the top of a wreck
+game.salvage "<1>" by 1 {"index":1,"wreck":"k1","x":40,"y":90,"z":0}
+  -> 200
+game.fabricate "h1" by 1 {"item":"leaper"}
+  -> 422 a leaper takes 0.5 m³ of brass and a leaping spring from your pack
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"ore":1.5,"rock":0},"x":0,"y":100,"z":30}
+  -> 200
+game.smelt "h1" by 1 {}
+  -> 200
+game.takeIngots "h1" by 1 {}
+  -> 200
+game.craft "h1" by 1 {"item":"rod"}
+  -> 200
+game.startShip "s2" by 1 {"design":"gnat","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":15}
+  -> 200
+game.fitDrive "s2" by 1 {}
+  -> 422 you have no leaper: make one at a fabricator
+game.fabricate "h1" by 1 {"item":"leaper"}
+  -> 200
+game.craft "h1" by 1 {"item":"bottle"}
+  -> 422 an air bottle takes 1 m³ of brass from your pack
+game.takeFabricated "h1" by 1 {}
+  -> 200
+game.startShip "s1" by 1 {"design":"gnat","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":5}
+  -> 200
+game.fitDrive "h1" by 1 {}
+  -> 422 a hut cannot jump
+game.placeBlock "s1" by 1 {"index":2}
+  -> 200
+game.placeBlock "s1" by 1 {"index":4}
+  -> 200
+game.handIn "s1" by 1 {"contract":"leap"}
+  -> 422 this job needs a ship with a jump drive fitted
+game.fitDrive "s1" by 1 {}
+  -> 200
+game.fitDrive "s1" by 1 {}
+  -> 422 the ship already has a jump drive
+game.handIn "s1" by 1 {"contract":"leap"}
+  -> 422 the ship's hold has less than 0.5 m³ of brass
+game.editTerrain "<1>" by 1 {"kind":"dig","radius":1.5,"took":{"dust":0,"ore":0,"rock":1.2},"x":0,"y":100,"z":30}
+  -> 200
+game.loadShip "s1" by 1 {}
+  -> 200
+game.placeBlock "s1" by 1 {"index":0}
+  -> 200
+game.placeBlock "s1" by 1 {"index":5}
+  -> 200
+game.flyShip "s1" by 1 {"charge":1,"pilot":true,"q":[0,0,0,1],"x":0,"y":105,"z":5}
+  -> 200
+game.flyShip "s1" by 1 {"pilot":false,"q":[0,0,0,1],"x":0,"y":105,"z":5}
+  -> 200
+game.refineShip "s1" by 1 {}
+  -> 200
+game.handIn "s1" by 1 {"contract":"leap"}
+  -> 200
+
+Events
+evt.1.game.terrain.<1>.salvaged {"index":3,"manual":"","pack":{"ore":0.25},"wreck":"k0"}
+evt.1.game.gameShip.h1.started {"blocks":44,"design":"hut","q":[0,0,0,1],"world":"<1>","x":1200,"y":102,"z":0}
+evt.1.game.gameShip.h1.placed {"index":1,"world":"<1>"}
+evt.1.game.gameShip.h1.placed {"index":2,"world":"<1>"}
+evt.1.game.gameShip.h1.placed {"index":3,"world":"<1>"}
+evt.1.game.gameShip.h1.placed {"index":4,"world":"<1>"}
+evt.1.game.terrain.<1>.salvaged {"index":0,"manual":"ram","pack":{"ore":0.25},"wreck":"k0"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"ore":2.4,"rock":1},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.crafted {"item":"pick","pack":{"ore":-1,"rock":-0.5},"world":"<1>"}
+evt.1.game.gameShip.h1.crafted {"item":"ram","pack":{"ore":-1.5},"world":"<1>"}
+evt.1.game.terrain.<1>.salvaged {"index":1,"manual":"","pack":{"ore":0.25,"springs":1},"wreck":"k1"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"ore":1.5,"rock":0},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.h1.smelting {"at":<time>,"ore":2,"pack":{"ore":-2},"world":"<1>"}
+evt.1.game.gameShip.h1.ingots {"gives":{"brass":1.6},"pack":{"brass":1.6},"world":"<1>"}
+evt.1.game.gameShip.h1.crafted {"item":"rod","pack":{"brass":-0.5},"world":"<1>"}
+evt.1.game.gameShip.s2.started {"blocks":24,"design":"gnat","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":15}
+evt.1.game.gameShip.h1.fabricating {"at":<time>,"item":"leaper","pack":{"brass":-0.5,"springs":-1},"world":"<1>"}
+evt.1.game.gameShip.h1.fabricated {"item":"leaper","pack":{"leapers":1},"world":"<1>"}
+evt.1.game.gameShip.s1.started {"blocks":24,"design":"gnat","q":[0,0,0,1],"world":"<1>","x":0,"y":104,"z":5}
+evt.1.game.gameShip.s1.placed {"index":2,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":4,"world":"<1>"}
+evt.1.game.gameShip.s1.driveFitted {"pack":{"leapers":-1},"world":"<1>"}
+evt.1.game.terrain.<1>.edited {"kind":"dig","material":null,"pack":{"dust":0,"ore":0,"rock":1.2},"radius":1.5,"x":0,"y":100,"z":30}
+evt.1.game.gameShip.s1.loaded {"cargo":{"dust":0,"ore":0.15,"rock":1.7},"pack":{"dust":-0,"ore":-0.15,"rock":-1.7},"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":0,"world":"<1>"}
+evt.1.game.gameShip.s1.placed {"index":5,"world":"<1>"}
+evt.1.game.gameShip.s1.flown {"charge":1,"pilot":"1","q":[0,0,0,1],"v":[0,0,0],"world":"<1>","x":0,"y":105,"z":5}
+evt.1.game.gameShip.s1.flown {"charge":null,"pilot":"","q":[0,0,0,1],"v":[0,0,0],"world":"<1>","x":0,"y":105,"z":5}
+evt.1.game.gameShip.s1.refined {"cargo":{"brass":0.5,"rock":-1},"charge":-0.1,"world":"<1>"}
+evt.1.game.gameShip.s1.handedIn {"cargo":{"brass":-0.5},"contract":"leap","job":false,"pack":null,"skill":"piloting","unlock":"","world":"<1>","xp":150}
+
+game.ships
+gameShip.h1 {"id":"h1","world":"<1>","design":"hut","blocks":44,"placed":[1,2,3,4],"x":1200,"y":102,"z":0,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{},"charge":1,"seq":18,"updatedAt":"<time>"}
+gameShip.s1 {"id":"s1","world":"<1>","design":"gnat","blocks":24,"placed":[0,2,4,5],"x":0,"y":105,"z":5,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{"ore":0.15,"rock":0.7},"charge":0.9,"jump":true,"seq":30,"updatedAt":"<time>"}
+gameShip.s2 {"id":"s2","world":"<1>","design":"gnat","blocks":24,"placed":[],"x":0,"y":104,"z":15,"q":[0,0,0,1],"v":[0,0,0],"pilot":"","crew":[],"cargo":{},"charge":1,"seq":16,"updatedAt":"<time>"}
+
+game.packs
+<1>.1 {"brass":0.6,"capacity":4,"dust":0,"rock":0}
+
+game.players
+<1>.1 {"done":{"leap":true},"xp":{"piloting":150},"levels":{"piloting":2},"tools":{"pick":true,"ram":true,"rod":true},"manuals":{"ram":true}}
+
+game.crops
+terrain.<1> {"crops":{},"next":0}
+
+game.wildlife
+terrain.<1> {"taken":{},"fish":0,"hunted":0}
+
+game.wrecks
+terrain.<1> {"salvaged":{"k0.0":true,"k0.3":true,"k1.1":true},"count":3}
+
+game.surges
+terrain.<1> {"downed":{},"count":0}

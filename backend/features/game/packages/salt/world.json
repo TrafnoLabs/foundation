@@ -1,0 +1,108 @@
+{
+  "asteroids": {
+    "from": 45,
+    "least": 8,
+    "most": 14,
+    "ore": 0.5,
+    "pull": 0.35,
+    "to": 80
+  },
+  "body": {
+    "air": 120,
+    "choke": 6,
+    "fed": 20,
+    "ration": 40,
+    "recover": 0.5,
+    "refill": 25,
+    "starve": 0.25
+  },
+  "crop": {
+    "apart": 1.5,
+    "food": 1,
+    "ripe": 2,
+    "title": "beets"
+  },
+  "fish": {
+    "food": 1,
+    "title": "eel"
+  },
+  "goals": "begin",
+  "herd": {
+    "back": 300,
+    "each": 3,
+    "food": 2,
+    "groups": 2,
+    "title": "goose"
+  },
+  "jump": {
+    "charge": 0.5,
+    "height": 50
+  },
+  "landing": {
+    "height": 120,
+    "seconds": 8
+  },
+  "outpost": {
+    "contracts": [
+      "whole-gnat",
+      "stone-run",
+      "ore-run",
+      "yard-plan",
+      "leap"
+    ],
+    "line": "Mind the scales. Bring me something that flies and we can talk.",
+    "name": "Old Pim",
+    "title": "The salt landing"
+  },
+  "planet": {
+    "air": 40,
+    "at": [
+      1200,
+      0,
+      0
+    ],
+    "color": "#5a7a52",
+    "hills": 6,
+    "radius": 100,
+    "sea": 2,
+    "soil": 1
+  },
+  "surge": {
+    "drones": 6,
+    "every": 600,
+    "gives": {
+      "ore": 0.1
+    },
+    "hit": 8,
+    "lasts": 60,
+    "title": "kite storm"
+  },
+  "turret": {
+    "every": 2,
+    "range": 25
+  },
+  "wrecks": {
+    "count": 2,
+    "design": "gnat",
+    "far": 40,
+    "finds": [
+      {
+        "block": 0,
+        "manual": "ram",
+        "says": "Under the seat, a greasy booklet: how to turn a pick into a ram."
+      },
+      {
+        "block": 1,
+        "gives": {
+          "springs": 1
+        },
+        "says": "Inside the top, a leaping spring, still wound."
+      }
+    ],
+    "gives": {
+      "ore": 0.25
+    },
+    "near": 25,
+    "work": 2
+  }
+}

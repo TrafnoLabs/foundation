@@ -1,0 +1,10 @@
+{
+  "at": "bench",
+  "id": "bottle",
+  "order": 5,
+  "takes": {
+    "brass": 1
+  },
+  "title": "air bottle",
+  "tool": "bottle"
+}
