@@ -822,3 +822,14 @@ Built 2026-12-27 (`features/nexus/files/book.go`; the author's side is in [Manus
 - **The file itself** is given out only when its author switched that on.
 - **A passage** a reader selects is posted under the card that gave its chapter, as a `docQuote` whose source is `workbench:nexusBook/…`; *Read it there* opens the book at those words, wherever they are in its text now.
 - **`nexusBookOpen`** notes which chapters a person opened. The app alone reads it, and tells the author numbers only.
+
+## Changed in forge 81n-3: a space for authors
+
+Built 2026-12-27. A space may be one for **authors**: members share books there from the writing app, and everybody in it, guests too, reads them for nothing.
+
+- **`nexusSpace`** has `authors`, `writeLink` (an `https` page saying how to begin) and `markAdult` (authors are asked to mark a book for adults). The **`authors` template** sets the first and the last, with the channels *new-chapters* and *books* (posts), *ask-a-reader* and *craft*, and a welcome page. **`nexus.space.setAuthors`** changes them, under the permission `space.manageAuthors`, which the owner and moderators hold.
+- **Books come from the writing app only.** In such a space an EPUB attached to a message is refused (`books_from_app`), so nobody publishes around it; what the writing app checks is in [Manuscript.md](Manuscript.md) › *Built in forge 81n-3*. Everything else a guest may do in a space stays.
+- **An author's page** is `nexus.author {id}`, the space's id, a dash and the person's: their name, a few words (`nexus.author.setAbout`, plain text, their own only) and the books of theirs the caller may read, from the channels the caller may open. A book taken back, or whose cards are all gone, is not on it.
+- **`nexusBook.adult`** says a book is marked as for adults. Its card then shows no cover and asks before it opens; the reader's `/about` says it too.
+- ***Take back shared book*** (`nexus.takeBackBook`) takes a book back from its card as its author, and asks nothing of the writing app: an author whose tenant no longer has it can still take back what they shared.
+- `nexus.mine` and `guest.home` give each space's `authors` and `writeLink`, for *Start writing* beside its channels.

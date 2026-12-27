@@ -484,3 +484,11 @@ Built 2026-12-27 (`features/manuscript/story/share.go`). What a channel gets is 
 - **`story.shares {book}`** is where the caller shared a book, live, with how many people opened each chapter and what comes next.
 - `msEdition.select` marks an edition in Amazon's KDP Select, whose terms the Share page then recalls.
 - Nothing here is a tool: a person shares, never a chat or an agent.
+
+## Built in forge 81n-3: books for adults, and a tenant without the app
+
+Built 2026-12-27.
+
+- `msShare.adult` marks a shared book as for adults, set when it is shared or later (`manuscript.share.set`).
+- **Whoever shares has the app.** *Send share* asks, as the author and at the moment it runs, whether their tenant still has the writing app. Without it nothing more is shared, not a new book nor the next chapter of a schedule, and the share says why. What is shared stays, and may be taken back here or on its card ([Nexus.md](Nexus.md) › *Changed in forge 81n-3*). `story.shares` gives it as `lapsed`.
+- A guest has no tenant of their own, so there is nothing they could share from.
