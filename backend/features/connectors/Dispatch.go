@@ -1,6 +1,7 @@
 package connectors
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -110,6 +111,7 @@ type Call struct {
 	Operation  string          // the operation's id
 	Connection string          // the connection; empty for a contract whose types need none
 	Args       json.RawMessage // the operation's args, an object
+	Timeout    time.Duration   // how long to wait, for a call that moves large files; the dispatcher's own when 0
 }
 
 // Call sends a call and returns its result or a typed error. A call no
@@ -170,7 +172,7 @@ func (d *Dispatcher) Call(args features.ServiceArgs, c Call) (result json.RawMes
 			return le.Result, nil
 		}
 	}
-	timeout := d.Timeout
+	timeout := cmp.Or(c.Timeout, d.Timeout)
 	if timeout <= 0 {
 		timeout = DefaultTimeout
 	}
