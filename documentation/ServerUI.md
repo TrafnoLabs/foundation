@@ -904,3 +904,12 @@ A person with the same workspace in two windows ran one session in both, since t
 - Each process knows only its own sessions, so with several a duplicated tab's original is not told; both then run, each answering its own window, and share the stored record until one reloads.
 
 `TestTwoWindowsOfOnePerson` and `TestADuplicatedWindow` (`ui/hello`), `windowTag.test.ts`, and forge's walk `documentation/walks/099-071.cjs`.
+
+## Changed in forge 099-084: what pasting still lost
+
+`pastedHtml.ts` reads four more shapes of copied text:
+
+- **Two line breaks in a row** begin a new paragraph. A message has no empty line inside a paragraph, so the whole paragraph's bold and links used to be dropped.
+- **Text shown with its line ends** (`white-space: pre-wrap`, `pre-line` and the like, as in many chats) keeps them; they used to become spaces.
+- **Code whose lines are elements of their own** keeps its lines, whether or not a line end is written between them.
+- **Word's lists**, paragraphs marked `mso-list` with their bullet or number as text, become lists, a deeper level inside the item before it. Letters and Roman numerals become numbers, which are all Markdown has.
