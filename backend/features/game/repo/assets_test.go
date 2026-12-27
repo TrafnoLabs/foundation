@@ -11,10 +11,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/connectors/git"
 	"github.com/SgtFlame/foundation/backend/features/game"
 	gamerepo "github.com/SgtFlame/foundation/backend/features/game/repo"
 	"github.com/SgtFlame/foundation/backend/features/game/story"
+	"github.com/SgtFlame/foundation/backend/features/live/bus"
 )
 
 // model is a .glb of one triangle and n bytes more, which mark makes its
@@ -199,7 +201,103 @@ func TestFilesRefused(t *testing.T) {
 	}
 	wrong("cannot be used in a game", obj{"content": base64.StdEncoding.EncodeToString([]byte("not a model"))})
 	wrong("is a png file", obj{"content": base64.StdEncoding.EncodeToString(picture(8))})
-	wrong("never sent there", obj{"content": base64.StdEncoding.EncodeToString(model(large, "unsent")), "lfs": true, "unsent": true})
+}
+
+// A file whose pointer alone came is named and the rest is taken in; it
+// comes when it is sent, with nothing else to be done
+func TestFilesMissing(t *testing.T) {
+	st := newStack(t)
+	st.linked()
+	st.ok(1, "", "game.branch.create", "", obj{"game": "the-mill", "name": "pump"})
+	st.put("pump", "pump", "glb", model(large, "pump"))
+	st.commit("pump", "A pump")
+	st.sync("pump", gamerepo.SyncWritten)
+	unsent := model(large, "unsent")
+	push := func(branch, path string, more obj) {
+		change := obj{"path": path, "content": base64.StdEncoding.EncodeToString(unsent), "encoding": "base64", "lfs": true}
+		for k, v := range more {
+			change[k] = v
+		}
+		st.ctl("push", obj{"branch": branch, "message": "By hand", "changes": []obj{change, {"path": miller, "content": st.spoken("pump", "greet", "The rest.")}}})
+	}
+	push("pump", "assets/pump.glb", obj{"unsent": true})
+	st.sync("pump", gamerepo.SyncTaken)
+	st.inStep("pump")
+	if st.words("pump", "greet") != "The rest." || st.asset("pump", "pump").SHA256 != git.PointerTo(unsent).SHA256 {
+		t.Fatal("the rest was not taken in")
+	}
+	missing := func(branch string) []game.RepoMissing { return st.state().Branches[branch].Missing }
+	if m := missing("pump"); len(m) != 1 || m[0].Path != "assets/pump.glb" || !strings.Contains(m[0].Why, "never sent there") {
+		t.Fatalf("missing: %+v", m)
+	}
+
+	// Each look asks again, and what is committed meanwhile goes on
+	jobs := 0
+	d := st.deps
+	d.Send = func(r bus.Request) bus.Result {
+		if r.Type == "job.enqueue" {
+			jobs++
+			return bus.Result{Common: features.OK()}
+		}
+		return st.bus.Execute(r)
+	}
+	look := func() int {
+		jobs = 0
+		gamerepo.Look(features.ServiceArgs{Ctx: context.Background(), Principal: features.ServicePrincipal(1)}, d, st.state())
+		return jobs
+	}
+	if n := look(); n != 1 {
+		t.Fatalf("%d jobs ask for it", n)
+	}
+	st.say("pump", "Meanwhile.")
+	st.commit("pump", "Meanwhile")
+	st.sync("pump", gamerepo.SyncWritten)
+	if len(missing("pump")) != 1 {
+		t.Fatal("it is not said any more")
+	}
+
+	// Sent, on a branch of its own there: the store is one
+	st.ctl("push", obj{"branch": "other", "message": "Sent", "changes": []obj{{"path": "pump.glb", "content": base64.StdEncoding.EncodeToString(unsent), "encoding": "base64", "lfs": true}}})
+	st.sync("pump", gamerepo.SyncCurrent)
+	if m := missing("pump"); len(m) != 0 {
+		t.Fatalf("still missing: %+v", m)
+	}
+	if here, _ := st.deps.Kept.Has(context.Background(), 1, git.PointerTo(unsent).SHA256); !here {
+		t.Fatal("the file is not here")
+	}
+	if n := look(); n != 0 || st.lent() != 0 {
+		t.Fatalf("%d jobs, %d copies left", n, st.lent())
+	}
+}
+
+// What a commit would send is said before it is made
+func TestWeigh(t *testing.T) {
+	st := newStack(t)
+	st.linked()
+	weigh := func() gamerepo.Weight {
+		t.Helper()
+		w, err := gamerepo.Weigh(user(1), st.deps, "the-mill", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return w
+	}
+	if w := weigh(); len(w.Files) != 0 || len(w.Says) != 0 || w.Repository != repository {
+		t.Fatalf("nothing changed: %+v", w)
+	}
+	pump, sail := model(large, "pump"), picture(16)
+	st.put("", "pump", "glb", pump)
+	st.put("", "sail", "png", sail)
+	w := weigh()
+	if len(w.Files) != 2 || w.Files[0] != (gamerepo.Weighed{ID: "pump", Title: "pump", Path: "assets/pump.glb", Size: len(pump), LFS: true}) || w.Files[1].LFS || len(w.Says) != 0 {
+		t.Fatalf("a model and a picture: %+v", w)
+	}
+	st.ctl("setRepository", obj{"size": 980 << 20})
+	st.ok(1, "", "game.putPart", "", obj{"game": "the-mill", "kind": "asset", "id": "lost", "value": obj{"id": "lost", "type": "png", "title": "Lost", "sha256": strings.Repeat("ab", 32), "size": 9}})
+	w = weigh()
+	if len(w.Files) != 3 || len(w.Says) != 2 || !strings.Contains(w.Says[0], "assets/lost.png is not here") || !strings.Contains(w.Says[1], "holds 980 MB") {
+		t.Fatalf("nearly full: %+v", w)
+	}
 }
 
 // A game is made of a repository with its files, and one that is linked
