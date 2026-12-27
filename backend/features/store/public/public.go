@@ -75,6 +75,7 @@ func Register(router gin.IRouter, deps func() Deps) {
 	at.POST("/cart/add", s.form("cart", 1, 40, addToCart))
 	at.POST("/checkout", s.form("checkout", 1.0/120, 8, checkout))
 	at.GET("/o/:order", s.page(orderPage))
+	at.GET("/o/:order/receipt", s.page(orderReceipt))
 }
 
 // visit is one request for a page of an open shop.

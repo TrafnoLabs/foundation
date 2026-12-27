@@ -226,6 +226,30 @@
       }
     },
     {
+      "id": "booksQ",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {field: \"_id\", op: \"in\", value: [\"1050\", \"4000\"]}, limit: 5}"
+      }
+    },
+    {
+      "id": "booked",
+      "type": "records.query",
+      "title": "Can a sale be posted?",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "entity": "billingAccount"
+      }
+    },
+    {
       "id": "plan",
       "type": "data.expression",
       "position": {
@@ -234,7 +258,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let wrong = filter(lines, #.wrong != \"\"); let sold = map(lines, #.line); let sub = len(wrong) \u003e 0 ? \"0\" : decSum(sold, \"total\"); let how = string(sh?.tax ?? \"none\"); let place = upper(trim(string(args.place ?? \"\")));\nlet taxable = len(wrong) \u003e 0 ? [] : filter(sold, #.noTax != true); let tax = how == \"rates\" \u0026\u0026 rate != nil \u0026\u0026 len(taxable) \u003e 0 ? decDiv(decMul(decSum(taxable, \"total\"), rate.percent ?? \"0\"), 100, 2) : \"0.00\"; let total = decRound(decAdd(sub, tax), 2);\nlet currency = string(b?.currency ?? \"usd\");\n{problem: kind != \"app\" ? \"the shop does this itself, when a buyer pays\" : !(target matches \"^[a-z2-7]{26}$\") ? \"an order's id is 26 random letters and digits\" : state != nil ? \"this order was placed already\" : sh?.open != true ? \"the shop is closed for now\" : string(b?.stripeConnection ?? \"\") == \"\" ? \"the shop cannot take cards yet: write to it instead\"\n   : len(uniq(map(args.items, string(#.variant)))) \u003c len(args.items) ? \"the same thing is in the cart twice\" : len(wrong) \u003e 0 ? wrong[0].wrong : how == \"rates\" \u0026\u0026 !(place matches \"^([A-Z][A-Z]|OTHER)$\") ? \"say which state you are in, for the sales tax\"\n   : decCmp(total, \"0.50\") \u003c 0 ? \"a card is charged at least 0.50\" : !(string(args.total) matches \"^[0-9]{1,9}([.][0-9]{1,2})?$\") || decCmp(args.total, total) != 0 ? \"a price has just changed: look at the cart again before you pay\" : \"\",\n values: {shop: \"main\", payment: \"pending\", lines: sold, post: any(sold, #.kind == \"physical\"), subtotal: decRound(sub, 2), tax: how == \"stripe\" ? nil : tax, taxHow: how, taxRate: rate != nil \u0026\u0026 how == \"rates\" ? string(rate._id) : \"\", taxName: how == \"rates\" \u0026\u0026 rate != nil ? string(rate.name) : \"\", taxPlace: how == \"rates\" ? place : \"\", total: total, currency: currency,\n   news: args.news == true \u0026\u0026 trim(string(sh?.news ?? \"\")) != \"\", newsWords: args.news == true ? string(sh?.news ?? \"\") : \"\", connection: string(b?.stripeConnection ?? \"\"), expiresAt: (date(time) + duration(\"32m\")).UTC().Format(\"2006-01-02T15:04:05Z\")},\n stock: map(filter(lines, #.v?.stock != nil), ({id: string(#.v._id), expect: #.v._seq, set: {stock: int(#.v.stock) - #.q}}))}"
+        "expr": "let wrong = filter(lines, #.wrong != \"\"); let sold = map(lines, #.line); let sub = len(wrong) \u003e 0 ? \"0\" : decSum(sold, \"total\"); let how = string(sh?.tax ?? \"none\"); let place = upper(trim(string(args.place ?? \"\")));\nlet taxable = len(wrong) \u003e 0 ? [] : filter(sold, #.noTax != true); let tax = how == \"rates\" \u0026\u0026 rate != nil \u0026\u0026 len(taxable) \u003e 0 ? decDiv(decMul(decSum(taxable, \"total\"), rate.percent ?? \"0\"), 100, 2) : \"0.00\"; let total = decRound(decAdd(sub, tax), 2);\nlet currency = string(b?.currency ?? \"usd\");\n{problem: kind != \"app\" ? \"the shop does this itself, when a buyer pays\" : !(target matches \"^[a-z2-7]{26}$\") ? \"an order's id is 26 random letters and digits\" : state != nil ? \"this order was placed already\" : sh?.open != true ? \"the shop is closed for now\" : string(b?.stripeConnection ?? \"\") == \"\" || len(filter(books ?? [], #.active != false)) \u003c 2 ? \"the shop cannot take cards yet: write to it instead\"\n   : len(uniq(map(args.items, string(#.variant)))) \u003c len(args.items) ? \"the same thing is in the cart twice\" : len(wrong) \u003e 0 ? wrong[0].wrong : how == \"rates\" \u0026\u0026 !(place matches \"^([A-Z][A-Z]|OTHER)$\") ? \"say which state you are in, for the sales tax\"\n   : decCmp(total, \"0.50\") \u003c 0 ? \"a card is charged at least 0.50\" : !(string(args.total) matches \"^[0-9]{1,9}([.][0-9]{1,2})?$\") || decCmp(args.total, total) != 0 ? \"a price has just changed: look at the cart again before you pay\" : \"\",\n values: {shop: \"main\", payment: \"pending\", lines: sold, post: any(sold, #.kind == \"physical\"), subtotal: decRound(sub, 2), tax: how == \"stripe\" ? nil : tax, taxHow: how, taxRate: rate != nil \u0026\u0026 how == \"rates\" ? string(rate._id) : \"\", taxName: how == \"rates\" \u0026\u0026 rate != nil ? string(rate.name) : \"\", taxPlace: how == \"rates\" ? place : \"\", total: total, currency: currency,\n   news: args.news == true \u0026\u0026 trim(string(sh?.news ?? \"\")) != \"\", newsWords: args.news == true ? string(sh?.news ?? \"\") : \"\", connection: string(b?.stripeConnection ?? \"\"), expiresAt: (date(time) + duration(\"32m\")).UTC().Format(\"2006-01-02T15:04:05Z\")},\n stock: map(filter(lines, #.v?.stock != nil), ({id: string(#.v._id), expect: #.v._seq, set: {stock: int(#.v.stock) - #.q}}))}"
       }
     },
     {
@@ -329,7 +353,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 600
+        "y": 800
       },
       "config": {
         "type": "string",
@@ -341,7 +365,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 800
+        "y": 1000
       },
       "config": {
         "type": "json",
@@ -353,7 +377,7 @@
       "type": "data.expression",
       "position": {
         "x": 340,
-        "y": 1000
+        "y": 1200
       },
       "config": {
         "type": "string",
@@ -496,6 +520,16 @@
     },
     {
       "from": {
+        "node": "booksQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "booked",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
         "node": "event",
         "pin": "args"
       },
@@ -582,6 +616,16 @@
       "to": {
         "node": "plan",
         "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "booked",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "books"
       }
     },
     {

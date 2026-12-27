@@ -381,3 +381,7 @@ Tested by the `assets` golden, `TestAssets`, and forge's `TestGTMLandingImages`.
 ## Changed in forge 82g-3: a theme's look
 
 `gtmLandingPage` and `gtmSend` keep `themeFrom`, where their look was copied from (`Themes.md` › *Themes on public pages*). A landing page's theme takes `headingFont`, for its headings alone.
+
+## Changed in forge 74b-2: buyers who want to hear from the shop
+
+A topic with *Offered in the shop* (`gtmTopic.shop`) is what the box in the shop's cart subscribes to. When a paid order's buyer is in the CRM and had ticked it, the trigger `onShopBuyer` records their consent (`source` *shop, order 1042*, the words they were shown) once per order, pending with the topic's confirmation email when it asks for double opt-in; somebody whose consent counts already is left alone. The Store is an optional app of Go to market.

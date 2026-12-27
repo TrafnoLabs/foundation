@@ -1,0 +1,288 @@
+{
+  "id": "fn-store-salesSummary",
+  "name": "Sum up sales",
+  "description": "Sums what the shop sold between two days (forge 74b-2): orders, goods, postage, tax, money given back and what sold best.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:store",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "from",
+            "type": "string",
+            "description": "The first day, YYYY-MM-DD; 30 days ago when left out",
+            "optional": true
+          },
+          {
+            "id": "to",
+            "type": "string",
+            "description": "The last day, YYYY-MM-DD; today when left out",
+            "optional": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "biz",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "business",
+      "type": "records.get",
+      "title": "Billing's settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "span",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let loc = timezone(string(b?.zone ?? \"\") matches \"^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$\" ? string(b.zone) : \"UTC\"); let ok = \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\"; let today = date(time).In(loc).Format(\"2006-01-02\"); let end = string(to ?? \"\") matches ok ? string(to) : today; let start = string(since ?? \"\") matches ok ? string(since) : date(end + \"T00:00:00Z\").AddDate(0, 0, -29).Format(\"2006-01-02\");\n  {from: start, to: end, a: date(start, \"2006-01-02\", loc.String()).UTC().Format(\"2006-01-02T15:04:05Z\"), z: date(end, \"2006-01-02\", loc.String()).AddDate(0, 0, 1).UTC().Format(\"2006-01-02T15:04:05Z\")}"
+      }
+    },
+    {
+      "id": "q",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"shop\", op: \"eq\", value: \"main\"}, {field: \"payment\", op: \"in\", value: [\"paid\", \"partRefunded\", \"refunded\"]}, {field: \"paidAt\", op: \"gte\", value: sp.a}, {field: \"paidAt\", op: \"lt\", value: sp.z}]}, limit: 1000}"
+      }
+    },
+    {
+      "id": "orders",
+      "type": "records.query",
+      "title": "What was paid",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "entity": "storeOrder"
+      }
+    },
+    {
+      "id": "sales",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let l = found ?? []; let things = flatten(map(l, map(#.lines ?? [], ({k: string(#.title) + (string(#.options ?? \"\") == \"\" ? \"\" : \", \" + string(#.options)), n: int(#.quantity), v: #.total})))); let by = groupBy(things, #.k); let best = sortBy(map(keys(by), ({title: #, quantity: sum(by[#], #.n), amount: dec(decSum(by[#], \"v\"), 2)})), float(#.amount), \"desc\");\n  {from: sp.from, to: sp.to, orders: len(l), goods: dec(decSum(l, \"subtotal\"), 2), shipping: dec(decSum(l, \"shipping\"), 2), tax: dec(decSum(l, \"tax\"), 2), total: dec(decSum(l, \"total\"), 2), refunded: dec(decSum(l, \"refunded\"), 2), currency: string(b?.currency ?? \"usd\"), toSend: count(l, #.fulfilment in [\"todo\", \"partly\"]), best: best[:min(10, len(best))], cut: len(l) \u003e= 1000}"
+      }
+    },
+    {
+      "id": "summary",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(v.orders) + (v.orders == 1 ? \" order, \" : \" orders, \") + v.total + \" \" + upper(v.currency)"
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "sales",
+            "type": "json"
+          },
+          {
+            "id": "summary",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "biz",
+        "pin": "value"
+      },
+      "to": {
+        "node": "business",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "span",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "span",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "to"
+      },
+      "to": {
+        "node": "span",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "span",
+        "pin": "since"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "sp"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "orders",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "orders",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sales",
+        "pin": "found"
+      }
+    },
+    {
+      "from": {
+        "node": "span",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sales",
+        "pin": "sp"
+      }
+    },
+    {
+      "from": {
+        "node": "business",
+        "pin": "record"
+      },
+      "to": {
+        "node": "sales",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "sales",
+        "pin": "value"
+      },
+      "to": {
+        "node": "summary",
+        "pin": "v"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "sales",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "sales"
+      }
+    },
+    {
+      "from": {
+        "node": "summary",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "summary"
+      }
+    }
+  ]
+}

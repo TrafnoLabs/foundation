@@ -13,7 +13,24 @@
     "billingItem",
     "billingSettings",
     "storeOrder",
-    "billingTaxRate"
+    "billingTaxRate",
+    "storeRefund",
+    "billingAccount",
+    "billingPeriod",
+    "billingEntry",
+    "billingLine",
+    "billingBalance",
+    "billingTaking",
+    "billingInvoice",
+    "billingPayment",
+    "billingCreditNote",
+    "billingTransfer",
+    "billingStripeTxn",
+    "billingExpense",
+    "billingIncome",
+    "billingStatementLine",
+    "billingStatementMatch",
+    "crmContact"
   ],
   "commands": [
     {
@@ -148,13 +165,55 @@
       "action": "entity:storeOrder.update",
       "title": "An order is paid",
       "description": "Marks an order paid because Stripe said so (forge 74b-1), once however often it is sent, with who bought it, where it goes, and its number. What the amount or the address says that a person should look at is kept with it."
+    },
+    {
+      "type": "refund.start",
+      "graph": "cmd-store-refund-start",
+      "action": "entity:storeRefund.create",
+      "title": "Give money back",
+      "description": "Asks Stripe to give a buyer their money back (forge 74b-2): all that is left of the order, some of the things in it, or an amount. Tax goes back in proportion, and the last of several refunds takes the last cent. The refund is on its way until Stripe has made it."
+    },
+    {
+      "type": "refund.done",
+      "graph": "cmd-store-refund-done",
+      "action": "entity:storeRefund.update",
+      "title": "Money was given back",
+      "description": "Says that Stripe has made a refund (forge 74b-2), once however often it is sent: the order says how much was given back, and what came back is in stock again."
+    },
+    {
+      "type": "refund.failed",
+      "graph": "cmd-store-refund-failed",
+      "action": "entity:storeRefund.update",
+      "title": "A refund did not go through",
+      "description": "Says that Stripe could not give the money back (forge 74b-2), at once or days later: the order has it again as money that can be given back, and says so to the shop."
+    },
+    {
+      "type": "refund.found",
+      "graph": "cmd-store-refund-found",
+      "action": "entity:storeRefund.create",
+      "title": "A refund made at Stripe",
+      "description": "Keeps a refund somebody made on Stripe's own pages (forge 74b-2), so that the order and the books say what the buyer has."
+    },
+    {
+      "type": "order.keep",
+      "graph": "cmd-store-order-keep",
+      "action": "entity:storeOrder.update",
+      "title": "Keep what was done for an order",
+      "description": "Keeps who bought an order in the CRM, its receipt and what the buyer was written (forge 74b-2)."
+    },
+    {
+      "type": "order.dispute",
+      "graph": "cmd-store-order-dispute",
+      "action": "entity:storeOrder.update",
+      "title": "A payment is disputed",
+      "description": "Keeps what a buyer's bank says of an order it took back or asks about (forge 74b-2). The money itself is Billing's to post once a person said what it is."
     }
   ],
   "queries": [
     {
       "name": "shop",
       "graph": "qry-store-shop",
-      "description": "The shop: {there (whether it was set up), name, slug, intro, email, returns, shipping, privacy, countries, weightUnit, tax (none, rates or stripe), taxRates: [{place, rate}], news, saves, currency (Billing's), billing (whether Billing is set up), stripe (whether it has a Stripe connection), collections: [{id, title, slug, description}], url (its public address), open (whether anybody is let in), openMissing: [what it needs before it can open], home: [the front page's sections as saved], theme, themeFrom (the made theme its colours were copied from: {id, title, theme}, or empty), published (whether the front page was published), publishedAt, changed (whether what is saved differs from what visitors see)}."
+      "description": "The shop: {there (whether it was set up), name, slug, intro, email, returns, shipping, privacy, countries, weightUnit, tax (none, rates or stripe), taxRates: [{place, rate}], news, tell (the ids of who is told of an order), mail (the connection buyers are written to through, or empty: then nobody is sent a receipt), mailFrom, saves, currency (Billing's), billing (whether Billing is set up), stripe (whether it has a Stripe connection), collections: [{id, title, slug, description}], url (its public address), open (whether anybody is let in), openMissing: [what it needs before it can open], home: [the front page's sections as saved], theme, themeFrom (the made theme its colours were copied from: {id, title, theme}, or empty), published (whether the front page was published), publishedAt, changed (whether what is saved differs from what visitors see)}."
     },
     {
       "name": "products",
@@ -172,7 +231,7 @@
       "id": "owner",
       "title": "Shop owner",
       "installer": true,
-      "description": "Everything in the shop: what it sells, at what price, what is on sale, and its orders",
+      "description": "Everything in the shop: what it sells, at what price, what is on sale, its orders, and giving money back",
       "actions": [
         "entity:storeShop.*",
         "entity:storeProduct.*",
@@ -185,7 +244,10 @@
         "entity:billingItem.update",
         "entity:billingSettings.read",
         "entity:billingTaxRate.read",
-        "entity:storeOrder.read"
+        "entity:storeOrder.read",
+        "entity:storeOrder.update",
+        "entity:storeRefund.create",
+        "entity:storeRefund.read"
       ]
     },
     {
@@ -200,7 +262,8 @@
         "entity:storeFile.read",
         "entity:storeAddress.read",
         "entity:billingSettings.read",
-        "entity:storeOrder.read"
+        "entity:storeOrder.read",
+        "entity:storeRefund.read"
       ]
     },
     {
@@ -234,7 +297,7 @@
       "id": "keeper",
       "title": "Shop keeper",
       "byApp": true,
-      "description": "Held by the app itself (not given to people): takes orders, and keeps prices the same as Billing's",
+      "description": "Held by the app itself (not given to people): takes orders, posts them in Billing's books, and keeps prices the same as Billing's",
       "actions": [
         "entity:storeShop.*",
         "entity:storeProduct.*",
@@ -247,7 +310,35 @@
         "entity:billingItem.update",
         "entity:billingSettings.read",
         "entity:billingTaxRate.read",
-        "entity:storeOrder.*"
+        "entity:storeOrder.*",
+        "entity:storeRefund.*",
+        "entity:crmContact.create",
+        "entity:crmContact.read",
+        "entity:billingAccount.read",
+        "entity:billingPeriod.create",
+        "entity:billingPeriod.read",
+        "entity:billingPeriod.update",
+        "entity:billingEntry.create",
+        "entity:billingEntry.read",
+        "entity:billingEntry.update",
+        "entity:billingLine.create",
+        "entity:billingLine.read",
+        "entity:billingLine.update",
+        "entity:billingBalance.create",
+        "entity:billingBalance.read",
+        "entity:billingBalance.update",
+        "entity:billingTaking.create",
+        "entity:billingTaking.read",
+        "entity:billingTaking.update",
+        "entity:billingInvoice.read",
+        "entity:billingPayment.read",
+        "entity:billingCreditNote.read",
+        "entity:billingTransfer.read",
+        "entity:billingStripeTxn.read",
+        "entity:billingExpense.read",
+        "entity:billingIncome.read",
+        "entity:billingStatementLine.read",
+        "entity:billingStatementMatch.read"
       ]
     }
   ],
@@ -272,6 +363,27 @@
       "title": "Draft a product",
       "effect": "write",
       "description": "Drafts something to sell, or changes a draft: title, kind (digital to download, physical to post, service), description as Markdown, price like 24.00, weight in grams, tags, or for one with choices options (names, at most 2) and variants [{option1, option2?, price, weight?, stock?}]; id only to change a draft there is. Say only what the person said about it: never make up a price, a size, a material or a claim. It is not on sale until the person puts it there themselves. The reply names what it still needs."
+    },
+    {
+      "name": "findOrder",
+      "graph": "fn-store-findOrder",
+      "title": "Find orders",
+      "effect": "read",
+      "description": "Finds the shop's paid orders, newest first: by number, by the buyer's email address, by words in the buyer's name or what they bought, or the latest when nothing is given. Gives what was bought (line is its place, for a refund), what was paid and given back, whether it still has to be sent, and what a person should look at."
+    },
+    {
+      "name": "salesSummary",
+      "graph": "fn-store-salesSummary",
+      "title": "Sum up sales",
+      "effect": "read",
+      "description": "Sums the shop's paid orders between two days, the last 30 when none are given: how many, goods, postage, sales tax, the total, how much of it was given back, orders still to send, and the ten things that sold best. Amounts are what buyers paid, before Stripe's fees; Billing's books have those."
+    },
+    {
+      "name": "refund",
+      "graph": "fn-store-refund",
+      "title": "Give money back",
+      "effect": "external",
+      "description": "Gives a buyer their money back through Stripe: name the order's number and exactly one of all (everything left), lines (some of the things, by their place in the order as findOrder gives it) or amount. It cannot be called off, so find the order and say the amount to the person first. The buyer is written to when it is done."
     }
   ],
   "triggers": [
@@ -304,12 +416,61 @@
       "title": "A payment failed",
       "description": "When a payment that took its time fails, its order is looked at (forge 74b-1).",
       "graph": "store-onPaymentFailed"
+    },
+    {
+      "id": "onOrderPaid",
+      "title": "An order was paid",
+      "description": "When an order is paid its buyer is kept in the CRM and sent a receipt, and the shop is told (forge 74b-2).",
+      "graph": "store-onOrderPaid"
+    },
+    {
+      "id": "onRefund",
+      "title": "A refund was started",
+      "description": "When somebody gives money back Stripe is asked for it, once (forge 74b-2).",
+      "graph": "store-onRefund"
+    },
+    {
+      "id": "onRefundDone",
+      "title": "Money was given back",
+      "description": "When Stripe has made a refund the buyer is written to (forge 74b-2).",
+      "graph": "store-onRefundDone"
+    },
+    {
+      "id": "onStripeRefund",
+      "title": "A refund was made at Stripe",
+      "description": "When Stripe tells of a refund, the order it is of and the books follow (forge 74b-2).",
+      "graph": "store-onStripeRefund"
+    },
+    {
+      "id": "onStripeRefundChanged",
+      "title": "A refund changed at Stripe",
+      "description": "When Stripe tells of a refund, the order it is of and the books follow (forge 74b-2).",
+      "graph": "store-onStripeRefundChanged"
+    },
+    {
+      "id": "onStripeRefundFailed",
+      "title": "A refund came back",
+      "description": "When Stripe tells of a refund, the order it is of and the books follow (forge 74b-2).",
+      "graph": "store-onStripeRefundFailed"
+    },
+    {
+      "id": "onDispute",
+      "title": "A payment is disputed",
+      "description": "When a buyer's bank takes money back, or a dispute ends, the order says so and the shop is told (forge 74b-2).",
+      "graph": "store-onDispute"
+    },
+    {
+      "id": "onDisputeClosed",
+      "title": "A dispute is over",
+      "description": "When a buyer's bank takes money back, or a dispute ends, the order says so and the shop is told (forge 74b-2).",
+      "graph": "store-onDisputeClosed"
     }
   ],
   "requires": {
     "primitives": [],
     "apps": [
-      "billing"
+      "billing",
+      "crm"
     ]
   }
 }

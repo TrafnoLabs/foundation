@@ -30,6 +30,7 @@
     "billingStripeTxn",
     "billingSubscription",
     "billingTaxRate",
+    "billingTaking",
     "billingTransfer",
     "billingVendor",
     "crmCompany",
@@ -41,7 +42,7 @@
       "graph": "cmd-billing-entry-post",
       "action": "entity:billingEntry.create",
       "title": "Post a journal entry",
-      "description": "Posts a balanced journal entry (target: the entry's id; args date YYYY-MM-DD, memo, lines [{account, debit or credit, memo?}], sourceKind?, sourceId?), or reverses one (args date, reverses: the entry's id), marking the expense, income or transfer it was made for reversed. With effects it also, in the same commit, issues a draft invoice (issue), applies a payment or credit to an open invoice (apply {invoice, amount, kind}), posts a draft expense or income (document {entity, id}) and records the payment, credit note, transfer or Stripe balance change (record {entity, id, values}). Refused, with nothing written, when the debits and credits differ, an account is missing or inactive, the month is closed, or an effect does not fit its document."
+      "description": "Posts a balanced journal entry (target: the entry's id; args date YYYY-MM-DD, memo, lines [{account, debit or credit, memo?}], sourceKind?, sourceId?), or reverses one (args date, reverses: the entry's id), marking the expense, income or transfer it was made for reversed. With effects it also, in the same commit, issues a draft invoice (issue), applies a payment or credit to an open invoice (apply {invoice, amount, kind}), posts a draft expense or income (document {entity, id}) and records the payment, credit note, transfer, Stripe balance change or money another app took through Stripe (record {entity, id, values}). Refused, with nothing written, when the debits and credits differ, an account is missing or inactive, the month is closed, or an effect does not fit its document."
     },
     {
       "type": "period.close",
@@ -570,6 +571,7 @@
         "entity:billingStripeTxn.*",
         "entity:billingSubscription.*",
         "entity:billingTaxRate.*",
+        "entity:billingTaking.*",
         "entity:billingTransfer.*",
         "entity:billingVendor.*",
         "entity:crmCompany.create",
@@ -609,6 +611,7 @@
         "entity:billingStripeTxn.*",
         "entity:billingSubscription.*",
         "entity:billingTaxRate.*",
+        "entity:billingTaking.*",
         "entity:billingTransfer.*",
         "entity:billingVendor.*",
         "entity:crmCompany.create",
@@ -648,6 +651,7 @@
         "entity:billingStripeTxn.read",
         "entity:billingSubscription.read",
         "entity:billingTaxRate.read",
+        "entity:billingTaking.read",
         "entity:billingTransfer.read",
         "entity:billingVendor.read",
         "entity:crmCompany.read",
@@ -757,6 +761,12 @@
       "graph": "billing-onExport",
       "title": "An accountant's files were asked for",
       "description": "Makes the files in the background, once, and tells who asked"
+    },
+    {
+      "id": "onTaking",
+      "title": "Another app posted a payment",
+      "description": "A change of the Stripe balance that waited for somebody is looked at again once the app that took the money has posted it (forge 74b-2).",
+      "graph": "billing-onTaking"
     }
   ]
 }

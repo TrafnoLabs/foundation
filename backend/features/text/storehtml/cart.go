@@ -161,6 +161,8 @@ type Order struct {
 	Tax      string
 	TaxName  string
 	Total    string
+	Back     string // what was given back of it, or empty
+	Receipt  string // where its receipt is, or empty
 	Email    string // as a buyer recognizes it, not in full
 	SentTo   string // the town it goes to, not the whole address
 }
@@ -179,9 +181,9 @@ func OrderPage(s Site, o Order) landinghtml.Result {
 		}
 		b.WriteString(`.</p>`)
 		if o.State == "refunded" {
-			b.WriteString(`<p class="note">Your money was given back.</p>`)
+			b.WriteString(`<p class="note">Your money was given back. Your bank usually shows it within 5 to 10 days.</p>`)
 		} else if o.State == "partRefunded" {
-			b.WriteString(`<p class="note">Part of your money was given back.</p>`)
+			b.WriteString(`<p class="note">Part of your money was given back. Your bank usually shows it within 5 to 10 days.</p>`)
 		}
 		b.WriteString(`<p class="small">Keep this page's address: it is how you find your order again. Anybody who has it can see this page.</p>`)
 	case "processing":
@@ -231,9 +233,16 @@ func OrderPage(s Site, o Order) landinghtml.Result {
 	if strings.Trim(o.Discount, "0.") != "" {
 		b.WriteString(row("Taken off", o.Discount, o.Currency, ""))
 	}
-	b.WriteString(row("Total", o.Total, o.Currency, "all") + `</tbody></table>`)
+	b.WriteString(row("Total", o.Total, o.Currency, "all"))
+	if strings.Trim(o.Back, "0.") != "" {
+		b.WriteString(row("Given back", o.Back, o.Currency, ""))
+	}
+	b.WriteString(`</tbody></table>`)
 	if o.SentTo != "" {
 		b.WriteString(`<p>It goes to ` + esc(o.SentTo) + `.</p>`)
+	}
+	if o.Receipt != "" {
+		b.WriteString(`<p class="actions"><a class="btn ghost" href="` + esc(o.Receipt) + `">Get the receipt as a PDF</a></p>`)
 	}
 	if s.Email != "" {
 		b.WriteString(`<p class="small">Something wrong? Write to <a href="mailto:` + esc(s.Email) + `">` + esc(s.Email) + `</a>.</p>`)
