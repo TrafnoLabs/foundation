@@ -12,7 +12,9 @@ export function ChatAttach(p: RendererProps) {
   const zone = useRef<HTMLDivElement>(null)
   const channel = typeof p.props.channel === 'string' ? p.props.channel : ''
   const attachments = useAttachments({ entity: '', channel, enabled: channel !== '', zone })
-  const { refs, waiting } = attachments
+  const { refs, waiting, start } = attachments
+  const from = JSON.stringify(Array.isArray(p.props.from) ? p.props.from : [])
+  useEffect(() => { start(JSON.parse(from)) }, [start, from])
   const setLocal = useRef(p.setLocal)
   setLocal.current = p.setLocal
   const value = JSON.stringify(refs)

@@ -852,3 +852,4 @@ A post of a posts channel is written as a draft, edited after it is published, a
 - **A post taken back** keeps its record with `draft: true`, which the roles' row rules hide from everyone but its author. Its replies and earlier versions are hidden by the app's `onPostDraft` trigger, which reads the post as it is and sets each one's `draft` to match, so it may run twice; there is a moment between the two. Nobody replies to a hidden post.
 - **Files** of a draft are named in it and given to the post when it is published; the sweep that deletes the bytes no message holds (`files/sweep.go`) keeps those a draft names.
 - Notifications already sent for a post stay, and open nothing while it is a draft.
+- **`chat.attach` takes `from`**, the files a form begins with, such as a draft's. It follows them until the person adds or removes one, and a file already uploaded is not uploaded again.

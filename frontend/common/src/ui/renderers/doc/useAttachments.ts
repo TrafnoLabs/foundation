@@ -59,6 +59,15 @@ export function useAttachments({ entity, channel, enabled, zone }: { entity: str
   const held = useRef<Attachment[]>([])
   held.current = items
 
+  const touched = useRef(false) // the person added or removed one
+
+  // start shows the files a message already has, such as a draft post's
+  // (forge 68z-3), until the person changes them
+  const start = useCallback((refs: FileRef[]) => {
+    if (touched.current) return
+    setItems(refs.map((ref) => ({ key: next.current++, file: new File([], ref.name, { type: ref.contentType }), progress: 1, ref })))
+  }, [])
+
   const change = useCallback((key: number, set: Partial<Attachment>) => setItems((all) => all.map((a) => (a.key === key ? { ...a, ...set } : a))), [])
 
   const upload = useCallback(async (a: Attachment) => {
@@ -76,6 +85,7 @@ export function useAttachments({ entity, channel, enabled, zone }: { entity: str
 
   const add = useCallback((picked: File[]) => {
     if (picked.length === 0) return
+    touched.current = true
     const taken = take(picked, held.current.length)
     setRefused(taken.refused)
     const added = taken.files.map((file): Attachment => ({ key: next.current++, file, progress: 0, preview: isPicture(file.type) ? URL.createObjectURL(file) : undefined }))
@@ -85,6 +95,7 @@ export function useAttachments({ entity, channel, enabled, zone }: { entity: str
   }, [upload])
 
   const remove = useCallback((key: number) => {
+    touched.current = true
     setItems((all) => all.filter((a) => {
       if (a.key === key && a.preview) URL.revokeObjectURL(a.preview)
       return a.key !== key
@@ -142,6 +153,7 @@ export function useAttachments({ entity, channel, enabled, zone }: { entity: str
     // uploading, or failed and not yet removed: nothing is sent without
     // a file the person sees in the row
     waiting: items.some((a) => !a.ref),
+    start,
     add,
     retry: (a: Attachment) => void upload(a),
     remove,
