@@ -2763,3 +2763,9 @@ Built 2026-12-27 ([Manuscript.md](Manuscript.md) › *81d-1*). `docx.WriteBook` 
 
 ### Forge 393h-2: what changed in a game, and bringing it back
 Built 2026-12-27 ([Game.md](Game.md) › *Branches of a game*): `game.changes` and `app.changes` compare a branch with its last commit or with where it left `main`, or tell one commit; `game.bringBack` puts a game or parts of it as a commit has them, undone as one. An op whose first event is of another type than its target keeps the target's type (`live.LoggedOp.Type`), so *Undo* of a game reaches changes of several parts, and `ops.stack` waits for the log's first fold and tells changes that arrive together once. Later parts: read an op's target type with `LoggedOp.TargetType`, never from its event alone.
+
+### Forge 393h-3: settling a merge of a game's branches
+Built 2026-12-27 ([Game.md](Game.md) › *Branches of a game*): conflicts that were chosen for stay on their part as `settled` with both sides, so a choice is shown and made again, and `game.changes` and `app.changes` tell what a merge changes (`merge`). Before, a part whose conflicts all went the target's way left the merge and was asked again at the next choice. Where a piece of an area stands is one value (`apps/diff`'s `placeKeys`). Later parts: a kind of part with several fields that only mean something together names them in `merger.together`.
+
+### Forge 81a-6: a whole book beside its parts
+Built 2026-12-27 ([Manuscript.md](Manuscript.md) › *81a-6*). `layout.Guess` finds a file that holds what two or more others do and makes the book of those; a new `why` of a span left out must be in `outWhys`, in the helper's prompt and in the app's labels. In a test of it, text made of a few stock phrases looks like a text kept twice: make it of random words.
