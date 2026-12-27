@@ -208,7 +208,7 @@
         "y": 250
       },
       "config": {
-        "expr": "!exists || world?.deleted == true ? \"there is no world \" + target : !(kind in [\"dig\", \"fill\"]) ? \"an edit is dig or fill\" : radius < 0.5 || radius > 6 ? \"an edit's radius is from 0.5 to 6 metres\" : (x * x + y * y + z * z > (world.generator.radius + world.generator.amplitude + 150) ** 2 && (x - 1600) ** 2 + y * y + z * z > 300 ** 2) ? \"the edit is too far from the world's moon, asteroids and planet\" : amounts.take > amounts.room + 0.001 ? \"your pack is full: it has room for \" + string(round(max(amounts.room, 0) * 100) / 100) + \" m³ and this dig takes \" + string(round(amounts.take * 100) / 100) + \" m³; fill somewhere to empty it\" : amounts.need > amounts.have + 0.001 ? \"your pack holds \" + string(round(amounts.have * 100) / 100) + \" m³ and this fill needs \" + string(round(amounts.need * 100) / 100) + \" m³; dig to fill it\" : \"\"",
+        "expr": "!exists || world?.deleted == true ? \"there is no world \" + target : !(kind in [\"dig\", \"fill\"]) ? \"an edit is dig or fill\" : radius < 0.5 || radius > 6 ? \"an edit's radius is from 0.5 to 6 metres\" : near > 150 ? \"the edit is too far from the world's moon, asteroids and planet\" : amounts.take > amounts.room + 0.001 ? \"your pack is full: it has room for \" + string(round(max(amounts.room, 0) * 100) / 100) + \" m³ and this dig takes \" + string(round(amounts.take * 100) / 100) + \" m³; fill somewhere to empty it\" : amounts.need > amounts.have + 0.001 ? \"your pack holds \" + string(round(amounts.have * 100) / 100) + \" m³ and this fill needs \" + string(round(amounts.need * 100) / 100) + \" m³; dig to fill it\" : \"\"",
         "type": "string"
       }
     },
@@ -285,6 +285,15 @@
       "position": {
         "x": 1150,
         "y": 760
+      }
+    },
+    {
+      "id": "where",
+      "type": "game.where",
+      "title": "Where the point is",
+      "position": {
+        "x": 560,
+        "y": 1100
       }
     }
   ],
@@ -375,16 +384,6 @@
         "pin": "x"
       },
       "to": {
-        "node": "check",
-        "pin": "x"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "x"
-      },
-      "to": {
         "node": "edit",
         "pin": "x"
       }
@@ -395,28 +394,8 @@
         "pin": "y"
       },
       "to": {
-        "node": "check",
-        "pin": "y"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "y"
-      },
-      "to": {
         "node": "edit",
         "pin": "y"
-      }
-    },
-    {
-      "from": {
-        "node": "event",
-        "pin": "z"
-      },
-      "to": {
-        "node": "check",
-        "pin": "z"
       }
     },
     {
@@ -667,6 +646,66 @@
       "to": {
         "node": "amounts",
         "pin": "room"
+      }
+    },
+    {
+      "from": {
+        "node": "world",
+        "pin": "value"
+      },
+      "to": {
+        "node": "where",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "where",
+        "pin": "land"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "x"
+      },
+      "to": {
+        "node": "where",
+        "pin": "x"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "y"
+      },
+      "to": {
+        "node": "where",
+        "pin": "y"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "z"
+      },
+      "to": {
+        "node": "where",
+        "pin": "z"
+      }
+    },
+    {
+      "from": {
+        "node": "where",
+        "pin": "near"
+      },
+      "to": {
+        "node": "check",
+        "pin": "near"
       }
     }
   ]

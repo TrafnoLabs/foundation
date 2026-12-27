@@ -7,7 +7,7 @@
   "spec": {
     "command": "game.harvest",
     "title": "Harvest a crop",
-    "description": "Harvests a ripe crop on the planet with air into the sender's pack as one ration of food; the target is the world's id. Refused for a crop that is not there or not ripe yet (90 s after planting).",
+    "description": "Harvests a ripe crop on the planet with air into the sender's pack as food; the target is the world's id. How long it takes to ripen and how many rations it gives are the world's game's (game.package, world.crop). Refused for a crop that is not there or not ripe yet.",
     "args": {
       "type": "object",
       "properties": {
@@ -80,7 +80,7 @@
         "y": 150
       },
       "config": {
-        "expr": "let c = (state?.crops ?? {})[crop]; c == nil ? \"there is no crop \" + crop : now().UnixMilli() - c.at \u003c 90000 ? \"the crop is not ripe yet: \" + string(int((90000 - (now().UnixMilli() - c.at)) / 1000) + 1) + \" s to go\" : \"\"",
+        "expr": "let c = (state?.crops ?? {})[crop]; let ripe = (land.crop?.ripe ?? 0) * 1000; c == nil ? \"there is no crop \" + crop : now().UnixMilli() - c.at < ripe ? \"the crop is not ripe yet: \" + string(int((ripe - (now().UnixMilli() - c.at)) / 1000) + 1) + \" s to go\" : \"\"",
         "type": "string"
       }
     },
@@ -114,7 +114,7 @@
         "y": 350
       },
       "config": {
-        "expr": "{crop: crop, pack: {food: 1}}",
+        "expr": "{crop: crop, pack: {food: int(land.crop?.food ?? 1)}}",
         "type": "json"
       }
     },
@@ -139,6 +139,15 @@
       "config": {
         "path": "args.crop",
         "fix": "harvest a crop from game.crops once it is ripe"
+      }
+    },
+    {
+      "id": "package",
+      "type": "game.storyPackage",
+      "title": "The world's game",
+      "position": {
+        "x": 250,
+        "y": 600
       }
     }
   ],
@@ -261,6 +270,36 @@
       "to": {
         "node": "emit",
         "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "package",
+        "pin": "world"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "check",
+        "pin": "land"
+      }
+    },
+    {
+      "from": {
+        "node": "package",
+        "pin": "land"
+      },
+      "to": {
+        "node": "harvested",
+        "pin": "land"
       }
     }
   ]

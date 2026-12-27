@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { Making } from '../craft/Making.ts'
+import { groundOf } from '../voxel/Bodies.ts'
 import type { Block, Blocks, Contract, Material, Recipe, ShipDesign, Tool, WorldPackage } from './World.ts'
 
 // The world package beside the server, as the engine's tests read it
@@ -14,3 +15,5 @@ export const contracts = all<Contract>('contracts')
 export const design = (id: string): ShipDesign | undefined => designs[id]
 export const world: WorldPackage = { world: read<WorldPackage['world']>('world.json'), blocks, designs, contracts, materials: all<Material>('materials'), recipes: all<Recipe>('recipes'), tools: all<Tool>('tools') }
 export const making = new Making(world)
+export const about = world.world!
+export const ground = groundOf(world, making.veins)

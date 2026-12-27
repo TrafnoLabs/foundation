@@ -1,17 +1,22 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { about } from '../story/World.fixture.ts'
 import { nearestSalvage, wreckSites } from './Wreck.ts'
 
+const wrecks = about.wrecks!
+
 test('two wrecks, the same for every player, a walk from the top', () => {
-  const a = wreckSites(7)
-  assert.deepEqual(a, wreckSites(7))
+  const a = wreckSites(7, wrecks)
+  assert.deepEqual(a, wreckSites(7, wrecks))
   assert.deepEqual(a.map((w) => w.id), ['k0', 'k1'])
   for (const w of a) {
     assert.ok(Math.abs(Math.hypot(w.dir.x, w.dir.y, w.dir.z) - 1) < 1e-9)
     const polar = (Math.acos(w.dir.y) * 180) / Math.PI
     assert.ok(polar >= 30 && polar <= 45, `polar ${polar}`)
   }
-  assert.notDeepEqual(wreckSites(8)[0].dir, a[0].dir)
+  // as many as the game says, spread round the top
+  assert.deepEqual(wreckSites(7, { ...wrecks, count: 3 }).map((w) => w.id), ['k0', 'k1', 'k2'])
+  assert.notDeepEqual(wreckSites(8, wrecks)[0].dir, a[0].dir)
 })
 
 test('the nearest block still there, within reach', () => {

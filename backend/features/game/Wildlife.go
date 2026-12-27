@@ -10,25 +10,23 @@ import (
 )
 
 // Wildlife (forge 360 V12): fish caught from the shore of the planet's sea
-// and grazers hunted on its land. game.forage (cmd-game-forage) emits
+// and a herd hunted on its land. game.forage (cmd-game-forage) emits
 // foraged on the world's terrain target with the food it gives as a pack
-// change; game.wildlife keeps, per world, when each grazer was last taken
-// (it comes back after RespawnSeconds) and how many fish and grazers were
-// taken. The herd itself is the engine's (wildlife/Wildlife.ts herdOf):
-// twelve grazers g00 to g23 placed from the world's seed.
+// change; game.wildlife keeps, per world, when each animal was last taken
+// and how many fish and animals were. How big the herd is, what one gives
+// and when it comes back are the game's (story.Herd, story.Fish); the engine
+// places it from the world's seed (wildlife/Wildlife.ts herdOf).
 
 const (
 	// WildlifeProjector keeps each world's wildlife taken, keyed terrain.<worldId>.
 	WildlifeProjector = "game.wildlife"
-	// EventForaged is a fish caught or a grazer hunted: {kind, animal, pack: {food}}.
+	// EventForaged is a fish caught or an animal hunted: {kind, animal, pack: {food}}.
 	EventForaged = "foraged"
-	// RespawnSeconds is how long a grazer taken stays gone.
-	RespawnSeconds = 300
 )
 
 // Wildlife is what a world's players took from its planet.
 type Wildlife struct {
-	Taken  map[string]int64 `json:"taken"` // grazer id → when, Unix ms
+	Taken  map[string]int64 `json:"taken"` // animal → when, Unix ms
 	Fish   int              `json:"fish"`
 	Hunted int              `json:"hunted"`
 }
@@ -67,13 +65,13 @@ func foldWildlife(f live.Fold) (json.RawMessage, error) {
 func contributeWildlife(reg *extensions.Registry) {
 	live.Projectors.Register(reg, live.Projector{
 		Descriptor: extensions.Descriptor{ID: WildlifeProjector, Source: source}, Title: "Wildlife taken",
-		Description: "What each world's players took from the planet with air, keyed terrain.<worldId>: {taken: {<grazer>: when, Unix ms}, fish, hunted}",
+		Description: "What each world's players took from the planet with air, keyed terrain.<worldId>: {taken: {<animal>: when, Unix ms}, fish, hunted}",
 		Area:        Area, Types: []string{TerrainType},
 		Fold: foldWildlife,
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "game.wildlife", Source: source}, Title: "Wildlife",
-		Description: fmt.Sprintf("A world's wildlife taken: {taken: {<grazer>: when, Unix ms}, fish, hunted}, then each change. A grazer taken comes back %d s later; fish and hunt with game.forage.", RespawnSeconds),
+		Description: "A world's wildlife taken: {taken: {<animal>: when, Unix ms}, fish, hunted}, then each change. An animal taken comes back after the game's world.herd.back seconds (game.package); fish and hunt with game.forage.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"world":{"type":"string","description":"The world's id"}},"required":["world"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"world":"w123"}`)},
 		Action:      "game.read",

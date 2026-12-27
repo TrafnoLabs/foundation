@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu'
 import { mulberry32 } from '../voxel/Noise.ts'
-import { PLANET } from '../voxel/Bodies.ts'
+import type { Herd } from '../story/World.ts'
+import type { Globe } from '../voxel/Bodies.ts'
 
 // Wildlife and water on the planet with air (forge 360 V12): a sea that
 // fills its hollows, fish to catch from the shore, and herds of grazers
@@ -9,8 +10,6 @@ import { PLANET } from '../voxel/Bodies.ts'
 // world's seed and the clock; one taken is gone for everyone a while (the
 // server's game.wildlife).
 
-export const SEA_RADIUS = PLANET.radius - 2.5
-export const RESPAWN_MS = 300_000 // a grazer taken comes back after five minutes
 export const HUNT_REACH = 2.6
 export const FLEE_RANGE = 9
 
@@ -28,15 +27,15 @@ export interface Grazer {
   roam: number // metres
 }
 
-// The herd: 12 grazers in three groups, from the world's seed
-export function herdOf(seed: number): Grazer[] {
+// The herd, in the groups the game says, from the world's seed
+export function herdOf(seed: number, herd: Herd): Grazer[] {
   const rand = mulberry32((seed * 2654435761 + 17) >>> 0)
   const out: Grazer[] = []
-  for (let g = 0; g < 3; g++) {
+  for (let g = 0; g < herd.groups; g++) {
     // a group's centre in the northern half, where the outpost-side landings are
     const lat = 0.25 + rand() * 0.9
     const lon = rand() * Math.PI * 2
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < herd.each; i++) {
       const la = lat + (rand() - 0.5) * 0.12
       const lo = lon + (rand() - 0.5) * 0.12
       out.push({
@@ -52,20 +51,20 @@ export function herdOf(seed: number): Grazer[] {
 }
 
 // Where a grazer stands at a time, as a direction from the planet's centre
-export function grazerDir(g: Grazer, t: number): Vec3 {
+export function grazerDir(g: Grazer, t: number, radius: number): Vec3 {
   const h = g.home
   // a frame on the tangent plane
   const ref = Math.abs(h.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 }
   const e1 = norm(cross(ref, h))
   const e2 = cross(h, e1)
   const a = g.phase + t * g.speed
-  const r = (g.roam / PLANET.radius) * (0.7 + 0.3 * Math.sin(a * 2.3))
+  const r = (g.roam / radius) * (0.7 + 0.3 * Math.sin(a * 2.3))
   return norm({ x: h.x + (e1.x * Math.cos(a) + e2.x * Math.sin(a)) * r, y: h.y + (e1.y * Math.cos(a) + e2.y * Math.sin(a)) * r, z: h.z + (e1.z * Math.cos(a) + e2.z * Math.sin(a)) * r })
 }
 
 // Whether a grazer taken at a time is back
-export function available(takenAt: number | undefined, now: number): boolean {
-  return takenAt === undefined || now - takenAt >= RESPAWN_MS
+export function available(takenAt: number | undefined, now: number, herd: Herd): boolean {
+  return takenAt === undefined || now - takenAt >= herd.back * 1000
 }
 
 // Fishing: cast, wait for a bite, then strike within the window
@@ -116,12 +115,13 @@ export class Fishing {
 }
 
 // The sea: a sphere just under the planet's middle ground, filling its hollows
-export function seaMesh(): THREE.Mesh {
+export function seaMesh(planet: Globe): THREE.Mesh | null {
+  if (planet.sea === null) return null
   const m = new THREE.Mesh(
-    new THREE.SphereGeometry(SEA_RADIUS, 96, 64),
+    new THREE.SphereGeometry(planet.sea, 96, 64),
     new THREE.MeshStandardNodeMaterial({ color: 0x2f6f9a, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.78 }),
   )
-  m.position.set(PLANET.x, PLANET.y, PLANET.z)
+  m.position.set(planet.x, planet.y, planet.z)
   m.renderOrder = 1
   return m
 }

@@ -5,13 +5,110 @@ import type { ContractList, Progress } from '../outpost/Outpost.ts'
 // the game.package query gives them. The server has checked it. The engine
 // asks what a design can do and what a block does, never which it is.
 export interface WorldPackage {
-  world?: { outpost?: { name: string; title: string; line?: string; contracts?: readonly string[] } }
+  world?: World
   blocks?: Blocks
   designs?: Readonly<Record<string, ShipDesign>>
   contracts?: Readonly<Record<string, Contract>>
   materials?: Readonly<Record<string, Material>>
   recipes?: Readonly<Record<string, Recipe>>
   tools?: Readonly<Record<string, Tool>>
+}
+
+// How the world is made beside its moon, and what there is in it (the server's
+// story/Land.go says what each number is). What is left out is not there.
+export interface World {
+  outpost?: { name: string; title: string; line?: string; contracts?: readonly string[] }
+  planet?: Planet
+  asteroids?: Asteroids
+  wrecks?: Wrecks
+  crop?: Crop
+  herd?: Herd
+  fish?: { title: string; food: number }
+  surge?: Surge
+  turret?: Turret
+  body?: Body
+  jump?: Jump
+  landing?: Landing
+}
+
+// A planet with air: metres, its centre from the moon's
+export interface Planet {
+  at: readonly [number, number, number]
+  radius: number
+  hills: number
+  soil: number
+  air: number
+  color: string
+  sea?: number // how far below its mean ground the water stands
+}
+
+export interface Asteroids {
+  least: number // m, the smallest one's radius
+  most: number
+  from: number // m above the moon's highest ground
+  to: number
+  ore: number // the share of their rock that is ore
+  pull: number // m/s², at the least
+}
+
+export interface Wrecks {
+  design: string
+  count: number
+  near: number // degrees from the moon's pole
+  far: number
+  work: number // seconds to tear a block off by hand
+  gives: Amounts
+  finds?: readonly { block: number; gives?: Amounts; manual?: string; says: string }[]
+}
+
+export interface Crop {
+  title: string
+  ripe: number // seconds
+  apart: number // m
+  food: number // rations
+}
+
+export interface Herd {
+  title: string
+  groups: number
+  each: number
+  food: number // rations
+  back: number // seconds until one taken is there again
+}
+
+export interface Surge {
+  title: string
+  every: number // seconds
+  lasts: number // seconds
+  drones: number
+  hit: number // health
+  gives: Amounts
+}
+
+export interface Turret {
+  range: number // m
+  every: number // seconds between shots
+}
+
+// What a player's body needs: air, food and health are each from 0 to 100
+export interface Body {
+  air: number // seconds a full suit lasts
+  refill: number // a second, where there is air
+  fed: number // minutes from full to empty
+  ration: number
+  choke: number // health a second without air
+  starve: number // health a second without food
+  recover: number // health a second
+}
+
+export interface Jump {
+  charge: number // the share of a battery it takes
+  height: number // m above the other body's top
+}
+
+export interface Landing {
+  height: number // m
+  seconds: number
 }
 
 // How much of each material, by its id: m³ of what is measured, a count of the rest

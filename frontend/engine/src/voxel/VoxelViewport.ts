@@ -1,4 +1,4 @@
-import { aName, contractList, finished, nameOf, opened, type Amounts, type ShipDesign, type Use, type UseName, type WorldPackage } from '../story/World.ts'
+import { aName, contractList, finished, nameOf, opened, type Amounts, type ShipDesign, type Surge, type Use, type UseName, type World, type WorldPackage } from '../story/World.ts'
 import { docked, launchPlan, parkPlan } from '../ship/Dock.ts'
 import { padCharge, padUnder, portOf, portPads, PORT_RATE } from '../ship/Pad.ts'
 import { BAY_TOP, bayNear, clamped } from '../ship/Bay.ts'
@@ -6,7 +6,7 @@ import { blockCost, costLine, type Cost } from '../ship/Blueprint.ts'
 import { armPicks, DEPOT_REACH, nextAssembly, wantedBlocks, yardShip } from '../ship/BlockWorks.ts'
 import { components, forgeAction, forgeSpec, smeltMs, storable, taken, type ForgeState } from '../craft/Forge.ts'
 import { FAB_KEYS, fabAction, recipeOf, type FabState } from '../craft/Fabricator.ts'
-import { canJump, JUMP_CHARGE, jumpTarget } from '../ship/Jump.ts'
+import { canJump, jumpTarget } from '../ship/Jump.ts'
 import * as THREE from 'three/webgpu'
 import { surfaceBelow, Walker, type WalkerTerrain } from '../character/Walker.ts'
 import { FlyCamera } from '../camera/FlyCamera.ts'
@@ -22,11 +22,11 @@ import { firstHour, FirstHourPanel } from '../objectives/FirstHour.ts'
 import { atOutpost, ContractPanel, handInProblem, OutpostModel, thrustFor, type ContractList, type Progress } from '../outpost/Outpost.ts'
 import type { EditKind, MoonParams, VoxelEdit } from './Types.ts'
 import { VoxelWorld } from './VoxelWorld.ts'
-import { PLANET } from './Bodies.ts'
-import { available, Fishing, FLEE_RANGE, floatModel, grazerDir, grazerModel, herdOf, HUNT_REACH, SEA_RADIUS, seaMesh, type Grazer } from '../wildlife/Wildlife.ts'
+import { globeOf, groundOf, type Globe } from './Bodies.ts'
+import { available, Fishing, FLEE_RANGE, floatModel, grazerDir, grazerModel, herdOf, HUNT_REACH, seaMesh, type Grazer } from '../wildlife/Wildlife.ts'
 import { eat, FRESH, hungry, NeedsHud, ratesFor, rounded, stepNeeds, type Needs } from '../survival/Needs.ts'
-import { countdown, DRONE_HIT, DRONE_SCRAP, dronesOf, shotHits, surgeAt, TURRET_RANGE, TURRET_RELOAD, turretPick, type Drone } from '../surge/Surge.ts'
-import { DRIVE_CORE_BLOCK, MANUAL_BLOCK, nearestSalvage, SALVAGE_ORE, salvageKey, wreckSites, type Vec3 as WVec3 } from '../wreck/Wreck.ts'
+import { countdown, dronesOf, shotHits, surgeAt, turretPick, type Drone } from '../surge/Surge.ts'
+import { nearestSalvage, salvageKey, wreckSites, type Vec3 as WVec3 } from '../wreck/Wreck.ts'
 import { digLimits, missing, moreToLearn, nextRecipe, type DigLimits } from '../craft/Crafting.ts'
 import { listed, Making, NOTHING, sentence, told } from '../craft/Making.ts'
 import { scan, scanLine, SCAN_COOLDOWN, SCAN_SHOW } from '../craft/Scanner.ts'
@@ -69,9 +69,6 @@ export interface CropState {
   z: number
   at: number // planted, Unix ms
 }
-
-// A crop ripens this long after it is planted (the server's RipeSeconds)
-export const RIPE_MS = 90_000
 
 export type ViewMode = 'fly' | 'walk'
 
@@ -190,7 +187,6 @@ export interface ViewportStats {
 const MIN_BRUSH = 0.75
 const MAX_BRUSH = 6
 const HARVEST_SECONDS = 1.5 // holding H on a ripe crop
-const SALVAGE_WORK = 3 // work to cut a wreck's plate free (3 s by hand)
 const CHIP_GEOMETRY = new THREE.BoxGeometry(0.07, 0.07, 0.07)
 const REACH = 80
 // A hand tool reaches this far from the eyes
@@ -251,7 +247,12 @@ export class VoxelViewport {
   private walked = false
   private flew = false
   private journalAt = 0
-  // V9: the planet with air seen from afar, its glow, the crops and the sky's depth of air
+  // How this world is made and what is in it, as its game says
+  private land: World = {}
+  private known = false // the game has come
+  // V9: the planet with air seen from afar with its glow and sea, the crops and the sky's depth of air
+  private globe: Globe | null = null
+  private readonly planetGroup = new THREE.Group()
   private readonly cropsGroup = new THREE.Group()
   private readonly crops = new Map<string, { state: CropState; group: THREE.Group; ripe: boolean }>()
   private airDepth = 0
@@ -396,27 +397,49 @@ export class VoxelViewport {
     stars.frustumCulled = false
     this.scene.add(stars)
     this.stars = stars
-    // V9: the planet with air, a short flight away: a sphere seen from afar
-    // (just under its lowest ground, so its terrain covers it close up) and
-    // a thin glow of air round it
-    const globe = new THREE.Mesh(new THREE.SphereGeometry(PLANET.radius - 4, 48, 32), new THREE.MeshStandardNodeMaterial({ color: 0x4f6b3a, roughness: 1 }))
-    globe.position.set(PLANET.x, PLANET.y, PLANET.z)
+    // The crops, herd, wrecks and the rest, and a fishing float
+    this.float.visible = false
+    this.scene.add(this.planetGroup, this.cropsGroup, this.wildGroup, this.float, this.wreckGroup, this.surgeGroup, this.turretGroup, this.scanGroup, this.chips)
+  }
+
+  // V9: the planet with air, a flight away: a sphere seen from afar (just
+  // under its lowest ground, so its terrain covers it close up), a thin glow
+  // of air round it and, V12, the sea in its hollows
+  private buildPlanet(): void {
+    for (const o of [...this.planetGroup.children] as THREE.Mesh[]) {
+      this.planetGroup.remove(o)
+      o.geometry.dispose()
+      ;(o.material as THREE.Material).dispose()
+    }
+    const at = this.globe
+    if (!at) return
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(Math.min(at.radius - (at.hills * 4) / 9, (at.sea ?? at.radius) - 1.5), 48, 32), new THREE.MeshStandardNodeMaterial({ color: at.color, roughness: 1 }))
+    ball.position.set(at.x, at.y, at.z)
     const glow = new THREE.Mesh(
-      new THREE.SphereGeometry(PLANET.radius + PLANET.air, 48, 32),
+      new THREE.SphereGeometry(at.radius + at.air, 48, 32),
       new THREE.MeshBasicNodeMaterial({ color: 0x7fb0ff, transparent: true, opacity: 0.12, side: THREE.BackSide, depthWrite: false }),
     )
-    glow.position.copy(globe.position)
-    this.scene.add(globe, glow, this.cropsGroup)
-    // V12: the sea in the planet's hollows, its herd and a fishing float
-    this.float.visible = false
-    this.scene.add(seaMesh(), this.wildGroup, this.float, this.wreckGroup, this.surgeGroup, this.turretGroup, this.scanGroup, this.chips)
+    glow.position.copy(ball.position)
+    this.planetGroup.add(ball, glow)
+    const sea = seaMesh(at)
+    if (sea) this.planetGroup.add(sea)
+  }
+
+  // How far a point is from the planet's centre, and the way up there
+  private fromPlanet(p: { x: number; y: number; z: number }): number {
+    const o = this.globe
+    return o ? Math.hypot(p.x - o.x, p.y - o.y, p.z - o.z) : Infinity
+  }
+
+  private planetUp(p: { x: number; y: number; z: number }): THREE.Vector3 {
+    const o = this.globe ?? { x: 0, y: 0, z: 0 }
+    return new THREE.Vector3(p.x - o.x, p.y - o.y, p.z - o.z).normalize()
   }
 
   // V9: the sky turns blue and the stars fade as the camera goes down into the planet's air
   private stepSky(): void {
-    const c = this.fly.camera.position
-    const alt = Math.hypot(c.x - PLANET.x, c.y - PLANET.y, c.z - PLANET.z) - PLANET.radius
-    const t = Math.min(1, Math.max(0, 1 - (alt - 15) / PLANET.air))
+    const o = this.globe
+    const t = o ? Math.min(1, Math.max(0, 1 - (this.fromPlanet(this.fly.camera.position) - o.radius - o.hills - 6) / o.air)) : 0
     if (Math.abs(t - this.airDepth) < 0.005) return
     this.airDepth = t
     ;(this.scene.background as THREE.Color).setRGB(0.02 + t * 0.46, 0.024 + t * 0.64, 0.04 + t * 0.86)
@@ -433,7 +456,7 @@ export class VoxelViewport {
     for (const [id, st] of Object.entries(crops)) {
       if (this.crops.has(id)) continue
       const group = cropModel()
-      const up = new THREE.Vector3(st.x - PLANET.x, st.y - PLANET.y, st.z - PLANET.z).normalize()
+      const up = this.planetUp(st)
       group.position.set(st.x, st.y, st.z)
       group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up)
       this.cropsGroup.add(group)
@@ -442,11 +465,16 @@ export class VoxelViewport {
     this.growCrops()
   }
 
+  // When a crop is ripe, in ms
+  private ripeAt(c: CropState): number {
+    return c.at + (this.land.crop?.ripe ?? 0) * 1000
+  }
+
   // Each crop's size and colour from its age
   private growCrops(): void {
     const now = Date.now()
     for (const c of this.crops.values()) {
-      const f = Math.min(1, Math.max(0, (now - c.state.at) / RIPE_MS))
+      const f = Math.min(1, Math.max(0, (now - c.state.at) / Math.max(1, this.ripeAt(c.state) - c.state.at)))
       c.group.scale.setScalar(0.3 + 0.7 * f)
       const ripe = f >= 1
       if (ripe !== c.ripe) {
@@ -458,12 +486,14 @@ export class VoxelViewport {
 
   // On the planet's soil?
   private onPlanet(p: THREE.Vector3): boolean {
-    const r = Math.hypot(p.x - PLANET.x, p.y - PLANET.y, p.z - PLANET.z)
-    return r > PLANET.radius - 15 && r < PLANET.radius + 16
+    const o = this.globe
+    return !!o && Math.abs(this.fromPlanet(p) - o.radius) < o.hills + 6
   }
 
   // P plants where the player looks, H harvests the ripe crop beside them
   private stepFarming(): void {
+    const crop = this.land.crop
+    if (!crop) return
     const at = this.fly.camera.position
     let best: { id: string; ripe: boolean; left: number } | null = null
     let bd = 2.8
@@ -471,14 +501,14 @@ export class VoxelViewport {
       const d = Math.hypot(c.state.x - at.x, c.state.y - at.y, c.state.z - at.z) - 1.6
       if (d < bd) {
         bd = d
-        best = { id, ripe: c.ripe, left: Math.max(0, Math.ceil((c.state.at + RIPE_MS - Date.now()) / 1000)) }
+        best = { id, ripe: c.ripe, left: Math.max(0, Math.ceil((this.ripeAt(c.state) - Date.now()) / 1000)) }
       }
     }
     const changed = (best?.id ?? '') + (best?.ripe ? 'r' : '') !== (this.nearCrop?.id ?? '') + (this.nearCrop?.ripe ? 'r' : '')
     this.nearCrop = best
     if (changed) this.updateHint()
     if (!this.input.locked) return
-    if (best?.ripe && this.holdKey('KeyH', `crop:${best.id}`, HARVEST_SECONDS, 'cutting the barley', '#e8c95a')) this.opts.onShipIntent?.({ kind: 'harvest', crop: best.id })
+    if (best?.ripe && this.holdKey('KeyH', `crop:${best.id}`, HARVEST_SECONDS, `cutting the ${crop.title}`, '#e8c95a')) this.opts.onShipIntent?.({ kind: 'harvest', crop: best.id })
     if (this.input.pressed('KeyP') && this.brushHit && this.onPlanet(this.brushHit)) {
       const h = this.brushHit
       this.opts.onShipIntent?.({ kind: 'plant', x: round2(h.x), y: round2(h.y), z: round2(h.z) })
@@ -494,7 +524,7 @@ export class VoxelViewport {
 
   private buildHerd(): void {
     for (const h of this.herd) this.wildGroup.remove(h.model)
-    this.herd = herdOf(this.world.generator.params.seed).map((g) => {
+    this.herd = (this.land.herd ? herdOf(this.world.generator.params.seed, this.land.herd) : []).map((g) => {
       const model = grazerModel()
       model.visible = false
       this.wildGroup.add(model)
@@ -503,29 +533,32 @@ export class VoxelViewport {
   }
 
   // The ground's radius along a direction from the planet's centre (the generator's, so far ones show too)
-  private groundRadius(d: { x: number; y: number; z: number }): number {
+  private groundRadius(o: Globe, d: { x: number; y: number; z: number }): number {
     const gen = this.world.generator
-    let lo = PLANET.radius - 15
-    let hi = PLANET.radius + 15
+    let lo = o.radius - o.hills - 6
+    let hi = o.radius + o.hills + 6
     for (let i = 0; i < 14; i++) {
       const mid = (lo + hi) / 2
-      if (gen.density(PLANET.x + d.x * mid, PLANET.y + d.y * mid, PLANET.z + d.z * mid) < 0) lo = mid
+      if (gen.density(o.x + d.x * mid, o.y + d.y * mid, o.z + d.z * mid) < 0) lo = mid
       else hi = mid
     }
     return lo
   }
 
   private stepWild(dt: number): void {
+    const o = this.globe
+    const { herd, fish } = this.land
+    if (!o || (!herd && !fish)) return
     const w = this.walker as Walker
     const me = new THREE.Vector3(w.pos.x, w.pos.y, w.pos.z)
-    const near = Math.hypot(w.pos.x - PLANET.x, w.pos.y - PLANET.y, w.pos.z - PLANET.z) < PLANET.radius + 80
-    if (!this.herd.length) this.buildHerd()
+    const near = this.fromPlanet(w.pos) < o.radius + 80
+    if (herd && !this.herd.length) this.buildHerd()
     this.wildTick -= dt
     const t = Date.now() / 1000
     let nearest: string | null = null
     let nd = HUNT_REACH
     for (const h of this.herd) {
-      const free = near && available(this.taken[h.g.id], Date.now())
+      const free = near && !!herd && available(this.taken[h.g.id], Date.now(), herd)
       if (!free) {
         h.model.visible = false
         h.shown = false
@@ -534,10 +567,10 @@ export class VoxelViewport {
       // a grazer runs along its round when the player comes close
       if (h.shown && h.at.distanceTo(me) < FLEE_RANGE) h.run += dt * 6
       if (this.wildTick <= 0 || h.run > 0) {
-        const d = grazerDir(h.g, t + h.run)
-        const r = this.groundRadius(d)
-        h.shown = r > SEA_RADIUS + 0.3
-        h.at.set(PLANET.x + d.x * r, PLANET.y + d.y * r, PLANET.z + d.z * r)
+        const d = grazerDir(h.g, t + h.run, o.radius)
+        const r = this.groundRadius(o, d)
+        h.shown = r > (o.sea ?? 0) + 0.3
+        h.at.set(o.x + d.x * r, o.y + d.y * r, o.z + d.z * r)
         const up = new THREE.Vector3(d.x, d.y, d.z)
         const ahead = new THREE.Vector3().copy(h.at).sub(h.model.position)
         h.model.position.copy(h.at)
@@ -560,7 +593,7 @@ export class VoxelViewport {
     // the water the player looks at, within a cast
     const eye = this.fly.camera.position
     const look = w.look()
-    const water = this.waterHit(eye, look, 14)
+    const water = fish ? this.waterHit(o, eye, look, 14) : null
     const ground = this.brushHit ? this.brushHit.distanceTo(eye) : Infinity
     const facing = water && water.distanceTo(eye) < ground ? water : null
     const changed = nearest !== this.nearGrazer || !!facing !== !!this.facingWater
@@ -575,23 +608,23 @@ export class VoxelViewport {
     }
     if (this.fishing.state === 'bite') this.float.position.addScaledVector(this.float.up, Math.sin(t * 30) * 0.02)
     if (!this.input.locked) return
-    if (this.input.pressed('KeyV') && nearest) {
+    if (this.input.pressed('KeyV') && nearest && herd) {
       const h = this.herd.find((x) => x.g.id === nearest)!
       this.taken[nearest] = Date.now()
       this.opts.onShipIntent?.({ kind: 'forage', what: 'hunt', animal: nearest, x: round2(w.pos.x), y: round2(w.pos.y), z: round2(w.pos.z) })
       h.model.visible = false
-      this.flashHint('You bring the grazer down: three rations')
+      this.flashHint(`You bring the ${herd.title} down: ${counted(herd.food, 'ration')}`)
     }
-    if (this.input.pressed('KeyN')) this.fish(facing)
+    if (fish && this.input.pressed('KeyN')) this.fish(fish, facing)
   }
 
   // N: cast toward the water, strike on a bite, or reel in
-  private fish(at: THREE.Vector3 | null): void {
+  private fish(fish: { title: string; food: number }, at: THREE.Vector3 | null): void {
     const w = this.walker as Walker
     if (this.fishing.state === 'idle') {
       if (!at) return this.flashHint('Look at the water within 14 m to cast')
       this.fishing.cast()
-      const up = new THREE.Vector3(at.x - PLANET.x, at.y - PLANET.y, at.z - PLANET.z).normalize()
+      const up = this.planetUp(at)
       this.float.position.copy(at)
       this.float.up.copy(up)
       this.float.visible = true
@@ -602,17 +635,18 @@ export class VoxelViewport {
     this.float.visible = false
     if (ev === 'caught') {
       this.opts.onShipIntent?.({ kind: 'forage', what: 'fish', x: round2(w.pos.x), y: round2(w.pos.y), z: round2(w.pos.z) })
-      this.flashHint('A fish! One ration')
+      this.flashHint(`${sentence(aName(fish.title))}! ${sentence(counted(fish.food, 'ration'))}`)
     } else this.flashHint('Too soon: the line comes up empty')
   }
 
   // Where a ray meets the sea's surface from above, within a distance
-  private waterHit(o: THREE.Vector3, d: { x: number; y: number; z: number }, max: number): THREE.Vector3 | null {
-    const ox = o.x - PLANET.x
-    const oy = o.y - PLANET.y
-    const oz = o.z - PLANET.z
+  private waterHit(planet: Globe, o: THREE.Vector3, d: { x: number; y: number; z: number }, max: number): THREE.Vector3 | null {
+    if (planet.sea === null) return null
+    const ox = o.x - planet.x
+    const oy = o.y - planet.y
+    const oz = o.z - planet.z
     const b = ox * d.x + oy * d.y + oz * d.z
-    const c = ox * ox + oy * oy + oz * oz - SEA_RADIUS * SEA_RADIUS
+    const c = ox * ox + oy * oy + oz * oz - planet.sea * planet.sea
     if (c < 0) return null // under the water
     const disc = b * b - c
     if (disc < 0) return null
@@ -634,9 +668,10 @@ export class VoxelViewport {
   // V9: what P and H do here
   private farmHint(): string {
     const c = this.nearCrop
-    if (c) return c.ripe ? 'Hold H: harvest the barley · ' : `Barley: ripe in ${c.left} s · `
-    const wild = `${this.nearGrazer ? 'V: hunt the grazer · ' : ''}${this.fishing.state !== 'idle' ? 'N: strike · ' : this.facingWater ? 'N: cast a line · ' : ''}`
-    return wild + (this.walker && this.onPlanet(this.fly.camera.position) ? 'P: plant barley where you look · ' : '')
+    const { crop, herd } = this.land
+    if (c && crop) return c.ripe ? `Hold H: harvest the ${crop.title} · ` : `${sentence(crop.title)}: ripe in ${c.left} s · `
+    const wild = `${this.nearGrazer ? `V: hunt the ${herd?.title} · ` : ''}${this.fishing.state !== 'idle' ? 'N: strike · ' : this.facingWater ? 'N: cast a line · ' : ''}`
+    return wild + (crop && this.walker && this.onPlanet(this.fly.camera.position) ? `P: plant ${crop.title} where you look · ` : '')
   }
 
   private updateHint(): void {
@@ -647,7 +682,7 @@ export class VoxelViewport {
       return
     }
     if (this.pod.falling) {
-      this.hint.textContent = 'Your drop pod is coming down by the outpost…'
+      this.hint.textContent = `Your drop pod is coming down${this.land.outpost ? ' by the outpost' : ''}…`
       return
     }
     if (this.riding) {
@@ -659,7 +694,7 @@ export class VoxelViewport {
     }
     if (this.mode === 'walk') {
       this.hint.textContent = this.input.locked
-        ? `${this.nearGiver ? `T: talk to ${this.contractList?.giver.name ?? 'the quartermaster'} · ` : ''}${this.ghostHint()}${this.seatHint()}${this.nearBed ? 'F: sleep in the bed · ' : ''}${this.forgeHint()}${this.depotHint()}${this.worksHint()}${this.yardHint()}${this.towerHint()}${this.fabHint()}${this.benchHint()}${this.nearWreck ? 'Hold Z: cut scrap from the wreck · ' : ''}${this.swarm.some((x) => x.at && !x.gone) ? 'Q: shoot a drone · ' : ''}${this.making.guard(this.progress?.tools) && this.onMoon() ? 'Y: set your turret down here · ' : ''}${this.making.scanner(this.progress?.tools) ? 'K: scan for ore · ' : ''}${this.nearShipHint()}${this.farmHint()}${(this.carried?.food ?? 0) >= 1 && hungry(this.needs) ? 'E: eat · ' : ''}Hold left: ${this.dig().name} · Right: fill · Wheel: brush ${this.brushRadius.toFixed(2)} m · WASD walk · Space jump · Shift run · X thrust pack${this.walker?.thrustPack ? ' (on: Space up, C down)' : ''} · G fly · Esc: release`
+        ? `${this.nearGiver ? `T: talk to ${this.contractList?.giver.name ?? 'the quartermaster'} · ` : ''}${this.ghostHint()}${this.seatHint()}${this.nearBed ? 'F: sleep in the bed · ' : ''}${this.forgeHint()}${this.depotHint()}${this.worksHint()}${this.yardHint()}${this.towerHint()}${this.fabHint()}${this.benchHint()}${this.nearWreck ? 'Hold Z: cut scrap from the wreck · ' : ''}${this.swarm.some((x) => x.at && !x.gone) ? 'Q: shoot a drone · ' : ''}${this.making.guard(this.progress?.tools) && this.onMoon() ? 'Y: set your turret down here · ' : ''}${this.making.scanner(this.progress?.tools) ? 'K: scan for ore · ' : ''}${this.nearShipHint()}${this.farmHint()}${this.land.body && (this.carried?.food ?? 0) >= 1 && hungry(this.needs) ? 'E: eat · ' : ''}Hold left: ${this.dig().name} · Right: fill · Wheel: brush ${this.brushRadius.toFixed(2)} m · WASD walk · Space jump · Shift run · X thrust pack${this.walker?.thrustPack ? ' (on: Space up, C down)' : ''} · G fly · Esc: release`
         : 'Click to walk · G to fly the camera instead'
       return
     }
@@ -929,7 +964,7 @@ export class VoxelViewport {
 
   // How long a wreck's plate takes to cut free with the tool in hand
   private salvageSeconds(): number {
-    return SALVAGE_WORK / toolPower(this.making, this.progress?.tools)
+    return (this.land.wrecks?.work ?? 0) / toolPower(this.making, this.progress?.tools)
   }
 
   private endWork(): void {
@@ -1054,17 +1089,19 @@ export class VoxelViewport {
     for (const w of this.wrecks) w.meshes.forEach((m, i) => (m.visible = !this.salvaged[salvageKey(w.id, i)]))
   }
 
-  // Lays the two derelict skiffs on the moon once the skiff's design is known
+  // Lays the wrecks on the moon once the game is known
   private buildWrecks(): void {
-    const d = this.shipLayer.design('skiff')
+    const wrecks = this.land.wrecks
+    const d = wrecks && this.shipLayer.design(wrecks.design)
     if (!d || this.wrecks.length) return
+    const manuals = new Set(wrecks.finds?.filter((f) => f.manual).map((f) => f.block))
     const g = this.world.generator.params
     const t = this.terrain()
     const rust = [0x6b4a3a, 0x5a4034, 0x7a5a44].map((color) => new THREE.MeshStandardNodeMaterial({ color, roughness: 1, metalness: 0.2 }))
     const box = new THREE.BoxGeometry(d.blockSize * 0.96, d.blockSize * 0.96, d.blockSize * 0.96)
-    // V18: the cockpit block holding the manual shows a faint light through its seams
+    // V18: a block holding a manual shows a faint light through its seams
     const lit = new THREE.MeshStandardNodeMaterial({ color: 0x6b4a3a, emissive: 0x3a5a2a, roughness: 1, metalness: 0.2 })
-    for (const site of wreckSites(g.seed)) {
+    for (const site of wreckSites(g.seed, wrecks)) {
       const top = { x: site.dir.x * (g.radius + g.amplitude + 15), y: site.dir.y * (g.radius + g.amplitude + 15), z: site.dir.z * (g.radius + g.amplitude + 15) }
       const ground = surfaceBelow(t, top, 80)
       if (!ground) continue
@@ -1077,7 +1114,7 @@ export class VoxelViewport {
         .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), site.tilt))
       group.position.set(ground.x, ground.y, ground.z).addScaledVector(up, 0.4)
       const meshes = d.blocks.map((b, i) => {
-        const m = new THREE.Mesh(box, i === MANUAL_BLOCK ? lit : rust[(i * 7) % 3])
+        const m = new THREE.Mesh(box, manuals.has(i) ? lit : rust[(i * 7) % 3])
         const j = ((i * 37) % 11) / 11 - 0.5
         m.position.set(b.at[0] * d.blockSize + j * 0.12, b.at[1] * d.blockSize - Math.abs(j) * 0.2, b.at[2] * d.blockSize + j * 0.08)
         m.rotation.set(j * 0.3, j * 0.5, -j * 0.2)
@@ -1108,30 +1145,24 @@ export class VoxelViewport {
   }
 
   salvage(wreck: string, index: number): void {
+    const wrecks = this.land.wrecks
+    if (!wrecks) return
     const c = this.carried
-    if (this.making.used(c) + SALVAGE_ORE > (c?.capacity ?? 4)) {
+    const find = wrecks.finds?.find((f) => f.block === index)
+    if (this.making.used(c) + this.making.roomOf(wrecks.gives) + this.making.roomOf(find?.gives ?? {}) > (c?.capacity ?? 4)) {
       this.flashHint('Your pack is full: load it into a ship\'s hold')
       return
     }
     const p = this.walker?.pos ?? { x: 0, y: 0, z: 0 }
     this.salvaged = { ...this.salvaged, [salvageKey(wreck, index)]: true }
     this.showSalvaged()
-    if (c) this.carried = { ...c, ore: Math.round(((c.ore ?? 0) + SALVAGE_ORE) * 1000) / 1000, coils: (c.coils ?? 0) + (index === DRIVE_CORE_BLOCK ? 1 : 0) }
+    if (c) this.carried = this.making.changed(this.making.changed(c, wrecks.gives), find?.gives ?? {})
     this.drawPack()
     this.opts.onShipIntent?.({ kind: 'salvage', wreck, index, x: round2(p.x), y: round2(p.y), z: round2(p.z) })
-    if (index === MANUAL_BLOCK) {
-      // V18: the cockpit block's manual
-      if (this.progress) this.progress = { ...this.progress, manuals: { ...this.progress.manuals, powerDrill: true } }
-      this.flashHint('Behind the cockpit plate, a waterlogged binder: a fabricator\'s manual for a powered drill. A cabin\'s bench can build it now')
-      this.updateHint()
-      return
-    }
-    if (index === DRIVE_CORE_BLOCK) {
-      // V27: the drive core's jump coil
-      this.flashHint('Inside the drive core, wrapped in scorched foil: a jump coil, still whole. The cabin\'s fabricator could build a drive around it (M)')
-      return
-    }
-    this.flashHint(`You wrench a plate off the wreck: ${SALVAGE_ORE} m³ of scrap for the refinery, counted as ore`)
+    // V18: the manual a block holds; V27: or a part
+    if (find?.manual && this.progress) this.progress = { ...this.progress, manuals: { ...this.progress.manuals, [find.manual]: true } }
+    this.flashHint(find?.says ?? `You wrench a plate off the wreck: ${listed(this.making.each(wrecks.gives))}`)
+    if (find?.manual) this.updateHint()
   }
 
   // --- The ore scanner (V21) ---
@@ -1193,18 +1224,20 @@ export class VoxelViewport {
   private stepSurge(dt: number): void {
     const w = this.walker
     const onMoon = this.onMoon()
-    const st = surgeAt(Date.now() + this.surgeOffset)
+    if (onMoon && w && this.making.guard(this.progress?.tools) && this.input.locked && this.input.pressed('KeyY')) this.placeTurret()
+    const surge = this.land.surge
+    if (!surge) return
+    const st = surgeAt(Date.now() + this.surgeOffset, surge)
     this.surgeTick -= dt
     if (this.surgeTick <= 0) {
       this.surgeTick = 0.5
-      this.drawSurgeHud(onMoon, st.active, st.startsIn)
+      this.drawSurgeHud(surge, onMoon, st.active, st.startsIn)
     }
-    if (onMoon && w && this.making.guard(this.progress?.tools) && this.input.locked && this.input.pressed('KeyY')) this.placeTurret()
     if (!st.active || !onMoon || !w) {
       if (this.swarm.length && !st.active) this.endSurge()
       return
     }
-    if (st.index !== this.surgeIndex) this.beginSurge(st.index)
+    if (st.index !== this.surgeIndex) this.beginSurge(st.index, surge)
     const me = new THREE.Vector3(w.pos.x, w.pos.y, w.pos.z)
     const up = me.clone().normalize()
     const eye = this.fly.camera.position
@@ -1226,8 +1259,8 @@ export class VoxelViewport {
         x.gone = true
         x.mesh.visible = false
         changed = true
-        this.needs = { ...this.needs, health: Math.max(0, this.needs.health - DRONE_HIT) }
-        this.flashHint(`A drone slams into you: health -${DRONE_HIT}`)
+        this.needs = { ...this.needs, health: Math.max(0, this.needs.health - surge.hit) }
+        this.flashHint(`A drone slams into you: health -${surge.hit}`)
         continue
       }
       x.at.addScaledVector(to, Math.min(1, (x.d.speed * dt) / d))
@@ -1295,21 +1328,23 @@ export class VoxelViewport {
     if (fwd.lengthSq() > 1e-6) at.addScaledVector(fwd.normalize(), 3)
     this.showTurret(this.myUserId || 'me', at)
     this.opts.onShipIntent?.({ kind: 'placeTurret', x: round2(at.x), y: round2(at.y), z: round2(at.z) })
-    this.flashHint(`Your sentry turret unfolds and starts to scan: it shoots drones within ${TURRET_RANGE} m`)
+    this.flashHint(`Your sentry turret unfolds and starts to scan: it shoots drones within ${this.land.turret?.range} m`)
   }
 
   // While a surge is on, each turret turns to the nearest drone in reach
-  // and fires every TURRET_RELOAD seconds; a drone it downs is yours
+  // and fires as often as the game says; a drone it downs is yours
   private stepTurrets(dt: number): boolean {
+    const guard = this.land.turret
+    if (!guard) return false
     let changed = false
     for (const t of Object.values(this.turrets)) {
       t.reload = Math.max(0, t.reload - dt)
-      const pick = turretPick(t.at, this.swarm.map((x) => ({ id: x.d.id, at: x.at, gone: x.gone })))
+      const pick = turretPick(t.at, guard, this.swarm.map((x) => ({ id: x.d.id, at: x.at, gone: x.gone })))
       const x = pick === null ? null : this.swarm.find((s) => s.d.id === pick)
       if (!x?.at) continue
       t.head.lookAt(x.at)
       if (t.reload > 0) continue
-      t.reload = TURRET_RELOAD
+      t.reload = guard.every
       const from = t.head.getWorldPosition(new THREE.Vector3())
       const bolt = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, x.at.clone()]), new THREE.LineBasicNodeMaterial({ color: 0xffd36b }))
       this.surgeGroup.add(bolt)
@@ -1320,12 +1355,12 @@ export class VoxelViewport {
     return changed
   }
 
-  private beginSurge(index: number): void {
+  private beginSurge(index: number, surge: Surge): void {
     this.endSurge()
     this.surgeIndex = index
     const geo = new THREE.OctahedronGeometry(0.55)
     const mat = new THREE.MeshStandardNodeMaterial({ color: 0x8a1c1c, emissive: 0xff3b2f, roughness: 0.4 })
-    this.swarm = dronesOf(index).map((d) => {
+    this.swarm = dronesOf(index, surge).map((d) => {
       const mesh = new THREE.Mesh(geo, mat)
       mesh.visible = false
       this.surgeGroup.add(mesh)
@@ -1356,7 +1391,7 @@ export class VoxelViewport {
     this.surgeGroup.add(bolt)
     setTimeout(() => this.surgeGroup.remove(bolt), 120)
     if (!best) return false
-    this.downed(best.x, `Down it goes in a spray of sparks: ${DRONE_SCRAP} m³ of scrap`)
+    this.downed(best.x, `Down it goes in a spray of sparks: ${listed(this.making.each(this.land.surge?.gives ?? {}))}`)
     return true
   }
 
@@ -1364,13 +1399,14 @@ export class VoxelViewport {
     x.gone = true
     x.mesh.visible = false
     const c = this.carried
-    if (c && c.dust + c.rock + (c.ore ?? 0) + DRONE_SCRAP <= c.capacity) this.carried = { ...c, ore: Math.round(((c.ore ?? 0) + DRONE_SCRAP) * 1000) / 1000 }
+    const gives = this.land.surge?.gives ?? {}
+    if (c && this.making.used(c) + this.making.roomOf(gives) <= c.capacity) this.carried = this.making.changed(c, gives)
     this.drawPack()
     this.opts.onShipIntent?.({ kind: 'downDrone', surge: this.surgeIndex, drone: x.d.id })
     this.flashHint(line)
   }
 
-  private drawSurgeHud(onMoon: boolean, active: boolean, startsIn: number): void {
+  private drawSurgeHud(surge: Surge, onMoon: boolean, active: boolean, startsIn: number): void {
     if (!this.surgeHud) {
       this.surgeHud = document.createElement('div')
       this.surgeHud.dataset.surge = ''
@@ -1382,7 +1418,7 @@ export class VoxelViewport {
     el.style.display = onMoon ? 'block' : 'none'
     if (!onMoon) return
     const left = this.swarm.filter((x) => !x.gone).length
-    el.textContent = active ? `SWARM SURGE · ${left} drone${left === 1 ? '' : 's'} left` : `Next swarm surge in ${countdown(startsIn)}`
+    el.textContent = active ? `${surge.title.toUpperCase()} · ${left} drone${left === 1 ? '' : 's'} left` : `Next ${surge.title} in ${countdown(startsIn)}`
     el.style.background = active ? 'rgba(160,24,20,0.85)' : 'rgba(0,0,0,0.55)'
     el.style.color = active ? '#fff' : startsIn < 60_000 ? '#ffb74d' : '#ddd'
   }
@@ -1485,7 +1521,7 @@ export class VoxelViewport {
   // last stood, or, the first time in this world, down in a drop pod
   private arrive(): void {
     const w = this.walker
-    if (!w || this.placed || !this.progress) return
+    if (!w || this.placed || !this.progress || !this.known) return
     this.placed = true
     if (this.progress.needs) this.needs = { ...this.progress.needs }
     this.savedNeeds = this.progress.needs ? { ...this.progress.needs } : null
@@ -1501,8 +1537,15 @@ export class VoxelViewport {
     if (!ground) return
     const gr = this.terrain().gravity(ground.x, ground.y, ground.z, { x: 0, y: 0, z: 0 })
     const gl = Math.hypot(gr.x, gr.y, gr.z) || 1
-    this.pod.start(ground, { x: -gr.x / gl, y: -gr.y / gl, z: -gr.z / gl })
-    this.updateHint()
+    const up = { x: -gr.x / gl, y: -gr.y / gl, z: -gr.z / gl }
+    if (this.land.landing) {
+      this.pod.start(ground, up, this.land.landing)
+      this.updateHint()
+      return
+    }
+    w.pos = { x: ground.x + up.x * 0.3, y: ground.y + up.y * 0.3, z: ground.z + up.z * 0.3 }
+    w.vel = { x: 0, y: 0, z: 0 }
+    this.saveStand(true)
   }
 
   // The pod's fall, the camera watching it from beside the landing point
@@ -1525,7 +1568,7 @@ export class VoxelViewport {
       this.walker.vel = { x: 0, y: 0, z: 0 }
       this.walker.forward = { x: -0.8, y: 0, z: -0.6 }
       this.saveStand(true)
-      this.hint.textContent = 'Landed. The beacon at the north pole is the outpost: walk there and press T by the quartermaster.'
+      this.hint.textContent = this.land.outpost ? 'Landed. The beacon at the north pole is the outpost: walk there and press T by the quartermaster.' : 'Landed.'
       setTimeout(() => this.updateHint(), 5000)
     }
   }
@@ -1542,14 +1585,15 @@ export class VoxelViewport {
   }
 
   private stepNeeds(dt: number): void {
-    const playing = !!this.walker && this.placed && !this.pod.falling && (this.mode === 'walk' || !!this.shipLayer.pilotOf || !!this.riding)
+    const body = this.land.body
+    const playing = !!body && !!this.walker && this.placed && !this.pod.falling && (this.mode === 'walk' || !!this.shipLayer.pilotOf || !!this.riding)
     if (!playing) {
       this.needsHud.show(null, { breathable: true })
       return
     }
     const before = this.breathable
     this.breathable = this.canBreathe()
-    const rates = ratesFor(this.making, this.progress?.tools)
+    const rates = ratesFor(this.making, this.progress?.tools, body)
     this.needs = stepNeeds(this.needs, { breathable: this.breathable }, dt, rates)
     if (before !== this.breathable) this.updateHint()
     this.needsHud.show(this.needs, { breathable: this.breathable }, rates)
@@ -1848,17 +1892,18 @@ export class VoxelViewport {
     const b = this.shipLayer.body
     const id = this.shipLayer.pilotOf
     if (!b || !id) return false
-    const ok = canJump(this.shipLayer.ships().find((s) => s.id === id), b.charge)
+    const ok = canJump(this.shipLayer.ships().find((s) => s.id === id), b.charge, this.land.jump)
     if (!ok.ok) {
       this.flashHint(ok.why[0].toUpperCase() + ok.why.slice(1))
       return false
     }
-    const out = jumpTarget(b, this.opts.params.radius)
+    if (!this.globe || !this.land.jump) return false
+    const out = jumpTarget(b, this.opts.params.radius, this.globe, this.land.jump)
     b.x = out.at.x
     b.y = out.at.y
     b.z = out.at.z
     b.v = { x: 0, y: 0, z: 0 }
-    b.charge = Math.max(0, b.charge - JUMP_CHARGE)
+    b.charge = Math.max(0, b.charge - this.land.jump.charge)
     this.sendFly(true)
     this.flashHint(out.to === 'planet' ? 'The drive whines, the stars smear, and the green planet fills the canopy' : 'The drive whines, the stars smear, and the grey moon hangs below you again')
     this.drawPack()
@@ -1930,19 +1975,21 @@ export class VoxelViewport {
 
   // E: one ration from the pack, when there is one and it would help
   private eatRation(): void {
+    const { body, crop } = this.land
+    if (!body) return
     if ((this.carried?.food ?? 0) < 1) {
-      this.flashHint('No food in your pack: harvest barley on the planet')
+      this.flashHint(`No food in your pack${crop ? `: harvest ${crop.title} on the planet` : ''}`)
       return
     }
     if (!hungry(this.needs)) {
       this.flashHint('You are not hungry')
       return
     }
-    this.needs = eat(this.needs)
+    this.needs = eat(this.needs, body)
     if (this.carried) this.carried = { ...this.carried, food: (this.carried.food ?? 0) - 1 }
     this.drawPack()
     this.opts.onShipIntent?.({ kind: 'eat' })
-    this.flashHint('You eat a ration of barley bread')
+    this.flashHint(crop ? `You eat a ration of ${crop.title} bread` : 'You eat a ration')
   }
 
   private flashHint(text: string): void {
@@ -1971,7 +2018,7 @@ export class VoxelViewport {
     const fade = document.createElement('div')
     fade.dataset.blackout = ''
     fade.style.cssText = 'position:absolute;inset:0;background:#000;opacity:1;transition:opacity 2.5s;z-index:3;display:flex;align-items:center;justify-content:center;font:16px Georgia,serif;color:#ddd'
-    fade.textContent = home ? 'You black out, and come round in your own bed.' : 'You black out. The outpost\'s medic brings you round.'
+    fade.textContent = home ? 'You black out, and come round in your own bed.' : !this.outpostPlaced ? 'You black out, and come round where you fell.' : 'You black out. The outpost\'s medic brings you round.'
     this.container.appendChild(fade)
     setTimeout(() => (fade.style.opacity = '0'), 1200)
     setTimeout(() => fade.remove(), 4000)
@@ -2071,9 +2118,11 @@ export class VoxelViewport {
 
   // --- The outpost (V6) ---
 
-  // Stands the beacon on the ground at the north pole once the terrain is there
+  // Stands the beacon on the ground at the north pole, once the terrain is
+  // there and if the game has an outpost
   private placeOutpost(): void {
-    if (this.outpostPlaced) return
+    this.outpost.group.visible = this.outpostPlaced
+    if (this.outpostPlaced || !this.land.outpost) return
     const g = this.world.generator.params
     const t = this.terrain()
     const at = surfaceBelow(t, { x: 0, y: g.radius + g.amplitude + 10, z: 0 }, 60)
@@ -2333,16 +2382,49 @@ export class VoxelViewport {
     }
   }
 
-  // What the world is made of: the game's ships, buildings, blocks and jobs
+  // What the world is made of: the game's ships, buildings, blocks and jobs,
+  // and the world itself
   setPackage(p: WorldPackage | null): void {
     this.shipLayer.setDesigns(Object.values(p?.designs ?? {}), p?.blocks ?? {})
     this.contractList = contractList(p)
     this.making = new Making(p)
-    this.world.setVeins(this.making.veins)
+    this.world.setGround(groundOf(p, this.making.veins))
+    this.setLand(p)
     this.drawPack()
     this.updateHint()
     if (this.contracts.open) this.openContracts()
+    if (this.mode === 'walk') this.arrive()
   }
+
+  // What is in the world, made again where the game says otherwise than before
+  private setLand(p: WorldPackage | null): void {
+    const was = this.land
+    const now = p?.world ?? {}
+    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+    this.land = now
+    this.known ||= !!p
+    if (!same(was.planet, now.planet)) {
+      this.globe = globeOf(now.planet)
+      this.buildPlanet()
+      for (const c of this.crops.values()) c.group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), this.planetUp(c.state))
+    }
+    if (!same([was.herd, was.planet], [now.herd, now.planet])) this.buildHerd()
+    const wreck = now.wrecks && p?.designs?.[now.wrecks.design]
+    if (!same([was.wrecks, this.wreckOf], [now.wrecks, wreck])) {
+      this.wreckOf = wreck
+      this.wrecks = []
+      this.wreckGroup.clear()
+    }
+    if (!same(was.surge, now.surge)) {
+      this.endSurge()
+      this.surgeIndex = -1
+      if (this.surgeHud) this.surgeHud.style.display = 'none'
+    }
+    this.cropsGroup.visible = !!now.crop
+    if (!now.outpost) this.outpostPlaced = false
+    this.growCrops()
+  }
+  private wreckOf: ShipDesign | undefined
 
   // What a ship is called in a sentence
   private nameOf(s: ShipState): string {
@@ -2643,7 +2725,7 @@ function round(v: number, places = 2): number {
   return Math.round(v * f) / f
 }
 
-// A barley plant: a few stalks with heads, green until ripe, then gold
+// A crop: a few stalks with heads, green until ripe, then gold
 function cropModel(): THREE.Group {
   const g = new THREE.Group()
   const mat = new THREE.MeshStandardNodeMaterial({ color: 0x6f9a3c, roughness: 0.9 })
@@ -2657,6 +2739,11 @@ function cropModel(): THREE.Group {
     g.add(stalk, head)
   }
   return g
+}
+
+// So many of something in words: one ration, three rations
+function counted(n: number, what: string): string {
+  return `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? n} ${what}${n === 1 ? '' : 's'}`
 }
 
 function round2(v: number): number {

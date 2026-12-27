@@ -1,9 +1,9 @@
 import * as THREE from 'three/webgpu'
-import { WorldGenerator } from './Bodies.ts'
+import { WorldGenerator, type Ground } from './Bodies.ts'
 import { applyEdits, editTouchesChunk } from './ChunkSampler.ts'
 import type { MeshResult } from './MeshProtocol.ts'
 import { terrainMaterial } from './TerrainMaterial.ts'
-import { CHUNK_SIZE, chunkKey, MATERIAL_ORE, MATERIAL_ROCK, type ChunkMesh, type MoonParams, type Vein, type VoxelEdit } from './Types.ts'
+import { CHUNK_SIZE, chunkKey, MATERIAL_ORE, MATERIAL_ROCK, type ChunkMesh, type MoonParams, type VoxelEdit } from './Types.ts'
 import { WorkerPool } from './WorkerPool.ts'
 
 interface Chunk {
@@ -54,8 +54,8 @@ export class VoxelWorld {
   readonly group = new THREE.Group()
   private params: MoonParams
   private gen: WorldGenerator
-  // V29: what veins through the rock; the ground is not shown before it is known
-  private veins: readonly Vein[] | null = null
+  // What the ground is made of; it is not shown before that is known
+  private ground: Ground | null = null
   private readonly material = terrainMaterial()
   private readonly pool: WorkerPool
   private readonly chunks = new Map<string, Chunk>()
@@ -92,7 +92,7 @@ export class VoxelWorld {
     if (JSON.stringify(params) === JSON.stringify(this.params)) return
     const resized = params.voxelSize !== this.params.voxelSize
     this.params = params
-    this.gen = new WorldGenerator(params, this.veins ?? [])
+    this.gen = new WorldGenerator(params, this.ground ?? {})
     if (resized) {
       // Chunk coordinates change meaning: drop everything
       for (const c of this.chunks.values()) this.dropMesh(c)
@@ -108,13 +108,14 @@ export class VoxelWorld {
     this.dirtyQueue = true
   }
 
-  // What veins through the rock, from the world's game: when it changes, every
+  // What the ground is made of, from the world's game: when it changes, every
   // chunk is made again, its old mesh staying until then
-  setVeins(veins: readonly Vein[]): void {
-    if (JSON.stringify(veins) === JSON.stringify(this.veins)) return
-    this.veins = veins
-    this.gen = new WorldGenerator(this.params, veins)
+  setGround(ground: Ground): void {
+    if (JSON.stringify(ground) === JSON.stringify(this.ground)) return
+    this.ground = ground
+    this.gen = new WorldGenerator(this.params, ground)
     for (const c of this.chunks.values()) c.version++
+    this.lastCenter.set(Infinity, 0, 0)
     this.dirtyQueue = true
   }
 
@@ -251,7 +252,7 @@ export class VoxelWorld {
   // Keep the workers busy: called each frame and whenever a job finishes,
   // so meshing never waits for the next frame
   private pump(): void {
-    if (!this.veins) return
+    if (!this.ground) return
     if (this.dirtyQueue) {
       this.queue = [...this.chunks.values()].filter((c) => c.version !== c.meshedVersion && c.pendingVersion < 0)
       const rank = (c: Chunk) => (c.meshedVersion > 0 ? 0 : 1)
@@ -269,7 +270,7 @@ export class VoxelWorld {
         cy: c.cy,
         cz: c.cz,
         params: this.params,
-        veins: this.veins,
+        ground: this.ground,
         edits: this.editsByChunk.get(c.key) ?? [],
       })
     }
