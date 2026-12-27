@@ -25,7 +25,7 @@ func (s *service) ParseCSV(args parseservice.ParseCSVArgs) parseservice.ParseCSV
 		}
 		content, name = b, n
 	}
-	res, err := delimited.Parse(content, delimited.Options{Delimiter: args.Delimiter, Header: args.Header, Sample: args.Sample, MaxRows: args.MaxRows, MaxBytes: s.maxBytes})
+	res, err := delimited.Parse(content, delimited.Options{Delimiter: args.Delimiter, Header: args.Header, Sample: args.Sample, AsText: args.AsText, MaxRows: args.MaxRows, MaxBytes: s.maxBytes})
 	if err != nil {
 		var e *delimited.Error
 		if errors.As(err, &e) {

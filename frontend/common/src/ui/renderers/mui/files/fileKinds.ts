@@ -2,7 +2,9 @@
 // React and the browser so it is tested with node --test (forge 55h-1).
 
 // accepts tells whether a file is of one of the media types; a browser that
-// does not know a file's type goes by its name's ending.
+// does not know a file's type goes by its name's ending, and an ending in
+// the list (.csv) is enough, since a file's type depends on what is
+// installed: Windows with Excel calls a CSV file a spreadsheet (forge 55l-1).
 const ENDINGS: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', pdf: 'application/pdf', txt: 'text/plain', csv: 'text/csv' }
 
 export function typeOf(file: { name: string; type?: string }): string {
@@ -12,7 +14,7 @@ export function typeOf(file: { name: string; type?: string }): string {
 export function accepts(accept: readonly string[], file: { name: string; type?: string }): boolean {
   if (accept.length === 0) return true
   const type = typeOf(file)
-  return accept.some((a) => a === type || (a.endsWith('/*') && type.startsWith(a.slice(0, -1))))
+  return accept.some((a) => a === type || (a.startsWith('.') && file.name.toLowerCase().endsWith(a)) || (a.endsWith('/*') && type.startsWith(a.slice(0, -1))))
 }
 
 // sort splits what was picked into what is taken and why the rest is not.

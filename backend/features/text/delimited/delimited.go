@@ -39,6 +39,7 @@ type Options struct {
 	Delimiter string // ",", ";", "\t" or "|"; detected when empty
 	Header    *bool  // whether the first row names the columns; detected when nil
 	Sample    int    // rows returned; 0 for every row
+	AsText    bool   // every value as written, no column's type worked out
 	MaxRows   int    // data rows allowed, DefaultMaxRows when 0
 	MaxBytes  int    // DefaultMaxBytes when 0
 	MaxCols   int    // DefaultMaxCols when 0
@@ -182,7 +183,10 @@ func Parse(data []byte, o Options) (Result, error) {
 		for i, row := range body {
 			values[i] = row[c]
 		}
-		typ, rd := detectType(values)
+		typ, rd := detectType(nil)
+		if !o.AsText {
+			typ, rd = detectType(values)
+		}
 		cols[c] = Column{Name: names[c], Type: typ, Examples: examples(values)}
 		readers[c] = rd
 	}

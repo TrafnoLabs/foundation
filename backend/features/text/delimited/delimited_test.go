@@ -139,3 +139,11 @@ func TestSampleAndLimits(t *testing.T) {
 		t.Fatalf("empty %+v", r)
 	}
 }
+
+func TestAsTextLeavesValuesAlone(t *testing.T) {
+	no := false
+	got, err := Parse([]byte("Date,Amount\n01/02/2026,\"$1,200.50\"\n"), Options{Header: &no, AsText: true})
+	if err != nil || len(got.Rows) != 2 || got.Columns[1].Type != Text || got.Rows[1]["Column 1"] != "01/02/2026" || got.Rows[1]["Column 2"] != "$1,200.50" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
