@@ -3065,3 +3065,7 @@ Sharing a thing of an app by email with somebody outside the tenant (2026-12-28;
 ### Forge 97d-2 (building again over an update)
 
 *Review update* makes a branch to work on over an update nobody took yet (`work`), and `forge.example` tries what a sentence says on a branch's drafts with no model (`Apps.md` › *Built in forge 97d-2*). Part 97e-1 made every three-way merge keep the order and place of what one side moved or added (`diff.Merge3`, `TestMergeOrder`; *Changed in forge 97e-1*).
+
+### Forge part 88j-5: Applications only named people use
+
+Built 2026-12-28 (`Apps.md` › *Built in forge 88j-5*). `authz.Action.Seat` and `Seats.go`, `app_seats` and `SetSeat` in `appcatalogservice`, people included and extra people in `Sale`, *People…* in `PeopleDialog.tsx`, *May*'s `reason`. Later parts: a new action that makes or changes a definition sets `Seat: authz.Builder`; a test that installs a policy, an application catalog and the `appbuilder` package names its user before it changes a definition.
