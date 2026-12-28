@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/SgtFlame/foundation/backend/features/config"
+	"github.com/SgtFlame/foundation/backend/features/kb/pages"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 )
 
@@ -47,7 +48,29 @@ var (
 	lateMu       sync.RWMutex
 	lateUploads  func() volumeservice.Uploads
 	lateSettings func() config.Reader
+	lateViewer   *pages.Viewer
 )
+
+// WithViewer sets what shows the pages of PDFs (forge 84c-1).
+func WithViewer(v *pages.Viewer) Option {
+	return func(s *service) { s.viewer = v }
+}
+
+// LateViewer gives the service what WithViewer does, as Late does its own.
+func LateViewer(v *pages.Viewer) {
+	lateMu.Lock()
+	defer lateMu.Unlock()
+	lateViewer = v
+}
+
+func (s *service) pages() *pages.Viewer {
+	if s.viewer != nil {
+		return s.viewer
+	}
+	lateMu.RLock()
+	defer lateMu.RUnlock()
+	return lateViewer
+}
 
 func (s *service) uploads() volumeservice.Uploads {
 	get := s.getUploads
