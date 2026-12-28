@@ -2888,6 +2888,10 @@ A workspace no longer says that it is open in another window when it is not: a w
 
 Pasted text keeps its paragraphs' marks across empty lines, its shown line ends, the lines of code, and Word's lists (2026-12-27; `ServerUI.md` › *Changed in forge 099-084*).
 
+### Forge 62c-3
+
+Axiom's own bulk mail (2026-12-27; `BulkMail.md` › *Axiom's own bulk mail*): one Amazon SES account of the deployment's for the tenants whose plan has it, each with its own domains, SES tenant, monthly limit and pause (`mailbulk/shared`, the type `mail.shared`), the *Bulk mail* tab in Administration › Tenants, and `live/keywatch`.
+
 ### Forge 099-085
 
 `mui.table`'s actions behind one ⋮; the `crm` app's contacts, companies and deals can be archived, and a deleted one is taken out of what named it (2026-12-27; `CRM.md` › *Changed in forge 099-085*).
