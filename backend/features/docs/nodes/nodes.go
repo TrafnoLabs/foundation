@@ -157,21 +157,31 @@ func Contribute(reg *extensions.Registry, deps func() docs.Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: RemovePageFileID, Source: source, Order: 1210}, Title: "Remove page file", Category: "Docs",
-		Description: "Deletes a page's document file (pages/<page>.doc.json; no other file) for good, as the run's principal, who needs volume.write, or the docs app's own trigger (the purge of old trash). A file already gone is no error (forge 35a-2).",
-		Example:     "Remove page file for each page trashed more than trashDays ago, then Delete record",
+		Description: "Deletes a page's document file (pages/<page>.doc.json; no other file) for good, as the run's principal, who needs volume.write, or the docs app's own trigger (the purge of old trash); or many pages' files at once (forge 81e-3). A file already gone is no error (forge 35a-2).",
+		Example:     "Remove page file of the pages trashed more than trashDays ago, given as files, then send docs.page.purge",
 		Tags:        []string{"docs", "page", "volume", "file", "purge", "delete"},
 		Kinds:       effectKinds, Effects: true, External: true,
 		Pins: cognition.Pins{
-			In:  []cognition.Pin{cognition.ExecPin(cognition.Then, ""), filePin("file", "File", "The page's file {volumeId, path}", false)},
+			In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), filePin("file", "File", "The page's file {volumeId, path}; not needed with files", true),
+				filePin("files", "Files", "Many pages' files, a list of {volumeId, path}, in one node; one that is empty is passed over", true)},
 			Out: []cognition.Pin{cognition.ExecPin(cognition.Then, "")},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
-			f, ok := fileOf(in["file"])
-			if !ok {
-				return nil, "", fmt.Errorf("give the page's file {volumeId, path}")
+			many, isMany := in["files"].([]any)
+			if !isMany {
+				many = []any{in["file"]}
 			}
-			if err := deps().RemovePageFile(x.ServiceArgs, f); err != nil {
-				return nil, "", err
+			for _, v := range many {
+				if isMany && v == nil {
+					continue
+				}
+				f, ok := fileOf(v)
+				if !ok {
+					return nil, "", fmt.Errorf("give the page's file {volumeId, path}")
+				}
+				if err := deps().RemovePageFile(x.ServiceArgs, f); err != nil {
+					return nil, "", err
+				}
 			}
 			return cognition.Values{}, cognition.Then, nil
 		},

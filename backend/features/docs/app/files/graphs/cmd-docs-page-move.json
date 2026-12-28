@@ -168,7 +168,7 @@
         "y": 0
       },
       "config": {
-        "expr": "let p = string(args.parent ?? \"\");\nlet old = string(state?.parent ?? \"\");\nlet anc = p == \"\" ? [] : concat(map(parent.ancestors ?? [], string(#)), [p]);\nlet moved = old != p;\n{problem: state == nil ? \"there is no page \" + target\n  : state.trashedAt != nil ? \"the page is in the trash: restore it first\"\n  : !may ? \"you may not change the pages of Volume \" + string(state.volume ?? \"\")\n  : moved \u0026\u0026 !mayTo \u0026\u0026 (p == \"\" || parent != nil) ? (p == \"\" ? \"you may not move pages to the top of Volume \" + string(state.volume ?? \"\") : \"you may not add pages under page \" + p)\n  : p == target ? \"a page cannot go under itself\"\n  : p != \"\" \u0026\u0026 parent == nil ? \"there is no page \" + p\n  : p != \"\" \u0026\u0026 string(parent.volume ?? \"\") != string(state.volume ?? \"\") ? \"the new parent is in another Volume\"\n  : p != \"\" \u0026\u0026 parent.trashedAt != nil ? \"the new parent is in the trash\"\n  : p != \"\" \u0026\u0026 target in map(parent.ancestors ?? [], string(#)) ? \"a page cannot go under one of its own subpages\" : \"\",\n set: {parent: p == \"\" ? nil : p, ancestors: anc},\n after: string(args.after ?? \"\"), before: string(args.before ?? \"\"),\n updates: !moved ? [] : concat(\n   map(desc ?? [], { let d = #; let a = map(d.ancestors ?? [], string(#)); ({id: string(d._id), set: {ancestors: concat(anc, [target], a[findIndex(a, # == target) + 1:])}}) }),\n   old != \"\" \u0026\u0026 oldParent != nil ? [{id: old, set: {childCount: max(int(oldParent.childCount ?? 0) - 1, 0)}, expect: oldParent._seq}] : [],\n   p != \"\" ? [{id: p, set: {childCount: int(parent.childCount ?? 0) + 1}, expect: parent._seq}] : [])}",
+        "expr": "let p = string(args.parent ?? \"\");\nlet old = string(state?.parent ?? \"\");\nlet anc = p == \"\" ? [] : concat(map(parent.ancestors ?? [], string(#)), [p]);\nlet moved = old != p;\n{problem: state == nil ? \"there is no page \" + target\n  : state.trashedAt != nil ? \"the page is in the trash: restore it first\"\n  : !may ? \"you may not change the pages of Volume \" + string(state.volume ?? \"\")\n  : moved && !mayTo && (p == \"\" || parent != nil) ? (p == \"\" ? \"you may not move pages to the top of Volume \" + string(state.volume ?? \"\") : \"you may not add pages under page \" + p)\n  : p == target ? \"a page cannot go under itself\"\n  : p != \"\" && parent == nil ? \"there is no page \" + p\n  : p != \"\" && string(parent.volume ?? \"\") != string(state.volume ?? \"\") ? \"the new parent is in another Volume\"\n  : p != \"\" && parent.trashedAt != nil ? \"the new parent is in the trash\"\n  : p != \"\" && target in map(parent.ancestors ?? [], string(#)) ? \"a page cannot go under one of its own subpages\" : moved && len(desc ?? []) > 990 ? \"it has \" + string(len(desc)) + \" pages under it, and at most 990 go at a time: move the pages in it first\" : \"\",\n set: {parent: p == \"\" ? nil : p, ancestors: anc},\n after: string(args.after ?? \"\"), before: string(args.before ?? \"\"),\n updates: !moved ? [] : concat(\n   map(desc ?? [], { let d = #; let a = map(d.ancestors ?? [], string(#)); ({id: string(d._id), set: {ancestors: concat(anc, [target], a[findIndex(a, # == target) + 1:])}}) }),\n   old != \"\" && oldParent != nil ? [{id: old, set: {childCount: max(int(oldParent.childCount ?? 0) - 1, 0)}, expect: oldParent._seq}] : [],\n   p != \"\" ? [{id: p, set: {childCount: int(parent.childCount ?? 0) + 1}, expect: parent._seq}] : [])}",
         "type": "json"
       }
     },
@@ -261,43 +261,35 @@
       }
     },
     {
-      "id": "w0list",
+      "id": "wa",
       "type": "data.expression",
       "position": {
-        "x": 1700,
-        "y": 1000
+        "x": 2720,
+        "y": 160
       },
       "config": {
-        "expr": "plan.updates ?? []",
+        "expr": "let ups = plan.updates ?? []; ups[:min(len(ups), 500)]",
         "type": "json"
       }
     },
     {
-      "id": "w0",
-      "type": "flow.forEach",
-      "title": "subpages' ancestors and the parents' counts",
-      "position": {
-        "x": 2720,
-        "y": 0
-      }
-    },
-    {
-      "id": "w0id",
+      "id": "wb",
       "type": "data.expression",
       "position": {
         "x": 3060,
-        "y": 0
+        "y": 160
       },
       "config": {
-        "expr": "item.id",
-        "type": "string"
+        "expr": "let ups = plan.updates ?? []; ups[min(len(ups), 500):]",
+        "type": "json"
       }
     },
     {
-      "id": "w0w",
-      "type": "records.update",
+      "id": "w1",
+      "type": "records.writeMany",
+      "title": "subpages' ancestors and the parents' counts",
       "position": {
-        "x": 3400,
+        "x": 3060,
         "y": 0
       },
       "config": {
@@ -305,27 +297,15 @@
       }
     },
     {
-      "id": "w0s",
-      "type": "data.expression",
+      "id": "w2",
+      "type": "records.writeMany",
+      "title": "those past 500",
       "position": {
-        "x": 3060,
-        "y": 200
+        "x": 3400,
+        "y": 0
       },
       "config": {
-        "expr": "item.set",
-        "type": "json"
-      }
-    },
-    {
-      "id": "w0x",
-      "type": "data.expression",
-      "position": {
-        "x": 3060,
-        "y": 400
-      },
-      "config": {
-        "expr": "item.expect",
-        "type": "number"
+        "entity": "docsPage"
       }
     }
   ],
@@ -686,7 +666,17 @@
         "pin": "value"
       },
       "to": {
-        "node": "w0list",
+        "node": "wa",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wb",
         "pin": "plan"
       }
     },
@@ -696,88 +686,38 @@
         "pin": "then"
       },
       "to": {
-        "node": "w0",
+        "node": "w1",
         "pin": "then"
       }
     },
     {
       "from": {
-        "node": "w0list",
-        "pin": "value"
+        "node": "w1",
+        "pin": "then"
       },
       "to": {
-        "node": "w0",
-        "pin": "list"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0id",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "body"
-      },
-      "to": {
-        "node": "w0w",
+        "node": "w2",
         "pin": "then"
       }
     },
     {
       "from": {
-        "node": "w0id",
+        "node": "wa",
         "pin": "value"
       },
       "to": {
-        "node": "w0w",
-        "pin": "id"
+        "node": "w1",
+        "pin": "writes"
       }
     },
     {
       "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0s",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0s",
+        "node": "wb",
         "pin": "value"
       },
       "to": {
-        "node": "w0w",
-        "pin": "set"
-      }
-    },
-    {
-      "from": {
-        "node": "w0",
-        "pin": "item"
-      },
-      "to": {
-        "node": "w0x",
-        "pin": "item"
-      }
-    },
-    {
-      "from": {
-        "node": "w0x",
-        "pin": "value"
-      },
-      "to": {
-        "node": "w0w",
-        "pin": "expect"
+        "node": "w2",
+        "pin": "writes"
       }
     }
   ]

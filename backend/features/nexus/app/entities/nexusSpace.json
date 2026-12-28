@@ -154,13 +154,13 @@
       "name": "For authors",
       "type": "bool",
       "default": false,
-      "description": "Forge 81n-3: a space where authors share books. Books are shared there from the writing app only, never attached as files, and whoever is in it is offered Start writing. Set by the authors template and space.setAuthors"
+      "description": "Forge 81n-3: a space where authors share books. Books are shared there from Story Desk only, never attached as files, and whoever is in it is offered Start writing. Set by the authors template and space.setAuthors"
     },
     {
       "id": "writeLink",
       "name": "Start writing goes to",
       "type": "text",
-      "description": "Forge 81n-3: the web page (https) where somebody without the writing app reads how to start writing"
+      "description": "Forge 81n-3: the web page (https) where somebody without Story Desk reads how to start writing"
     },
     {
       "id": "markAdult",

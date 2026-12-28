@@ -159,3 +159,7 @@ A writing project's entries are a **story bible** its writers share ([Manuscript
 - **Aliases** are a field of people, places, societies, groups and objects, read by `Finder` and by search.
 - **Service**, for Go and graphs: `Change` (some fields of an entry), `Bible` (a project's types, entries and links at once). Every change of a project's bible publishes `chronicle.Changed` (`chronicle.Changes`), naming the project and never the words, for those who have it open.
 - **Nodes** (`chronicle/nodes/Bible.go`, `ContributeBible`): *Story bible*, *Save story bible entry*, *Delete story bible entry*, *Link story bible entries*, *Add story bible types*. They act as the caller.
+
+## Changed in forge 81e-3: a project forgotten
+
+`ForgetProject {scope}` (Go and service principals only) deletes everything a project scope holds, for a project that is gone for good: its entries with their links and rounds, their copies in the global tenant, and its entry types, and takes them out of search. The writing app calls it when a book or a series is deleted for good.

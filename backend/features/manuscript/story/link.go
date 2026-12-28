@@ -342,7 +342,7 @@ func contributeLinks(reg *extensions.Registry, deps func() Deps) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: ReadingCopyID, Source: manuscript.AppID, Order: 1431}, Title: "Copy book for a reader", Category: "Writing",
-		Description: "Makes the copy of a book that a reading link shows (forge 81n-4), as the run's principal: a book of the writing app, or some of its chapters, as an EPUB without its notes, synopses, comments, open suggestions and scenes left out; or an EPUB file the principal uploaded, which is opened to see that it is one. The file is then given to manuscript.link.make or manuscript.link.text.",
+		Description: "Makes the copy of a book that a reading link shows (forge 81n-4), as the run's principal: a book of Story Desk, or some of its chapters, as an EPUB without its notes, synopses, comments, open suggestions and scenes left out; or an EPUB file the principal uploaded, which is opened to see that it is one. The file is then given to manuscript.link.make or manuscript.link.text.",
 		Example:     "Copy book for a reader with the book, then Send command manuscript.link.make with its file and title",
 		Tags:        []string{"book", "novel", "manuscript", "epub", "share", "link", "reader"},
 		Kinds:       []string{uinodes.KindHandler, livenodes.KindAction}, Effects: true, External: true,

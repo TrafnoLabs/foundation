@@ -926,3 +926,7 @@ A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on e
 ## Changed in forge 099-088
 
 `mui.tabs` takes `keep`: a tab shown once stays, hidden, while another is shown, so what somebody typed in a form there and did not save is not lost. Set it whenever a tab holds a form; without it, only the chosen tab's content exists in the browser.
+
+## Changed in forge 81e-3
+
+`mui.menu` takes `title`: the tooltip and accessible name of a menu that shows only an icon (a ⋮ on a card), so that several on one page can be told apart (*More for The Weir*).
