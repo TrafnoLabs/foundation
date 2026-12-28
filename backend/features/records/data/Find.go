@@ -31,6 +31,10 @@ type Query struct {
 	// records they point to under _expanded.<field> (Records.md › Built in
 	// slice 20)
 	Expand []string `json:"expand,omitempty"`
+	// Titles are fields a view shows ("*" is every one): those of them that
+	// point to records are expanded too, so that it can name what they point
+	// to without knowing which they are; the others are left alone (forge 97g).
+	Titles []string `json:"titles,omitempty"`
 }
 
 // Filter is a condition on a field, or an and or or of filters.
@@ -440,7 +444,7 @@ func prepare(args features.ServiceArgs, d Deps, q Query) (*planned, error) {
 	if p.after, err = parseCursor(q.Cursor, len(p.sort.fields)); err != nil {
 		return nil, err
 	}
-	if p.expand, err = expansions(args, d, e, q.Expand); err != nil {
+	if p.expand, err = expansions(args, d, e, q.expands(args, d, e)); err != nil {
 		return nil, err
 	}
 	return p, nil

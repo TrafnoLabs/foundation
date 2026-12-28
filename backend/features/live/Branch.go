@@ -146,6 +146,10 @@ type Branching struct {
 	// the branch it was made from, at the commit it was made from (forge
 	// 19c), down to main. ok is false when the base has none.
 	Base func(ctx context.Context, tenant uint64, b Branch, projector string, t Target) (v Projected, ok bool, err error)
+	// Bases, when set, is Base for a whole list: main holds main's values
+	// by key as the list found them, so that a list of thousands of parts
+	// does not ask the store again for each.
+	Bases func(ctx context.Context, tenant uint64, b Branch, projector string, main map[string]Projected) func(t Target) (v Projected, ok bool, err error)
 	// Check refuses a change on branch b to target t, whose state as the
 	// branch has it is state (nil for a part the branch makes): a part
 	// the app does not own, or a branch that is not open.

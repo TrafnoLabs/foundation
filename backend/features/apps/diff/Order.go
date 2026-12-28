@@ -25,8 +25,9 @@ func MergeAt(typ, path string, base, ours, theirs any) (merged any, conflicts []
 // order would lose that. A list both sides put in different orders is a
 // conflict at its path, its values the keys in each order.
 func MergeOrdered(typ, id string, base, ours, theirs map[string]any) (map[string]any, []Conflict) {
-	v, conflicts := MergeAt(typ, typ+":"+id, orMissing(base), orMissing(ours), orMissing(theirs))
-	out, _ := v.(map[string]any)
+	o, t, again := followMoves(typ, orMissing(base), orMissing(ours), orMissing(theirs))
+	v, conflicts := MergeAt(typ, typ+":"+id, orMissing(base), o, t)
+	out, _ := again(v).(map[string]any)
 	return out, conflicts
 }
 
