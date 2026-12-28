@@ -682,7 +682,7 @@ export function MuiMenu(p: P) {
           {label}
         </Button>
       ) : (
-        <IconButton size="small" aria-label="Menu" onClick={(e) => setAnchor(e.currentTarget)}>
+        <IconButton size="small" title={str(p.props.title) || undefined} aria-label={str(p.props.title) || 'Menu'} onClick={(e) => setAnchor(e.currentTarget)}>
           <NamedIcon name={str(p.props.icon) || 'more_vert'} fontSize="small" />
         </IconButton>
       )}

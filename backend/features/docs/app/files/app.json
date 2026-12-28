@@ -43,6 +43,13 @@
       "description": "Brings the target page back from the trash with the subpages trashed with it; to the top of its Volume when its parent is gone"
     },
     {
+      "type": "page.purge",
+      "graph": "cmd-docs-page-purge",
+      "action": "entity:docsPage.delete",
+      "title": "Delete pages forever",
+      "description": "Deletes the records of pages in the trash for good, after purgePage removed their files"
+    },
+    {
       "type": "comment.add",
       "graph": "cmd-docs-comment-add",
       "action": "entity:docsComment.create",

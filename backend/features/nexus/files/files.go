@@ -189,7 +189,7 @@ func (d Deps) bookFile(ctx context.Context, tenant uint64, channel string) error
 	if err != nil || s == nil || !yes(s, "authors") {
 		return err
 	}
-	return refusal{status: 403, code: "books_from_app", message: "Books are not attached as files here: their authors share them from the writing app, under Publish."}
+	return refusal{status: 403, code: "books_from_app", message: "Books are not attached as files here: their authors share them from Story Desk, under Publish."}
 }
 
 // Upload keeps a file a person attaches in a channel, to be named by the

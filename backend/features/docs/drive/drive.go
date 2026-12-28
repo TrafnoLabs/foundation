@@ -51,7 +51,7 @@ const storedSchema = `{"type":"object","description":"A file in the tenant's fil
 func Contract() connectors.Contract {
 	return connectors.Contract{
 		ID: ContractID, Version: 1,
-		Meta: connectors.Meta{Title: "Documents in a drive", Description: "Lists the documents in a person's online drive, or a folder of it by its link, and takes a document as a Word file (.docx), or a file as it is, into the tenant's file store, for the Docs app to import as a page or the writing app as a book.", Tags: []string{"docs", "drive", "import", "google"}},
+		Meta: connectors.Meta{Title: "Documents in a drive", Description: "Lists the documents in a person's online drive, or a folder of it by its link, and takes a document as a Word file (.docx), or a file as it is, into the tenant's file store, for the Docs app to import as a page or Story Desk as a book.", Tags: []string{"docs", "drive", "import", "google"}},
 		Operations: []connectors.Operation{
 			{
 				ID: "list", Title: "List documents", Description: "Lists the account's documents (not in the trash), the most recently changed first, a page at a time; a query keeps those whose title contains it.",
@@ -142,7 +142,7 @@ func Type() connectors.Type {
 		ID: TypeID, Contracts: []string{ContractRef}, Source: connectors.SourceBuiltin, Settings: json.RawMessage(SettingsSchema),
 		OAuth: &connectors.OAuth{Provider: oauthproviders.Google, Scopes: []string{oauthproviders.GoogleDriveReadonly},
 			Extra: map[string]string{"access_type": "offline", "prompt": "consent"}},
-		Meta: connectors.Meta{Title: "Google Docs", Description: "The Google Docs of a Google account, signed in with Google (read only): implements docs.drive@1 on the Drive API, listing the account's documents or a folder by its link, and taking a document as a Word file, or a file as it is, for the Docs and writing apps to import.", Tags: []string{"docs", "google", "drive", "import", "workspace"}},
+		Meta: connectors.Meta{Title: "Google Docs", Description: "The Google Docs of a Google account, signed in with Google (read only): implements docs.drive@1 on the Drive API, listing the account's documents or a folder by its link, and taking a document as a Word file, or a file as it is, for Docs and Story Desk to import.", Tags: []string{"docs", "google", "drive", "import", "workspace"}},
 	}
 }
 
