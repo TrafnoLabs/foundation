@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
-import { Alert, Box, Button, CircularProgress, Link, Paper, Stack, TextField, Typography } from '@mui/material'
-import { Identity, type StatusResponse } from '../services/Identity.ts'
+import { Alert, Box, Button, CircularProgress, Divider, Link, Paper, Stack, TextField, Typography } from '@mui/material'
+import { Identity, type SessionResponse, type StatusResponse, type Step } from '../services/Identity.ts'
+import { getPasskey, usePasskeys } from '../session/secondStep/passkeys.ts'
+import SignInStep from '../session/secondStep/SignInStep.tsx'
 import { session } from '../session/session.ts'
 
 // Where to go after signing in: a path on this site only
@@ -18,6 +20,8 @@ function Login({ setup = false }: { setup?: boolean }) {
   const [status, setStatus] = useState<StatusResponse>()
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
+  const passkeys = usePasskeys()
+  const [step, setStep] = useState<Step>()
   const [form, setForm] = useState({ tenantName: '', username: '', displayName: '', email: '', password: '', confirm: '' })
   const field = (name: keyof typeof form) => ({
     value: form[name],
@@ -33,6 +37,11 @@ function Login({ setup = false }: { setup?: boolean }) {
   const settingUp = status?.singleUser ?? setup
   const mismatch = settingUp && form.confirm !== '' && form.confirm !== form.password
 
+  const signedIn = (resp: SessionResponse) => {
+    session.started(resp)
+    location.assign(next)
+  }
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (mismatch) return
@@ -42,8 +51,32 @@ function Login({ setup = false }: { setup?: boolean }) {
       const resp = settingUp
         ? await Identity.setup({ tenantName: form.tenantName, username: form.username, displayName: form.displayName, email: form.email, password: form.password })
         : await Identity.login({ username: form.username, password: form.password })
-      session.started(resp)
-      location.assign(next)
+      if (!resp.step) return signedIn(resp)
+      setStep(resp.step)
+      setBusy(false)
+    } catch (err) {
+      setError((err as Error).message)
+      setBusy(false)
+    }
+  }
+
+  // The tenant asks for a second step, and the person goes to another
+  const elsewhere = async (tenantId: string) => {
+    try {
+      const resp = await Identity.login({ username: form.username, password: form.password, tenantId })
+      if (resp.step) setStep(resp.step)
+      else signedIn(resp)
+    } catch (err) {
+      setStep(undefined)
+      setError((err as Error).message)
+    }
+  }
+
+  const withPasskey = async () => {
+    setBusy(true)
+    setError(undefined)
+    try {
+      signedIn(await Identity.passkeySignIn(await getPasskey('sign-in')))
     } catch (err) {
       setError((err as Error).message)
       setBusy(false)
@@ -54,6 +87,27 @@ function Login({ setup = false }: { setup?: boolean }) {
     return (
       <Box sx={{ display: 'grid', placeItems: 'center', height: '100vh' }}>
         <CircularProgress aria-label="Loading" />
+      </Box>
+    )
+  }
+
+  if (step) {
+    return (
+      <Box component="main" sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh', p: 2, bgcolor: 'background.default' }}>
+        <Paper variant="outlined" sx={{ width: '100%', maxWidth: step.setUp ? 480 : 400, p: 3 }}>
+          <SignInStep
+            key={step.id}
+            step={step}
+            username={form.username}
+            onSignedIn={signedIn}
+            onElsewhere={(id) => void elsewhere(id)}
+            onBack={(why) => {
+              setStep(undefined)
+              setForm((f) => ({ ...f, password: '' }))
+              setError(why)
+            }}
+          />
+        </Paper>
       </Box>
     )
   }
@@ -98,6 +152,12 @@ function Login({ setup = false }: { setup?: boolean }) {
           <Button type="submit" variant="contained" disabled={busy || mismatch}>
             {settingUp ? 'Set up and sign in' : 'Sign in'}
           </Button>
+          {!settingUp && passkeys && (
+            <>
+              <Divider>or</Divider>
+              <Button variant="outlined" disabled={busy} onClick={() => void withPasskey()}>Use a passkey</Button>
+            </>
+          )}
           {status?.singleUser && (
             <Link href={next} variant="body2" sx={{ textAlign: 'center' }}>
               Continue without accounts

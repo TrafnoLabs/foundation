@@ -1,14 +1,14 @@
 {
   "id": "qry-people-hours",
   "name": "hours",
-  "description": "People's zones, working hours and away periods (forge 26l-2c), for planning around them: for each of params.users (user ids, at most 100) who has a profile or away periods, {user, zone, workingHours, away: [{start, end}]}, the away periods those overlapping params.from to params.to (RFC 3339; from now for 60 days when left out). A person without a profile is left out: use the calendar's defaults for them. Calendar's free time reads it first.",
+  "description": "People's zones, working hours and away periods (forge 26l-2c), for planning around them: for each of params.users (user ids, at most 100) who has a profile or away periods, {user, zone, workingHours, away: [{start, end}]}, the away periods those overlapping params.from to params.to (RFC 3339; from now for 60 days when left out). Beside the people, daysOff are the dates in the window nobody works, the tenant's holidays (people.holidays, forge 26l-5): local dates, left out of everybody's working hours in their own zone, also of a person the answer leaves out. A person without a profile is left out: use the calendar's defaults for them. Calendar's free time reads it first.",
   "kind": "data.query",
   "version": 1,
   "owner": "app:people",
   "spec": {
     "query": "hours",
     "title": "Working hours",
-    "description": "People's zones, working hours and away periods (forge 26l-2c), for planning around them: for each of params.users (user ids, at most 100) who has a profile or away periods, {user, zone, workingHours, away: [{start, end}]}, the away periods those overlapping params.from to params.to (RFC 3339; from now for 60 days when left out). A person without a profile is left out: use the calendar's defaults for them. Calendar's free time reads it first.",
+    "description": "People's zones, working hours and away periods (forge 26l-2c), for planning around them: for each of params.users (user ids, at most 100) who has a profile or away periods, {user, zone, workingHours, away: [{start, end}]}, the away periods those overlapping params.from to params.to (RFC 3339; from now for 60 days when left out). Beside the people, daysOff are the dates in the window nobody works, the tenant's holidays (people.holidays, forge 26l-5): local dates, left out of everybody's working hours in their own zone, also of a person the answer leaves out. A person without a profile is left out: use the calendar's defaults for them. Calendar's free time reads it first.",
     "params": {
       "type": "object",
       "properties": {
@@ -141,7 +141,63 @@
       },
       "config": {
         "type": "json",
-        "expr": "let byId = fromPairs(map(profiles ?? [], [string(#._id), #])); let awayUsers = map(aways ?? [], string(#.user ?? \"\")); {people: map(filter(args.ids, byId[#] != nil || # in awayUsers), let u = #; let p = byId[u]; ({user: u, zone: string(p?.zone ?? \"\"), workingHours: p?.workingHours, away: map(filter(aways ?? [], string(#.user ?? \"\") == u), ({start: #.start, end: #.end}))}))}"
+        "expr": "let byId = fromPairs(map(profiles ?? [], [string(#._id), #])); let awayUsers = map(aways ?? [], string(#.user ?? \"\")); {people: map(filter(args.ids, byId[#] != nil || # in awayUsers), let u = #; let p = byId[u]; ({user: u, zone: string(p?.zone ?? \"\"), workingHours: p?.workingHours, away: map(filter(aways ?? [], string(#.user ?? \"\") == u), ({start: #.start, end: #.end}))})), daysOff: daysOff ?? []}"
+      }
+    },
+    {
+      "id": "hq",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{sort: [{field: \"date\"}], limit: 1000}"
+      }
+    },
+    {
+      "id": "hols",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "peopleHoliday",
+        "quiet": true
+      }
+    },
+    {
+      "id": "hf",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "date(args.from).AddDate(0, 0, -1).Format(\"2006-01-02\")"
+      }
+    },
+    {
+      "id": "ht",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "date(args.to).AddDate(0, 0, 1).Format(\"2006-01-02\")"
+      }
+    },
+    {
+      "id": "off",
+      "type": "time.holidays",
+      "position": {
+        "x": 1360,
+        "y": 400
       }
     },
     {
@@ -291,6 +347,76 @@
       "to": {
         "node": "ret",
         "pin": "result"
+      }
+    },
+    {
+      "from": {
+        "node": "hq",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hols",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "hf",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ht",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "hols",
+        "pin": "records"
+      },
+      "to": {
+        "node": "off",
+        "pin": "holidays"
+      }
+    },
+    {
+      "from": {
+        "node": "hf",
+        "pin": "value"
+      },
+      "to": {
+        "node": "off",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "ht",
+        "pin": "value"
+      },
+      "to": {
+        "node": "off",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "off",
+        "pin": "dates"
+      },
+      "to": {
+        "node": "out",
+        "pin": "daysOff"
       }
     }
   ]

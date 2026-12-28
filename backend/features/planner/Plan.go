@@ -40,6 +40,10 @@ type Profile struct {
 	WorkingHours Week            `json:"workingHours"`
 	FocusWindows Week            `json:"focusWindows,omitempty"`
 	Windows      map[string]Week `json:"windows,omitempty"`
+	// DaysOff are local dates the person does not work, such as the
+	// tenant's holidays: no weekly pattern holds then, and only a task in
+	// "any" hours may be placed.
+	DaysOff []string `json:"daysOff,omitempty"`
 	// MaxMeetingMinutesPerDay: a day with more meetings takes no new
 	// blocks; 0 is no cap.
 	MaxMeetingMinutesPerDay int `json:"maxMeetingMinutesPerDay,omitempty"`
@@ -235,7 +239,7 @@ func Plan(in Input) (Output, error) {
 			}
 			week = w
 		}
-		iv, err := when.WorkingHours{Zone: orDefault(p.Zone, "UTC"), Days: week}.Within(when.Window{From: earliest, To: horizon})
+		iv, err := when.WorkingHours{Zone: orDefault(p.Zone, "UTC"), Days: week, Off: p.DaysOff}.Within(when.Window{From: earliest, To: horizon})
 		if err != nil {
 			return nil, false
 		}
@@ -244,7 +248,7 @@ func Plan(in Input) (Output, error) {
 	}
 	var focus []when.Interval
 	if len(p.FocusWindows) > 0 {
-		focus, _ = when.WorkingHours{Zone: orDefault(p.Zone, "UTC"), Days: p.FocusWindows}.Within(when.Window{From: earliest, To: horizon})
+		focus, _ = when.WorkingHours{Zone: orDefault(p.Zone, "UTC"), Days: p.FocusWindows, Off: p.DaysOff}.Within(when.Window{From: earliest, To: horizon})
 	}
 
 	// Urgency: a blocker inherits its dependents' deadlines, less their work.

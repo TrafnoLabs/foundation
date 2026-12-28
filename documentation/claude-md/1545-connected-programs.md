@@ -1,0 +1,2 @@
+
+**Connected programs** (forge 077e-1, `documentation/MultiTenant.md` › *Changed in forge 077e-1*): a program outside, such as Claude, works as a person only through `features/identity/programs`: a feature that serves programs says where with `programs.Offer`, checks each request with `env.Programs().Bearer`, and does the work as the person with `Programs.Access`, whose token never leaves the server. Whatever ends a person's sessions goes through `Sessions.RevokeUser`, which ends their programs too.

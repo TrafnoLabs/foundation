@@ -30,6 +30,7 @@ const (
 	BusyID      = "time.busy"
 	FreeSlotsID = "time.freeSlots"
 	OpenSlotsID = "time.openSlots"
+	HolidaysID  = "time.holidays"
 )
 
 // decode turns a pin's plain value into v.
@@ -359,7 +360,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: FreeSlotsID, Source: source, Order: 486}, Title: "Free slots", Category: "Time",
-		Description: "Candidate meeting times for several people: each person {id, busy: [{start, end}], hours: {zone, days: {mon: [{start: \"09:00\", end: \"17:00\"}], …}}, optional}, a duration, a window and a step (30 minutes) give slots where every required person is free (with the buffers before and after) and inside their working hours, ranked by how early they are and how near the middle of everyone's working day, each {start, end, score, local: [{person, zone, local}]} with its time in every person's zone. Spread takes one slot per day first. People without hours work 09:00 to 17:00 UTC on weekdays.",
+		Description: "Candidate meeting times for several people: each person {id, busy: [{start, end}], hours: {zone, days: {mon: [{start: \"09:00\", end: \"17:00\"}], …}, off: [\"2026-12-25\"]}, optional}, a duration, a window and a step (30 minutes) give slots where every required person is free (with the buffers before and after) and inside their working hours, ranked by how early they are and how near the middle of everyone's working day, each {start, end, score, local: [{person, zone, local}]} with its time in every person's zone. Spread takes one slot per day first. People without hours work 09:00 to 17:00 UTC on weekdays; off are local dates nobody works, such as holidays.",
 		Example:     "Free slots for the account owner and the customer next week, an hour long, three of them spread over different days",
 		Tags:        []string{"free time", "slots", "scheduling", "availability", "meeting", "calendar"},
 		Config:      json.RawMessage(`{"type":"object","properties":{"count":{"type":"integer","title":"Slots","min":1,"max":50,"description":"How many slots; 3 by default. The Count pin wins"},"spread":{"type":"boolean","title":"One a day first","description":"Spread slots over different days"}}}`),
@@ -412,7 +413,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: OpenSlotsID, Source: source, Order: 487}, Title: "Open slots", Category: "Time",
-		Description: "Times anyone of several people can be booked (forge 62g-1, booking pages): each person {id, busy: [{start, end}], hours: {zone, days}} as for Free slots, a duration, a window and a step (30 minutes) give every time on the grid when at least one of them is free (with the buffers) inside their working hours and under the daily limit, in time order, each {start, end, person, zone, local, free} given to the free person with the least load (ties to the earlier in People), with its time in that person's zone and everyone who is free then. Booked times count against the daily limit in each person's own day.",
+		Description: "Times anyone of several people can be booked (forge 62g-1, booking pages): each person {id, busy: [{start, end}], hours: {zone, days, off}} as for Free slots, a duration, a window and a step (30 minutes) give every time on the grid when at least one of them is free (with the buffers) inside their working hours and under the daily limit, in time order, each {start, end, person, zone, local, free} given to the free person with the least load (ties to the earlier in People), with its time in that person's zone and everyone who is free then. Booked times count against the daily limit in each person's own day.",
 		Example:     "The times a demo can be booked with any of three sales reps over the next three weeks, 30 minutes with 10 minutes after, at most four a day each",
 		Tags:        []string{"booking", "round robin", "slots", "scheduling", "availability", "calendar"},
 		Pins: cognition.Pins{
@@ -469,6 +470,52 @@ func Contribute(reg *extensions.Registry) {
 				return nil, "", err
 			}
 			return cognition.Values{"slots": out, "count": len(out)}, "", nil
+		},
+	})
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: HolidaysID, Source: source, Order: 4875}, Title: "Holidays", Category: "Time",
+		Description: "The dates off between two dates, both included, from a list of holidays such as the People app keeps (forge 26l-5): each {_id, name, date (its first day), days (how many in a row, 1), repeats (once, yearly on the same date, weekday for the fourth Thursday of November, lastWeekday for the last Monday of May, easter for as many days from Easter Sunday), observed (which day is off when a one-day holiday falls on a weekend: same, nearest or monday)}. Gives [{date, name, holiday, moved}] in order, moved being the date the holiday itself falls on when another is off for it, and the dates alone, for a person's hours' off. A date is off in each person's own zone.",
+		Example:     "Holidays from today to a year from now, for a page listing the next ones",
+		Tags:        []string{"holiday", "day off", "public holiday", "easter", "calendar", "working hours"},
+		Pins: cognition.Pins{
+			In: []cognition.Pin{
+				{ID: "holidays", Name: "Holidays", Type: "json", Description: "[{_id, name, date, days, repeats, observed}]"},
+				{ID: "from", Name: "From", Type: "string", Description: "The first date, 2026-12-25; an instant counts as its UTC date"},
+				{ID: "to", Name: "To", Type: "string", Description: "The last date, at most ten years later"},
+			},
+			Out: []cognition.Pin{
+				cognition.DataPin("days", "Days", "json", "[{date, name, holiday, moved}] in order"),
+				cognition.DataPin("dates", "Dates", "json", "The dates alone, each once"),
+			},
+		},
+		Run: func(_ *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			var list []when.Holiday
+			if err := decode(in["holidays"], &list); err != nil {
+				return nil, "", fmt.Errorf("holidays: %v", err)
+			}
+			from, err := when.ParseDate(str(in, "from"))
+			if err != nil {
+				return nil, "", err
+			}
+			to, err := when.ParseDate(str(in, "to"))
+			if err != nil {
+				return nil, "", err
+			}
+			days, err := when.Holidays(list, from, to)
+			if err != nil {
+				return nil, "", err
+			}
+			dates := []any{}
+			for i, d := range days {
+				if i == 0 || days[i-1].Date != d.Date {
+					dates = append(dates, d.Date)
+				}
+			}
+			out, err := plainList(days)
+			if err != nil {
+				return nil, "", err
+			}
+			return cognition.Values{"days": out, "dates": dates}, "", nil
 		},
 	})
 }

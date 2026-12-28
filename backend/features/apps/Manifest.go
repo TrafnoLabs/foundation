@@ -169,6 +169,11 @@ type Role struct {
 	// (forge 26l-2a: the People app's Member, so everyone reads profiles);
 	// guests hold it only when Guests is set too.
 	Members bool `json:"members,omitempty"`
+	// Apps gives the role to every app installed in the tenant without a
+	// grant (forge 26l-5: the People app's reader, so that planning and
+	// booking pages, which run as their app, go by people's hours). Give it
+	// only what every member may read.
+	Apps bool `json:"apps,omitempty"`
 	// AppRuns lets the app's own triggers and jobs run an agent that holds
 	// the role (forge 49e-3: the Assignments app wakes a parent's agent
 	// when a child on another agent ends). Only agents holding it are

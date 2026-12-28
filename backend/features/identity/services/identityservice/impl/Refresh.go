@@ -6,6 +6,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/factors"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/identityservice"
 )
 
@@ -28,8 +29,24 @@ func (s *service) Refresh(args identityservice.RefreshArgs) identityservice.Refr
 	case err != nil:
 		return identityservice.RefreshResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
+	// A tenant that asks for a second step asks at the next sign-in, which
+	// is now
+	must, err := s.sessions.MustFor(args.Context(), session.TenantID, session.User.ID)
+	if err == nil && must {
+		err = s.sessions.End(args.Context(), args.Token)
+	}
+	if err != nil {
+		return identityservice.RefreshResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
+	if must {
+		return identityservice.RefreshResponse{Common: *sessionEnded(args.ServiceArgs, errors.New("the tenant asks for a second step"))}
+	}
+	until, err := factors.LostOf(s.db.WithContext(args.Context()), session.User.ID)
+	if err != nil {
+		return identityservice.RefreshResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
 	s.limits().Seen(args.Context(), session.User.Username, args.Visitor)
-	return identityservice.RefreshResponse{Common: features.OK(), Session: session}
+	return identityservice.RefreshResponse{Common: features.OK(), Session: session, LostUntil: until}
 }
 
 func sessionEnded(args features.ServiceArgs, err error) *features.ServiceResponse {

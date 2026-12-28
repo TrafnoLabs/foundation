@@ -24,6 +24,7 @@ const (
 // Once setup has made the first user, a request needs a valid access token
 // and is otherwise anonymous.
 type Authenticator struct {
+	db       *gorm.DB
 	signer   *Signer
 	hasUsers atomic.Bool
 }
@@ -34,7 +35,7 @@ func NewAuthenticator(gdb *gorm.DB, signer *Signer) (*Authenticator, error) {
 	if err := gdb.Model(&User{}).Count(&n).Error; err != nil {
 		return nil, err
 	}
-	a := &Authenticator{signer: signer}
+	a := &Authenticator{db: gdb, signer: signer}
 	a.hasUsers.Store(n > 0)
 	return a, nil
 }
@@ -65,6 +66,11 @@ func (a *Authenticator) Authenticate(r *http.Request) (features.Principal, error
 			err = ErrNoSession
 		}
 		return features.AnonymousPrincipal(), err
+	}
+	// Signed out everywhere, switched off or taken out of the tenant since
+	// (forge 88l-3): the browser asks for a new session, and learns why not
+	if AccessEnded(r.Context(), a.db, p) != "" {
+		return features.AnonymousPrincipal(), ErrNoSession
 	}
 	return p, nil
 }

@@ -1,0 +1,236 @@
+{
+  "id": "fn-people-changeHoliday",
+  "name": "Change a holiday",
+  "description": "Changes one of the tenant's holidays (people.holiday.update, forge 26l-5): any of its name, first day, last day, how it comes back and which day is off when it falls on a weekend.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:people",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The holiday's id, from people.holidays"
+          },
+          {
+            "id": "name",
+            "type": "string",
+            "optional": true,
+            "description": "What people call it, such as Thanksgiving Day"
+          },
+          {
+            "id": "date",
+            "type": "string",
+            "optional": true,
+            "description": "Its first day, 2026-11-26: the first time, when it comes back every year"
+          },
+          {
+            "id": "until",
+            "type": "string",
+            "optional": true,
+            "description": "Its last day, 2026-11-27, for several days in a row; one day when left out"
+          },
+          {
+            "id": "repeats",
+            "type": "string",
+            "optional": true,
+            "description": "once (when left out); yearly, on the same date; weekday, the same weekday of the month (the fourth Thursday of November); lastWeekday, the month's last such weekday (the last Monday of May); easter, as many days from Easter Sunday (Good Friday)"
+          },
+          {
+            "id": "observed",
+            "type": "string",
+            "optional": true,
+            "description": "Which day is off when a one-day holiday falls on a weekend: same, the day itself (when left out); nearest, Friday for a Saturday and Monday for a Sunday; monday, the Monday after"
+          }
+        ]
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(filter([[\"name\", name], [\"date\", date], [\"until\", until], [\"repeats\", repeats], [\"observed\", observed]], string(#[1] ?? \"\") != \"\"))"
+      }
+    },
+    {
+      "id": "send",
+      "type": "live.sendCommand",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "command": "people.holiday.update"
+      }
+    },
+    {
+      "id": "ok",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "name": "id",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "refused",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "name": "error",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "send",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "send",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "name"
+      },
+      "to": {
+        "node": "args",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "date"
+      },
+      "to": {
+        "node": "args",
+        "pin": "date"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "until"
+      },
+      "to": {
+        "node": "args",
+        "pin": "until"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "repeats"
+      },
+      "to": {
+        "node": "args",
+        "pin": "repeats"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "observed"
+      },
+      "to": {
+        "node": "args",
+        "pin": "observed"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "send",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "ok",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "send",
+        "pin": "message"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "error"
+      }
+    }
+  ]
+}

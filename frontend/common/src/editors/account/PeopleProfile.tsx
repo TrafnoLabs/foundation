@@ -10,7 +10,8 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { days, dayNames, neighbour, withDay, type Day, type Span, type WorkingHours } from '../../people/status.ts'
-import { EntityProfile, sendPeople, useMe, useMyAways, useMyProfile } from '../../people/usePeople.ts'
+import { EntityProfile, sendPeople, useHolidays, useMe, useMyAways, useMyProfile } from '../../people/usePeople.ts'
+import { dayText } from '../../people/holidays.ts'
 import { AwayDialog } from '../../people/StatusMenu.tsx'
 import { browserTimeZone, useViewerZone } from '../../time/zone.ts'
 import { stampText } from '../../time/format.ts'
@@ -220,6 +221,26 @@ export function TimeAway() {
       </Box>
       {adding && <AwayDialog zone={zone} onClose={() => setAdding(false)} />}
       <Typography variant="caption" color="text.secondary">Times are in {zone}{zone !== viewer ? ` (${behind(zone, viewer, Date.now())})` : ''}.</Typography>
+    </Stack>
+  )
+}
+
+// NextHolidays are the tenant's next days off, which its working hours leave
+// out already; nothing while there are none
+export function NextHolidays() {
+  const { days } = useHolidays()
+  if (days.length === 0) return null
+  return (
+    <Stack spacing={1} sx={{ maxWidth: 560 }}>
+      <Typography variant="h6" component="h2">Holidays</Typography>
+      <Typography variant="body2" color="text.secondary">Days off for everybody here. You need not plan time away for them.</Typography>
+      <List dense disablePadding aria-label="Next holidays">
+        {days.slice(0, 5).map((d) => (
+          <ListItem key={`${d.holiday}-${d.date}`} disableGutters>
+            <ListItemText primary={d.name} secondary={dayText(d.date)} />
+          </ListItem>
+        ))}
+      </List>
     </Stack>
   )
 }
