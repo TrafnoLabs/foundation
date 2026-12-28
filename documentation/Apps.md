@@ -906,7 +906,7 @@ A deployment may sell its applications: a paid subscription in one tenant's [Bil
 - **A notice** over each page of the application (`StandingNotice`) says how it stands, with *Pay now* for whoever may pay, and that an owner can for the others.
 - `TestKeeper` (`apps/selling`) runs two processes over one JetStream; `Holds_test.go`, `sales_test.go` and `jobs/appheld_test.go` hold the rules.
 
-## Changed in forge 099-086: the Hello app is gone
+## Changed in forge 099-090: the Hello app is gone
 *Hello*, the first application, written in Go to try the live core and server-driven UI, is no longer part of Axiom (Tony, 2026-12-27: *"Completely remove the hello app from Axiom"*). Nothing registers its app, pages, commands, queries, graphs or its resource type `hello`.
 
 - **The tests keep it as their demo app**, in `backend/features/ui/livetest`, which has test files alone: the end-to-end tests of the live core, blueprints, records and prefabs over live connections run on it. The sections of `ServerUI.md`, `Blueprints.md` and `Records.md` that call it *the demo app* describe that code.

@@ -315,7 +315,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 				}
 				// Hiding a prefab or bringing it back changes nothing in it, so
 				// one left invalid by something that is gone can be deleted too
-				// (forge 099-086)
+				// (forge 099-090)
 				if s.id != "prefab.delete" && s.id != "prefab.restore" {
 					if problems := c.check(events); len(problems) > 0 {
 						return nil, problems

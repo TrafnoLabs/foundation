@@ -61,7 +61,7 @@ Client actions (`ui.Action`) that are built: `toast`, `openEditor`, `rename`, `c
   - `ContributeLive`, the `ui` live extension (`ui.open`, `ui.event`, `ui.close`). Opening runs on its own goroutine, because it waits up to 3 seconds for the page's queries' first snapshots. A connection's sessions close with it, and their records stay.
 - **`ui/tools`**: `ui.listComponents`, `ui.describeComponent` and `ui.previewTree` (a tree's problems with their key paths).
 - **`ui/settings`**: `ui.layouts`.
-- **`ui/livetest`**, the demo app, written in Go as the plan asks (it was an application of Axiom's, *Hello*, until [forge 099-086](Apps.md#changed-in-forge-099-086-the-hello-app-is-gone); now only the tests have it, with the ids `demo` in place of `hello`):
+- **`ui/livetest`**, the demo app, written in Go as the plan asks (it was an application of Axiom's, *Hello*, until [forge 099-090](Apps.md#changed-in-forge-099-090-the-hello-app-is-gone); now only the tests have it, with the ids `demo` in place of `hello`):
   - **Data**: the aggregates `demo.counter` (command `demo.increment`, event `incremented`) and `demo.graph` (`demo.connect`, `demo.disconnect`, `demo.moveNode`), each with its projector and query, on the `app_demo` stream;
   - **Pages**: `demo/main` (a shared counter, a greeting kept in view state from a text field bound to local state, and docked sub-tabs with the shared graph and a list of items) and `demo/item`;
   - **Editor kinds**: `app:demo:main` and `app:demo:item`;

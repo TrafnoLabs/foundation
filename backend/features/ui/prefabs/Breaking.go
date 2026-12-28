@@ -127,7 +127,7 @@ func (c *decision) usedBy(changes []Break) []Break {
 const appVersions = "apps.version"
 
 // hidden reports whether a prefab is deleted: nobody can use it, so what
-// it renders may be deleted too (forge 099-086). Restored, it still
+// it renders may be deleted too (forge 099-090). Restored, it still
 // renders the published version of what it uses.
 func (c *decision) hidden(ctx context.Context, id string) bool {
 	v, ok, err := c.deps.Projections.Get(ctx, c.Principal.TenantID, DraftProjector, TargetType+"."+id)

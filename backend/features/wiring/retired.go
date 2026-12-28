@@ -10,7 +10,7 @@ import (
 )
 
 // What an application gone from Axiom left in the tenants is hidden at the
-// server's start (forge 099-086).
+// server's start (forge 099-090).
 func init() {
 	Register(Feature{
 		Name:       "retired",

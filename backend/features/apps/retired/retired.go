@@ -1,5 +1,5 @@
 // Package retired hides what an application written in Go left in the
-// tenants once the application is gone from Axiom (forge 099-086): the
+// tenants once the application is gone from Axiom (forge 099-090): the
 // prefabs, graphs and entity types it owned. Nothing is erased. Records
 // stay with their entity type, and each thing can be restored where it is
 // edited, which this never undoes.

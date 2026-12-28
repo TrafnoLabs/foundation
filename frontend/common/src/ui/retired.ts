@@ -1,4 +1,4 @@
-// The editor kinds of applications Axiom no longer has (forge 099-086): a
+// The editor kinds of applications Axiom no longer has (forge 099-090): a
 // workspace saved before the upgrade may still hold their tabs, which are
 // closed rather than shown as an app that is not installed. The server
 // hides what the apps left in the tenant (backend apps/retired).
