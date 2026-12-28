@@ -254,11 +254,21 @@ func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[
 		return err
 	}
 	m.Base = base
+	source, undoes := m.SourceHead, false
+	if m.Vendor && !m.Whole {
+		was, before, err := r.undone(ctx, tenant, m.App, m.SourceHead, m.TargetHead)
+		if err != nil {
+			return err
+		}
+		if undoes = was != ""; undoes {
+			base, source = was, before
+		}
+	}
 	pb, err := r.partsAt(ctx, tenant, base)
 	if err != nil {
 		return err
 	}
-	ps, err := r.partsAt(ctx, tenant, m.SourceHead)
+	ps, err := r.partsAt(ctx, tenant, source)
 	if err != nil {
 		return err
 	}
@@ -289,7 +299,7 @@ func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[
 		if sameRef(s, b, sok, bok) && !m.Whole {
 			continue // the source did not change it
 		}
-		sState, err := r.state(ctx, tenant, m.SourceHead, ref.Type, ref.ID)
+		sState, err := r.state(ctx, tenant, source, ref.Type, ref.ID)
 		if err != nil {
 			return err
 		}
@@ -306,7 +316,7 @@ func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[
 			if bState, err = r.state(ctx, tenant, base, ref.Type, ref.ID); err != nil {
 				return err
 			}
-			if m.Vendor {
+			if m.Vendor && !undoes {
 				if of, err := r.copyBase(ctx, tenant, ref.Type, tState); err != nil {
 					return err
 				} else if of != nil {
@@ -334,6 +344,35 @@ func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[
 		m.Parts = append(m.Parts, part)
 	}
 	return nil
+}
+
+// undone is what a vendor commit that takes an update back undoes on main:
+// main's commit that merged the update, and main before it. What the update
+// changed goes back to what stood there, the tenant's own too where they
+// had taken the update's instead. "" for any other commit, and where main
+// held nothing before.
+func (r *reader) undone(ctx context.Context, tenant uint64, app, source, target string) (was, before string, err error) {
+	v, _, ok := r.vendor(ctx, tenant, app)
+	if !ok || v.Head != source || !strings.HasPrefix(v.Shipped, BackDigest) {
+		return "", "", nil
+	}
+	c, ok := r.commit(ctx, tenant, source)
+	if !ok || c.Parent == "" {
+		return "", "", nil
+	}
+	return r.merged(ctx, tenant, c.Parent, target)
+}
+
+// merged is the commit before target that merged a vendor's commit, and the
+// one before it; "" when there is none.
+func (r *reader) merged(ctx context.Context, tenant uint64, update, target string) (was, before string, err error) {
+	err = r.chain(ctx, tenant, target, func(c Commit) bool {
+		if c.MergeParent == update && c.Parent != "" {
+			was, before = c.ID, c.Parent
+		}
+		return was == ""
+	})
+	return was, before, err
 }
 
 // baseOf is the commit a merge's two sides are compared with: their common

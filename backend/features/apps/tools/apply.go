@@ -198,6 +198,8 @@ func ContributeApply(reg *extensions.Registry, deps func() ForgeDeps) {
 		},
 	})
 
+	contributeExamples(reg, deps)
+
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor: extensions.Descriptor{ID: "forge.preview", Source: "apps"}, Title: "Preview a page", Effect: tools.EffectRead,
 		Description: "Renders a page of an app's draft at a route (with its params, e.g. /task/42) as the app's draft run shows it: every prefab in its draft, its queries read once on the app's records. as names one of the manifest's roles: the page is read with that role's actions and row rules in place of yours, as a user holding only that role would see it (your own user id stays principal.user). When none of the app's entity types is published yet, the page prefab is rendered with its preview data instead. Gives the tree summarized (types, keys, texts and data, events, bindings; no styling) and the problems each at its key path. No screenshot.",

@@ -308,7 +308,7 @@ func specs() []spec {
 			if rec.Status != StatusOpen {
 				return nil, problem("branch_closed", "branch", fmt.Sprintf("the branch is %s", rec.Status), "")
 			}
-			if rec.Origin == OriginVendor {
+			if rec.served() {
 				return nil, vendorOnly(rec.Name)
 			}
 			if a.ExpectedHead != "" && a.ExpectedHead != rec.Head {
@@ -420,7 +420,7 @@ func specs() []spec {
 			if c.rec.Status != StatusOpen {
 				return nil, problem("branch_closed", "branch", fmt.Sprintf("the branch is %s", c.rec.Status), "")
 			}
-			if c.rec.Origin == OriginVendor {
+			if c.rec.served() {
 				return nil, vendorOnly(c.rec.Name)
 			}
 			if !live.ValidToken(a.ID) {
@@ -470,6 +470,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeReview(reg)
 	contributeMergeProjector(reg)
 	contributeVendor(reg, r)
+	contributeStage(reg, r)
 }
 
 // ContributeOwner gives something other than apps branches: o on the
