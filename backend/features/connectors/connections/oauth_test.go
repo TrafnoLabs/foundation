@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors/connectorstest"
 	"github.com/SgtFlame/foundation/backend/features/connectors/oauth"
 	"github.com/SgtFlame/foundation/backend/features/connectors/oauth/oauthtest"
+	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/samber/oops"
 )
 
@@ -333,5 +334,33 @@ func TestOAuthHandoff(t *testing.T) {
 	_, q, _ = prov.Consent(u)
 	if _, err := oauth.FinishHandoff(ctx, od, q.Get("state"), q.Get("code"), "", nonce); codeOf(err) != "oauth_state_unknown" {
 		t.Fatalf("a person's state finished as a hand-off: %v", err)
+	}
+}
+
+// The page that says how to register with a provider is read where one signs
+// in; a provider without one, or a server without the page, gives none
+// (forge 099-102).
+func TestSignInGuide(t *testing.T) {
+	f := setup(t)
+	f.live.Extensions = f.reg
+	f.deps = *f.live
+	guided := connectors.OAuthProvider{ID: "guided", Title: "Guided", Guide: "administration/guided"}
+	connectors.ContributeOAuthProvider(f.reg, "test", guided)
+	connectors.ContributeOAuthProvider(f.reg, "test", connectors.OAuthProvider{ID: "plain", Title: "Plain"})
+	read := func(provider string) string {
+		return f.query(args(), "connectors.signInGuide", map[string]any{"provider": provider}).json()
+	}
+	if j := read("guided"); j != `{"guide":null}` {
+		t.Fatalf("a guide with nothing to read it: %s", j)
+	}
+	connectors.GuideReaders.Register(f.reg, connectors.SignInGuides{Descriptor: extensions.Descriptor{ID: "test"},
+		Read: func(_ features.ServiceArgs, page string) (connectors.SignInGuide, bool) {
+			return connectors.SignInGuide{Title: "Sign in", Text: page}, page == "administration/guided"
+		}})
+	if j := read("guided"); j != `{"guide":{"text":"administration/guided","title":"Sign in"}}` {
+		t.Fatalf("the guide: %s", j)
+	}
+	if j := read("plain") + read("nobody"); j != `{"guide":null}{"guide":null}` {
+		t.Fatalf("no guide: %s", j)
 	}
 }

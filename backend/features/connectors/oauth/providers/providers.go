@@ -61,6 +61,7 @@ func GoogleProvider() connectors.OAuthProvider {
 		},
 		AccountField: "id_token.email",
 		Register:     "https://console.cloud.google.com/apis/credentials",
+		Guide:        "administration/sign-in-with-google",
 	}
 }
 
