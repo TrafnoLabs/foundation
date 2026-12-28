@@ -190,6 +190,20 @@ func TestAssembleMergesDedupesAndBudgets(t *testing.T) {
 	}
 }
 
+// Overlapping passages of a PDF are one with both pages; pages that only
+// follow each other stay apart, each to be cited by its own (forge 84b-3).
+func TestAssemblePages(t *testing.T) {
+	on := func(start, end, page, pageEnd int, key string) retrieval.Scored {
+		s := seg("library", "a.pdf", start, end, key)
+		s.Title, s.Location.Page, s.Location.PageEnd = "a.pdf, "+retrieval.Location{Page: page, PageEnd: pageEnd}.PageSpan(), page, pageEnd
+		return retrieval.Scored{Segment: s, Keys: []string{key}, Score: 1, Tokens: tokens(s.Text)}
+	}
+	got := assemble([]retrieval.Scored{on(200, 320, 3, 4, "k2"), on(100, 210, 2, 3, "k1"), on(320, 400, 5, 5, "k3")}, 8, 1000)
+	if len(got) != 2 || got[0].Location.Page != 2 || got[0].Location.PageEnd != 4 || got[0].Title != "a.pdf, pages 2 to 4" || got[1].Title != "a.pdf, page 5" {
+		t.Fatalf("got %+v", got)
+	}
+}
+
 func TestGrounding(t *testing.T) {
 	g := retrieval.GroundingSettings{Gamma: 0.5, Min: 0.25, Max: 4}
 	for _, c := range []struct {

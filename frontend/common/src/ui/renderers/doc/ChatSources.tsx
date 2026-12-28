@@ -8,18 +8,13 @@
 import { useState } from 'react'
 import { Box, Button, Collapse, Link, Stack, Typography } from '@mui/material'
 import { openSegment, openable } from '../../../components/chat/openSegment.ts'
+import { segmentLines } from '../../../components/chat/segmentLines.ts'
 import { useSession } from '../../../session/session.ts'
 import { useUiHost } from '../../UiHostContext.ts'
 import type { RendererProps } from '../../points.ts'
 import { sourcesOf, type Source } from './sources.ts'
 
 const str = (v: unknown) => (v === undefined || v === null ? '' : String(v))
-
-function lines(s: Source): string {
-  const { startLine, endLine } = s.location
-  if (!startLine) return ''
-  return endLine && endLine !== startLine ? `L${startLine}–L${endLine}` : `L${startLine}`
-}
 
 export function ChatSources({ props, emit, handles }: RendererProps) {
   const sources = sourcesOf(props.segments)
@@ -60,7 +55,7 @@ export function ChatSources({ props, emit, handles }: RendererProps) {
               <Typography variant="body2">{s.title}</Typography>
             )}
             <Typography variant="caption" color="text.secondary">
-              {s.location.entryId ? (hidden(s) ? 'Someone’s memory' : 'Memory') : lines(s)}
+              {s.location.entryId ? (hidden(s) ? 'Someone’s memory' : 'Memory') : segmentLines(s.location)}
             </Typography>
           </Stack>
           {s.snippet && !hidden(s) && (

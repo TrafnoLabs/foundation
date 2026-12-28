@@ -90,6 +90,10 @@ func (p *Proxy) DeleteFile(args volumeservice.DeleteFileArgs) volumeservice.Dele
 	return services.Call[volumeservice.DeleteFileResponse](p.C, Service, "DeleteFile", args)
 }
 
+func (p *Proxy) ReadAgain(args volumeservice.ReadAgainArgs) volumeservice.ReadAgainResponse {
+	return services.Call[volumeservice.ReadAgainResponse](p.C, Service, "ReadAgain", args)
+}
+
 func (p *Proxy) ReadFile(args volumeservice.ReadFileArgs) volumeservice.ReadFileResponse {
 	if p.Local != nil {
 		return p.Local.ReadFile(args)

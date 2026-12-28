@@ -69,6 +69,16 @@ export interface FileEntry {
   type: string // content type, one of fileTypes when created here
   size: number
   modifiedAt?: string
+  reading?: FileReading // of a PDF or Word file
+}
+
+// How reading a PDF or Word file stands (forge 84b-3), mirroring
+// volumeservice.KeptState
+export interface FileReading {
+  state: 'waiting' | 'reading' | 'ready' | 'partly' | 'scan' | 'empty' | 'locked' | 'failed'
+  message?: string // why it could not be read
+  pages?: number
+  unread?: string // the pages no text was read on: "3, 7 to 9"
 }
 
 // The kinds of file a Volume holds, mirroring volumeservice.FileTypes.
@@ -214,6 +224,12 @@ export const Volume = {
 
   async deleteFile(request: DeleteFileRequest): Promise<ResponseStatus> {
     const response = await http.post<ResponseStatus>('/kb/files/delete', request)
+    return response.data
+  },
+
+  // Reads a PDF or Word file's text again (forge 84b-3)
+  async readAgain(request: DeleteFileRequest): Promise<ResponseStatus> {
+    const response = await http.post<ResponseStatus>('/kb/files/read', request)
     return response.data
   },
 

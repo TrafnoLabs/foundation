@@ -16,6 +16,9 @@ const (
 	// it had; FileDeleted one that is gone (forge 84b-2).
 	FileMoved
 	FileDeleted
+	// FileRead is a PDF or Word file whose text is kept now, or found to have
+	// none (Kept.go, forge 84b-3).
+	FileRead
 )
 
 // FileEvent tells subscribers (such as the index) that a volume file was

@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"math/rand"
 	"os"
@@ -12,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
@@ -415,14 +418,100 @@ func TestFileTypes(t *testing.T) {
 		if _, typ, ok := kbservice.SplitFile(file); !ok || typ != ft.ID {
 			t.Errorf("%s is read back as %s", file, typ)
 		}
-		// What came as it is, is never made empty here, nor read as text
+		// What came as it is, is never made empty here
 		d := newDesk(t)
 		made := d.s.CreateFile(volumeservice.CreateFileArgs{ServiceArgs: d.args, Path: at("v", "new"), Type: ft.ID})
 		if (made.Common.Code == 200) != ft.Make {
 			t.Errorf("%s made empty: %+v", ft.ID, made.Common)
 		}
-		if ft.Upload && volumeservice.IsText(ft.ID) {
-			t.Errorf("%s is read as text", ft.ID)
+		if !volumeservice.IsText(ft.ID) {
+			t.Errorf("%s has no text", ft.ID)
 		}
+	}
+}
+
+// TestWhatWasReadGoesAlong: what is kept of a file moves and goes with it,
+// and reading it again starts from nothing (forge 84b-3).
+func TestWhatWasReadGoesAlong(t *testing.T) {
+	d := newDesk(t)
+	raw := pdfOf(2000, 1)
+	d.send("upload-1", raw)
+	if r := d.add("upload-1", "Lease.pdf", len(raw), ""); r.Common.Code != 200 || r.File.Reading == nil || r.File.Reading.State != volumeservice.Waiting {
+		t.Fatalf("added: %+v %+v", r.Common, r.File)
+	}
+	file := filepath.Join(d.dir, "Lease.pdf")
+	keep := func(state string) {
+		info, _ := os.Stat(file)
+		sum, err := volumeservice.HashFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := volumeservice.Keep(file, volumeservice.KeptState{Hash: sum, Size: info.Size(), Modified: info.ModTime(), State: state, Pages: 12, Unread: []int{3, 7, 8, 9}},
+			&volumeservice.KeptText{Pages: []int{1, 3}, Text: "One\n\nTwo\n"}, []byte("words")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	keep(volumeservice.Partly)
+	listed := func() volumeservice.FileEntry {
+		r := d.s.ListFolder(volumeservice.ListFolderArgs{ServiceArgs: d.args, Path: at("v")})
+		if len(r.Files) != 1 {
+			t.Fatalf("files: %+v", r)
+		}
+		return r.Files[0]
+	}
+	if got := listed().Reading; got.State != volumeservice.Partly || volumeservice.PageList(got.Unread) != "3, 7 to 9" {
+		t.Errorf("listed as %+v", got)
+	}
+
+	if r := d.s.RenameFile(volumeservice.RenameFileArgs{ServiceArgs: d.args, Path: at("v", "Lease"), Type: "pdf", Name: "Harbor"}); r.Common.Code != 200 || r.File.Reading.State != volumeservice.Partly {
+		t.Fatalf("renamed: %+v", r)
+	}
+	if got := d.names(); got != ".Harbor.pdf.read.json|.Harbor.pdf.text.json|.Harbor.pdf.words|Harbor.pdf" {
+		t.Errorf("beside a renamed file: %s", got)
+	}
+	file = filepath.Join(d.dir, "Harbor.pdf")
+	src, err := volumeservice.ReadSource(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text, err := volumeservice.TextOf("pdf", src); err != nil || text != "One\n\nTwo\n" {
+		t.Errorf("text %q %v", text, err)
+	}
+	if p := volumeservice.PagesOf("pdf", src); p.At(1) != 1 || p.At(2) != 1 || p.At(3) != 2 {
+		t.Errorf("pages %v", p)
+	}
+
+	// Restored under another time it is the same file; changed, it is not
+	unread := func() string {
+		_, err := volumeservice.ReadSource(file)
+		var e *volumeservice.NotRead
+		if errors.As(err, &e) {
+			return e.State
+		}
+		return fmt.Sprint(err)
+	}
+	_ = os.Chtimes(file, time.Now(), time.Now().Add(-time.Hour))
+	if got := unread(); got != "<nil>" {
+		t.Errorf("a restored file: %s", got)
+	}
+	_ = os.WriteFile(file, pdfOf(2001, 2), 0o644)
+	if got := unread(); got != volumeservice.Waiting || listed().Reading.State != volumeservice.Waiting {
+		t.Errorf("a file written over: %s, listed %+v", got, listed().Reading)
+	}
+
+	d.events = nil
+	if r := d.s.ReadAgain(volumeservice.ReadAgainArgs{ServiceArgs: d.args, Path: at("v", "Harbor"), Type: "pdf"}); r.Common.Code != 200 {
+		t.Fatalf("read again: %+v", r)
+	}
+	if _, ok := volumeservice.ReadKept(file); ok || len(d.events) != 1 || d.events[0].Op != volumeservice.FileAgain {
+		t.Errorf("read again leaves a state or says nothing: %+v", d.events)
+	}
+	keep(volumeservice.Ready)
+	_ = os.WriteFile(filepath.Join(d.dir, ".Harbor.pdf.index.json"), []byte("{}"), 0o644)
+	if r := d.s.DeleteFile(volumeservice.DeleteFileArgs{ServiceArgs: d.args, Path: at("v", "Harbor"), Type: "pdf"}); r.Common.Code != 200 {
+		t.Fatalf("deleted: %+v", r)
+	}
+	if got := d.names(); got != "" {
+		t.Errorf("a deleted file leaves %s", got)
 	}
 }
