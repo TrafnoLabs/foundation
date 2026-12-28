@@ -116,24 +116,12 @@
       }
     },
     {
-      "id": "why",
-      "type": "data.expression",
-      "position": {
-        "x": 1360,
-        "y": 0
-      },
-      "config": {
-        "type": "string",
-        "expr": "moved == true ? string(a ?? \"\") : string(b ?? \"\")"
-      }
-    },
-    {
       "id": "ok",
       "type": "flow.return",
       "title": "Done",
       "position": {
         "x": 1360,
-        "y": 200
+        "y": 0
       },
       "config": {
         "outputs": [
@@ -145,12 +133,29 @@
       }
     },
     {
-      "id": "no",
+      "id": "noMove",
       "type": "flow.return",
       "title": "Refused",
       "position": {
-        "x": 1700,
-        "y": 0
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "noCancel",
+      "type": "flow.return",
+      "title": "Refused",
+      "position": {
+        "x": 1360,
+        "y": 400
       },
       "config": {
         "outputs": [
@@ -275,36 +280,6 @@
     },
     {
       "from": {
-        "node": "moves",
-        "pin": "value"
-      },
-      "to": {
-        "node": "why",
-        "pin": "moved"
-      }
-    },
-    {
-      "from": {
-        "node": "move",
-        "pin": "message"
-      },
-      "to": {
-        "node": "why",
-        "pin": "a"
-      }
-    },
-    {
-      "from": {
-        "node": "cancel",
-        "pin": "message"
-      },
-      "to": {
-        "node": "why",
-        "pin": "b"
-      }
-    },
-    {
-      "from": {
         "node": "move",
         "pin": "ok"
       },
@@ -339,8 +314,18 @@
         "pin": "rejected"
       },
       "to": {
-        "node": "no",
+        "node": "noMove",
         "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "move",
+        "pin": "message"
+      },
+      "to": {
+        "node": "noMove",
+        "pin": "error"
       }
     },
     {
@@ -349,17 +334,17 @@
         "pin": "rejected"
       },
       "to": {
-        "node": "no",
+        "node": "noCancel",
         "pin": "then"
       }
     },
     {
       "from": {
-        "node": "why",
-        "pin": "value"
+        "node": "cancel",
+        "pin": "message"
       },
       "to": {
-        "node": "no",
+        "node": "noCancel",
         "pin": "error"
       }
     }

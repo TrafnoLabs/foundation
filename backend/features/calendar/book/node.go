@@ -21,7 +21,7 @@ func Contribute(reg *extensions.Registry, base func(ctx context.Context, tenant 
 		Description: "The public links of people's own booking pages (forge 28n-2): /book/<token> at this deployment's public address, where somebody without an account picks one of the person's free times. Each link is signed for that page and its linkVersion, so raising that stops the old link. Give the calBookingPage records; links has each one's address by its id, and url and embed (an iframe snippet for a website) are the first one's. Gives problem, and no links, when no public address is set.",
 		Example:     "Personal booking links for my booking pages, each shown with Copy beside its name",
 		Tags:        []string{"calendar", "booking", "appointment", "link", "public", "embed"},
-		Kinds:       []string{livenodes.KindAction, livenodes.KindTrigger, uinodes.KindHandler, cognition.KindFunction, cognition.KindAgent},
+		Kinds:       []string{livenodes.KindAction, livenodes.KindTrigger, uinodes.KindHandler, uinodes.KindPrefab, cognition.KindFunction, cognition.KindAgent},
 		Pins: cognition.Pins{
 			In: []cognition.Pin{
 				{ID: "pages", Name: "Booking pages", Type: "json", Description: "The calBookingPage records, or one of them"},
