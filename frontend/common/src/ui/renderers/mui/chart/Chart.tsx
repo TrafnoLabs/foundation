@@ -4,8 +4,8 @@
 // tested); this picks colours for the theme's mode, formats values, animates
 // changes (Recharts' own transitions) and sends select {series, x} on a click.
 
-import { useMemo } from 'react'
-import { Box, Typography, useTheme } from '@mui/material'
+import { useMemo, useState } from 'react'
+import { Box, Button, Table, TableBody, TableCell, TableHead, TableRow, Typography, useTheme } from '@mui/material'
 import {
   Area,
   AreaChart,
@@ -19,6 +19,8 @@ import {
   LineChart,
   Pie,
   PieChart,
+  ReferenceDot,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -26,7 +28,7 @@ import {
 } from 'recharts'
 import type { RendererProps } from '../../../points.ts'
 import { otherColor, seriesColors } from '../../../../components/charts/palette.ts'
-import { foldOther, formatValue, otherKey, seriesFrom, slicesOf, tableOf, xsOf, type Format } from '../../../../components/charts/chartData.ts'
+import { dateLabel, dayTicks, foldOther, formatValue, otherKey, seriesFrom, slicesOf, tableOf, xsOf, type Format } from '../../../../components/charts/chartData.ts'
 
 type Kind = 'bar' | 'stackedBar' | 'line' | 'area' | 'pie' | 'funnel'
 const KINDS: Kind[] = ['bar', 'stackedBar', 'line', 'area', 'pie', 'funnel']
@@ -62,7 +64,9 @@ export default function MuiChart(p: RendererProps) {
   const colors = seriesColors(mode, theme.look?.tokens.chart)
   const grey = otherColor(mode)
   const colorAt = (i: number, other?: boolean) => (other ? grey : colors[i % colors.length])
-  const xLabel = (x: string) => (x === otherKey ? 'Other' : labels[x] !== undefined && labels[x] !== null ? String(labels[x]) : x)
+  const dated = props.x === 'day' || props.x === 'month' ? props.x : undefined
+  const xLabel = (x: string, full = false) => (x === otherKey ? 'Other' : labels[x] !== undefined && labels[x] !== null ? String(labels[x]) : dated ? dateLabel(x, dated, full) : x)
+  const [asTable, setAsTable] = useState(false)
   const fmt = (v: unknown) => formatValue(typeof v === 'number' ? v : Number(v) || 0, format, currency)
   const legend = typeof props.legend === 'boolean' ? props.legend : series.length > 1
   const select = (seriesKey: string, x: string) => {
@@ -73,7 +77,7 @@ export default function MuiChart(p: RendererProps) {
   const tooltip = (
     <Tooltip
       formatter={(v) => fmt(v)}
-      labelFormatter={(l) => xLabel(String(l))}
+      labelFormatter={(l) => xLabel(String(l), true)}
       contentStyle={{ background: theme.palette.background.paper, border: `1px solid ${theme.palette.divider}`, borderRadius: 8, color: theme.palette.text.primary }}
       // Recharts paints its values dark and its hover band light grey
       // whatever the theme: both follow it here
@@ -126,10 +130,26 @@ export default function MuiChart(p: RendererProps) {
     const common = (
       <>
         <CartesianGrid stroke={theme.palette.divider} vertical={false} />
-        <XAxis dataKey="x" tickFormatter={(x) => xLabel(String(x))} tick={axis} stroke={theme.palette.divider} />
+        <XAxis dataKey="x" tickFormatter={(x) => xLabel(String(x))} tick={axis} stroke={theme.palette.divider} ticks={dated === 'day' ? dayTicks(xs) : undefined} />
         <YAxis tickFormatter={(v) => fmt(v)} tick={axis} stroke={theme.palette.divider} width={64} />
         {tooltip}
         {legend && <Legend formatter={(v) => <span style={{ color: theme.palette.text.primary }}>{v}</span>} />}
+      </>
+    )
+    // Dots only while there is room for them, and none that hide a year's line
+    const dots = xs.length <= 40 ? { r: 3 } : false
+    const curve = props.step === true ? 'stepAfter' : 'monotone'
+    const low = Math.min(0, ...data.flatMap((row) => series.map((_, i) => Number(row[`s${i}`]))))
+    // A mark at either end says its words inwards, clear of the axis
+    const edge = (at: number) => (at < 0.05 ? 'start' : at > 0.95 ? 'end' : 'middle')
+    const marks = (Array.isArray(props.marks) ? (props.marks as { x?: unknown; label?: unknown }[]) : []).filter((m) => m && xs.includes(String(m.x)))
+    const extras = (
+      <>
+        {low < 0 && <ReferenceLine y={0} stroke={theme.palette.text.secondary} />}
+        {marks.map((m) => (
+          <ReferenceDot key={String(m.x)} x={String(m.x)} y={Number(data[xs.indexOf(String(m.x))].s0)} r={6} fill={theme.palette.background.paper} stroke={theme.palette.text.primary} strokeWidth={2} ifOverflow="extendDomain"
+            label={{ value: String(m.label ?? ''), position: 'top', textAnchor: edge(xs.indexOf(String(m.x)) / Math.max(1, xs.length - 1)), fill: theme.palette.text.primary, fontSize: 12, stroke: theme.palette.background.default, strokeWidth: 4, paintOrder: 'stroke' }} />
+        ))}
       </>
     )
     const onPoint = (key: string) => (d: { payload?: { x?: string } }) => select(key, String(d?.payload?.x ?? ''))
@@ -138,9 +158,10 @@ export default function MuiChart(p: RendererProps) {
         <LineChart data={data}>
           {common}
           {series.map((s, i) => (
-            <Line key={s.key} type="monotone" dataKey={`s${i}`} name={s.label} stroke={colorAt(i, s.other)} strokeWidth={2} dot={{ r: 3 }}
+            <Line key={s.key} type={curve} dataKey={`s${i}`} name={s.label} stroke={colorAt(i, s.other)} strokeWidth={2} dot={dots}
               activeDot={{ r: 5, onClick: (_e: unknown, d: unknown) => onPoint(s.key)(d as { payload?: { x?: string } }), style: { cursor: clickable } }} />
           ))}
+          {extras}
         </LineChart>
       )
     } else if (kind === 'area') {
@@ -148,9 +169,10 @@ export default function MuiChart(p: RendererProps) {
         <AreaChart data={data}>
           {common}
           {series.map((s, i) => (
-            <Area key={s.key} type="monotone" dataKey={`s${i}`} name={s.label} stackId={stacked ? 'a' : undefined} stroke={colorAt(i, s.other)} fill={colorAt(i, s.other)} fillOpacity={0.25}
+            <Area key={s.key} type={curve} dataKey={`s${i}`} name={s.label} stackId={stacked ? 'a' : undefined} stroke={colorAt(i, s.other)} fill={colorAt(i, s.other)} fillOpacity={0.25}
               activeDot={{ r: 5, onClick: (_e: unknown, d: unknown) => onPoint(s.key)(d as { payload?: { x?: string } }), style: { cursor: clickable } }} />
           ))}
+          {extras}
         </AreaChart>
       )
     } else {
@@ -174,10 +196,27 @@ export default function MuiChart(p: RendererProps) {
         <Box sx={{ height, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Typography variant="body2" color="text.secondary">No data</Typography>
         </Box>
+      ) : asTable ? (
+        <Box sx={{ maxHeight: Math.max(height, 240), overflow: 'auto' }}>
+          <Table size="small" stickyHeader aria-label={title ?? 'Chart'}>
+            <TableHead><TableRow><TableCell />{series.map((s) => <TableCell key={s.key} align="right">{s.label}</TableCell>)}</TableRow></TableHead>
+            <TableBody>
+              {tableOf(series, xs).map((row) => (
+                <TableRow key={String(row.x)}>
+                  <TableCell component="th" scope="row">{xLabel(String(row.x), true)}</TableCell>
+                  {series.map((s, i) => <TableCell key={s.key} align="right">{formatValue(Number(row[`s${i}`]), format === 'money' ? 'amount' : format, currency)}</TableCell>)}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Box>
       ) : (
         <Box sx={{ height, width: '100%' }}>
           <ResponsiveContainer width="100%" height="100%">{chart}</ResponsiveContainer>
         </Box>
+      )}
+      {props.table === true && xs.length > 0 && (
+        <Button size="small" onClick={() => setAsTable(!asTable)} sx={{ mt: 0.5 }}>{asTable ? 'Show the chart' : 'Show as a table'}</Button>
       )}
     </Box>
   )

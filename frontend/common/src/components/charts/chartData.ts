@@ -140,13 +140,30 @@ export function xsOf(series: Series[], order?: unknown[], all = false): string[]
 // One row per x with a field per series (s0, s1…, never the series key,
 // which may hold dots Recharts reads as paths)
 export function tableOf(series: Series[], xs: string[]): Record<string, string | number>[] {
+  const at = series.map((s) => new Map(s.points.map((p) => [p.x, p.y])))
   return xs.map((x) => {
     const row: Record<string, string | number> = { x }
-    series.forEach((s, i) => {
-      row[`s${i}`] = s.points.find((p) => p.x === x)?.y ?? 0
+    at.forEach((ys, i) => {
+      row[`s${i}`] = ys.get(x) ?? 0
     })
     return row
   })
+}
+
+// An x that is a day or a month as the reader writes it: short on an axis,
+// in full in a tooltip or a table; any other as it is
+export function dateLabel(x: string, kind: 'day' | 'month', full = false, locale?: string): string {
+  const d = new Date(`${kind === 'month' ? `${x}-01` : x}T00:00:00Z`)
+  if (Number.isNaN(d.getTime())) return x
+  const year = full || (kind === 'month' && x.endsWith('-01')) ? { year: 'numeric' as const } : {}
+  return new Intl.DateTimeFormat(locale, kind === 'month' ? { month: full ? 'long' : 'short', ...year, timeZone: 'UTC' } : { month: 'short', day: 'numeric', ...(full ? { weekday: 'short', year: 'numeric' } : {}), timeZone: 'UTC' }).format(d)
+}
+
+// The days an axis names: the first of each month when there are many
+export function dayTicks(xs: string[], most = 14): string[] | undefined {
+  if (xs.length <= most) return undefined
+  const firsts = xs.filter((x) => x.endsWith('-01'))
+  return firsts.length > 1 ? firsts : undefined
 }
 
 // Slices of a pie or stages of a funnel: every series summed per x; a pie

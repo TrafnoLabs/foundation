@@ -847,7 +847,7 @@ func (c *prefabCheck) bind(path, from string) {
 	case "slots":
 		ok = c.declared(c.p.Slots, from, "slots.")
 	default:
-		c.add(path, fmt.Sprintf("%q is not a binding a prefab can read", from), "bind to props.<prop>, state.<value>, slots.<slot>, query:<name>, presence:<binding>, local.<path>, app.<setting>, user.<field>, client.formFactor, a repeat's row, or an expression starting with =")
+		c.add(path, fmt.Sprintf("%q is not a binding a prefab can read", from), "bind to props.<prop>, state.<value>, slots.<slot>, query:<name>, presence:<binding>, local.<path>, app.<setting>, user.<field>, client.formFactor, client.zone, a repeat's row, or an expression starting with =")
 		return
 	}
 	if !ok {

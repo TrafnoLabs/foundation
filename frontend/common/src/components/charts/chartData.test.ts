@@ -1,7 +1,7 @@
 // node --test src/**/*.test.ts (yarn test in frontend/common)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { foldOther, formatValue, otherKey, seriesFrom, slicesOf, tableOf, xsOf, type Series } from './chartData.ts'
+import { dateLabel, dayTicks, foldOther, formatValue, otherKey, seriesFrom, slicesOf, tableOf, xsOf, type Series } from './chartData.ts'
 
 test('rows from records.aggregate become one series by dotted paths', () => {
   const groups = [
@@ -76,4 +76,15 @@ test('the change from a compare value', async () => {
   assert.deepEqual(deltaOf(50, 100), { fraction: -0.5, direction: 'down' })
   assert.deepEqual(deltaOf(5, 0), { fraction: null, direction: 'up' })
   assert.equal(deltaOf(5, undefined), null)
+})
+
+test('days and months are written as the reader writes them', () => {
+  assert.equal(dateLabel('2027-07-05', 'day', false, 'en-US'), 'Jul 5')
+  assert.equal(dateLabel('2027-07-05', 'day', true, 'en-US'), 'Mon, Jul 5, 2027')
+  assert.equal(dateLabel('2027-07', 'month', false, 'en-US'), 'Jul')
+  assert.equal(dateLabel('2028-01', 'month', false, 'en-US'), 'Jan 2028')
+  assert.equal(dateLabel('soon', 'day'), 'soon')
+  const days = Array.from({ length: 90 }, (_, i) => new Date(Date.UTC(2027, 0, 5 + i)).toISOString().slice(0, 10))
+  assert.deepEqual(dayTicks(days), ['2027-02-01', '2027-03-01', '2027-04-01'])
+  assert.equal(dayTicks(days.slice(0, 7)), undefined)
 })

@@ -20,7 +20,7 @@ func init() {
 			`"addLabel":{"type":"string","description":"The button under the rows; Add a row when left out"},` +
 			`"maxRows":{"type":"integer","description":"How many rows it takes, 200 when left out; pasted rows past it are left out and said"},` +
 			`"problems":{"type":"object","description":"Row id → what is wrong with it, shown under the row"},` +
-			`"readOnly":{"type":"boolean","description":"Shows the rows without anything to type in"},"label":{"type":"string","description":"What the grid is called to a screen reader, such as Invoice lines"},` + sx,
+			`"fixed":{"type":"boolean","description":"The rows are the page's: their cells are typed in, but none is added, removed or moved (forge 83a-2)"},"readOnly":{"type":"boolean","description":"Shows the rows without anything to type in"},"label":{"type":"string","description":"What the grid is called to a screen reader, such as Invoice lines"},` + sx,
 		required: `"columns","rows"`,
 		events:   ev("change", "The rows changed: payload {rows}, all of them in order, readOnly cells left out"),
 		example:  `{"type":"mui.editableGrid","key":"lines","props":{"label":"Lines","newRow":{"quantity":"1"},"columns":[{"field":"description","title":"Description"},{"field":"quantity","title":"Quantity","type":"decimal","width":100},{"field":"amount","title":"Amount","type":"decimal","readOnly":true,"width":120}]},"bind":{"rows":"state.lines"},"on":{"change":{"handler":"onLines","payload":{"rows":"event.rows"}}}}`,

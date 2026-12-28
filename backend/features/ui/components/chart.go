@@ -7,7 +7,7 @@ func init() {
 		tags: []string{"chart", "graph", "plot", "bar", "line", "area", "pie", "funnel", "dashboard", "aggregate", "series"},
 		description: "A bar, stacked bar, line, area, pie or funnel chart in the dashboard palette (forge 40a), drawn as SVG and animated when its data changes, so a live aggregate's update reads as movement. " +
 			"Give it series [{key, label, points: [{x, y}]}], or rows with xField, yField and seriesField naming their fields, so records.aggregate's groups bind directly (rows {key: {stage: …}, values: {amount: …}} are read by dotted paths such as key.stage and values.amount). " +
-			"At most seven series are drawn, the rest folded into a grey Other. format shows values as numbers, money (with currency), percents or durations (seconds). A click on a bar, point or slice sends select {series, x} for drill-down.",
+			"At most seven series are drawn, the rest folded into a grey Other. format shows values as numbers, money (with currency), percents or durations (seconds). A click on a bar, point or slice sends select {series, x} for drill-down. Since forge 83a-2 its x may be days or months (x), a line may be drawn in steps, moments may be marked, and it offers its figures as a table.",
 		props: `"kind":{"type":"string","enum":["bar","stackedBar","line","area","pie","funnel"],"description":"bar when left out"},` +
 			`"series":{"type":"array","description":"The series: {key, label, points: [{x, y}]}","items":{"type":"object","properties":{"key":{"type":"string"},"label":{"type":"string"},"points":{"type":"array","items":{"type":"object","properties":{"x":{},"y":{"type":"number"}}}}}}},` +
 			`"rows":{"type":"array","description":"Rows read with xField, yField and seriesField (dotted paths) in place of series; a records.aggregate result's groups","items":{"type":"object"}},` +
@@ -20,6 +20,10 @@ func init() {
 			`"currency":{"type":"string","description":"An ISO 4217 code for money, USD when left out"},` +
 			`"stacked":{"type":"boolean","description":"Stack the series of a bar or area chart"},` +
 			`"legend":{"type":"boolean","description":"Show the legend; true when there is more than one series"},` +
+			`"x":{"type":"string","enum":["day","month"],"description":"The x values are days (YYYY-MM-DD) or months (YYYY-MM), shown as the reader writes them; text when left out"},` +
+			`"step":{"type":"boolean","description":"A line or area goes in steps, for what stays the same until it changes, such as a balance"},` +
+			`"marks":{"type":"array","description":"Moments of a line or area to point at: {x, label}, x one of its x values","items":{"type":"object","properties":{"x":{"type":"string"},"label":{"type":"string"}},"required":["x"]}},` +
+			`"table":{"type":"boolean","description":"Offers the same figures as a table"},` +
 			`"height":{"type":"number","description":"Pixels, 240 when left out"},` +
 			`"title":{"type":"string","description":"A caption above the chart, also its accessible name"},` + sx,
 		events:  ev("select", "A bar, point or slice was clicked: payload {series, x}"),

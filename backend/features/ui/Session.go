@@ -249,7 +249,7 @@ func open(args features.ServiceArgs, id string, page Page, params json.RawMessag
 			s.state = map[string]any{}
 		}
 	}
-	if c := o.Client.Normal(); c.FormFactor != "" {
+	if c := o.Client.Normal(); len(c.value()) > 0 {
 		s.state[clientState] = c.value()
 	}
 	if page.Setup != nil {

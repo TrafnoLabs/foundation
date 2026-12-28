@@ -9,6 +9,7 @@ import { live, newId } from '../live/LiveConnection.ts'
 import { newTraceId } from '../services/http/trace.ts'
 import { log } from '../logging/index.ts'
 import { ClickWatch } from '../logging/vitals.ts'
+import { viewerZone } from '../time/zone.ts'
 import { formFactor as windowFormFactor, onFormFactor } from './formFactor.ts'
 import type { FormFactor } from './formFactorRule.ts'
 import { WindowTag } from './windowTag.ts'
@@ -106,7 +107,7 @@ export class UiSession {
       this.offs.push(
         onFormFactor(() => {
           this.formFactor = windowFormFactor()
-          live.send({ type: 'ui.client', session: this.session, client: { formFactor: this.formFactor } })
+          live.send({ type: 'ui.client', session: this.session, client: { formFactor: this.formFactor, zone: viewerZone() } })
           for (const l of this.formListeners) l()
         }),
       )
@@ -171,7 +172,7 @@ export class UiSession {
   }
 
   private open() {
-    live.send({ type: 'ui.open', session: this.session, tab: this.id, page: this.page, params: this.params ?? {}, client: { formFactor: this.formFactor }, trace: newTraceId(), ...(this.tenant ? { tenant: this.tenant } : {}) })
+    live.send({ type: 'ui.open', session: this.session, tab: this.id, page: this.page, params: this.params ?? {}, client: { formFactor: this.formFactor, zone: viewerZone() }, trace: newTraceId(), ...(this.tenant ? { tenant: this.tenant } : {}) })
   }
 
   getState = () => this.state
