@@ -9,6 +9,7 @@ export interface ThemeFont {
   id: string
   title: string
   family: string
+  spacing?: number // em between its letters when it draws a small heading: a narrow face runs together there
 }
 
 const sans = `system-ui, 'Segoe UI', Roboto, sans-serif`
@@ -22,10 +23,16 @@ export const themeFonts: readonly ThemeFont[] = [
   { id: 'hanken-grotesk', title: 'Hanken Grotesk', family: `'Hanken Grotesk Variable', ${sans}` },
   { id: 'nunito', title: 'Nunito', family: `'Nunito Variable', ${sans}` },
   { id: 'source-serif', title: 'Source Serif', family: `'Source Serif 4 Variable', ${serif}` },
-  { id: 'instrument-serif', title: 'Instrument Serif', family: `'Instrument Serif', ${serif}` },
+  { id: 'instrument-serif', title: 'Instrument Serif', family: `'Instrument Serif', ${serif}`, spacing: 0.045 },
 ]
 
 export const fontFamily = (id: string): string => (themeFonts.find((f) => f.id === id) ?? themeFonts[0]).family
+
+// The letter spacing of a heading in a font; a large one needs less of it
+export function headingSpacing(id: string, large = false): string {
+  const em = themeFonts.find((f) => f.id === id)?.spacing
+  return `${em && !large ? em : 0.01}em`
+}
 
 const loaders = new Map<string, () => Promise<unknown>>()
 

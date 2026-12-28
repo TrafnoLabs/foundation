@@ -428,7 +428,7 @@ export function RichTextView(p: RichTextViewProps) {
               boxShadow: paged ? 2 : undefined, '--rt-page-bg': paged && setup.color ? setup.color : theme.palette.background.paper,
               ...pageCss,
               ...blockCss,
-              '& .ProseMirror h1, & .ProseMirror h2, & .ProseMirror h3, & .ProseMirror h4': { fontFamily: theme.typography.h1.fontFamily },
+              '& .ProseMirror h1, & .ProseMirror h2, & .ProseMirror h3, & .ProseMirror h4': { fontFamily: theme.typography.h6.fontFamily, letterSpacing: theme.typography.h6.letterSpacing },
               '& .ProseMirror': { outline: 'none', minHeight: minHeight - 16, lineHeight: p.bare ? 1.9 : 1.6, fontSize: p.bare ? '1.15rem' : undefined, ...stylesCss(styles) },
               '& .ProseMirror > *:first-of-type': { mt: 0 },
               '& .ProseMirror a': { color: 'primary.main' },

@@ -25,6 +25,7 @@ export const messageTextSx = (theme: Theme) => {
     '& > * + *, & blockquote > * + *': { mt: '0.5em !important' },
     '& ul, & ol': { pl: '1.6em' },
     '& li > input, & li > span.MuiCheckbox-root': { ml: '-1.4em' },
+    '& h1, & h2, & h3, & h4, & h5, & h6': { letterSpacing: theme.typography.h6.letterSpacing },
     '& h1': { fontSize: '1.4em', lineHeight: 1.3 },
     '& h2': { fontSize: '1.25em', lineHeight: 1.3 },
     '& h3': { fontSize: '1.1em', lineHeight: 1.4 },
