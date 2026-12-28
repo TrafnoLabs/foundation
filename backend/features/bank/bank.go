@@ -64,6 +64,9 @@ type Line struct {
 type Accounts struct {
 	Bank     string    `json:"bank"`
 	Accounts []Account `json:"accounts"`
+	// Notes are what the service says its person should know or do, such as
+	// signing in again to one of several banks, while the rest is read.
+	Notes []string `json:"notes,omitempty"`
 }
 
 // Page is transactions.sync's result: what is new, changed and gone since
@@ -123,7 +126,8 @@ func Contract() connectors.Contract {
 				ID: "accounts.list", Title: "List accounts", Description: "The accounts the person let the service read, with their kind, last digits and balances. An auth error means that the bank wants them to sign in again.",
 				Effect: connectors.EffectRead, Args: obj(``),
 				Result: obj(`"bank":{"type":"string","description":"The bank's name"},
-  "accounts":{"type":"array","description":"The accounts","items":`+AccountSchema+`}`, "bank", "accounts"),
+  "accounts":{"type":"array","description":"The accounts","items":`+AccountSchema+`},
+  "notes":{"type":"array","description":"What the service says the person should know or do, while everything else is still read: plain sentences to show them","items":{"type":"string"}}`, "bank", "accounts"),
 				Examples: []connectors.Example{{Args: json.RawMessage(`{}`), Result: json.RawMessage(`{"bank":"First Test Bank","accounts":[{"id":"a1","name":"Everyday","kind":"checking","digits":"4821","currency":"USD","balance":"1250.40","at":"2027-01-04T09:00:00Z"}]}`)}},
 				Errors:   fails,
 			},

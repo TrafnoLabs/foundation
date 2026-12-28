@@ -198,6 +198,17 @@
       "config": {
         "entity": "budgetRule"
       }
+    },
+    {
+      "id": "e5",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetFile"
+      }
     }
   ],
   "edges": [
@@ -388,6 +399,16 @@
       },
       "to": {
         "node": "e4",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e4",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e5",
         "pin": "then"
       }
     }

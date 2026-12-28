@@ -10,6 +10,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/connections"
+	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -22,6 +23,9 @@ import (
 
 // LinkPrefix starts the state of a sign-in with a link.
 const LinkPrefix = "l"
+
+// MaxCode is the longest code a person may bring.
+const MaxCode = 4096
 
 // LinkTTL is how long the service is asked how a sign-in went.
 const LinkTTL = 6 * time.Hour
@@ -92,6 +96,40 @@ func (d Deps) startLink(args features.ServiceArgs, cd connections.Deps, c connec
 		return "", log.Wrap(err)
 	}
 	return rep.URL, nil
+}
+
+// Claim signs a connection in with the code its person brought from the
+// service (forge 83b-3), and gives the account in words. The code is kept
+// nowhere: only what the service gives for it is.
+func Claim(args features.ServiceArgs, d Deps, id, code string) (string, error) {
+	cd := d.Connections()
+	c, ok, err := linkOf(args, cd, id)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", log.Code("oauth_not_supported").Errorf("this connection takes no code")
+	}
+	if args.Principal.Kind != features.PrincipalUser {
+		return "", log.Code("oauth_person_only").Errorf("only a person signs in")
+	}
+	if err := identity.MayKeepSecrets(args.Context(), args.Principal); err != nil {
+		return "", err
+	}
+	if code = strings.TrimSpace(code); code == "" || len(code) > MaxCode {
+		return "", log.Code("invalid_args").Errorf("paste the whole code the service gave you, and nothing else")
+	}
+	// Two presses trade it once: the second finds the sign-in at work
+	release, err := connectors.Lock(args.Context(), cd.Projections.JetStream(), args.Principal.TenantID, "link."+id, "claim-"+stateKey())
+	if err != nil {
+		return "", log.Wrap(err)
+	}
+	defer release()
+	rep := connections.AskLink(args.Context(), cd, args.Principal.TenantID, c, connectors.LinkRequest{Op: connectors.LinkClaim, Code: code})
+	if rep.Error != nil {
+		return "", linkFailed(rep.Error)
+	}
+	return rep.Account, keepLink(args, cd, c, rep)
 }
 
 // finishLink takes a person back from the service's page: the state must

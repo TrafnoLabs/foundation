@@ -735,6 +735,10 @@ A deleted record is hidden, but its events stay in the stream, so what it held c
 - A copy of the server's data made before still holds what was erased, until that copy is itself deleted: say so where a person asks for something to be gone.
 - What such a type's commands say must not hold what is to be erased either: give a job ids only, and keep its graphs `private`.
 
+## Built in forge 83b-4: a file that was only read
+
+***Drop upload*** (`records.dropUpload`, `data.DropUpload`) deletes for good a file the run's person uploaded and set on no record, such as one that was only read. Somebody else's is refused, and one already gone is no error.
+
 ## Changed in forge 099-094: rules see what changes
 
 A row rule sees **`record._changed`**: the ids of the fields a command changes. So a role can be given some fields of a record and not the rest: `all(record._changed ?? [], # in ['status', 'rank'])`.

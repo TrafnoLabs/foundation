@@ -42,6 +42,10 @@ type KeptLine struct {
 	Merchant    string `json:"merchant"`
 	Category    string `json:"category"`
 	Pending     bool   `json:"pending"`
+	// Files are the files that hold it (forge 83b-4), and FromFile says that
+	// no connection gave it.
+	Files    []string `json:"files"`
+	FromFile bool     `json:"fromFile"`
 }
 
 // Write is one record to make, change or delete, as Write records takes it.
@@ -102,7 +106,7 @@ func (a KeptAccount) fields() map[string]any {
 }
 
 func (l KeptLine) fields() map[string]any {
-	return map[string]any{"outsideId": l.OutsideID, "account": l.Account, "day": l.Day, "amount": l.Amount, "description": l.Description, "merchant": l.Merchant, "category": l.Category, "pending": l.Pending}
+	return map[string]any{"outsideId": l.OutsideID, "account": l.Account, "day": l.Day, "amount": l.Amount, "description": l.Description, "merchant": l.Merchant, "category": l.Category, "pending": l.Pending, "fromFile": l.FromFile}
 }
 
 // FoldAccounts brings the accounts kept of a connected bank in step with
@@ -159,16 +163,23 @@ func Asked(p bank.Page) []string {
 // kept already of those the page names, and skipped the accounts (their
 // records) whose lines are not kept. A line that settles a pending one takes
 // its record over, so what a person said of it stays; a pending line that
-// was dropped is deleted.
+// was dropped is deleted. A line that a file brought in earlier is the
+// same as one the bank gives when its account and amount are, a few days
+// apart: it takes the bank's id, and keeps its record. had holds the lines
+// of files around the page's days too.
 func FoldLines(bankID string, p bank.Page, had []KeptLine, skipped []string) ([]Write, error) {
 	kept := map[string]*KeptLine{} // by the bank's id
 	was := map[string]map[string]any{}
+	files := map[string]int{} // how many files held each
+	filed := filedLines(had)
 	for _, l := range had {
 		kept[l.OutsideID] = &l
 		was[l.ID] = l.fields()
+		files[l.ID] = len(l.Files)
 	}
 	var order []string // the records touched, in order
 	now := map[string]*KeptLine{}
+	var dropped []string // from a file, and the bank's under another record
 	touch := func(l *KeptLine) {
 		if now[l.ID] == nil {
 			order = append(order, l.ID)
@@ -194,6 +205,18 @@ func FoldLines(bankID string, p bank.Page, had []KeptLine, skipped []string) ([]
 		if old := kept[g.Settles]; l == nil && g.Settles != "" && old != nil {
 			l = old
 			delete(kept, g.Settles)
+		}
+		if !g.Pending && (l == nil || l.Pending) {
+			// One from a file is this one: it is taken over, or it goes
+			// when a pending line's record stays instead
+			if f := filed.take(account, amount, g.Day); f != nil && l == nil {
+				f = kept[f.OutsideID]
+				delete(kept, f.OutsideID)
+				l, f.FromFile = f, false
+			} else if f != nil {
+				l.Files = f.Files
+				dropped = append(dropped, f.ID)
+			}
 		}
 		if l == nil {
 			l = &KeptLine{ID: OutsideRecord(bankID, g.ID)}
@@ -221,10 +244,17 @@ func FoldLines(bankID string, p bank.Page, had []KeptLine, skipped []string) ([]
 		case before == nil:
 			out = append(out, Write{ID: id, Values: diff(nil, l.fields())})
 		default:
-			if set := diff(before, l.fields()); len(set) > 0 {
+			set := diff(before, l.fields())
+			if len(l.Files) != files[id] {
+				set["files"] = l.Files
+			}
+			if len(set) > 0 {
 				out = append(out, Write{ID: id, Set: set})
 			}
 		}
+	}
+	for _, id := range dropped {
+		out = append(out, Write{ID: id, Delete: true})
 	}
 	return out, nil
 }

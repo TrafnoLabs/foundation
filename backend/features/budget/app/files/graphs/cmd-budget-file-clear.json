@@ -1,0 +1,678 @@
+{
+  "id": "cmd-budget-file-clear",
+  "name": "budget.file.clear",
+  "description": "Removes what only a file taken away gave, some at a time, and at last the file's record, with the account when nothing else is known of it (forge 83b-4). The app sends it, and then erases what was removed from the history.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "command": "file.clear",
+    "title": "Take away what a file gave",
+    "description": "Only the app sends it: refused when nothing is left to remove.",
+    "args": {
+      "type": "object",
+      "properties": {}
+    },
+    "area": "rec",
+    "targetType": "budgetFile",
+    "projection": "records.record",
+    "action": "entity:budgetFile.update",
+    "events": [
+      "deleted",
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "bankId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.bank ?? \"none\")"
+      }
+    },
+    {
+      "id": "accId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(state?.account ?? \"none\")"
+      }
+    },
+    {
+      "id": "lineQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{filter: {\"and\": [{field: \"bank\", op: \"eq\", value: bank}, {field: \"files\", op: \"contains\", value: id}]}, limit: 400, fields: [\"files\", \"fromFile\"]}"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "acc",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetAccount"
+      }
+    },
+    {
+      "id": "bank",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 400
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "fileQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {bank: bank}, limit: 1000}"
+      }
+    },
+    {
+      "id": "files",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetFile"
+      }
+    },
+    {
+      "id": "accQ",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {bank: bank}, limit: 50}"
+      }
+    },
+    {
+      "id": "accs",
+      "type": "records.query",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "entity": "budgetAccount"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let ends = len(lines ?? []) \u003c 400; let byFile = acc != nil \u0026\u0026 acc.outsideId == \"file\"; let others = filter(files ?? [], string(#._id) != id); let same = filter(others, state != nil \u0026\u0026 #.account == state.account); let told = sortBy(filter(same, #.closing != nil), string(#.to), \"desc\"); let days = sort(map(others, string(#.to))); let noAcc = ends \u0026\u0026 byFile \u0026\u0026 len(same) == 0; let noBank = noAcc \u0026\u0026 len(accs ?? []) \u003c= 1;\n {problem: kind != \"app\" ? \"only the app does this\" : state == nil ? \"nothing is left to do\" : state.removing != true ? \"the file is not being taken away\" : \"\",\n  lines: map(lines ?? [], { let l = #; let rest = filter(l.files ?? [], # != id); l.fromFile == true \u0026\u0026 len(rest) == 0 ? {id: string(l._id), delete: true} : {id: string(l._id), set: {files: rest}} }),\n  file: ends ? [{id: id, delete: true}] : [],\n  acc: !ends || !byFile ? [] : noAcc ? [{id: string(acc._id), delete: true}] : [{id: string(acc._id), set: len(told) == 0 ? {balance: nil, at: nil} : {balance: told[0].closing, at: string(told[0].to) + \"T12:00:00Z\"}}],\n  bank: !ends || !byFile || bank == nil ? [] : noBank ? [{id: string(bank._id), delete: true}] : len(days) == 0 ? [] : [{id: string(bank._id), set: {readAt: days[len(days) - 1] + \"T12:00:00Z\"}}]}"
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "w1",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.lines"
+      }
+    },
+    {
+      "id": "w2",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.file"
+      }
+    },
+    {
+      "id": "w3",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.acc"
+      }
+    },
+    {
+      "id": "w4",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.bank"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "records.writeMany",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetTransaction"
+      }
+    },
+    {
+      "id": "d2",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetFile"
+      }
+    },
+    {
+      "id": "d3",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3400,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetAccount"
+      }
+    },
+    {
+      "id": "d4",
+      "type": "records.writeMany",
+      "position": {
+        "x": 3740,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetBank"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 2380,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 2720,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "bankId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "accId",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "bankId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "bank"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "lineQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "lineQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "accId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "acc",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "bankId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bank",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "bankId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "fileQ",
+        "pin": "bank"
+      }
+    },
+    {
+      "from": {
+        "node": "fileQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "files",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "bankId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accQ",
+        "pin": "bank"
+      }
+    },
+    {
+      "from": {
+        "node": "accQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "accs",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "acc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "acc"
+      }
+    },
+    {
+      "from": {
+        "node": "bank",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "bank"
+      }
+    },
+    {
+      "from": {
+        "node": "files",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "files"
+      }
+    },
+    {
+      "from": {
+        "node": "accs",
+        "pin": "records"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "accs"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w1",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w2",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w3",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w4",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "d1",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w1",
+        "pin": "value"
+      },
+      "to": {
+        "node": "d1",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "d1",
+        "pin": "then"
+      },
+      "to": {
+        "node": "d2",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w2",
+        "pin": "value"
+      },
+      "to": {
+        "node": "d2",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "d2",
+        "pin": "then"
+      },
+      "to": {
+        "node": "d3",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w3",
+        "pin": "value"
+      },
+      "to": {
+        "node": "d3",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "d3",
+        "pin": "then"
+      },
+      "to": {
+        "node": "d4",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "w4",
+        "pin": "value"
+      },
+      "to": {
+        "node": "d4",
+        "pin": "writes"
+      }
+    }
+  ]
+}
