@@ -236,3 +236,5 @@ Built 2026-12-22, for posts of a Nexus space that become tasks (`Nexus.md` › *
 - **`null` clears** `due`, `start`, `kind`, `recurrence`, `parent`, `estimateMinutes` and `deadlineKind`. Before, it was left out as if the field had not been named, so a due date taken away on a page came back.
 - **The `tasks.update` tool** takes `parent`; estimates and deadlines stay with `tasks.setPlanning`.
 - **`tasksProject.defaultView`** may be `timeline`.
+
+**Two field names** (2026-12-28): `parent` is named *Part of* and `estimateMinutes` *Estimate (minutes)*, the words the task's page already used, so a form or a table that takes a field's name says the same. The ids are unchanged.
