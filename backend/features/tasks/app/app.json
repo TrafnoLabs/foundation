@@ -268,7 +268,7 @@
       ],
       "rowRules": {
         "tasksStatus": "principal.hasRole('guest', record.project)",
-        "taskItem": "principal.hasRole('guest', record.project) \u0026\u0026 all(changed, # in ['status', 'rank', 'completedAt'])",
+        "taskItem": "principal.hasRole('guest', record.project) \u0026\u0026 all(record._changed ?? [], # in ['status', 'rank', 'completedAt'])",
         "taskCheck": "principal.hasRole('guest', record.project)",
         "taskComment": "principal.hasRole('guest', record.project)",
         "taskLabel": "principal.hasRole('guest', record.project)",

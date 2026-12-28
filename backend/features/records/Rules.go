@@ -31,18 +31,24 @@ import (
 //     guest (forge 68a-2); and may(action, id), whether they hold an
 //     action on one resource, such as space.invite on a Nexus space
 //     (forge 68x-1).
-//   - changed is the ids of the fields the command changes, computed ones
-//     left out (forge 099-094): all(changed, # in ['status', 'rank'])
-//     allows changing those alone, asked of the record as it was and as
-//     it will be. It is empty when a record is read, and when a page
-//     only asks whether a person may change one.
+//   - record._changed is the ids of the fields the command changes,
+//     computed ones left out (forge 099-094): all(record._changed ?? [],
+//     # in ['status', 'rank']) allows changing those alone, asked of the
+//     record as it was and as it will be. It is empty when a record is
+//     read, and when a page only asks whether a person may change one.
+//
+// A new name goes under record or principal, never beside them: an older
+// release refuses a whole app whose rule has a top-level name it does not
+// know, so a server could not go back to it (forge 099-097), while a name
+// it does not know under these two is nil there, which a rule says what to
+// make of (?? []), since a rule that fails hides the record too.
 //
 // An empty rule allows every record. A rule that fails to run, or gives
 // something other than a bool (record values are not typed, so Check
 // cannot always tell), allows none.
 
 // ruleEnv is the shape every rule is compiled against.
-var ruleEnv = map[string]any{"record": map[string]any{}, "changed": []string{}, "principal": map[string]any{
+var ruleEnv = map[string]any{"record": map[string]any{}, "principal": map[string]any{
 	"hasRole": func(role string, record any) bool { return false }, "owner": false,
 	"holdsRole": func(role string) bool { return false }, "member": false,
 	"may": func(action string, id any) bool { return false },
@@ -93,7 +99,8 @@ func RuleEnv(record map[string]json.RawMessage, p features.Principal, changed ..
 	if changed == nil {
 		changed = []string{}
 	}
-	return map[string]any{"record": r, "changed": changed, "principal": map[string]any{
+	r["_changed"] = changed
+	return map[string]any{"record": r, "principal": map[string]any{
 		"user": strconv.FormatUint(p.UserID, 10), "tenant": strconv.FormatUint(p.TenantID, 10), "kind": kind, "app": p.App,
 		"agent": strconv.FormatUint(p.AgentID, 10), "onBehalfOf": strconv.FormatUint(p.OnBehalfOf, 10), "guest": p.Guest,
 		"hasRole": func(role string, record any) bool { return authz.HasRole(context.Background(), p, role, record) },
