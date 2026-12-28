@@ -870,6 +870,6 @@ Everyone who joins a global space is a guest of the global tenant, which has no 
 - **The owner's permissions** (`manageChannels`, `manageRoles`, `manageAudiences`, `manageLibrary`) hold there for such a person, by an owner's role or by a role the space gives them to. `nexus.space.setVolumes` and `library.MayAttach` ask the same.
 - **`nexus.access`** gives such a manager the tab's facts, which guests were not given, and `outsiders`: those of `guestUsers` who are never made owners.
 - **The `channelGuest` role** holds `nexusChannel.update`, so a guest whose space role allows it sends `channel.rename`, `move`, `archive`, `setStyle`, `setDoc` and `setChangelog`, for a channel they are in. Each command asks the space's permission, and `record.*` stays closed to guests. A guest moderator's `channel.setDoc`, meant to work since 68r-1, was refused before.
-- **Still a member's**: `nexus.channel.create`. No guest role holds `nexusChannel.create`, so an owner of a global space who is no Global spaces administrator makes no channels (forge 099-082).
+- **`nexus.channel.create`** is theirs too, in that space: the `spaceModerator` role holds `nexusChannel.create`, ruled by `space.manageChannels` (an owner's, or whoever the space gives it to; never an outsider's), and `nexusMember.create` for the maker's own membership alone. Every other guest still makes none, and nobody who is a guest makes a channel outside a space.
 
 Tested by `TestGlobalSpaces`, `TestIsOutsider` and, for guests of an ordinary tenant, `TestSpaceOwners` and `TestGuestRunsAccessPage`.

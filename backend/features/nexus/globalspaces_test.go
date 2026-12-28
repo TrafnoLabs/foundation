@@ -304,6 +304,23 @@ func TestGlobalSpaces(t *testing.T) {
 	for _, c := range []string{"channel.rename", "channel.archive"} {
 		refused(in2(cy, true), c, "town-general", map[string]any{"name": "mine"}, "someone who manages its space's channels")
 	}
+	// An owner makes channels, a private one too, and only in their space; a
+	// moderator who is a member of no tenant makes none
+	okay(in2(bo, true), "channel.create", "town-news", map[string]any{"name": "news", "space": "town"})
+	okay(in2(bo, true), "channel.create", "town-plans", map[string]any{"name": "plans", "space": "town", "private": true})
+	refused(in2(cy, true), "channel.create", "town-cys", map[string]any{"name": "cys", "space": "town"}, "create rule")
+	refused(in2(bo, true), "channel.create", "loose", map[string]any{"name": "loose"}, "create rule")
+	if res := there(in2(bo, true), "channel.create", "staff-bos", map[string]any{"name": "bos", "space": "staff"}); res.Common.Code < 300 {
+		t.Error("Bo made a channel in a space he is not in")
+	}
+	until(t, "the new channels reaching their people", func() bool {
+		return authz.HasRole(context.Background(), in2(bo, true).Principal, "channelGuest", "town-plans") &&
+			authz.HasRole(context.Background(), in2(cy, true).Principal, "channelGuest", "town-news")
+	})
+	if rec, _, _ := data.Get(in2(cy, true), s.data, nexus.EntityChannel, "town-plans"); rec != nil {
+		t.Error("Cy reads Bo's private channel")
+	}
+	okay(in2(bo, true), "channel.archive", "town-news", map[string]any{})
 	acc, _, fail := s.subs.Once(in2(bo, true), "nexus.access", json.RawMessage(`{"space":"town"}`))
 	if fail != nil {
 		t.Fatal(fail.Message)

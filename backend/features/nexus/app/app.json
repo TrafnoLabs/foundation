@@ -1144,8 +1144,10 @@
       "id": "spaceModerator",
       "title": "Space moderator",
       "byApp": true,
-      "description": "Granted on one space by the app to its owner and moderators (forge 26k-1): adds and removes its members, makes channels in it and starts posts in its announcements-only channels; guests hold it too (forge 68c-2), and holds the records the Access page's commands write, so that a guest who moderates can run the space (forge 099-076: each command asks the space's permission, and no raw record command writes these)",
+      "description": "Granted on one space by the app to its owner and moderators (forge 26k-1): adds and removes its members, makes channels in it and starts posts in its announcements-only channels; guests hold it too (forge 68c-2), and holds the records the Access page's commands write, so that a guest who moderates can run the space (forge 099-076: each command asks the space's permission, and no raw record command writes these); whoever manages the space's channels makes some in it, though they are a guest of the global tenant (forge 099-094)",
       "actions": [
+        "entity:nexusChannel.create",
+        "entity:nexusMember.create",
         "entity:nexusSpace.read",
         "entity:nexusSpace.update",
         "entity:nexusSpaceMember.read",
@@ -1174,6 +1176,8 @@
         "entity:nexusTriage.read"
       ],
       "rowRules": {
+        "nexusChannel": "principal.may('space.manageChannels', record.space ?? '')",
+        "nexusMember": "string(record.role ?? '') == 'admin' && string(record.user ?? '') == principal.user && string(record.owner ?? '') == principal.user",
         "nexusSpace": "principal.hasRole('spaceModerator', record._id)",
         "nexusSpaceMember": "principal.hasRole('spaceModerator', record.space)",
         "nexusInvite": "principal.may('space.invite', record.space)",
