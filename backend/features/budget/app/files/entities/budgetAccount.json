@@ -168,7 +168,7 @@
   ],
   "access": {
     "read": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.audience ?? []) && principal.secondStep()",
-    "create": "(principal.kind == 'app' && principal.app == 'budget')",
+    "create": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && string(record.owner ?? '') == principal.user && principal.secondStep()",
     "update": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && string(record.owner ?? '') == principal.user",
     "delete": "(principal.kind == 'app' && principal.app == 'budget')",
     "commands": [
@@ -176,6 +176,8 @@
       "budget.bank.clear",
       "budget.account.leaveOut",
       "budget.account.use",
+      "budget.file.keep",
+      "budget.file.clear",
       "budget.reach.apply"
     ]
   },
