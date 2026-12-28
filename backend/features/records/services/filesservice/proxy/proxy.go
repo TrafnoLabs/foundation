@@ -39,6 +39,14 @@ func (p *Proxy) PutPart(args filesservice.PutPartArgs) filesservice.PutPartRespo
 	return services.Call[filesservice.PutPartResponse](p.C, Service, "PutPart", args, services.Idempotent())
 }
 
+func (p *Proxy) GetPart(args filesservice.GetPartArgs) filesservice.GetPartResponse {
+	return services.Call[filesservice.GetPartResponse](p.C, Service, "GetPart", args, services.Idempotent())
+}
+
+func (p *Proxy) DropParts(args filesservice.DropPartsArgs) filesservice.DropPartsResponse {
+	return services.Call[filesservice.DropPartsResponse](p.C, Service, "DropParts", args, services.Idempotent())
+}
+
 func (p *Proxy) Put(args filesservice.PutArgs) filesservice.PutResponse {
 	return services.Call[filesservice.PutResponse](p.C, Service, "Put", args)
 }

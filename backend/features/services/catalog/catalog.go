@@ -390,6 +390,8 @@ var Services = []services.Spec{
 		Interface: reflect.TypeOf((*filesservice.Service)(nil)).Elem(),
 		Ops: []services.OpSpec{
 			{Name: "PutPart", Idempotent: true},
+			{Name: "GetPart", Idempotent: true},
+			{Name: "DropParts", Idempotent: true},
 			{Name: "Put"},
 			{Name: "Uploader", Idempotent: true},
 			{Name: "Get", Stream: true},
@@ -723,6 +725,12 @@ var Services = []services.Spec{
 			{Name: "SetClosed"},
 			{Name: "Deploy"},
 			{Name: "ReadPicture"},
+			{Name: "UploadPiece", Local: true},
+			{Name: "AddFile"},
+			{Name: "RenameFile"},
+			{Name: "DeleteFile"},
+			{Name: "ReadFile", Local: true},
+			{Name: "FileSpace"},
 		},
 		Proxy: func(c *services.Client) any { return volumeproxy.New(c) },
 		Serve: func(nc *nats.Conn, svc any, opts ...services.ServerOption) (*services.Server, error) {
