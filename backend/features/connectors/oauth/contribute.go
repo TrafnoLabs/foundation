@@ -80,6 +80,16 @@ func Register(router gin.IRouter, deps func() Deps) {
 			nonce, _ := c.Cookie(HandoffCookie)
 			http.SetCookie(c.Writer, &http.Cookie{Name: HandoffCookie, Value: "", Path: CallbackPath, MaxAge: -1, HttpOnly: true, Secure: c.Request.TLS != nil, SameSite: http.SameSiteLaxMode})
 			done, err = FinishHandoff(c.Request.Context(), deps(), key, c.Query("code"), c.Query("error"), nonce)
+		} else if args.Principal.Kind != features.PrincipalUser && c.Query(onceMore) == "" {
+			// Coming from the provider's site, the browser leaves the session's
+			// SameSite=Strict cookie out: this page loads the address again as
+			// a page of ours, which sends it. Nothing is spent or decided yet.
+			c.Header("Content-Type", "text/html; charset=utf-8")
+			c.Header("Cache-Control", "no-store")
+			c.Header("Referrer-Policy", "no-referrer")
+			c.Status(http.StatusOK)
+			_ = againPage.Execute(c.Writer, onceMore)
+			return
 		} else {
 			done, err = Finish(args, deps(), key, c.Query("code"), c.Query("error"))
 		}
@@ -98,6 +108,23 @@ func Register(router gin.IRouter, deps func() Deps) {
 		_ = callbackPage.Execute(c.Writer, page)
 	})
 }
+
+// onceMore marks the callback's second load, made by againPage, so that a
+// browser with no session is told so and not sent around forever.
+const onceMore = "again"
+
+// againPage loads the callback again from this site.
+var againPage = template.Must(template.New("again").Parse(`<!doctype html>
+<html><head><meta charset="utf-8"><title>Signing in</title>
+<style>body{font-family:system-ui,sans-serif;background:#121212;color:#eee;display:grid;place-items:center;height:100vh;margin:0}</style>
+</head><body><p>Signing in…</p>
+<script>
+(function () {
+  var to = new URL(window.location.href);
+  to.searchParams.set({{.}}, "1");
+  window.location.replace(to.href);
+})();
+</script></body></html>`))
 
 // result is what the popup tells its opener.
 type result struct {
