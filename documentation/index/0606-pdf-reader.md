@@ -1,0 +1,1 @@
+| [PdfReader.md](PdfReader.md) | The PDF reader (forge 84b-1): PDFium as WebAssembly in a child process, pages with their text and where each word is, kinds of page, headings, drawing a page, `parseservice.ParsePDF` and `DrawPDF` |

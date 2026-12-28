@@ -31,6 +31,7 @@ curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
 `backend/scripts/build.sh` installs what it needs on first use, but these can be installed ahead of time:
 
 - **LanceDB**: nothing to install. lancedb-go v0.2.0 is pure Go and brings LanceDB's native library as a Go module (`go.lancedb.io/lancedb-go/artifacts/<target>`), extracted on first use into the user cache directory or `$LANCEDB_C_CACHE_DIR`. It needs glibc 2.35 or newer (Ubuntu 22.04+); Intel macOS is not supported.
+- **PDFium**: nothing to install. `github.com/klippa-app/go-pdfium` (MIT) holds PDFium (BSD-3-Clause and Apache 2.0) as WebAssembly, run by `github.com/tetratelabs/wazero` (Apache 2.0); it is compiled on first use into the same cache directory. Their licences are in `backend/features/text/pdfread/licenses/`.
 - **inotify-tools** (`inotifywait`): file watching for `scripts/serve.sh`; without it serve.sh polls every second.
 
 ```bash

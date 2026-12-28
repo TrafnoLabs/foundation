@@ -7,20 +7,16 @@ package receipt
 
 import (
 	"bytes"
-	"compress/zlib"
+	"context"
 	"errors"
 	"image"
 	"image/jpeg"
-	"io"
-	"regexp"
-	"sort"
-	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/SgtFlame/foundation/backend/features/text/pdfread"
 	"github.com/SgtFlame/foundation/backend/features/text/picture"
-	"github.com/ledongthuc/pdf"
 )
 
 // Limits on a receipt.
@@ -178,105 +174,52 @@ func encode(img image.Image, most int) []byte {
 	}
 }
 
-// openPDF reads a PDF's text, and its scanned pages when it has next to none.
+// openPDF reads a PDF's text, and draws its pages when that is next to none.
+// The file goes through the PDF reader in this process, which is the child.
 func openPDF(raw []byte) (Read, error) {
-	doc, err := pdf.NewReader(bytes.NewReader(raw), int64(len(raw)))
-	if err != nil {
-		if s := strings.ToLower(err.Error()); strings.Contains(s, "encrypt") || strings.Contains(s, "password") {
-			return Read{}, ErrLocked
-		}
+	ctx := context.Background()
+	doc, err := pdfread.InProcess{}.Read(ctx, raw, pdfread.Options{Pages: maxPages})
+	switch {
+	case errors.Is(err, pdfread.ErrLocked):
+		return Read{}, ErrLocked
+	case errors.Is(err, pdfread.ErrDamaged):
 		return Read{}, ErrPDF
+	case err != nil:
+		return Read{}, err
 	}
-	r := Read{Kind: "pdf", Pages: doc.NumPage()}
+	r := Read{Kind: "pdf", Pages: doc.Count}
 	var b strings.Builder
-	for i := 1; i <= min(r.Pages, maxPages) && b.Len() < 4*MaxText; i++ {
-		if t := pageText(doc.Page(i)); t != "" {
-			b.WriteString(t + "\n\n")
+	draw := false
+	for i, p := range doc.Pages {
+		draw = draw || i < MaxPictures && (p.Kind == pdfread.Scan || p.Kind == pdfread.Unreadable)
+		if rows := p.Rows(); len(rows) > 0 && b.Len() < 4*MaxText {
+			b.WriteString(strings.Join(rows, "\n") + "\n\n")
 		}
 	}
 	r.Text = clean(b.String())
 	if worth(r.Text) {
 		return r, nil
 	}
-	imgs := scans(raw)
-	if len(imgs) == 0 {
+	if !draw {
 		// A short text with nothing scanned under it is the receipt
 		if r.Text != "" {
 			return r, nil
 		}
 		return Read{}, ErrNothing
 	}
+	long := side
+	if p := doc.Pages[0]; p.Height > tallEnough*p.Width {
+		long = side * MaxPictures // a till roll, cut into parts below
+	}
+	imgs, err := pdfread.Images(ctx, raw, MaxPictures, long)
+	if err != nil {
+		return Read{}, ErrPDF
+	}
 	if len(imgs) == 1 {
 		imgs = parts(imgs[0])
 	}
 	r.Pictures = pictures(imgs)
 	return r, nil
-}
-
-// pageText is a page's text by its lines, so that a total stands beside its
-// amount as it does on the page: its letters where they are drawn, or, where
-// that finds fewer, its text in the order the file holds it.
-func pageText(p pdf.Page) string {
-	if p.V.IsNull() {
-		return ""
-	}
-	drawn := guarded(func() string { return lines(p.Content().Text) })
-	held := guarded(func() string {
-		rows, err := p.GetTextByRow()
-		if err != nil {
-			return ""
-		}
-		var b strings.Builder
-		for _, row := range rows {
-			for _, t := range row.Content {
-				if s := strings.TrimSpace(t.S); s != "" {
-					b.WriteString(s + " ")
-				}
-			}
-			b.WriteString("\n")
-		}
-		return b.String()
-	})
-	if letters(held) > letters(drawn)+letters(drawn)/10 {
-		return held
-	}
-	return drawn
-}
-
-// guarded is what read gives, or nothing: the reader panics on some files.
-func guarded(read func() string) (out string) {
-	defer func() {
-		if recover() != nil {
-			out = ""
-		}
-	}()
-	return read()
-}
-
-// lines puts a page's letters in lines from the top, each from the left, with
-// a space where there is a gap.
-func lines(ts []pdf.Text) string {
-	sort.SliceStable(ts, func(i, j int) bool { return ts[i].Y > ts[j].Y })
-	var b strings.Builder
-	for i := 0; i < len(ts); {
-		j := i + 1
-		for j < len(ts) && ts[i].Y-ts[j].Y <= max(ts[i].FontSize, 4)/3 {
-			j++
-		}
-		row := ts[i:j]
-		sort.SliceStable(row, func(a, b int) bool { return row[a].X < row[b].X })
-		end := row[0].X
-		for _, t := range row {
-			if t.X-end > max(t.FontSize, 4)/5 {
-				b.WriteByte(' ')
-			}
-			b.WriteString(t.S)
-			end = t.X + t.W
-		}
-		b.WriteByte('\n')
-		i = j
-	}
-	return b.String()
 }
 
 // worth is whether a PDF's text is more than a stamp on a scan.
@@ -289,142 +232,6 @@ func letters(s string) (n int) {
 		}
 	}
 	return n
-}
-
-var (
-	imageObject = regexp.MustCompile(`/Subtype\s*/Image\b`)
-	dictNumber  = regexp.MustCompile(`/(Width|Height|BitsPerComponent|Predictor)\s+(\d{1,6})\b`)
-)
-
-// scans are the page-sized pictures a PDF holds, in the file's order: most
-// scanners write one a page. A picture's stream is never inside another, so
-// each is found by its own dictionary without following the file's table,
-// which a scanner's app may have written wrong. JPEGs and pictures packed
-// without loss are read; fax and JBIG2 scans are not.
-func scans(raw []byte) []image.Image {
-	var out []image.Image
-	for _, at := range imageObject.FindAllIndex(raw, 200) {
-		if len(out) == MaxPictures {
-			break
-		}
-		start := bytes.LastIndex(raw[max(0, at[0]-4096):at[0]], []byte("obj"))
-		length := bytes.Index(raw[at[1]:min(len(raw), at[1]+4096)], []byte("stream"))
-		if start < 0 || length < 0 {
-			continue
-		}
-		dict := raw[max(0, at[0]-4096)+start : at[1]+length]
-		body := raw[at[1]+length+len("stream"):]
-		body = bytes.TrimPrefix(bytes.TrimPrefix(body, []byte("\r")), []byte("\n"))
-		n := map[string]int{}
-		for _, m := range dictNumber.FindAllSubmatch(dict, -1) {
-			n[string(m[1])], _ = strconv.Atoi(string(m[2]))
-		}
-		w, h := n["Width"], n["Height"]
-		if w < 300 || h < 300 || w > picture.MaxPixels/h {
-			continue
-		}
-		var img image.Image
-		switch {
-		case bytes.HasPrefix(body, []byte{0xff, 0xd8, 0xff}):
-			img, _ = decode(body)
-		case bytes.Contains(dict, []byte("FlateDecode")) && !bytes.Contains(dict, []byte("/Indexed")) && w <= picture.MaxPixels/2/h:
-			img = unpacked(body, w, h, n["BitsPerComponent"], n["Predictor"] >= 10)
-		}
-		if img != nil {
-			out = append(out, picture.Shrink(img, maxSide(img)))
-		}
-	}
-	return out
-}
-
-// unpacked is a picture kept without loss: black and white, grey or colour,
-// which its size tells; nil for any other.
-func unpacked(body []byte, w, h, bits int, filtered bool) image.Image {
-	z, err := zlib.NewReader(bytes.NewReader(body))
-	if err != nil {
-		return nil
-	}
-	pix, _ := io.ReadAll(io.LimitReader(z, int64(w*h*3+h+1)))
-	row := len(pix) / h
-	if row*h != len(pix) {
-		return nil
-	}
-	if filtered {
-		row--
-	}
-	deep := 0
-	switch {
-	case bits == 8 && row == w:
-		deep = 1
-	case bits == 8 && row == 3*w:
-		deep = 3
-	case bits == 1 && row == (w+7)/8:
-	default:
-		return nil
-	}
-	if filtered && !unfilter(pix, row, h, max(deep, 1)) {
-		return nil
-	}
-	if deep == 1 {
-		return &image.Gray{Pix: pix, Stride: w, Rect: image.Rect(0, 0, w, h)}
-	}
-	out := image.NewRGBA(image.Rect(0, 0, w, h))
-	for y := range h {
-		for x := range w {
-			o := 4 * (y*w + x)
-			if deep == 3 {
-				copy(out.Pix[o:o+3], pix[y*row+3*x:])
-			} else {
-				v := -(pix[y*row+x/8] >> (7 - x%8) & 1) // 0 is black, 1 white
-				out.Pix[o], out.Pix[o+1], out.Pix[o+2] = v, v, v
-			}
-			out.Pix[o+3] = 0xff
-		}
-	}
-	return out
-}
-
-// unfilter undoes PNG's row filters in place, leaving the rows one after
-// the other.
-func unfilter(pix []byte, row, h, deep int) bool {
-	prev := make([]byte, row)
-	for y := range h {
-		kind, cur := pix[y*(row+1)], pix[y*(row+1)+1:(y+1)*(row+1)]
-		for x := range cur {
-			var a, b, c int
-			if b = int(prev[x]); x >= deep {
-				a, c = int(cur[x-deep]), int(prev[x-deep])
-			}
-			switch kind {
-			case 0:
-			case 1:
-				cur[x] += byte(a)
-			case 2:
-				cur[x] += byte(b)
-			case 3:
-				cur[x] += byte((a + b) / 2)
-			case 4:
-				cur[x] += byte(paeth(a, b, c))
-			default:
-				return false
-			}
-		}
-		copy(prev, cur)
-		copy(pix[y*row:], cur)
-	}
-	return true
-}
-
-func paeth(a, b, c int) int {
-	p := a + b - c
-	pa, pb, pc := max(p-a, a-p), max(p-b, b-p), max(p-c, c-p)
-	switch {
-	case pa <= pb && pa <= pc:
-		return a
-	case pb <= pc:
-		return b
-	}
-	return c
 }
 
 // clean is text a model and a person can read, cut to MaxText.
