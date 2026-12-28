@@ -268,3 +268,10 @@ One menu switches tenant and workspace (2026-12-25). The button at the foot of t
 
 ## Changed in forge 15m
 A workspace's chats are listed by their latest round, so a switch opens the chat used last there, not the newest. The *Chat history* side view lists the tab's workspace's chats, or every workspace's with *All workspaces*; a chat of another workspace opened from it stays where it belongs, and a branch belongs to the tab's workspace ([ChatCompletion.md](ChatCompletion.md#changed-in-forge-15m)).
+
+## Changed in forge 82j
+Each workspace may have a theme of its own (2026-12-28), so that a person sees which one they are in. `theme` on the workspace is `{app?, layout?, flow?}`, theme ids as the `ui.theme` setting has them; what is left out follows the person's default ([Themes.md](Themes.md)).
+
+- **`workspace.theme {app?, layout?, flow?}`** changes what is named; an empty one is left to the default again, and with all three empty `theme` is gone. Anything that cannot be a theme's id is `bad_theme`. As with the menu, it needs no version and raises none, it is not a tool, an op or activity, and *Duplicate* copies it.
+- **In the browser**, `ThemeHost` draws the current workspace's choice over the setting, so a switch changes the look, and two tabs on two workspaces keep their own. A window set to *Don't save this window* still shares its workspace's theme.
+- Tested by `TestTheme`, `resolve.test.ts` and forge's walk `walks/082j.cjs`.

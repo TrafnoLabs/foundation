@@ -1,6 +1,6 @@
 // Draws an app in the themes its person chose (forge 82a). Used once, around
-// everything: it reads the ui.theme setting once there is a session, resolves
-// it over the contributed themes, and gives MUI its theme and the page the
+// everything: it reads the ui.theme setting and the workspace's own choice
+// (forge 82j) once there is a session, resolves them over the contributed themes, and gives MUI its theme and the page the
 // variables tabs and canvases are coloured by.
 
 import 'flexlayout-react/style/light.css'
@@ -10,15 +10,16 @@ import { ThemeProvider } from '@mui/material'
 import { useSession } from '../session/session.ts'
 import { useConfig } from '../settings/configStore.ts'
 import { useContributions } from '../workbench/extensions/index.ts'
+import { useWorkspace } from '../workspace/workspaceStore.ts'
 import { ThemesContext, type DrawnThemes } from './context.ts'
 import { appVars, complete, flowVars, layoutVars, type Vars } from './derive.ts'
-import { fontFamily, fontsReady } from './fonts.ts'
+import { fontFamily, fontsReady, headingSpacing } from './fonts.ts'
 import { buildTheme } from './look.ts'
 import { appThemes, flowThemes, layoutThemes, type AppTheme } from './points.ts'
 import MadeThemes from './MadeThemes.tsx'
 import { painted } from './painted.ts'
 import { readRemembered, remember } from './remembered.ts'
-import { choiceOf, resolveThemes } from './resolve.ts'
+import { choiceIn, resolveThemes } from './resolve.ts'
 import { themeSection } from './setting.ts'
 import { themeStore, useThemeState } from './themeStore.ts'
 import TrialBar from './TrialBar.tsx'
@@ -31,13 +32,18 @@ const onSystem = (l: () => void) => {
 }
 const useSystemMode = (): Mode => useSyncExternalStore(onSystem, () => (dark?.matches ? 'dark' : 'light'))
 
-// The setting, once somebody may read it
+// The setting and the workspace's own over it, once somebody may read them.
+// Nothing is drawn from the setting alone while the workspaces are on their
+// way, which would show another workspace's look for a moment.
 function FollowSetting() {
   const { view } = useConfig(themeSection)
+  const { loaded, failed, current } = useWorkspace()
   const value = view?.value
+  const own = current?.theme
+  const known = loaded || failed
   useEffect(() => {
-    if (value) themeStore.chosen(choiceOf(value))
-  }, [value])
+    if (value && known) themeStore.chosen(choiceIn(value, own))
+  }, [value, known, own])
   return null
 }
 
@@ -128,6 +134,7 @@ function pageVars(t: AppTheme): Vars {
     '--accent': c.accent,
     '--sans': fontFamily(c.bodyFont),
     '--heading': fontFamily(c.headingFont),
+    '--heading-spacing': headingSpacing(c.headingFont),
   }
 }
 

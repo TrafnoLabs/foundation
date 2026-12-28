@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { choiceOf, defaultChoice, resolveThemes } from './resolve.ts'
+import { choiceIn, choiceOf, defaultChoice, resolveThemes } from './resolve.ts'
 
 const app = [{ id: 'light', tokens: { mode: 'light' as const } }, { id: 'dark', tokens: { mode: 'dark' as const } }, { id: 'morgan', tokens: { mode: 'light' as const } }, { id: 'night', tokens: { mode: 'dark' as const } }]
 const surfaces = [{ id: 'light' }, { id: 'dark' }, { id: 'morgan' }]
@@ -32,4 +32,11 @@ test('an unknown theme is the default', () => {
 test('any setting is a choice', () => {
   assert.deepEqual(choiceOf(undefined), defaultChoice)
   assert.deepEqual(choiceOf({ app: 7, layout: '', flow: 'dark' }), { ...defaultChoice, flow: 'dark' })
+})
+
+test('a workspace’s own themes win over the person’s, field by field', () => {
+  const mine = { app: 'dark', layout: 'light', flow: 'match' }
+  assert.deepEqual(choiceIn(mine, undefined), mine)
+  assert.deepEqual(choiceIn(mine, { app: 'morgan' }), { ...mine, app: 'morgan' })
+  assert.deepEqual(choiceIn(undefined, { app: 'system', flow: 'dark' }), { ...defaultChoice, flow: 'dark' })
 })

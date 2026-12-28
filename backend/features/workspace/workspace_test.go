@@ -447,6 +447,37 @@ func TestMenu(t *testing.T) {
 	}
 }
 
+// Each workspace keeps its own theme (forge 82j), a field at a time, without
+// making a layout's save stale, and an empty one is left to the person's default.
+func TestTheme(t *testing.T) {
+	pr := setup(t, 1)[0]
+	list(t, pr, ana)
+	ok(t, cmd(pr, ana, "workspace.create", "w1", map[string]any{"name": "Support"}))
+	settle(t, pr)
+	before := list(t, pr, ana)[1]
+	ok(t, cmd(pr, ana, "workspace.theme", "w1", map[string]any{"app": "custom:42", "flow": "dark"}))
+	ok(t, cmd(pr, ana, "workspace.theme", "w1", map[string]any{"layout": "match", "flow": ""}))
+	ok(t, cmd(pr, ana, "workspace.update", "w1", map[string]any{"version": before.Version, "layout": map[string]any{"tabs": []string{}}}))
+	refused(t, cmd(pr, ana, "workspace.theme", "w1", map[string]any{"app": "url(x)"}), "bad_theme")
+	refused(t, cmd(pr, ana, "workspace.theme", "nope", map[string]any{"app": "dark"}), "workspace_not_found")
+	ok(t, cmd(pr, ana, "workspace.create", "w2", map[string]any{"name": "Copy", "from": "w1"}))
+	settle(t, pr)
+	ws := list(t, pr, ana)
+	for _, w := range ws[1:] {
+		if w.Theme == nil || *w.Theme != (workspace.Theme{App: "custom:42", Layout: "match"}) {
+			t.Fatalf("%s's theme %+v", w.Name, w.Theme)
+		}
+	}
+	if ws[0].Theme != nil {
+		t.Fatalf("Default's theme %+v", ws[0].Theme)
+	}
+	ok(t, cmd(pr, ana, "workspace.theme", "w1", map[string]any{"app": "", "layout": "", "flow": ""}))
+	settle(t, pr)
+	if w := list(t, pr, ana)[1]; w.Theme != nil {
+		t.Fatalf("a theme given back %+v", w.Theme)
+	}
+}
+
 // Each workspace remembers the apps last used in it (forge 89h), newest
 // first and each once, without making a layout's save stale.
 func TestRecentApps(t *testing.T) {

@@ -1,8 +1,9 @@
 // Settings › Appearance › Theme: a row of cards for the app, for tabs and
-// borders and for canvases, each drawn in its theme. A click saves at once.
+// borders and for canvases, each drawn in its theme. A click saves at once, for the workspace
+// this tab shows or as the person's default for their others (forge 82j).
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { Alert, Box, Button, ButtonBase, IconButton, Stack, Tooltip, Typography } from '@mui/material'
+import { Alert, Box, Button, ButtonBase, IconButton, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
@@ -11,13 +12,14 @@ import { useConfig } from '../settings/configStore.ts'
 import type { SectionEditorProps } from '../settings/points.ts'
 import { currentRegistry } from '../workbench/currentRegistry.ts'
 import { useContributions } from '../workbench/extensions/index.ts'
+import { useWorkspace } from '../workspace/workspaceStore.ts'
 import { useDrawnThemes, type DrawnThemes } from './context.ts'
 import { flowVars, layoutVars } from './derive.ts'
 import { fontsReady } from './fonts.ts'
 import { madeIdOf } from './made.ts'
 import { appThemes, flowThemes, layoutThemes, themeEditors, type AppTheme, type SurfaceTheme, type ThemeEditorContribution } from './points.ts'
-import { choiceOf, matchTheme, systemTheme, type ThemeChoice } from './resolve.ts'
-import { chooseThemes, resetThemes, themeSection } from './setting.ts'
+import { choiceIn, matchTheme, systemTheme, type ThemeChoice } from './resolve.ts'
+import { chooseThemes, resetThemes, themeSection, type ThemePlace } from './setting.ts'
 import ThemePreview from './ThemePreview.tsx'
 
 export default function ThemeSettings({ value, scope }: SectionEditorProps) {
@@ -27,14 +29,18 @@ export default function ThemeSettings({ value, scope }: SectionEditorProps) {
   const drawn = useDrawnThemes()
   const { view } = useConfig(themeSection, scope)
   const [error, setError] = useState('')
-  const choice = choiceOf(value)
-  const own = Object.values(view?.sources ?? {}).includes(scope)
+  const { current } = useWorkspace()
+  const [everywhere, setEverywhere] = useState(false)
+  const here = scope === 'user' && !everywhere ? current : undefined
+  const place: ThemePlace = here ? 'workspace' : scope
+  const choice = choiceIn(value, here?.theme)
+  const own = here ? !!here.theme : Object.values(view?.sources ?? {}).includes(scope)
 
   const run = (saving: Promise<void>) => {
     setError('')
     saving.catch((err: Error) => setError(err.message))
   }
-  const choose = (patch: Partial<ThemeChoice>) => run(chooseThemes(patch, scope))
+  const choose = (patch: Partial<ThemeChoice>) => run(chooseThemes(patch, place))
   const editor = useContributions(themeEditors)[0]
   const open = (what?: Parameters<ThemeEditorContribution['open']>[1]) => {
     const registry = currentRegistry()
@@ -45,6 +51,17 @@ export default function ThemeSettings({ value, scope }: SectionEditorProps) {
   return (
     <Stack spacing={2.5}>
       {error && <Alert severity="error">The theme was not saved: {error}</Alert>}
+      {scope === 'user' && current && (
+        <Stack spacing={0.75}>
+          <ToggleButtonGroup exclusive size="small" color="primary" value={here ? 'here' : 'everywhere'} onChange={(_, v) => v && setEverywhere(v === 'everywhere')} aria-label="Where this theme is seen" sx={{ '& > *': { textTransform: 'none' } }}>
+            <ToggleButton value="here">This workspace: {current.name}</ToggleButton>
+            <ToggleButton value="everywhere">My default</ToggleButton>
+          </ToggleButtonGroup>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {here ? 'Give each workspace its own theme, and you can tell at a glance which one you are in.' : 'Your workspaces look like this until you choose a theme for one of them.'}
+          </Typography>
+        </Stack>
+      )}
       <Row title="App" about="Pages, editors and dialogs">
         <Card title="System" about="Light or dark, as this computer is" chosen={choice.app === systemTheme} onChoose={() => choose({ app: systemTheme })}>
           <Box sx={{ position: 'relative' }}>
@@ -91,9 +108,11 @@ export default function ThemeSettings({ value, scope }: SectionEditorProps) {
       )}
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {scope === 'user' ? (own ? 'You chose these yourself.' : "You see your team's themes until you choose your own.") : 'Everyone on the team sees these until they choose their own.'}
+          {here
+            ? own ? `You chose these for ${here.name}.` : `${here.name} looks like your default until you choose here.`
+            : scope === 'user' ? (own ? 'You chose these yourself.' : "You see your team's themes until you choose your own.") : 'Everyone on the team sees these until they choose their own.'}
         </Typography>
-        {own && <Button size="small" onClick={() => run(resetThemes(scope))}>{scope === 'user' ? "Use the team's" : 'Back to the defaults'}</Button>}
+        {own && <Button size="small" onClick={() => run(resetThemes(place))}>{here ? 'Use my default' : scope === 'user' ? "Use the team's" : 'Back to the defaults'}</Button>}
       </Stack>
     </Stack>
   )
