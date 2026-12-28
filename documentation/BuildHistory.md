@@ -2975,3 +2975,7 @@ PDF and Word files put in a Volume and looked after there (2026-12-28; [VolumeFi
 ### Forge 84b-3
 
 PDF and Word files are searched, read and cited by page (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84b-3-searched-and-cited)). A background reader (`features/kb/reading`) keeps each file's text beside it. `IsText` is true for these files now. Read a Volume file's text with `volumeservice.ReadSource` and `TextOf`, never `os.ReadFile`, and show a `*volumeservice.NotRead` as it is. `retrieval.Location` has `Page` and `PageEnd`: code that copies a location by its fields copies these too. `volumeservice.FileEvents` gained `FileRead` and `FileAgain`.
+
+### Forge 84c-1
+
+A PDF of a Volume opens in Axiom at the cited passage, marked (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-1-opened-at-the-passage)). `features/kb/pages` draws pages and finds words in them, and holds what turns pages into Markdown (moved from `kb/reading`), so that a citation's lines lead back to places. A citation's `onCite` gets what it was cited for besides its number, and `openSegment` takes it. A new type of thing a tab may show is added to `wiring/things.go`, or the chat may be told what a Volume closed to AI holds.
