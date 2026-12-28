@@ -138,6 +138,17 @@ type CheckoutArgs struct {
 	// 74g-1). It is given when the connection has a publishable key; without
 	// one the session has a url as ever, so a caller handles both.
 	Embed bool `json:"embed,omitempty"`
+	// Coupon takes its percentage off a new subscription's bills (forge
+	// 88m-2).
+	Coupon string `json:"coupon,omitempty"`
+}
+
+// Coupon is a percentage off a subscription's bills for some months.
+type Coupon struct {
+	ID         string `json:"id"`
+	Name       string `json:"name,omitempty"`
+	PercentOff int64  `json:"percentOff"` // 100 is free
+	Months     int64  `json:"months"`
 }
 
 // Session is a Checkout session.
@@ -348,6 +359,8 @@ func CheckCheckout(a CheckoutArgs) error {
 		return connectors.Errorf(connectors.CodeInvalid, "expiresAt is a time like 2026-12-27T15:00:00Z")
 	case a.TrialDays < 0 || (a.TrialDays > 0 && a.Mode != "subscription"):
 		return connectors.Errorf(connectors.CodeInvalid, "trialDays is for a subscription, and not below 0")
+	case a.Coupon != "" && a.Mode != "subscription":
+		return connectors.Errorf(connectors.CodeInvalid, "a coupon is for a subscription")
 	}
 	for i, o := range a.ShippingOptions {
 		if strings.TrimSpace(o.Name) == "" || len(o.Name) > 100 || o.Amount < 0 || o.MinDays < 0 || o.MaxDays < 0 || (o.MaxDays > 0 && o.MinDays > o.MaxDays) {
@@ -502,6 +515,11 @@ const (
   "cancelAtPeriodEnd":{"type":"boolean","description":"Whether it ends at the end of the period instead of renewing"},
   "trialEnd":{"type":"string","description":"When a trial ends, RFC 3339"},
   "metadata":` + metadata + `},"required":["id","status","customer","items","cancelAtPeriodEnd"]}`
+	CouponSchema = `{"type":"object","description":"A percentage off a subscription's bills for some months","properties":{
+  "id":{"type":"string","description":"The coupon's id"},
+  "name":{"type":"string","description":"Its name, printed on the bills it is taken off"},
+  "percentOff":{"type":"integer","description":"The percentage taken off; 100 is free"},
+  "months":{"type":"integer","description":"For how many months from when a subscription is given it"}},"required":["id","percentOff","months"]}`
 	PortalSchema = `{"type":"object","description":"A customer portal session","properties":{
   "id":{"type":"string","description":"The session's id"},
   "url":{"type":"string","description":"The page to send the customer to, where they change their card, plan or cancel"}},"required":["id","url"]}`
@@ -664,7 +682,8 @@ func Contract() connectors.Contract {
   "shippingOptions":{"type":"array","maxItems":5,"items":`+shippingOptionSchema+`,"description":"The ways of sending it the customer chooses from, with a shippingAddress"},
   "automaticTax":{"type":"boolean","description":"Have Stripe Tax add the tax for where the customer is; the account must have it turned on. Prices are then without tax"},
   "expiresAt":{"type":"string","description":"When it can no longer be paid, RFC 3339, 30 minutes to 24 hours from now; 24 hours when left out"},
-  "embed":{"type":"boolean","description":"Ask for Stripe's payment form inside a page of your own, opened with the clientSecret and publishableKey given back, instead of a page of Stripe's. The customer comes back to successUrl once done. A connection without a publishable key gives a url as ever"}`, "key", "mode", "lines", "successUrl"),
+  "embed":{"type":"boolean","description":"Ask for Stripe's payment form inside a page of your own, opened with the clientSecret and publishableKey given back, instead of a page of Stripe's. The customer comes back to successUrl once done. A connection without a publishable key gives a url as ever"},
+  "coupon":{"type":"string","description":"In subscription mode, a coupon's id (coupon.create): its percentage is off the first bills"}`, "key", "mode", "lines", "successUrl"),
 				Result: json.RawMessage(SessionSchema), Examples: ex(`{"key":"inv-1042-pay-1","mode":"payment","customer":"cus_1","lines":[{"name":"Invoice AX-1042","unitAmount":12000,"currency":"usd","quantity":1}],"successUrl":"https://ledgerly.test/paid","clientReference":"inv-1042"}`, exSession),
 				Errors: errs(connectors.CodeInvalid, connectors.CodeNotFound, connectors.CodeConflict),
 			},
@@ -723,20 +742,33 @@ func Contract() connectors.Contract {
 				Errors: errs(connectors.CodeNotFound),
 			},
 			{
+				ID: "coupon.create", Title: "Create a coupon", Description: "Makes a coupon: a percentage off a subscription's bills for some months from when it is given, 100 for free. Give it to a subscription with subscription.update, or to a new one with checkout.create. On a yearly price a coupon of any length takes its percentage off the whole year's bill if that falls within its months.",
+				Effect: connectors.EffectWrite, Key: "key",
+				Args: obj(`"key":{"type":"string","description":"Our id for this coupon, so a retried call makes one"},
+  "name":{"type":"string","maxLength":40,"description":"Its name, printed on the bills it is taken off, e.g. Holidays"},
+  "percentOff":{"type":"integer","minimum":1,"maximum":100,"description":"The percentage taken off; 100 is free"},
+  "months":{"type":"integer","minimum":1,"maximum":36,"description":"For how many months"}`, "key", "name", "percentOff", "months"),
+				Result: json.RawMessage(CouponSchema), Examples: ex(`{"key":"discount-holidays","name":"Holidays","percentOff":50,"months":1}`, `{"id":"cpn_1","name":"Holidays","percentOff":50,"months":1}`),
+				Errors: errs(connectors.CodeInvalid, connectors.CodeConflict),
+			},
+			{
 				ID: "subscription.get", Title: "Read a subscription", Description: "A subscription by id: its status, items and quantities, and when its period ends.",
 				Effect: connectors.EffectRead, Args: byID("subscription"),
 				Result: json.RawMessage(SubscriptionSchema), Examples: ex(`{"id":"sub_1"}`, exSubscription),
 				Errors: errs(connectors.CodeNotFound),
 			},
 			{
-				ID: "subscription.update", Title: "Change a subscription", Description: "Changes a subscription's one item: its quantity (such as seats) or its price (a plan change), prorated by default; or whether it cancels at the end of the period (false takes a cancel back).",
+				ID: "subscription.update", Title: "Change a subscription", Description: "Changes a subscription's one item: its quantity (such as seats) or its price (a plan change), prorated by default; whether it cancels at the end of the period (false takes a cancel back); or the coupon taken off its next bills.",
 				Effect: connectors.EffectWrite, Key: "key",
 				Args: obj(`"key":{"type":"string","description":"Our id for this change, so a retried call changes it once"},
   "id":{"type":"string","description":"The subscription's id"},
   "quantity":{"type":"integer","minimum":1,"description":"The new quantity"},
   "price":{"type":"string","description":"The new price's id"},
   "cancelAtPeriodEnd":{"type":"boolean","description":"true ends it at the end of the period, false keeps it renewing"},
-  "prorate":{"type":"boolean","description":"Whether to charge or credit the difference for the rest of the period; true when left out"}`, "key", "id"),
+  "prorate":{"type":"boolean","description":"Whether to charge or credit the difference for the rest of the period; true when left out"},
+  "coupon":{"type":"string","description":"A coupon's id: its percentage is off the bills of its months from now, in place of any discount the subscription has"},
+  "removeDiscount":{"type":"boolean","description":"true takes away the discount it has"},
+  "metadata":{"type":"object","additionalProperties":{"type":"string"},"description":"Our own keys and values to keep on it beside those it has; an empty value removes its key"}`, "key", "id"),
 				Result: json.RawMessage(SubscriptionSchema), Examples: ex(`{"key":"seats-sub_1-4","id":"sub_1","quantity":4}`, `{"id":"sub_1","status":"active","customer":"cus_1","items":[{"id":"si_1","price":"price_1","quantity":4}],"currentPeriodEnd":"2027-01-11T15:00:00Z","cancelAtPeriodEnd":false}`),
 				Errors: errs(connectors.CodeInvalid, connectors.CodeNotFound, connectors.CodeConflict),
 			},

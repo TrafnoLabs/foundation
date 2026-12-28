@@ -122,8 +122,8 @@ func setup(t *testing.T) *fixture {
 		p.service = appcatalogimpl.New(appcatalogimpl.WithDB(gdb), appcatalogimpl.WithDeps(func() appcatalogimpl.Deps {
 			return appcatalogimpl.Deps{Projections: withWords{pr}, Registry: reg, Policy: pol, Now: func() time.Time { return *f.now.Load() },
 				Tenant: func(_ context.Context, id uint64) (bool, error) { return id == seller || id == tenant, nil },
-				Selling: func(ctx context.Context, of uint64) ([]appcatalogservice.SaleItem, map[string]string, error) {
-					return selling.Items(ctx, p.deps, of)
+				Selling: func(ctx context.Context, of uint64) (appcatalogservice.Shop, error) {
+					return selling.Shop(ctx, p.deps, of)
 				}}
 		}))
 		f.ps = append(f.ps, p)
@@ -204,7 +204,9 @@ func TestKeeper(t *testing.T) {
 	f := setup(t)
 	f.entity(seller, "crmCompany", map[string]string{"name": "text"})
 	f.entity(seller, "billingItem", map[string]string{"name": "text", "rate": "text", "interval": "text", "active": "bool"})
-	f.entity(seller, "billingSubscription", map[string]string{"customer": "text", "item": "text", "status": "text", "currentPeriodEnd": "dateTime", "cancelAtPeriodEnd": "bool"})
+	f.entity(seller, "billingSubscription", map[string]string{"customer": "text", "item": "text", "status": "text", "currentPeriodEnd": "dateTime", "cancelAtPeriodEnd": "bool",
+		"rate": "text", "interval": "text", "discount": "text", "discountName": "text", "discountPercent": "number", "discountUntil": "dateTime"})
+	f.entity(seller, "billingSettings", map[string]string{"currency": "text"})
 	f.entity(tenant, "word", map[string]string{"text": "text"})
 	admin := person(1, seller)
 	create := func(in uint64, entity, id string, values map[string]any) features.ServiceResponse {
@@ -215,7 +217,13 @@ func TestKeeper(t *testing.T) {
 	f.ok(create(seller, "billingItem", "i2", map[string]any{"name": "An hour", "rate": "90.00", "interval": "none"}))
 	until := f.now.Load().Add(30 * 24 * time.Hour)
 	// a subscription from before anything was sold here is taken in too
-	f.ok(create(seller, "billingSubscription", "sub_1", map[string]any{"customer": "c1", "item": "i1", "status": "active", "currentPeriodEnd": until.Format(time.RFC3339)}))
+	f.ok(create(seller, "billingSettings", "business", map[string]any{"currency": "eur"}))
+	f.ok(create(seller, "billingSubscription", "sub_1", map[string]any{"customer": "c1", "item": "i1", "status": "active", "currentPeriodEnd": until.Format(time.RFC3339),
+		"rate": "12.00", "interval": "month", "discount": "d1", "discountName": "Launch", "discountPercent": 50, "discountUntil": until.Format(time.RFC3339)}))
+	shop, err := selling.Shop(t.Context(), f.ps[0].deps, seller)
+	if b := shop.Bills["sub_1"]; err != nil || shop.Currency != "eur" || shop.Manages || b.Rate != "12.00" || b.Interval != "month" || b.Discount != "d1" || b.DiscountOff != 50 || !b.DiscountUntil.Equal(until.Truncate(time.Second)) {
+		t.Fatalf("the shop: %+v, %v", shop, err)
+	}
 
 	s := f.ps[0].service
 	f.ok(s.SetSeller(appcatalogservice.SetSellerArgs{ServiceArgs: admin, TenantID: seller}).Common)

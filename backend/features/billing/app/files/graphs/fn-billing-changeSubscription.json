@@ -1,0 +1,1067 @@
+{
+  "id": "fn-billing-changeSubscription",
+  "name": "Change a subscription",
+  "description": "Changes a customer's subscription in Stripe (forge 88m-1, 88m-2), as the caller: how many it is for (the difference for the rest of the period goes on the next bill), whether it ends when its period does, or its discount (one replaces the one it has; only on monthly bills). Billing's record follows from Stripe's event, never from here. Keyed by the change and the last event the subscription had, so asking again before Stripe answered changes it once. Answers {changed, error}: changed is false when it was so already.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "subscription",
+            "type": "string",
+            "description": "The subscription's id (sub_...)"
+          },
+          {
+            "id": "quantity",
+            "type": "number",
+            "optional": true,
+            "description": "How many it is for from now on; 0 or none leaves it"
+          },
+          {
+            "id": "ends",
+            "type": "string",
+            "optional": true,
+            "description": "yes ends it when its period does, no takes that back; empty leaves it"
+          },
+          {
+            "id": "discount",
+            "type": "string",
+            "optional": true,
+            "description": "A discount's id to give it, none to take away the one it has; empty leaves it"
+          }
+        ]
+      }
+    },
+    {
+      "id": "subId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "let x = string(subscription ?? \"\"); x == \"\" ? \"none\" : x"
+      }
+    },
+    {
+      "id": "sub",
+      "type": "records.get",
+      "title": "The subscription",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSubscription"
+      }
+    },
+    {
+      "id": "discId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "let x = string(discount ?? \"\"); x == \"\" ? \"none\" : x"
+      }
+    },
+    {
+      "id": "disc",
+      "type": "records.get",
+      "title": "The discount",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "entity": "billingDiscount"
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let q = int(qty ?? 0);\nlet e = string(ends ?? \"\");\nlet want = string(did ?? \"\");\nlet today = date(string(clock));\nlet has = string(b?.discount ?? \"\") != \"\" \u0026\u0026 string(b?.discountUntil ?? \"\") != \"\" \u0026\u0026 today \u003c date(string(b.discountUntil)) ? string(b.discount) : \"\";\nlet newQ = q \u003e 0 \u0026\u0026 q != int(b?.quantity ?? 1) ? q : 0;\nlet newE = e == \"yes\" \u0026\u0026 b?.cancelAtPeriodEnd != true ? \"yes\" : e == \"no\" \u0026\u0026 b?.cancelAtPeriodEnd == true ? \"no\" : \"\";\nlet gives = want != \"\" \u0026\u0026 want != \"none\" \u0026\u0026 want != has;\nlet takes = want == \"none\" \u0026\u0026 string(b?.discount ?? \"\") != \"\";\nlet error = b == nil ? \"there is no subscription \" + string(id ?? \"\")\n    : !(string(b?.status ?? \"\") in [\"active\", \"trialing\", \"pastDue\"]) ? \"the subscription has ended or never began\"\n    : string(s?.stripeConnection ?? \"\") == \"\" ? \"set the Stripe connection in the business settings first\"\n    : q \u003c 0 || q \u003e 10000 ? \"say how many it is for, 1 to 10000\"\n    : !(e in [\"\", \"yes\", \"no\"]) ? \"ends is yes, no or empty\"\n    : gives \u0026\u0026 (d == nil || d?.active != true || string(d?.coupon ?? \"\") == \"\") ? \"there is no such discount, or it was stopped\"\n    : gives \u0026\u0026 string(b?.interval ?? \"\") != \"month\" ? \"a discount is for a subscription billed monthly\"\n    : gives \u0026\u0026 len(d?.items ?? []) \u003e 0 \u0026\u0026 !(string(b?.item ?? \"\") in d.items) ? \"the discount is not for what it subscribes to\"\n    : \"\";\n{error: error, change: error == \"\" \u0026\u0026 (newQ \u003e 0 || newE != \"\" || gives || takes),\n connection: string(s?.stripeConnection ?? \"\"), id: string(id ?? \"\"), quantity: newQ, ends: newE,\n coupon: gives ? string(d?.coupon ?? \"\") : \"\", remove: takes,\n metadata: gives \u0026\u0026 d != nil ? {discount: want, discountName: string(d.name), discountPercent: string(int(d.percent)), discountMonths: \"\", discountUntil: today.AddDate(0, int(d.months), 0).UTC().Format(\"2006-01-02T15:04:05Z07:00\")}\n   : takes ? {discount: \"\", discountName: \"\", discountPercent: \"\", discountMonths: \"\", discountUntil: \"\"} : nil,\n key: \"billing-chg-\" + string(id ?? \"\") + \"-\" + replace(string(b?.lastEventAt ?? \"\"), \":\", \"\") + \"-\" + string(newQ) + \"-\" + newE + \"-\" + (gives ? want : takes ? \"none\" : \"\")}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.error != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1700,
+        "y": 0
+      }
+    },
+    {
+      "id": "errText",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.error"
+      }
+    },
+    {
+      "id": "no",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 600
+      },
+      "config": {
+        "type": "bool",
+        "expr": "false"
+      }
+    },
+    {
+      "id": "yes",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "true"
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "failOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "changed",
+            "type": "bool",
+            "description": "Whether it was changed"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not"
+          }
+        ]
+      }
+    },
+    {
+      "id": "goes",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.change"
+      }
+    },
+    {
+      "id": "goIf",
+      "type": "flow.branch",
+      "position": {
+        "x": 2040,
+        "y": 200
+      }
+    },
+    {
+      "id": "sameOut",
+      "type": "flow.return",
+      "title": "It is so already",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "changed",
+            "type": "bool",
+            "description": "Whether it was changed"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not"
+          }
+        ]
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.connection"
+      }
+    },
+    {
+      "id": "pKey",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.key"
+      }
+    },
+    {
+      "id": "pId",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.id"
+      }
+    },
+    {
+      "id": "pQty",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "number",
+        "expr": "plan.quantity \u003e 0 ? plan.quantity : nil"
+      }
+    },
+    {
+      "id": "pEnds",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1400
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.ends == \"\" ? nil : plan.ends == \"yes\""
+      }
+    },
+    {
+      "id": "pCoupon",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1600
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.coupon == \"\" ? nil : plan.coupon"
+      }
+    },
+    {
+      "id": "pRemove",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1800
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.remove ? true : nil"
+      }
+    },
+    {
+      "id": "pMeta",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 2000
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.metadata"
+      }
+    },
+    {
+      "id": "update",
+      "type": "connector.call",
+      "title": "Change it in Stripe",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "operation": "subscription.update",
+        "inputs": [
+          {
+            "id": "key",
+            "name": "Key",
+            "type": "string",
+            "description": "Our id for this change, so a retried call changes it once"
+          },
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The subscription's id"
+          },
+          {
+            "id": "quantity",
+            "name": "Quantity",
+            "type": "number",
+            "optional": true,
+            "description": "The new quantity"
+          },
+          {
+            "id": "price",
+            "name": "Price",
+            "type": "string",
+            "optional": true,
+            "description": "The new price's id"
+          },
+          {
+            "id": "cancelAtPeriodEnd",
+            "name": "CancelAtPeriodEnd",
+            "type": "bool",
+            "optional": true,
+            "description": "true ends it at the end of the period, false keeps it renewing"
+          },
+          {
+            "id": "prorate",
+            "name": "Prorate",
+            "type": "bool",
+            "optional": true,
+            "description": "Whether to charge or credit the difference for the rest of the period; true when left out"
+          },
+          {
+            "id": "coupon",
+            "name": "Coupon",
+            "type": "string",
+            "optional": true,
+            "description": "A coupon's id: its percentage is off the bills of its months from now, in place of any discount the subscription has"
+          },
+          {
+            "id": "removeDiscount",
+            "name": "RemoveDiscount",
+            "type": "bool",
+            "optional": true,
+            "description": "true takes away the discount it has"
+          },
+          {
+            "id": "metadata",
+            "name": "Metadata",
+            "type": "json",
+            "optional": true,
+            "description": "Our own keys and values to keep on it beside those it has; an empty value removes its key"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The subscription's id, sub_..."
+          },
+          {
+            "id": "status",
+            "name": "Status",
+            "type": "string",
+            "description": "Where it is: active and trialing are paid up"
+          },
+          {
+            "id": "customer",
+            "name": "Customer",
+            "type": "string",
+            "description": "The customer's id"
+          },
+          {
+            "id": "items",
+            "name": "Items",
+            "type": "json",
+            "description": "Its prices and quantities"
+          },
+          {
+            "id": "currentPeriodEnd",
+            "name": "CurrentPeriodEnd",
+            "type": "string",
+            "description": "When the period paid for ends and the next bill is due, RFC 3339"
+          },
+          {
+            "id": "cancelAtPeriodEnd",
+            "name": "CancelAtPeriodEnd",
+            "type": "bool",
+            "description": "Whether it ends at the end of the period instead of renewing"
+          },
+          {
+            "id": "trialEnd",
+            "name": "TrialEnd",
+            "type": "string",
+            "description": "When a trial ends, RFC 3339"
+          },
+          {
+            "id": "metadata",
+            "name": "Metadata",
+            "type": "json",
+            "description": "Our own keys and values kept on the object, e.g. the invoice's record id"
+          }
+        ],
+        "connection": true,
+        "effect": "write",
+        "sample": {
+          "cancelAtPeriodEnd": false,
+          "currentPeriodEnd": "2027-01-11T15:00:00Z",
+          "customer": "cus_1",
+          "id": "sub_1",
+          "items": [
+            {
+              "id": "si_1",
+              "price": "price_1",
+              "quantity": 4
+            }
+          ],
+          "status": "active"
+        },
+        "title": "Change a subscription"
+      }
+    },
+    {
+      "id": "stripeErr",
+      "type": "data.expression",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Stripe refused: \" + string(err?.message ?? err ?? \"\")"
+      }
+    },
+    {
+      "id": "refusedOut",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "changed",
+            "type": "bool",
+            "description": "Whether it was changed"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not"
+          }
+        ]
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "changed",
+            "type": "bool",
+            "description": "Whether it was changed"
+          },
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "subscription"
+      },
+      "to": {
+        "node": "subId",
+        "pin": "subscription"
+      }
+    },
+    {
+      "from": {
+        "node": "subId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sub",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "discount"
+      },
+      "to": {
+        "node": "discId",
+        "pin": "discount"
+      }
+    },
+    {
+      "from": {
+        "node": "discId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "disc",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "sub",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "b"
+      }
+    },
+    {
+      "from": {
+        "node": "disc",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "d"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "subscription"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "quantity"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "qty"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "ends"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "ends"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "discount"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "did"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "errText",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "changed"
+      }
+    },
+    {
+      "from": {
+        "node": "errText",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goes",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "goes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "goIf",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "false"
+      },
+      "to": {
+        "node": "sameOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sameOut",
+        "pin": "changed"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sameOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pKey",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pId",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pQty",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pEnds",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pCoupon",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pRemove",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pMeta",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "goIf",
+        "pin": "true"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "pKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "pId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "pQty",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "quantity"
+      }
+    },
+    {
+      "from": {
+        "node": "pEnds",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "cancelAtPeriodEnd"
+      }
+    },
+    {
+      "from": {
+        "node": "pCoupon",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "coupon"
+      }
+    },
+    {
+      "from": {
+        "node": "pRemove",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "removeDiscount"
+      }
+    },
+    {
+      "from": {
+        "node": "pMeta",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "metadata"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "error"
+      },
+      "to": {
+        "node": "stripeErr",
+        "pin": "err"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "refusedOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "no",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refusedOut",
+        "pin": "changed"
+      }
+    },
+    {
+      "from": {
+        "node": "stripeErr",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refusedOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "update",
+        "pin": "then"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "yes",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "changed"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "error"
+      }
+    }
+  ]
+}

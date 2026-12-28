@@ -317,6 +317,13 @@
             "type": "bool",
             "optional": true,
             "description": "Ask for Stripe's payment form inside a page of your own, opened with the clientSecret and publishableKey given back, instead of a page of Stripe's. The customer comes back to successUrl once done. A connection without a publishable key gives a url as ever"
+          },
+          {
+            "id": "coupon",
+            "name": "Coupon",
+            "type": "string",
+            "optional": true,
+            "description": "In subscription mode, a coupon's id (coupon.create): its percentage is off the first bills"
           }
         ],
         "outputs": [

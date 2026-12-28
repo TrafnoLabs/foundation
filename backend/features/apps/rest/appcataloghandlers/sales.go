@@ -61,3 +61,47 @@ func (h *AppCatalogHandler) PayLink(c *gin.Context) {
 	resp := h.service.PayLink(appcatalogservice.PayLinkArgs{ServiceArgs: args, TenantID: req.TenantID, Subscription: req.Subscription})
 	c.JSON(int(resp.Common.Code), appcatalogdto.PayLinkResponse{Status: rest.StatusFrom(resp.Common), URL: resp.URL})
 }
+
+// SubscribeLink handles POST /api/v1/apps/catalog/subscribe-link.
+func (h *AppCatalogHandler) SubscribeLink(c *gin.Context) {
+	var req appcatalogdto.SubscribeLinkRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := h.service.SubscribeLink(appcatalogservice.SubscribeLinkArgs{ServiceArgs: args, TenantID: req.TenantID, Item: req.Item, Quantity: req.Quantity})
+	c.JSON(int(resp.Common.Code), appcatalogdto.SubscribeLinkResponse{Status: rest.StatusFrom(resp.Common), URL: resp.URL, Discount: resp.Discount})
+}
+
+// ChangeSubscription handles POST /api/v1/apps/catalog/change-subscription.
+func (h *AppCatalogHandler) ChangeSubscription(c *gin.Context) {
+	var req appcatalogdto.ChangeSubscriptionRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := h.service.ChangeSubscription(req.ToArgs(args))
+	c.JSON(int(resp.Common.Code), appcatalogdto.ChangeSubscriptionResponse{Status: rest.StatusFrom(resp.Common), Changed: resp.Changed})
+}
+
+// SaveDiscount handles POST /api/v1/apps/catalog/save-discount.
+func (h *AppCatalogHandler) SaveDiscount(c *gin.Context) {
+	var req appcatalogdto.SaveDiscountRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := h.service.SaveDiscount(req.ToArgs(args))
+	c.JSON(int(resp.Common.Code), appcatalogdto.SaveDiscountResponse{Status: rest.StatusFrom(resp.Common), ID: resp.ID})
+}
+
+// StopDiscount handles POST /api/v1/apps/catalog/stop-discount.
+func (h *AppCatalogHandler) StopDiscount(c *gin.Context) {
+	var req appcatalogdto.StopDiscountRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := h.service.StopDiscount(appcatalogservice.StopDiscountArgs{ServiceArgs: args, ID: req.ID})
+	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
+}

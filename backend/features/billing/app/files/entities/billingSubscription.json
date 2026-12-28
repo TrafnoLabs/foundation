@@ -133,6 +133,30 @@
       "name": "Billed every",
       "type": "text",
       "description": "The price's period: day, week, month or year (62i)"
+    },
+    {
+      "id": "discount",
+      "name": "Discount",
+      "type": "text",
+      "description": "The id of the discount it was last given (billingDiscount), from the subscription's metadata in Stripe; empty for none"
+    },
+    {
+      "id": "discountName",
+      "name": "Discount name",
+      "type": "text",
+      "description": "The discount's name"
+    },
+    {
+      "id": "discountPercent",
+      "name": "Percent off",
+      "type": "number",
+      "description": "The percentage the discount takes off its bills"
+    },
+    {
+      "id": "discountUntil",
+      "name": "Discount ends",
+      "type": "dateTime",
+      "description": "When the discount ends; later bills are whole again"
     }
   ],
   "access": {

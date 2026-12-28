@@ -364,6 +364,8 @@ func (s *Sim) route(w http.ResponseWriter, r *http.Request, a *Account) {
 		reply(w, o)
 	case p[0] == "prices" && len(p) == 1 && r.Method == "POST":
 		s.createPrice(w, a, f)
+	case p[0] == "coupons" && len(p) == 1 && r.Method == "POST":
+		s.createCoupon(w, a, f)
 	case p[0] == "checkout" && len(p) == 2 && p[1] == "sessions" && r.Method == "POST":
 		s.createSession(w, a, f)
 	case p[0] == "checkout" && len(p) == 3 && p[1] == "sessions" && r.Method == "GET":
@@ -553,13 +555,21 @@ func (s *Sim) createSession(w http.ResponseWriter, a *Account, f url.Values) {
 		id = a.id("cs_live")
 	}
 	trial, _ := num(f, "subscription_data[trial_period_days]")
+	var coupon map[string]any
+	if cid := f.Get("discounts[0][coupon]"); cid != "" {
+		if coupon = a.objects[cid]; coupon == nil || coupon["object"] != "coupon" {
+			fail(w, 400, "invalid_request_error", "resource_missing", "No such coupon: '"+cid+"'", "discounts[0][coupon]")
+			return
+		}
+	}
+	off := percentOf(total, coupon)
 	o := map[string]any{"id": id, "object": "checkout.session", "url": s.base() + "/c/pay/" + id, "mode": mode, "status": "open", "payment_status": "unpaid",
 		"customer": nilIfEmpty(f.Get("customer")), "customer_email": nilIfEmpty(f.Get("customer_email")), "payment_intent": nil, "subscription": nil, "invoice": nil,
-		"amount_total": total, "currency": cur, "client_reference_id": nilIfEmpty(f.Get("client_reference_id")), "metadata": metadata(f, "metadata"),
+		"amount_total": total - off, "currency": cur, "client_reference_id": nilIfEmpty(f.Get("client_reference_id")), "metadata": metadata(f, "metadata"),
 		"expires_at": expires, "success_url": f.Get("success_url"), "cancel_url": f.Get("cancel_url"),
-		"amount_subtotal": total, "total_details": map[string]any{"amount_discount": int64(0), "amount_shipping": int64(0), "amount_tax": int64(0)},
+		"amount_subtotal": total, "total_details": map[string]any{"amount_discount": off, "amount_shipping": int64(0), "amount_tax": int64(0)},
 		"automatic_tax": map[string]any{"enabled": f.Get("automatic_tax[enabled]") == "true", "status": nil}, "shipping_cost": nil, "collected_information": nil,
-		"ui_mode": "hosted_page", "_lines": lines, "_trial": trial, "_countries": countries, "_rates": rates}
+		"ui_mode": "hosted_page", "_lines": lines, "_trial": trial, "_countries": countries, "_rates": rates, "_coupon": coupon}
 	if embed { // a form in the seller's page has no page of its own
 		o["ui_mode"], o["url"], o["client_secret"], o["return_url"] = "embedded_page", nil, id+"_secret_sim", f.Get("return_url")
 	}
@@ -705,6 +715,40 @@ func toInt(v any) int64 {
 	return 0
 }
 
+func (s *Sim) createCoupon(w http.ResponseWriter, a *Account, f url.Values) {
+	percent, _ := num(f, "percent_off")
+	months, _ := num(f, "duration_in_months")
+	switch {
+	case percent < 1 || percent > 100:
+		invalid(w, "percent_off", "Invalid percent_off: must be greater than 0 and at most 100.")
+		return
+	case f.Get("duration") != "repeating" || months < 1:
+		invalid(w, "duration_in_months", "You must pass duration_in_months when the duration is repeating.")
+		return
+	case len(f.Get("name")) > 40:
+		invalid(w, "name", "Invalid string: must be at most 40 characters")
+		return
+	}
+	o := map[string]any{"id": a.id("cpn"), "object": "coupon", "name": f.Get("name"), "percent_off": percent, "duration": "repeating", "duration_in_months": months, "valid": true}
+	a.objects[o["id"].(string)] = o
+	reply(w, o)
+}
+
+// percentOf is what a coupon takes off an amount, nothing for none.
+func percentOf(amount int64, coupon map[string]any) int64 {
+	if coupon == nil {
+		return 0
+	}
+	return (amount*toInt(coupon["percent_off"]) + 50) / 100
+}
+
+// discount gives a subscription a coupon for its months from start, in
+// place of the one it has. As Stripe does, it names only the discount.
+func (s *Sim) discount(a *Account, sub, coupon map[string]any, start time.Time) {
+	sub["discounts"] = []any{a.id("di")}
+	sub["_coupon"], sub["_couponEnd"] = coupon, start.AddDate(0, int(toInt(coupon["duration_in_months"])), 0).Unix()
+}
+
 func (s *Sim) updateSubscription(w http.ResponseWriter, a *Account, id string, f url.Values) {
 	sub := a.objects[id]
 	if sub == nil || sub["object"] != "subscription" {
@@ -743,6 +787,26 @@ func (s *Sim) updateSubscription(w http.ResponseWriter, a *Account, id string, f
 	if c := f.Get("cancel_at_period_end"); c != "" {
 		sub["cancel_at_period_end"] = c == "true"
 	}
+	if cid := f.Get("discounts[0][coupon]"); cid != "" {
+		c := a.objects[cid]
+		if c == nil || c["object"] != "coupon" {
+			fail(w, 400, "invalid_request_error", "resource_missing", "No such coupon: '"+cid+"'", "discounts[0][coupon]")
+			return
+		}
+		s.discount(a, sub, c, s.now())
+	} else if f.Has("discounts") {
+		sub["discounts"], sub["_coupon"], sub["_couponEnd"] = []any{}, nil, nil
+	}
+	meta := map[string]any{} // its own, not the session's it came from
+	if m, ok := sub["metadata"].(map[string]any); ok {
+		maps.Copy(meta, m)
+	}
+	for k, v := range metadata(f, "metadata") {
+		if meta[k] = v; v == "" {
+			delete(meta, k)
+		}
+	}
+	sub["metadata"] = meta
 	s.event(a, "customer.subscription.updated", public(sub))
 	reply(w, public(sub))
 }
