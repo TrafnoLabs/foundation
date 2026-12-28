@@ -1,14 +1,14 @@
 {
   "id": "cmd-billing-subscription-apply",
   "name": "billing.subscription.apply",
-  "description": "Makes or changes a subscription from one of Stripe's subscription events (forge 55d), sent only by the billing app's job billing-subscriptionApply. Events may come twice and out of order: one that happened before the last applied (lastEventAt) is refused, a canceled subscription is never brought back, and the customer and item, once known, are kept unless the event names them.",
+  "description": "Makes or changes a subscription from one of Stripe's subscription events (forge 55d), sent only by the billing app's job billing-subscriptionApply. Events may come twice and out of order: one that happened before the last applied (lastEventAt) is refused, a canceled subscription is never brought back, and the customer and item, once known, are kept unless the event names them. Its discount is what the event says: one given at Checkout runs its months from when the subscription began, and an event without one takes it away (forge 88m-2).",
   "kind": "command",
   "version": 1,
   "owner": "app:billing",
   "spec": {
     "command": "subscription.apply",
     "title": "Apply a Stripe subscription event",
-    "description": "Makes or changes the target subscription (its Stripe id); args {at (when the event happened, RFC 3339), status, customer?, item?, name?, quantity?, price?, stripeCustomer?, currentPeriodEnd?, cancelAtPeriodEnd?, trialEnd?, rate?, interval?}.",
+    "description": "Makes or changes the target subscription (its Stripe id); args {at (when the event happened, RFC 3339), status, customer?, item?, name?, quantity?, price?, stripeCustomer?, currentPeriodEnd?, cancelAtPeriodEnd?, trialEnd?, rate?, interval?, discount?, discountName?, discountPercent?, discountMonths?, discountUntil?}.",
     "args": {
       "type": "object",
       "properties": {
@@ -63,6 +63,26 @@
         "interval": {
           "type": "string",
           "description": "The price's period, day, week, month or year, when known"
+        },
+        "discount": {
+          "type": "string",
+          "description": "The discount it has (billingDiscount), empty for none; left out keeps what it has"
+        },
+        "discountName": {
+          "type": "string",
+          "description": "The discount's name"
+        },
+        "discountPercent": {
+          "type": "number",
+          "description": "The percentage taken off"
+        },
+        "discountMonths": {
+          "type": "number",
+          "description": "How many months it is taken off for, from when the subscription got it, when discountUntil is not known"
+        },
+        "discountUntil": {
+          "type": "string",
+          "description": "When the discount ends, RFC 3339"
         }
       },
       "required": [
@@ -100,7 +120,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let at = string(args?.at ?? \"\");\nlet st = string(args?.status ?? \"\");\nlet prev = string(state?.lastEventAt ?? \"\");\nlet vals = {status: st, lastEventAt: at,\n  name: string(args?.name ?? \"\") != \"\" ? string(args.name) : string(state?.name ?? target),\n  quantity: int(args?.quantity ?? state?.quantity ?? 1),\n  price: string(args?.price ?? state?.price ?? \"\"),\n  stripeCustomer: string(args?.stripeCustomer ?? state?.stripeCustomer ?? \"\"),\n  cancelAtPeriodEnd: args?.cancelAtPeriodEnd == true};\nlet c = string(args?.customer ?? \"\") != \"\" ? string(args.customer) : string(state?.customer ?? \"\");\nlet i = string(args?.item ?? \"\") != \"\" ? string(args.item) : string(state?.item ?? \"\");\nlet pe = string(args?.currentPeriodEnd ?? \"\");\nlet te = string(args?.trialEnd ?? \"\");\nlet more = concat(c != \"\" ? [[\"customer\", c]] : [], i != \"\" ? [[\"item\", i]] : [], pe != \"\" ? [[\"currentPeriodEnd\", pe]] : [], te != \"\" ? [[\"trialEnd\", te]] : [], st == \"canceled\" \u0026\u0026 string(state?.endedAt ?? \"\") == \"\" ? [[\"endedAt\", at]] : [],\n  string(args?.rate ?? \"\") != \"\" ? [[\"rate\", dec(string(args.rate), 2)]] : [], string(args?.interval ?? \"\") in [\"day\", \"week\", \"month\", \"year\"] ? [[\"interval\", string(args.interval)]] : []);\n{problem: !(st in [\"trialing\", \"active\", \"pastDue\", \"unpaid\", \"canceled\", \"incomplete\", \"incompleteExpired\", \"paused\"]) ? \"status \" + st + \" is not a subscription's\"\n    : !(at matches \"^\\\\d{4}-\\\\d\\\\d-\\\\d\\\\dT\") ? \"at is when the event happened, RFC 3339\"\n    : prev != \"\" \u0026\u0026 date(at) \u003c date(prev) ? \"stale: the subscription already has an event from \" + prev\n    : string(state?.status ?? \"\") == \"canceled\" \u0026\u0026 st != \"canceled\" ? \"stale: the subscription is already canceled\"\n    : \"\",\n create: state == nil,\n values: fromPairs(concat(toPairs(vals), more))}"
+        "expr": "let at = string(args?.at ?? \"\");\nlet st = string(args?.status ?? \"\");\nlet prev = string(state?.lastEventAt ?? \"\");\nlet vals = {status: st, lastEventAt: at,\n  name: string(args?.name ?? \"\") != \"\" ? string(args.name) : string(state?.name ?? target),\n  quantity: int(args?.quantity ?? state?.quantity ?? 1),\n  price: string(args?.price ?? state?.price ?? \"\"),\n  stripeCustomer: string(args?.stripeCustomer ?? state?.stripeCustomer ?? \"\"),\n  cancelAtPeriodEnd: args?.cancelAtPeriodEnd == true};\nlet c = string(args?.customer ?? \"\") != \"\" ? string(args.customer) : string(state?.customer ?? \"\");\nlet i = string(args?.item ?? \"\") != \"\" ? string(args.item) : string(state?.item ?? \"\");\nlet pe = string(args?.currentPeriodEnd ?? \"\");\nlet te = string(args?.trialEnd ?? \"\");\nlet more = concat(c != \"\" ? [[\"customer\", c]] : [], i != \"\" ? [[\"item\", i]] : [], pe != \"\" ? [[\"currentPeriodEnd\", pe]] : [], te != \"\" ? [[\"trialEnd\", te]] : [], st == \"canceled\" \u0026\u0026 string(state?.endedAt ?? \"\") == \"\" ? [[\"endedAt\", at]] : [],\n  string(args?.rate ?? \"\") != \"\" ? [[\"rate\", dec(string(args.rate), 2)]] : [], string(args?.interval ?? \"\") in [\"day\", \"week\", \"month\", \"year\"] ? [[\"interval\", string(args.interval)]] : []);\nlet told = args?.discount != nil;\nlet did = string(args?.discount ?? \"\");\nlet same = string(state?.discount ?? \"\") == did \u0026\u0026 string(state?.discountUntil ?? \"\") != \"\";\nlet months = int(args?.discountMonths ?? 0);\nlet until = string(args?.discountUntil ?? \"\") != \"\" ? string(args.discountUntil) : same ? string(state.discountUntil) : months \u003e 0 \u0026\u0026 at matches \"^\\\\d{4}-\\\\d\\\\d-\\\\d\\\\dT\" ? date(at).AddDate(0, months, 0).UTC().Format(\"2006-01-02T15:04:05Z07:00\") : \"\";\nlet discount = !told ? [] : did == \"\" ? (string(state?.discount ?? \"\") == \"\" ? [] : [[\"discount\", \"\"], [\"discountName\", \"\"], [\"discountPercent\", nil], [\"discountUntil\", nil]])\n  : concat([[\"discount\", did], [\"discountName\", string(args?.discountName ?? \"\")], [\"discountPercent\", int(args?.discountPercent ?? 0)]], until != \"\" ? [[\"discountUntil\", until]] : []);\n{problem: !(st in [\"trialing\", \"active\", \"pastDue\", \"unpaid\", \"canceled\", \"incomplete\", \"incompleteExpired\", \"paused\"]) ? \"status \" + st + \" is not a subscription's\"\n    : !(at matches \"^\\\\d{4}-\\\\d\\\\d-\\\\d\\\\dT\") ? \"at is when the event happened, RFC 3339\"\n    : prev != \"\" \u0026\u0026 date(at) \u003c date(prev) ? \"stale: the subscription already has an event from \" + prev\n    : string(state?.status ?? \"\") == \"canceled\" \u0026\u0026 st != \"canceled\" ? \"stale: the subscription is already canceled\"\n    : \"\",\n create: state == nil,\n values: fromPairs(concat(toPairs(vals), more, discount))}"
       }
     },
     {

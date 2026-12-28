@@ -19,6 +19,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
 	"github.com/SgtFlame/foundation/backend/features/apps/installs"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
+	appcatalogimpl "github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
@@ -35,12 +36,17 @@ const (
 	entityItem         = "billingItem"
 	entitySubscription = "billingSubscription"
 	entityCustomer     = "crmCompany"
+	entityDiscount     = "billingDiscount"
+	// changeGraph is in a Billing that can change subscriptions and give
+	// discounts (forge 88m)
+	changeGraph = "fn-billing-changeSubscription"
 )
 
-// Items are the seller's subscription items (what its Billing bills again
-// and again) and its customers' names by id.
-func Items(ctx context.Context, d data.Deps, seller uint64) ([]appcatalogservice.SaleItem, map[string]string, error) {
+// Shop is what the seller's Billing sells again and again, its customers'
+// names, what each subscription is billed and its discounts.
+func Shop(ctx context.Context, d data.Deps, seller uint64) (appcatalogservice.Shop, error) {
 	args := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipal(seller)}
+	out := appcatalogservice.Shop{Items: []appcatalogservice.SaleItem{}, Customers: map[string]string{}, Bills: map[string]appcatalogservice.Bill{}, Discounts: []appcatalogservice.Discount{}}
 	all := func(entity string, fields []string, each func(data.Record)) error {
 		for cursor := ""; ; {
 			res, err := data.Find(args, d, data.Query{Entity: entity, Fields: fields, Limit: 200, Cursor: cursor})
@@ -55,7 +61,8 @@ func Items(ctx context.Context, d data.Deps, seller uint64) ([]appcatalogservice
 			}
 		}
 	}
-	items := []appcatalogservice.SaleItem{}
+	// this is read because a subscription changed: with that change in it
+	settle(ctx, d, seller)
 	err := all(entityItem, []string{"name", "rate", "interval", "active"}, func(r data.Record) {
 		every := text(r, "interval")
 		if every == "" || every == "none" {
@@ -65,14 +72,58 @@ func Items(ctx context.Context, d data.Deps, seller uint64) ([]appcatalogservice
 		if string(r["active"]) == "false" {
 			price += ", no longer sold"
 		}
-		items = append(items, appcatalogservice.SaleItem{Item: text(r, "_id"), Name: text(r, "name"), Price: price})
+		out.Items = append(out.Items, appcatalogservice.SaleItem{Item: text(r, "_id"), Name: text(r, "name"), Price: price, Interval: every})
 	})
 	if err != nil {
-		return nil, nil, err
+		return out, err
 	}
-	names := map[string]string{}
-	err = all(entityCustomer, []string{"name"}, func(r data.Record) { names[text(r, "_id")] = text(r, "name") })
-	return items, names, err
+	if err := all(entityCustomer, []string{"name"}, func(r data.Record) { out.Customers[text(r, "_id")] = text(r, "name") }); err != nil {
+		return out, err
+	}
+	// all its fields: a Billing not updated yet has no discount in them
+	if err := all(entitySubscription, nil, func(r data.Record) {
+		out.Bills[text(r, "_id")] = appcatalogservice.Bill{Rate: text(r, "rate"), Interval: text(r, "interval"),
+			Discount: text(r, "discount"), DiscountName: text(r, "discountName"), DiscountOff: number(r, "discountPercent"), DiscountUntil: when(r, "discountUntil")}
+	}); err != nil {
+		return out, err
+	}
+	if err := all("billingSettings", []string{"currency"}, func(r data.Record) { out.Currency = text(r, "currency") }); err != nil {
+		return out, err
+	}
+	in, ok := installs.Running(ctx, d.Projections, seller, billing)
+	if _, has := in.Version.Graphs[changeGraph]; !ok || !has {
+		return out, nil
+	}
+	out.Manages = true
+	return out, all(entityDiscount, nil, func(r data.Record) {
+		x := appcatalogservice.Discount{ID: text(r, "_id"), Name: text(r, "name"), Percent: number(r, "percent"), Months: number(r, "months"),
+			Items: []string{}, Offered: string(r["offered"]) == "true", From: when(r, "from"), Until: when(r, "until"), Active: string(r["active"]) != "false"}
+		_ = json.Unmarshal(r["items"], &x.Items)
+		out.Discounts = append(out.Discounts, x)
+	})
+}
+
+// settle waits a little for the seller's records to have every event.
+func settle(ctx context.Context, d data.Deps, seller uint64) {
+	soon, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := d.Projections.Settle(soon, seller, data.Projector); err != nil && ctx.Err() == nil {
+		log.With("seller", seller).Warn(ctx, "the seller's records are behind: %v", err)
+	}
+}
+
+func number(r data.Record, field string) int {
+	var n float64
+	_ = json.Unmarshal(r[field], &n)
+	return int(n)
+}
+
+func when(r data.Record, field string) time.Time {
+	t, err := time.Parse(time.RFC3339, text(r, field))
+	if err != nil {
+		return time.Time{}
+	}
+	return t.UTC()
 }
 
 func text(r data.Record, field string) string {
@@ -83,39 +134,48 @@ func text(r data.Record, field string) string {
 	return s
 }
 
-// PayLink makes a link in the seller's Billing where a subscription is
-// paid: Stripe's customer portal, or, for one that ended, a new
-// subscription to the same item. It runs the graphs the seller's own page
-// uses, as its Billing app.
-func PayLink(ctx context.Context, d data.Deps, e *engine.Engine, seller uint64, subscription, customer, item string, ended bool) (string, error) {
+// Run runs one of the seller's Billing graphs as its Billing app, as the
+// seller's own page would, and gives its outputs; what it answers as its
+// error comes back as *appcatalogimpl.Refused.
+func Run(ctx context.Context, d data.Deps, e *engine.Engine, seller uint64, graph string, inputs map[string]any) (map[string]any, error) {
 	in, ok := installs.Running(ctx, d.Projections, seller, billing)
 	if !ok || e == nil {
-		return "", log.Code("no_billing").Errorf("the seller has no Billing")
+		return nil, &appcatalogimpl.Refused{Why: "the tenant that sells the applications has no Billing"}
 	}
-	id, inputs := "fn-billing-portalLink", cognition.Values{"subscription": subscription}
-	if ended {
-		id, inputs = "fn-billing-subscribeLink", cognition.Values{"customer": customer, "item": item}
-	}
-	g, ok := in.Version.Graphs[id]
+	g, ok := in.Version.Graphs[graph]
 	if !ok {
-		return "", log.Code("no_billing").Errorf("the seller's Billing has no graph %s", id)
+		return nil, &appcatalogimpl.Refused{Why: "the Billing of the tenant that sells the applications is too old for this: press Update on it in Administration › Tenants › Applications"}
 	}
+	settle(ctx, d, seller) // a discount made a moment ago can be given now
 	res, err := e.Run(engine.RunArgs{ServiceArgs: features.ServiceArgs{Ctx: ctx, Principal: features.AppPrincipal(seller, billing)}, Graph: &g,
-		Event: cognition.EventCall, Inputs: inputs, Trigger: "apps:pay-link", Trace: engine.TraceFailures})
+		Event: cognition.EventCall, Inputs: inputs, Trigger: "apps:selling", Trace: engine.TraceFailures})
+	if err != nil {
+		return nil, err
+	}
+	if msg, _ := res.Outputs["error"].(string); msg != "" {
+		return nil, &appcatalogimpl.Refused{Why: msg}
+	}
+	return res.Outputs, nil
+}
+
+// PayLink makes a link in the seller's Billing where a subscription is
+// paid: Stripe's customer portal, or, for one that ended, a new
+// subscription to the same item.
+func PayLink(ctx context.Context, d data.Deps, e *engine.Engine, seller uint64, subscription, customer, item string, ended bool) (string, error) {
+	id, inputs := "fn-billing-portalLink", map[string]any{"subscription": subscription}
+	if ended {
+		id, inputs = "fn-billing-subscribeLink", map[string]any{"customer": customer, "item": item}
+	}
+	res, err := Run(ctx, d, e, seller, id, inputs)
 	if err != nil {
 		return "", err
 	}
-	if msg, _ := res.Outputs["error"].(string); msg != "" {
-		return "", log.Code("no_pay_link").Errorf("%s", msg)
-	}
-	raw, _ := json.Marshal(res.Outputs["link"])
-	var link struct {
-		URL string `json:"url"`
-	}
-	if json.Unmarshal(raw, &link) != nil || link.URL == "" {
+	link, _ := res["link"].(map[string]any)
+	url, _ := link["url"].(string)
+	if url == "" {
 		return "", log.Code("no_pay_link").Errorf("the graph %s gave no link", id)
 	}
-	return link.URL, nil
+	return url, nil
 }
 
 // Deps are what the background work needs.

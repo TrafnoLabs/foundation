@@ -1,0 +1,76 @@
+{
+  "id": "billingDiscount",
+  "name": "Discount",
+  "owner": "app:billing",
+  "description": "A percentage off monthly subscriptions for some months (forge 88m-2), such as half price in the holidays or a free first month: a Stripe coupon given to chosen subscriptions, and, when offered, taken off by itself for new subscribers between two times. Made by billing's own graph with its coupon and never changed afterwards, only stopped.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "Its name, printed on the bills it is taken off",
+      "required": true,
+      "searchable": true
+    },
+    {
+      "id": "percent",
+      "name": "Percent off",
+      "type": "number",
+      "description": "The percentage taken off; 100 is free",
+      "required": true
+    },
+    {
+      "id": "months",
+      "name": "Months",
+      "type": "number",
+      "description": "For how many months from when a subscription is given it",
+      "required": true
+    },
+    {
+      "id": "items",
+      "name": "Items",
+      "type": "json",
+      "description": "The ids of the items it is for; empty for every item billed monthly"
+    },
+    {
+      "id": "offered",
+      "name": "For new subscribers",
+      "type": "bool",
+      "description": "Whether the subscribe link takes it off by itself for a customer new to the item",
+      "default": false
+    },
+    {
+      "id": "from",
+      "name": "Offered from",
+      "type": "dateTime",
+      "description": "When new subscribers begin to get it; empty for at once"
+    },
+    {
+      "id": "until",
+      "name": "Offered until",
+      "type": "dateTime",
+      "description": "When they no longer do; empty until it is stopped"
+    },
+    {
+      "id": "coupon",
+      "name": "Stripe coupon",
+      "type": "text",
+      "description": "The Stripe coupon made for it"
+    },
+    {
+      "id": "active",
+      "name": "Active",
+      "type": "bool",
+      "description": "Whether it can still be given; stopping it leaves it to those who have it",
+      "default": true
+    }
+  ],
+  "access": {
+    "delete": "false",
+    "commands": [
+      "billing.discount.save",
+      "billing.discount.stop"
+    ]
+  }
+}

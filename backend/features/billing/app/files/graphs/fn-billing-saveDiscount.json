@@ -1,0 +1,776 @@
+{
+  "id": "fn-billing-saveDiscount",
+  "name": "Make a discount",
+  "description": "Makes a discount on monthly subscriptions (forge 88m-2), as the caller: a Stripe coupon taking the percentage off the bills of some months, keyed by the discount's id so asking again makes one, then the discount itself. Offered ones are taken off by the subscribe link for new subscribers between from and until. Answers {error}, empty when it is made.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:billing",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "id",
+            "type": "string",
+            "description": "The new discount's id"
+          },
+          {
+            "id": "name",
+            "type": "string",
+            "description": "Its name, printed on the bills it is taken off"
+          },
+          {
+            "id": "percent",
+            "type": "number",
+            "description": "The percentage taken off, 1 to 100; 100 is free"
+          },
+          {
+            "id": "months",
+            "type": "number",
+            "description": "For how many months, 1 to 36"
+          },
+          {
+            "id": "items",
+            "type": "json",
+            "optional": true,
+            "description": "The items it is for, a list of ids; empty for every item billed monthly"
+          },
+          {
+            "id": "offered",
+            "type": "bool",
+            "optional": true,
+            "description": "Whether new subscribers get it by themselves"
+          },
+          {
+            "id": "from",
+            "type": "string",
+            "optional": true,
+            "description": "When new subscribers begin to get it, RFC 3339"
+          },
+          {
+            "id": "until",
+            "type": "string",
+            "optional": true,
+            "description": "When they no longer do, RFC 3339"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bizId",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"business\""
+      }
+    },
+    {
+      "id": "biz",
+      "type": "records.get",
+      "title": "The business settings",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "entity": "billingSettings"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let n = trim(string(name ?? \"\"));\nlet begins = string(from ?? \"\");\nlet stops = string(until ?? \"\");\n{error: !(string(id ?? \"\") matches \"^[A-Za-z0-9_-]+$\") ? \"the discount needs an id\"\n    : n == \"\" || len(n) \u003e 40 ? \"give it a name of at most 40 characters\"\n    : !(int(percent ?? 0) in 1..100) ? \"take off 1 to 100 percent\"\n    : !(int(months ?? 0) in 1..36) ? \"a discount runs 1 to 36 months\"\n    : begins != \"\" \u0026\u0026 stops != \"\" \u0026\u0026 date(stops) \u003c= date(begins) ? \"it ends before it begins\"\n    : string(s?.stripeConnection ?? \"\") == \"\" ? \"set the Stripe connection in the business settings first\"\n    : \"\",\n connection: string(s?.stripeConnection ?? \"\"), key: \"billing-discount-\" + string(id ?? \"\"), name: n, percent: int(percent ?? 0), months: int(months ?? 0),\n args: {name: n, percent: int(percent ?? 0), months: int(months ?? 0), items: items ?? [], offered: offered == true, from: begins, until: stops}}"
+      }
+    },
+    {
+      "id": "bad",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.error != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "errText",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.error"
+      }
+    },
+    {
+      "id": "failOut",
+      "type": "flow.return",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not made"
+          }
+        ]
+      }
+    },
+    {
+      "id": "conn",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.connection"
+      }
+    },
+    {
+      "id": "pKey",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.key"
+      }
+    },
+    {
+      "id": "pName",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.name"
+      }
+    },
+    {
+      "id": "pPercent",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1000
+      },
+      "config": {
+        "type": "number",
+        "expr": "plan.percent"
+      }
+    },
+    {
+      "id": "pMonths",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1200
+      },
+      "config": {
+        "type": "number",
+        "expr": "plan.months"
+      }
+    },
+    {
+      "id": "make",
+      "type": "connector.call",
+      "title": "Make the coupon in Stripe",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "contract": "payments.stripe@1",
+        "operation": "coupon.create",
+        "inputs": [
+          {
+            "id": "key",
+            "name": "Key",
+            "type": "string",
+            "description": "Our id for this coupon, so a retried call makes one"
+          },
+          {
+            "id": "name",
+            "name": "Name",
+            "type": "string",
+            "description": "Its name, printed on the bills it is taken off, e.g. Holidays"
+          },
+          {
+            "id": "percentOff",
+            "name": "PercentOff",
+            "type": "number",
+            "description": "The percentage taken off; 100 is free"
+          },
+          {
+            "id": "months",
+            "name": "Months",
+            "type": "number",
+            "description": "For how many months"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "id",
+            "name": "Id",
+            "type": "string",
+            "description": "The coupon's id"
+          },
+          {
+            "id": "name",
+            "name": "Name",
+            "type": "string",
+            "description": "Its name, printed on the bills it is taken off"
+          },
+          {
+            "id": "percentOff",
+            "name": "PercentOff",
+            "type": "number",
+            "description": "The percentage taken off; 100 is free"
+          },
+          {
+            "id": "months",
+            "name": "Months",
+            "type": "number",
+            "description": "For how many months from when a subscription is given it"
+          }
+        ],
+        "connection": true,
+        "effect": "write",
+        "sample": {
+          "id": "cpn_1",
+          "months": 1,
+          "name": "Holidays",
+          "percentOff": 50
+        },
+        "title": "Create a coupon"
+      }
+    },
+    {
+      "id": "stripeErr",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"Stripe refused: \" + string(err?.message ?? err ?? \"\")"
+      }
+    },
+    {
+      "id": "refusedOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not made"
+          }
+        ]
+      }
+    },
+    {
+      "id": "args",
+      "type": "data.expression",
+      "position": {
+        "x": 2040,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "fromPairs(concat(toPairs(plan.args), [[\"coupon\", string(coupon ?? \"\")]]))"
+      }
+    },
+    {
+      "id": "save",
+      "type": "live.sendCommand",
+      "title": "Keep it",
+      "position": {
+        "x": 2380,
+        "y": 200
+      },
+      "config": {
+        "command": "billing.discount.save"
+      }
+    },
+    {
+      "id": "unsaved",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not made"
+          }
+        ]
+      }
+    },
+    {
+      "id": "none",
+      "type": "data.expression",
+      "position": {
+        "x": 0,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"\""
+      }
+    },
+    {
+      "id": "okOut",
+      "type": "flow.return",
+      "position": {
+        "x": 2720,
+        "y": 200
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "error",
+            "type": "string",
+            "description": "Why it was not made"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "bizId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "biz",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "biz",
+        "pin": "record"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "s"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "name"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "percent"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "percent"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "months"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "months"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "items"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "items"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "offered"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "offered"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "until"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "until"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "bad",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "bad",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "errText",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "errText",
+        "pin": "value"
+      },
+      "to": {
+        "node": "failOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "conn",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pKey",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pName",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pPercent",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "pMonths",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "make",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "conn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "connection"
+      }
+    },
+    {
+      "from": {
+        "node": "pKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "key"
+      }
+    },
+    {
+      "from": {
+        "node": "pName",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "name"
+      }
+    },
+    {
+      "from": {
+        "node": "pPercent",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "percentOff"
+      }
+    },
+    {
+      "from": {
+        "node": "pMonths",
+        "pin": "value"
+      },
+      "to": {
+        "node": "make",
+        "pin": "months"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "error"
+      },
+      "to": {
+        "node": "stripeErr",
+        "pin": "err"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "failed"
+      },
+      "to": {
+        "node": "refusedOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "stripeErr",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refusedOut",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "args",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "id"
+      },
+      "to": {
+        "node": "args",
+        "pin": "coupon"
+      }
+    },
+    {
+      "from": {
+        "node": "make",
+        "pin": "then"
+      },
+      "to": {
+        "node": "save",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "id"
+      },
+      "to": {
+        "node": "save",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "args",
+        "pin": "value"
+      },
+      "to": {
+        "node": "save",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "rejected"
+      },
+      "to": {
+        "node": "unsaved",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "message"
+      },
+      "to": {
+        "node": "unsaved",
+        "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "save",
+        "pin": "ok"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "none",
+        "pin": "value"
+      },
+      "to": {
+        "node": "okOut",
+        "pin": "error"
+      }
+    }
+  ]
+}

@@ -8,6 +8,7 @@
     "billingBalance",
     "billingBankRule",
     "billingCreditNote",
+    "billingDiscount",
     "billingEntry",
     "billingExpense",
     "billingExport",
@@ -281,6 +282,20 @@
       "action": "entity:billingBankRule.create",
       "title": "Keep a bank rule",
       "description": "Keeps a rule for bank lines: a line whose description holds the words counts as the account. Target an id of yours; args {words, category, name?}."
+    },
+    {
+      "type": "discount.save",
+      "graph": "cmd-billing-discount-save",
+      "action": "entity:billingDiscount.create",
+      "title": "Keep a discount",
+      "description": "Keeps a new discount with the Stripe coupon made for it (target its id; args name, percent, months, items, offered, from, until, coupon). Sent by billing's own graph fn-billing-saveDiscount."
+    },
+    {
+      "type": "discount.stop",
+      "graph": "cmd-billing-discount-stop",
+      "action": "entity:billingDiscount.update",
+      "title": "Stop a discount",
+      "description": "Stops a discount (target its id; args {}): nobody is given it any more, and subscriptions that have it keep it until it ends."
     }
   ],
   "queries": [
@@ -536,6 +551,20 @@
       "title": "Look at a bank's lines",
       "effect": "read",
       "description": "The lines of a bank account's or card's statement, what each may be in the books (entries, drafts and invoices of the same amount within five days, and the rules), the files read, and whether a month agrees with the bank and what the difference is."
+    },
+    {
+      "name": "saveDiscount",
+      "graph": "fn-billing-saveDiscount",
+      "title": "Make a subscription discount",
+      "description": "Makes a discount on monthly subscriptions, such as half price in the holidays or a free first month: {id (a new id of yours: letters, digits, - and _), name (printed on bills), percent (1 to 100; 100 is free), months (1 to 36), items? (ids of the billingItems it is for; none for every monthly one), offered? (taken off by itself for new subscribers), from?, until? (between which times, RFC 3339)}. Give it to a subscription there is with changeSubscription. It cannot be changed afterwards. Answers {error}, empty when made.",
+      "effect": "external"
+    },
+    {
+      "name": "changeSubscription",
+      "graph": "fn-billing-changeSubscription",
+      "title": "Change a subscription",
+      "description": "Changes a customer's subscription in Stripe: {subscription (the billingSubscription's id), quantity? (how many seats or units it is for from now on), ends? (yes to cancel when its period ends, no to keep it after all), discount? (a billingDiscount's id, or none to take its discount away)}. It changes what the customer is charged. Answers {changed, error}.",
+      "effect": "external"
     }
   ],
   "roles": [
@@ -549,6 +578,7 @@
         "entity:billingBalance.*",
         "entity:billingBankRule.*",
         "entity:billingCreditNote.*",
+        "entity:billingDiscount.*",
         "entity:billingEntry.*",
         "entity:billingExpense.*",
         "entity:billingExport.*",
@@ -589,6 +619,7 @@
         "entity:billingBalance.*",
         "entity:billingBankRule.*",
         "entity:billingCreditNote.*",
+        "entity:billingDiscount.*",
         "entity:billingEntry.*",
         "entity:billingExpense.*",
         "entity:billingExport.*",
@@ -629,6 +660,7 @@
         "entity:billingBalance.read",
         "entity:billingBankRule.read",
         "entity:billingCreditNote.read",
+        "entity:billingDiscount.read",
         "entity:billingEntry.read",
         "entity:billingExpense.read",
         "entity:billingExport.read",
