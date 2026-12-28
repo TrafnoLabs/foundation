@@ -93,6 +93,15 @@ func TestAgentGrants(t *testing.T) {
 	if !HasRole(ctx, agent, "mailSender", "7") || !HasRole(ctx, agent, "mailSender", map[string]any{"id": "7"}) {
 		t.Error("hasRole on the granted account")
 	}
+	if ids, all := HeldRecords(ctx, agent, "account", []string{"other", "mailSender"}); !slices.Equal(ids, []string{"7"}) || all {
+		t.Errorf("held on %v, %v", ids, all)
+	}
+	if ids, _ := HeldRecords(ctx, agent, "message", []string{"mailSender"}); len(ids) != 0 {
+		t.Errorf("a grant on an account is one on messages %v", ids)
+	}
+	if ids, _ := HeldRecords(ctx, agent, "account", []string{"other"}); len(ids) != 0 {
+		t.Errorf("a role not held is held on %v", ids)
+	}
 	if HasRole(ctx, agent, "mailSender", "8") || HasRole(ctx, features.Principal{Kind: features.PrincipalUser, UserID: 3, TenantID: 1}, "mailSender", "7") {
 		t.Error("hasRole beyond the grant")
 	}
