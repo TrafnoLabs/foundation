@@ -116,7 +116,7 @@ func Contribute(reg *extensions.Registry, service func() appcatalogservice.Servi
 				cognition.DataPin("places", "Places", "json", "Everywhere it differs from what was last taken, whatever is declined: [{type, id, path}]"),
 				cognition.DataPin("new", "New", "json", "What it brings, in words: [{type, id, part, lines, more}]"),
 				cognition.DataPin("yours", "Yours", "json", "What was changed here and stays, as New"),
-				cognition.DataPin("clashes", "Clashes", "json", "Where both changed one thing and none was picked: [{type, id, path, part, what, before, yours, theirs, change}], change of those given as Mine"),
+				cognition.DataPin("clashes", "Clashes", "json", "Where both changed one thing and none was picked: [{type, id, path, part, what, before, yours, theirs, change, changes}], changes being those given as Mine that go together there and change the last of them"),
 				cognition.DataPin("along", "Along", "json", "The ids of the other changes that are left out with those declined, since they need them"),
 				cognition.DataPin("why", "Why", "json", "What would be wrong even so; empty when it can be taken"),
 				cognition.DataPin("always", "Always", "json", "What it changes outside every one of Changes, as New"),

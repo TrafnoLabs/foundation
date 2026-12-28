@@ -66,9 +66,12 @@ func (p Point[T]) Register(reg *Registry, c T) {
 	if i := slices.IndexFunc(e.contributions, func(old Contribution) bool { return old.Describe().ID == id }); i >= 0 {
 		logging.In("extensions").With("point", p.id, "id", id).Warn(context.Background(), "%s: %s replaces an earlier contribution", p.id, id)
 		e.contributions[i] = c
-		return
+	} else {
+		e.contributions = append(e.contributions, c)
 	}
-	e.contributions = append(e.contributions, c)
+	// Sorted here and not by each reader: a point is registered once and
+	// read by every request
+	e.contributions = sorted(e.contributions)
 }
 
 // All is p's contributions, sorted by Order and then ID.
@@ -80,7 +83,7 @@ func (p Point[T]) All(reg *Registry) []T {
 		return nil
 	}
 	out := make([]T, len(e.contributions))
-	for i, c := range sorted(e.contributions) {
+	for i, c := range e.contributions {
 		out[i] = c.(T)
 	}
 	return out
@@ -136,7 +139,7 @@ func (r *Registry) Points() []PointInfo {
 	for _, id := range r.order {
 		e := r.points[id]
 		info := PointInfo{ID: id, Description: e.description, Contributions: []Descriptor{}}
-		for _, c := range sorted(e.contributions) {
+		for _, c := range e.contributions {
 			info.Contributions = append(info.Contributions, c.Describe())
 		}
 		out = append(out, info)

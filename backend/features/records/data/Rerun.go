@@ -347,14 +347,14 @@ func queryReads(args features.ServiceArgs, d Deps, params json.RawMessage) []str
 	var q Query
 	_ = json.Unmarshal(params, &q)
 	out := []string{q.Entity}
-	if len(q.Expand) == 0 {
+	if len(q.Expand)+len(q.Titles) == 0 {
 		return out
 	}
 	e, problems := Entity(args, d.Projections, q.Entity)
 	if problems != nil {
 		return out
 	}
-	for _, id := range q.Expand {
+	for _, id := range q.expands(args, d, e) {
 		if f, _, ok := e.FieldByID(id); ok && f.Relation != nil && !slices.Contains(out, f.Relation.Entity) {
 			out = append(out, f.Relation.Entity)
 		}

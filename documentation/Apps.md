@@ -1012,6 +1012,12 @@ The nodes ***Review update*** (`update.review`) and ***Take update*** (`update.t
 
 `diff.Merge3` kept a list in the tenant's order and put what the other side added at its end. An update that only moved a section of a page was lost without a word where the tenant had changed anything else on that page. The merge now puts lists in the order both sides gave them (`diff.MergeOrdered`'s way, `apps/diff/Order.go`): what one side moved or added stands where it put it, beside what the other changed. Where both put one list in another order the tenant's stays, and it is no clash, since there is nothing to choose between in words. App branches and games merge the same way. `TestMergeOrder`.
 
+## Changed in forge 97g-1: merges that follow moves, and lists of a branch read once
+
+- **A merge follows what one side moved.** Where one side moves a node to another parent and the other changes it, or both move it, the merged page has it once, where it was moved, with the other side's change (`diff/Moves.go`). Before, it could stand in both places.
+- **A clash of an update names every change** of the tenant's bound up with it: `Clash.Changes`, the changes that touched the place and those that share another clash with one of them. `Clash.Change` is the last of them. Whoever takes one side of a clash must ask after all of them.
+- **Listing a branch's parts** asks the store once. `live.Branching.Bases` is `Base` for a whole list, given main's values as the list found them; before, a server with thousands of blueprints was asked for each, twice, so `forge.check` on a branch took seconds. A part unchanged since its commit comes from the projection, not from its events.
+
 ## Built in forge 88j-5: applications only named people use
 
 *Built in forge 88j-2* sells an application to a whole tenant. Some are for a few of its people only: `appbuilder`, an application without pages, is the use of everything that makes and changes applications. A tenant installs it, by hand or in a bundle, and its administrator names who uses it.

@@ -84,6 +84,38 @@ func TestExpandUserField(t *testing.T) {
 	}
 }
 
+// Titles names the fields a view shows, whatever they are: those that point
+// to somebody are expanded, and a view that names none stays as it was.
+func TestTitlesExpandWhatPointsSomewhere(t *testing.T) {
+	f := setup(t)
+	f.people()
+	ann := f.ok("record.create", "", map[string]any{"entity": "person", "values": map[string]any{"name": "Ann"}}).Target
+	f.ok("record.create", "", map[string]any{"entity": "job", "values": map[string]any{"title": "one", "lead": "1", "owner": ann, "helpers": []string{ann}}})
+	f.settle()
+	open := func(q data.Query) map[string]any {
+		t.Helper()
+		q.Entity = "job"
+		res, err := data.Find(args(), *f.deps, q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var recs []map[string]any
+		raw, _ := json.Marshal(res.Records)
+		_ = json.Unmarshal(raw, &recs)
+		e, _ := recs[0][data.MetaExpanded].(map[string]any)
+		return e
+	}
+	if e := open(data.Query{Titles: []string{"title", "owner", "lead", "nothing"}}); len(e) != 2 || nameOf(e["owner"]) != "Ann" {
+		t.Errorf("named: %v", e)
+	}
+	if e := open(data.Query{Titles: []string{"*"}, Expand: []string{"owner"}}); len(e) != 4 {
+		t.Errorf("every one: %v", e)
+	}
+	if e := open(data.Query{Titles: []string{"title"}}); e != nil {
+		t.Errorf("none points anywhere: %v", e)
+	}
+}
+
 func TestExpansionsFollowChanges(t *testing.T) {
 	f := setup(t)
 	f.people()

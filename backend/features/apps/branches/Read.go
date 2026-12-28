@@ -97,6 +97,12 @@ func (r *reader) at(ctx context.Context, tenant uint64, t live.Target, seq uint6
 	}
 	var value json.RawMessage
 	var failed error
+	// Most parts have not changed since the commit: what the projection
+	// holds is that state, and their events need not be read again
+	if now, ok, err := r.deps().Projections.Get(ctx, tenant, pr.ID, t.Key()); err == nil && ok && now.Seq == seq {
+		value = now.Value
+		return r.keep(key, value), nil
+	}
 	err := r.deps().Projections.History(ctx, tenant, t, func(e live.Event) bool {
 		if e.Seq > seq {
 			return false
@@ -117,16 +123,21 @@ func (r *reader) at(ctx context.Context, tenant uint64, t live.Target, seq uint6
 	if err != nil {
 		return nil, err
 	}
+	return r.keep(key, value), nil
+}
+
+// keep remembers a frozen state, nil for a part removed.
+func (r *reader) keep(key string, value json.RawMessage) json.RawMessage {
 	if live.IsRemoved(value) {
 		value = nil
 	}
 	r.mu.Lock()
+	defer r.mu.Unlock()
 	if len(r.cache) > 4000 {
 		r.cache = map[string]json.RawMessage{}
 	}
 	r.cache[key] = value
-	r.mu.Unlock()
-	return value, nil
+	return value
 }
 
 // chain walks a commit and its parents (first parents), newest first,
@@ -233,6 +244,28 @@ func (r *reader) Base(ctx context.Context, tenant uint64, b live.Branch, project
 	if !ok {
 		return live.Projected{}, false, nil
 	}
+	return r.based(ctx, tenant, b, rec, t, func() (live.Projected, bool, error) {
+		return r.deps().Projections.Get(ctx, tenant, projector, t.Key())
+	})
+}
+
+// Bases is the live.branching hook's Bases: Base with main's values given.
+func (r *reader) Bases(ctx context.Context, tenant uint64, b live.Branch, projector string, main map[string]live.Projected) func(live.Target) (live.Projected, bool, error) {
+	rec, ok := r.record(ctx, tenant, b.App, b.Name)
+	return func(t live.Target) (live.Projected, bool, error) {
+		if !ok {
+			return live.Projected{}, false, nil
+		}
+		return r.based(ctx, tenant, b, rec, t, func() (live.Projected, bool, error) {
+			v, ok := main[t.Key()]
+			return v, ok, nil
+		})
+	}
+}
+
+// based is a part as branch b, whose record is rec, has it in its base;
+// now gives main's.
+func (r *reader) based(ctx context.Context, tenant uint64, b live.Branch, rec Record, t live.Target, now func() (live.Projected, bool, error)) (live.Projected, bool, error) {
 	o := ownerNamed(r.reg, b.App)
 	if rec.Head != "" {
 		ref, found, err := r.refAt(ctx, tenant, rec.Head, t.Type, t.ID)
@@ -247,7 +280,7 @@ func (r *reader) Base(ctx context.Context, tenant uint64, b live.Branch, project
 			return live.Projected{Seq: ref.Seq, Value: v}, v != nil, err
 		}
 	}
-	v, ok, err := r.deps().Projections.Get(ctx, tenant, projector, t.Key())
+	v, ok, err := now()
 	if err != nil || !ok || v.Value == nil || o.Owns(o.id(b.App), t, v.Value) {
 		return live.Projected{}, false, err
 	}

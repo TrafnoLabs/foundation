@@ -13,6 +13,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"github.com/SgtFlame/foundation/backend/features/tools"
 )
@@ -25,6 +26,22 @@ func ContributeTools(reg *extensions.Registry, deps func() Deps) {
 		Descriptor: extensions.Descriptor{ID: "apps", Source: "apps"},
 		Tools: func(args features.ServiceArgs) []tools.Tool {
 			return InstalledTools(args, reg, deps())
+		},
+		Find: func(args features.ServiceArgs, id string) (tools.Tool, bool) {
+			app, name, _ := strings.Cut(id, ".")
+			d := deps()
+			if d.Projections == nil {
+				return tools.Tool{}, false
+			}
+			in, ok := Running(args.Context(), d.Projections, args.Principal.TenantID, app)
+			if !ok {
+				return tools.Tool{}, false
+			}
+			t, g, ok := in.Version.Tool(name)
+			if !ok {
+				return tools.Tool{}, false
+			}
+			return appTool(d, in.App, t, g, cognition.Nodes.All(reg)), true
 		},
 	})
 }
@@ -47,8 +64,11 @@ func InstalledTools(args features.ServiceArgs, reg *extensions.Registry, d Deps)
 		if e == nil {
 			break
 		}
-		var in apps.Install
-		if e.Deleted || json.Unmarshal(e.Value.Value, &in) != nil || !in.Installed() {
+		if e.Deleted {
+			continue
+		}
+		in, err := live.Decode[apps.Install](e.Value)
+		if err != nil || !in.Installed() {
 			continue
 		}
 		for _, t := range in.Version.Manifest.Tools {

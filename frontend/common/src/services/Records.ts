@@ -74,6 +74,9 @@ export interface FindRecordsRequest {
   // Relation fields to follow one level: each record gets the related
   // records (for user, {_id, username, displayName}) under _expanded.<field>
   expand?: string[]
+  // Fields a view shows, '*' for all: those pointing to records or people
+  // are expanded too
+  titles?: string[]
 }
 
 // How a query was answered
