@@ -7,7 +7,8 @@ import { useMyProfile } from '../../people/usePeople.ts'
 import type { EditorProps } from '../../workbench/points.ts'
 import type { AccountObject } from './AccountObject.ts'
 import AITab from './AITab.tsx'
-import { TimeAway, WorkingTime } from './PeopleProfile.tsx'
+import ConnectedPrograms from './ConnectedPrograms.tsx'
+import { NextHolidays, TimeAway, WorkingTime } from './PeopleProfile.tsx'
 
 type Notice = { severity: 'success' | 'error'; text: string } | undefined
 
@@ -135,8 +136,8 @@ function AccountEditor({ registry }: EditorProps<AccountObject>) {
   }
   const tabs: { id: AccountTab; label: string; body: ReactNode }[] = [
     { id: 'profile', label: 'Profile', body: <Profile /> },
-    ...(missing ? [] : [{ id: 'time' as const, label: 'Working time', body: <Stack spacing={5}><WorkingTime /><TimeAway /></Stack> }]),
-    { id: 'security', label: 'Security', body: <Password /> },
+    ...(missing ? [] : [{ id: 'time' as const, label: 'Working time', body: <Stack spacing={5}><WorkingTime /><TimeAway /><NextHolidays /></Stack> }]),
+    { id: 'security', label: 'Security', body: <Stack spacing={5}><Password /><ConnectedPrograms /></Stack> },
     { id: 'tenants', label: 'Tenants', body: <MyTenants /> },
     { id: 'ai', label: 'AI', body: <AITab registry={registry} /> },
   ]

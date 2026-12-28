@@ -227,3 +227,55 @@ func TestARichTextFieldIsEditedInARoom(t *testing.T) {
 	a.in <- control(map[string]any{"op": "save", "markdown": `not a document`})
 	a.expect(t, "a refused save", func(c map[string]any) bool { return c["op"] == "saved" && c["code"] != 200.0 })
 }
+
+// A record's sheet field (forge 80a-3) is edited in a room as a spreadsheet
+// file is, and saved with record.update.
+func TestASheetFieldIsEditedInARoom(t *testing.T) {
+	f := setup(t)
+	data.ContributeCollab(f.reg, func() data.Deps { return *f.deps })
+	f.ok("entity.create", "plan", map[string]any{"name": "Plan", "fields": []any{
+		map[string]any{"name": "title", "type": "text"},
+		map[string]any{"name": "working", "type": "sheet"},
+	}})
+	f.publish("plan", 1)
+	book := `{"format":1,"sheets":[{"id":"s","name":"Costs","cols":["a"],"rows":["1"],"cells":{"1":{"a":"Rent"}}}]}`
+	id := f.ok("record.create", "", map[string]any{"entity": "plan", "values": map[string]any{"title": "Year", "working": json.RawMessage(book)}}).Target
+	f.get("plan", id, 0)
+
+	svc := collabimpl.New(collabimpl.WithGracePeriod(time.Minute), collabimpl.WithDocumentKinds(func(kind string) (collabservice.DocumentKind, bool) {
+		for _, k := range collabservice.DocumentKinds.All(f.reg) {
+			if k.ID == kind {
+				return k, true
+			}
+		}
+		return collabservice.DocumentKind{}, false
+	}))
+	opened := svc.OpenDoc(collabservice.OpenDocArgs{ServiceArgs: args(), Kind: "record", Ref: json.RawMessage(`{"entity":"plan","id":"` + id + `","field":"working"}`)})
+	if opened.Common.Code != 200 {
+		t.Fatalf("OpenDoc: %+v", opened.Common)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	a := &chanConn{in: make(chan []byte, 16), out: make(chan []byte, 256)}
+	sa := args()
+	sa.Ctx = ctx
+	go svc.Collaborate(collabservice.CollaborateArgs{ServiceArgs: sa, FileID: opened.FileID, Conn: a})
+	role := a.expect(t, "the writer's role", func(c map[string]any) bool { return c["op"] == "role" })
+	if s, _ := role["seed"].(string); !strings.Contains(records.SheetText(json.RawMessage(s)), "Rent") {
+		t.Fatalf("seed: %v", role["seed"])
+	}
+	a.in <- control(map[string]any{"op": "seeded"})
+	a.in <- control(map[string]any{"op": "save", "markdown": strings.Replace(book, "Rent", "Food", 1)})
+	a.expect(t, "saved", func(c map[string]any) bool { return c["op"] == "saved" && c["code"] == 200.0 })
+	var text string
+	for i := 0; !strings.Contains(text, "Food") && i < 50; i++ {
+		time.Sleep(20 * time.Millisecond)
+		text = records.SheetText(f.get("plan", id, 0)["working"])
+	}
+	if !strings.Contains(text, "Food") {
+		t.Fatalf("the field reads %q", text)
+	}
+	// What is no workbook is refused, and the field keeps what it had
+	a.in <- control(map[string]any{"op": "save", "markdown": `{"format":1,"sheets":[]}`})
+	a.expect(t, "a refused save", func(c map[string]any) bool { return c["op"] == "saved" && c["code"] != 200.0 })
+}

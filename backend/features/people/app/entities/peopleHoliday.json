@@ -1,0 +1,85 @@
+{
+  "id": "peopleHoliday",
+  "owner": "app:people",
+  "name": "Holiday",
+  "description": "A day off everybody in the tenant has (forge 26l-5): a public holiday or a day the business is closed, once or every year. Whatever places work or meetings by people's working hours leaves these days out, each in the person's own zone. Every member reads them; People managers and the tenant's Owner and Administrators keep them.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What people call it, such as Thanksgiving Day",
+      "required": true
+    },
+    {
+      "id": "date",
+      "name": "First day",
+      "type": "date",
+      "description": "Its first day the first time; a holiday that comes back takes its date, weekday or distance from Easter from it",
+      "required": true
+    },
+    {
+      "id": "days",
+      "name": "Days",
+      "type": "number",
+      "description": "How many days in a row, 1 when empty"
+    },
+    {
+      "id": "repeats",
+      "name": "Repeats",
+      "type": "enum",
+      "description": "How it comes back each year; Once when empty",
+      "options": [
+        {
+          "id": "once",
+          "name": "Once"
+        },
+        {
+          "id": "yearly",
+          "name": "Every year on this date"
+        },
+        {
+          "id": "weekday",
+          "name": "Every year on this weekday of the month"
+        },
+        {
+          "id": "lastWeekday",
+          "name": "Every year on the month's last such weekday"
+        },
+        {
+          "id": "easter",
+          "name": "Every year as far from Easter"
+        }
+      ]
+    },
+    {
+      "id": "observed",
+      "name": "On a weekend",
+      "type": "enum",
+      "description": "Which day is off when a one-day holiday falls on a Saturday or Sunday; the day itself when empty",
+      "options": [
+        {
+          "id": "same",
+          "name": "The day itself"
+        },
+        {
+          "id": "nearest",
+          "name": "The nearest weekday"
+        },
+        {
+          "id": "monday",
+          "name": "The Monday after"
+        }
+      ]
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byDate",
+      "fields": [
+        "date"
+      ]
+    }
+  ]
+}

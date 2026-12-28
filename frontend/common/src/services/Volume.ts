@@ -74,6 +74,7 @@ export interface FileEntry {
 export const fileTypes = [
   { type: 'markdown', label: 'Markdown', extension: '.md', editable: true },
   { type: 'document', label: 'Document', extension: '.doc.json', editable: true },
+  { type: 'sheet', label: 'Spreadsheet', extension: '.sheet.json', editable: true }, // forge 80a-1
 ] as const
 
 export interface ListFolderRequest {

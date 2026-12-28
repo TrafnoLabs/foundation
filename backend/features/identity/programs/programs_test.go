@@ -1,0 +1,223 @@
+package programs
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/SgtFlame/foundation/backend/features/db"
+	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/rest"
+	"github.com/gin-gonic/gin"
+)
+
+func TestSendsTo(t *testing.T) {
+	web, _ := find("https://claude.ai/oauth/mcp-oauth-client-metadata")
+	code, _ := find("https://claude.ai/oauth/claude-code-client-metadata")
+	for _, c := range []struct {
+		k    Known
+		to   string
+		want bool
+	}{
+		{web, "https://claude.ai/api/mcp/auth_callback", true},
+		{web, "https://claude.ai.example.org/api/mcp/auth_callback", false},
+		{web, "https://claude.ai/api/mcp/auth_callback?x=1", false},
+		{web, "http://localhost:4000/callback", false},
+		{code, "http://localhost:51234/callback", true},
+		{code, "http://127.0.0.1:51234/callback", true},
+		{code, "http://localhost/callback", true},
+		{code, "https://localhost:51234/callback", false},
+		{code, "http://localhost:51234/other", false},
+		{code, "http://localhost:51234/callback#x", false},
+		{code, "http://localhost.example.org:80/callback", false},
+		{code, "http://me@localhost:80/callback", false},
+		{code, "http://10.0.0.1:80/callback", false},
+	} {
+		if got := c.k.sendsTo(c.to); got != c.want {
+			t.Errorf("%s to %s: %v", c.k.Name, c.to, got)
+		}
+	}
+	if _, ok := find("https://example.org/claude"); ok {
+		t.Error("a program that is not known was found")
+	}
+}
+
+// Claude's way in, from being refused at the address to its tokens.
+func TestConnect(t *testing.T) {
+	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "app.db")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Migrate(gdb, identity.Models()...); err != nil {
+		t.Fatal(err)
+	}
+	u := identity.User{Model: db.Model{ID: 7}, Username: "claude", PasswordHash: "x"}
+	for _, row := range []any{&u, &identity.Tenant{ID: 5, Name: "Lab"}, &identity.Membership{TenantID: 5, UserID: 7}} {
+		if err := gdb.Create(row).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	signer := identity.NewSigner([]byte("0123456789abcdef0123456789abcdef"))
+	auth, err := identity.NewAuthenticator(gdb, signer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	on := true
+	deps := func() Deps {
+		return Deps{Programs: identity.Programs{DB: gdb, Signer: signer}, Enabled: func(context.Context) bool { return on }}
+	}
+	Offer(Resource{Path: "/mcp", Name: "Axiom"})
+	t.Cleanup(func() { offered.Store(nil) })
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(rest.Middleware(rest.WithAuthenticate(auth.Authenticate)))
+	Register(r, deps)
+	r.Any("/mcp", func(c *gin.Context) {
+		if p, ok := deps().Bearer(c.Writer, c.Request); ok {
+			c.String(http.StatusOK, p.Name)
+		}
+	})
+	srv := httptest.NewServer(r)
+	defer srv.Close()
+
+	do := func(method, path, bearer, contentType, body string, cookie bool) (int, http.Header, map[string]any) {
+		t.Helper()
+		req, _ := http.NewRequest(method, srv.URL+path, strings.NewReader(body))
+		if contentType != "" {
+			req.Header.Set("Content-Type", contentType)
+		}
+		if bearer != "" {
+			req.Header.Set("Authorization", "Bearer "+bearer)
+		}
+		if cookie {
+			token, _, err := signer.Issue(u, 5)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.AddCookie(&http.Cookie{Name: identity.AccessCookie, Value: token})
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		raw, _ := io.ReadAll(resp.Body)
+		var out map[string]any
+		_ = json.Unmarshal(raw, &out)
+		return resp.StatusCode, resp.Header, out
+	}
+	post := func(path string, in any, cookie bool) (int, map[string]any) {
+		t.Helper()
+		raw, _ := json.Marshal(in)
+		status, _, out := do("POST", path, "", "application/json", string(raw), cookie)
+		return status, out
+	}
+
+	// Refused, it is told where to look, and finds the rest from there
+	status, h, _ := do("POST", "/mcp", "", "", "", false)
+	where := h.Get("WWW-Authenticate")
+	if status != 401 || !strings.Contains(where, `resource_metadata="`+srv.URL+`/.well-known/oauth-protected-resource/mcp"`) {
+		t.Fatalf("%d %q", status, where)
+	}
+	_, _, res := do("GET", "/.well-known/oauth-protected-resource/mcp", "", "", "", false)
+	if res["resource"] != srv.URL+"/mcp" {
+		t.Errorf("%v", res)
+	}
+	_, _, meta := do("GET", "/.well-known/oauth-authorization-server", "", "", "", false)
+	if meta["issuer"] != srv.URL || meta["client_id_metadata_document_supported"] != true || meta["authorization_endpoint"] != srv.URL+"/connect" {
+		t.Errorf("%v", meta)
+	}
+
+	const verifier = "a-verifier-of-at-least-forty-three-characters"
+	sum := sha256.Sum256([]byte(verifier))
+	ask := map[string]any{"clientId": "https://claude.ai/oauth/mcp-oauth-client-metadata", "redirectUri": "https://claude.ai/api/mcp/auth_callback", "responseType": "code",
+		"state": "s&1", "codeChallenge": base64.RawURLEncoding.EncodeToString(sum[:]), "codeChallengeMethod": "S256", "resource": srv.URL + "/mcp"}
+	with := func(more map[string]any) map[string]any {
+		out := map[string]any{}
+		for k, v := range ask {
+			out[k] = v
+		}
+		for k, v := range more {
+			out[k] = v
+		}
+		return out
+	}
+	if status, _ := post("/api/v1/identity/programs/look", ask, false); status != 401 {
+		t.Errorf("looked at signed out: %d", status)
+	}
+	if status, out := post("/api/v1/identity/programs/look", ask, true); status != 200 || out["name"] != "Claude" || out["sendsTo"] != "claude.ai" {
+		t.Errorf("%d %v", status, out)
+	}
+	for _, wrong := range []map[string]any{{"clientId": "https://example.org/c"}, {"redirectUri": "https://example.org/back"}, {"codeChallengeMethod": "plain"},
+		{"codeChallenge": ""}, {"responseType": "token"}, {"resource": "https://example.org/mcp"}} {
+		if status, out := post("/api/v1/identity/programs/approve", with(map[string]any{"allow": true, "tenantId": "5", "clientId": ask["clientId"]}), true); status != 200 {
+			t.Fatalf("%d %v", status, out)
+		}
+		in := with(wrong)
+		in["allow"], in["tenantId"] = true, "5"
+		if status, out := post("/api/v1/identity/programs/approve", in, true); status != 400 || out["redirect"] != nil {
+			t.Errorf("%v: %d %v", wrong, status, out)
+		}
+	}
+	if status, _ := post("/api/v1/identity/programs/approve", with(map[string]any{"allow": true, "tenantId": "6"}), true); status != 403 {
+		t.Errorf("a tenant that is not theirs: %d", status)
+	}
+	if _, out := post("/api/v1/identity/programs/approve", with(map[string]any{"allow": false, "tenantId": "0"}), true); !strings.Contains(out["redirect"].(string), "error=access_denied") {
+		t.Errorf("cancelled: %v", out)
+	}
+	_, out := post("/api/v1/identity/programs/approve", with(map[string]any{"allow": true, "tenantId": "5"}), true)
+	back, err := url.Parse(out["redirect"].(string))
+	if err != nil || back.Host != "claude.ai" || back.Query().Get("state") != "s&1" || back.Query().Get("iss") != srv.URL {
+		t.Fatalf("%v %v", back, err)
+	}
+
+	form := url.Values{"grant_type": {"authorization_code"}, "client_id": {ask["clientId"].(string)}, "code": {back.Query().Get("code")},
+		"code_verifier": {verifier}, "redirect_uri": {ask["redirectUri"].(string)}, "resource": {srv.URL + "/mcp"}}
+	status, h, tokens := do("POST", "/oauth/token", "", "application/x-www-form-urlencoded", form.Encode(), false)
+	if status != 200 || tokens["token_type"] != "Bearer" || h.Get("Cache-Control") != "no-store" {
+		t.Fatalf("%d %v", status, tokens)
+	}
+	access := tokens["access_token"].(string)
+	if status, _, _ := do("POST", "/mcp", access, "", "", false); status != 200 {
+		t.Errorf("with its token: %d", status)
+	}
+	status, _, bad := do("POST", "/oauth/token", "", "application/x-www-form-urlencoded", "grant_type=refresh_token&client_id=x&refresh_token=y", false)
+	if status != 400 || bad["error"] != "invalid_grant" {
+		t.Errorf("%d %v", status, bad)
+	}
+
+	// The person sees it, and ends it
+	_, list := post("/api/v1/identity/programs/list", map[string]any{}, true)
+	rows := list["programs"].([]any)
+	if len(rows) != 1 || list["address"] != srv.URL+"/mcp" {
+		t.Fatalf("%v", list)
+	}
+	id := rows[0].(map[string]any)["id"]
+
+	// Turned off, nothing works; turned on again, it does
+	on = false
+	if status, _, _ := do("POST", "/mcp", access, "", "", false); status != 404 {
+		t.Errorf("turned off: %d", status)
+	}
+	if status, _, _ := do("GET", "/.well-known/oauth-authorization-server", "", "", "", false); status != 404 {
+		t.Errorf("turned off: %d", status)
+	}
+	on = true
+	if status, _ := post("/api/v1/identity/programs/disconnect", map[string]any{"id": id}, true); status != 200 {
+		t.Errorf("disconnect: %d", status)
+	}
+	if status, _, _ := do("POST", "/mcp", access, "", "", false); status != 401 {
+		t.Errorf("once disconnected: %d", status)
+	}
+	if status, _ := post("/api/v1/identity/programs/disconnect", map[string]any{"id": id}, true); status != 404 {
+		t.Errorf("again: %d", status)
+	}
+}

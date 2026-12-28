@@ -57,26 +57,31 @@ type Settled struct {
 // settled.
 func Merge3Settled(typ, id string, base, ours, theirs map[string]any, resolved map[string]Resolution) (merged map[string]any, conflicts []Conflict, settled []Settled) {
 	m := &merger{resolved: resolved, conflicts: []Conflict{}, settled: []Settled{}}
-	keys := genericKeys
+	if typ == "gameArea" {
+		m.together = placeKeys
+	}
+	m.keys = keysFor(typ)
+	v := m.merge(typ+":"+id, orMissing(base), orMissing(ours), orMissing(theirs))
+	out, _ := v.(map[string]any)
+	return out, m.conflicts, m.settled
+}
+
+// keysFor is how the lists of a part of type typ are keyed.
+func keysFor(typ string) keyOf {
 	switch typ {
 	case "app":
-		keys = func(path string) func(any) string {
+		return func(path string) func(any) string {
 			if k := manifestKeys(path); k != nil {
 				return k
 			}
 			return genericKeys(path)
 		}
 	case "graph":
-		keys = graphKeys
+		return graphKeys
 	case "prefab":
-		keys = prefabKeys
-	case "gameArea":
-		m.together = placeKeys
+		return prefabKeys
 	}
-	m.keys = keys
-	v := m.merge(typ+":"+id, orMissing(base), orMissing(ours), orMissing(theirs))
-	out, _ := v.(map[string]any)
-	return out, m.conflicts, m.settled
+	return genericKeys
 }
 
 func orMissing(v map[string]any) any {

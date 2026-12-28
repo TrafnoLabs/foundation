@@ -19,7 +19,9 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
 )
 
-// Compaction thresholds for a room's update log.
+// Compaction thresholds for a room's update log. The bytes are those that came
+// since the last compaction, which a large document's must at least double:
+// one already over the threshold would else be compacted at every change.
 const (
 	compactEntries = 500
 	compactBytes   = 1 << 20
@@ -157,13 +159,11 @@ func (f fileDoc) save(args features.ServiceArgs, text string) error {
 // saveBy saves, telling the file's followers whose edits the text holds
 // (forge 35b-4: the authors of a page's versions).
 func (f fileDoc) saveBy(args features.ServiceArgs, text string, by []uint64) error {
-	if f.typ == "document" {
-		file, refused := volumeservice.DocumentFile(args, []byte(text))
-		if refused != nil {
-			return refusal{*refused} // DocumentFile logged it
-		}
-		text = string(file)
+	file, refused := volumeservice.StoredFile(args, f.typ, []byte(text))
+	if refused != nil {
+		return refusal{*refused} // StoredFile logged it
 	}
+	text = string(file)
 	was, _ := os.ReadFile(f.file) // for its followers; a file not there yet was empty
 	tmp := filepath.Join(filepath.Dir(f.file), "."+filepath.Base(f.file)+".tmp")
 	err := os.WriteFile(tmp, []byte(text), 0o644)
@@ -301,6 +301,7 @@ type room struct {
 	writer       *client
 	log          [][]byte
 	logBytes     int
+	compacted    int  // the document's size when it was last compacted
 	seeded       bool // the writer has loaded the file into the document
 	dirty        bool // updates arrived since the last save
 	compacting   bool
@@ -561,7 +562,7 @@ func (r *room) handle(c *client, msg []byte) {
 			return
 		}
 		r.log = [][]byte{bytes.Clone(update)}
-		r.logBytes = len(update)
+		r.logBytes, r.compacted = len(update), len(update)
 		r.compacting = false
 	}
 }
@@ -595,7 +596,7 @@ func (r *room) addUpdate(from *client, update []byte) {
 	r.dirty = r.dirty || r.seeded
 	r.broadcast(from, syncMessage(syncUpdate, update))
 
-	if !r.compacting && r.writer != nil && (len(r.log) > compactEntries || r.logBytes > compactBytes) {
+	if !r.compacting && r.writer != nil && (len(r.log) > compactEntries || r.logBytes-r.compacted > max(compactBytes, r.compacted)) {
 		r.compacting = true
 		r.writer.queue(controlMessage(control{Op: "compact"}))
 	}

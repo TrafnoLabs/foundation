@@ -1,0 +1,333 @@
+{
+  "id": "cmd-people-holiday-update",
+  "name": "people.holiday.update",
+  "description": "Changes one of the tenant's holidays (forge 26l-5), the target: any of name, date, until, repeats and observed; what is left out stays, and a new date keeps how many days it lasts.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:people",
+  "spec": {
+    "command": "holiday.update",
+    "title": "Change a holiday",
+    "description": "Changes one of the tenant's holidays (forge 26l-5), the target: any of name, date, until, repeats and observed; what is left out stays, and a new date keeps how many days it lasts.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "What people call it, such as Thanksgiving Day"
+        },
+        "date": {
+          "type": "string",
+          "description": "Its first day, 2026-11-26: the first time, when it comes back every year"
+        },
+        "until": {
+          "type": "string",
+          "description": "Its last day, 2026-11-27, for several days in a row; one day when left out"
+        },
+        "repeats": {
+          "type": "string",
+          "enum": [
+            "once",
+            "yearly",
+            "weekday",
+            "lastWeekday",
+            "easter"
+          ],
+          "description": "once (when left out); yearly, on the same date; weekday, the same weekday of the month (the fourth Thursday of November); lastWeekday, the month's last such weekday (the last Monday of May); easter, as many days from Easter Sunday (Good Friday)"
+        },
+        "observed": {
+          "type": "string",
+          "enum": [
+            "same",
+            "nearest",
+            "monday"
+          ],
+          "description": "Which day is off when a one-day holiday falls on a weekend: same, the day itself (when left out); nearest, Friday for a Saturday and Monday for a Sunday; monday, the Monday after"
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "peopleHoliday",
+    "projection": "records.record",
+    "action": "entity:peopleHoliday.update",
+    "events": [
+      "created",
+      "updated",
+      "deleted"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "expr": "let name = trim(string(args.name ?? state?.name ?? \"\"));\nlet d = trim(string(args.date ?? state?.date ?? \"\"));\nlet u = trim(string(args.until ?? \"\"));\nlet repeats = string(args.repeats ?? state?.repeats ?? \"once\");\nlet observed = string(args.observed ?? state?.observed ?? \"same\");\nlet okDate = d matches \"^(19|20|21)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" \u0026\u0026 int(d[8:]) \u003c= (d[5:7] in [\"04\", \"06\", \"09\", \"11\"] ? 30 : d[5:7] != \"02\" ? 31 : int(d[:4]) % 4 == 0 \u0026\u0026 (int(d[:4]) % 100 != 0 || int(d[:4]) % 400 == 0) ? 29 : 28);\nlet okUntil = u matches \"^(19|20|21)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\" \u0026\u0026 int(u[8:]) \u003c= (u[5:7] in [\"04\", \"06\", \"09\", \"11\"] ? 30 : u[5:7] != \"02\" ? 31 : int(u[:4]) % 4 == 0 \u0026\u0026 (int(u[:4]) % 100 != 0 || int(u[:4]) % 400 == 0) ? 29 : 28);\nlet days = u != \"\" \u0026\u0026 okDate \u0026\u0026 okUntil ? int(date(u, \"2006-01-02\").Sub(date(d, \"2006-01-02\")).Hours() / 24) + 1 : int(state?.days ?? 1);\n{problem: state == nil ? \"there is no holiday \" + target : name == \"\" ? \"give the holiday a name\" : len(name) \u003e 200 ? \"the name is at most 200 characters\" : !okDate ? \"the date is a day such as 2026-12-25\" : u != \"\" \u0026\u0026 !okUntil ? \"the last day is a day such as 2026-12-26\" : days \u003c 1 ? \"the last day is not before the first\" : days \u003e 366 ? \"a holiday is at most a year long\" : !(repeats in [\"once\", \"yearly\", \"weekday\", \"lastWeekday\", \"easter\"]) ? \"a holiday repeats once, yearly, weekday, lastWeekday or easter\" : !(observed in [\"same\", \"nearest\", \"monday\"]) ? \"a weekend's holiday is kept on the same, nearest or monday\" : \"\",\n id: target, expect: state?._seq,\n values: {name: name, date: okDate ? d : \"\", days: days, repeats: repeats, observed: observed}}\n",
+        "type": "json"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "plan.problem != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1020,
+        "y": 0
+      }
+    },
+    {
+      "id": "why",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "id",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.id"
+      }
+    },
+    {
+      "id": "w",
+      "type": "records.update",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "entity": "peopleHoliday"
+      }
+    },
+    {
+      "id": "values",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "expect",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 800
+      },
+      "config": {
+        "type": "number",
+        "expr": "plan.expect"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "why",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "why",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "w",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "id",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "id",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "values",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "values",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "expect",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "expect",
+        "pin": "value"
+      },
+      "to": {
+        "node": "w",
+        "pin": "expect"
+      }
+    }
+  ]
+}

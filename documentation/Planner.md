@@ -31,3 +31,6 @@ Built 2026-12-08. `features/planner/mode` contributes the 🗓️ **Planner** ch
 
 ## Changed in forge 47e: timelines, workload and timers in the Planner mode
 Built 2026-12-09. The 🗓️ Planner mode also has `tasks.reschedule` (`Tasks.md` › *Changed in forge 47e*), `calendar.workload` (`Calendar.md` › *Changed in forge 47e*), `timetrack.startTimer`, `timetrack.stopTimer` and `timetrack.summary`, beside `calendar.suggestAssignees` and `tasks.proposeAssignee` from 46f. Its instructions move a task's dates with `tasks.reschedule` (saying what moved with it), answer "who is overloaded?" from `calendar.workload` and then offer `calendar.suggestAssignees`, and run timers on a task as `entity: taskItem`. Test: forge's golden test `timeline-workload-timer`.
+
+## Changed in forge 26l-5: holidays
+Built 2026-12-28. The profile's `daysOff` (dates, in the person's zone) are left out of working hours, focus windows and named windows, in *Plan schedule* and *Capacity*; a task whose `hours` is `any` may still be placed on one, as on a weekend. The planning job gets them from `people.hours`, which it can read as the Calendar app since the same part: before it, the job planned by the default hours whatever a person's People profile said.
