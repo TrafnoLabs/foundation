@@ -675,6 +675,19 @@ func (r *room) sendEdit(id string, edits []collabservice.Edit) (<-chan control, 
 	return done, true
 }
 
+// sendCells asks the writer to put in the cells a tool proposes (80b-3).
+func (r *room) sendCells(id string, cells proposedCells) (<-chan control, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.writer == nil || !r.seeded || r.writer.readOnly || r.writer.suggestOnly {
+		return nil, false
+	}
+	done := make(chan control, 1)
+	r.edits[id] = done
+	r.writer.queue(controlMessage(control{Op: "edit", ID: id, Cells: &cells}))
+	return done, true
+}
+
 // sendSuggest asks the writer to apply suggestions (35b-5); a writer who
 // may only suggest may apply them too.
 func (r *room) sendSuggest(id string, edits []prosemirror.SuggestEdit, by prosemirror.SuggestedBy) (<-chan control, bool) {

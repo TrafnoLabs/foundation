@@ -3,6 +3,7 @@
 // same for a Volume's .sheet.json and a record's sheet field.
 
 import type * as Y from 'yjs'
+import { ask, settle } from '../../sheets/proposals.ts'
 import { Workbook } from '../../sheets/workbook.ts'
 import type { ContentFactory } from '../markdown/collab/CollabSession.ts'
 
@@ -20,7 +21,9 @@ export const sheetContent: ContentFactory = (doc) => {
   return {
     seed: (text) => {
       size = text.length
-      return w.load(text)
+      if (!w.load(text)) return false
+      settle(w)
+      return true
     },
     text: () => {
       const text = w.save()
@@ -28,6 +31,7 @@ export const sheetContent: ContentFactory = (doc) => {
       return text
     },
     edits: false,
+    propose: (cells) => ask(w, cells),
     bridgeCursors: false,
     // a large workbook is written less often than each second somebody pauses
     saveDelay: () => (size > 500_000 ? 5000 : 1000),

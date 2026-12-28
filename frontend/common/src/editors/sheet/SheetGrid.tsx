@@ -12,7 +12,7 @@ import type { Extent } from '../../sheets/formula.ts'
 import { useCompact } from '../../ui/compact.ts'
 import { CellInput } from './CellInput.tsx'
 import { SheetCharts } from './Charts.tsx'
-import { coloursOf, fontOf, headHeight, headWidth, paint, shownCell, widthOf, wrap, type PeerPlace, type Scene, type Shown } from './paint.ts'
+import { coloursOf, fontOf, headHeight, headWidth, paint, cellWithProposal, shownCell, widthOf, wrap, type PeerPlace, type Scene, type Shown } from './paint.ts'
 
 export interface GridMenu {
   kind: 'cells' | 'rows' | 'cols'
@@ -57,6 +57,7 @@ export function SheetGrid({ c, input, peers, onMenu, onFind }: SheetGridProps) {
   const dash = useRef(0)
   const extra = useRef<Pick<Scene, 'filling' | 'drop' | 'sizing'>>({})
   const cache = useRef(new Map<string, Shown>())
+  const worked = useRef(c.previewed)
   const plain = useRef(false) // Ctrl+Shift+V: only what is written, not how it looks
 
   const { rows, cols } = c.axes()
@@ -65,7 +66,7 @@ export function SheetGrid({ c, input, peers, onMenu, onFind }: SheetGridProps) {
   const cell = useCallback((at: CellId): Shown => {
     const key = `${at.sheet}|${at.col}|${at.row}`
     let s = cache.current.get(key)
-    if (!s) cache.current.set(key, (s = shownCell(c, at)))
+    if (!s) cache.current.set(key, (s = cellWithProposal(c, at)))
     return s
   }, [c])
 
@@ -81,9 +82,12 @@ export function SheetGrid({ c, input, peers, onMenu, onFind }: SheetGridProps) {
       el.width = w
       el.height = h
     }
+    // what proposals come to is worked out a little later than the change
+    if (worked.current !== c.previewed) cache.current.clear()
     const ctx = el.getContext('2d')!
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     paint(ctx, { c, colours, width: size.width, height: size.height, scrollX: s.scrollLeft, scrollY: s.scrollTop, peers, cell, dash: dash.current, focused, ...extra.current })
+    worked.current = c.previewed
   }
   const redraw = useCallback(() => {
     if (frame.current) return
