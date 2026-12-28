@@ -9,7 +9,7 @@ import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import NameDialog from '../../components/folders/NameDialog.tsx'
 import { fileTypes, Volume, type FileEntry } from '../../services/Volume.ts'
 import { readingSaid } from './reading.ts'
-import { downloadFile, showFile } from './showFile.ts'
+import { downloadFile } from './downloadFile.ts'
 
 // Where a file's menu opens: beside its ⋮, or where it was right-clicked
 export interface MenuAt {
@@ -19,11 +19,12 @@ export interface MenuAt {
 }
 
 // What can be done with a PDF or Word file in a Volume (forge 84b-2)
-function FileMenu({ at, folder, writes, onClose, onReplace, run }: {
+function FileMenu({ at, folder, writes, onClose, onOpen, onReplace, run }: {
   at: MenuAt | undefined
   folder: readonly string[]
   writes: boolean
   onClose: () => void
+  onOpen: (file: FileEntry) => void // a PDF, to read it here
   onReplace: (file: FileEntry) => void
   run: (operation: () => Promise<unknown>) => Promise<void>
 }) {
@@ -39,7 +40,7 @@ function FileMenu({ at, folder, writes, onClose, onReplace, run }: {
     <>
       <Menu open={!!at} onClose={onClose} anchorEl={at?.anchor} anchorReference={at?.position ? 'anchorPosition' : 'anchorEl'} anchorPosition={at?.position}>
         {at?.file.type === 'pdf' && (
-          <MenuItem onClick={pick((f) => showFile([...folder, f.name], f.type))}>
+          <MenuItem onClick={pick(onOpen)}>
             <ListItemIcon><OpenInNewIcon fontSize="small" /></ListItemIcon>
             <ListItemText>Open</ListItemText>
           </MenuItem>

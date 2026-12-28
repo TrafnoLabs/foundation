@@ -931,3 +931,39 @@ A deployment may sell its applications: a paid subscription in one tenant's [Bil
 - **A deleted prefab no longer keeps another from being deleted**: `prefab.delete` counted a hidden prefab as using what it renders. `prefab.delete` and `prefab.restore` no longer check the definition either, so a draft that is no longer valid, such as one whose query is gone, can be hidden and brought back.
 - **To retire another application written in Go**, add its id to `retired.Apps` and its editor kinds to `ui/retired.ts`.
 - **Going back a release**: an older server has Hello again, with its counter; its task list opens empty until *Task*, *Task row* and *Task list* are restored. Coming forward again hides nothing more.
+
+## Built in forge 97a-1: an update keeps what a tenant changed
+A tenant may change a packaged application as it likes and still take each release's version of it (Tony, 2026-12-27: *"users at the tenant level being able to customize the included apps, but not get behind on whatever new features Trafno adds"*). Before, *Update* wrote the package over the tenant's drafts and was then refused, and publishing a commit left its changed parts behind.
+
+**Our versions are a branch** (`apps/branches/Vendor.go`), as version control has a vendor branch.
+- The branch `axiom` (origin `vendor`) of an application is written only by the server, with `app.vendor.put` (stores the parts) and `app.vendor.commit` (freezes them at the sequences they were stored at). Commits are named by the package's digest, so two processes starting together make one. A tenant that already has a branch of that name keeps it, and ours takes another.
+- It is made at the first update **after the tenant changed something**. An application nobody changed is installed from the package as before and has no such branch.
+- Its first commit is what the tenant last took: the parts as the server last published them, read from their histories (`lastServed`).
+
+**An update** (`apps/updates`):
+- `Changed` tells whether the tenant has anything to keep: a change in a draft, a commit, or a part whose origin cannot be told.
+- `ReviewOf` works out in words, writing nothing, what is theirs, what is new, and the clashes: places both changed. `diff.Say`, `Where` and `Value` (`apps/diff/Words.go`) name things, never paths, and a long text is shown from shortly before it differs.
+- `Take` commits what the tenant left uncommitted to `main` as its own, commits the package to `axiom`, merges it into `main` with the three-way merge of 19e, commits, publishes and upgrades. Each step is made only while it is still needed, so an update that stopped goes on where it stopped, in any process.
+- With a clash nobody chose in, it stops before anything is touched (`updates.ErrClashes`). An update is taken or left whole.
+- With `reset`, everything is the package's, and what the tenant had stays in the application's history.
+- The package's parts are worked out by the commands seeding sends, in a dry run over what the tenant last took (`catalog.Package.Shipped`), so they are exactly what an untouched tenant would have.
+
+**The catalog** (`appcatalogservice`): `ReviewUpdate` (`POST /apps/catalog/review-update {app, tenantId}`) answers the application's review and one for each library under it that the tenant changed. `Install` with `update` takes `picks` (`{app, type, id, path, yours}`) and `reset`, and refuses with 409 `update_clashes`, naming the first, while something is to be chosen.
+- *Administration › Tenants › Applications* shows it: *Update* lists *Yours, kept* and *New in this version* and asks which stays where both changed one thing; *Reset to Axiom's version…* (⋮) says what goes.
+- **A library whose release is not known is taken too.** A server's start puts some libraries (People, Tasks, Time tracking) into a tenant without recording their digest, so they counted as current forever, and an application whose new pages read something new in one could not be updated: Tasks 0.5.2 over the People of 0.5.1. Under an application such a library now counts as behind until it is taken once.
+
+**Publishing a commit publishes its parts** (`manifests/Parts.go`): `app.publish {commit}` publishes, in the same commit, every prefab, graph and entity type of the application that differs from its published version. A change that breaks another published prefab is refused by name before anything is written, unless that prefab is published with it.
+
+**Open pages follow an upgrade**: a session is told `page_changed` when its install moves (`ui.Page.Upgraded`), not at its next event, and the browser opens the page again at the same route.
+
+**An application's own copy of a shared prefab**: a prefab of the tenant's library is not changed on an application's branch, since every application shares it.
+- The tool and live call `app.adopt {app, prefab, branch?}` makes `<app>_<prefab>` there, `from: {prefab, version}`, and points the application's prefabs, pages, panels and phone layout on that branch at it. It is one request, and one undo.
+- A later version of the shared prefab is merged into the copy from the version it was made of, or last merged with.
+- `prefab.updateNode` takes `type` for this. An export leaves `from` out.
+- Only prefabs are copied so, not shared graphs.
+
+**Known limits**: publishing cannot be undone, so an undo does not take a whole update back; *Update* is offered when the application or a library under it changed, not when only a shared starter part did.
+
+`Projections.History` reads a target's events one by one, leaving no NATS consumer behind: comparing an application reads the histories of all its parts, and a server allows a limited number of consumers.
+
+Tests: `apps/installs` `TestUpdateKeepsChanges` and those beside it, `TestPublishCommitPublishesParts`, `TestOpenPagesFollowAnUpgrade`; `appcatalogservice` `TestUpdateBringsLibraries`; Forge's `starter/keep_changes_test.go` over every package.

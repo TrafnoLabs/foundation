@@ -155,14 +155,18 @@ func StateOf(file string, info fs.FileInfo) KeptState {
 
 // Keep writes what reading a file gave. The state comes last: until then
 // the text beside it counts for nothing, having another original's hash. A
-// state without text takes away what was kept.
+// state without text takes away the one that was kept; a scan keeps the shape
+// of its pages in words.
 func Keep(file string, s KeptState, text *KeptText, words []byte) error {
 	if text == nil {
 		// What has no text now must not go on serving the old one
 		if err := KeepState(file, s); err != nil {
 			return err
 		}
-		return errors.Join(remove(beside(file, textSuffix)), remove(WordsFile(file)))
+		if len(words) == 0 {
+			return errors.Join(remove(beside(file, textSuffix)), remove(WordsFile(file)))
+		}
+		return errors.Join(remove(beside(file, textSuffix)), writeAtomic(WordsFile(file), words))
 	}
 	if len(words) > 0 {
 		if err := writeAtomic(WordsFile(file), words); err != nil {

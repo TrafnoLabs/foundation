@@ -77,7 +77,13 @@ type Merge struct {
 	Kinds      []string    `json:"kinds,omitempty"`
 	Approved   bool        `json:"approved,omitempty"`
 	// Free is true when landing it needs no approval, as a game's does not
-	Free      bool      `json:"free,omitempty"`
+	Free bool `json:"free,omitempty"`
+	// Vendor is true for a merge of the app's own versions (forge 97a-1):
+	// what they no longer hold stays, and the branch stays open.
+	Vendor bool `json:"vendor,omitempty"`
+	// Whole takes every part as the source has it, whatever the target
+	// changed: the app back as it is shipped (forge 97a-1).
+	Whole     bool      `json:"whole,omitempty"`
 	Waiting   []string  `json:"waiting,omitempty"`
 	Open      int       `json:"open"` // conflicts open
 	CreatedBy uint64    `json:"createdBy,string"`
@@ -243,12 +249,9 @@ func (r *reader) state(ctx context.Context, tenant uint64, commit string, typ, i
 // changes, keeping the resolutions given (by part key, then path) whose
 // paths still conflict.
 func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[string]map[string]diff.Resolution) error {
-	base, err := r.ancestor(ctx, tenant, m.SourceHead, m.TargetHead)
+	base, err := r.baseOf(ctx, tenant, m)
 	if err != nil {
 		return err
-	}
-	if base == "" {
-		return fmt.Errorf("the branches %s and %s share no commit", m.Source, m.Target)
 	}
 	m.Base = base
 	pb, err := r.partsAt(ctx, tenant, base)
@@ -283,7 +286,7 @@ func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[
 		b, bok := pb[k]
 		s, sok := ps[k]
 		t, tok := pt[k]
-		if sameRef(s, b, sok, bok) {
+		if sameRef(s, b, sok, bok) && !m.Whole {
 			continue // the source did not change it
 		}
 		sState, err := r.state(ctx, tenant, m.SourceHead, ref.Type, ref.ID)
@@ -294,33 +297,27 @@ func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[
 		if err != nil {
 			return err
 		}
-		part := MergePart{Type: ref.Type, ID: ref.ID, Conflicts: []diff.Conflict{}}
-		candidate := sState
-		if !sameRef(t, b, tok, bok) {
-			part.Both = true
-			bState, err := r.state(ctx, tenant, base, ref.Type, ref.ID)
-			if err != nil {
+		if m.Vendor && diff.Definition(ref.Type, sState) == nil {
+			continue // no longer shipped: it stays, as something may use it
+		}
+		both := !m.Whole && !sameRef(t, b, tok, bok)
+		var bState json.RawMessage
+		if both {
+			if bState, err = r.state(ctx, tenant, base, ref.Type, ref.ID); err != nil {
 				return err
 			}
-			part.Resolutions = keep[k]
-			merged, conflicts, settled := diff.Merge3Settled(ref.Type, ref.ID, diff.Definition(ref.Type, bState), diff.Definition(ref.Type, tState), diff.Definition(ref.Type, sState), part.Resolutions)
-			part.Conflicts, part.Settled = conflicts, settled
-			candidate = nil
-			if merged != nil {
-				wrap := tState
-				if diff.Definition(ref.Type, wrap) == nil {
-					wrap = sState
-				}
-				if candidate, err = diff.WithDefinition(ref.Type, wrap, merged); err != nil {
+			if m.Vendor {
+				if of, err := r.copyBase(ctx, tenant, ref.Type, tState); err != nil {
 					return err
+				} else if of != nil {
+					bState = of
 				}
 			}
 		}
-		if diff.Definition(ref.Type, candidate) == nil {
-			candidate, part.Removed = nil, true
+		part, err := mergePart(ref.Type, ref.ID, bState, tState, sState, both, keep[k])
+		if err != nil {
+			return err
 		}
-		part.Candidate = candidate
-		part.Changes = diff.Part(ref.Type, ref.ID, tState, candidate)
 		// One whose conflicts all went the target's way stays, or what was
 		// chosen for it would be asked again
 		if len(part.Changes) == 0 && len(part.Conflicts) == 0 && len(part.Settled) == 0 {
@@ -337,6 +334,53 @@ func (r *reader) prepare(ctx context.Context, tenant uint64, m *Merge, keep map[
 		m.Parts = append(m.Parts, part)
 	}
 	return nil
+}
+
+// baseOf is the commit a merge's two sides are compared with: their common
+// ancestor, or, for the app's own versions merged the first time, the
+// version the tenant had taken before, their branch's first commit.
+func (r *reader) baseOf(ctx context.Context, tenant uint64, m *Merge) (string, error) {
+	base, err := r.ancestor(ctx, tenant, m.SourceHead, m.TargetHead)
+	if err != nil {
+		return "", err
+	}
+	if base == "" && m.Vendor {
+		err = r.chain(ctx, tenant, m.SourceHead, func(c Commit) bool { base = c.ID; return true })
+	}
+	if err == nil && base == "" {
+		err = fmt.Errorf("the branches %s and %s share no commit", m.Source, m.Target)
+	}
+	return base, err
+}
+
+// mergePart merges one part the source changed: base, ours (the target's)
+// and theirs (the source's) are its states, nil for none. Unless both
+// changed it, the candidate is theirs.
+func mergePart(typ, id string, base, ours, theirs json.RawMessage, both bool, resolved map[string]diff.Resolution) (MergePart, error) {
+	part := MergePart{Type: typ, ID: id, Conflicts: []diff.Conflict{}}
+	candidate := theirs
+	if both {
+		part.Both, part.Resolutions = true, resolved
+		merged, conflicts, settled := diff.Merge3Settled(typ, id, diff.Definition(typ, base), diff.Definition(typ, ours), diff.Definition(typ, theirs), resolved)
+		part.Conflicts, part.Settled = conflicts, settled
+		candidate = nil
+		if merged != nil {
+			wrap := ours
+			if diff.Definition(typ, wrap) == nil {
+				wrap = theirs
+			}
+			var err error
+			if candidate, err = diff.WithDefinition(typ, wrap, merged); err != nil {
+				return part, err
+			}
+		}
+	}
+	if diff.Definition(typ, candidate) == nil {
+		candidate, part.Removed = nil, true
+	}
+	part.Candidate = candidate
+	part.Changes = diff.Part(typ, id, ours, candidate)
+	return part, nil
 }
 
 func newMergeID(app string) string { return fmt.Sprintf("%s-m%d", app, features.NewTSID()) }
@@ -371,6 +415,9 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 			}
 			var m Merge
 			has := d.State != nil && json.Unmarshal(d.State, &m) == nil && m.ID != ""
+			if has && m.Vendor && m.Free && d.Principal.Kind != features.PrincipalService {
+				return nil, problem("merge_update", "merge", "the merge is an update of the app", "update the app under Administration › Tenants › Applications")
+			}
 			events, problems := decide(d, m, has)
 			if problems != nil {
 				return nil, problems
@@ -398,7 +445,7 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "app.merge.request", Source: "apps"}, Title: "Request an app merge",
 		Description: "Prepares a merge of one app branch (source) into another (target, main by default) at their heads (forge 19e): every part the source changed since the two branches' common ancestor, as the source has it when the target did not change it, else both sides' changes merged structurally (apps.merge3: changes at different paths merge; one value set two ways, or an item removed on one side and changed on the other, is a conflict). Resolve conflicts with app.merge.resolve, approve with app.merge.approve, land with app.merge.complete and commit with app.commit {merge}. again names an earlier merge of the same branches whose resolutions are kept where their paths still conflict (a stale merge prepared again).",
-		Args:        json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"source":{"type":"string","description":"The branch merged from"},"target":{"type":"string","description":"The branch merged into; main when left out"},"again":{"type":"string","description":"An earlier merge whose resolutions are kept"}},"required":["app","source"]}`),
+		Args:        json.RawMessage(`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"source":{"type":"string","description":"The branch merged from"},"target":{"type":"string","description":"The branch merged into; main when left out"},"again":{"type":"string","description":"An earlier merge whose resolutions are kept"},"whole":{"type":"boolean","description":"The server's own: every part as the source has it"}},"required":["app","source"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"app":"tasks","source":"refund-limits"}`)},
 		Events:      []string{EventCreated}, Action: "app.write",
 	}, func(args features.ServiceArgs, raw json.RawMessage) string {
@@ -406,7 +453,10 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 		_ = json.Unmarshal(raw, &a)
 		return newMergeID(a.App)
 	}, func(d live.Decision, _ Merge, has bool) ([]live.NewEvent, []live.Problem) {
-		var a struct{ App, Source, Target, Again string }
+		var a struct {
+			App, Source, Target, Again string
+			Whole                      bool
+		}
 		_ = json.Unmarshal(d.Args, &a)
 		if has {
 			return nil, problem("", "target", "a merge is requested once", "leave the target out")
@@ -425,6 +475,12 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 		tgt, ok := r.record(ctx, tenant, a.App, a.Target)
 		if !ok || tgt.Status != StatusOpen {
 			return nil, problem("branch_not_found", "target", fmt.Sprintf("the %s has no open branch %q", o.who(a.App), a.Target), "")
+		}
+		if tgt.Origin == OriginVendor {
+			return nil, vendorOnly(a.Target)
+		}
+		if a.Whole && d.Principal.Kind != features.PrincipalService {
+			return nil, problem("", "whole", "only the server takes an app back as it is shipped", "reset it under Administration › Tenants › Applications")
 		}
 		if o.Keeps != nil {
 			if problems := o.Keeps(d, o.id(a.App), a.Target, d.Target.ID); problems != nil {
@@ -446,7 +502,9 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 				}
 			}
 		}
-		m := Merge{ID: d.Target.ID, App: a.App, Source: a.Source, Target: a.Target, SourceHead: src.Head, TargetHead: tgt.Head, Free: !o.isApp()}
+		m := Merge{ID: d.Target.ID, App: a.App, Source: a.Source, Target: a.Target, SourceHead: src.Head, TargetHead: tgt.Head, Free: !o.isApp(), Vendor: src.Origin == OriginVendor, Whole: a.Whole}
+		// An update is taken by whoever installs apps, not by an approver
+		m.Free = m.Free || m.Vendor && d.Principal.Kind == features.PrincipalService
 		if err := r.prepare(ctx, tenant, &m, keep); err != nil {
 			return nil, problem("", "source", err.Error(), "")
 		}
@@ -487,7 +545,7 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 		}
 		res[a.Path] = diff.Resolution{Take: a.Take, Value: a.Value}
 		ctx, tenant := d.Context(), d.Principal.TenantID
-		again := Merge{App: m.App, Source: m.Source, Target: m.Target, SourceHead: m.SourceHead, TargetHead: m.TargetHead}
+		again := Merge{App: m.App, Source: m.Source, Target: m.Target, SourceHead: m.SourceHead, TargetHead: m.TargetHead, Vendor: m.Vendor, Whole: m.Whole}
 		keep := map[string]map[string]diff.Resolution{}
 		for _, p := range m.Parts {
 			keep[p.Type+"."+p.ID] = p.Resolutions
@@ -583,6 +641,11 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 					return nil, problem("merge_removes_on_main", "merge", fmt.Sprintf("the merge removes %s %s, which main removes only by its own command", p.Type, p.ID), "delete it on main with its delete command, commit, and request the merge again")
 				}
 				state = live.Removed
+			} else {
+				var err error
+				if state, err = r.asKept(d, m, p, draft); err != nil {
+					return nil, problem("", "", err.Error(), "")
+				}
 			}
 			events = append(events, live.NewEvent{Type: live.EventBranched, Target: &draft, Data: live.Branched{State: state}})
 		}
@@ -597,6 +660,59 @@ func readInto(d live.Decision, projector string, t live.Target, v any) (bool, er
 		return false, err
 	}
 	return true, json.Unmarshal(raw, v)
+}
+
+// asKept is a merge's candidate for a part of an app, with what the target
+// keeps about the part (its rev, and what was published of it) as the
+// target has it: a source branched before a version was published would
+// else take the part back to an earlier one, and the next version would
+// be numbered as one there is (forge 97a-1).
+func (r *reader) asKept(d live.Decision, m Merge, p MergePart, draft live.Target) (json.RawMessage, error) {
+	pr, ok := r.projectorOf(p.Type)
+	if !ok {
+		return nil, fmt.Errorf("%s is not a part", p.Type)
+	}
+	// Read through the decision, so a change made meanwhile refuses the commit
+	now, err := d.Read(pr.ID, draft)
+	if err != nil {
+		return nil, err
+	}
+	if now == nil || live.IsRemoved(now) {
+		if now, err = r.state(d.Context(), d.Principal.TenantID, m.TargetHead, p.Type, p.ID); err != nil {
+			return nil, err
+		}
+	}
+	return Rekept(p.Type, p.Candidate, now)
+}
+
+// Rekept is state with the bookkeeping of now, the same part's state where
+// it goes (nil where there is none yet): its rev after now's, and the
+// versions published there.
+func Rekept(typ string, state, now json.RawMessage) (json.RawMessage, error) {
+	var s, n map[string]any
+	if err := json.Unmarshal(state, &s); err != nil {
+		return nil, err
+	}
+	if len(now) > 0 {
+		if err := json.Unmarshal(now, &n); err != nil {
+			return nil, err
+		}
+	}
+	for _, k := range []string{"published", "publishedRev", "versions", "createdBy"} {
+		delete(s, k)
+		if v, ok := n[k]; ok {
+			s[k] = v
+		}
+	}
+	rev, _ := n["rev"].(float64)
+	s["rev"] = rev + 1
+	if def, ok := s[diff.Inner[typ]].(map[string]any); ok {
+		delete(def, "version")
+		if was, ok := n[diff.Inner[typ]].(map[string]any); ok && was["version"] != nil {
+			def["version"] = was["version"]
+		}
+	}
+	return json.Marshal(s)
 }
 
 // landing is the state a merge gives a part whose owner says how it lands:

@@ -18,6 +18,7 @@ func Ops(svc appcatalogservice.Service) map[string]services.Handler {
 		"SetOffer":         services.Unary(svc.SetOffer),
 		"OfferTenant":      services.Unary(svc.OfferTenant),
 		"Install":          services.Unary(svc.Install),
+		"ReviewUpdate":     services.Unary(svc.ReviewUpdate),
 		"Uninstall":        services.Unary(svc.Uninstall),
 		"Offered":          services.Unary(svc.Offered),
 		"Seeded":           services.Unary(svc.Seeded),

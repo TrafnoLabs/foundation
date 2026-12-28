@@ -68,6 +68,8 @@ type running struct {
 	mu    sync.RWMutex
 	apps  map[string]apps.Install
 	seq   uint64 // the last event heard
+	// moved is closed, and replaced, when apps changes
+	moved chan struct{}
 }
 
 var caches sync.Map // live.Store → *cache
@@ -90,7 +92,7 @@ func (c *cache) installed(tenant uint64) map[string]apps.Install {
 	c.mu.Lock()
 	r := c.tenants[tenant]
 	if r == nil {
-		r = &running{ready: make(chan struct{}), apps: map[string]apps.Install{}}
+		r = &running{ready: make(chan struct{}), apps: map[string]apps.Install{}, moved: make(chan struct{})}
 		c.tenants[tenant] = r
 		go r.watch(c, tenant)
 	}
@@ -111,6 +113,20 @@ func (c *cache) installed(tenant uint64) map[string]apps.Install {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return r.apps
+}
+
+// next is a channel closed when the tenant's installs change after this
+// call; nil, which never is, while they are not watched.
+func (c *cache) next(tenant uint64) <-chan struct{} {
+	c.mu.Lock()
+	r := c.tenants[tenant]
+	c.mu.Unlock()
+	if r == nil {
+		return nil
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.moved
 }
 
 // await waits until the watch heard event seq, at most 200 ms.
@@ -157,6 +173,8 @@ func (r *running) watch(c *cache, tenant uint64) {
 		}
 		_, had := r.apps[e.Key[len(TargetType)+1:]]
 		r.apps, r.seq = next, max(r.seq, e.Value.Seq)
+		close(r.moved)
+		r.moved = make(chan struct{})
 		r.mu.Unlock()
 		if had != ok {
 			authz.AppsChanged()

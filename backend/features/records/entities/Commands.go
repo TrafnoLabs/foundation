@@ -677,6 +677,12 @@ func (c *decision) mayDefine(e records.EntityType) []live.Problem {
 // rollups that read it.
 func (c *decision) published(id string) (records.EntityType, bool) {
 	var e records.EntityType
+	// Through the decision when it can, so types published together count
+	// as they will be (forge 97a-1)
+	if c.Read != nil {
+		raw, err := c.Read(PublishedProjector, live.Target{Area: live.AreaDefinitions, Type: TargetType, ID: id})
+		return e, err == nil && raw != nil && json.Unmarshal(raw, &e) == nil
+	}
 	v, ok, err := c.deps.Projections.Get(c.Context(), c.Principal.TenantID, PublishedProjector, TargetType+"."+id)
 	if err != nil || !ok || json.Unmarshal(v.Value, &e) != nil {
 		return e, false

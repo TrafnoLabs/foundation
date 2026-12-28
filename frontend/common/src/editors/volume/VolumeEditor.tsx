@@ -49,7 +49,8 @@ import { log } from '../../logging/index.ts'
 import AddingFiles from './AddingFiles.tsx'
 import FileMenu, { type MenuAt } from './FileMenu.tsx'
 import ReadingState from './ReadingState.tsx'
-import { showFile } from './showFile.ts'
+import { downloadFile } from './downloadFile.ts'
+import { openFile } from '../file/openFile.ts'
 import { useAddingFiles } from './useAddingFiles.ts'
 
 type Entry = { folder: FolderEntry; file?: undefined } | { folder?: undefined; file: FileEntry }
@@ -244,7 +245,8 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
                     if (file.type === 'markdown') void listing.run(() => openMarkdown(registry, [...path, file.name], file.type))
                     else if (file.type === 'document') void listing.run(() => openDocument(registry, [...path, file.name]))
                     else if (file.type === 'sheet') void listing.run(() => openSheet(registry, [...path, file.name]))
-                    else showFile([...path, file.name], file.type)
+                    else if (file.type === 'pdf') openFile(registry, [...path, file.name], file.type)
+                    else downloadFile([...path, file.name], file.type)
                   }}
                 >
                   <ListItemIcon>
@@ -285,6 +287,7 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
       )}
       <AddingFiles adding={adding} />
       <FileMenu at={menu} folder={path} writes={mayChange} onClose={() => setMenu(undefined)} run={listing.run}
+        onOpen={(file) => openFile(registry, [...path, file.name], file.type)}
         onReplace={(file) => { replacing.current = file; replacer.current?.click() }} />
 
       <NameDialog

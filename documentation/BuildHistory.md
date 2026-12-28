@@ -2936,6 +2936,10 @@ Each workspace may have a theme of its own over the person's default: `workspace
 
 Two-factor sign-in (2026-12-27; `MultiTenant.md` › *Two-factor sign-in*): authenticator apps, passkeys and recovery codes in `identity/factors`, `totp` and `passkey`; a sign-in answered with a step (`identity.Sessions.Begin`); signing an account out everywhere, live connections included; `identity.MayKeepSecrets` at every place that keeps a secret for a person; a tenant that asks it of its people; a way back after three days. **Later parts**: sign-up (88k) starts sessions with `Begin`; a phone app's sign-in (87c) is another kind of `Factor`.
 
+### Forge 099-094
+
+A member of any tenant may own a global space, though everyone there is a guest: `authz.IsOutsider` says who is held to *never a guest* (2026-12-27; `Nexus.md` › *Changed in forge 099-094*).
+
 ### Forge 26l-5: the tenant's holidays
 
 Built 2026-12-28 ([People.md](People.md) › *Built in forge 26l-5*): days off for everybody in a tenant, left out of free times, booking pages and plans. Pass `daysOff` of `people.hours` on wherever a person's hours are used. A manifest role may say `apps: true` (`RBAC.md`), which every installed app holds.
@@ -2951,6 +2955,10 @@ Spreadsheets several people type in at once: a workbook whose rows and columns h
 ### Forge 84a-1
 
 The `library` source asks the feature a file belongs to how to cite it (`library.file`), so passages of Docs pages carry the page's title and open the page, trashed pages are not found, and those given only a page find it (2026-12-28; `ContextRetrieval.md` and `Docs.md` › *Changed in forge 84a-1*). A feature that keeps something in Volume files contributes an `indexsource.FileOwner`.
+
+### Forge 97a-1
+
+A tenant's changes to a packaged application stay when it takes a release's version (2026-12-28; `Apps.md` › *Built in forge 97a-1*): the server-only `axiom` branch (`apps/branches/Vendor.go`), `apps/updates` (`Changed`, `ReviewOf`, `Take`, `Adopt`), `appcatalogservice.ReviewUpdate`, `app.publish {commit}` publishing the parts it changed, open pages following an upgrade, and an application's own copy of a shared prefab (`app.adopt`, `Prefab.From`). Write a packaged application's definitions in a tenant only through `catalog.Package.Install` or `updates.Take`, never over its drafts, and show a change to a person with `diff.Say`. A new way to put a shared part into an application copies it with `updates.Adopt`.
 
 ### Forge 97c-3 (replay)
 
@@ -2975,3 +2983,7 @@ PDF and Word files put in a Volume and looked after there (2026-12-28; [VolumeFi
 ### Forge 84b-3
 
 PDF and Word files are searched, read and cited by page (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84b-3-searched-and-cited)). A background reader (`features/kb/reading`) keeps each file's text beside it. `IsText` is true for these files now. Read a Volume file's text with `volumeservice.ReadSource` and `TextOf`, never `os.ReadFile`, and show a `*volumeservice.NotRead` as it is. `retrieval.Location` has `Page` and `PageEnd`: code that copies a location by its fields copies these too. `volumeservice.FileEvents` gained `FileRead` and `FileAgain`.
+
+### Forge 84c-1
+
+A PDF of a Volume opens in Axiom at the cited passage, marked (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-1-opened-at-the-passage)). `features/kb/pages` draws pages and finds words in them, and holds what turns pages into Markdown (moved from `kb/reading`), so that a citation's lines lead back to places. A citation's `onCite` gets what it was cited for besides its number, and `openSegment` takes it. A new type of thing a tab may show is added to `wiring/things.go`, or the chat may be told what a Volume closed to AI holds.

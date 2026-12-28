@@ -170,6 +170,65 @@ export interface FileSpaceResponse extends ResponseStatus {
   maxFile: number // the largest file taken, in bytes
 }
 
+// A PDF by its pages (forge 84c-1), mirroring volumedto/Pages.go. Pages are
+// counted from 1, and a place on one is left, top, right and bottom in
+// ten-thousandths of it, as it is shown.
+export type Box = [number, number, number, number]
+
+export interface Mark {
+  page: number
+  box: Box
+}
+
+export interface PagesOutline {
+  title: string
+  level: number // 1 the highest
+  page: number
+}
+
+export interface OpenPagesResponse extends ResponseStatus {
+  version: string // changes with the file
+  title?: string // the document's own, often missing
+  sizes: [number, number][] // each page's width and height in points
+  outline: PagesOutline[]
+  unread: number[] | null // the pages no text could be read on
+}
+
+export interface PageLine {
+  text: string
+  words: [number, ...Box][] // where each begins in text, in characters, then its place
+}
+
+export interface ReadPageResponse extends ResponseStatus {
+  version: string
+  lines: PageLine[]
+}
+
+export interface FindInPagesResponse extends ResponseStatus {
+  version: string
+  found: Mark[][] // each place's marks, one a line
+  more: boolean // there are more places than were looked for
+}
+
+export interface MarkPassageRequest {
+  path: VolumePath // the file, without its extension
+  startLine: number // the passage's lines in the file's text, as a citation has them
+  endLine: number
+  starts: string // how it begins, by which it is known again
+  claim: string // what it was cited for, '' when that is not known
+}
+
+export interface MarkPassageResponse extends ResponseStatus {
+  version: string
+  page: number // to open at, 0 when the passage is gone
+  passage: Mark[]
+  sentence: Mark[] // the sentence that says what was claimed; empty when unsure
+}
+
+function pdfQuery(path: readonly string[]): string {
+  return `path=${encodeURIComponent(path.join('/') + '.pdf')}`
+}
+
 export const Volume = {
   async listFolder(request: ListFolderRequest): Promise<ListFolderResponse> {
     const response = await http.post<ListFolderResponse>('/kb/volumes/folders/list', request)
@@ -238,9 +297,36 @@ export const Volume = {
     return response.data
   },
 
-  // Where a PDF or Word file is downloaded, or a PDF shown with inline
-  fileUrl(path: readonly string[], type: string, inline = false): string {
+  async openPages(path: readonly string[]): Promise<OpenPagesResponse> {
+    const response = await http.get<OpenPagesResponse>(`/kb/files/pages?${pdfQuery(path)}`)
+    return response.data
+  },
+
+  // The words of a page, where they are on it. Not captured: it is content,
+  // and there is a request for every page that comes into view.
+  async readPage(path: readonly string[], page: number): Promise<ReadPageResponse> {
+    const response = await http.get<ReadPageResponse>(`/kb/files/pages/${page}?${pdfQuery(path)}`, { capture: false })
+    return response.data
+  },
+
+  // Where the picture of a page is, at least width pixels wide
+  pageUrl(path: readonly string[], page: number, width: number): string {
+    return `${API_BASE}/kb/files/pages/${page}/picture?${pdfQuery(path)}&width=${Math.round(width)}`
+  },
+
+  async findInPages(path: readonly string[], query: string, signal?: AbortSignal): Promise<FindInPagesResponse> {
+    const response = await http.get<FindInPagesResponse>(`/kb/files/find?${pdfQuery(path)}&q=${encodeURIComponent(query)}`, { signal })
+    return response.data
+  },
+
+  async markPassage(request: MarkPassageRequest): Promise<MarkPassageResponse> {
+    const response = await http.post<MarkPassageResponse>('/kb/files/passage', request)
+    return response.data
+  },
+
+  // Where a PDF or Word file is downloaded
+  fileUrl(path: readonly string[], type: string): string {
     const extension = fileTypes.find((t) => t.type === type)?.extension ?? ''
-    return `${API_BASE}/kb/files/content?path=${encodeURIComponent(path.join('/') + extension)}${inline ? '&inline=1' : ''}`
+    return `${API_BASE}/kb/files/content?path=${encodeURIComponent(path.join('/') + extension)}`
   },
 }

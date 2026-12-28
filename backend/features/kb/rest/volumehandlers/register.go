@@ -31,5 +31,11 @@ func (vh *VolumeHandler) Register(router gin.IRouter, service volumeservice.Serv
 	files.POST("/delete", vh.DeleteFile)
 	files.POST("/read", vh.ReadAgain)
 	files.GET("/content", vh.ReadFile)
+	// A PDF by its pages (forge 84c-1, Pages.go)
+	files.GET("/pages", vh.OpenPages)
+	files.GET("/pages/:page", vh.ReadPage)
+	files.GET("/pages/:page/picture", vh.DrawPage)
+	files.GET("/find", vh.FindInPages)
+	files.POST("/passage", vh.MarkPassage)
 	files.GET("/space", vh.FileSpace)
 }
