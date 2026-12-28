@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"strconv"
 	"sync"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
+	"github.com/SgtFlame/foundation/backend/features/kb/rest/collabdto"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/collabservice"
 	"github.com/SgtFlame/foundation/backend/features/live"
 )
@@ -42,11 +44,37 @@ func ContributeLive(reg *extensions.Registry, service func() collabservice.Servi
 	live.Extensions.Register(reg, live.Extension{
 		Descriptor: extensions.Descriptor{ID: "collab", Source: "kb"},
 		Frames:     []string{"collab.join", "collab.leave"},
+		// A guest joins the rooms of documents open to guests alone (forge
+		// 83d-1, collabservice.ForGuests), in the tenant the document is in
+		Guests: true,
 		Attach: func(c live.Conn) live.ConnHandler {
 			return &collabConn{c: c, service: service(), rooms: map[uint32]context.CancelFunc{}}
 		},
 	})
+	// Opening a document's room over the live connection, for guests, whose
+	// session reaches none of the members' REST routes (forge 83d-1).
+	live.Calls.Register(reg, live.Call{
+		Descriptor:  extensions.Descriptor{ID: OpenDocCall, Source: "kb"},
+		Title:       "Open a document together",
+		Description: "Opens the collaboration room of a document that is no file, such as a record's spreadsheet field: {kind, ref}. Ends with one opened event {fileId, readOnly, suggestOnly}; the room is joined with collab.join.",
+		Guests:      true,
+		Run: func(c live.CallRun) *features.ServiceResponse {
+			var req collabdto.OpenDocRequest
+			if err := json.Unmarshal(c.Args, &req); err != nil {
+				return c.Fail(http.StatusBadRequest, errors.New("name the document"))
+			}
+			resp := service().OpenDoc(req.ToArgs(c.ServiceArgs))
+			if resp.Common.Code >= 300 {
+				return &resp.Common
+			}
+			c.Emit("opened", collabdto.OpenFileResponseFrom(resp))
+			return nil
+		},
+	})
 }
+
+// OpenDocCall is the live call that opens a document's room.
+const OpenDocCall = "collab.openDoc"
 
 type collabConn struct {
 	c       live.Conn

@@ -3024,6 +3024,12 @@ A PDF of a Volume opens in Axiom at the cited passage, marked (2026-12-28; [Volu
 
 Word files open in Axiom at the cited sentence, and a space's Library shows PDF and Word files as they are, to guests too (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)). The viewer asks through a `FilePages`, so another place that shows files gives its own addresses and access check (`nexus/library/files.go`), never a second viewer. New: the primitive `doc.file` and the extension point `file.action`.
 
+### Forge 097b-1
+
+`catalog.Package.Took` (2026-12-28; `Apps.md` › *Built in forge 97a-1*): what comes with a packaged application but is none of its parts, such as its requirement boards, is brought there after each install or update, as the server, and safe to run again. `TestUpdateBringsLibraries`.
+
+Two more: a prefab's query stays its instance's when it is bound to something else, so *On query changed* runs after that too (`Session.hold`, `TestOnQueryChangedRunsAfterAQueryIsBoundAgain`); and *Get record* takes `quiet`, as *Query* does (`Records.md`).
+
 ### Forge 84c-2
 
 The scanned pages of a PDF in a Volume are read by an AI model, after a person has seen what it may cost at most (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-2-scanned-pages-read-by-a-model)). For later parts: tell a person what paid work costs before it starts with `credits.Deps.Quote`; a passage read by a model carries `Location.Scan`, which every place that names a passage shows; and pictures for a model are drawn by `pdfread` to the bytes a call may carry.
@@ -3036,6 +3042,18 @@ A bank's file in a budget (2026-12-28; [Budget.md](Budget.md) › *Built in forg
 
 The last slice of PDF and Word files in Volumes (2026-12-28; [VolumeFiles.md](VolumeFiles.md)): its golden test and walk are forge's. Walking the demo showed that a short answer opened the right page without marking its sentence, so such an answer is now looked for with the question's words (`claimFor`). For later parts: a test that makes a whole server of its own indexes with `indeximpl.New(ctx, …)`, since `CreateService` is one for the process; it and `Reader.Start` give a `wait` that returns once nothing is written any more, to call before the files are removed (`TestFindAndCite` sometimes failed for the lack of it).
 
+### Forge 97c-2
+
+One change to an app, used and taken back: `apps/changes` (*Capture change*, *Redo change*, *Use change*, *Take change back*), `app.preview` beside a running app, *Reword* and *Settle document* (2026-12-28; `Apps.md`, `ServerUI.md`, `Cognition.md` and `MarkdownEditor.md`, each › *forge 97c-2*). Later work that lands something on an app's `main` for a person uses `changes.Land`, never the merge, commit and publish commands one by one; a graph that acts on a text a person was just typing in puts *Settle document* first.
+
 ### Forge 83b-3
 
 SimpleFIN, a second way to a person's bank (2026-12-28; [Bank.md](Bank.md) › *Built in forge 83b-3*): `Type.Link.Code` and `adapter.Impl.Claim` for a service whose person pastes something that works once ([Connectors.md](Connectors.md)), never stored; `accounts.list` gives `notes`, what the service says of one bank while the others are read. A type whose person pastes an address or a token checks its host against the service's own before it asks anything.
+
+### Forge 83d-1
+
+Sharing a thing of an app by email with somebody outside the tenant (2026-12-28; [Budget.md](Budget.md) › *Built in forge 83d-1*): guests `via` `share` who stay while any app's role is theirs ([MultiTenant.md](MultiTenant.md)), rooms and presence a guest may be let into one by one ([MarkdownEditor.md](MarkdownEditor.md), [Live.md](Live.md)), and `principal.secondStep()` false for every guest. A new document kind or entity type stays closed to guests until it says otherwise; test it as a guest before it does.
+
+### Forge 97c-3 (landing from two processes)
+
+`apps/changes` lands one change sent from two processes at once: the one that finds its branch closed or gone looks again and finds the change in, instead of failing (`Apps.md` › *Changed in forge 97c-3*). `TestLandAtOnce` now runs two processes over one JetStream (`process(t, srv)` in `apps/installs`' tests).

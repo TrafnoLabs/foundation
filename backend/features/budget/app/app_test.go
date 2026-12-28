@@ -18,6 +18,7 @@ import (
 const (
 	ana = 3
 	bo  = 4
+	lee = 9 // no member: a guest, once let in
 )
 
 // ask reads one of the app's queries once as someone, into to.
@@ -94,6 +95,7 @@ type whole struct {
 		ID, Name, Opening string
 		Mine, Changes, AI bool
 		Readers, Editors  []string
+		Guests            []string
 	}
 	Categories, Lines, Incomes, DaysOff []struct{ ID, Name, Day, Category, Until string }
 	Paychecks, Months                   []struct{ ID, Hours, Amount, Note string }

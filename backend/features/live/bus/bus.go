@@ -65,6 +65,10 @@ type Request struct {
 	// part's draft there. Empty, or main, is the app's main line.
 	Branch string
 	Args   json.RawMessage
+	// GuestMay is set by Go code that let a guest in itself for just this
+	// (forge 83d-1: a spreadsheet's room, saving what they typed), so that a
+	// command not marked for guests is decided for them as for anybody.
+	GuestMay bool
 }
 
 // Result is a commit's sequence, or the problems that rejected it.
@@ -157,7 +161,7 @@ func (b *Bus) execute(r Request) Result {
 	if !ok {
 		return Result{Common: *r.Fail(http.StatusNotFound, log.Code("unknown_command").Errorf("there is no command %q", r.Type))}
 	}
-	if r.Principal.Guest && !cmd.Guests {
+	if r.Principal.Guest && !cmd.Guests && !r.GuestMay {
 		return Result{Common: *live.NotForGuests(r.ServiceArgs, "the command "+r.Type)}
 	}
 	if r.ID == "" {
