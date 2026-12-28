@@ -41,7 +41,7 @@
       },
       "config": {
         "type": "string",
-        "expr": "let at = now().UTC();\nlet dayNo = {Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6};\nweek != nil \u0026\u0026 week != \"\" ? week : at.AddDate(0, 0, -dayNo[at.Weekday().String()]).Format(\"2006-01-02\")\n"
+        "expr": "let at = now().In(timezone(zone));\nlet dayNo = {Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6};\nweek != nil \u0026\u0026 week != \"\" ? week : at.AddDate(0, 0, -dayNo[at.Weekday().String()]).Format(\"2006-01-02\")\n"
       }
     },
     {
@@ -111,6 +111,41 @@
             "type": "string"
           }
         ]
+      }
+    },
+    {
+      "id": "whoQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 700
+      },
+      "config": {
+        "expr": "{entity: \"peopleProfile\", where: {_id: me == \"\" ? \"none\" : string(me)}, limit: 1, fields: [\"zone\"]}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "who",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 700
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "zone",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 700
+      },
+      "config": {
+        "expr": "len(who ?? []) == 0 ? \"\" : string(who[0].zone ?? \"\")",
+        "type": "string"
       }
     }
   ],
@@ -223,6 +258,46 @@
       "to": {
         "node": "refused",
         "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "whoQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "whoQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "records"
+      },
+      "to": {
+        "node": "zone",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "wk",
+        "pin": "zone"
       }
     }
   ]

@@ -93,7 +93,7 @@ func (f *fieldDoc) Access(args features.ServiceArgs) (bool, *features.ServiceRes
 	if problems != nil {
 		return true, nil
 	}
-	return !records.Allows(first(e.RuleFor(args.Context(), args.Principal, "update")), r, args.Principal), nil
+	return !records.Allows(first(e.RuleFor(args.Context(), args.Principal, "update")), r, args.Principal, f.field), nil
 }
 
 // Load is the field's text; none is empty. A richText field's document is

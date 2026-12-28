@@ -1,0 +1,243 @@
+{
+  "id": "qry-timetrack-today",
+  "name": "today",
+  "description": "What day it is for the viewer, in the zone of their profile (UTC without one): {zone, today (YYYY-MM-DD), week (this week's Monday)}, for a page that shows days and weeks. It changes at their midnight.",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:timetrack",
+  "spec": {
+    "query": "today",
+    "title": "Today",
+    "description": "What day it is for the viewer, in the zone of their profile (UTC without one): {zone, today (YYYY-MM-DD), week (this week's Monday)}, for a page that shows days and weeks. It changes at their midnight.",
+    "params": {
+      "type": "object",
+      "properties": {}
+    },
+    "action": "record.read"
+  },
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "clock",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "whoQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "expr": "{entity: \"peopleProfile\", where: {_id: me == \"\" ? \"none\" : string(me)}, limit: 1, fields: [\"zone\"]}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "who",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "zone",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "expr": "len(who ?? []) == 0 ? \"\" : string(who[0].zone ?? \"\")",
+        "type": "string"
+      }
+    },
+    {
+      "id": "out",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "expr": "let l = date(clock).In(timezone(zone)); let dayNo = {Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6}; {zone: zone == \"\" ? \"UTC\" : zone, today: l.Format(\"2006-01-02\"), week: l.AddDate(0, 0, -dayNo[l.Weekday().String()]).Format(\"2006-01-02\")}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "midnight",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "expr": "let l = date(clock).In(timezone(zone)); date(l.AddDate(0, 0, 1).Format(\"2006-01-02\"), \"2006-01-02\", zone).UTC().Format(\"2006-01-02T15:04:05Z\")",
+        "type": "string"
+      }
+    },
+    {
+      "id": "rerun",
+      "type": "live.rerunAt",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "name": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "whoQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "whoQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "records"
+      },
+      "to": {
+        "node": "zone",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "out",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "clock",
+        "pin": "time"
+      },
+      "to": {
+        "node": "midnight",
+        "pin": "clock"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "midnight",
+        "pin": "zone"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rerun",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "midnight",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rerun",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "rerun",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}
