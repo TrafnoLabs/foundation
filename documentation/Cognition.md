@@ -318,3 +318,8 @@ A value is somebody else's text: it goes in as one line of at most 200 character
 ## Changed in forge 74c-2: `fromPairs` makes an object
 
 `fromPairs` in an expression made a map that later nodes could not read a field from: `getPath`, a page's bindings and a `repeat`'s keys all found nothing in it. An expression now gives an ordinary object for each such map, wherever it is in the result (`Eval` in `cognition/nodes`, `TestFromPairsIsAnObject`).
+
+## Changed in forge 97c-2
+
+- ***Reword*** (`text.reword`) says one sentence of a Markdown text another way: `{headingPath, before, after}` changes a sentence, adds one to the end of its section, or removes one. It gives the new text, the edit for *Edit text together*, and the rewording that takes it back. A sentence somebody else changed meanwhile is not found, and the text is left as it is.
+- ***Settle document*** (`collab.settle`) waits until what people wrote in a text they edit together is saved. Put it before reading such a text for something a person just pressed (`MarkdownEditor.md` › *Changed in forge 97c-2*).

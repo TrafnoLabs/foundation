@@ -967,3 +967,23 @@ A tenant may change a packaged application as it likes and still take each relea
 `Projections.History` reads a target's events one by one, leaving no NATS consumer behind: comparing an application reads the histories of all its parts, and a server allows a limited number of consumers.
 
 Tests: `apps/installs` `TestUpdateKeepsChanges` and those beside it, `TestPublishCommitPublishesParts`, `TestOpenPagesFollowAnUpgrade`; `appcatalogservice` `TestUpdateBringsLibraries`; Forge's `starter/keep_changes_test.go` over every package.
+
+## Built in forge 97c-2: one change, used and taken back
+
+A person or an agent changes an application by changing one sentence of its requirements (Forge `RequirementsApp.md` › *Built in part 97c-2*). Each change is made on an app branch of its own. `features/apps/changes` takes such a branch the rest of the way; no model runs in it, and every step is made only while it is still needed, so a run that stopped half way goes on where it stopped, in any process.
+
+- **`Land`** merges the branch into `main`, commits, publishes and installs, as the person who pressed. When others' changes were used meanwhile, the change is done again over theirs first (`replay`). It ends as *used*, with the commit; as *does not fit*, with nothing changed and the places named; or as *failed*, with the reason, such as work somebody left on `main` that is not committed.
+- **`TakeBack`** takes one commit of `main` back and publishes and installs the application without it. What came after stays. When a later change stands on it, nothing is changed and that one is named.
+- **`Weigh`** says how large a change is: its parts and operations, whether it changes what is kept (an entity type, the sample records) or removes something (a page, a part, an item of the manifest). Those do not go the short way.
+
+The nodes, in the *Apps* category, registered in `wiring/appchanges.go`: *Capture change* (`change.capture`), *Redo change* (`change.redo`), *Use change* (`change.land`) and *Take change back* (`change.takeBack`). The last three run as the run's person, who needs `app.write`, `app.approve`, `app.publish` and `app.install` as for doing each by hand; an agent is refused by *Use change* and *Take change back* whatever roles it holds.
+
+**Two changes to a shared prefab.** Each begins with a copy of its own (`app.adopt`), made on its own branch. `replay` compares what each did to the copy (`Change.Copied`), so the second goes into the first's copy rather than being told that the copy is there already (`replay/Adopt.go`).
+
+**`forge.read` of a prefab gives `uses`**: each other prefab in its template, with its description and its properties' descriptions, so that a builder sets real properties without a read for each.
+
+`apps/installs/changes_test.go` holds these to a real installed application (`TestLandAndTakeBack`, `TestLandSameThing`, `TestLandAtOnce`, `TestLandLeavesOthersWork`, `TestLandTwoCopiesOfOneSharedPart`, `TestPreviewWritesNothing`).
+
+## Changed in forge 97c-3: the same change from two processes
+
+`changes.Land` is called by a job, which may run twice, in two processes. The second may find the change's branch, or the branch it is done again on, already merged and closed by the first. It then begins again from what is on `main` and answers with the commit that holds the change, so each change is in once and both callers are told so. The same goes for taking one back.

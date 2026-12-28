@@ -135,7 +135,7 @@ type CreateArgs struct {
 	// (forge 393g; not for apps).
 	Changes bool `json:"changes,omitempty"`
 	// At is the commit it starts at, in place of the branch's last (forge
-	// 393g; not for apps).
+	// 393g; an app's since 97c-2).
 	At           string `json:"at,omitempty"`
 	Origin       string `json:"origin,omitempty"`
 	Requirements string `json:"requirements,omitempty"`
@@ -186,7 +186,7 @@ func specs() []spec {
 	return []spec{{
 		id: "app.branch.create", title: "Make an app branch", events: []string{EventCreated, EventCommitted, live.EventBranched},
 		description: "Makes a branch of an app: a named overlay of drafts of the parts the app owns, starting as another branch's (main by default) last commit. Send app.* , prefab.*, bp.* and entity.* commands with the request's branch to change parts there, while main stays as it is; nothing is published from a branch. Making the first branch of an app commits main as it is.",
-		args:        `{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"name":{"type":"string","description":"The branch's name: lower-case letters, digits and -, such as refund-limits"},"from":{"type":"string","description":"The branch it starts from, at its last commit; main when left out"},"title":{"type":"string","description":"What the branch is for, in a few words"},"origin":{"type":"string","enum":["manual","builder","requirements","merge"],"description":"Who made it; manual when left out"},"requirements":{"type":"string","description":"The requirements branch it answers, <space>:<branch>"}},"required":["app","name"]}`,
+		args:        `{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"name":{"type":"string","description":"The branch's name: lower-case letters, digits and -, such as refund-limits"},"from":{"type":"string","description":"The branch it starts from, at its last commit; main when left out"},"at":{"type":"string","description":"A commit of the app to start at instead of the last one (app.history)"},"title":{"type":"string","description":"What the branch is for, in a few words"},"origin":{"type":"string","enum":["manual","builder","requirements","merge"],"description":"Who made it; manual when left out"},"requirements":{"type":"string","description":"The requirements branch it answers, <space>:<branch>"}},"required":["app","name"]}`,
 		example:     `{"app":"tasks","name":"refund-limits","title":"Refund limits"}`,
 		target: func(raw json.RawMessage) string {
 			app, name := appBranchOf(raw)
@@ -388,6 +388,16 @@ func specs() []spec {
 				live.NewEvent{Type: EventCreated, Target: &ct, Data: made},
 				live.NewEvent{Type: EventCommitted, Data: map[string]string{"commit": id}}), after...), nil
 		},
+	}, {
+		id: "app.branch.revert", title: "Take a commit back on a branch", events: []string{live.EventBranched},
+		description: "On a branch made from a commit of main (app.branch.create with at), puts every part that commit changed back as the commit before it had it, so that committing and merging the branch takes that one commit back and keeps what came after it. A part the commit made is left, unused, but for a copy of a shared prefab, which is that prefab again.",
+		args:        `{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"branch":{"type":"string","description":"The branch, whose head is the commit"},"commit":{"type":"string","description":"The commit taken back"}},"required":["app","branch","commit"]}`,
+		example:     `{"app":"tasks","branch":"back-1","commit":"tasks-c42"}`,
+		target: func(raw json.RawMessage) string {
+			app, name := appBranchOf(raw)
+			return KeyOf(app, name)
+		},
+		decide: revert,
 	}, {
 		id: "app.discard", title: "Discard a part's changes", events: []string{live.EventBranched},
 		description: "Discards what a branch (main by default) changed in one part since its last commit: the part goes back to its state at the head, or, on a branch, to its base's when the branch never committed it, and a part made since is removed.",

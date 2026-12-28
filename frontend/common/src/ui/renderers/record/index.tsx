@@ -24,9 +24,9 @@ function PresenceAvatarsRenderer(p: RendererProps) {
   const stateKey = JSON.stringify(p.props.state ?? {})
   const held = useRef<ReturnType<typeof live.holdPresence>>(undefined)
   // in the tenant the page runs in (a guest's page, forge 68g-2)
-  const { tenant } = useUiHost()
+  const { tenant, dry } = useUiHost()
   useEffect(() => {
-    if (!join) return
+    if (!join || dry) return
     held.current = live.holdPresence(join, JSON.parse(stateKey), tenant)
     return () => {
       held.current?.release()
@@ -34,7 +34,7 @@ function PresenceAvatarsRenderer(p: RendererProps) {
     }
     // the state follows below without leaving and joining again
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [join, tenant])
+  }, [join, tenant, dry])
   useEffect(() => held.current?.update(JSON.parse(stateKey)), [stateKey])
   const me = useSyncExternalStore((l) => live.onStatus(l), () => live.getHello()?.connection)
   const users = ((p.props.users as PresentUser[] | undefined) ?? []).filter((u) => p.props.self || u.connection !== me)

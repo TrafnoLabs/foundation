@@ -453,6 +453,22 @@ func (r *reader) landedUpdate(ctx context.Context, tenant uint64, app string) (s
 	return "", nil
 }
 
+// LandedMerge is the merge of a branch that landed on main and was not
+// committed, "" for none: a landing stopped between the two (forge 97c-2).
+func LandedMerge(ctx context.Context, p Projections, tenant uint64, app, source string) (string, error) {
+	r := newReader(p.Registry(), func() Deps { return Deps{Projections: p} })
+	all, err := r.mergesOf(ctx, tenant, app)
+	if err != nil {
+		return "", err
+	}
+	for _, m := range all.Merges {
+		if m.Source == source && m.Target == live.Main && m.Status == MergeLanded {
+			return m.ID, nil
+		}
+	}
+	return "", nil
+}
+
 // HeadOf is main's head commit, "" for an app never committed.
 func HeadOf(ctx context.Context, p Projections, tenant uint64, app string) (string, error) {
 	r := newReader(p.Registry(), func() Deps { return Deps{Projections: p} })

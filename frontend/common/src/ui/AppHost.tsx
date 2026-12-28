@@ -25,10 +25,11 @@ import StandingNotice from '../editors/tenants/StandingNotice.tsx'
 import { mayOpenApp, onNavigateRequest, openAppAt, useInstalledApps } from './editorKinds.ts'
 import { fieldKey, focusField } from './focusField.ts'
 import { Beside, PointingBar, usePointing } from './inspect/ChangeApp.tsx'
+import PreviewPane from './inspect/PreviewPane.tsx'
 import { inspectors, type PointedThing } from './points.ts'
 import { AppMenu } from './renderers/apps/AppMenu.tsx'
 import type { UiAction, UiNode } from './types.ts'
-import { UiHostContext, type UiHost } from './UiHostContext.ts'
+import { UiHostContext, type AppPreviewOf, type UiHost } from './UiHostContext.ts'
 import UiRenderer from './UiRenderer.tsx'
 
 // The Share dialog a page's Share button opens on one record (forge 07j)
@@ -219,27 +220,41 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
   const changingOn = !!state.inspecting
   const [area, setArea] = useState<HTMLElement | null>(null)
   const [pointed, setPointed] = useState<PointedThing>()
+  // Your changes in place of a thing, and how the app will be beside how it
+  // is (forge 97c-2)
+  const [listing, setListing] = useState(false)
+  const [preview, setPreview] = useState<AppPreviewOf>()
   const change = useCallback(
     (on: boolean) => {
+      setListing(false)
       if (!on) setPointed(undefined)
       session.inspect(on)
     },
     [session],
   )
-  const changing = useMemo(() => (may ? { on: changingOn, set: change } : undefined), [may, changingOn, change])
+  const changing = useMemo(() => (may ? { on: changingOn, set: change, list: () => setListing(true) } : undefined), [may, changingOn, change])
   usePointing(
     session,
     changingOn,
     area,
-    (thing) => setPointed((old) => ({ ...thing, n: (old?.n ?? 0) + 1 })),
+    (thing) => {
+      setListing(false)
+      setPointed((old) => ({ ...thing, n: (old?.n ?? 0) + 1 }))
+    },
     () => change(false),
   )
 
   const host: UiHost = useMemo(
-    () => ({ others, registry, corner, changing, tenant: object.tenant, setPresence: (s) => setPresenceState((old) => (JSON.stringify({ ...old, ...s }) === JSON.stringify(old) ? old : { ...old, ...s })) }),
+    () => ({ others, registry, corner, changing, preview: setPreview, tenant: object.tenant, setPresence: (s) => setPresenceState((old) => (JSON.stringify({ ...old, ...s }) === JSON.stringify(old) ? old : { ...old, ...s })) }),
     [others, registry, corner, changing, object.tenant],
   )
   useWorkbenchSubject(tabId, state.subject)
+  const beside = may && inspector && (listing || (changingOn && pointed)) ? inspector : undefined
+  const leaveBeside = () => {
+    setListing(false)
+    setPointed(undefined)
+    setPreview(undefined)
+  }
 
   return (
     <UiHostContext.Provider value={host}>
@@ -279,10 +294,11 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
               </Box>
             ) : null}
           </Box>
-          {changingOn && pointed && inspector && (
-            <Beside compact={compact} onClose={() => setPointed(undefined)}>
+          {beside && preview && <PreviewPane key={`${preview.app}@${preview.branch}`} shown={preview} route={state.subject?.route} registry={registry} perform={perform} compact={compact} onClose={() => setPreview(undefined)} />}
+          {beside && (
+            <Beside compact={compact} narrow={!!preview} onClose={leaveBeside}>
               <Suspense fallback={<CircularProgress size={24} sx={{ m: 2 }} />}>
-                <inspector.component app={app} name={apps.apps.find((a) => a.id === app)?.title ?? ""} pointed={pointed} registry={registry} perform={perform} onClose={() => setPointed(undefined)} />
+                <beside.component app={app} name={apps.apps.find((a) => a.id === app)?.title ?? ""} pointed={listing ? undefined : pointed} registry={registry} perform={perform} onClose={leaveBeside} />
               </Suspense>
             </Beside>
           )}

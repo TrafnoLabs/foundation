@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -25,6 +26,9 @@ const EditID = "collab.edit"
 
 // RestoreID is Restore document's node type id.
 const RestoreID = "collab.restore"
+
+// SettleID is Settle document's node type id.
+const SettleID = "collab.settle"
 
 // recordKind is the records' document kind (records/data.DocumentKind),
 // named here so this package need not import records.
@@ -106,6 +110,54 @@ func Contribute(reg *extensions.Registry, collab func() collabservice.Service) {
 		},
 	})
 	contributeRestore(reg, collab)
+	contributeSettle(reg, collab)
+}
+
+// contributeSettle is Settle document (forge 97c-2): a press beside a text
+// several people write in comes before the last words of it are saved.
+func contributeSettle(reg *extensions.Registry, collab func() collabservice.Service) {
+	cognition.Nodes.Register(reg, cognition.NodeType{
+		Descriptor: extensions.Descriptor{ID: SettleID, Source: source, Order: 477}, Title: "Settle document", Category: "Text",
+		Description: "Waits until what people wrote so far in a text they edit together is saved, so that reading the record after it gives the text as they see it. Give the entity type, the record's id and its field (markdown or rich text). Goes on at once when nobody has it open or everything is saved, and after Within seconds at the latest, with Settled false. Put it before reading a text somebody may have typed in the moment before.",
+		Example:     "Build it is pressed beside the sentence somebody just typed: Settle document waits for its last words, then Get record reads the sentence",
+		Examples:    cognition.ConfigExample(SettleID, `{"entity":"reqChangeText","field":"text","within":6}`),
+		Tags:        []string{"collaboration", "wait", "save", "flush", "text", "yjs", "document"},
+		Kinds:       []string{livenodes.KindAction, livenodes.KindTrigger, cognition.KindFunction, cognition.KindAgent},
+		Effects:     true, External: true,
+		Config: json.RawMessage(`{"type":"object","properties":{"entity":{"type":"string","title":"Entity","description":"The entity type"},"field":{"type":"string","title":"Field","description":"The text field"},"within":{"type":"number","title":"Within","minimum":0,"maximum":30,"default":5,"description":"How many seconds to wait at most"}},"required":["entity","field"]}`),
+		Sample: cognition.Values{"settled": true},
+		Pins: cognition.Pins{
+			In: []cognition.Pin{
+				cognition.ExecPin(cognition.Then, ""),
+				cognition.DataPin("id", "Record", "string", "The record's id"),
+			},
+			Out: []cognition.Pin{
+				cognition.ExecPin(cognition.Then, ""), cognition.ExecPin("failed", "Failed"),
+				cognition.DataPin("settled", "Settled", "bool", "Whether everything written so far is saved"),
+				cognition.DataPin("error", "Error", "string", "Why it failed"),
+			},
+		},
+		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
+			var c struct {
+				Entity, Field string
+				Within        float64
+			}
+			if err := x.Config(&c); err != nil {
+				return nil, "", err
+			}
+			id, _ := cognition.Get[string](in, "id")
+			svc := collab()
+			if svc == nil { // nothing is edited together here
+				return cognition.Values{"settled": true}, cognition.Then, nil
+			}
+			ref, _ := json.Marshal(map[string]string{"entity": c.Entity, "id": id, "field": c.Field})
+			resp := svc.SettleDoc(collabservice.SettleDocArgs{ServiceArgs: x.ServiceArgs, Kind: recordKind, Ref: ref, Within: time.Duration(c.Within * float64(time.Second))})
+			if resp.Common.Code >= http.StatusMultipleChoices {
+				return cognition.Values{"error": resp.Common.Message}, "failed", nil
+			}
+			return cognition.Values{"settled": resp.Settled}, cognition.Then, nil
+		},
+	})
 }
 
 func contributeRestore(reg *extensions.Registry, collab func() collabservice.Service) {

@@ -269,6 +269,7 @@ var Services = []services.Spec{
 			{Name: "EditDoc"},
 			{Name: "SuggestDoc"},
 			{Name: "RestoreDoc"},
+			{Name: "SettleDoc"},
 		},
 		Proxy: func(c *services.Client) any { return collabproxy.New(c) },
 		Serve: func(nc *nats.Conn, svc any, opts ...services.ServerOption) (*services.Server, error) {

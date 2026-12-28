@@ -65,7 +65,8 @@ export function SheetField(p: SheetFieldProps) {
 }
 
 function Open({ room, p, onClosed }: { room: { fileId: string; readOnly: boolean }; p: SheetFieldProps; onClosed(): void }) {
-  const readOnly = room.readOnly || !!p.disabled
+  const { dry } = useUiHost()
+  const readOnly = room.readOnly || !!p.disabled || !!dry
   const session = useCollabSession(room.fileId, readOnly, sheetContent)
   const state = useCollabState(session)
   const now = useRef({ onClosed, onSaved: p.onSaved })

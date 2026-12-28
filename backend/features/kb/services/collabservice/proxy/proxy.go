@@ -69,3 +69,7 @@ func (p *Proxy) SuggestDoc(args collabservice.SuggestDocArgs) collabservice.Sugg
 func (p *Proxy) RestoreDoc(args collabservice.RestoreDocArgs) collabservice.RestoreDocResponse {
 	return services.Call[collabservice.RestoreDocResponse](p.C, Service, "RestoreDoc", args)
 }
+
+func (p *Proxy) SettleDoc(args collabservice.SettleDocArgs) collabservice.SettleDocResponse {
+	return services.Call[collabservice.SettleDocResponse](p.C, Service, "SettleDoc", args)
+}
