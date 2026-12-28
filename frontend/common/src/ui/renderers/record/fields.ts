@@ -53,9 +53,16 @@ export function shownAs(f: Field): Field {
   return f
 }
 
-// Whether two values are the same, as the server compares them (JSON)
+// Whether two values are the same, as the server compares them (JSON): the
+// order of an object's keys says nothing, since the server gives a file back
+// with its keys in another order than the upload did (forge 099-098)
 export function same(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+  return sorted(a) === sorted(b)
+}
+
+function sorted(value: unknown): string {
+  return JSON.stringify(value ?? null, (_, v: unknown) =>
+    v !== null && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
 }
 
 // The fields a form or a detail shows, in their order
