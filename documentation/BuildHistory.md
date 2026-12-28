@@ -3023,3 +3023,7 @@ Word files open in Axiom at the cited sentence, and a space's Library shows PDF 
 ### Forge 84c-2
 
 The scanned pages of a PDF in a Volume are read by an AI model, after a person has seen what it may cost at most (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-2-scanned-pages-read-by-a-model)). For later parts: tell a person what paid work costs before it starts with `credits.Deps.Quote`; a passage read by a model carries `Location.Scan`, which every place that names a passage shows; and pictures for a model are drawn by `pdfread` to the bytes a call may carry.
+
+### Forge 84d-1
+
+The last slice of PDF and Word files in Volumes (2026-12-28; [VolumeFiles.md](VolumeFiles.md)): its golden test and walk are forge's. Walking the demo showed that a short answer opened the right page without marking its sentence, so such an answer is now looked for with the question's words (`claimFor`). For later parts: a test that makes a whole server of its own indexes with `indeximpl.New(ctx, …)`, since `CreateService` is one for the process; it and `Reader.Start` give a `wait` that returns once nothing is written any more, to call before the files are removed (`TestFindAndCite` sometimes failed for the lack of it).
