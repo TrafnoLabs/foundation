@@ -230,3 +230,9 @@ Built 2026-12-22, for posts of a Nexus space that become tasks (`Nexus.md` › *
 - **A guest changes a task's status and nothing else of it**: the `guest` role's row rule on `taskItem` lets `status`, `rank` and `completedAt` change (`Records.md` › *Changed in forge 099-094*). It holds for every command and for `record.update`, so a new command needs no check of its own.
 - **`tasks.myDay`** works out today in the zone of the person's profile (`peopleProfile`, UTC without one) and runs again at their midnight.
 - **The `tasks.update` tool** takes `milestone`.
+
+## Changed in forge 099-098: planning, parts and clearing a field
+- **`tasks.task.update`** also takes `estimateMinutes` (whole minutes, 0 to 100000), `deadlineKind` (`hard` or `soft`), `attachments` (files the caller uploaded) and `parent`. A parent is another task of the same project that the caller may read, never the task itself or one of its parts, directly or through others (*Follow relation* over `parent`).
+- **`null` clears** `due`, `start`, `kind`, `recurrence`, `parent`, `estimateMinutes` and `deadlineKind`. Before, it was left out as if the field had not been named, so a due date taken away on a page came back.
+- **The `tasks.update` tool** takes `parent`; estimates and deadlines stay with `tasks.setPlanning`.
+- **`tasksProject.defaultView`** may be `timeline`.

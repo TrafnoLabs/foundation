@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { bookPassage, filePath, libraryPicturePath, passageQuery, readPath } from '../../../services/messageFilePath.ts'
+import { bookPassage, filePath, libraryFilesPath, libraryPicturePath, passageQuery, readPath } from '../../../services/messageFilePath.ts'
 import { MAX_FILE, isBook, isPicture, pastedName, photoSize, sizeText, take } from './attachments.ts'
 
 test('a drop or paste takes what fits and says why the rest does not', () => {
@@ -46,4 +46,9 @@ test('a library file finds the pictures beside it, for a guest and a member', ()
   assert.equal(libraryPicturePath(false, undefined, at, 'a b.png'), '/nexus/library/own/learn/9001/crm/a%20b.png')
   assert.equal(libraryPicturePath(false, undefined, at, '../../out.png'), undefined)
   assert.equal(libraryPicturePath(false, undefined, at, 'mail.md'), undefined)
+})
+
+test('a library file is shown from its space, for a guest and a member', () => {
+  assert.equal(libraryFilesPath(true, '2', 'learn', '9001'), '/guest/library-files/2/learn/9001')
+  assert.equal(libraryFilesPath(false, undefined, 'a/b', '9001'), '/nexus/library-files/own/a%2Fb/9001')
 })

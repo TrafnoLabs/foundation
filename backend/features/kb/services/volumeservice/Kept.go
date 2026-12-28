@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -48,6 +49,8 @@ type KeptState struct {
 	Message  string    `json:"message,omitempty"` // why it could not be read, for a person
 	Pages    int       `json:"pages,omitempty"`   // how many a PDF has
 	Unread   []int     `json:"unread,omitempty"`  // those that gave no text though something is on them, from 1
+	// Scans are the pages an AI model read (ScanLog.go), taken into the text.
+	Scans []int `json:"scans,omitempty"`
 }
 
 // HasText tells whether the file's text can be used.
@@ -59,6 +62,8 @@ type KeptText struct {
 	Hash   string `json:"hash"`            // of the original it was read from
 	Pages  []int  `json:"pages,omitempty"` // the line each page starts at, from 1; none for a Word file
 	Text   string `json:"text"`            // as Markdown
+	// Scans are the pages whose text an AI model read from their picture.
+	Scans []int `json:"scans,omitempty"`
 }
 
 const (
@@ -78,7 +83,7 @@ func WordsFile(file string) string { return beside(file, wordsSuffix) }
 // keptFor is the original a file is kept beside, "" for any other file.
 func keptFor(file string) string {
 	base := filepath.Base(file)
-	for _, suffix := range []string{stateSuffix, textSuffix, wordsSuffix} {
+	for _, suffix := range []string{stateSuffix, textSuffix, wordsSuffix, scanSuffix} {
 		if name, ok := strings.CutSuffix(base, suffix); ok && len(name) > 1 && name[0] == '.' && isAdded(name[1:]) {
 			return filepath.Join(filepath.Dir(file), name[1:])
 		}
@@ -93,9 +98,10 @@ func isAdded(name string) bool {
 	return ok && t.Upload
 }
 
-// IsState tells whether a file name is that of how reading a file stands.
+// IsState tells whether a file name is that of how reading a file stands, by
+// itself or by a model.
 func IsState(name string) bool {
-	return strings.HasSuffix(name, stateSuffix) && keptFor(name) != ""
+	return (strings.HasSuffix(name, stateSuffix) || strings.HasSuffix(name, scanSuffix)) && keptFor(name) != ""
 }
 
 // DropOrphan removes a kept file whose original is gone, and tells whether
@@ -206,14 +212,14 @@ func remove(file string) error {
 // DropKept removes what is kept beside a file, and DropState only how it
 // stands, so that it is read again.
 func DropKept(file string) error {
-	return errors.Join(DropState(file), remove(beside(file, textSuffix)), remove(WordsFile(file)))
+	return errors.Join(DropState(file), remove(beside(file, textSuffix)), remove(WordsFile(file)), DropScans(file))
 }
 
 func DropState(file string) error { return remove(beside(file, stateSuffix)) }
 
 // MoveKept takes what is kept beside a file to its new name, the state last.
 func MoveKept(from, to string) error {
-	for _, suffix := range []string{wordsSuffix, textSuffix, stateSuffix} {
+	for _, suffix := range []string{scanSuffix, wordsSuffix, textSuffix, stateSuffix} {
 		err := os.Rename(beside(from, suffix), beside(to, suffix))
 		if errors.Is(err, fs.ErrNotExist) {
 			err = remove(beside(to, suffix)) // another file's, left there
@@ -232,7 +238,7 @@ type NotRead struct{ State, Message string }
 func (e *NotRead) Error() string {
 	switch e.State {
 	case Scan:
-		return "the file is a scan: pictures of pages, whose text cannot be read yet"
+		return "the file is a scan: pictures of pages, whose text no AI model has read yet"
 	case Empty:
 		return "the file holds no text"
 	case Locked:
@@ -301,6 +307,25 @@ func PagesOf(fileType string, content []byte) Pages {
 	}
 	t, _ := keptText(content)
 	return t.Pages
+}
+
+// ScansOf are the pages of what ReadSource gave whose text an AI model read
+// from their picture, so that it may be wrong.
+func ScansOf(fileType string, content []byte) Scanned {
+	if fileType != "pdf" {
+		return nil
+	}
+	t, _ := keptText(content)
+	return t.Scans
+}
+
+// Scanned are such pages, in order.
+type Scanned []int
+
+// Has tells whether one of the pages from and to is among them.
+func (s Scanned) Has(from, to int) bool {
+	i, _ := slices.BinarySearch(s, max(1, from))
+	return i < len(s) && s[i] <= max(from, to)
 }
 
 // At is the page holding a line, both from 1; 0 without pages.

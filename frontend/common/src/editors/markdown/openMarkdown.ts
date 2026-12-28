@@ -5,7 +5,6 @@ import { MarkdownObject } from './MarkdownObject.ts'
 import { openDocument } from '../richtext/openDocument.ts'
 import { arrive } from '../sheet/arrivals.ts'
 import { openSheet } from '../sheet/openSheet.ts'
-import { downloadFile } from '../volume/downloadFile.ts'
 import { openFile } from '../file/openFile.ts'
 import { revealLines } from './reveal.ts'
 
@@ -23,8 +22,8 @@ export async function openMarkdown(registry: EditorRegistry, path: readonly stri
 // extension ("veritas/notes.md"), selecting lines from…to when given; a
 // document file opens in the rich-text editor (its lines are its derived
 // Markdown's, not yet mapped to blocks), a spreadsheet in its own, at the
-// rows the lines tell of, and a PDF in its viewer, at the page or with the
-// lines marked (forge 84c-1). about tells more of a cited passage: how it
+// rows the lines tell of, and a PDF or Word file in its viewer, at the page
+// or with the lines marked (forge 84c-1, 84c-3). about tells more of a cited passage: how it
 // starts, and what it was cited for.
 export async function openMarkdownAt(registry: EditorRegistry, path: string, lines?: [number, number], about: { page?: number; starts?: string; claim?: string } = {}) {
   const parts = path.split('/')
@@ -41,13 +40,9 @@ export async function openMarkdownAt(registry: EditorRegistry, path: string, lin
     if (fileId && lines) arrive(fileId, { lines })
     return
   }
-  if (fileType.type === 'pdf') {
+  if (!fileType.editable) {
     const { page, starts, claim } = about
     openFile(registry, stem, fileType.type, lines || page ? { page, passage: lines && { lines, starts, claim } } : undefined)
-    return
-  }
-  if (!fileType.editable) {
-    downloadFile(stem, fileType.type)
     return
   }
   const fileId = await openMarkdown(registry, stem, fileType.type)

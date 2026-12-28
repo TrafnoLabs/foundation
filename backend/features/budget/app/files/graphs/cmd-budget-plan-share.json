@@ -1,0 +1,286 @@
+{
+  "id": "cmd-budget-plan-share",
+  "name": "budget.plan.share",
+  "description": "Shares one of the sender's budgets with named people, to read it or also to change it, or stops sharing it (forge 83a-1). Only its owner may.",
+  "kind": "command",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "command": "plan.share",
+    "title": "Share a budget",
+    "description": "Shares the target budget, which the sender owns: args {people: {\u003cuser id\u003e: read|edit|none}}. People left out keep what they have. Only when the person asked to share it, and with whom they named.",
+    "args": {
+      "type": "object",
+      "properties": {
+        "people": {
+          "type": "object",
+          "description": "What each named person may do, by user id; none stops sharing with them",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "read",
+              "edit",
+              "none"
+            ]
+          }
+        }
+      }
+    },
+    "area": "rec",
+    "targetType": "budgetPlan",
+    "projection": "records.record",
+    "action": "entity:budgetPlan.update",
+    "events": [
+      "updated"
+    ]
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onCommand",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "plan",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "let who = toPairs(args?.people ?? {}); let named = map(who, #[0]);\nlet readers = concat(filter(map(state?.readers ?? [], string(#)), not (# in named)), map(filter(who, #[1] == \"read\" \u0026\u0026 #[0] != me), #[0]));\nlet editors = concat(filter(map(state?.editors ?? [], string(#)), not (# in named)), map(filter(who, #[1] == \"edit\" \u0026\u0026 #[0] != me), #[0]));\n{problem: kind != \"user\" ? \"only a person keeps a budget\" : state == nil || string(state.owner ?? \"\") != me ? \"there is no budget \" + target + \" of yours\" : state.trashedAt != nil ? \"the budget was deleted: bring it back first\" : len(who) == 0 ? \"say who may read or change it\" : any(named, !(# matches \"^[0-9]+$\")) ? \"name people by their user ids\" : \"\",\n  values: {readers: readers, editors: editors, audience: uniq(concat([me], readers, editors)), changers: uniq(concat([me], editors)), reach: int(state?.reach ?? 1) + 1}}"
+      }
+    },
+    {
+      "id": "problem",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "plan.problem"
+      }
+    },
+    {
+      "id": "vals",
+      "type": "data.expression",
+      "position": {
+        "x": 680,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "plan.values"
+      }
+    },
+    {
+      "id": "update",
+      "type": "records.update",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "refused",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "why != \"\""
+      }
+    },
+    {
+      "id": "if",
+      "type": "flow.branch",
+      "position": {
+        "x": 1360,
+        "y": 0
+      }
+    },
+    {
+      "id": "no",
+      "type": "live.reject",
+      "position": {
+        "x": 1700,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "refused",
+        "pin": "why"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "if",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "refused",
+        "pin": "value"
+      },
+      "to": {
+        "node": "if",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "true"
+      },
+      "to": {
+        "node": "no",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "problem",
+        "pin": "value"
+      },
+      "to": {
+        "node": "no",
+        "pin": "message"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "target"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "kind"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "value"
+      },
+      "to": {
+        "node": "vals",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "if",
+        "pin": "false"
+      },
+      "to": {
+        "node": "update",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "target"
+      },
+      "to": {
+        "node": "update",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "vals",
+        "pin": "value"
+      },
+      "to": {
+        "node": "update",
+        "pin": "set"
+      }
+    }
+  ]
+}

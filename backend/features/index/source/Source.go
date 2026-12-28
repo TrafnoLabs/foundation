@@ -244,7 +244,7 @@ func (s source) segments(matches []indexservice.Match, described map[string]Desc
 		if m.Ordinal < len(meta.Chunks) && meta.Chunks[m.Ordinal].Hash == m.Hash {
 			c := meta.Chunks[m.Ordinal]
 			loc.Start, loc.End, loc.StartLine, loc.EndLine, loc.Heading = c.Start, c.End, c.StartLine, c.EndLine, c.Heading
-			loc.Page, loc.PageEnd = c.Page, c.PageEnd
+			loc.Page, loc.PageEnd, loc.Scan = c.Page, c.PageEnd, c.Scan
 		}
 		name := title(m.Path, loc)
 		if d, ok := described[m.Path]; ok {

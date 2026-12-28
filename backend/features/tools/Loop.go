@@ -537,6 +537,9 @@ func withPassages(content map[string]any, segments []retrieval.Scored) map[strin
 		}
 		if s.Location.Page > 0 { // of a PDF (forge 84b-3)
 			p["page"], p["pageEnd"] = s.Location.Page, s.Location.PageEnd
+			if s.Location.Scan {
+				p["scan"] = true
+			}
 		}
 		if s.Location.EntryID != 0 {
 			p["entryId"] = strconv.FormatUint(s.Location.EntryID, 10)

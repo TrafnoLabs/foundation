@@ -13,6 +13,12 @@ export function libraryPicturePath(guest: boolean, tenant: string | undefined, a
   return picture && [guest ? '/guest/library' : '/nexus/library', tenant || 'own', at.space, at.volume, ...picture.split('/')].map((x, i) => (i === 0 ? x : encodeURIComponent(x))).join('/')
 }
 
+// What a PDF or Word file of a space's library is shown from (forge 84c-3):
+// the file itself is named in each request.
+export function libraryFilesPath(guest: boolean, tenant: string | undefined, space: string, volume: string): string {
+  return [guest ? '/guest/library-files' : '/nexus/library-files', tenant || 'own', space, volume].map((x, i) => (i === 0 ? x : encodeURIComponent(x))).join('/')
+}
+
 // Where an EPUB file of a message is read (forge 81n-1).
 export function readPath(guest: boolean, tenant: string | undefined, message: string, file: string): string {
   return filePath(guest, tenant, message, file).replace('/files/', '/read/')

@@ -1,0 +1,712 @@
+{
+  "id": "qry-budget-forecast",
+  "name": "forecast",
+  "description": "A budget played forward (forge 83a-1).",
+  "kind": "data.query",
+  "version": 1,
+  "owner": "app:budget",
+  "spec": {
+    "query": "forecast",
+    "title": "Forecast",
+    "description": "A budget played forward: {id, name, currency, changes, today, problem (what is wrong with it, else empty), forecast: {from, to, days: [{day, balance, change}], months: [{month, in, out, saved, left, closing, low, incomes, lines}], paydays: [{id, name, day, hours, amount, usual, changed, working}], moves, low: {day, balance, because, below}, daysOff: [{day, name, cost}], offCost, in, out, saved, closing}}, or null when there is none the caller may read; params {plan, from? (the first of this month), to? (a year of it)}, at most three years.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "string",
+          "description": "The budget's id"
+        },
+        "from": {
+          "type": "string",
+          "description": "The first day, YYYY-MM-DD; the first of this month when left out"
+        },
+        "to": {
+          "type": "string",
+          "description": "The last day; the end of the twelfth month when left out"
+        }
+      },
+      "required": [
+        "plan"
+      ]
+    },
+    "action": "record.read"
+  },
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "live.onQuery",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": []
+      }
+    },
+    {
+      "id": "me",
+      "type": "live.currentUser",
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "planId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(params?.plan ?? \"\") == \"\" ? \"none\" : string(params.plan)"
+      }
+    },
+    {
+      "id": "plan",
+      "type": "records.get",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetPlan"
+      }
+    },
+    {
+      "id": "known",
+      "type": "data.expression",
+      "title": "Nothing of one deleted or not theirs",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "type": "string",
+        "expr": "p == nil || p.trashedAt != nil ? \"none\" : string(p._id)"
+      }
+    },
+    {
+      "id": "incomesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, fields: [\"name\", \"kind\", \"rate\", \"hours\", \"every\", \"start\", \"payLag\", \"weekend\", \"keptPercent\", \"keptAmount\", \"from\", \"until\"]}"
+      }
+    },
+    {
+      "id": "incomes",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetIncome"
+      }
+    },
+    {
+      "id": "offQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, sort: [{field: \"day\"}], fields: [\"day\", \"hours\", \"paid\", \"name\", \"holiday\"]}"
+      }
+    },
+    {
+      "id": "off",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 200
+      },
+      "config": {
+        "entity": "budgetDayOff"
+      }
+    },
+    {
+      "id": "checksQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, fields: [\"income\", \"period\", \"hours\", \"amount\", \"note\"]}"
+      }
+    },
+    {
+      "id": "checks",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 400
+      },
+      "config": {
+        "entity": "budgetPaycheck"
+      }
+    },
+    {
+      "id": "linesQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, sort: [{field: \"rank\"}], fields: [\"name\", \"category\", \"kind\", \"amount\", \"every\", \"start\", \"until\", \"rank\"]}"
+      }
+    },
+    {
+      "id": "lines",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 600
+      },
+      "config": {
+        "entity": "budgetLine"
+      }
+    },
+    {
+      "id": "monthsQ",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 800
+      },
+      "config": {
+        "type": "json",
+        "expr": "{where: {plan: id}, fields: [\"line\", \"month\", \"amount\", \"note\"]}"
+      }
+    },
+    {
+      "id": "months",
+      "type": "records.query",
+      "position": {
+        "x": 1700,
+        "y": 800
+      },
+      "config": {
+        "entity": "budgetMonth"
+      }
+    },
+    {
+      "id": "now",
+      "type": "data.now",
+      "position": {
+        "x": 0,
+        "y": 400
+      }
+    },
+    {
+      "id": "today",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "date(time).In(timezone(string(p?.zone ?? \"UTC\"))).Format(\"2006-01-02\")"
+      }
+    },
+    {
+      "id": "from",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(params?.from ?? \"\") != \"\" ? string(params.from) : today[0:7] + \"-01\""
+      }
+    },
+    {
+      "id": "to",
+      "type": "data.expression",
+      "position": {
+        "x": 1700,
+        "y": 1000
+      },
+      "config": {
+        "type": "string",
+        "expr": "string(params?.to ?? \"\") != \"\" ? string(params.to) : from matches \"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\" ? date(from[0:7] + \"-01\").AddDate(1, 0, -1).Format(\"2006-01-02\") : from"
+      }
+    },
+    {
+      "id": "midnight",
+      "type": "data.expression",
+      "position": {
+        "x": 1360,
+        "y": 1200
+      },
+      "config": {
+        "type": "string",
+        "expr": "date(today + \" 00:00\", \"2006-01-02 15:04\", string(p?.zone ?? \"UTC\")).AddDate(0, 0, 1).UTC().Format(\"2006-01-02T15:04:05Z\")"
+      }
+    },
+    {
+      "id": "base",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "{currency: p?.currency ?? \"USD\", opening: p?.opening ?? \"0\", openingDay: string(p?.openingDay ?? \"\")}"
+      }
+    },
+    {
+      "id": "play",
+      "type": "budget.forecast",
+      "position": {
+        "x": 2040,
+        "y": 0
+      }
+    },
+    {
+      "id": "answer",
+      "type": "data.expression",
+      "position": {
+        "x": 2380,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "p == nil || p.trashedAt != nil ? nil : {id: string(p._id), name: p.name, currency: p.currency, changes: me in (p.changers ?? []), today: today, problem: string(wrong ?? \"\"), forecast: f}"
+      }
+    },
+    {
+      "id": "again",
+      "type": "live.rerunAt",
+      "title": "Again at midnight",
+      "position": {
+        "x": 2720,
+        "y": 0
+      }
+    },
+    {
+      "id": "ret",
+      "type": "flow.return",
+      "position": {
+        "x": 3060,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "result",
+            "type": "json"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "params"
+      },
+      "to": {
+        "node": "planId",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "planId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "plan",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "known",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incomesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "incomesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "incomes",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "offQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "offQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "off",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "checksQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "checksQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "checks",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "linesQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "linesQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "lines",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "known",
+        "pin": "value"
+      },
+      "to": {
+        "node": "monthsQ",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "monthsQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "months",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "now",
+        "pin": "time"
+      },
+      "to": {
+        "node": "today",
+        "pin": "time"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "today",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "from",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "params"
+      },
+      "to": {
+        "node": "from",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "value"
+      },
+      "to": {
+        "node": "to",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "params"
+      },
+      "to": {
+        "node": "to",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "midnight",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "midnight",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "base",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "base",
+        "pin": "value"
+      },
+      "to": {
+        "node": "play",
+        "pin": "plan"
+      }
+    },
+    {
+      "from": {
+        "node": "incomes",
+        "pin": "records"
+      },
+      "to": {
+        "node": "play",
+        "pin": "incomes"
+      }
+    },
+    {
+      "from": {
+        "node": "off",
+        "pin": "records"
+      },
+      "to": {
+        "node": "play",
+        "pin": "daysOff"
+      }
+    },
+    {
+      "from": {
+        "node": "checks",
+        "pin": "records"
+      },
+      "to": {
+        "node": "play",
+        "pin": "paychecks"
+      }
+    },
+    {
+      "from": {
+        "node": "lines",
+        "pin": "records"
+      },
+      "to": {
+        "node": "play",
+        "pin": "lines"
+      }
+    },
+    {
+      "from": {
+        "node": "months",
+        "pin": "records"
+      },
+      "to": {
+        "node": "play",
+        "pin": "months"
+      }
+    },
+    {
+      "from": {
+        "node": "from",
+        "pin": "value"
+      },
+      "to": {
+        "node": "play",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "to",
+        "pin": "value"
+      },
+      "to": {
+        "node": "play",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "play",
+        "pin": "forecast"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "f"
+      }
+    },
+    {
+      "from": {
+        "node": "play",
+        "pin": "problem"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "wrong"
+      }
+    },
+    {
+      "from": {
+        "node": "plan",
+        "pin": "record"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "p"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "today",
+        "pin": "value"
+      },
+      "to": {
+        "node": "answer",
+        "pin": "today"
+      }
+    },
+    {
+      "from": {
+        "node": "answer",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "value"
+      }
+    },
+    {
+      "from": {
+        "node": "midnight",
+        "pin": "value"
+      },
+      "to": {
+        "node": "again",
+        "pin": "at"
+      }
+    },
+    {
+      "from": {
+        "node": "again",
+        "pin": "value"
+      },
+      "to": {
+        "node": "ret",
+        "pin": "result"
+      }
+    }
+  ]
+}

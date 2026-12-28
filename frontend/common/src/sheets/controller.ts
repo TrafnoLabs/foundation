@@ -9,7 +9,9 @@ import type { CellId } from './engine.ts'
 import { boxOf, cellsFrom, changeChart, chartCells, chartOf, figures, guess, moveChart, putChart, removeChart, type Box, type SheetChart } from './charts.ts'
 import { morePlaces } from './format.ts'
 import { laneId, type TableKind } from './linked.ts'
+import { leave, preview, proposals, take, type Proposal } from './proposals.ts'
 import { keep, readKept, shownRef, tokens, writeKept, type Extent } from './formula.ts'
+import type { Value } from './values.ts'
 import { newId, type Changed, type Look, type Workbook } from './workbook.ts'
 
 export const sizes = { row: 24, col: 104, maxRow: 800, maxCol: 1200, minCol: 24, minRow: 14 }
@@ -82,6 +84,12 @@ export class SheetController {
   onReveal?: (c?: number, r?: number) => void
   onSelect?: () => void
 
+  private proposedNow?: Proposal[]
+  private proposedAt?: Map<string, Proposal>
+  previewed?: (at: CellId) => Value // another one each time it is worked out
+  private previewCost = 0
+  private previewLater?: ReturnType<typeof setTimeout>
+  private stale = true
   private version = 0
   private readonly listeners = new Set<() => void>()
   private readonly axisCache = new Map<string, { rows: Axis; cols: Axis }>()
@@ -117,6 +125,7 @@ export class SheetController {
   }
 
   destroy() {
+    clearTimeout(this.previewLater)
     this.stop()
   }
 
@@ -134,6 +143,7 @@ export class SheetController {
   }
 
   private changed(c: Changed) {
+    this.again()
     if (c.sheets) {
       this.axisCache.clear()
       if (!this.w.sheetIds().includes(this.sheet)) this.open(this.w.sheetIds()[0])
@@ -683,6 +693,85 @@ export class SheetController {
     this.w.linked!.removeRows(this.sheet, [laneId(s.table, '_head')])
     const l = this.w.layout(this.sheet)!
     this.select(Math.min(this.selection.active.c, l.cols.length - 1), Math.min(this.selection.active.r, l.rows.length - 1))
+  }
+
+  // What is proposed (80b-3)
+
+  // Every proposal of the workbook, in order
+  get proposed(): readonly Proposal[] {
+    return (this.proposedNow ??= proposals(this.w))
+  }
+
+  proposal(at: CellId): Proposal | undefined {
+    if (!this.proposed.length) return undefined
+    this.proposedAt ??= new Map(this.proposed.map((p) => [`${p.at.sheet}!${p.at.col}.${p.at.row}`, p]))
+    return this.proposedAt.get(`${at.sheet}!${at.col}.${at.row}`)
+  }
+
+  // What a cell would come to with them. A large workbook's are worked out
+  // once the changes pause.
+  comesTo(at: CellId): Value {
+    if (!this.previewed || (this.stale && this.previewCost < 10)) this.work()
+    return this.previewed!(at)
+  }
+
+  private work() {
+    clearTimeout(this.previewLater)
+    this.previewLater = undefined
+    const from = performance.now()
+    this.previewed = preview(this.w, this.proposed)
+    this.previewCost = performance.now() - from
+    this.stale = false
+  }
+
+  private again() {
+    this.proposedNow = this.proposedAt = undefined
+    this.stale = true
+    if (!this.proposed.length) {
+      this.previewed = undefined
+      return
+    }
+    if (this.previewCost < 10 || this.previewLater) return
+    this.previewLater = setTimeout(() => {
+      this.work()
+      this.touch()
+    }, Math.max(300, 5 * this.previewCost))
+  }
+
+  take(which: readonly Proposal[]) {
+    if (this.may()) take(this.w, which)
+  }
+
+  leave(which: readonly Proposal[]) {
+    if (this.may()) leave(this.w, which)
+  }
+
+  // Those of the cells selected
+  get proposedHere(): readonly Proposal[] {
+    if (!this.proposed.length) return []
+    const [l, r] = [this.w.layout(this.sheet)!, this.range]
+    return this.proposed.filter((p) => {
+      const [x, y] = [l.colAt.get(p.at.col)!, l.rowAt.get(p.at.row)!]
+      return p.at.sheet === this.sheet && x >= r.col0 && x <= r.col1 && y >= r.row0 && y <= r.row1
+    })
+  }
+
+  // Goes to the next one, or the one before
+  toProposal(back = false) {
+    const all = this.proposed
+    if (!all.length) return
+    const sheets = this.w.sheetIds()
+    const place = (at: CellId) => {
+      const l = this.w.layout(at.sheet)!
+      return [sheets.indexOf(at.sheet), l.rowAt.get(at.row)!, l.colAt.get(at.col)!]
+    }
+    const here = place(this.activeCell)
+    const after = (at: CellId) => {
+      const p = place(at)
+      const i = p.findIndex((n, k) => n !== here[k])
+      return i < 0 ? 0 : p[i] - here[i]
+    }
+    this.show((back ? (all.findLast((p) => after(p.at) < 0) ?? all.at(-1)!) : (all.find((p) => after(p.at) > 0) ?? all[0])).at)
   }
 
   // Charts

@@ -24,6 +24,7 @@ import TableChartIcon from '@mui/icons-material/TableChart'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks'
 import NoteAddIcon from '@mui/icons-material/NoteAdd'
+import DocumentScannerIcon from '@mui/icons-material/DocumentScanner'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import FolderBreadcrumbs from '../../components/folders/FolderBreadcrumbs.tsx'
 import NameDialog from '../../components/folders/NameDialog.tsx'
@@ -49,7 +50,7 @@ import { log } from '../../logging/index.ts'
 import AddingFiles from './AddingFiles.tsx'
 import FileMenu, { type MenuAt } from './FileMenu.tsx'
 import ReadingState from './ReadingState.tsx'
-import { downloadFile } from './downloadFile.ts'
+import { ReadScan, ScanSettings } from './ScanDialogs.tsx'
 import { openFile } from '../file/openFile.ts'
 import { useAddingFiles } from './useAddingFiles.ts'
 
@@ -95,6 +96,9 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
 
   const adding = useAddingFiles(listing.refresh)
   const [menu, setMenu] = useState<MenuAt>()
+  const [scanning, setScanning] = useState<FileEntry>() // to have read, once its cost was seen
+  const [scanRule, setScanRule] = useState(false)
+  const scans = mayChange && !listing.closed
   const [over, setOver] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   const replacer = useRef<HTMLInputElement>(null)
@@ -192,6 +196,11 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
             {reading ? <CircularProgress size={18} /> : <UploadFileIcon fontSize="small" />}
           </ToolbarAction>
         )}
+        {scans && (
+          <ToolbarAction title={listing.scans ? 'Scanned files are read as they arrive' : 'Read scanned files as they arrive'} onClick={() => setScanRule(true)}>
+            <DocumentScannerIcon fontSize="small" color={listing.scans ? 'primary' : 'inherit'} />
+          </ToolbarAction>
+        )}
       </Stack>
 
       {listing.error && (
@@ -245,8 +254,7 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
                     if (file.type === 'markdown') void listing.run(() => openMarkdown(registry, [...path, file.name], file.type))
                     else if (file.type === 'document') void listing.run(() => openDocument(registry, [...path, file.name]))
                     else if (file.type === 'sheet') void listing.run(() => openSheet(registry, [...path, file.name]))
-                    else if (file.type === 'pdf') openFile(registry, [...path, file.name], file.type)
-                    else downloadFile([...path, file.name], file.type)
+                    else openFile(registry, [...path, file.name], file.type)
                   }}
                 >
                   <ListItemIcon>
@@ -256,7 +264,9 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
                   <Stack direction="row" sx={{ alignItems: 'center', gap: 2, pl: 1, whiteSpace: 'nowrap' }}>
                     {file.reading && (
                       <ReadingState reading={file.reading} name={fileLabel(file.name, file.type)}
-                        onAgain={mayChange ? () => void listing.run(() => Volume.readAgain({ path: { folders: [...path, file.name] }, type: file.type })) : undefined} />
+                        onAgain={mayChange ? () => void listing.run(() => Volume.readAgain({ path: { folders: [...path, file.name] }, type: file.type })) : undefined}
+                        onScan={scans && file.type === 'pdf' ? () => setScanning(file) : undefined}
+                        onStop={mayChange ? () => void listing.run(() => Volume.stopScan([...path, file.name])) : undefined} />
                     )}
                     <Typography variant="caption" color="text.secondary">{sizeText(file.size)}</Typography>
                     {file.modifiedAt && <TimeStamp value={file.modifiedAt} />}
@@ -288,7 +298,17 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
       <AddingFiles adding={adding} />
       <FileMenu at={menu} folder={path} writes={mayChange} onClose={() => setMenu(undefined)} run={listing.run}
         onOpen={(file) => openFile(registry, [...path, file.name], file.type)}
+        onScan={scans ? setScanning : undefined}
         onReplace={(file) => { replacing.current = file; replacer.current?.click() }} />
+
+      {scanning && (
+        <ReadScan name={fileLabel(scanning.name, scanning.type)} path={[...path, scanning.name]} onClose={() => setScanning(undefined)}
+          onRead={() => { setScanning(undefined); void listing.run(() => Volume.startScan([...path, scanning.name])) }} />
+      )}
+      {scanRule && (
+        <ScanSettings name={object.name} rule={listing.scans} onClose={() => setScanRule(false)}
+          onSave={(pages) => { setScanRule(false); void listing.run(() => Volume.setScanRule(object.path, pages)) }} />
+      )}
 
       <NameDialog
         open={dialog === 'folder'}

@@ -54,6 +54,10 @@ func (p *Proxy) EditFile(args collabservice.EditFileArgs) collabservice.EditFile
 	return services.Call[collabservice.EditFileResponse](p.C, Service, "EditFile", args)
 }
 
+func (p *Proxy) ProposeCells(args collabservice.ProposeCellsArgs) collabservice.ProposeCellsResponse {
+	return services.Call[collabservice.ProposeCellsResponse](p.C, Service, "ProposeCells", args)
+}
+
 func (p *Proxy) EditDoc(args collabservice.EditDocArgs) collabservice.EditDocResponse {
 	return services.Call[collabservice.EditDocResponse](p.C, Service, "EditDoc", args)
 }

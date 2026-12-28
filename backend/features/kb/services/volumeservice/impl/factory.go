@@ -49,7 +49,29 @@ var (
 	lateUploads  func() volumeservice.Uploads
 	lateSettings func() config.Reader
 	lateViewer   *pages.Viewer
+	lateScanner  volumeservice.Scanner
 )
+
+// WithScanner sets what has scanned pages read by a model (forge 84c-2).
+func WithScanner(sc volumeservice.Scanner) Option {
+	return func(s *service) { s.scanner = sc }
+}
+
+// LateScanner gives the service what WithScanner does, as Late does its own.
+func LateScanner(sc volumeservice.Scanner) {
+	lateMu.Lock()
+	defer lateMu.Unlock()
+	lateScanner = sc
+}
+
+func (s *service) scans() volumeservice.Scanner {
+	if s.scanner != nil {
+		return s.scanner
+	}
+	lateMu.RLock()
+	defer lateMu.RUnlock()
+	return lateScanner
+}
 
 // WithViewer sets what shows the pages of PDFs (forge 84c-1).
 func WithViewer(v *pages.Viewer) Option {

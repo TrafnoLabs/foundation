@@ -177,12 +177,13 @@ func (s *service) indexFile(args features.ServiceArgs, file string, force, fresh
 	}
 
 	rows := make([]indexservice.Chunk, len(cut))
+	scans := volumeservice.ScansOf(fileType(file), content)
 	metaChunks := make([]indexservice.MetaChunk, len(cut))
 	for i, c := range cut {
 		rows[i] = indexservice.Chunk{VolumeID: volumeID, Path: rel, Ordinal: i, Hash: c.Hash, Text: c.Text, Vector: vectors[c.Hash]}
 		metaChunks[i] = indexservice.MetaChunk{
 			Hash: c.Hash, Start: c.Start, End: c.End, StartLine: c.StartLine, EndLine: c.EndLine,
-			Heading: c.Heading, Head: c.Head, Tail: c.Tail, Page: c.Page, PageEnd: c.PageEnd,
+			Heading: c.Heading, Head: c.Head, Tail: c.Tail, Page: c.Page, PageEnd: c.PageEnd, Scan: scans.Has(c.Page, c.PageEnd),
 		}
 	}
 	if err := store.Replace(ctx, rel, rows); err != nil {

@@ -200,7 +200,18 @@ type Drawing struct {
 	// Side, in place of Width, is how long the longer side is; a page much
 	// taller than wide may be 6000 long.
 	Side int `json:"side,omitempty"`
+	// Part, from 0, of Parts is what to show of a page that is cut along its
+	// longer side, for a model that must read small print (forge 84c-2);
+	// neighbours overlap a little, so that no line is lost between them.
+	Part  int `json:"part,omitempty"`
+	Parts int `json:"parts,omitempty"`
+	// Most is how many bytes a JPEG may take: it is made plainer, then grey,
+	// then smaller, until it does. 0 is without a limit.
+	Most int `json:"most,omitempty"`
 }
+
+// MaxParts is the most parts a page is cut into.
+const MaxParts = 3
 
 // Reader reads PDFs: Child in a server, InProcess in a test and in a child
 // that a server started for something else.

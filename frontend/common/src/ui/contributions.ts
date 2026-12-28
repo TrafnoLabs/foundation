@@ -34,6 +34,7 @@ extensions.contribute(renderers, { id: 'book.preview', source: 'ui', component: 
 extensions.contribute(renderers, { id: 'layout.flex', source: 'ui', component: lazy(() => import('./renderers/flexlayout/FlexLayout.tsx')) })
 extensions.contribute(renderers, { id: 'doc.markdown', source: 'ui', component: lazy(() => import('./renderers/doc/DocMarkdown.tsx')) })
 extensions.contribute(renderers, { id: 'doc.richText', source: 'ui', component: lazy(() => import('./renderers/doc/DocRichText.tsx')) })
+extensions.contribute(renderers, { id: 'doc.file', source: 'ui', component: lazy(() => import('./renderers/doc/DocFile.tsx')) })
 extensions.contribute(renderers, { id: 'doc.sheet', source: 'ui', component: lazy(() => import('./renderers/doc/DocSheet.tsx')) })
 extensions.contribute(renderers, { id: 'doc.pinnedHeader', source: 'ui', component: lazy(() => import('./renderers/doc/PinnedHeader.tsx')) })
 extensions.contribute(renderers, { id: 'guide.lesson', source: 'ui', component: lazy(() => import('./renderers/guides/GuideLesson.tsx')) })

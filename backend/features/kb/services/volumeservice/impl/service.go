@@ -17,7 +17,8 @@ type service struct {
 
 	getUploads  func() volumeservice.Uploads // nil: what Late gave
 	getSettings func() config.Reader
-	viewer      *pages.Viewer // nil: what LateViewer gave
+	viewer      *pages.Viewer         // nil: what LateViewer gave
+	scanner     volumeservice.Scanner // nil: what LateScanner gave
 }
 
 // The path helpers are shared with other services in volumeservice/Files.go.

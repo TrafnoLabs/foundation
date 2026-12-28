@@ -13,13 +13,14 @@ import (
 // Ops are the operations a server runs; local ones are left out.
 func Ops(svc collabservice.Service) map[string]services.Handler {
 	return map[string]services.Handler{
-		"OpenFile":   services.Unary(svc.OpenFile),
-		"OpenDoc":    services.Unary(svc.OpenDoc),
-		"EditFile":   services.Unary(svc.EditFile),
-		"EditDoc":    services.Unary(svc.EditDoc),
-		"SuggestDoc": services.Unary(svc.SuggestDoc),
-		"RestoreDoc": services.Unary(svc.RestoreDoc),
-		"SettleDoc":  services.Unary(svc.SettleDoc),
+		"OpenFile":     services.Unary(svc.OpenFile),
+		"OpenDoc":      services.Unary(svc.OpenDoc),
+		"EditFile":     services.Unary(svc.EditFile),
+		"ProposeCells": services.Unary(svc.ProposeCells),
+		"EditDoc":      services.Unary(svc.EditDoc),
+		"SuggestDoc":   services.Unary(svc.SuggestDoc),
+		"RestoreDoc":   services.Unary(svc.RestoreDoc),
+		"SettleDoc":    services.Unary(svc.SettleDoc),
 	}
 }
 
