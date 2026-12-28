@@ -936,3 +936,12 @@ A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on e
 - **`doc.richText` given a `value`** (a post, a lesson, a committed version) is drawn with the editor's own content styles, `contentSx` in `editors/richtext/contentSx.ts`. Before, it had none and fell back on the page's `h1` and `h2` from `index.css`. Change how a document's content looks there, never in one of the two views.
 - **The first block alone goes without space above it** (`firstBlockIn`), in a document, a callout and a column. The rule was `:first-of-type`, which also took the space from the first heading of each level, wherever it was.
 - **A heading in `chat.text`** and in the message editor stands 1.1 of its own size from what it follows, in place of the half line between paragraphs.
+
+## Changed in forge 83a-2
+
+For the Budget app, and for any page like it:
+
+- **`mui.yearCalendar`** (new) is a year as twelve small months, for picking days rather than times. `days` marks them (`{date, kind, title}`, the kinds `taken`, `paid` and `offered` told apart by shape as well as colour, called what `words` says). A press or a drag over a run of days, even past a month's end, sends one `select {from, to, one, date}`; the arrow keys move and Shift takes a run. Without a `select` handler it is only shown.
+- **`mui.chart`**: `x: "day"` or `"month"` places dates in time and writes them as the reader does; `step` draws what stays the same until it changes, such as a balance; `marks` points at moments of a line; `table` offers the same figures as a table, for whoever cannot read the drawing.
+- **`mui.editableGrid`**: `fixed` rows are the page's: their cells are typed in, but none is added, removed or moved. **Rows that arrive are merged cell by cell** (`arrive` in `gridRows.ts`): a cell typed in since the last send keeps what was typed; one just sent keeps it until the page answers, for 2 seconds at most; everything else, another person's cell or row too, is taken as it comes. Before, any change by somebody else replaced the whole list and took letters with it. A new row takes the cursor at once, so nothing typed after Enter is lost.
+- **`client.zone`**, beside `client.formFactor`, is the reader's time zone (an IANA name), for a page that must know which day it is for them before anything is saved. Read it in a prefab or with `Render.Client("zone")`; it is nothing when the browser did not say.
