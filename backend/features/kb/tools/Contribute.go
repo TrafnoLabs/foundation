@@ -79,7 +79,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	register(reg, tools.Tool{
 		Descriptor:  extensions.Descriptor{ID: "kb.read", Order: 110, Source: source},
 		Title:       "Read a file",
-		Description: fmt.Sprintf("Reads a markdown file or a document (.doc.json, read as its Markdown) in the user's Volumes, or a range of its lines (at most %d at once). A markdown file's text comes back exactly as stored, with a [n] to cite it by. Read a file before editing it.", maxReadLines),
+		Description: fmt.Sprintf("Reads a markdown file a document (.doc.json, read as its Markdown) or a spreadsheet (.sheet.json, read as a table for each sheet, with its row numbers and column letters) in the user's Volumes, or a range of its lines (at most %d at once). A markdown file's text comes back exactly as stored, with a [n] to cite it by. Read a file before editing it.", maxReadLines),
 		Input:       json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","minLength":1,"description":"The file's path, as a search result or citation names it, e.g. veritas/notes.md"},"startLine":{"type":"integer","minimum":1,"description":"The first line, from 1"},"endLine":{"type":"integer","minimum":1,"description":"The last line, inclusive"}},"required":["path"]}`),
 		Effect:      tools.EffectRead,
 		Run: func(call tools.Call) (tools.Result, error) {
@@ -93,7 +93,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			d := deps()
 			// A global managed Volume's file is read where the global tenant keeps it (forge 170j-6)
 			root := volumeservice.Locate(d.Root, call.Principal, args.Path)
-			_, rel, file, err := resolve(root, args.Path, "markdown", "document")
+			_, rel, file, err := resolve(root, args.Path, "markdown", "document", "sheet")
 			if err != nil {
 				return tools.Result{}, err
 			}

@@ -157,13 +157,11 @@ func (f fileDoc) save(args features.ServiceArgs, text string) error {
 // saveBy saves, telling the file's followers whose edits the text holds
 // (forge 35b-4: the authors of a page's versions).
 func (f fileDoc) saveBy(args features.ServiceArgs, text string, by []uint64) error {
-	if f.typ == "document" {
-		file, refused := volumeservice.DocumentFile(args, []byte(text))
-		if refused != nil {
-			return refusal{*refused} // DocumentFile logged it
-		}
-		text = string(file)
+	file, refused := volumeservice.StoredFile(args, f.typ, []byte(text))
+	if refused != nil {
+		return refusal{*refused} // StoredFile logged it
 	}
+	text = string(file)
 	was, _ := os.ReadFile(f.file) // for its followers; a file not there yet was empty
 	tmp := filepath.Join(filepath.Dir(f.file), "."+filepath.Base(f.file)+".tmp")
 	err := os.WriteFile(tmp, []byte(text), 0o644)

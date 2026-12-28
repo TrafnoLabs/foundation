@@ -35,7 +35,7 @@ func ClosedThings(env *Env, args foundation.ServiceArgs, open []things.Thing) []
 	}
 	for i, t := range open {
 		switch t.Type {
-		case "volume", "folder", "markdown", "document":
+		case "volume", "folder", "markdown", "document", "sheet":
 			if id, err := strconv.ParseUint(t.ID, 10, 64); t.Path == "" && t.Type == "volume" && err == nil {
 				out[i] = root != "" && volumeservice.ClosedVolumes(root)[id]
 				continue

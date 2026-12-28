@@ -10,7 +10,8 @@ import (
 // typeExtensions maps a content type to its file extension.
 var typeExtensions = map[string]string{
 	"markdown": ".md",
-	"document": ".doc.json", // forge 35a-1: {format: 1, doc: <ProseMirror doc>}
+	"document": ".doc.json",   // forge 35a-1: {format: 1, doc: <ProseMirror doc>}
+	"sheet":    ".sheet.json", // forge 80a-4: a workbook (features/text/sheet)
 	"json":     ".json",
 	"yaml":     ".yml",
 }

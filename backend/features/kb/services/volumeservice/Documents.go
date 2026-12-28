@@ -3,9 +3,11 @@ package volumeservice
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
+	"github.com/SgtFlame/foundation/backend/features/text/sheet"
 )
 
 // MaxDocumentBytes is the largest document file a save or CreateFile
@@ -13,15 +15,15 @@ import (
 const MaxDocumentBytes = 5 << 20
 
 // IsText reports whether a file type is text the index, retrieval and
-// kb.read take: markdown as it is, a document through its derived
-// Markdown (TextOf).
+// kb.read take: markdown as it is, a document and a workbook through
+// their derived Markdown (TextOf).
 func IsText(fileType string) bool {
-	return fileType == "markdown" || fileType == "document"
+	return fileType == "markdown" || fileType == "document" || fileType == "sheet"
 }
 
 // TextOf is the Markdown of a file's content: a markdown file's own text,
 // a document's derived Markdown (prosemirror.Markdown), whose lines are
-// what citations of a document name.
+// what citations of a document name, and a workbook's rows as tables.
 func TextOf(fileType string, content []byte) (string, error) {
 	switch fileType {
 	case "markdown":
@@ -32,8 +34,45 @@ func TextOf(fileType string, content []byte) (string, error) {
 			return "", err
 		}
 		return prosemirror.Markdown(doc), nil
+	case "sheet":
+		if len(content) == 0 {
+			return "", nil
+		}
+		book, err := sheet.Parse(content)
+		if err != nil {
+			return "", err
+		}
+		text, _ := book.Markdown()
+		return text, nil
 	}
 	return "", fmt.Errorf("volumeservice: %q files have no text", fileType)
+}
+
+// StoredFile checks content a writer or CreateFile stores as a file of a
+// type that has a shape of its own; any other is kept as it is.
+func StoredFile(args features.ServiceArgs, fileType string, content []byte) ([]byte, *features.ServiceResponse) {
+	switch fileType {
+	case "document":
+		return DocumentFile(args, content)
+	case "sheet":
+		return SheetFile(args, content)
+	}
+	return content, nil
+}
+
+// SheetFile checks content stored as a workbook (forge 80a-4), which is
+// kept byte for byte. Empty content is an empty workbook.
+func SheetFile(args features.ServiceArgs, content []byte) ([]byte, *features.ServiceResponse) {
+	if len(content) == 0 {
+		return sheet.Empty(strconv.FormatUint(features.NewTSID(), 36)), nil
+	}
+	if len(content) > MaxDocumentBytes {
+		return nil, args.Fail(http.StatusRequestEntityTooLarge, Log.Code("document_too_large").Errorf("the spreadsheet is %d KB, more than the %d KB allowed", len(content)>>10, MaxDocumentBytes>>10))
+	}
+	if _, err := sheet.Parse(content); err != nil {
+		return nil, args.Fail(http.StatusBadRequest, Log.Code("invalid_document").Wrap(err))
+	}
+	return content, nil
 }
 
 // DocumentFile checks content a writer or CreateFile stores as a document:
