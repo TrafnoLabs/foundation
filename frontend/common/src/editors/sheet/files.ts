@@ -27,6 +27,7 @@ const stem = (name: string) => name.replace(/\.[^.]*$/, '')
 export async function readFile(file: File): Promise<{ file: SheetFile; left: Left[] }> {
   if (/\.(xls|xlsb)$/i.test(file.name)) throw new Error('This is an older kind of Excel file. Save it in Excel as .xlsx, and bring that in')
   if (excel.test(file.name)) {
+    if (!Sheets.excel()) throw new Error('Excel files cannot be read here. Save it in Excel as .csv, and bring that in')
     if (file.size > mostExcel) throw new Error('This file is larger than the 10 MB that can be read')
     return fromBook(await Sheets.readExcel(file))
   }

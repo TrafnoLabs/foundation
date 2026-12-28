@@ -34,6 +34,7 @@ const (
 	channelsQuery = "nexus.channels"
 	unreadQuery   = "nexus.unread"
 	countQuery    = "notifications.count"
+	budgetsQuery  = "budget.plans" // forge 83d-1
 )
 
 // Deps are what the query reads.
@@ -75,7 +76,18 @@ type Tenant struct {
 	Channels      []Channel `json:"channels"` // outside any space: direct conversations
 	// Communities group its spaces, drawn as one block each (forge 68j-1)
 	Communities []Community `json:"communities,omitempty"`
-	Ready       bool        `json:"ready"` // its channels have answered
+	// Shared is what is shared with them by itself, outside any space
+	// (forge 83d-1), by name: today the budgets
+	Shared []Shared `json:"shared,omitempty"`
+	Ready  bool     `json:"ready"` // its channels have answered
+}
+
+// Shared is one thing of an app shared with the guest.
+type Shared struct {
+	App     string `json:"app"` // budget
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Changes bool   `json:"changes,omitempty"` // they may change it, not only look
 }
 
 // Community is a named group of a tenant's spaces (forge 68j-1): those of
@@ -132,7 +144,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: Query, Source: "guest"},
 		Title:       "Guest home",
-		Description: "Every tenant the caller is a guest of (forge 68d-2), each with its Nexus spaces (the caller's role), channels and direct conversations with unread counts, and its unread notifications, summed across tenants ({tenants: [{id, name, notifications, unread, spaces: [{id, name, icon, role, unread, channels}], channels, ready}], notifications, unread}); kept current, a tenant dropped as soon as the caller is no longer a guest there. On a member's session (forge 68e-1) it shows only the global tenant, plus offered: the global spaces open to every Axiom member they have not joined ([{id, name, icon, role}], joined with nexus.global.join). The guest client's tenant rail and bell.",
+		Description: "Every tenant the caller is a guest of (forge 68d-2), each with its Nexus spaces (the caller's role), channels and direct conversations with unread counts, and its unread notifications, summed across tenants ({tenants: [{id, name, notifications, unread, spaces: [{id, name, icon, role, unread, channels}], channels, shared: [{app, id, name, changes}] (what is shared by itself, such as a budget), ready}], notifications, unread}); kept current, a tenant dropped as soon as the caller is no longer a guest there. On a member's session (forge 68e-1) it shows only the global tenant, plus offered: the global spaces open to every Axiom member they have not joined ([{id, name, icon, role}], joined with nexus.global.join). The guest client's tenant rail and bell.",
 		Guests:      true,
 		Tenantless:  true,
 		Run: func(f live.Feed) error {
@@ -172,6 +184,11 @@ type home struct {
 // a second or two after the membership that lists the tenant.
 const quickRetries = 5
 
+// empty tells that nothing is there for the guest.
+func (t *tenant) empty() bool {
+	return len(spacesOf(t.channels)) == 0 && len(channelsOf(t.channels)) == 0 && len(budgetsOf(t.budgets)) == 0
+}
+
 // tenant is one tenant's open queries and what they last said.
 type tenant struct {
 	info     identity.GuestTenant
@@ -181,6 +198,7 @@ type tenant struct {
 	retryAt  time.Time // when an empty answer is read again
 	ready    bool
 	count    any // notifications.count's
+	budgets  any // budget.plans'
 	unread   *Unreads
 }
 
@@ -282,7 +300,7 @@ func (h *home) readTenants() error {
 		switch old := h.tenants[t.ID]; {
 		case old == nil:
 			h.open(t)
-		case old.ready && len(spacesOf(old.channels)) == 0 && len(channelsOf(old.channels)) == 0 && !time.Now().Before(old.retryAt):
+		case old.ready && old.empty() && !time.Now().Before(old.retryAt):
 			// a guest is a guest somewhere for a space: a tenant showing
 			// none was read (or refused) before the roles of a join reached
 			// its rules, which reruns nothing, so it is read again (forge
@@ -320,7 +338,7 @@ func (h *home) open(info identity.GuestTenant) {
 		if !ok {
 			t.channels = nil
 		}
-		if len(spacesOf(t.channels)) == 0 && len(channelsOf(t.channels)) == 0 {
+		if t.empty() {
 			// read again a moment later, a few times, then at Refresh
 			// (never at once: the signal below would spin on it)
 			wait := h.d.Refresh / 2
@@ -341,6 +359,17 @@ func (h *home) open(info identity.GuestTenant) {
 		h.mu.Unlock()
 		h.signal() // a change in the guest's channels may be a space left
 	})
+	if !h.member {
+		Follow(h.d.Subscriptions, args, budgetsQuery, nil, func(v any, ok bool) {
+			h.mu.Lock()
+			if !ok {
+				v = nil // no budgets there, or none for them
+			}
+			t.budgets = v
+			h.mu.Unlock()
+			h.signal() // one that went may be the last thing there
+		})
+	}
 	Follow(h.d.Subscriptions, args, countQuery, nil, func(v any, _ bool) {
 		h.mu.Lock()
 		t.count = v
@@ -401,6 +430,7 @@ func (h *home) result() Result {
 			out.Spaces = append(out.Spaces, *spaces[id])
 		}
 		out.Communities = communitiesOf(t.channels)
+		out.Shared = budgetsOf(t.budgets)
 		r.Notifications += out.Notifications
 		r.Unread += out.Unread
 		r.Tenants = append(r.Tenants, out)
@@ -471,6 +501,23 @@ type channelRow struct {
 	Seen     int    `json:"seen"`
 	Archived bool
 	Actions  []string
+}
+
+// budgetsOf is the budgets budget.plans gave.
+func budgetsOf(v any) []Shared {
+	var r struct {
+		Plans []struct {
+			ID      string `json:"id"`
+			Name    string `json:"name"`
+			Changes bool   `json:"changes"`
+		} `json:"plans"`
+	}
+	decode(v, &r)
+	var out []Shared
+	for _, p := range r.Plans {
+		out = append(out, Shared{App: "budget", ID: p.ID, Name: p.Name, Changes: p.Changes})
+	}
+	return out
 }
 
 func decode(v any, into any) {

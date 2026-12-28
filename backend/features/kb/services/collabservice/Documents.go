@@ -51,6 +51,13 @@ type Suggester interface {
 	SuggestOnly(args features.ServiceArgs) bool
 }
 
+// ForGuests is a Document a guest may be let into (forge 83d-1), when its
+// Access lets them. Every other document, and every file, is closed to
+// guests whatever they read.
+type ForGuests interface {
+	Guests() bool
+}
+
 // DocumentKind opens documents of one kind from a reference, e.g.
 // {"entity": "note", "id": "…", "field": "body"} for kind "record".
 type DocumentKind struct {

@@ -6,6 +6,7 @@ import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogCont
 import ImportExportIcon from '@mui/icons-material/ImportExport'
 import { chartsOf } from '../../sheets/charts.ts'
 import type { SheetController } from '../../sheets/controller.ts'
+import { Sheets } from '../../services/Sheets.ts'
 import { said } from '../../sheets/left.ts'
 import { TOUCH, useCompact } from '../../ui/compact.ts'
 import { accepts, downloadCsv, downloadExcel } from './files.ts'
@@ -15,6 +16,8 @@ export function FilesButton({ c, files, name }: { c: SheetController; files: She
   const compact = useCompact()
   const picker = useRef<HTMLInputElement>(null)
   const [at, setAt] = useState<HTMLElement>()
+  const excel = Sheets.excel()
+  const kinds = excel ? 'Excel and .csv files' : '.csv files'
   const charts = !!at && c.w.sheetIds().some((s) => chartsOf(c.w, s).length)
   const item = (text: string, f: () => void, more?: string) => (
     <MenuItem dense={!compact} onClick={() => {
@@ -28,9 +31,9 @@ export function FilesButton({ c, files, name }: { c: SheetController; files: She
   }
   return (
     <>
-      <Tooltip title="Excel and .csv files">
+      <Tooltip title={kinds}>
         <span>
-          <IconButton size="small" aria-label="Excel and .csv files" aria-haspopup="menu" data-guide="sheet.files" disabled={files.busy} onMouseDown={(e) => e.preventDefault()} onClick={(e) => setAt(e.currentTarget)}
+          <IconButton size="small" aria-label={kinds} aria-haspopup="menu" data-guide="sheet.files" disabled={files.busy} onMouseDown={(e) => e.preventDefault()} onClick={(e) => setAt(e.currentTarget)}
             sx={{ borderRadius: 1, ...(compact ? { width: TOUCH, height: TOUCH } : {}) }}>
             {files.busy ? <CircularProgress size={18} /> : <ImportExportIcon fontSize="small" />}
           </IconButton>
@@ -42,13 +45,13 @@ export function FilesButton({ c, files, name }: { c: SheetController; files: She
         files.bring(file)
       }} />
       <Menu open={!!at} anchorEl={at} onClose={() => setAt(undefined)}>
-        {item('Download as an Excel file', () => files.run(() => {
+        {excel && item('Download as an Excel file', () => files.run(() => {
           sheet()
           return downloadExcel(c.w, name)
         }), charts ? 'Without the charts' : undefined)}
         {item('Download this sheet as .csv', () => files.run(() => downloadCsv(c.w, sheet(), name)))}
         {!c.readOnly && <Divider />}
-        {!c.readOnly && item('Add an Excel or .csv file…', () => picker.current?.click())}
+        {!c.readOnly && item(excel ? 'Add an Excel or .csv file…' : 'Add a .csv file…', () => picker.current?.click())}
       </Menu>
     </>
   )

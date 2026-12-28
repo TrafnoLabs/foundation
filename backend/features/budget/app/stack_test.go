@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -29,6 +30,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/billing/statement"
 	budgetapp "github.com/SgtFlame/foundation/backend/features/budget/app"
 	budgetnodes "github.com/SgtFlame/foundation/backend/features/budget/nodes"
+	budgetshare "github.com/SgtFlame/foundation/backend/features/budget/share"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/cognition/drafts"
 	"github.com/SgtFlame/foundation/backend/features/cognition/engine"
@@ -79,6 +81,8 @@ type stack struct {
 	files  *files.Store
 	runs   *gorm.DB // what the engine kept of each run
 	n      atomic.Int64
+	guests sync.Map // who is a guest of the tenant, by user id
+	mails  chan budgetshare.Mail
 }
 
 type jobSettings struct{ s jobs.Settings }
@@ -125,7 +129,7 @@ func newStack(t *testing.T) *stack {
 		cxDeps     connectors.Deps
 		connDeps   connections.Deps
 	)
-	s := &stack{t: t, reg: reg}
+	s := &stack{t: t, reg: reg, mails: make(chan budgetshare.Mail, 10)}
 	livenodes.Contribute(reg, func() livenodes.Deps { return nodeDeps })
 	drafts.Contribute(reg, func() drafts.Deps { return draftDeps })
 	entities.Contribute(reg, func() entities.Deps { return entityDeps })
@@ -139,6 +143,12 @@ func newStack(t *testing.T) *stack {
 	branches.Contribute(reg, func() branches.Deps { return branchDeps })
 	authznodes.Contribute(reg)
 	budgetnodes.Contribute(reg)
+	budgetshare.Contribute(reg, func() budgetshare.Deps { return s.shareDeps() })
+	authz.SetGuests(func(_ context.Context, _ *gorm.DB, tenant, user uint64) (bool, error) {
+		_, is := s.guests.Load(user)
+		return is && tenant == features.LocalTenantID, nil
+	})
+	t.Cleanup(func() { authz.SetGuests(nil) })
 	statement.Contribute(reg) // the reader of banks' files, which Billing has too
 	bank.Contribute(reg)
 	banktest.Contribute(reg)
@@ -307,7 +317,7 @@ func until(t *testing.T, what string, ok func() bool) {
 }
 
 func person(id uint64) features.ServiceArgs {
-	return features.ServiceArgs{Ctx: context.Background(), Principal: features.Principal{Kind: features.PrincipalUser, UserID: id, TenantID: features.LocalTenantID}}
+	return features.ServiceArgs{Ctx: context.Background(), Principal: features.Principal{Kind: features.PrincipalUser, UserID: id, TenantID: features.LocalTenantID, Guest: id == lee}}
 }
 
 func (s *stack) tryAs(as features.ServiceArgs, typ, target string, args any) bus.Result {

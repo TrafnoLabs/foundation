@@ -135,6 +135,21 @@ Built 2026-12-28. The same budget, typed in a sheet by several people at once. I
 
 **Later parts**: a new column or row of the tables goes in `budget/sheet`, with its reason to refuse in words for whoever typed; what really happened stays on the Months page, read from `budget.compare`.
 
+## Built in forge 83d-1: somebody from outside
+
+Built 2026-12-28. A budget may be shared with somebody who is no member of the tenant. They come in as a **guest** (`MultiTenant.md` › *Changed in forge 26j-4a*, *68b-1*), and have the budgets shared with them and nothing else: no applications, no search, no chat, no list of people.
+
+- **Shared by email**: *Add guest* with *To share with* makes them a guest, `budget.plan.share` names them as anybody, and *Mail a shared budget* (`budget.mailShared`, `features/budget/share`) tells them, once they read it, through the deployment's sender. It gives the link too, so that a page can show it when no mail went out. The link is `https://<guest host>/<tenant>/-/budget:<plan>`. Somebody who is a member already is shared with as before, and mailed nothing.
+- **A role on each budget**: the app gives a guest *Guest of a budget* (`guest`, `byApp`) on the budgets shared with them, and takes it back, in `budget-reach`; the record types' own rules (`audience`, `changers`) hold as for everybody. `budget.plan` names the `guests` among its people, kept by `budget.reach.guests`, which only the app sends.
+- **Taken off**, they lose it at the next thing they do, with it open or not, and *Leave when nothing is shared* (`budget.leaveTenant`) ends their being a guest once nothing of any app is shared with them. The spreadsheet's own list follows a moment later, by the same job.
+- **Never what a bank gave**: the role's row rules give no bank, account, line, rule or file, and `principal.secondStep()` is false for every guest, whose sign-in is a code sent by mail. `budget.bank`, `budget.transactions` and `budget.compare` answer them as they answer a member without a second step.
+- **Never** sharing, the settings that are the owner's, deleting, or connecting a bank: those commands ask for `delete` on the budget, which the role does not have.
+- **The spreadsheet** is edited together with a guest in its room (`MarkdownEditor.md` › *Changed in forge 83d-1*), and `presence.ForGuests` lets them see who else is in the budget.
+
+**Tested by** `TestGuestOfABudget`, in which a guest of one budget tries every command and query of the app, another budget, the room of its spreadsheet and another's; `collabservice` `TestGuestsInRooms`, `presence` `TestGuestObject` and `tenantservice` `TestSharedGuest` hold the pieces. The walk is Forge's `walks/83d-1.cjs`.
+
+**Later parts**: a new query or command of the app that somebody from outside should have is marked `guests` in the manifest, and a new record type joins the role `guest` with its row rule (`false` for anything a bank gave).
+
 ## Built in forge 83e-1: a year worked out twice
 
 Built 2026-12-28. `testdata/year/` is one invented year: pay by the hour every two weeks, unpaid days off, changed paychecks, bills, spending, a trip, and a bank's lines for two months. `year.py` works its figures out from the rules above and **not from the Go code** (`python3 year.py` writes `year.json`, what is typed, and `figures.json`, what must come of it). When a rule changes, change both, and run it again.

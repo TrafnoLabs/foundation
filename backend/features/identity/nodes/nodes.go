@@ -33,22 +33,25 @@ func Contribute(reg *extensions.Registry, tenants func() tenantservice.Service) 
 		Examples:    cognition.ConfigExample(AddGuestID, `{}`),
 		Tags:        []string{"guest", "invite", "identity", "rbac", "share"},
 		Kinds:       kinds, Effects: true, External: true,
-		Sample: cognition.Values{"user": "0"},
+		Sample: cognition.Values{"user": "0", "member": false},
 		Pins: cognition.Pins{
 			In: []cognition.Pin{
 				cognition.ExecPin(cognition.Then, ""),
 				cognition.DataPin("email", "Email", "string", "The guest's email address"),
 				{ID: "name", Name: "Name", Type: "string", Optional: true, Description: "The guest's name as people here see it; the email when empty"},
+				{ID: "share", Name: "To share with", Type: "bool", Optional: true, Description: "True when something is being shared with them (forge 83d-1): they are a guest for as long as anything is, and a member of the tenant is no error but given by member"},
 			},
 			Out: []cognition.Pin{
 				cognition.ExecPin(cognition.Then, ""), cognition.ExecPin("failed", "Failed"),
 				cognition.DataPin("user", "User", "string", "The guest's user id, as text"),
+				cognition.DataPin("member", "Member", "bool", "With To share with, whether they are a member of the tenant already, so that no guest was added"),
 				cognition.DataPin("error", "Error", "string", "Why it was refused"),
 			},
 		},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			email, _ := cognition.Get[string](in, "email")
 			name, _ := cognition.Get[string](in, "name")
+			share, _ := cognition.Get[bool](in, "share")
 			if strings.TrimSpace(email) == "" {
 				return cognition.Values{"error": "give the guest's email address"}, "failed", nil
 			}
@@ -58,7 +61,7 @@ func Contribute(reg *extensions.Registry, tenants func() tenantservice.Service) 
 			}
 			args := features.ServiceArgs{Ctx: x.Context(), Principal: x.Principal}
 			args.Meta = args.Meta.WithFeature("identity.addGuest")
-			resp := svc.AddGuest(tenantservice.AddGuestArgs{ServiceArgs: args, TenantID: x.Principal.TenantID, Email: email, Name: name})
+			resp := svc.AddGuest(tenantservice.AddGuestArgs{ServiceArgs: args, TenantID: x.Principal.TenantID, Email: email, Name: name, Share: share})
 			if resp.Common.Code >= 300 {
 				msg := resp.Common.Message
 				if msg == "" {
@@ -66,7 +69,7 @@ func Contribute(reg *extensions.Registry, tenants func() tenantservice.Service) 
 				}
 				return cognition.Values{"error": msg}, "failed", nil
 			}
-			return cognition.Values{"user": strconv.FormatUint(resp.UserID, 10)}, cognition.Then, nil
+			return cognition.Values{"user": strconv.FormatUint(resp.UserID, 10), "member": resp.Member}, cognition.Then, nil
 		},
 	})
 }

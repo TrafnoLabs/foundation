@@ -43,8 +43,13 @@ func SetSecondStep(f SecondStep) {
 // what is shown only to those who do (row rules' principal.secondStep(),
 // forge 83b-1: the lines of a bank account). A server that asks nobody for
 // one says yes, as do principals that are no person; when it cannot be read,
-// no. An answer is a few seconds old at most.
+// no. Always no for a guest (forge 83d-1), whose sign-in is a code sent by
+// mail and nothing more, whatever the server asks of members. An answer is a
+// few seconds old at most.
 func HasSecondStep(ctx context.Context, p features.Principal) bool {
+	if p.Guest {
+		return false
+	}
 	s := secondStep.Load()
 	if s == nil || p.Kind != features.PrincipalUser {
 		return true

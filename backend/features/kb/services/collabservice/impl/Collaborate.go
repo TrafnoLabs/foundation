@@ -26,6 +26,9 @@ func (s *service) Collaborate(args collabservice.CollaborateArgs) collabservice.
 		}
 		args.ServiceArgs = as
 	}
+	if args.Principal.Guest && !r.guests {
+		return collabservice.CollaborateResponse{Common: *notForGuests(args.ServiceArgs)}
+	}
 	readOnly, suggestOnly, failed := r.mayChange(args.ServiceArgs)
 	if failed != nil {
 		return collabservice.CollaborateResponse{Common: *failed}
@@ -90,6 +93,10 @@ func (r *room) keepLooking(ctx context.Context, c *client) {
 			return
 		}
 	}
+}
+
+func notForGuests(args features.ServiceArgs) *features.ServiceResponse {
+	return args.Fail(http.StatusForbidden, log.Code("not_for_guests").Public("guests cannot open this").New("a guest opened a document closed to guests"))
 }
 
 func errNotOpen() error {
