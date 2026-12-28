@@ -56,6 +56,11 @@ type Package struct {
 	// context carries. Nil for a package that can only be put in anew,
 	// whose update replaces the tenant's changes.
 	Shipped func(args features.ServiceArgs, tenant uint64, base map[string]json.RawMessage) ([]Part, error)
+	// Took runs each time the tenant's copy has come to this package, put in
+	// anew or merged with what the tenant changed (forge 97b-1): what comes
+	// with the application but is none of its parts. It must be safe to run
+	// again, since an update that fails here is made again. May be nil.
+	Took func(args features.ServiceArgs, tenant uint64) error
 }
 
 // Part is one part of a package as a draft: its type (app, prefab, graph
