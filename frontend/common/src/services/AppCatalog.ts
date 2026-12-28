@@ -76,6 +76,47 @@ export interface AppStanding {
   mayPay: boolean
 }
 
+// What changed in one part of an application, in words
+export interface ChangeGroup {
+  type: string
+  id: string
+  part: string
+  lines: string[]
+  more: number // lines left out
+  waiting: boolean // the tenant's own, not published yet: the update brings it into use
+}
+
+// One thing the tenant and the new version both changed
+export interface UpdateClash {
+  app: string
+  type: string
+  id: string
+  path: string
+  part: string
+  what: string
+  before: string
+  yours: string
+  theirs: string
+}
+
+// What an update would do to an application (forge 97a-1)
+export interface UpdateReview {
+  app: string
+  name: string
+  yours: ChangeGroup[]
+  new: ChangeGroup[]
+  clashes: UpdateClash[]
+}
+
+// Which stays where both changed one thing
+export interface UpdatePick {
+  app: string
+  type: string
+  id: string
+  path: string
+  yours: boolean
+}
+
 // Bundles before the applications they hold; otherwise the order stands
 export const bundlesFirst = (a: { kind: AppKind }, b: { kind: AppKind }) => Number(b.kind === 'bundle') - Number(a.kind === 'bundle')
 
@@ -108,8 +149,21 @@ export const AppCatalog = {
     return (await http.post<ResponseStatus & { url: string }>('/apps/catalog/pay-link', { tenantId, subscription })).data
   },
 
-  async install(app: string, tenantId: string, update = false): Promise<ResponseStatus & { installed: string[] }> {
-    return (await http.post<ResponseStatus & { installed: string[] }>('/apps/catalog/install', { app, tenantId, update })).data
+  async install(app: string, tenantId: string): Promise<ResponseStatus & { installed: string[] }> {
+    return (await http.post<ResponseStatus & { installed: string[] }>('/apps/catalog/install', { app, tenantId })).data
+  },
+
+  // What an update would do, the application first and then the libraries
+  // the tenant changed; it writes nothing
+  async reviewUpdate(app: string, tenantId: string): Promise<ResponseStatus & { apps: UpdateReview[] }> {
+    return (await http.post<ResponseStatus & { apps: UpdateReview[] }>('/apps/catalog/review-update', { app, tenantId })).data
+  },
+
+  // The newest version with the tenant's changes kept; refused (409
+  // update_clashes) while something both changed is not picked. With reset,
+  // the newest version alone.
+  async update(app: string, tenantId: string, { picks = [], reset = false }: { picks?: UpdatePick[]; reset?: boolean } = {}): Promise<ResponseStatus & { installed: string[] }> {
+    return (await http.post<ResponseStatus & { installed: string[] }>('/apps/catalog/install', { app, tenantId, update: true, picks, reset })).data
   },
 
   async uninstall(app: string, tenantId: string, withApps = false): Promise<ResponseStatus & { uninstalled: string[] }> {

@@ -1,0 +1,2 @@
+
+**Packaged applications a tenant changed** (forge 97a-1, `documentation/Apps.md` › *Built in forge 97a-1*): take one to a release's version only with `updates.Take` (`features/apps/updates`), which merges ours, kept on the server-only branch `axiom`, into theirs, never by writing over its drafts; say what changed to a person with `diff.Say`, never as a path; and change a shared prefab for one application only in its own copy, made with `app.adopt`.

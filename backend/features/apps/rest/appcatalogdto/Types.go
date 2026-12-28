@@ -136,6 +136,8 @@ type InstallRequest struct {
 	App      string `json:"app"`
 	TenantID uint64 `json:"tenantId,string"`
 	Update   bool   `json:"update"`
+	Picks    []Pick `json:"picks,omitempty"`
+	Reset    bool   `json:"reset,omitempty"`
 }
 
 type InstallResponse struct {

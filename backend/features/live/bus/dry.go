@@ -145,6 +145,15 @@ func (d *Dry) Commands() []DryCommand {
 // Dry starts a dry run.
 func (b *Bus) Dry() *Dry { return &Dry{b: b, over: b.NewOverlay()} }
 
+// Put makes a projected value what the dry run reads, nil for none, as if
+// events had left it so: what a definition would be over an earlier one
+// (forge 97a-1).
+func (d *Dry) Put(projector, key string, value json.RawMessage) {
+	d.over.mu.Lock()
+	defer d.over.mu.Unlock()
+	d.over.values[overlayKey(projector, key)] = value
+}
+
 // Events are the events the dry run's commands decided, in order.
 func (d *Dry) Events() []live.Event {
 	d.mu.Lock()
