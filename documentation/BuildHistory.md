@@ -2967,3 +2967,7 @@ One PDF reader, `features/text/pdfread` (2026-12-28; [PdfReader.md](PdfReader.md
 ### Forge 84b-2
 
 PDF and Word files put in a Volume and looked after there (2026-12-28; [VolumeFiles.md](VolumeFiles.md)). `volumeservice.FileTypes` says what may be done with each kind (`Make`, `Edit`, `Upload`): ask it, never whether a file's type is known, before editing one. `useFolderListing` follows its folder through the live `kb.folder`, and gives `writes`. A file too large for one request goes up with `sendPieces` (`services/http/pieces.ts`). `files.Files` gained `GetPart` and `DropParts`: a stand-in that takes no pieces embeds `files.Parts`.
+
+### Forge 84b-3
+
+PDF and Word files are searched, read and cited by page (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84b-3-searched-and-cited)). A background reader (`features/kb/reading`) keeps each file's text beside it. `IsText` is true for these files now. Read a Volume file's text with `volumeservice.ReadSource` and `TextOf`, never `os.ReadFile`, and show a `*volumeservice.NotRead` as it is. `retrieval.Location` has `Page` and `PageEnd`: code that copies a location by its fields copies these too. `volumeservice.FileEvents` gained `FileRead` and `FileAgain`.
