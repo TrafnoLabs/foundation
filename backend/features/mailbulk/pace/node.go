@@ -17,11 +17,17 @@ const NodeID = "mail.bulkPace"
 // JetStreamFor gives a tenant's JetStream.
 type JetStreamFor func(ctx context.Context, tenant uint64) (jetstream.JetStream, error)
 
-// Contribute registers the Send allowance node; js is read late.
-func Contribute(reg *extensions.Registry, js func() JetStreamFor) {
+// Left says how many sends a connection has left whatever its tenant sets,
+// and when it has more; limited is false for one without such a limit, as
+// every connection to a provider account of the tenant's own is.
+type Left func(ctx context.Context, tenant uint64, connection string) (left int, more time.Time, limited bool, err error)
+
+// Contribute registers the Send allowance node; js and what else limits a
+// connection are read late.
+func Contribute(reg *extensions.Registry, js func() JetStreamFor, also ...Left) {
 	cognition.Nodes.Register(reg, cognition.NodeType{
 		Descriptor: extensions.Descriptor{ID: NodeID, Source: "mailbulk", Order: 968}, Title: "Send allowance", Category: "Connectors",
-		Description: "Takes up to count bulk sends from a connection's shared allowance (forge 62c-1c): its daily cap (sends a UTC day, 0 for none) and pace (sends a second, 0 for none), kept in the tenant's JetStream so every process sending through the connection shares them. What is granted is reserved: send that many after waitMs. Granted 0 means the day's cap is spent or the pace is more than four minutes behind: ask again at resumeAt.",
+		Description: "Takes up to count bulk sends from a connection's shared allowance (forge 62c-1c): its daily cap (sends a UTC day, 0 for none) and pace (sends a second, 0 for none), kept in the tenant's JetStream so every process sending through the connection shares them; a connection to Axiom's own bulk mail (forge 62c-3) is also held to what is left of its month. What is granted is reserved: send that many after waitMs. Granted 0 means the day's cap or the month's emails are spent, or the pace is more than four minutes behind: ask again at resumeAt.",
 		Example:     "Send allowance for the batch's 50 recipients on the send's connection, then wait waitMs and send the first granted",
 		Tags:        []string{"email", "bulk", "rate limit", "pace"},
 		Kinds:       []string{livenodes.KindAction, cognition.KindFunction},
@@ -49,6 +55,18 @@ func Contribute(reg *extensions.Registry, js func() JetStreamFor) {
 			conn = strings.TrimSpace(conn)
 			if conn == "" || count <= 0 {
 				return cognition.Values{"granted": float64(0), "waitMs": float64(0), "usedToday": float64(0), "resumeAt": ""}, "", nil
+			}
+			for _, l := range also {
+				left, more, limited, err := l(x.Context(), x.Principal.TenantID, conn)
+				if err != nil {
+					return nil, "", err
+				}
+				if limited && left <= 0 {
+					return cognition.Values{"granted": float64(0), "waitMs": float64(0), "usedToday": float64(0), "resumeAt": more.Format(time.RFC3339)}, "", nil
+				}
+				if limited {
+					count = min(count, float64(left))
+				}
 			}
 			var j JetStreamFor
 			if js != nil {

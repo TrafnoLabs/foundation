@@ -57,6 +57,7 @@ var Allow = []Row{
 	// runner processes; everyone else calls svc.live and svc.files.
 	{Package: "features/live/project", Owner: "live", Storage: "tenant streams, projections, side buckets", Imports: []string{jsImp}},
 	{Package: "features/live/bus", Owner: "live", Storage: "tenant streams", Imports: []string{jsImp}},
+	{Package: "features/live/keywatch", Owner: "live", Storage: "no bucket of its own: shares one watch of a bucket its owner opens", Imports: []string{jsImp}},
 	{Package: "features/live/presence", Owner: "live", Storage: "presence buckets (the live core's, set through svc.live elsewhere later)", Imports: []string{jsImp}},
 	{Package: "features/live/nodes", Owner: "live", Storage: "trigger events' streams, read by the runners' trigger consumers", Imports: []string{jsImp}},
 	{Package: "features/activity", Owner: "live", Storage: "activity streams, written by the live core's followers", Imports: []string{jsImp}},
@@ -105,6 +106,7 @@ var Allow = []Row{
 	{Package: "features/identity/limits", Owner: "identity", Storage: "the sign-in limits' counts and familiar addresses (services KV)", Imports: []string{jsImp}},
 	{Package: "features/mailbulk/pace", Owner: "mailbulk", Storage: "daily caps and pace per connection (tenant KV)", Imports: []string{jsImp}},
 	{Package: "features/live/changes", Owner: "live", Storage: "previews of changes, 30 minutes (tenant KV change_previews_<tenant>)", Imports: []string{jsImp}},
+	{Package: "features/mailbulk/shared", Owner: "mailbulk", Storage: "what each tenant sent through Axiom's bulk mail, and its bounces and complaints (root tenant KV mailbulk_shared_3)", Imports: []string{jsImp}},
 	{Package: "features/mailservice", Owner: "mailservice", Storage: "messages sent in the last hour, by domain (root tenant KV mailservice_shares_3)", Imports: []string{jsImp}},
 	{Package: "features/maintenance", Owner: "maintenance", Storage: "the deployment's maintenance notice (services KV maintenance_notice)", Imports: []string{jsImp}},
 	{Package: "features/monitoring", Owner: "monitoring", Storage: "passes the control account's JetStream to natsmon", Imports: []string{jsImp}},

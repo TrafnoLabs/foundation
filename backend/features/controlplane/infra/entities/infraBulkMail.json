@@ -1,0 +1,25 @@
+{
+  "id": "infraBulkMail",
+  "owner": "app:infrastructure",
+  "name": "Bulk mail",
+  "description": "What one tenant may send through Axiom's own bulk mail (forge 62c-3): whether it may, how many emails a month, the domains it has asked to send from, and why it is paused. Its id is t and the tenant's id; the record everyone holds the monthly limit of whoever has none of their own. Written only by Axiom, through the bulkMail.* tools; what is sent is counted beside it, not in it",
+  "titleField": "tenantName",
+  "fields": [
+    {"id": "tenant", "name": "Tenant", "type": "text", "description": "The tenant's id; empty for everyone"},
+    {"id": "tenantName", "name": "Tenant's name", "type": "text", "description": "The tenant's name when it was last changed", "searchable": true},
+    {"id": "access", "name": "May use it", "type": "enum", "description": "plan: when its plan has Freelance Marketing; yes or no whatever its plan", "options": [{"id": "plan", "name": "By its plan"}, {"id": "yes", "name": "Yes"}, {"id": "no", "name": "No"}], "default": "plan"},
+    {"id": "monthly", "name": "Emails a month", "type": "number", "description": "How many emails it may send in a calendar month (UTC); empty for everyone's limit"},
+    {"id": "token", "name": "Proof", "type": "text", "description": "What it publishes in a domain's DNS to show that the domain is its own"},
+    {"id": "asked", "name": "Domains asked for", "type": "json", "description": "Domains it wants to send from and has not proven yet, oldest first"},
+    {"id": "paused", "name": "Paused", "type": "bool", "description": "Nothing is sent for it until it is resumed", "default": false},
+    {"id": "pausedBy", "name": "Paused by", "type": "text", "description": "axiom (too many bounces or complaints), amazon, or the name of who did"},
+    {"id": "pausedWhy", "name": "Why it is paused", "type": "text", "description": "In words its people read"},
+    {"id": "pausedAt", "name": "Paused at", "type": "dateTime", "description": "When it was paused"}
+  ],
+  "indexes": [{"id": "by_tenant", "fields": ["tenant"]}],
+  "access": {
+    "create": "false",
+    "update": "false",
+    "delete": "false"
+  }
+}
