@@ -12,6 +12,7 @@
     "calPlanner",
     "calTaskPlan",
     "calCapacity",
+    "calBookingSlot",
     "taskItem",
     "tasksProject"
   ],
@@ -87,7 +88,8 @@
         "entity:calAvailability.*",
         "entity:calPlanner.*",
         "entity:calTaskPlan.*",
-        "entity:calCapacity.*"
+        "entity:calCapacity.*",
+        "entity:calBookingSlot.*"
       ],
       "rowRules": {
         "calCalendar": "true"
@@ -105,7 +107,8 @@
         "entity:calAvailability.*",
         "entity:calPlanner.*",
         "entity:calTaskPlan.read",
-        "entity:calCapacity.read"
+        "entity:calCapacity.read",
+        "entity:calBookingSlot.*"
       ]
     },
     {

@@ -1,0 +1,94 @@
+{
+  "id": "calBookingSlot",
+  "name": "Booking slot",
+  "owner": "app:calendar",
+  "description": "A half hour of a person's time that is taken (forge 28n-1), id <person>-<its start as YYYYMMDDHHMM UTC>: a booking makes one for every half hour it lasts, in its own commit, so of two bookings of one time only one can be, whichever page or shop they came from. One without a booking is a hold, kept for a buyer while they pay, until the time it names. Removed when the booking is cancelled or moves.",
+  "titleField": "start",
+  "fields": [
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "text",
+      "description": "Whose time (user id)",
+      "required": true
+    },
+    {
+      "id": "start",
+      "name": "Start",
+      "type": "dateTime",
+      "description": "When it starts (UTC)",
+      "required": true
+    },
+    {
+      "id": "end",
+      "name": "End",
+      "type": "dateTime",
+      "description": "When it ends: half an hour later, or with the booking when that ends sooner",
+      "required": true
+    },
+    {
+      "id": "booking",
+      "name": "Booking",
+      "type": "text",
+      "description": "The id of the booking that took it; empty while it is only held"
+    },
+    {
+      "id": "of",
+      "name": "Of",
+      "type": "text",
+      "description": "The type of that booking or hold, such as calBooking or gtmBooking"
+    },
+    {
+      "id": "until",
+      "name": "Held until",
+      "type": "dateTime",
+      "description": "For a hold: when it counts as free again, if nobody frees it before"
+    },
+    {
+      "id": "heldFor",
+      "name": "Held for",
+      "type": "text",
+      "description": "For a hold: what it is held for, such as <order>-<line>"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_person_start",
+      "fields": [
+        "person",
+        "start"
+      ]
+    },
+    {
+      "id": "by_booking",
+      "fields": [
+        "booking"
+      ]
+    },
+    {
+      "id": "by_heldFor",
+      "fields": [
+        "heldFor"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' || string(record.person) == string(principal.user) || record.of == 'gtmBooking'",
+    "create": "principal.kind == 'app' || string(record.person) == string(principal.user) || record.of == 'gtmBooking'",
+    "update": "principal.kind == 'app' || string(record.person) == string(principal.user) || record.of == 'gtmBooking'",
+    "delete": "principal.kind == 'app' || string(record.person) == string(principal.user) || record.of == 'gtmBooking'",
+    "commands": [
+      "calendar.booking.make",
+      "calendar.booking.move",
+      "calendar.booking.cancel",
+      "calendar.bookingPage.delete",
+      "calendar.slot.hold",
+      "calendar.slot.release",
+      "gtm.booking.make",
+      "gtm.booking.move",
+      "gtm.booking.cancel",
+      "gtm.slot.hold",
+      "gtm.slot.release"
+    ]
+  }
+}
