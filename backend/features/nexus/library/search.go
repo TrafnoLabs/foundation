@@ -10,6 +10,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/live"
+	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"github.com/SgtFlame/foundation/backend/features/retrieval/services/retrievalservice"
 )
 
@@ -22,6 +23,8 @@ type Hit struct {
 	Text      string `json:"text"`
 	StartLine int    `json:"startLine,omitempty"`
 	EndLine   int    `json:"endLine,omitempty"`
+	Page      int    `json:"page,omitempty"` // of a PDF, from 1 (forge 84b-3)
+	PageEnd   int    `json:"pageEnd,omitempty"`
 }
 
 // Found is nexus.space.search's value.
@@ -39,7 +42,7 @@ const MaxQuery = 300
 func ContributeSearch(reg *extensions.Registry, deps func() Deps) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "nexus.space.search", Source: "nexus"}, Title: "Search a space's library",
-		Description: "Searches the Volumes a Nexus space attaches, and only those, by meaning and keywords (forge 68s-3), for whoever holds a role in the space, guests included: {space, query, hits: [{volume, path, title, heading, text, startLine, endLine}], refused}, at most count (8) passages, best first. The Axiom Documentation's guides of applications the reader has not installed are not searched, unless all is true. Answered once; subscribe again for a new query.",
+		Description: "Searches the Volumes a Nexus space attaches, and only those, by meaning and keywords (forge 68s-3), for whoever holds a role in the space, guests included: {space, query, hits: [{volume, path, title, heading, text, startLine, endLine, and page and pageEnd in a PDF}], refused}, at most count (8) passages, best first. The Axiom Documentation's guides of applications the reader has not installed are not searched, unless all is true. Answered once; subscribe again for a new query.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"space":{"type":"string","description":"The space's id"},"query":{"type":"string","description":"What to look for"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many passages, 8 by default"},"all":{"type":"boolean","description":"Also the documentation's guides of applications the reader has not installed (forge 170j-12)"}},"required":["space","query"]}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"space":"1797000000000000001","query":"refund policy"}`)},
 		Guests:      true,
@@ -115,7 +118,16 @@ func Search(ctx context.Context, d Deps, args features.ServiceArgs, space, query
 			continue // never outside the space's Volumes
 		}
 		path := strings.TrimPrefix(loc.Path, prefix[loc.VolumeID])
-		out.Hits = append(out.Hits, Hit{Volume: id, Path: path, Title: titles[id] + " › " + strings.TrimSuffix(strings.TrimSuffix(path, ".md"), ".doc.json"), Heading: loc.Heading, Text: s.Text, StartLine: loc.StartLine, EndLine: loc.EndLine})
+		out.Hits = append(out.Hits, Hit{Volume: id, Path: path, Title: titles[id] + " › " + named(path, loc), Heading: loc.Heading, Text: s.Text, StartLine: loc.StartLine, EndLine: loc.EndLine, Page: loc.Page, PageEnd: loc.PageEnd})
 	}
 	return out
+}
+
+// named is a file as a hit's title names it, with the page of a PDF (forge
+// 84b-3).
+func named(path string, loc retrieval.Location) string {
+	if span := loc.PageSpan(); span != "" {
+		return path + ", " + span
+	}
+	return strings.TrimSuffix(strings.TrimSuffix(path, ".md"), ".doc.json")
 }

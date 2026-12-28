@@ -183,6 +183,9 @@ func (m Mirrors) Remove(args features.ServiceArgs, name, path string) error {
 	return nil
 }
 
+// DropIndexed removes what the index keeps beside a file that is gone.
+func DropIndexed(file string) error { return remove(sidecarOf(file)) }
+
 func sidecarOf(file string) string {
 	return filepath.Join(filepath.Dir(file), "."+filepath.Base(file)+".index.json")
 }

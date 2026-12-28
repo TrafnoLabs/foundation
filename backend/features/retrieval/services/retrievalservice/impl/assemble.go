@@ -3,6 +3,7 @@ package impl
 import (
 	"cmp"
 	"slices"
+	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 )
@@ -70,14 +71,20 @@ func merge(k *retrieval.Scored, c retrieval.Scored) bool {
 		len(k.Text) != a.End-a.Start || len(c.Text) != b.End-b.Start || b.Start > a.End || b.End < a.Start {
 		return false
 	}
-	text := k.Text
+	if a.Page > 0 && (b.Start == a.End || b.End == a.Start) {
+		return false // two pages side by side are two citations (forge 84b-3)
+	}
+	text, span := k.Text, a.PageSpan()
 	if b.Start < a.Start {
 		text = c.Text[:a.Start-b.Start] + text
-		k.Location.Start, k.Location.StartLine = b.Start, b.StartLine
+		k.Location.Start, k.Location.StartLine, k.Location.Page = b.Start, b.StartLine, b.Page
 	}
 	if b.End > a.End {
 		text += c.Text[a.End-b.Start:]
-		k.Location.End, k.Location.EndLine = b.End, b.EndLine
+		k.Location.End, k.Location.EndLine, k.Location.PageEnd = b.End, b.EndLine, b.PageEnd
+	}
+	if title, ok := strings.CutSuffix(k.Title, span); ok && span != "" {
+		k.Title = title + k.Location.PageSpan()
 	}
 	k.Text = text
 	k.Tokens = tokens(text)

@@ -50,6 +50,9 @@ type Service interface {
 	RenameFile(args RenameFileArgs) RenameFileResponse
 	// DeleteFile removes an added file for good.
 	DeleteFile(args DeleteFileArgs) DeleteFileResponse
+	// ReadAgain has an added file read again, such as one that could not be
+	// (forge 84b-3).
+	ReadAgain(args ReadAgainArgs) ReadAgainResponse
 	// ReadFile opens an added file for whoever may read its Volume.
 	//svc:local
 	ReadFile(args ReadFileArgs) ReadFileResponse
@@ -75,6 +78,9 @@ type FileEntry struct {
 	Type     string // content type, e.g. "markdown"
 	Size     int64
 	Modified time.Time
+	// Reading is how reading a PDF or Word file stands (forge 84b-3), nil for
+	// other files
+	Reading *KeptState
 }
 
 type ListFolderResponse struct {
@@ -239,6 +245,16 @@ type DeleteFileArgs struct {
 }
 
 type DeleteFileResponse struct {
+	Common features.ServiceResponse
+}
+
+type ReadAgainArgs struct {
+	features.ServiceArgs
+	Path kbservice.VolumePath // the file, without its extension
+	Type string
+}
+
+type ReadAgainResponse struct {
 	Common features.ServiceResponse
 }
 

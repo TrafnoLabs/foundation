@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -183,7 +184,25 @@ func Entry(file string) (FileEntry, error) {
 	if err != nil {
 		return FileEntry{}, err
 	}
-	return FileEntry{Name: base, Type: t, Size: info.Size(), Modified: info.ModTime()}, nil
+	return entryOf(file, base, t, info), nil
+}
+
+// EntryOf is Entry for a file just listed.
+func EntryOf(file string, info fs.FileInfo) (FileEntry, bool) {
+	base, t, ok := kbservice.SplitFile(info.Name())
+	if !ok {
+		return FileEntry{}, false
+	}
+	return entryOf(file, base, t, info), true
+}
+
+func entryOf(file, base, t string, info fs.FileInfo) FileEntry {
+	e := FileEntry{Name: base, Type: t, Size: info.Size(), Modified: info.ModTime()}
+	if isAdded(info.Name()) {
+		s := StateOf(file, info)
+		e.Reading = &s
+	}
+	return e
 }
 
 // SettingsID is the settings section of the files people add to Volumes.

@@ -25,6 +25,7 @@ func Ops(svc volumeservice.Service) map[string]services.Handler {
 		"AddFile":      services.Unary(svc.AddFile),
 		"RenameFile":   services.Unary(svc.RenameFile),
 		"DeleteFile":   services.Unary(svc.DeleteFile),
+		"ReadAgain":    services.Unary(svc.ReadAgain),
 		"FileSpace":    services.Unary(svc.FileSpace),
 	}
 }

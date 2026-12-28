@@ -254,3 +254,13 @@ Some files in a Volume are something else to the people who use them: a Docs pag
 - The browser's *Sources* shows no line numbers for a passage with a link of its own.
 - Docs is the first owner (`docs.ContributeSearch`, [Docs.md › Changed in forge 84a-1](Docs.md#changed-in-forge-84a-1)).
 - Tests: `indexsource` `TestFilesOfAFeature` (200 hidden files that match better hide nothing) and `TestSharedFiles`, `lancestore` `TestStore`, `docsapp` `TestPagesCitedAsPages`.
+
+## Changed in forge 84b-3: pages
+
+PDF and Word files in a Volume are found as Markdown is ([VolumeFiles.md](VolumeFiles.md#built-in-forge-84b-3-searched-and-cited)).
+
+- `retrieval.Location` has `Page` and `PageEnd`, from 1, for a passage of a PDF; `PageSpan()` writes them (*page 14*, *pages 14 to 15*). They come from the index sidecar (`MetaChunk.Page`), so the search index has no new column and nothing was indexed again.
+- The chunker cuts at the end of a page. A sentence that goes on to the next page is kept whole, and that passage names both pages.
+- Retrieval joins passages that overlap, and joins their pages. Passages of a PDF that only follow each other stay apart, so that each is cited with its own page.
+- A passage's title is the file with its extension and page (`legal/Lease.pdf, page 14`), or a Word file's heading (`legal/Lease.docx › Lease › Term`).
+- The browser's *Sources* shows no line numbers for these files (`components/chat/segmentLines.ts`), since a reader sees none.

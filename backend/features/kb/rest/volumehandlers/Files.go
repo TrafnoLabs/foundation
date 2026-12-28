@@ -65,6 +65,18 @@ func (vh *VolumeHandler) DeleteFile(c *gin.Context) {
 	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
 }
 
+// ReadAgain handles POST /api/v1/kb/files/read: a file that could not be read
+// is read again (forge 84b-3).
+func (vh *VolumeHandler) ReadAgain(c *gin.Context) {
+	var req volumedto.ReadAgainRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := vh.service.ReadAgain(req.ToArgs(args))
+	c.JSON(int(resp.Common.Code), rest.StatusFrom(resp.Common))
+}
+
 // FileSpace handles GET /api/v1/kb/files/space.
 func (vh *VolumeHandler) FileSpace(c *gin.Context) {
 	resp := vh.service.FileSpace(volumeservice.FileSpaceArgs{ServiceArgs: rest.Args(c)})

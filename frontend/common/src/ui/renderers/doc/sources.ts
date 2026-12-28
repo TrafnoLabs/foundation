@@ -7,7 +7,7 @@ export interface Source {
   key?: string
   title: string
   snippet?: string
-  location: { volumeId?: string; path?: string; startLine?: number; endLine?: number; entryId?: string; owner?: string; link?: string }
+  location: { volumeId?: string; path?: string; startLine?: number; endLine?: number; page?: number; entryId?: string; owner?: string; link?: string }
 }
 
 const str = (v: unknown) => (v === undefined || v === null ? '' : String(v))
@@ -30,6 +30,7 @@ export function sourcesOf(v: unknown): Source[] {
           path: str(loc.path) || undefined,
           startLine: num(loc.startLine) || undefined,
           endLine: num(loc.endLine) || undefined,
+          page: num(loc.page) || undefined,
           entryId: str(loc.entryId) && str(loc.entryId) !== '0' ? str(loc.entryId) : undefined,
           owner: str(loc.owner) || undefined,
           link: str(loc.link) || undefined,
