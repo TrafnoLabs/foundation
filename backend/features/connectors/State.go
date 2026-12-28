@@ -52,7 +52,9 @@ type ResolveRequest struct {
 type ResolveReply struct {
 	Type     string          `json:"type,omitempty"`
 	Settings json.RawMessage `json:"settings,omitempty"`
-	Error    *Error          `json:"error,omitempty"`
+	// Revision is what the settings and secrets were when they were read.
+	Revision string `json:"revision,omitempty"`
+	Error    *Error `json:"error,omitempty"`
 }
 
 // StatusReport is a cx.status body.

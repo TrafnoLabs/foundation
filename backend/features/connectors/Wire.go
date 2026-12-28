@@ -36,6 +36,9 @@ type CallHeaders struct {
 	// it did not upload them: each held by a record the caller may read,
 	// named by the reference's heldBy (forge 07n question 3).
 	Files []string
+	// Revision changes with the connection's settings and secrets, so an
+	// adapter never answers from a session opened before a change.
+	Revision string
 }
 
 // Set writes the headers onto a request.
@@ -55,6 +58,9 @@ func (h CallHeaders) Set(hdr nats.Header) {
 	if h.Key != "" {
 		hdr.Set(HeaderKey, h.Key)
 	}
+	if h.Revision != "" {
+		hdr.Set(HeaderRevision, h.Revision)
+	}
 	if len(h.Files) > 0 {
 		hdr.Set(HeaderFiles, strings.Join(h.Files, ","))
 	}
@@ -62,7 +68,7 @@ func (h CallHeaders) Set(hdr nats.Header) {
 
 // ReadCallHeaders reads a request's headers.
 func ReadCallHeaders(hdr nats.Header) (CallHeaders, error) {
-	h := CallHeaders{CallID: hdr.Get(HeaderCall), Contract: hdr.Get(HeaderContract), Trace: hdr.Get(HeaderTrace), Key: hdr.Get(HeaderKey)}
+	h := CallHeaders{CallID: hdr.Get(HeaderCall), Contract: hdr.Get(HeaderContract), Trace: hdr.Get(HeaderTrace), Key: hdr.Get(HeaderKey), Revision: hdr.Get(HeaderRevision)}
 	if f := hdr.Get(HeaderFiles); f != "" {
 		h.Files = strings.Split(f, ",")
 	}
