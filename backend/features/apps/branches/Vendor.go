@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps"
@@ -27,7 +28,13 @@ import (
 // VendorName is the branch the app's own versions are kept on.
 const VendorName = "axiom"
 
+// served tells whether only the server writes the branch.
+func (r Record) served() bool { return r.Origin == OriginVendor || r.Origin == OriginUpdate }
+
 func vendorOnly(name string) []live.Problem {
+	if strings.HasPrefix(name, StagePrefix) {
+		return problem("branch_vendor", "branch", fmt.Sprintf("the branch %s only shows the app as an update would leave it", name), "make a branch from main and change that")
+	}
 	return problem("branch_vendor", "branch", fmt.Sprintf("the branch %s holds the app as it is shipped, which only updates write", name), "make a branch from main and change that")
 }
 
@@ -77,6 +84,18 @@ type commitVendorArgs struct {
 	Branch  string `json:"branch"`
 	Digest  string `json:"digest"`
 	Message string `json:"message"`
+	// Left are the places of the package the tenant left out of it
+	Left []LeftPlace `json:"left,omitempty"`
+}
+
+// LeftPlace is a place of a package that a tenant left as it was (forge
+// 97d-1), with a hash of what it would have taken there, so that another
+// package's place is known to be the same or to have changed.
+type LeftPlace struct {
+	Type string `json:"type"`
+	ID   string `json:"id"`
+	Path string `json:"path"`
+	Hash string `json:"hash"`
 }
 
 // contributeVendor registers the two commands that write a vendor branch.
@@ -84,40 +103,7 @@ type commitVendorArgs struct {
 // stored at: put stores them, commit freezes them.
 func contributeVendor(reg *extensions.Registry, r *reader) {
 	register := func(id, title, description, args, example string, events []string, decide func(c *command, app, name string) ([]live.NewEvent, []live.Problem)) {
-		live.Commands.Register(reg, live.Command{
-			Descriptor: extensions.Descriptor{ID: id, Source: "apps"}, Title: title, Description: description,
-			Args: json.RawMessage(args), Examples: []json.RawMessage{json.RawMessage(example)}, Events: events,
-			Area: live.AreaDefinitions, TargetType: TargetType, Projection: Projector, Action: "app.write", NoBranch: true, Internal: true,
-			NewTargetFor: func(_ features.ServiceArgs, raw json.RawMessage) string { return KeyOf(appBranchOf(raw)) },
-			Resource: func(p features.Principal, t live.Target) string {
-				app, _ := SplitKey(t.ID)
-				return apps.Resource(p, app)
-			},
-			Decide: func(d live.Decision) ([]live.NewEvent, []live.Problem) {
-				app, name := appBranchOf(d.Args)
-				if d.Principal.Kind != features.PrincipalService {
-					return nil, vendorOnly(name)
-				}
-				if !live.ValidToken(app) || !appOwner.has(reg, app) || !live.ValidBranchName(name) || d.Target.ID != KeyOf(app, name) {
-					return nil, problem("", "app", fmt.Sprintf("%s of %q is not an app's branch", name, app), "")
-				}
-				c := &command{Decision: d, o: appOwner, r: r}
-				if d.State != nil {
-					if err := json.Unmarshal(d.State, &c.rec); err != nil {
-						return nil, problem("", "", err.Error(), "")
-					}
-					c.has = true
-				}
-				if c.has && c.rec.Origin != OriginVendor {
-					return nil, problem("branch_exists", "branch", fmt.Sprintf("the branch %s of %s is the tenant's own", name, app), "")
-				}
-				events, problems := decide(c, app, name)
-				if problems == nil {
-					d.NoUndo(app, "the app's own versions are kept for its updates")
-				}
-				return events, problems
-			},
-		})
+		contributeServed(reg, r, OriginVendor, id, title, description, args, example, events, decide)
 	}
 	register("app.vendor.put", "Put a shipped version on its branch",
 		"The server's own (forge 97a-1): makes the parts of a package the drafts of the app's vendor branch, making the branch, with base as its first commit, when there is none. app.vendor.commit commits them.",
@@ -194,7 +180,7 @@ func contributeVendor(reg *extensions.Registry, r *reader) {
 		})
 	register("app.vendor.commit", "Commit a shipped version",
 		"The server's own (forge 97a-1): commits what app.vendor.put made the vendor branch's drafts. The commit is named by the package's digest, and nothing is committed when the branch's head is that package, so several processes updating at once commit it once.",
-		`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"branch":{"type":"string","description":"The vendor branch"},"digest":{"type":"string","description":"The package's digest"},"message":{"type":"string","description":"What the commit is"}},"required":["app","branch","digest","message"]}`,
+		`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"branch":{"type":"string","description":"The vendor branch"},"digest":{"type":"string","description":"The package's digest"},"message":{"type":"string","description":"What the commit is"},"left":{"type":"array","items":{"type":"object"},"description":"The places of the package the tenant left out of it, {type, id, path, hash}"}},"required":["app","branch","digest","message"]}`,
 		`{"app":"tasks","branch":"axiom","digest":"9f2c11aa","message":"Tasks as Axiom ships it"}`,
 		[]string{EventCreated, EventCommitted},
 		func(c *command, app, name string) ([]live.NewEvent, []live.Problem) {
@@ -225,9 +211,150 @@ func contributeVendor(reg *extensions.Registry, r *reader) {
 			ct := live.Target{Area: live.AreaDefinitions, Type: CommitType, ID: id}
 			return []live.NewEvent{
 				{Type: EventCreated, Target: &ct, Data: Commit{ID: id, App: app, Branch: name, Parent: c.rec.Head, Parts: parts, Message: a.Message, Structured: structured}},
-				{Type: EventCommitted, Data: map[string]string{"commit": id, "shipped": a.Digest}},
+				{Type: EventCommitted, Data: map[string]any{"commit": id, "shipped": a.Digest, "left": a.Left}},
 			}, nil
 		})
+}
+
+// contributeServed registers a command only the server sends, which writes
+// a branch of that origin.
+func contributeServed(reg *extensions.Registry, r *reader, origin, id, title, description, args, example string, events []string, decide func(c *command, app, name string) ([]live.NewEvent, []live.Problem)) {
+	live.Commands.Register(reg, live.Command{
+		Descriptor: extensions.Descriptor{ID: id, Source: "apps"}, Title: title, Description: description,
+		Args: json.RawMessage(args), Examples: []json.RawMessage{json.RawMessage(example)}, Events: events,
+		Area: live.AreaDefinitions, TargetType: TargetType, Projection: Projector, Action: "app.write", NoBranch: true, Internal: true,
+		NewTargetFor: func(_ features.ServiceArgs, raw json.RawMessage) string { return KeyOf(appBranchOf(raw)) },
+		Resource: func(p features.Principal, t live.Target) string {
+			app, _ := SplitKey(t.ID)
+			return apps.Resource(p, app)
+		},
+		Decide: func(d live.Decision) ([]live.NewEvent, []live.Problem) {
+			app, name := appBranchOf(d.Args)
+			if d.Principal.Kind != features.PrincipalService {
+				return nil, vendorOnly(name)
+			}
+			if !live.ValidToken(app) || !appOwner.has(reg, app) || !live.ValidBranchName(name) || d.Target.ID != KeyOf(app, name) {
+				return nil, problem("", "app", fmt.Sprintf("%s of %q is not an app's branch", name, app), "")
+			}
+			c := &command{Decision: d, o: appOwner, r: r}
+			if d.State != nil {
+				if err := json.Unmarshal(d.State, &c.rec); err != nil {
+					return nil, problem("", "", err.Error(), "")
+				}
+				c.has = true
+			}
+			if c.has && c.rec.Origin != origin {
+				return nil, problem("branch_exists", "branch", fmt.Sprintf("the branch %s of %s is the tenant's own", name, app), "")
+			}
+			events, problems := decide(c, app, name)
+			if problems == nil {
+				d.NoUndo(app, "only updates write it")
+			}
+			return events, problems
+		},
+	})
+}
+
+// stageArgs are app.update.stage's arguments.
+type stageArgs struct {
+	App    string        `json:"app"`
+	Branch string        `json:"branch"`
+	Title  string        `json:"title"`
+	Parts  []ShippedPart `json:"parts"`
+}
+
+// StagePrefix begins the name of every branch that only shows an update.
+const StagePrefix = "update-"
+
+// contributeStage registers what shows an application as an update would
+// leave it (forge 97d-1): a branch of drafts nobody works on, for a draft
+// run beside the application as it is. It is never committed or merged.
+func contributeStage(reg *extensions.Registry, r *reader) {
+	contributeServed(reg, r, OriginUpdate, "app.update.stage", "Show an update on a branch",
+		"The server's own (forge 97d-1): makes the parts given, all there would be after an update, the drafts of a branch that is only looked at, making the branch when there is none. What an earlier one put there and this one has not is taken off it.",
+		`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"branch":{"type":"string","description":"The branch, whose name begins with update-"},"title":{"type":"string","description":"What it shows"},"parts":{"type":"array","items":{"type":"object"},"description":"Every part the app would have, {type, id, state}, the manifest among them"}},"required":["app","branch","title","parts"]}`,
+		`{"app":"tasks","branch":"update-9f2c11aa","title":"Tasks after the update","parts":[]}`,
+		[]string{EventCreated, live.EventBranched},
+		func(c *command, app, name string) ([]live.NewEvent, []live.Problem) {
+			a, err := decode[stageArgs](c.Args)
+			if err != nil {
+				return nil, problem("", "", err.Error(), "")
+			}
+			if !strings.HasPrefix(name, StagePrefix) {
+				return nil, problem("", "branch", fmt.Sprintf("%q does not begin with %s", name, StagePrefix), "")
+			}
+			if c.has && c.rec.Status != StatusOpen {
+				return nil, problem("branch_closed", "branch", fmt.Sprintf("the branch %s of %s is %s", name, app, c.rec.Status), "")
+			}
+			var events []live.NewEvent
+			if !c.has {
+				var main Record
+				if _, err := c.read(Projector, branchTarget(app, live.Main), &main); err != nil {
+					return nil, problem("", "", err.Error(), "")
+				}
+				events = append(events, live.NewEvent{Type: EventCreated, Data: Record{App: app, Name: name, Title: a.Title, Base: Base{Branch: live.Main, Commit: main.Head}, Status: StatusOpen, Origin: OriginUpdate, Head: main.Head}})
+			}
+			b := live.Branch{App: app, Name: name}
+			drafted, err := c.r.drafts(c.Context(), c.Principal.TenantID, b)
+			if err != nil {
+				return nil, problem("", "", err.Error(), "")
+			}
+			mine, err := c.r.drafts(c.Context(), c.Principal.TenantID, live.Branch{App: app})
+			if err != nil {
+				return nil, problem("", "", err.Error(), "")
+			}
+			now := map[string]Draft{}
+			for _, d := range drafted {
+				now[d.Key()] = d
+			}
+			wanted := map[string]bool{}
+			put := func(typ, id string, state json.RawMessage) {
+				t := live.Target{Area: live.AreaDefinitions, Type: typ, ID: id}.OnBranch(b)
+				events = append(events, live.NewEvent{Type: live.EventBranched, Target: &t, Data: live.Branched{State: state}})
+			}
+			for _, p := range a.Parts {
+				if !c.o.holds(c.r.reg, p.Type) || !live.ValidToken(p.ID) || diff.Definition(p.Type, p.State) == nil {
+					return nil, problem("", "parts", fmt.Sprintf("%s %q is not a part of an app", p.Type, p.ID), "")
+				}
+				wanted[p.Key()] = true
+				if was, ok := now[p.Key()]; !ok || was.Removed || len(diff.Part(p.Type, p.ID, was.Value, p.State)) > 0 {
+					put(p.Type, p.ID, p.State)
+				}
+			}
+			for _, d := range slices.Concat(drafted, mine) {
+				if was, ok := now[d.Key()]; !wanted[d.Key()] && !(ok && was.Removed) {
+					wanted[d.Key()] = true
+					put(d.Type, d.ID, live.Removed)
+				}
+			}
+			return events, nil
+		})
+}
+
+// VendorBefore is what a vendor branch held before its head, as the parts of
+// a package, and the commit it was; "" when there is none.
+func VendorBefore(ctx context.Context, p Projections, tenant uint64, vendor Record) ([]ShippedPart, string, error) {
+	r := newReader(p.Registry(), func() Deps { return Deps{Projections: p} })
+	head, ok := r.commit(ctx, tenant, vendor.Head)
+	if !ok || head.Parent == "" {
+		return nil, "", nil
+	}
+	parts, err := r.partsAt(ctx, tenant, head.Parent)
+	if err != nil {
+		return nil, "", err
+	}
+	out := []ShippedPart{}
+	for _, k := range slices.Sorted(maps.Keys(parts)) {
+		ref := parts[k]
+		state, err := r.at(ctx, tenant, live.Target{Area: live.AreaDefinitions, Type: ref.Type, ID: ref.Target}, ref.Seq)
+		if err != nil {
+			return nil, "", err
+		}
+		if diff.Definition(ref.Type, state) != nil {
+			out = append(out, ShippedPart{Type: ref.Type, ID: ref.ID, State: state})
+		}
+	}
+	return out, head.Parent, nil
 }
 
 // Taken is an app as its tenant last took it from the deployment.

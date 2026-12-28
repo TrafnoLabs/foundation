@@ -2,6 +2,7 @@ package impl
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -38,11 +39,19 @@ func (s *service) ReviewUpdate(args appcatalogservice.ReviewUpdateArgs) appcatal
 	if err != nil {
 		return refuse(internal(args.ServiceArgs, err))
 	}
-	reviews, err := s.review(asTenant(args.ServiceArgs, args.TenantID), args.App, order, updated, args.Picks, false)
+	old, _, err := s.behind(args.Context(), args.TenantID, func(id string) (catalog.Package, bool) { return catalog.Find(s.deps().Registry, id) })
+	if err != nil {
+		return refuse(internal(args.ServiceArgs, err))
+	}
+	if args.Choice.Back {
+		order, updated = []string{args.App}, map[string]bool{args.App: true}
+	}
+	as := asTenant(args.ServiceArgs, args.TenantID)
+	reviews, err := s.review(as, args.App, order, updated, args.Picks, args.Choice, args.Mine, args.Stage, false)
 	if err != nil {
 		return refuse(fail(args.ServiceArgs, http.StatusConflict, "review_failed", "the update could not be worked out: %v", err))
 	}
-	return appcatalogservice.ReviewUpdateResponse{Common: features.OK(), Apps: reviews}
+	return appcatalogservice.ReviewUpdateResponse{Common: features.OK(), Apps: reviews, Update: old(args.App)}
 }
 
 // updating are what a merging update reads and sends; false when these
@@ -57,7 +66,8 @@ func (s *service) updating() (updates.Deps, bool) {
 // app itself, first, and the libraries the tenant changed. They are worked
 // out in one dry run, since each may name what the ones before it bring.
 // With clashes only, it looks no further when the tenant changed nothing.
-func (s *service) review(as features.ServiceArgs, app string, order []string, updated map[string]bool, picks []updates.Pick, clashes bool) ([]updates.Review, error) {
+// With stage, the app as the update would leave it is put on that branch.
+func (s *service) review(as features.ServiceArgs, app string, order []string, updated map[string]bool, picks []updates.Pick, choice updates.Choice, mine []updates.Mine, stage string, clashes bool) ([]updates.Review, error) {
 	d, ok := s.updating()
 	if !ok {
 		return nil, nil
@@ -90,16 +100,25 @@ func (s *service) review(as features.ServiceArgs, app string, order []string, up
 			continue
 		}
 		a, has := found[id]
-		parts, err := shipped(dry, p, a)
+		c := updates.Choice{} // a library is taken but for what was left of it
+		if id == app {
+			c = choice
+		}
+		parts, err := s.pack(as, dry, d, p, a, c)
 		if err != nil {
 			return nil, err
 		}
 		if !has || id != app && !changed[id] {
 			continue
 		}
-		r, err := updates.ReviewOf(as, d, a, parts, picks)
+		r, err := updates.ReviewChoice(as, dry, d, a, parts, picks, c, mine)
 		if err != nil {
 			return nil, err
+		}
+		if id == app && stage != "" {
+			if err := updates.Stage(as, d, a, parts, picks, c, r.Along, stage); err != nil {
+				return nil, err
+			}
 		}
 		if id == app {
 			out = append([]updates.Review{r}, out...)
@@ -108,6 +127,25 @@ func (s *service) review(as features.ServiceArgs, app string, order []string, up
 		}
 	}
 	return out, nil
+}
+
+// errNoUpdate says there is none to take back.
+var errNoUpdate = errors.New("no update of it is there to take back")
+
+// pack is what an update takes: the package as it ships, or what takes the
+// last update back.
+func (s *service) pack(as, dry features.ServiceArgs, d updates.Deps, p catalog.Package, a branches.App, c updates.Choice) (updates.Package, error) {
+	if !c.Back {
+		return shipped(dry, p, a)
+	}
+	b, err := updates.Back(as, d, a, p.Title)
+	if err != nil {
+		return updates.Package{}, err
+	}
+	if b == nil {
+		return updates.Package{}, errNoUpdate
+	}
+	return *b, nil
 }
 
 // shipped is a package over what the tenant last took of it.
@@ -129,23 +167,26 @@ func shipped(dry features.ServiceArgs, p catalog.Package, a branches.App) (updat
 
 // keep updates an app the tenant changed by merging, or resets it to the
 // package; false when there is nothing to keep, or no way to.
-func (s *service) keep(as features.ServiceArgs, p catalog.Package, update, reset bool, picks []updates.Pick) (bool, error) {
+func (s *service) keep(as features.ServiceArgs, p catalog.Package, update, reset bool, picks []updates.Pick, choice updates.Choice) (bool, error) {
 	d, ok := s.updating()
 	if !ok || !update || p.Shipped == nil {
 		return false, nil
 	}
 	a, changed, err := updates.Changed(as, d, p.ID)
-	if err != nil || !changed {
+	if err != nil || !changed && len(choice.Declined) == 0 && !choice.Back {
 		return false, err
 	}
-	if p.Shared != nil {
+	if p.Shared != nil && !choice.Back {
 		if err := p.Shared(as, as.Principal.TenantID); err != nil {
 			return false, err
 		}
 	}
 	dry := as
 	dry.Ctx = bus.WithDry(as.Context(), d.Bus.Dry())
-	pkg, err := shipped(dry, p, a)
+	pkg, err := s.pack(as, dry, d, p, a, choice)
+	if err == nil && !choice.Back && !reset {
+		pkg, err = pkg.Without(a, choice.Decision())
+	}
 	if err != nil {
 		return false, err
 	}

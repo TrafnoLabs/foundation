@@ -96,7 +96,7 @@ func (f *fixture) review(p updates.Package, picks ...updates.Pick) updates.Revie
 	if err != nil {
 		f.t.Fatal(err)
 	}
-	r, err := updates.ReviewOf(served(), f.updateDeps(), a, p, picks)
+	r, err := updates.ReviewOf(served(), f.updateDeps(), a, p, picks, nil)
 	if err != nil {
 		f.t.Fatal(err)
 	}

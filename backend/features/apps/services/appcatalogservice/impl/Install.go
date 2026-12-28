@@ -129,11 +129,14 @@ func (s *service) Install(args appcatalogservice.InstallArgs) appcatalogservice.
 	if err != nil {
 		return refuse(internal(args.ServiceArgs, err))
 	}
+	if args.Update && args.Choice.Back {
+		order, updated = []string{args.App}, map[string]bool{args.App: true}
+	}
 	as := asTenant(args.ServiceArgs, args.TenantID)
 	// Where the tenant and the new definitions changed one thing, nothing
 	// is touched until it is chosen which stays
 	if !args.Reset {
-		reviews, err := s.review(as, args.App, order, updated, args.Picks, true)
+		reviews, err := s.review(as, args.App, order, updated, args.Picks, args.Choice, nil, "", true)
 		if err != nil {
 			return refuse(fail(args.ServiceArgs, http.StatusConflict, "install_failed", "the update could not be worked out: %v", err))
 		}
@@ -145,12 +148,19 @@ func (s *service) Install(args appcatalogservice.InstallArgs) appcatalogservice.
 	}
 	done := []string{}
 	for _, id := range order {
-		if err := s.install(as, id, updated[id], args.Reset, args.Picks); err != nil {
+		choice := updates.Choice{}
+		if id == args.App {
+			choice = args.Choice
+		}
+		if err := s.install(as, id, updated[id], args.Reset, args.Picks, choice); err != nil {
 			return appcatalogservice.InstallResponse{Common: *fail(args.ServiceArgs, http.StatusConflict, "install_failed", "%s could not be installed: %v", id, err), Installed: done}
 		}
 		done = append(done, id)
 		kind := "install"
-		if updated[id] {
+		switch {
+		case args.Choice.Back:
+			kind = "takeBack"
+		case updated[id]:
 			kind = "update"
 		}
 		s.audit(args.ServiceArgs, kind, args.TenantID, id, "")
@@ -187,7 +197,7 @@ func (s *service) order(ctx context.Context, tenant uint64, app string, update b
 // already is installed again as it is, keeping what the tenant changed,
 // and anything else comes from the package, an update merged with what the
 // tenant changed.
-func (s *service) install(as features.ServiceArgs, app string, update, reset bool, picks []updates.Pick) error {
+func (s *service) install(as features.ServiceArgs, app string, update, reset bool, picks []updates.Pick, choice updates.Choice) error {
 	d := s.deps()
 	p, isPackage := catalog.Find(d.Registry, app)
 	_, published := manifests.GetVersion(as, d.Projections, app, 0)
@@ -197,12 +207,17 @@ func (s *service) install(as features.ServiceArgs, app string, update, reset boo
 	if !isPackage || p.Install == nil {
 		return fmt.Errorf("the deployment has no such application")
 	}
-	if kept, err := s.keep(as, p, update, reset, picks); err != nil {
+	if kept, err := s.keep(as, p, update, reset, picks, choice); err != nil {
 		return err
 	} else if !kept {
 		if err := p.Install(as, as.Principal.TenantID); err != nil {
 			return err
 		}
+	}
+	if choice.Back {
+		// So that the update is offered again; what comes beside the parts
+		// goes back with whoever asked for this
+		return copied(s.db.WithContext(as.Context()), app, as.Principal.TenantID, "taken-back")
 	}
 	if p.Took != nil {
 		if err := p.Took(as, as.Principal.TenantID); err != nil {

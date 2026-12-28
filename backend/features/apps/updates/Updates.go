@@ -23,6 +23,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/apps/diff"
 	"github.com/SgtFlame/foundation/backend/features/apps/installs"
 	"github.com/SgtFlame/foundation/backend/features/apps/manifests"
+	"github.com/SgtFlame/foundation/backend/features/apps/replay"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 )
@@ -42,41 +43,69 @@ type Package struct {
 	Title  string
 	Digest string
 	Parts  []branches.ShippedPart
+
+	left   []branches.LeftPlace // what the tenant left of it (Without)
+	isBack bool                 // it takes an update back (Back)
 }
 
 // Pick is what a person chose where they and the package changed one thing.
 type Pick struct {
-	App   string
-	Type  string
-	ID    string
-	Path  string
-	Yours bool // theirs stays; else the package's
+	App   string `json:"app"`
+	Type  string `json:"type"`
+	ID    string `json:"id"`
+	Path  string `json:"path"`
+	Yours bool   `json:"yours"` // theirs stays; else the package's
 }
 
 // Group is what changed in one part, in words.
 type Group struct {
-	Type, ID string
-	Part     string // what it is called
-	Lines    []string
-	More     int  // lines left out
-	Waiting  bool // the tenant's own change, not published: the update brings it into use
+	Type    string   `json:"type"`
+	ID      string   `json:"id"`
+	Part    string   `json:"part"` // what it is called
+	Lines   []string `json:"lines"`
+	More    int      `json:"more"`    // lines left out
+	Waiting bool     `json:"waiting"` // the tenant's own change, not published: the update brings it into use
 }
 
 // Clash is one place both changed.
 type Clash struct {
-	App, Type, ID, Path string
-	Part, What          string // in words
-	Before              string // as the tenant last took it
-	Yours, Theirs       string
+	App    string `json:"app"`
+	Type   string `json:"type"`
+	ID     string `json:"id"`
+	Path   string `json:"path"`
+	Part   string `json:"part"` // in words, as What
+	What   string `json:"what"`
+	Before string `json:"before"` // as the tenant last took it
+	Yours  string `json:"yours"`
+	Theirs string `json:"theirs"`
+	Change string `json:"change"` // the change of the tenant's it is in, of those named (Mine)
+}
+
+// Mine is a change of the tenant's that is in use, for a review to name
+// where the update meets it (forge 97d-1).
+type Mine struct {
+	ID  string        `json:"id"`
+	Did replay.Change `json:"change"`
 }
 
 // Review is what an update of one app would do.
 type Review struct {
-	App     string
-	Name    string
-	Yours   []Group // what the tenant changed, all of it kept but for the clashes
-	New     []Group // what the update brings
-	Clashes []Clash // still to be chosen
+	App     string  `json:"app"`
+	Name    string  `json:"name"`
+	Digest  string  `json:"digest"`  // the package's
+	Yours   []Group `json:"yours"`   // what the tenant changed, all of it kept but for the clashes, without what is in a change named as Mine
+	New     []Group `json:"new"`     // what the update brings
+	Clashes []Clash `json:"clashes"` // still to be chosen
+	// Places are where the package changes the app as the tenant last took
+	// it, whatever is left of them (forge 97d-1).
+	Places []Place `json:"places"`
+	// Along are the changes that must be left with those left, by id, and
+	// Why what is wrong when that is not enough.
+	Along []string `json:"along"`
+	Why   []string `json:"why"`
+	// Always is what the package changes outside every change it was shown
+	// as, which nobody is asked about.
+	Always []Group `json:"always"`
 }
 
 // maxLines is how many changes of a part are told.
@@ -121,22 +150,63 @@ func keep(app string, picks []Pick) map[string]map[string]diff.Resolution {
 }
 
 // Changed reads an app and tells whether its tenant changed it, so that an
-// update has something to keep.
+// update has something to keep: that they left some of the last one is such
+// a thing too.
 func Changed(args features.ServiceArgs, d Deps, app string) (branches.App, bool, error) {
 	a, err := branches.AppOf(args.Context(), d.Projections, args.Principal.TenantID, app)
-	return a, err == nil && a.Changed(), err
+	return a, err == nil && (a.Changed() || len(a.Vendor.Left) > 0), err
+}
+
+// ReviewChoice is ReviewOf with a person's choice of the package's changes.
+// dry is args in the dry run the package was worked out in.
+func ReviewChoice(args, dry features.ServiceArgs, d Deps, a branches.App, p Package, picks []Pick, c Choice, mine []Mine) (Review, error) {
+	if c.Back {
+		return ReviewOf(args, d, a, p, picks, mine)
+	}
+	along, why, err := p.along(dry, d, a, c.Changes, c.Declined, picks)
+	if err != nil {
+		return Review{}, err
+	}
+	some, err := p.Without(a, c.decision(along...))
+	if err != nil {
+		return Review{}, err
+	}
+	out, err := ReviewOf(args, d, a, some, picks, mine)
+	if err != nil {
+		return out, err
+	}
+	out.Digest, out.Along, out.Why, out.Places = p.Digest, along, why, p.places(a)
+	if len(c.Changes) > 0 {
+		var rest []Place
+		for _, x := range out.Places {
+			if !slices.ContainsFunc(c.Changes, func(o Change) bool { return slices.Contains(o.Places, x) }) {
+				rest = append(rest, x)
+			}
+		}
+		out.Always, err = p.lines(a, rest)
+	}
+	return out, err
 }
 
 // ReviewOf works out what an update would do, writing nothing.
-func ReviewOf(args features.ServiceArgs, d Deps, a branches.App, p Package, picks []Pick) (Review, error) {
-	out := Review{App: p.App, Name: p.Title, Yours: []Group{}, New: []Group{}, Clashes: []Clash{}}
+func ReviewOf(args features.ServiceArgs, d Deps, a branches.App, p Package, picks []Pick, mine []Mine) (Review, error) {
+	out := Review{App: p.App, Name: p.Title, Digest: p.Digest, Yours: []Group{}, New: []Group{}, Clashes: []Clash{}, Places: p.places(a), Along: []string{}, Always: []Group{}}
+	whose := func(typ, id, path string) string {
+		for i := len(mine) - 1; i >= 0; i-- { // the last of them said it
+			if mine[i].Did.Touches(typ, id, path) {
+				return mine[i].ID
+			}
+		}
+		return ""
+	}
 	now := map[string]branches.Draft{}
 	for _, x := range a.Now {
 		now[x.Key()] = x
 	}
 	for _, o := range a.Own {
 		k := o.Type + "." + o.ID
-		g := group(o.Type, o.ID, o.Changes, now[k].Value, a.Taken.Parts[k].Value)
+		changes := slices.DeleteFunc(slices.Clone(o.Changes), func(c diff.Change) bool { return whose(o.Type, o.ID, c.Path) != "" })
+		g := group(o.Type, o.ID, changes, now[k].Value, a.Taken.Parts[k].Value)
 		g.Waiting = !manifests.InUse(args, d.Projections, now[k])
 		if len(g.Lines) > 0 {
 			out.Yours = append(out.Yours, g)
@@ -159,7 +229,8 @@ func ReviewOf(args features.ServiceArgs, d Deps, a branches.App, p Package, pick
 				what = "all of it"
 			}
 			out.Clashes = append(out.Clashes, Clash{App: p.App, Type: m.Type, ID: m.ID, Path: c.Path, Part: name, What: what,
-				Before: side(c, "base", c.Base, c.Theirs), Yours: side(c, "ours", c.Ours, c.Base), Theirs: side(c, "theirs", c.Theirs, c.Base)})
+				Before: side(c, "base", c.Base, c.Theirs), Yours: side(c, "ours", c.Ours, c.Base), Theirs: side(c, "theirs", c.Theirs, c.Base),
+				Change: whose(m.Type, m.ID, c.Path)})
 		}
 		if g := group(m.Type, m.ID, m.Changes, now[k].Value, shipped[k]); len(g.Lines) > 0 {
 			out.New = append(out.New, g)
@@ -290,16 +361,24 @@ func (t *taking) take(whole bool, picks []Pick) error {
 	}
 
 	// The package, on its own branch
+	message, what := t.p.Title+" as Axiom ships it", "What was changed here before the update"
+	if t.p.isBack {
+		message, what = t.p.Title+" as it was before the last update", "What was changed here before the update was taken back"
+	}
 	if a.Vendor.Shipped != t.p.Digest {
 		if _, err := t.send("app.vendor.put", "", map[string]any{"app": app, "branch": a.VendorAs, "digest": t.p.Digest, "base": a.BaseRefs(), "parts": t.p.Parts}); err != nil {
 			return err
 		}
-		if _, err := t.send("app.vendor.commit", "", map[string]any{"app": app, "branch": a.VendorAs, "digest": t.p.Digest, "message": t.p.Title + " as Axiom ships it"}); err != nil {
+		left := t.p.left
+		if left == nil {
+			left = []branches.LeftPlace{}
+		}
+		if _, err := t.send("app.vendor.commit", "", map[string]any{"app": app, "branch": a.VendorAs, "digest": t.p.Digest, "message": message, "left": left}); err != nil {
 			return err
 		}
 	}
 	// What the tenant changed and did not commit, as its own
-	if _, err := t.send("app.commit", "", map[string]any{"app": app, "message": "What was changed here before the update"}); err != nil && !is(err, "nothing_to_commit") {
+	if _, err := t.send("app.commit", "", map[string]any{"app": app, "message": what}); err != nil && !is(err, "nothing_to_commit") {
 		return err
 	}
 	switch res, err := t.send("app.merge.request", "", map[string]any{"app": app, "source": a.VendorAs, "whole": whole}); {
@@ -353,7 +432,11 @@ func (t *taking) settle(m branches.Merge, chosen map[string]map[string]diff.Reso
 }
 
 func (t *taking) commit(merge string) error {
-	_, err := t.send("app.commit", "", map[string]any{"app": t.p.App, "message": "Update of " + t.p.Title, "merge": merge})
+	message := "Update of " + t.p.Title
+	if t.p.isBack {
+		message = "Update of " + t.p.Title + " taken back"
+	}
+	_, err := t.send("app.commit", "", map[string]any{"app": t.p.App, "message": message, "merge": merge})
 	if is(err, "merge_merged") {
 		return nil // by another process
 	}

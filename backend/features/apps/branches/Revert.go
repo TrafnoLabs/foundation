@@ -21,7 +21,7 @@ func revert(c *command) ([]live.NewEvent, []live.Problem) {
 	switch {
 	case !c.has || c.rec.Name == live.Main:
 		return nil, problem("branch_not_found", "branch", fmt.Sprintf("the %s has no branch %q", c.o.who(a.App), a.Branch), "make it with app.branch.create and at")
-	case c.rec.Origin == OriginVendor:
+	case c.rec.served():
 		return nil, vendorOnly(c.rec.Name)
 	case c.rec.Status != StatusOpen:
 		return nil, problem("branch_closed", "branch", fmt.Sprintf("the branch is %s", c.rec.Status), "")
