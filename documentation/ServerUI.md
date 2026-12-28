@@ -949,3 +949,7 @@ A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on e
 - **The menu.** The `app.menu` primitive draws ⋮ (guide anchor `app-menu`) with what the browser offers for an app, and nothing when that is nothing. A frame of your own puts it in its header, after the title, as `appFrame` does.
 - **The pointing** is `startPointing` of `src/guides/pointer.ts`, shared with the Lesson editor's *Pick*: an outline on what is under the pointer, every press taken, Escape to end. `src/ui/inspect/drawn.ts` finds the node that drew an element through React's fragment references, so no wrapper is added and nothing is drawn anew when the mode begins or ends.
 - **What stands beside the app** is the first `ui.inspector` contribution whose `app` the viewer can open: a component given `{app, name, places, label, n}`, beside the app on a desktop and a sheet on a phone. Without one, *Change this app* is not offered. Forge's is the Requirements board.
+
+## Changed in forge 84c-3
+
+- **`doc.file`** `{file: {space, volume, path}, highlight: {text, line}, height}` shows a PDF or Word file of a space's Library as the file viewer does, with contents, find and zoom, opened at `highlight` and marking it. It asks the Library's own routes, which check the reader's access each time. Event `select {text, context}` when words are selected, for a quote ([VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)).

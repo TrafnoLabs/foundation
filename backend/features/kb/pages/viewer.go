@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"sync"
 	"time"
 
 	"golang.org/x/sync/singleflight"
@@ -33,9 +32,9 @@ type Viewer struct {
 	Parse    func() parseservice.Service
 	Pictures func() Pictures // may give nil: every page is then drawn when asked for
 
-	mu     sync.Mutex
-	opened []*Opened // the last few, the latest last
-	once   singleflight.Group
+	opened    recent[Opened]
+	documents recent[Document]
+	once      singleflight.Group
 }
 
 // Opened is a PDF's pages.
@@ -43,38 +42,39 @@ type Opened struct {
 	pdfread.Doc
 	Version string
 	Unread  []int
-	key     string // of the file it was read from
 	// cited is that its text is the one a citation's lines are of
 	cited bool
-	used  time.Time
 }
-
-const (
-	keepOpen    = 4 // files, whose words take some megabytes each
-	keepOpenFor = 5 * time.Minute
-)
 
 // Open is a file's pages: those kept when it was read (kb/reading), or, when
 // it has not been yet, read now.
 func (v *Viewer) Open(args features.ServiceArgs, file string) (*Opened, *features.ServiceResponse) {
+	return opened(v, &v.opened, args, file, v.read)
+}
+
+// opened is a file as read gives it, kept a while for whoever asks next.
+func opened[T any](v *Viewer, kept *recent[T], args features.ServiceArgs, file string, read func(args features.ServiceArgs, file string, state volumeservice.KeptState) (*T, *features.ServiceResponse)) (*T, *features.ServiceResponse) {
 	info, err := os.Stat(file)
 	if err != nil {
 		return nil, args.Fail(http.StatusNotFound, log.Code("file_not_found").Errorf("the file is no longer there"))
 	}
 	state := volumeservice.StateOf(file, info)
 	key := fmt.Sprintf("%s|%d|%d|%d|%t", file, info.Size(), info.ModTime().UnixNano(), state.Reader, state.HasText())
-	if o := v.held(key); o != nil {
+	if o := kept.get(key); o != nil {
 		return o, nil
 	}
 	type result struct {
-		o      *Opened
+		o      *T
 		failed *features.ServiceResponse
 	}
 	got, _, _ := v.once.Do("open|"+key, func() (any, error) {
-		o, failed := v.read(args, file, state)
+		// One who leaves does not stop it for others who wait
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(args.Context()), 2*time.Minute)
+		defer cancel()
+		args.Ctx = ctx
+		o, failed := read(args, file, state)
 		if o != nil {
-			o.key = key
-			v.hold(o)
+			kept.put(key, o)
 		}
 		return result{o, failed}, nil
 	})
@@ -129,41 +129,6 @@ func kept(file string, state volumeservice.KeptState) *Opened {
 		}
 	}
 	return o
-}
-
-func (v *Viewer) held(key string) *Opened {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	v.drop()
-	for i, o := range v.opened {
-		if o.key == key {
-			o.used = time.Now()
-			v.opened = append(append(v.opened[:i:i], v.opened[i+1:]...), o)
-			return o
-		}
-	}
-	return nil
-}
-
-func (v *Viewer) hold(o *Opened) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	o.used = time.Now()
-	v.opened = append(v.opened, o)
-	v.drop()
-	time.AfterFunc(keepOpenFor+time.Second, func() {
-		v.mu.Lock()
-		defer v.mu.Unlock()
-		v.drop()
-	})
-}
-
-// drop lets go of what was not looked at for a while.
-func (v *Viewer) drop() {
-	for len(v.opened) > 0 && (len(v.opened) > keepOpen || time.Since(v.opened[0].used) > keepOpenFor) {
-		v.opened[0] = nil
-		v.opened = v.opened[1:]
-	}
 }
 
 // Has tells whether the file has a page, counted from 1, that was read.
@@ -241,7 +206,8 @@ func (o *Opened) Passage(from, to int, starts, claim string) (page int, passageM
 		return 0, nil, nil
 	}
 	passageMarks, page = marksOf(tokens), tokens[0].page+1
-	if said := sentenceFor(o.Doc, tokens, claim); len(said) > 0 {
+	apart := func(t, next token) bool { return next.line == t.line+1 && o.Pages[t.page].Apart(t.line) }
+	if said := sentenceFor(tokens, apart, claim); len(said) > 0 {
 		sentence, page = marksOf(said), said[0].page+1
 	}
 	return page, passageMarks, sentence

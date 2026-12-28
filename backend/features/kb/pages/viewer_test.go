@@ -24,6 +24,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	volumeimpl "github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice/impl"
+	"github.com/SgtFlame/foundation/backend/features/text/docx"
 	"github.com/SgtFlame/foundation/backend/features/text/pdfread"
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice"
 	parseimpl "github.com/SgtFlame/foundation/backend/features/text/services/parseservice/impl"
@@ -32,6 +33,9 @@ import (
 func TestMain(m *testing.M) {
 	if pdfread.ChildRequested() {
 		pdfread.ServeChild()
+	}
+	if docx.ChildRequested() {
+		docx.ServeChild()
 	}
 	os.Exit(m.Run())
 }
@@ -213,7 +217,7 @@ func read(t *testing.T, content []byte) (*desk, string) {
 
 func (d *desk) mark(from, to int, starts, claim string) volumeservice.MarkPassageResponse {
 	d.t.Helper()
-	r := d.s.MarkPassage(volumeservice.MarkPassageArgs{ServiceArgs: d.args, Path: at(), StartLine: from, EndLine: to, Starts: starts, Claim: claim})
+	r := d.s.MarkPassage(volumeservice.MarkPassageArgs{ServiceArgs: d.args, Path: at(), Type: "pdf", StartLine: from, EndLine: to, Starts: starts, Claim: claim})
 	if r.Common.Code != 200 {
 		d.t.Fatalf("mark: %+v", r.Common)
 	}

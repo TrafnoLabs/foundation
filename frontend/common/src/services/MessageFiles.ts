@@ -4,7 +4,8 @@
 
 import { API_BASE, http } from './http/client.ts'
 import type { FileRef, UploadFileResponse } from './Records.ts'
-import { filePath, libraryPicturePath, readPath } from './messageFilePath.ts'
+import { filePages, type FilePages } from './filePages.ts'
+import { filePath, libraryFilesPath, libraryPicturePath, readPath } from './messageFilePath.ts'
 
 let guest = false
 
@@ -30,6 +31,10 @@ export const MessageFiles = {
   libraryPicture(tenant: string | undefined, at: { space: string; volume: string; path: string }, href: string): string | undefined {
     const path = libraryPicturePath(guest, tenant, at, href)
     return path && API_BASE + path
+  },
+  // What shows a PDF or Word file of a space's library (forge 84c-3)
+  libraryFile(tenant: string | undefined, at: { space: string; volume: string; path: string }): FilePages {
+    return filePages(libraryFilesPath(guest, tenant, at.space, at.volume), at.path)
   },
   // Where an EPUB file is read (forge 81n-1), on pages drawn by the server
   readPath(tenant: string | undefined, message: string, file: string): string {

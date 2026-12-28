@@ -1,4 +1,4 @@
-// A PDF in a Volume, opened to read (forge 84c-1). Its id is its path from
+// A PDF (forge 84c-1) or Word file (84c-3) in a Volume, opened to read. Its id is its path from
 // the knowledge base root with its extension, so that it opens again with
 // the workspace and a link can name it.
 export class FileObject {

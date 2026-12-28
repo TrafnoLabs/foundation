@@ -1,6 +1,7 @@
 // Client for the backend Volume REST handlers (backend/features/kb/rest/volumehandlers)
 
 import { API_BASE, http, type ResponseStatus } from './http/client.ts'
+import { filePages, type FilePages } from './filePages.ts'
 import { sendPieces } from './http/pieces.ts'
 import type { VolumePath } from './KnowledgeBase.ts'
 
@@ -211,7 +212,6 @@ export interface FindInPagesResponse extends ResponseStatus {
 }
 
 export interface MarkPassageRequest {
-  path: VolumePath // the file, without its extension
   startLine: number // the passage's lines in the file's text, as a citation has them
   endLine: number
   starts: string // how it begins, by which it is known again
@@ -223,11 +223,19 @@ export interface MarkPassageResponse extends ResponseStatus {
   page: number // to open at, 0 when the passage is gone
   passage: Mark[]
   sentence: Mark[] // the sentence that says what was claimed; empty when unsure
+  blocks: number[] | null // of a Word file, the top-level blocks of its document the passage is in; none when it is gone
+  says?: string // and that sentence's words
 }
 
-function pdfQuery(path: readonly string[]): string {
-  return `path=${encodeURIComponent(path.join('/') + '.pdf')}`
+// A Word file as a document to read (forge 84c-3)
+export interface ReadDocumentResponse extends ResponseStatus {
+  version: string // changes with the file
+  title?: string
+  doc: Record<string, unknown> // ProseMirror JSON
+  tracked?: boolean // it holds changes somebody suggested, which are left out
 }
+
+const extensionOf = (type: string) => fileTypes.find((t) => t.type === type)?.extension ?? ''
 
 export const Volume = {
   async listFolder(request: ListFolderRequest): Promise<ListFolderResponse> {
@@ -297,36 +305,19 @@ export const Volume = {
     return response.data
   },
 
-  async openPages(path: readonly string[]): Promise<OpenPagesResponse> {
-    const response = await http.get<OpenPagesResponse>(`/kb/files/pages?${pdfQuery(path)}`)
-    return response.data
+  // What shows a PDF or Word file: its pages, or its document
+  pages(path: readonly string[], type: string): FilePages {
+    return filePages('/kb/files', path.join('/') + extensionOf(type))
   },
 
-  // The words of a page, where they are on it. Not captured: it is content,
-  // and there is a request for every page that comes into view.
-  async readPage(path: readonly string[], page: number): Promise<ReadPageResponse> {
-    const response = await http.get<ReadPageResponse>(`/kb/files/pages/${page}?${pdfQuery(path)}`, { capture: false })
-    return response.data
-  },
-
-  // Where the picture of a page is, at least width pixels wide
-  pageUrl(path: readonly string[], page: number, width: number): string {
-    return `${API_BASE}/kb/files/pages/${page}/picture?${pdfQuery(path)}&width=${Math.round(width)}`
-  },
-
-  async findInPages(path: readonly string[], query: string, signal?: AbortSignal): Promise<FindInPagesResponse> {
-    const response = await http.get<FindInPagesResponse>(`/kb/files/find?${pdfQuery(path)}&q=${encodeURIComponent(query)}`, { signal })
-    return response.data
-  },
-
-  async markPassage(request: MarkPassageRequest): Promise<MarkPassageResponse> {
-    const response = await http.post<MarkPassageResponse>('/kb/files/passage', request)
+  // A PDF or Word file itself. Not captured: it is content, and large.
+  async fileBytes(path: readonly string[], type: string): Promise<Blob> {
+    const response = await http.get<Blob>(`/kb/files/content?path=${encodeURIComponent(path.join('/') + extensionOf(type))}`, { responseType: 'blob', capture: false })
     return response.data
   },
 
   // Where a PDF or Word file is downloaded
   fileUrl(path: readonly string[], type: string): string {
-    const extension = fileTypes.find((t) => t.type === type)?.extension ?? ''
-    return `${API_BASE}/kb/files/content?path=${encodeURIComponent(path.join('/') + extension)}`
+    return `${API_BASE}/kb/files/content?path=${encodeURIComponent(path.join('/') + extensionOf(type))}`
   },
 }
