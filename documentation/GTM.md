@@ -395,3 +395,9 @@ A booking page's times can be sold by the `store` app (`Store.md` › *Built in 
 - `gtm.booking.move` moves a booking to another time of the same person in one commit; the app then changes the calendar event and writes to the visitor with the invitation again.
 - The *Booking times* function leaves out held times, and `rep` gives one person's only.
 - The trigger `onShopTimes` keeps times as their orders are, and `onShopBooking` tells the order what became of a booking, whoever changed it.
+
+## Changed in forge 28n-1: booking pages on Calendar's engine
+
+Built 2026-12-28. Free times, claims, the calendar event, the mails and the public page are Calendar's now (`Calendar.md` › *Built in forge 28n-1*). Go to market keeps `gtmBookingPage` and `gtmBooking`, which rep takes a booking, and the contact, deal and tracking. Nothing a person sees changed: links, event ids and tokens are the same. Claims are `calBookingSlot`s; `gtmBookingSlot` stays a type and is no longer written, and holds made in it before the update are still read. After going back a release, a booking made on the newer server and cancelled on the older one leaves its claim, so that one time is not offered again.
+
+`gtm-onShopTimes` leaves alone the times that come from a booking link in Calendar (`calendar:<id>`), which the Store books itself.

@@ -12,6 +12,9 @@
     "calPlanner",
     "calTaskPlan",
     "calCapacity",
+    "calBookingPage",
+    "calBooking",
+    "calBookingSlot",
     "taskItem",
     "tasksProject"
   ],
@@ -71,6 +74,69 @@
       "action": "entity:calEvent.update",
       "title": "Move or pin a planned block",
       "description": "Moves or pins a task block on the caller's Planner calendar (target: the block's event id): start (keeping its length unless end is given), end, pinned (true when moved unless given). The plan is made again around it."
+    },
+    {
+      "type": "bookingPage.save",
+      "graph": "cmd-calendar-bookingPage-save",
+      "action": "entity:calBookingPage.update",
+      "title": "Save a booking link",
+      "description": "Makes or changes the sender's own booking link, its target the calBookingPage's id (a new one for a new link): a page where anyone with the link books a time with them. Only what is given changes; a new one needs a name. status paused stops bookings and active takes them again; newLink stops the old address. Refused with what is wrong in plain words, and when booking links are turned off in the business."
+    },
+    {
+      "type": "bookingPage.delete",
+      "graph": "cmd-calendar-bookingPage-delete",
+      "action": "entity:calBookingPage.delete",
+      "title": "Delete a booking link",
+      "description": "Deletes the sender's own booking link (the target) with its past bookings. With meetings ahead it is refused, saying how many, unless cancelAhead is given: they are then cancelled in the same commit and their visitors told, with reason when given."
+    },
+    {
+      "type": "bookingPage.purge",
+      "graph": "cmd-calendar-bookingPage-purge",
+      "action": "entity:calBookingPage.delete",
+      "title": "Remove a deleted booking link",
+      "description": "The app alone: removes a deleted booking link's bookings, 25 at a time, and then the link itself; round is how many times it has been sent."
+    },
+    {
+      "type": "booking.make",
+      "graph": "cmd-calendar-booking-make",
+      "action": "entity:calBooking.create",
+      "title": "Book a time with somebody",
+      "description": "Books a time on a booking link; the target is the new booking's id. By the app for a visitor, with the secret of their own link, or by the link's owner for somebody. Refused with slot_taken when the time is no longer free."
+    },
+    {
+      "type": "booking.move",
+      "graph": "cmd-calendar-booking-move",
+      "action": "entity:calBooking.update",
+      "title": "Move a booking on a booking link",
+      "description": "Moves the target booking to another free time, in one commit: the new time is claimed and the old one is free; the app then moves the event and writes to the visitor. By its owner, or by the app with the secret of the visitor's own link (at most 10 times, and only while the link takes bookings). Refused with slot_taken when the time is gone."
+    },
+    {
+      "type": "booking.cancel",
+      "graph": "cmd-calendar-booking-cancel",
+      "action": "entity:calBooking.update",
+      "title": "Cancel a booking on a booking link",
+      "description": "Cancels the target booking and frees its time; the app then cancels the event and tells the visitor, with reason. By its owner, or by the app with the secret of the visitor's own link."
+    },
+    {
+      "type": "booking.keep",
+      "graph": "cmd-calendar-booking-keep",
+      "action": "entity:calBooking.update",
+      "title": "Keep what telling people came to",
+      "description": "The app alone: keeps on the target booking what came of telling people: event, confirmedAt, remindedAt, problem."
+    },
+    {
+      "type": "slot.hold",
+      "graph": "cmd-calendar-slot-hold",
+      "action": "entity:calBookingSlot.create",
+      "title": "Hold a time while a buyer pays",
+      "description": "The app that sells it sends this when a buyer goes to pay, the target what it is held for, <order>-<line>: the times it lasts are kept until the time given, and again for the same target keeps them longer. Refused with slot_taken when somebody else has the time."
+    },
+    {
+      "type": "slot.release",
+      "graph": "cmd-calendar-slot-release",
+      "action": "entity:calBookingSlot.delete",
+      "title": "Let a held time go",
+      "description": "The app that sells it sends this when an order is not paid, the target what the time was held for, <order>-<line>. One that was booked stays booked."
     }
   ],
   "roles": [
@@ -87,7 +153,10 @@
         "entity:calAvailability.*",
         "entity:calPlanner.*",
         "entity:calTaskPlan.*",
-        "entity:calCapacity.*"
+        "entity:calCapacity.*",
+        "entity:calBookingSlot.*",
+        "entity:calBookingPage.*",
+        "entity:calBooking.*"
       ],
       "rowRules": {
         "calCalendar": "true"
@@ -105,7 +174,10 @@
         "entity:calAvailability.*",
         "entity:calPlanner.*",
         "entity:calTaskPlan.read",
-        "entity:calCapacity.read"
+        "entity:calCapacity.read",
+        "entity:calBookingSlot.*",
+        "entity:calBookingPage.*",
+        "entity:calBooking.*"
       ]
     },
     {
@@ -272,6 +344,12 @@
       "title": "Morning briefing",
       "description": "At 07:00 in their zone, tells each person who asked for it what is planned today and which tasks are at risk",
       "graph": "calendar-onBriefing"
+    },
+    {
+      "id": "onBooking",
+      "title": "A booking was made, moved or cancelled",
+      "description": "Tells the owner and the visitor of a booking on a booking link, puts it on the owner's calendar and keeps it there",
+      "graph": "calendar-onBooking"
     }
   ],
   "tools": [
@@ -414,6 +492,34 @@
       "title": "Read the team's workload",
       "effect": "read",
       "description": "Each person's planned work against their free time per week, from the week holding from (this week) for weeks weeks (3): name, week, available, planned and unplaced minutes and the percent (over 100 is overloaded). For \"who is overloaded next week?\" or \"who has room in January?\"."
+    },
+    {
+      "name": "bookingPage",
+      "graph": "fn-calendar-bookingPage",
+      "title": "Make or change my booking link",
+      "effect": "write",
+      "description": "Makes or changes one of the caller's own booking links: a page anyone can open without an account, to schedule an appointment, a call or a meeting in the caller's free time (\"make me a link so people can book time with me\"). A new one needs only a name; leave out page for a new one, and give only what the person asked for. hours is for this link alone, such as Thursday afternoons: {days: {thu: [{start: \"13:00\", end: \"17:00\"}]}}; without it their Working time holds. status paused stops bookings; newLink stops the old address. Gives the page and link, its address: show it to the person."
+    },
+    {
+      "name": "bookingLinks",
+      "graph": "fn-calendar-bookingLinks",
+      "title": "My booking links",
+      "effect": "read",
+      "description": "The caller's own booking links (scheduling links, appointment pages) with each one's address, and who has booked a time with them and when (one with soldInShop is bought in the shop: its address books nothing); past for those that are over. For \"what is my booking link?\" and \"who booked with me?\"."
+    },
+    {
+      "name": "bookingTimes",
+      "graph": "fn-calendar-linkTimes",
+      "title": "Free times of a booking link",
+      "effect": "read",
+      "description": "The times one of the caller's own booking links offers now, as a visitor sees them: page is the link's id; from, to and count narrow it; booking is one that is to move, whose own time then counts as free."
+    },
+    {
+      "name": "changeBooking",
+      "graph": "fn-calendar-changeBooking",
+      "title": "Move or cancel a booking",
+      "effect": "write",
+      "description": "Moves (start, a free time from calendar.bookingTimes) or cancels (without start; reason is a word to them) a meeting somebody booked on one of the caller's own booking links. The other person is told by mail when the link sends mail."
     }
   ],
   "requires": {

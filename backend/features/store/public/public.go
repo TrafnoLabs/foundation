@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	calendarbook "github.com/SgtFlame/foundation/backend/features/calendar/book"
 	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
 	gtmlanding "github.com/SgtFlame/foundation/backend/features/gtm/landing"
 	gtmprefs "github.com/SgtFlame/foundation/backend/features/gtm/prefs"
@@ -49,8 +50,11 @@ type Deps struct {
 	Assets gtmlanding.AssetsFunc
 	// Book reaches the booking pages services are sold on (forge 74c-3)
 	Book func() gtmbook.Deps
-	Call Caller           // reaches Stripe through Billing's connection
-	Now  func() time.Time // time.Now when nil, for tests
+	// Links reaches the booking links people have in Calendar, which a shop
+	// sells times of without Go to market (forge 28n-5)
+	Links func() calendarbook.Personal
+	Call  Caller           // reaches Stripe through Billing's connection
+	Now   func() time.Time // time.Now when nil, for tests
 }
 
 func (d Deps) now() time.Time {
@@ -363,11 +367,11 @@ func allow(c *gin.Context, d Deps, tenant uint64, kind string, rate, burst float
 	if err != nil {
 		return true
 	}
-	kv, err := gtmbook.RateBucket(ctx, js, fmt.Sprintf("store_rate_%d", tenant), "Public shops' rate limits (forge 74a-2)")
+	kv, err := calendarbook.RateBucket(ctx, js, fmt.Sprintf("store_rate_%d", tenant), "Public shops' rate limits (forge 74a-2)")
 	if err != nil {
 		return true
 	}
-	ok, wait, err := gtmbook.Take(ctx, kv, kind+"."+gtmbook.ClientKey(c), rate, burst, d.now())
+	ok, wait, err := calendarbook.Take(ctx, kv, kind+"."+calendarbook.ClientKey(c), rate, burst, d.now())
 	if err != nil || ok {
 		return true
 	}

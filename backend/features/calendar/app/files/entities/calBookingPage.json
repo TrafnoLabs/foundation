@@ -1,0 +1,190 @@
+{
+  "id": "calBookingPage",
+  "name": "Booking link",
+  "owner": "app:calendar",
+  "description": "A person's own page where anyone with its link books a time with them (forge 28n-2), without an account: what it is called, how long, where they meet, and when. The times are the owner's Working time, or the link's own hours, less what is on their calendars. Only its owner reads it, whatever role anyone holds; it is made and changed by calendar.bookingPage.save alone.",
+  "titleField": "name",
+  "fields": [
+    {
+      "id": "owner",
+      "name": "Owner",
+      "type": "relation",
+      "description": "Whose it is: always whoever made it",
+      "required": true,
+      "relation": {
+        "entity": "user"
+      }
+    },
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "description": "What it is called, as the page and the invitation say it, e.g. Coffee with Dana",
+      "required": true
+    },
+    {
+      "id": "intro",
+      "name": "Introduction",
+      "type": "longText",
+      "description": "A line above the times"
+    },
+    {
+      "id": "minutes",
+      "name": "Length (minutes)",
+      "type": "number",
+      "description": "How long a meeting is, 15 to 480",
+      "default": 30
+    },
+    {
+      "id": "where",
+      "name": "Where",
+      "type": "enum",
+      "description": "Where they meet: an online meeting, a call to the number the visitor gives, a place, or said later",
+      "options": [
+        {
+          "id": "link",
+          "name": "Online"
+        },
+        {
+          "id": "phone",
+          "name": "By phone"
+        },
+        {
+          "id": "place",
+          "name": "At a place"
+        },
+        {
+          "id": "later",
+          "name": "Said later"
+        }
+      ],
+      "default": "later"
+    },
+    {
+      "id": "whereText",
+      "name": "Link or address",
+      "type": "text",
+      "description": "The meeting link, or the address"
+    },
+    {
+      "id": "hours",
+      "name": "Hours",
+      "type": "json",
+      "description": "Hours for this link alone: {zone?, days: {tue: [{start: \"13:00\", end: \"16:00\"}]}}; empty is the owner's Working time"
+    },
+    {
+      "id": "calendar",
+      "name": "Calendar",
+      "type": "text",
+      "description": "The owner's calendar meetings go on; empty is their first"
+    },
+    {
+      "id": "before",
+      "name": "Free before (minutes)",
+      "type": "number",
+      "description": "Time kept free before a meeting",
+      "default": 0
+    },
+    {
+      "id": "after",
+      "name": "Free after (minutes)",
+      "type": "number",
+      "description": "Time kept free after a meeting",
+      "default": 0
+    },
+    {
+      "id": "noticeHours",
+      "name": "Notice (hours)",
+      "type": "number",
+      "description": "How soon the earliest time may be",
+      "default": 4
+    },
+    {
+      "id": "daysAhead",
+      "name": "Days ahead",
+      "type": "number",
+      "description": "How far ahead times are offered",
+      "default": 21
+    },
+    {
+      "id": "dayLimit",
+      "name": "A day at most",
+      "type": "number",
+      "description": "At most this many bookings a day; 0 for no limit",
+      "default": 0
+    },
+    {
+      "id": "questions",
+      "name": "Questions",
+      "type": "json",
+      "description": "What a visitor is asked, at most 6: [{id, label, kind (text, longText or choice), options?, required?}]"
+    },
+    {
+      "id": "connection",
+      "name": "Mail account",
+      "type": "connection",
+      "description": "The outgoing mail connection confirmations go through; without one the page shows the visitor everything and no mail is sent",
+      "contract": "mail.transport@1"
+    },
+    {
+      "id": "from",
+      "name": "From",
+      "type": "text",
+      "description": "The address confirmations come from"
+    },
+    {
+      "id": "forShop",
+      "name": "Sold in the shop",
+      "type": "bool",
+      "description": "Its times are sold on a product of the shop (forge 28n-5): nobody books one on its own page without paying",
+      "default": false
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "type": "enum",
+      "description": "active, paused (it takes no bookings), or closed (it is being deleted)",
+      "options": [
+        {
+          "id": "active",
+          "name": "Active"
+        },
+        {
+          "id": "paused",
+          "name": "Paused"
+        },
+        {
+          "id": "closed",
+          "name": "Closed"
+        }
+      ],
+      "default": "active"
+    },
+    {
+      "id": "linkVersion",
+      "name": "Link version",
+      "type": "number",
+      "description": "Raised to stop the old link and make a new one",
+      "default": 1
+    }
+  ],
+  "indexes": [
+    {
+      "id": "by_owner",
+      "fields": [
+        "owner"
+      ]
+    }
+  ],
+  "access": {
+    "read": "principal.kind == 'app' || string(record.owner) == string(principal.user)",
+    "create": "principal.kind == 'app' || string(record.owner) == string(principal.user)",
+    "update": "principal.kind == 'app' || string(record.owner) == string(principal.user)",
+    "delete": "principal.kind == 'app' || string(record.owner) == string(principal.user)",
+    "commands": [
+      "calendar.bookingPage.save",
+      "calendar.bookingPage.delete",
+      "calendar.bookingPage.purge"
+    ]
+  }
+}

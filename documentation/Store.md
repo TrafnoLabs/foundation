@@ -194,7 +194,7 @@ Tested by `go test ./features/store/...` (places, steps, what is refused) and fo
 
 A service says in `serviceHow` what a buyer does: `book` (choose a time, then pay) or `contact` (pay, then say what they need). `deposit` is the part paid now, in percent (1 to 99); `notice` is until how many hours before it a time can be moved or called off (24 when left out); `brief` is what the shop asks, one question on a line, at most 8 (*What do you need?* when left out).
 
-**A time** comes from a booking page of the Go to market app (`GTM.md` › *Built in forge 74c-3*), which stays the one place that knows who is free.
+**A time** comes from a booking link in Calendar (*Built in forge 28n-5*, below) or from a booking page of the Go to market app (`GTM.md` › *Built in forge 74c-3*), as here.
 
 - `/p/<product>/times` shows the free times, seven days at a time, in a zone the buyer can change. The server draws it; it runs no script. A press puts the product in the cart with that time, one time for each option.
 - *Go to payment* holds each time first (`gtm.slot.hold`). When somebody else has it, the buyer is asked for another and Stripe is not asked for anything. The hold lasts 65 minutes, longer than Stripe's page, and ends by itself.
@@ -286,3 +286,14 @@ A shop has two sides. The **sandbox** is where products are made and changed and
 **Nothing pretended reaches anything real.** An order of the sandbox is paid on `sandboxConnection`, which `fn-store-connectSandbox` refuses when Stripe says its keys are live. It makes no journal entry and no Billing taking, CRM contact, consent, touch in Go to market or booked time, and the rest of a deposit cannot be invoiced. Its mail, receipt and notifications say *Sandbox*. Orders do not count the sandbox's stock down, since trying is not selling. `TestStoreSandbox`.
 
 **For later parts**: read products and orders with a `shop`, never all of them; a new effect of a paid order asks whether `shop` is `main` first; give a product a new field and it is carried only when `store.product.carry` and the text in `carried.as` know it.
+
+## Built in forge 28n-5: times without Go to market
+
+Built 2026-12-28. A service somebody chooses a time for can take its times from a person's booking link in Calendar (`Calendar.md` › *Built in forge 28n-5*), so a shop needs no Go to market app.
+
+- **`storeProduct.bookingPage`** and an order line's **`time.page`** are `calendar:<calBookingPage id>` for such a link, and the plain id of a `gtmBookingPage` otherwise, so products made before stay as they are. In Go, `public/source.go` is the one place that tells them apart: ask a `source` for its times, a hold, a booking or a move, never either app directly.
+- **The Store keeps these times itself**: the checkout holds them, `store-onTimes` books them once the order is paid (booking `shop-<order number>-<line>`) and calls them off with it, and `store-onBooking` tells the order what became of a booking, whoever changed it. The order's id opens the buyer's page, so it is never part of a booking's id.
+- **`store.order.timed`** takes `of: "calendar"`, and does not believe a `lost` for such a time that comes without it, which a Go to market app from before this would send.
+- Everything else is as for the other times: the 65 minutes' hold, the notice, the money back by itself, the deposit, another time when a payment comes too late.
+
+Tested by `go test ./features/store/...` and forge's `starter/crm` `TestStoreOwnTimes`, in a tenant with no Go to market app.
