@@ -2,15 +2,10 @@ import { useState } from 'react'
 import { Box, Button, Collapse, Link, SwipeableDrawer, Stack, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography } from '@mui/material'
 import type { RoundSegment } from '../../services/Conversation.ts'
 import { openable } from './openSegment.ts'
+import { segmentLines } from './segmentLines.ts'
 import { useFormFactor } from '../../ui/formFactor.ts'
 
 const fixed = (n: number, digits = 2) => (Number.isFinite(n) ? n.toFixed(digits) : '–')
-
-function lines(s: RoundSegment): string {
-  const { startLine, endLine, link } = s.location
-  if (!startLine || link) return '' // a page's text has no lines a reader sees (forge 84a-1)
-  return endLine && endLine !== startLine ? `L${startLine}–L${endLine}` : `L${startLine}`
-}
 
 // A round's citations: the collapsible Sources row, listing each cited
 // segment with its snippet, and the Context inspector, with the numbers
@@ -35,7 +30,7 @@ function RoundSources({ segments, onOpen }: { segments: readonly RoundSegment[];
                   <Typography variant="body2">{s.title}</Typography>
                 )}
                 <Typography variant="caption" color="text.secondary">
-                  {lines(s)}
+                  {segmentLines(s.location)}
                 </Typography>
               </Stack>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>

@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 )
 
 // minSection is the size below which a section is merged into the next one,
@@ -23,6 +25,7 @@ type chunk struct {
 	Text               string
 	Hash               string
 	Head, Tail         string
+	Page, PageEnd      int // 0 for text without pages
 }
 
 // section is a heading and the text under it, up to the next heading.
@@ -39,10 +42,12 @@ type chunker struct {
 	size, overlap int
 }
 
-func (c chunker) split(text string) []chunk {
+// Text with pages is also cut where a page ends (forge 84b-3), or where the
+// sentence going on over it does, so that a chunk is on one page, or two.
+func (c chunker) split(text string, pages volumeservice.Pages) []chunk {
 	lines := lineStarts(text)
 	var chunks []chunk
-	for _, sec := range mergeSmall(sections(text)) {
+	for _, sec := range paged(text, mergeSmall(sections(text)), lines, pages) {
 		for _, r := range c.window(text, sec.start, sec.end) {
 			body := text[r[0]:r[1]]
 			if strings.TrimSpace(body) == "" {
@@ -58,10 +63,70 @@ func (c chunker) split(text string) []chunk {
 				Hash:      hashText(body),
 				Head:      head(body),
 				Tail:      tail(body),
+				Page:      pages.At(lineOf(lines, r[0])),
+				PageEnd:   pages.At(lineOf(lines, r[1]-1)),
 			})
 		}
 	}
 	return chunks
+}
+
+// maxSentence is how far into a page the end of a sentence begun on the one
+// before is looked for.
+const maxSentence = 600
+
+// paged cuts sections where pages end.
+func paged(text string, secs []section, lines []int, pages volumeservice.Pages) []section {
+	if len(pages) == 0 {
+		return secs
+	}
+	var out []section
+	next := 0
+	for _, sec := range secs {
+		for ; next < len(pages); next++ {
+			if pages[next] > len(lines) || lines[pages[next]-1] >= sec.end {
+				break
+			}
+			at := lines[pages[next]-1]
+			if at <= sec.start {
+				continue
+			}
+			if at = sentenceEnd(text, at, sec.end); at < sec.end {
+				out = append(out, section{sec.start, at, sec.heading})
+				sec.start = at
+			}
+		}
+		out = append(out, sec)
+	}
+	return out
+}
+
+// sentenceEnd is where the sentence that goes on over a page's start at pos
+// ends, or pos when none does.
+func sentenceEnd(text string, pos, limit int) int {
+	if strings.HasSuffix(text[:pos], "\n\n") {
+		return pos
+	}
+	end := min(limit, pos+maxSentence)
+	if i := strings.Index(text[pos:end], "\n\n"); i >= 0 {
+		end = pos + i + 2
+		limit = end
+	}
+	for i := pos; i < end; i++ {
+		if !strings.ContainsRune(".!?", rune(text[i])) {
+			continue
+		}
+		for i+1 < end && strings.ContainsRune(`.!?"')]`, rune(text[i+1])) {
+			i++
+		}
+		if i+1 == end || text[i+1] == ' ' || text[i+1] == '\n' {
+			return min(i+2, limit)
+		}
+	}
+	if end == limit {
+		return end // the paragraph's, or the section's
+	}
+	return pos
 }
 
 // sections splits text at ATX headings outside fenced code. A section's

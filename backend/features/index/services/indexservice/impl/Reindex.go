@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"errors"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"io/fs"
 	"log/slog"
@@ -96,14 +97,20 @@ func (s *service) Reindex(args indexservice.ReindexArgs) indexservice.ReindexRes
 // the policy or its Volume's class may since allow the model, but in a
 // Volume closed to AI (forge 81c-1) it is as it should be, and one with
 // vectors is stale.
+//
+// A PDF or Word file with no text to give, such as one not read yet, is
+// stale only while it is still found.
 func stale(root, file string, desc embedservice.DescribeResponse) bool {
+	content, unreadable := volumeservice.ReadSource(file)
 	meta, err := indexservice.ReadMeta(file)
+	if unread := (*volumeservice.NotRead)(nil); errors.As(unreadable, &unread) {
+		return err == nil
+	}
 	if err != nil || !meta.Current() || meta.Model != desc.Model || meta.Dimensions != desc.Dimensions ||
 		meta.KeywordOnly != volumeservice.ClosedToAI(root, filepath.Dir(file)) {
 		return true
 	}
-	content, err := os.ReadFile(file)
-	return err != nil || hashText(string(content)) != meta.FileHash
+	return unreadable != nil || hashText(string(content)) != meta.FileHash
 }
 
 // forgetMissing removes the stored chunks of files that no longer exist.

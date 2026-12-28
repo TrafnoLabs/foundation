@@ -47,7 +47,9 @@ import { TimeStamp } from '../../time/TimeStamp.tsx'
 import { sizeText } from '../../ui/renderers/doc/attachments.ts'
 import { log } from '../../logging/index.ts'
 import AddingFiles from './AddingFiles.tsx'
-import FileMenu, { openFile, type MenuAt } from './FileMenu.tsx'
+import FileMenu, { type MenuAt } from './FileMenu.tsx'
+import ReadingState from './ReadingState.tsx'
+import { showFile } from './showFile.ts'
 import { useAddingFiles } from './useAddingFiles.ts'
 
 type Entry = { folder: FolderEntry; file?: undefined } | { folder?: undefined; file: FileEntry }
@@ -242,7 +244,7 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
                     if (file.type === 'markdown') void listing.run(() => openMarkdown(registry, [...path, file.name], file.type))
                     else if (file.type === 'document') void listing.run(() => openDocument(registry, [...path, file.name]))
                     else if (file.type === 'sheet') void listing.run(() => openSheet(registry, [...path, file.name]))
-                    else openFile(path, file)
+                    else showFile([...path, file.name], file.type)
                   }}
                 >
                   <ListItemIcon>
@@ -250,6 +252,10 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
                   </ListItemIcon>
                   <ListItemText primary={fileLabel(file.name, file.type)} slotProps={{ primary: { noWrap: true } }} />
                   <Stack direction="row" sx={{ alignItems: 'center', gap: 2, pl: 1, whiteSpace: 'nowrap' }}>
+                    {file.reading && (
+                      <ReadingState reading={file.reading} name={fileLabel(file.name, file.type)}
+                        onAgain={mayChange ? () => void listing.run(() => Volume.readAgain({ path: { folders: [...path, file.name] }, type: file.type })) : undefined} />
+                    )}
                     <Typography variant="caption" color="text.secondary">{sizeText(file.size)}</Typography>
                     {file.modifiedAt && <TimeStamp value={file.modifiedAt} />}
                     {/* the same width on every row, so sizes and dates line up */}

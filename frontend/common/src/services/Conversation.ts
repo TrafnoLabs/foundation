@@ -47,6 +47,8 @@ export interface SegmentLocation {
   end?: number
   startLine?: number
   endLine?: number
+  page?: number // the pages of a PDF it is on, from 1 (forge 84b-3)
+  pageEnd?: number
   heading?: string
   entity?: string // a record: its entity type and id
   recordId?: string

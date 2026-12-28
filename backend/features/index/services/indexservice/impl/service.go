@@ -27,6 +27,9 @@ type service struct {
 	settle func(ctx context.Context, tenant uint64, model string, dimensions int) error
 	parts  []*part // what else search covers
 
+	movedMu sync.Mutex
+	moved   map[string]string // a file under a new name -> its old one, until it is indexed
+
 	settling settling
 	queue    *queue
 	indexMu  sync.Mutex // one file is indexed at a time
@@ -48,11 +51,35 @@ func (s *service) start(ctx context.Context) {
 	}
 	if s.events != nil {
 		s.events.Subscribe(func(e volumeservice.FileEvent) {
-			if indexable(e.File) {
+			if !indexable(e.File) {
+				return
+			}
+			switch e.Op {
+			case volumeservice.FileMoved:
+				s.movedMu.Lock()
+				if s.moved == nil {
+					s.moved = map[string]string{}
+				}
+				s.moved[e.File] = e.From
+				s.movedMu.Unlock()
+				s.queue.push(e.File, false) // first, for the vectors of the old name
+				s.queue.push(e.From, false)
+			case volumeservice.FileDeleted, volumeservice.FileRead:
+				s.queue.push(e.File, false) // nobody is typing in it
+			default:
 				s.queue.touch(e.File)
 			}
 		})
 	}
+}
+
+// movedFrom is the name a file had before, once.
+func (s *service) movedFrom(file string) string {
+	s.movedMu.Lock()
+	defer s.movedMu.Unlock()
+	from := s.moved[file]
+	delete(s.moved, file)
+	return from
 }
 
 // passing reports a failure worth trying again: the embedding model was
@@ -65,7 +92,7 @@ func passing(code uint16) bool {
 	return false
 }
 
-// indexable reports whether file is a markdown or document file, rather
+// indexable reports whether file is one of a kind whose text is read, rather
 // than a dotted one such as a sidecar or a temp file.
 func indexable(file string) bool {
 	base := filepath.Base(file)

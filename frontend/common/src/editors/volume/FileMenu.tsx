@@ -3,29 +3,19 @@ import { Button, Dialog, DialogActions, DialogContent, DialogContentText, Dialog
 import DeleteIcon from '@mui/icons-material/Delete'
 import DownloadIcon from '@mui/icons-material/Download'
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline'
+import RefreshIcon from '@mui/icons-material/Refresh'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import NameDialog from '../../components/folders/NameDialog.tsx'
 import { fileTypes, Volume, type FileEntry } from '../../services/Volume.ts'
+import { readingSaid } from './reading.ts'
+import { downloadFile, showFile } from './showFile.ts'
 
 // Where a file's menu opens: beside its ⋮, or where it was right-clicked
 export interface MenuAt {
   file: FileEntry
   anchor?: HTMLElement
   position?: { top: number; left: number }
-}
-
-// openFile shows a PDF in the browser's own viewer, and downloads a Word file
-export function openFile(folder: readonly string[], file: FileEntry) {
-  if (file.type === 'pdf') window.open(Volume.fileUrl([...folder, file.name], file.type, true), '_blank', 'noopener')
-  else download(folder, file)
-}
-
-function download(folder: readonly string[], file: FileEntry) {
-  const a = document.createElement('a')
-  a.href = Volume.fileUrl([...folder, file.name], file.type)
-  a.download = ''
-  a.click()
 }
 
 // What can be done with a PDF or Word file in a Volume (forge 84b-2)
@@ -49,16 +39,22 @@ function FileMenu({ at, folder, writes, onClose, onReplace, run }: {
     <>
       <Menu open={!!at} onClose={onClose} anchorEl={at?.anchor} anchorReference={at?.position ? 'anchorPosition' : 'anchorEl'} anchorPosition={at?.position}>
         {at?.file.type === 'pdf' && (
-          <MenuItem onClick={pick((f) => openFile(folder, f))}>
+          <MenuItem onClick={pick((f) => showFile([...folder, f.name], f.type))}>
             <ListItemIcon><OpenInNewIcon fontSize="small" /></ListItemIcon>
             <ListItemText>Open</ListItemText>
           </MenuItem>
         )}
-        <MenuItem onClick={pick((f) => download(folder, f))}>
+        <MenuItem onClick={pick((f) => downloadFile([...folder, f.name], f.type))}>
           <ListItemIcon><DownloadIcon fontSize="small" /></ListItemIcon>
           <ListItemText>Download</ListItemText>
         </MenuItem>
         {writes && <Divider />}
+        {writes && at?.file.reading && readingSaid(at.file.reading).again && (
+          <MenuItem onClick={pick((file) => void run(() => Volume.readAgain({ path: path(file), type: file.type })))}>
+            <ListItemIcon><RefreshIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>Try reading again</ListItemText>
+          </MenuItem>
+        )}
         {writes && (
           <MenuItem onClick={pick((file) => setAsking({ what: 'rename', file }))}>
             <ListItemIcon><DriveFileRenameOutlineIcon fontSize="small" /></ListItemIcon>
