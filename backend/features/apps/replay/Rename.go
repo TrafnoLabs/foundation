@@ -42,7 +42,7 @@ func rename(ops []Op, p *Part, ours map[string]any) []Renamed {
 		return nil
 	}
 	for _, op := range ops {
-		if _, ok := whole[op.Command]; ok && op.part() == p.Key() {
+		if _, ok := whole[op.Command]; ok && op.part() == p.Key() && !op.adopts {
 			return nil // it names every id itself
 		}
 	}

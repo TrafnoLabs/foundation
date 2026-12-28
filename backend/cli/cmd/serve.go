@@ -1218,7 +1218,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		// Published command and query graphs are commands and queries like
 		// any other; handlers that are graphs run in the UI sessions
 		liveNodeDeps = livenodes.Deps{Engine: cognitionEngine, Bus: liveBus, Subscriptions: subscriptions, Store: projections, Presence: livePresence}
-		uiNodeDeps = uinodes.Deps{Engine: cognitionEngine, Presence: livePresence}
+		uiNodeDeps = uinodes.Deps{Engine: cognitionEngine, Presence: livePresence, Bus: liveBus}
 		// An installed app's commands and queries are <appId>.<name>, run by
 		// the graphs its version pinned; a manifest app's own graphs are
 		// live only through its install
