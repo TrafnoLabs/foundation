@@ -86,7 +86,7 @@ func ReviewUpdateResponseFrom(resp appcatalogservice.ReviewUpdateResponse) Revie
 	for _, r := range resp.Apps {
 		v := UpdateReview{App: r.App, Name: r.Name, Yours: groups(r.Yours), New: groups(r.New), Clashes: []UpdateClash{}}
 		for _, c := range r.Clashes {
-			v.Clashes = append(v.Clashes, UpdateClash(c))
+			v.Clashes = append(v.Clashes, UpdateClash{App: c.App, Type: c.Type, ID: c.ID, Path: c.Path, Part: c.Part, What: c.What, Before: c.Before, Yours: c.Yours, Theirs: c.Theirs})
 		}
 		out.Apps = append(out.Apps, v)
 	}

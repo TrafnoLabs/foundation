@@ -202,6 +202,7 @@ type InstallArgs struct {
 	Update   bool
 	Picks    []updates.Pick // for an update: what stays where both changed one thing
 	Reset    bool           // for an update: back to the deployment's definitions, whatever the tenant changed
+	Choice   updates.Choice // for an update: which of its changes are left out, or that the last update is taken back (forge 97d-1)
 }
 
 // ReviewUpdateArgs: with Picks, the clashes that are left.
@@ -210,6 +211,14 @@ type ReviewUpdateArgs struct {
 	App      string
 	TenantID uint64
 	Picks    []updates.Pick
+	Choice   updates.Choice
+	Mine     []updates.Mine // the tenant's changes in use, for the review to name (forge 97d-1)
+	// Stage puts the application as the update would leave it on this
+	// branch of it, for a preview; what was there before is replaced.
+	Stage string
+	// Work makes Stage a new branch that a change is made on over the
+	// update, instead (forge 97d-2).
+	Work bool
 }
 
 // ReviewUpdateResponse has the application and then the libraries that are
@@ -217,6 +226,7 @@ type ReviewUpdateArgs struct {
 type ReviewUpdateResponse struct {
 	Common features.ServiceResponse
 	Apps   []updates.Review
+	Update bool // the deployment has newer definitions than the tenant took
 }
 
 type InstallResponse struct {

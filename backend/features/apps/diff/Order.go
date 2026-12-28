@@ -120,26 +120,7 @@ func (a *arranger) order(path string, items map[string]any, b, o, t []string) []
 	default:
 		a.conflicts = append(a.conflicts, Conflict{Path: path, Base: bc, Ours: oc, Theirs: tc})
 	}
-	var out []string
-	for _, k := range lead {
-		if _, ok := items[k]; ok {
-			out = append(out, k)
-		}
-	}
-	for i, k := range other {
-		if _, ok := items[k]; !ok || slices.Contains(out, k) {
-			continue
-		}
-		at := 0
-		for j := i - 1; j >= 0; j-- {
-			if p := slices.Index(out, other[j]); p >= 0 {
-				at = p + 1
-				break
-			}
-		}
-		out = slices.Insert(out, at, k)
-	}
-	return out
+	return woven(items, lead, other)
 }
 
 // Touched is where two definitions of a part differ, as the paths Merge3's
