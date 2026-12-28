@@ -685,3 +685,46 @@ func TestARootInstanceAddedLaterIsDrawn(t *testing.T) {
 	st.insert("wrapper", "", map[string]any{"type": "prefab.badge", "key": "badge", "props": map[string]any{"label": "later"}})
 	ss.patches(`"type":"mui.chip"`, `"later"`)
 }
+
+// A query bound to the instance's state stays its instance's once the state
+// binds it to something else: On query changed still runs, and it ends with
+// the instance (forge 97b-1).
+func TestOnQueryChangedRunsAfterAQueryIsBoundAgain(t *testing.T) {
+	st := newRender(t)
+	ids := st.build()
+	cfg := func(kv ...any) map[string]any {
+		m := map[string]any{}
+		for i := 0; i+1 < len(kv); i += 2 {
+			m[kv[i].(string)] = kv[i+1]
+		}
+		return m
+	}
+	st.graph("one-onOther", "ui.handler", [][3]any{
+		{"event", "ui.onEvent", cfg("outputs", []any{})},
+		{"id", "data.expression", cfg("expr", `"`+ids[1]+`"`, "type", "string")},
+		{"set", "ui.setState", cfg("path", "id")},
+	}, "event.then>set.then", "id.value>set.value")
+	st.graph("one-logic", "prefab.logic", [][3]any{
+		{"changed", "ui.onQueryChanged", cfg()},
+		{"task", "ui.getQuery", cfg("query", "task")},
+		{"title", "data.getField", cfg("path", "title")},
+		{"note", "test.note", cfg("label", "one")},
+	}, "changed.then>note.then", "task.value>title.object", "title.value>note.value")
+	st.do("prefab.create", "one", map[string]any{"name": "One"})
+	st.do("prefab.setInterface", "one", map[string]any{
+		"state":   map[string]any{"id": map[string]any{"type": "string", "default": ids[0]}},
+		"queries": map[string]any{"task": map[string]any{"query": "records.get", "params": map[string]any{"entity": "task"}, "bind": map[string]any{"id": "state.id"}}},
+	})
+	st.do("prefab.attachGraph", "one", map[string]any{"name": "onOther", "graph": "one-onOther"})
+	st.do("prefab.attachGraph", "one", map[string]any{"name": "logic", "graph": "one-logic"})
+	st.insert("one", "", map[string]any{"type": "mui.button", "key": "root", "props": map[string]any{"label": "Other"}, "on": map[string]any{"click": map[string]any{"handler": "onOther"}}})
+	st.publish("one")
+	p := ui.PrefabPage("one", "", nil)
+	p.ID, p.App, p.Title = "test/one", "test", "One"
+	ss := st.open(p)
+	tree := ss.tree()
+	ss.s.Event(user(), tree.On["click"].Handler, nil, nil)
+	st.note("one:Beta")
+	st.do("record.update", ids[1], map[string]any{"entity": "task", "set": map[string]any{"title": "Better"}})
+	st.note("one:Better")
+}

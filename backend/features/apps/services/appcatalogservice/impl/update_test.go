@@ -2,6 +2,8 @@ package impl
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -30,7 +32,8 @@ func TestUpdateBringsLibraries(t *testing.T) {
 		t.Fatal(err)
 	}
 	reg := extensions.NewRegistry()
-	var got []string
+	var got, took []string
+	var refuse error // what Took answers
 	for _, p := range []catalog.Package{
 		{Descriptor: extensions.Descriptor{ID: "people"}, Kind: catalog.KindLibrary, Digest: "2"},
 		{Descriptor: extensions.Descriptor{ID: "base"}, Kind: catalog.KindLibrary, Digest: "2"},
@@ -43,6 +46,10 @@ func TestUpdateBringsLibraries(t *testing.T) {
 		{Descriptor: extensions.Descriptor{ID: "board"}, Kind: catalog.KindApp, Digest: "1", Requires: []string{"tasks"}},
 	} {
 		p.Install = func(features.ServiceArgs, uint64) error { got = append(got, p.ID); return nil }
+		p.Took = func(as features.ServiceArgs, tenant uint64) error {
+			took = append(took, fmt.Sprintf("%s in %d", p.ID, tenant))
+			return refuse
+		}
 		catalog.Packages.Register(reg, p)
 	}
 	args := features.ServiceArgs{Ctx: ctx, Principal: features.ServicePrincipal(10)}
@@ -114,5 +121,20 @@ func TestUpdateBringsLibraries(t *testing.T) {
 	install("shop", false, "base", "crm", "shop")
 	if r := s.Install(appcatalogservice.InstallArgs{ServiceArgs: args, App: "people", TenantID: 10}); r.Common.ErrorCode != "app_included" {
 		t.Fatalf("installed a library by itself: %+v", r.Common)
+	}
+
+	// What comes with an application beside its parts follows each update,
+	// and an update it fails in waits to be made again (forge 97b-1)
+	start()
+	took, refuse = nil, errors.New("not now")
+	if r := s.Install(appcatalogservice.InstallArgs{ServiceArgs: args, App: "sales", TenantID: 10, Update: true}); r.Common.Code < 300 || !slices.Equal(took, []string{"base in 10"}) {
+		t.Fatalf("took %v: %+v", took, r.Common)
+	}
+	if w := waiting(); !slices.Contains(w, "sales") {
+		t.Fatalf("a failed update does not wait: %v", w)
+	}
+	refuse, got, took = nil, nil, nil
+	if r := s.Install(appcatalogservice.InstallArgs{ServiceArgs: args, App: "sales", TenantID: 10, Update: true}); r.Common.Code >= 300 || !slices.Equal(took, []string{"base in 10", "crm in 10", "sales in 10"}) {
+		t.Fatalf("took %v: %+v", took, r.Common)
 	}
 }

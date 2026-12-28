@@ -504,6 +504,17 @@ func TestReadNodesInAHandler(t *testing.T) {
 	if _, err := f.eng.Run(engine.RunArgs{ServiceArgs: args(), Graph: &w, Event: uinodes.OnEvent, Host: h}); err == nil {
 		t.Errorf("a write node ran in a handler")
 	}
+
+	// Quiet reads give nothing in place of refusing
+	q := cognition.Graph{ID: "on-quiet", Kind: uinodes.KindHandler,
+		Nodes: []cognition.Node{node("event", uinodes.OnEvent, nil), node("id", "data.expression", map[string]any{"expr": "\"r1\"", "type": "string"}),
+			node("get", "records.get", map[string]any{"entity": "task", "quiet": true}),
+			node("query", "records.query", map[string]any{"entity": "task", "quiet": true}),
+			node("s1", "ui.setState", map[string]any{"path": "quietExists"}), node("s2", "ui.setState", map[string]any{"path": "quietReadable"})},
+		Edges: edges("event.then -> s1.then", "s1.then -> s2.then", "id.value -> get.id", "get.exists -> s1.value", "query.readable -> s2.value")}
+	if _, err := f.eng.Run(engine.RunArgs{ServiceArgs: denied, Graph: &q, Event: uinodes.OnEvent, Host: h}); err != nil || h.state["quietExists"] != false || h.state["quietReadable"] != false {
+		t.Errorf("quiet reads: %v, %v", h.state, err)
+	}
 }
 
 // sink collects a subscription's results.
