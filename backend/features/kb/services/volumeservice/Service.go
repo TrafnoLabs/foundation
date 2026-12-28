@@ -68,6 +68,8 @@ type Service interface {
 	DrawPage(args DrawPageArgs) DrawPageResponse
 	// FindInPages is where words are.
 	FindInPages(args FindInPagesArgs) FindInPagesResponse
+	// ReadDocument is what a Word file holds, to read.
+	ReadDocument(args ReadDocumentArgs) ReadDocumentResponse
 	// MarkPassage is where a cited passage is, and the sentence of it that
 	// says what was claimed.
 	MarkPassage(args MarkPassageArgs) MarkPassageResponse

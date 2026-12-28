@@ -24,7 +24,7 @@ function FileMenu({ at, folder, writes, onClose, onOpen, onReplace, run }: {
   folder: readonly string[]
   writes: boolean
   onClose: () => void
-  onOpen: (file: FileEntry) => void // a PDF, to read it here
+  onOpen: (file: FileEntry) => void // to read it here
   onReplace: (file: FileEntry) => void
   run: (operation: () => Promise<unknown>) => Promise<void>
 }) {
@@ -39,12 +39,10 @@ function FileMenu({ at, folder, writes, onClose, onOpen, onReplace, run }: {
   return (
     <>
       <Menu open={!!at} onClose={onClose} anchorEl={at?.anchor} anchorReference={at?.position ? 'anchorPosition' : 'anchorEl'} anchorPosition={at?.position}>
-        {at?.file.type === 'pdf' && (
-          <MenuItem onClick={pick(onOpen)}>
-            <ListItemIcon><OpenInNewIcon fontSize="small" /></ListItemIcon>
-            <ListItemText>Open</ListItemText>
-          </MenuItem>
-        )}
+        <MenuItem onClick={pick(onOpen)}>
+          <ListItemIcon><OpenInNewIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>Open</ListItemText>
+        </MenuItem>
         <MenuItem onClick={pick((f) => downloadFile([...folder, f.name], f.type))}>
           <ListItemIcon><DownloadIcon fontSize="small" /></ListItemIcon>
           <ListItemText>Download</ListItemText>

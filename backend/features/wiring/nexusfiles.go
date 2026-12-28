@@ -10,6 +10,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/identity/guest"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/live/services/liveservice"
 	"github.com/SgtFlame/foundation/backend/features/logging"
 	nexusfiles "github.com/SgtFlame/foundation/backend/features/nexus/files"
@@ -69,6 +70,7 @@ func init() {
 			reader.RegisterAssets(router)
 			nexusfiles.RegisterReader(router, deps, sessions, books(env))
 			library.RegisterPictures(router, func() library.Deps { return nexusLibrary(env) }, sessions)
+			library.RegisterFiles(router, func() library.Deps { return nexusLibrary(env) }, func() volumeservice.Service { return env.Knowledge().Volumes }, sessions)
 		},
 	})
 }

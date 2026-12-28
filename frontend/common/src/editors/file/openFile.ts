@@ -3,7 +3,7 @@ import { fileTypes } from '../../services/Volume.ts'
 import { FileObject } from './FileObject.ts'
 import { goTo, type Place } from './places.ts'
 
-// Opens a PDF (folders from the knowledge base root, then its name without
+// Opens a PDF or Word file (folders from the knowledge base root, then its name without
 // the extension) in a tab, or focuses the one it is open in, and goes to
 // place when one is given
 export function openFile(registry: EditorRegistry, path: readonly string[], type: string, place?: Place) {
@@ -12,7 +12,8 @@ export function openFile(registry: EditorRegistry, path: readonly string[], type
   registry.edit(object)
 }
 
-// The link to a page of a file, which the chat, a page or a message can hold
-export function fileLink(file: string, page: number): string {
-  return `workbench:file/${file.split('/').map(encodeURIComponent).join('/')}?page=${page}`
+// The link to a file, or to a page of a PDF, which the chat, a page or a
+// message can hold
+export function fileLink(file: string, page?: number): string {
+  return `workbench:file/${file.split('/').map(encodeURIComponent).join('/')}${page ? `?page=${page}` : ''}`
 }
