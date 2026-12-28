@@ -2940,6 +2940,10 @@ Two-factor sign-in (2026-12-27; `MultiTenant.md` › *Two-factor sign-in*): auth
 
 Built 2026-12-28 ([People.md](People.md) › *Built in forge 26l-5*): days off for everybody in a tenant, left out of free times, booking pages and plans. Pass `daysOff` of `people.hours` on wherever a person's hours are used. A manifest role may say `apps: true` (`RBAC.md`), which every installed app holds.
 
+### Forge 67b to 67e: web search in chat
+
+Web search reaches chat and agents (`WebSearch.md`): Exa as `web.exa`, the `web.search` action, settings, budgets and data classes checked at each search, the `web` retrieval source and RAG Search's *Web* switch, and answers from Google in a conversation, shown only to their asker. `tools.WithGranted` lets a tool's own run make the calls it was approved for. A new column on rounds: classes, grounded and suggestions, each empty for old rounds. **Later parts**: read a reply for memory, a tool or a record through `Round.Kept()`.
+
 ### Forge 80a-1 to 80a-3
 
 Spreadsheets several people type in at once: a workbook whose rows and columns have ids, a formula engine of our own with 122 functions, the grid, a Volume's `.sheet.json` file, a record's `sheet` field and the `doc.sheet` primitive (2026-12-28; [Sheets.md](Sheets.md)). For later parts: a room's content may say how long to wait before a save (`CollabContent.saveDelay`), and a room's log is compacted when it has doubled, not whenever it is over 1 MB.
