@@ -41,6 +41,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/live/project"
 	"github.com/SgtFlame/foundation/backend/features/live/subscribe"
 	"github.com/SgtFlame/foundation/backend/features/notifications"
+	"github.com/SgtFlame/foundation/backend/features/people"
 	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/records/entities"
@@ -225,6 +226,11 @@ func setup(t *testing.T) *fixture {
 	}))
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
+	// People before it, as the wiring seeds features in name order: it keeps
+	// each person's zone
+	if err := people.SeedApp(features.ServiceArgs{Ctx: ctx}, features.LocalTenantID, p, svc, f.bus); err != nil {
+		t.Fatalf("seed People: %v", err)
+	}
 	for i := range 2 {
 		if err := tasks.SeedApp(features.ServiceArgs{Ctx: ctx}, features.LocalTenantID, p, svc, f.bus); err != nil {
 			t.Fatalf("seed %d: %v", i+1, err)
@@ -450,6 +456,32 @@ func TestTaskModel(t *testing.T) {
 	if due, _ := day["due"].([]any); len(due) != 1 || due[0].(map[string]any)["id"] != hero {
 		t.Errorf("Alice's day: %v", day)
 	}
+	// Without a date it is the date in her profile's zone (forge 099-095):
+	// in one of two zones a day and an hour apart, never the server's
+	for _, zone := range []string{"Pacific/Kiritimati", "Pacific/Pago_Pago"} {
+		f.okOn(alice, "people.zone.set", people.EntityProfile, strconv.FormatUint(alice, 10), map[string]any{"zone": zone, "replace": true})
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		today := time.Now().In(loc)
+		f.okOn(alice, "tasks.task.update", tasks.EntityTask, hero, map[string]any{"due": today.AddDate(0, 0, 1).Format("2006-01-02")})
+		day := f.query(alice, "tasks.myDay", map[string]any{})
+		if later, _ := day["later"].([]any); day["today"] != today.Format("2006-01-02") || !slices.ContainsFunc(later, func(r any) bool { return r.(map[string]any)["id"] == hero }) {
+			t.Errorf("Alice's day in %s: %v", zone, day)
+		}
+	}
+	f.okOn(alice, "tasks.task.update", tasks.EntityTask, hero, map[string]any{"due": "2026-11-27"})
+	// The chat makes a task a milestone, and not one again (forge 099-096)
+	for _, is := range []bool{true, false} {
+		if out := f.tool(user(alice), "tasks.update", map[string]any{"task": copyT, "milestone": is}); out["changed"] != true {
+			t.Errorf("milestone %v: %v", is, out)
+		}
+		f.settle()
+		if c := f.get(tasks.EntityTask, copyT); c["milestone"] != is {
+			t.Errorf("milestone %v: %v", is, c)
+		}
+	}
 	if mine := f.tool(user(alice), "tasks.list", map[string]any{"assignee": "me"}); len(mine["tasks"].([]any)) != 1 {
 		t.Errorf("tasks.list for me: %v", mine)
 	}
@@ -491,6 +523,36 @@ func TestTaskModel(t *testing.T) {
 		t.Errorf("completed: %v", c)
 	}
 	f.okOn(gus, "tasks.task.move", tasks.EntityTask, invoice, map[string]any{"status": bs["Review"]})
+	f.okOn(gus, "tasks.task.update", tasks.EntityTask, invoice, map[string]any{"status": bs["Doing"]})
+	// ... and nothing else of a task, by the app's commands or by the
+	// record's own (forge 099-094)
+	before := f.get(tasks.EntityTask, invoice)
+	for _, no := range []struct {
+		typ  string
+		args map[string]any
+	}{
+		{"tasks.task.update", map[string]any{"title": "Mine now"}},
+		{"tasks.task.update", map[string]any{"due": "2026-12-01"}},
+		{"tasks.task.update", map[string]any{"assignees": []string{strconv.FormatUint(gus, 10)}}},
+		{"tasks.task.update", map[string]any{"status": bs["Review"], "priority": "low"}},
+		{"tasks.task.reschedule", map[string]any{"due": "2026-12-01"}},
+		{"tasks.task.setPlanning", map[string]any{"estimateMinutes": 30}},
+		{"tasks.task.proposeAssignee", map[string]any{"user": strconv.FormatUint(bob, 10)}},
+		{"record.update", map[string]any{"entity": tasks.EntityTask, "set": map[string]any{"title": "Mine now"}}},
+		{"record.update", map[string]any{"entity": tasks.EntityTask, "set": map[string]any{"project": web}}},
+		{"record.setRichText", map[string]any{"entity": tasks.EntityTask, "field": "description", "content": map[string]any{"type": "doc", "content": []any{map[string]any{"type": "paragraph"}}}}},
+	} {
+		if res := f.doAs(user(gus), no.typ, invoice, no.args); res.Common.Code < 400 || len(res.Problems) == 0 || res.Problems[0].Code != "row_rule" {
+			t.Errorf("a guest's %s %v: %d %v", no.typ, no.args, res.Common.Code, res.Problems)
+		}
+	}
+	if after := f.get(tasks.EntityTask, invoice); fmt.Sprint(after) != fmt.Sprint(before) {
+		t.Errorf("a guest changed %v into %v", before, after)
+	}
+	if res := f.doAs(user(gus), "tasks.task.update", invoice, map[string]any{"title": "Mine now"}); !strings.Contains(fmt.Sprint(res.Problems), "you may not change the Title") {
+		t.Errorf("the refusal: %+v", res.Problems)
+	}
+	f.okOn(gus, "tasks.task.complete", tasks.EntityTask, invoice, map[string]any{})
 	f.okOn(alice, "tasks.task.update", tasks.EntityTask, hero, map[string]any{"title": "Hero image, dark", "priority": "high"})
 	if h := f.get(tasks.EntityTask, hero); h["title"] != "Hero image, dark" || h["priority"] != "high" || h["status"] != ws["Doing"] {
 		t.Errorf("updated: %v", h)

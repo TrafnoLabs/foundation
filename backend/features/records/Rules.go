@@ -31,13 +31,18 @@ import (
 //     guest (forge 68a-2); and may(action, id), whether they hold an
 //     action on one resource, such as space.invite on a Nexus space
 //     (forge 68x-1).
+//   - changed is the ids of the fields the command changes, computed ones
+//     left out (forge 099-094): all(changed, # in ['status', 'rank'])
+//     allows changing those alone, asked of the record as it was and as
+//     it will be. It is empty when a record is read, and when a page
+//     only asks whether a person may change one.
 //
 // An empty rule allows every record. A rule that fails to run, or gives
 // something other than a bool (record values are not typed, so Check
 // cannot always tell), allows none.
 
 // ruleEnv is the shape every rule is compiled against.
-var ruleEnv = map[string]any{"record": map[string]any{}, "principal": map[string]any{
+var ruleEnv = map[string]any{"record": map[string]any{}, "changed": []string{}, "principal": map[string]any{
 	"hasRole": func(role string, record any) bool { return false }, "owner": false,
 	"holdsRole": func(role string) bool { return false }, "member": false,
 	"may": func(action string, id any) bool { return false },
@@ -61,8 +66,9 @@ func CompileRule(src string) (*vm.Program, error) {
 	return p, nil
 }
 
-// RuleEnv is what a rule sees of a record and a principal.
-func RuleEnv(record map[string]json.RawMessage, p features.Principal) map[string]any {
+// RuleEnv is what a rule sees of a record, a principal and the fields a
+// command changes.
+func RuleEnv(record map[string]json.RawMessage, p features.Principal, changed ...string) map[string]any {
 	r := make(map[string]any, len(record))
 	for k, raw := range record {
 		var v any
@@ -84,7 +90,10 @@ func RuleEnv(record map[string]json.RawMessage, p features.Principal) map[string
 	case features.PrincipalAgent:
 		kind = "agent" // forge 07j
 	}
-	return map[string]any{"record": r, "principal": map[string]any{
+	if changed == nil {
+		changed = []string{}
+	}
+	return map[string]any{"record": r, "changed": changed, "principal": map[string]any{
 		"user": strconv.FormatUint(p.UserID, 10), "tenant": strconv.FormatUint(p.TenantID, 10), "kind": kind, "app": p.App,
 		"agent": strconv.FormatUint(p.AgentID, 10), "onBehalfOf": strconv.FormatUint(p.OnBehalfOf, 10), "guest": p.Guest,
 		"hasRole": func(role string, record any) bool { return authz.HasRole(context.Background(), p, role, record) },
@@ -102,13 +111,13 @@ func RuleEnv(record map[string]json.RawMessage, p features.Principal) map[string
 	}}
 }
 
-// Allows runs a compiled rule over a record for a principal. Service
-// principals skip row rules.
-func Allows(rule *vm.Program, record map[string]json.RawMessage, p features.Principal) bool {
+// Allows runs a compiled rule over a record for a principal, who changes
+// the fields named. Service principals skip row rules.
+func Allows(rule *vm.Program, record map[string]json.RawMessage, p features.Principal, changed ...string) bool {
 	if rule == nil || p.Kind == features.PrincipalService {
 		return true
 	}
-	out, err := expr.Run(rule, RuleEnv(record, p))
+	out, err := expr.Run(rule, RuleEnv(record, p, changed...))
 	ok, _ := out.(bool)
 	return err == nil && ok
 }
