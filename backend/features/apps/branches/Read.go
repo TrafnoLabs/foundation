@@ -263,6 +263,8 @@ func (r *reader) Check(ctx context.Context, tenant uint64, b live.Branch, projec
 		return &live.Problem{Code: "branch_not_found", Path: "branch", Message: fmt.Sprintf("the %s has no branch %q", o.who(b.App), b.Name), Fix: fmt.Sprintf("make it with %s.branch.create {%s, name}", o.ID, o.ID)}
 	case rec.Status != StatusOpen:
 		return &live.Problem{Code: "branch_closed", Path: "branch", Message: fmt.Sprintf("the branch %s is %s", b.Name, rec.Status), Fix: "make a new branch"}
+	case rec.Origin == OriginVendor:
+		return &vendorOnly(b.Name)[0]
 	}
 	if !o.holds(r.reg, t.Type) || state == nil && !o.Makes(o.id(b.App), t) {
 		return &live.Problem{Code: "not_on_branch", Path: "target", Message: fmt.Sprintf("the branch %s is the %s's, not %s's", b.Name, o.who(b.App), t.ID)}

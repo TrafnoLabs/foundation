@@ -3,13 +3,17 @@ package manifests
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
+	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/apps"
 	"github.com/SgtFlame/foundation/backend/features/apps/branches"
 	"github.com/SgtFlame/foundation/backend/features/apps/diff"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/cognition/drafts"
+	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/SgtFlame/foundation/backend/features/records/entities"
 	"github.com/SgtFlame/foundation/backend/features/ui/prefabs"
@@ -55,6 +59,23 @@ func (c *decision) publishParts() ([]live.NewEvent, []live.Problem) {
 	if err != nil {
 		return nil, problem("", "the app's parts cannot be read: "+err.Error(), "")
 	}
+	return c.publishDrafts(all, func(f partFamily, d branches.Draft) (json.RawMessage, []live.Problem) {
+		// Read through the decision, so a change made meanwhile is not
+		// published unseen
+		state, err := c.Read(f.draft, live.Target{Area: live.AreaDefinitions, Type: f.typ, ID: d.ID})
+		if err != nil || !branches.Equal(state, d.Value) {
+			return nil, problem("args.commit", fmt.Sprintf("%s %s changed since the commit", f.typ, d.ID), "commit it, then publish the new head")
+		}
+		return state, nil
+	})
+}
+
+// publishDrafts is publishParts of the drafts given, each as read gives it.
+func (c *decision) publishDrafts(all []branches.Draft, read func(partFamily, branches.Draft) (json.RawMessage, []live.Problem)) ([]live.NewEvent, []live.Problem) {
+	store, ok := c.deps.Projections.(branches.Projections)
+	if !ok {
+		return nil, problem("", "the app's parts cannot be read here", "")
+	}
 	// The published versions as every publish so far left them
 	for _, f := range partFamilies {
 		if err := store.Settle(c.Context(), c.Principal.TenantID, f.published); err != nil {
@@ -77,12 +98,11 @@ func (c *decision) publishParts() ([]live.NewEvent, []live.Problem) {
 			return nil, problem("", fmt.Sprintf("%s is not available here", f.command), "")
 		}
 		t := live.Target{Area: live.AreaDefinitions, Type: f.typ, ID: d.ID}
-		// Read through the decision, so a change made meanwhile is not
-		// published unseen
-		state, err := c.Read(f.draft, t)
-		if err != nil || !branches.Equal(state, d.Value) {
-			return nil, problem("args.commit", fmt.Sprintf("%s %s changed since the commit", f.typ, d.ID), "commit it, then publish the new head")
+		state, problems := read(f, d)
+		if problems != nil {
+			return nil, problems
 		}
+		var err error
 		w := &waiting{family: f, target: t, cmd: cmd, was: was}
 		if w.state, w.rev, err = numbered(state, was); err != nil {
 			return nil, problem("parts."+f.typ+"["+d.ID+"]", err.Error(), "")
@@ -150,7 +170,13 @@ func (c *decision) publishPart(w *waiting) (problems []live.Problem, changed boo
 	if err := authz.Check(c.Context(), c.Principal, w.cmd.Action, resource).Err(w.cmd.Action, resource); err != nil {
 		return []live.Problem{{Code: "forbidden", Path: at, Message: fmt.Sprintf("you may not publish the %s %s", w.family.typ, w.target.ID), Fix: "ask someone who may publish it to publish the app"}}, false
 	}
-	args, _ := json.Marshal(map[string]any{"rev": w.rev})
+	given := map[string]any{"rev": w.rev}
+	// An update goes on whatever other apps made of the parts it changes, as
+	// installing the app would; what the app's own pages lose still stops it
+	if c.Principal.Kind == features.PrincipalService && w.family.typ == prefabs.TargetType {
+		given["allowBreaking"] = true
+	}
+	args, _ := json.Marshal(given)
 	d := live.Decision{ServiceArgs: c.ServiceArgs, Target: w.target, State: w.state, Args: args, Command: w.cmd.ID, Op: &live.OpInfo{}, Outbox: &live.Outbox{}}
 	own := w.family.published + "/" + w.target.Key()
 	d.Read = func(projector string, t live.Target) (json.RawMessage, error) {
@@ -271,4 +297,85 @@ func numbered(state, published json.RawMessage) (json.RawMessage, int, error) {
 	}
 	out, err := json.Marshal(s)
 	return out, int(rev), err
+}
+
+// checkMerged says why an app whose drafts are to be as given could not be
+// published, without changing anything (forge 97a-1): an update asks before
+// it writes. after are the parts a merge changes, as they would be; the
+// app's others are as now has them.
+func (c *decision) checkMerged(app string, after map[string]json.RawMessage) []live.Problem {
+	store, ok := c.deps.Projections.(branches.Projections)
+	if !ok {
+		return problem("", "the app's parts cannot be read", "")
+	}
+	now, err := branches.DraftsOf(c.reg, func() branches.Deps { return branches.Deps{Projections: store} })(c.ServiceArgs, live.Branch{App: app})
+	if err != nil {
+		return problem("", "the app's parts cannot be read: "+err.Error(), "")
+	}
+	all := map[string]branches.Draft{}
+	for _, d := range now {
+		all[d.Key()] = d
+	}
+	for k, state := range after {
+		d, ok := all[k]
+		if !ok {
+			typ, id, _ := strings.Cut(k, ".")
+			d = branches.Draft{PartRef: branches.PartRef{Type: typ, ID: id, Target: id}}
+		}
+		kept, err := branches.Rekept(d.Type, state, d.Value)
+		if err != nil {
+			return problem("parts."+k, err.Error(), "")
+		}
+		d.Value, d.Removed = kept, false
+		all[k] = d
+	}
+	var parts []branches.Draft
+	for _, k := range slices.Sorted(maps.Keys(all)) {
+		parts = append(parts, all[k])
+	}
+	if err := json.Unmarshal(all[TargetType+"."+app].Value, &c.draft); err != nil {
+		return problem("manifest", "the app's manifest cannot be read: "+err.Error(), "")
+	}
+	apps.Normalize(&c.draft.Manifest)
+	if _, problems := c.publishDrafts(parts, func(_ partFamily, d branches.Draft) (json.RawMessage, []live.Problem) { return d.Value, nil }); problems != nil {
+		return problems
+	}
+	_, problems := c.pin(c.draft.Manifest)
+	return problems
+}
+
+// contributeCheck registers the question an update asks before it writes
+// anything. It is a command so that it is decided with what publishing is.
+func contributeCheck(reg *extensions.Registry, deps func() Deps) {
+	live.Commands.Register(reg, live.Command{
+		Descriptor: extensions.Descriptor{ID: "app.update.check", Source: "apps"}, Title: "Check an update",
+		Description: "The server's own (forge 97a-1): refuses, naming each problem, when the app could not be published with these states of its parts in place of the ones it has, as an update would leave them. It changes nothing.",
+		Args:        json.RawMessage(`{"type":"object","properties":{"parts":{"type":"object","description":"The parts' states after the update, by type and id: prefab.orderRow"}},"required":["parts"]}`),
+		Examples:    []json.RawMessage{json.RawMessage(`{"parts":{}}`)},
+		Area:        live.AreaDefinitions, TargetType: TargetType, Projection: DraftProjector, Action: "app.write", NoBranch: true, Internal: true,
+		Resource: func(p features.Principal, t live.Target) string { return apps.Resource(p, t.ID) },
+		Decide: func(d live.Decision) ([]live.NewEvent, []live.Problem) {
+			var a struct{ Parts map[string]json.RawMessage }
+			if err := json.Unmarshal(d.Args, &a); err != nil {
+				return nil, problem("args", err.Error(), "")
+			}
+			c := &decision{Decision: d, deps: deps(), reg: reg}
+			return nil, c.checkMerged(d.Target.ID, a.Parts)
+		},
+	})
+}
+
+// InUse tells whether a part is published as its draft says: false for a
+// change its author has not published yet.
+func InUse(args features.ServiceArgs, store live.Store, d branches.Draft) bool {
+	if d.Type == TargetType {
+		var s Draft
+		return json.Unmarshal(d.Value, &s) == nil && s.PublishedRev == s.Rev
+	}
+	i := slices.IndexFunc(partFamilies, func(f partFamily) bool { return f.typ == d.Type })
+	if i < 0 {
+		return true
+	}
+	was, ok := get(args.Context(), store, args.Principal.TenantID, partFamilies[i].published, d.Key())
+	return ok && samePart(d.Type, was, d.Value)
 }

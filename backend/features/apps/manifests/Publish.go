@@ -28,12 +28,13 @@ func publishSpec() spec {
 	return spec{
 		id: "app.publish", title: "Publish an app", events: []string{EventPublished}, action: "app.publish",
 		description: "Publishes the app as a new version, which installs and upgrades take: the manifest as main's head commit froze it (commit; forge 19c), or, for an app that has never been committed, as it was at rev (the draft's rev its publisher last saw), with the published version of every part it uses pinned. Once an app has commits only a commit on main is published, and main must have no uncommitted changes. Publishing a commit publishes the app's own parts it changed with it, in the same commit (a prefab change that breaks another published prefab is refused by name). Otherwise every page's prefab, the frame, the prefabs they render, the command and query graphs and the entity types must be published already, and all are checked as published; a part published again later reaches the app's users only by publishing the app again and upgrading.",
-		args:        `{"type":"object","properties":{"rev":{"type":"integer","description":"The draft's rev as last seen (app.* results and app.describe give it), for an app with no commits"},"commit":{"type":"string","description":"Main's head commit (app.branches), for an app with commits"}}}`,
+		args:        `{"type":"object","properties":{"rev":{"type":"integer","description":"The draft's rev as last seen (app.* results and app.describe give it), for an app with no commits"},"commit":{"type":"string","description":"Main's head commit (app.branches), for an app with commits"},"once":{"type":"boolean","description":"Publish nothing when the last version is of that commit already"}}}`,
 		example:     `{"rev":14}`,
 		decide: func(c *decision) ([]live.NewEvent, []live.Problem) {
 			a, problems := args[struct {
 				Rev    int
 				Commit string
+				Once   bool
 			}](c)
 			if problems != nil {
 				return nil, problems
@@ -41,6 +42,9 @@ func publishSpec() spec {
 			commit, problems := c.publishCommit(a.Commit)
 			if problems != nil {
 				return nil, problems
+			}
+			if n := len(c.draft.Versions); a.Once && commit != "" && n > 0 && c.draft.Versions[n-1].Commit == commit {
+				return nil, nil
 			}
 			var parts []live.NewEvent
 			if commit != "" {
