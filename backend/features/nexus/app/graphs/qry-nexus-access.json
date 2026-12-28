@@ -190,7 +190,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let role = string(mine?.role ?? \"\");\nlet isOwner = role == \"owner\";\nlet can = mine?.can ?? {};\nlet manage = mine?.manages ?? false;\nstring(space ?? \"\") == \"\" ? {found: false, role: \"\", manage: false, roles: froles ?? [], members: int(fmembers ?? 0), spaceRoles: sroles ?? [], permissions: sperms ?? []} :\nspc == nil ? {found: false, role: \"\", manage: false} :\n!manage \u0026\u0026 !(rescue ?? false) ? {found: true, role: role, roleName: string(mine?.roleName ?? \"\"), can: can, manage: false, owner: false, asked: string(m?.askedAt ?? \"\") != \"\"} :\n{found: true, role: role, roleName: string(mine?.roleName ?? \"\"), spaceRoles: sroles ?? [], permissions: sperms ?? [], managing: mine?.managing ?? [], can: can, gives: mine?.gives ?? {}, owners: owners ?? [], mayOwn: (mine?.gives?.owner ?? false) || (rescue ?? false), manage: manage, rescue: !manage \u0026\u0026 (rescue ?? false), owner: isOwner, asked: false,\n allowance: int(allow ?? 100), guests: int(fguests ?? 0), members: int(fmembers ?? 0), roles: froles ?? [],\n sender: string(conn ?? \"\") != \"\" ? \"tenant\" : (fmail ?? false) ? \"deployment\" : \"none\", joinBase: string(fjoin ?? \"\"), guestUsers: fguests2 ?? [],\n audiences: spc.audiences ?? []}\n"
+        "expr": "let role = string(mine?.role ?? \"\");\nlet isOwner = role == \"owner\";\nlet can = mine?.can ?? {};\nlet manage = mine?.manages ?? false;\nstring(space ?? \"\") == \"\" ? {found: false, role: \"\", manage: false, roles: froles ?? [], members: int(fmembers ?? 0), spaceRoles: sroles ?? [], permissions: sperms ?? []} :\nspc == nil ? {found: false, role: \"\", manage: false} :\n!manage \u0026\u0026 !(rescue ?? false) ? {found: true, role: role, roleName: string(mine?.roleName ?? \"\"), can: can, manage: false, owner: false, asked: string(m?.askedAt ?? \"\") != \"\"} :\n{found: true, role: role, roleName: string(mine?.roleName ?? \"\"), spaceRoles: sroles ?? [], permissions: sperms ?? [], managing: mine?.managing ?? [], can: can, gives: mine?.gives ?? {}, owners: owners ?? [], mayOwn: (mine?.gives?.owner ?? false) || (rescue ?? false), manage: manage, rescue: !manage \u0026\u0026 (rescue ?? false), owner: isOwner, asked: false,\n allowance: int(allow ?? 100), guests: int(fguests ?? 0), members: int(fmembers ?? 0), roles: froles ?? [],\n sender: string(conn ?? \"\") != \"\" ? \"tenant\" : (fmail ?? false) ? \"deployment\" : \"none\", joinBase: string(fjoin ?? \"\"), guestUsers: fguests2 ?? [], outsiders: foutsiders ?? [],\n audiences: spc.audiences ?? []}\n"
       }
     },
     {
@@ -380,6 +380,16 @@
       "to": {
         "node": "out",
         "pin": "fguests2"
+      }
+    },
+    {
+      "from": {
+        "node": "facts",
+        "pin": "outsiders"
+      },
+      "to": {
+        "node": "out",
+        "pin": "foutsiders"
       }
     },
     {

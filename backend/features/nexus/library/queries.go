@@ -383,9 +383,9 @@ func Outline(text string) []Heading {
 // MayAttach tells whether p may attach Volumes to the space r, as
 // nexus.space.setVolumes decides (forge 68s-2): whoever the space lets
 // (space.manageLibrary, every owner's; forge 68x-3), the tenant's Owner or
-// an Administrator, never a guest.
+// an Administrator, never a guest (authz.IsOutsider).
 func MayAttach(ctx context.Context, p features.Principal, r data.Record) bool {
-	if p.Guest || p.UserID == 0 {
+	if authz.IsOutsider(p) || p.UserID == 0 {
 		return false
 	}
 	if authz.May(ctx, p, "space.manageLibrary", str(r["_id"])) || authz.IsOwner(ctx, p) {

@@ -53,6 +53,14 @@ func MarkGuest(ctx context.Context, p features.Principal) features.Principal {
 	return p
 }
 
+// IsOutsider tells whether p is a guest who is no member either (forge
+// 099-094): what is never a guest's is refused to an outsider. In a tenant
+// that is every guest. In the global tenant everyone who joined is a guest,
+// since it has no members, so there it is only who is a member of no tenant.
+func IsOutsider(p features.Principal) bool {
+	return p.Guest && !IsMember(p)
+}
+
 // ErrGuestRole refuses a role a guest may not hold.
 var ErrGuestRole = errors.New("a guest may not hold this role")
 
