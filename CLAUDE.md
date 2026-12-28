@@ -521,6 +521,8 @@ Outside calendar types (forge 28l, 28j and 28k, `Calendar.md` › *Built in forg
 
 **Connected programs** (forge 077e-1, `documentation/MultiTenant.md` › *Changed in forge 077e-1*): a program outside, such as Claude, works as a person only through `features/identity/programs`: a feature that serves programs says where with `programs.Offer`, checks each request with `env.Programs().Bearer`, and does the work as the person with `Programs.Access`, whose token never leaves the server. Whatever ends a person's sessions goes through `Sessions.RevokeUser`, which ends their programs too.
 
+**Budget** (`features/budget`, forge 83a-1, `documentation/Budget.md`): the `budget` library app; a household's figures come only from `budget.Make` (*Forecast budget*) and are checked only by *Check budget item*, never worked out in an expression, a page or a model; keep only what somebody typed. A budget is read only by the people it names and is `closedToAi` until its owner opens it, so a new record kept about one carries its `plan`, `audience`, `changers`, `closedToAi` and `reach`, and joins `budget-reach`.
+
 **Files of a feature in a Volume** (forge 84a-1, `documentation/ContextRetrieval.md` › *Changed in forge 84a-1*): a feature that keeps something of its own in Volume files says how passages of them are cited, which are hidden and which are shared through `library.file` (`indexsource.Files`), never by naming the feature in the `library` source.
 
 
