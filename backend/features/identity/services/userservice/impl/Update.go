@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
@@ -72,6 +73,9 @@ func (s *service) Update(args userservice.UpdateArgs) userservice.UpdateResponse
 		if args.Disabled != nil && *args.Disabled != u.Disabled {
 			updates["disabled"], mayChange = *args.Disabled, true
 		}
+		if args.Email != nil && *args.Email != u.Email {
+			updates["email_since"] = time.Now()
+		}
 		if mayChange {
 			updates["policy_version"] = u.PolicyVersion + 1
 		}
@@ -94,8 +98,13 @@ func (s *service) Update(args userservice.UpdateArgs) userservice.UpdateResponse
 				return errLastAdmin
 			}
 		}
+		if args.Password != "" { // a wait to get back in was for the old one
+			if err := tx.Where("user_id = ?", u.ID).Delete(&identity.LostFactor{}).Error; err != nil {
+				return err
+			}
+		}
 		if mayChange || args.Password != "" {
-			if err := (identity.Sessions{}).RevokeUser(tx, u.ID, 0); err != nil {
+			if err := (identity.Sessions{}).SignOutEverywhere(tx, u.ID); err != nil {
 				return err
 			}
 		}

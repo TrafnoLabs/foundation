@@ -42,13 +42,8 @@ func (s Sessions) In(tx *gorm.DB) Sessions {
 	return s
 }
 
-// Start begins a new session for u in tenant.
-func (s Sessions) Start(ctx context.Context, u User, tenant uint64) (Session, error) {
-	return s.issue(s.DB.WithContext(ctx), u, tenant, features.NewTSID())
-}
-
-func (s Sessions) issue(tx *gorm.DB, u User, tenant, family uint64) (Session, error) {
-	access, expires, err := s.Signer.Issue(u, tenant)
+func (s Sessions) issue(tx *gorm.DB, u User, tenant, family uint64, confirmed *time.Time) (Session, error) {
+	access, expires, err := s.Signer.issueAt(s.now(), u, tenant)
 	if err != nil {
 		return Session{}, err
 	}
@@ -56,7 +51,7 @@ func (s Sessions) issue(tx *gorm.DB, u User, tenant, family uint64) (Session, er
 	if err != nil {
 		return Session{}, err
 	}
-	row := RefreshToken{Hash: hash, Family: family, UserID: u.ID, TenantID: tenant, ExpiresAt: s.now().Add(RefreshLifetime)}
+	row := RefreshToken{Hash: hash, Family: family, UserID: u.ID, TenantID: tenant, ExpiresAt: s.now().Add(RefreshLifetime), ConfirmedAt: confirmed}
 	if err := tx.Create(&row).Error; err != nil {
 		return Session{}, err
 	}
@@ -85,7 +80,7 @@ func (s Sessions) StartGuest(ctx context.Context, u User) (Session, error) {
 	if _, err := usable(tx, u.ID, 0); err != nil {
 		return Session{}, err
 	}
-	return s.issue(tx, u, 0, features.NewTSID())
+	return s.issue(tx, u, 0, features.NewTSID(), nil)
 }
 
 // RotateGuest is Rotate for a guest session's refresh token (forge
@@ -134,14 +129,14 @@ func (s Sessions) rotate(ctx context.Context, token string, guest bool) (Session
 			return err
 		}
 		if inGrace {
-			access, expires, err := s.Signer.Issue(u, row.TenantID)
+			access, expires, err := s.Signer.issueAt(s.now(), u, row.TenantID)
 			out = Session{Access: access, AccessExpires: expires, User: u, TenantID: row.TenantID}
 			return err
 		}
 		if err := tx.Model(&row).Updates(map[string]any{"revoked_at": now, "replaced_at": now}).Error; err != nil {
 			return err
 		}
-		out, err = s.issue(tx, u, row.TenantID, row.Family)
+		out, err = s.issue(tx, u, row.TenantID, row.Family, row.ConfirmedAt)
 		return err
 	})
 	if reused {
@@ -210,6 +205,20 @@ func (s Sessions) RevokeUser(tx *gorm.DB, userID, tenant uint64) error {
 		return err
 	}
 	return revokePrograms(tx, userID, tenant, s.now())
+}
+
+// SignOutEverywhere ends every session of the user (forge 88l-2): their
+// refresh tokens, their live connections within moments, and what may be
+// started with an access token they still hold. A session begun after it,
+// in the same transaction too, is not touched.
+func (s Sessions) SignOutEverywhere(tx *gorm.DB, userID uint64) error {
+	if err := s.RevokeUser(tx, userID, 0); err != nil {
+		return err
+	}
+	if err := tx.Where("user_id = ?", userID).Delete(&SignInStep{}).Error; err != nil {
+		return err
+	}
+	return tx.Model(&User{}).Where("id = ?", userID).Update("signed_out_before", s.now().UnixMilli()).Error
 }
 
 // TenantFor is where u's session starts: want if u is a member there, else

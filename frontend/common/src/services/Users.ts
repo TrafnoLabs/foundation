@@ -10,6 +10,7 @@ export { ServiceError } from './http/client.ts'
 
 export interface UserSummary extends User {
   tenantIds: string[]
+  secondStep?: boolean // has two-factor sign-in
 }
 
 export interface ListResponse extends ResponseStatus {
@@ -51,5 +52,11 @@ export const Users = {
 
   async update(request: UpdateRequest): Promise<UserResponse> {
     return (await http.post<UserResponse>('/identity/users/update', request)).data
+  },
+
+  // Takes a person's second step away and signs them out; their next
+  // sign-in sets up a new one. For a Super Administrator, never oneself
+  async resetFactors(userId: string): Promise<UserResponse> {
+    return (await http.post<UserResponse>('/identity/users/reset-factors', { userId })).data
   },
 }

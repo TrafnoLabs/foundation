@@ -1,11 +1,14 @@
 package impl
 
 import (
+	"errors"
 	"net/http"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/factors"
 	"github.com/SgtFlame/foundation/backend/features/identity/limits"
 	"github.com/SgtFlame/foundation/backend/features/identity/services/identityservice"
 	"github.com/SgtFlame/foundation/backend/features/logging"
@@ -17,9 +20,18 @@ type service struct {
 	auth     *identity.Authenticator
 	sessions identity.Sessions
 	limits   func() *limits.Limiter
+	factors  factors.Keeper
+	now      func() time.Time // time.Now when nil
 }
 
 var log = logging.In("identity")
+
+func (s *service) clock() time.Time {
+	if s.now != nil {
+		return s.now()
+	}
+	return time.Now()
+}
 
 // check runs authz.Check for action on the application.
 func check(args features.ServiceArgs, action string) *features.ServiceResponse {
@@ -38,6 +50,21 @@ func (s *service) signedIn(args features.ServiceArgs) *features.ServiceResponse 
 	return nil
 }
 
+// me is the signed-in user. A session that was ended is refused though its
+// access token still reads well, so that it begins no other.
+func (s *service) me(args features.ServiceArgs) (u identity.User, f *features.ServiceResponse) {
+	if f := s.signedIn(args); f != nil {
+		return u, f
+	}
+	if err := s.db.WithContext(args.Context()).First(&u, args.Principal.UserID).Error; err != nil {
+		return u, args.Fail(http.StatusInternalServerError, log.Wrap(err))
+	}
+	if u.Disabled || identity.EndedSince(u, args.Principal) {
+		return u, sessionEnded(args, errors.New("the session was ended"))
+	}
+	return u, nil
+}
+
 // account is u's account in tenant.
 func (s *service) account(tx *gorm.DB, u identity.User, tenant uint64) (identityservice.Account, error) {
 	tenants, err := identity.TenantsOf(tx, u.ID)
@@ -46,7 +73,11 @@ func (s *service) account(tx *gorm.DB, u identity.User, tenant uint64) (identity
 		err = identity.MarkSuperAdmins(tx, users)
 		u = users[0]
 	}
-	return identityservice.Account{User: u, TenantID: tenant, Tenants: tenants}, err
+	if err != nil {
+		return identityservice.Account{}, err
+	}
+	until, err := factors.LostOf(tx, u.ID)
+	return identityservice.Account{User: u, TenantID: tenant, Tenants: tenants, LostUntil: until}, err
 }
 
 // rememberTenant records where u works, for their next sign-in.

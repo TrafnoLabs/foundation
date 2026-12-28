@@ -162,10 +162,13 @@ again it changes nothing.`,
 					spec.Instances = append(spec.Instances, n)
 				}
 			}
-			lc := liveclient.New(server, username, line)
-			defer lc.Close()
 			ctx, cancel := context.WithTimeout(cmd.Context(), 5*time.Minute)
 			defer cancel()
+			lc, err := open(ctx, server, username, line)
+			if err != nil {
+				return err
+			}
+			defer lc.Close()
 			if err := lc.SignIn(ctx); err != nil {
 				return err
 			}

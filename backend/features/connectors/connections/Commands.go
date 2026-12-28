@@ -125,6 +125,11 @@ func fold(f live.Fold) (json.RawMessage, error) {
 				c.Settings[k] = v
 			}
 		}
+		if e.UserID != 0 && slices.ContainsFunc(slices.Collect(maps.Values(u.Secrets)), func(v *string) bool { return v != nil }) {
+			if c.SecretBy = e.UserID; c.SecretBy == c.CreatedBy {
+				c.SecretBy = 0
+			}
+		}
 		for k, v := range u.Secrets {
 			if c.Secrets == nil {
 				c.Secrets = map[string]string{}
@@ -222,7 +227,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Events:    []string{EventCreated},
 		NewTarget: func() string { return strconv.FormatUint(features.NewTSID(), 10) },
 		NoTool:    true, // its secrets would be recorded with the tool call
-		Seal:      seal(deps, true),
+		Seal:      seal(deps, true, true),
 		Decide:    func(d live.Decision) ([]live.NewEvent, []live.Problem) { return decideCreate(deps(), reg, d) },
 	})
 	command(live.Command{
@@ -232,7 +237,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Examples:    []json.RawMessage{json.RawMessage(`{"settings":{"user":"help"},"secrets":{"password":""}}`)},
 		Events:      []string{EventUpdated},
 		NoTool:      true,
-		Seal:        seal(deps, false),
+		Seal:        seal(deps, false, true),
 		Decide:      func(d live.Decision) ([]live.NewEvent, []live.Problem) { return decideUpdate(deps(), reg, d) },
 	})
 	command(live.Command{
@@ -293,7 +298,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
   "account":{"type":"string","description":"Who signed in, as the provider names them"}},"required":["secrets"]}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"secrets":{"oauth":"{…}"},"account":"ann@example.com"}`)},
 		Events:   []string{EventUpdated},
-		Seal:     seal(deps, false),
+		Seal:     seal(deps, false, false),
 		Decide: func(d live.Decision) ([]live.NewEvent, []live.Problem) {
 			c, p := managed(d)
 			if p != nil {
@@ -325,7 +330,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
   "secrets":{"type":"object","description":"{hook: the registration as JSON, or null to clear it}, sealed before it is decided","properties":{"hook":{"description":"The registration as JSON, or null"}}}}}`),
 		Examples: []json.RawMessage{json.RawMessage(`{"hook":{"url":"https://axiom.example.com/hooks/cx/…","events":["job.finished"],"registered":true}}`)},
 		Events:   []string{EventHookChanged},
-		Seal:     seal(deps, false),
+		Seal:     seal(deps, false, false),
 		Decide: func(d live.Decision) ([]live.NewEvent, []live.Problem) {
 			c, p := managed(d)
 			if p != nil {
@@ -520,6 +525,9 @@ func decideCreate(deps Deps, reg *extensions.Registry, d live.Decision) ([]live.
 			set[k] = *v
 		}
 	}
+	if p := mayKeep(d.ServiceArgs, len(set) > 0); p != nil {
+		return nil, []live.Problem{*p}
+	}
 	if fp := fields.Validate(c.Settings, set); len(fp) > 0 {
 		return nil, problemsOf(fp)
 	}
@@ -586,6 +594,11 @@ func decideUpdate(deps Deps, reg *extensions.Registry, d live.Decision) ([]live.
 			return nil, []live.Problem{{Path: "secrets." + k, Message: "names a secret version that is not stored"}}
 		}
 		set[k] = *v
+	}
+	// Where a secret is sent is as much as the secret; how often the
+	// service is asked is not
+	if p := mayKeep(d.ServiceArgs, (len(a.Settings) > 0 && len(set) > 0) || len(secrets) > 0); p != nil {
+		return nil, []live.Problem{*p}
 	}
 	if fp := fields.Validate(settings, set); len(fp) > 0 {
 		return nil, problemsOf(fp)

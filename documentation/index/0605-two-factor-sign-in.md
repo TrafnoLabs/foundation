@@ -1,0 +1,1 @@
+| [MultiTenant.md](MultiTenant.md) › *Two-factor sign-in* | Authenticator apps, passkeys and recovery codes; needed before Axiom keeps a password or key; tenants that ask for it; getting back in after a lost phone |
