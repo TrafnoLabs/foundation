@@ -14,13 +14,19 @@ import { usePresence, type PresentUser } from '../live/usePresence.ts'
 import { LiveTenant, useQuery } from '../live/useQuery.ts'
 import Drawn from '../logging/Drawn.tsx'
 import { log } from '../logging/index.ts'
+import { useCan } from '../session/permissions.ts'
+import { useSession } from '../session/session.ts'
+import { useContributions } from '../workbench/extensions/index.ts'
 import type { EditorProps } from '../workbench/points.ts'
 import { useWorkbenchSubject } from '../workbench/context/WorkbenchContext.ts'
 import { openWorkbenchLink } from '../workbench/links.ts'
 import { AppEditorObject, parseKind } from './AppEditorObject.ts'
 import StandingNotice from '../editors/tenants/StandingNotice.tsx'
-import { onNavigateRequest, openAppAt } from './editorKinds.ts'
+import { mayOpenApp, onNavigateRequest, openAppAt, useInstalledApps } from './editorKinds.ts'
 import { fieldKey, focusField } from './focusField.ts'
+import { Beside, PointingBar, usePointing } from './inspect/ChangeApp.tsx'
+import { inspectors, type PointedThing } from './points.ts'
+import { AppMenu } from './renderers/apps/AppMenu.tsx'
 import type { UiAction, UiNode } from './types.ts'
 import { UiHostContext, type UiHost } from './UiHostContext.ts'
 import UiRenderer from './UiRenderer.tsx'
@@ -202,9 +208,36 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
   const others = useMemo(() => (joined ? (present ?? []).filter((u) => u.connection !== presence.me) : presence.others), [joined, present, presence.me, presence.others])
   // What mui.corner holds is drawn here, so it stays put while the page scrolls
   const [corner, setCorner] = useState<HTMLElement | null>(null)
+
+  // Change this app (forge 97c-1), for those the server lets ask where its
+  // things came from, while there is something to lead them to
+  const [inspector] = useContributions(inspectors)
+  useInstalledApps()
+  const can = useCan()
+  const tenantId = useSession().account?.tenantId
+  const may = !!state.mayInspect && !!inspector && !object.tenant && (!inspector.app || mayOpenApp(inspector.app, { can, tenantId }))
+  const changingOn = !!state.inspecting
+  const [area, setArea] = useState<HTMLElement | null>(null)
+  const [pointed, setPointed] = useState<PointedThing>()
+  const change = useCallback(
+    (on: boolean) => {
+      if (!on) setPointed(undefined)
+      session.inspect(on)
+    },
+    [session],
+  )
+  const changing = useMemo(() => (may ? { on: changingOn, set: change } : undefined), [may, changingOn, change])
+  usePointing(
+    session,
+    changingOn,
+    area,
+    (thing) => setPointed((old) => ({ ...thing, n: (old?.n ?? 0) + 1 })),
+    () => change(false),
+  )
+
   const host: UiHost = useMemo(
-    () => ({ others, registry, corner, tenant: object.tenant, setPresence: (s) => setPresenceState((old) => (JSON.stringify({ ...old, ...s }) === JSON.stringify(old) ? old : { ...old, ...s })) }),
-    [others, registry, corner, object.tenant],
+    () => ({ others, registry, corner, changing, tenant: object.tenant, setPresence: (s) => setPresenceState((old) => (JSON.stringify({ ...old, ...s }) === JSON.stringify(old) ? old : { ...old, ...s })) }),
+    [others, registry, corner, changing, object.tenant],
   )
   useWorkbenchSubject(tabId, state.subject)
 
@@ -220,29 +253,40 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
             </Typography>
             {status !== 'open' && <Chip size="small" color="warning" label={status === 'connecting' ? 'Reconnecting…' : 'Offline'} />}
             <PresenceAvatars users={others} />
+            <AppMenu />
           </Stack>
         )}
+        {changingOn && <PointingBar onDone={() => change(false)} />}
         {!object.tenant && <StandingNotice app={app} />}
         {state.error && (
           <Alert severity="error" onClose={() => session.clearError()} sx={{ m: 1 }}>
             {state.error.message}
           </Alert>
         )}
-        <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
-          {state.tree ? (
-            <Suspense fallback={<CircularProgress size={24} sx={{ m: 2 }} />}>
-              {/* a tab of another tenant's page (a global space's) reads that tenant in its renderers' own queries too */}
-              <LiveTenant.Provider value={object.tenant}>
-                <UiRenderer key={session.id} session={session} tree={state.tree} />
-                <Drawn id={tabId} app={app} />
-              </LiveTenant.Provider>
-            </Suspense>
-          ) : state.status === 'opening' ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
-              <CircularProgress size={24} />
-            </Box>
-          ) : null}
-        </Box>
+        <Stack direction="row" sx={{ flex: 1, minHeight: 0 }}>
+          <Box ref={setArea} sx={{ flex: 1, minWidth: 0, overflow: 'auto' }}>
+            {state.tree ? (
+              <Suspense fallback={<CircularProgress size={24} sx={{ m: 2 }} />}>
+                {/* a tab of another tenant's page (a global space's) reads that tenant in its renderers' own queries too */}
+                <LiveTenant.Provider value={object.tenant}>
+                  <UiRenderer key={session.id} session={session} tree={state.tree} />
+                  <Drawn id={tabId} app={app} />
+                </LiveTenant.Provider>
+              </Suspense>
+            ) : state.status === 'opening' ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+                <CircularProgress size={24} />
+              </Box>
+            ) : null}
+          </Box>
+          {changingOn && pointed && inspector && (
+            <Beside compact={compact} onClose={() => setPointed(undefined)}>
+              <Suspense fallback={<CircularProgress size={24} sx={{ m: 2 }} />}>
+                <inspector.component app={app} pointed={pointed} registry={registry} perform={perform} onClose={() => setPointed(undefined)} />
+              </Suspense>
+            </Beside>
+          )}
+        </Stack>
         {/* above a phone's tabs, which a framed app has at the bottom; only what is in it takes presses */}
         <Box
           ref={setCorner}

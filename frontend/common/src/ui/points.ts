@@ -1,7 +1,8 @@
 // Extension points owned by the server-driven UI renderer
 import type { ComponentType, ReactNode } from 'react'
 import { defineExtensionPoint, type Contribution } from '../workbench/extensions/index.ts'
-import type { UiNode } from './types.ts'
+import type { EditorRegistry } from '../pages/workbench/EditorRegistry.ts'
+import type { UiAction, UiNode } from './types.ts'
 import type { UiSession } from './UiSession.ts'
 
 // What a primitive's renderer gets
@@ -36,3 +37,32 @@ export const renderers = defineExtensionPoint<RendererContribution>(
   'ui.renderer',
   'Renderers of server-described UI components, by component type (mui.*, layout.flex, graph.canvas)',
 )
+
+// What stands beside an app while its person points at things in it (forge
+// 97c-1, Change this app): it leads what was pressed to what it is for
+export interface InspectorProps {
+  app: string
+  pointed: PointedThing
+  registry: EditorRegistry
+  // Performs the client actions its own pages return, as the app's tab does
+  perform(session: UiSession, actions: UiAction[]): void
+  onClose(): void
+}
+
+export interface PointedThing {
+  // Where it came from, innermost first (inspect/places.ts)
+  places: string[]
+  // What it shows, in a few words
+  label: string
+  // Which press this was: the same thing may be pressed again
+  n: number
+}
+
+export interface InspectorContribution extends Contribution {
+  // The app it needs installed and open to the viewer; Change this app is
+  // not offered without it
+  app?: string
+  component: ComponentType<InspectorProps>
+}
+
+export const inspectors = defineExtensionPoint<InspectorContribution>('ui.inspector', 'What stands beside an app while a person points at things in it (Change this app); the first one is used')
