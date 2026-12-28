@@ -20,10 +20,12 @@
 // start is what a new connection begins with. A brief form (forge 83b-1)
 // asks only what the person alone knows: for a new connection what start
 // does not give, saved and signed in with one button; for one there is, only
-// its sign-in.
+// its sign-in. Where a provider has a page of the documentation on how it is
+// set up (forge 099-102), a link reads it here, over the form.
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Alert, Box, Button, Chip, FormControl, InputLabel, Link, MenuItem, Select, Stack, TextField, Typography } from '@mui/material'
+import { SignInGuide } from './SignInGuide.tsx'
 import { openOutside } from '../../../components/markdown/links.ts'
 import { live } from '../../../live/LiveConnection.ts'
 import { useQuery } from '../../../live/useQuery.ts'
@@ -96,6 +98,8 @@ export function ConnectionForm(p: RendererProps) {
   const typeId = existing?.type ?? (type || (choices.length === 1 ? choices[0].type.id : ''))
   const info = choices.find((t) => t.type.id === typeId) ?? described.data?.type
   const wants = info?.type.link?.code
+  // Whom one signs in with: the connection's choice, else the type's only one
+  const provider = described.data?.oauth?.provider ?? info?.type.oauth?.provider
   const { plain, secrets: secretFields } = useMemo(() => splitSchema(info?.type.settings), [info?.type.settings])
   // What a brief form leaves out: what start gives
   const asked: Schema = brief && !existing
@@ -368,6 +372,7 @@ export function ConnectionForm(p: RendererProps) {
           </Box>
         </>
       )}
+      {!disabled && provider && <SignInGuide provider={provider} />}
       {message ? <Alert severity={message.severity}>{message.text}</Alert> : refused && <Alert severity="error">{refused}</Alert>}
     </Stack>
   )

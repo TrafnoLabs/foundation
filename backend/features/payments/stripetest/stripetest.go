@@ -190,7 +190,7 @@ func (x *session) Watch(ctx adapter.Context, cursor json.RawMessage, emit func(a
 // Operation paths, for fail.
 var paths = map[string][2]string{
 	"check": {"GET", "/v1/balance"}, "customer.create": {"POST", "/v1/customers"}, "customer.get": {"GET", "/v1/customers/"},
-	"product.create": {"POST", "/v1/products"}, "price.create": {"POST", "/v1/prices"},
+	"product.create": {"POST", "/v1/products"}, "price.create": {"POST", "/v1/prices"}, "coupon.create": {"POST", "/v1/coupons"},
 	"checkout.create": {"POST", "/v1/checkout/sessions"}, "checkout.get": {"GET", "/v1/checkout/sessions/"}, "checkout.expire": {"POST", "/v1/checkout/sessions/"},
 	"payment.invoice": {"GET", "/v1/invoice_payments"}, "balance.list": {"GET", "/v1/balance_transactions"},
 	"payment.get": {"GET", "/v1/payment_intents/"}, "refund.create": {"POST", "/v1/refunds"}, "invoice.get": {"GET", "/v1/invoices/"},

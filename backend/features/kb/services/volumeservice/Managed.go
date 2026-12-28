@@ -331,6 +331,33 @@ func RetireManaged(base string, tenant uint64, events FileEvents, name string) (
 // read it: one of a managed Volume of the caller's tenant, else of a global
 // one. False when no deployed Volume documents the app.
 func DocumentOf(args features.ServiceArgs, base, app string) (string, bool) {
+	return managedFile(args, base, func(_ string, m Marker) string { return m.Managed.Apps[app] })
+}
+
+// PageOf is the managed Volumes' Markdown page at path (without its
+// extension), such as administration/sign-in-with-google, found and read as
+// DocumentOf finds an application's (forge 099-102): its text. False when no
+// deployed Volume the caller may read has it.
+func PageOf(args features.ServiceArgs, base, path string) (string, bool) {
+	if !filepath.IsLocal(filepath.FromSlash(path)) {
+		return "", false
+	}
+	rel, ok := managedFile(args, base, func(dir string, _ Marker) string {
+		if _, err := os.Stat(filepath.Join(dir, filepath.FromSlash(path)+".md")); err != nil {
+			return ""
+		}
+		return path + ".md"
+	})
+	if !ok {
+		return "", false
+	}
+	text, err := os.ReadFile(filepath.Join(Locate(base, args.Principal, rel), filepath.FromSlash(rel)))
+	return string(text), err == nil
+}
+
+// managedFile is the first file that of names in a managed Volume the caller
+// may read, as a path from their root; of gives "" where a Volume has none.
+func managedFile(args features.ServiceArgs, base string, of func(dir string, m Marker) string) (string, bool) {
 	if args.Principal.Guest {
 		return "", false // guests have no workbench to open it in
 	}
@@ -346,11 +373,12 @@ func DocumentOf(args features.ServiceArgs, base, app string) (string, bool) {
 		}
 		for _, e := range entries {
 			m, ok := ManagedOf(root, e.Name())
-			if !ok || m.Managed.Apps[app] == "" || (i > 0 && !m.Managed.Global) {
+			if !ok || (i > 0 && !m.Managed.Global) {
 				continue
 			}
-			if May(args, root, ManagedDir(root, e.Name()), "read") {
-				return ManagedFolder + "/" + e.Name() + "/" + m.Managed.Apps[app], true
+			dir := ManagedDir(root, e.Name())
+			if file := of(dir, m); file != "" && May(args, root, dir, "read") {
+				return ManagedFolder + "/" + e.Name() + "/" + file, true
 			}
 		}
 	}

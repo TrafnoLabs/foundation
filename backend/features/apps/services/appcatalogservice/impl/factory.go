@@ -28,15 +28,24 @@ type Deps struct {
 	// Always are the apps every tenant has whatever is offered, which are
 	// never held.
 	Always []string
-	// Selling reads the seller's subscription items and its customers'
-	// names, by id, in its Billing.
-	Selling func(ctx context.Context, seller uint64) ([]appcatalogservice.SaleItem, map[string]string, error)
+	// Selling reads what the seller sells, to whom and for how much, in its
+	// Billing.
+	Selling func(ctx context.Context, seller uint64) (appcatalogservice.Shop, error)
+	// Billing runs one of the seller's Billing graphs as that Billing, and
+	// gives what it answers. An error it answers comes back as *Refused.
+	Billing func(ctx context.Context, seller uint64, graph string, inputs map[string]any) (map[string]any, error)
 	// PayLink makes a link in the seller's Billing where the subscription
 	// is paid, or, where it ended, a new one for the same item is begun.
 	PayLink func(ctx context.Context, seller uint64, subscription, customer, item string, ended bool) (string, error)
 	// Now is the clock; nil is the real one.
 	Now func() time.Time
 }
+
+// Refused is why the seller's Billing, or Stripe, would not do something,
+// as the person asking reads it.
+type Refused struct{ Why string }
+
+func (r *Refused) Error() string { return r.Why }
 
 // Option configures the service created by CreateService.
 type Option func(*service)

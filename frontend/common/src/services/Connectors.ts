@@ -148,6 +148,12 @@ export interface ConnectionDescription {
   hook?: { id: string; path: string }
 }
 
+// How to register with a provider (forge 099-102):
+// useQuery<SignInGuideResult>('connectors.signInGuide', { provider })
+export interface SignInGuideResult {
+  guide: { title: string; text: string } | null
+}
+
 // The message the OAuth callback's popup posts to the window that opened
 // it (forge 26a-1)
 export interface OAuthResult {

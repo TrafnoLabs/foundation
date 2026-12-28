@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"math/big"
 	"net/http"
 	"slices"
 	"strconv"
@@ -11,6 +12,8 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
+	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/decimal"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -98,20 +101,23 @@ func (s *service) Sales(args appcatalogservice.SalesArgs) appcatalogservice.Sale
 		return out
 	}
 	names := map[string]string{}
-	customers := map[string]string{}
+	var shop appcatalogservice.Shop
 	if read := s.deps().Selling; read != nil {
-		items, who, err := read(ctx, seller)
+		shop, err = read(ctx, seller)
 		if err != nil {
 			log.With("seller", seller).Warn(ctx, "the seller's subscription items cannot be read: %v", err)
 			out.Problem = "Its subscription items cannot be read. Is Billing installed there?"
 		}
-		for _, it := range items {
+		for _, it := range shop.Items {
 			sale := sales[it.Item]
 			it.App, it.Seats, it.Extra = sale.AppID, sale.Seats, sale.Extra
 			names[it.Item] = it.Name
 			out.Items = append(out.Items, it)
 		}
-		customers = who
+	}
+	out.Discounts, out.Currency, out.Manages = shop.Discounts, shop.Currency, shop.Manages
+	if out.Discounts == nil {
+		out.Discounts = []appcatalogservice.Discount{}
 	}
 	// one joined before and no longer offered there is still shown, so that
 	// it can be taken away
@@ -131,8 +137,23 @@ func (s *service) Sales(args appcatalogservice.SalesArgs) appcatalogservice.Sale
 	}
 	now := s.now()
 	for _, e := range subs {
-		out.Subscriptions = append(out.Subscriptions, appcatalogservice.Subscription{Subscription: e.Subscription, Customer: or(customers[e.Customer], e.Customer),
-			Item: or(names[e.Item], e.Item), App: sales[e.Item].AppID, TenantID: e.TenantID, Status: e.Status, Paid: s.paidFor(e, sales[e.Item].AppID, now)})
+		sale := sales[e.Item]
+		x := appcatalogservice.Subscription{Subscription: e.Subscription, Customer: or(shop.Customers[e.Customer], e.Customer), CustomerID: e.Customer,
+			Item: or(names[e.Item], e.Item), ItemID: e.Item, App: sale.AppID, TenantID: e.TenantID, Status: e.Status, Paid: s.paidFor(e, sale.AppID, now),
+			Quantity: max(e.Quantity, 1), Extra: sale.Extra}
+		if !sale.Extra {
+			x.People = sale.Seats * x.Quantity
+		}
+		b := shop.Bills[e.Subscription]
+		x.Rate, x.Interval = b.Rate, b.Interval
+		if b.Discount != "" && now.Before(b.DiscountUntil) {
+			x.Discount, x.DiscountName, x.DiscountOff, x.DiscountUntil = b.Discount, b.DiscountName, b.DiscountOff, b.DiscountUntil
+		}
+		x.Monthly = monthly(x)
+		out.Subscriptions = append(out.Subscriptions, x)
+	}
+	if out.Named, err = s.namedOfAll(ctx, out.Subscriptions); err != nil {
+		return appcatalogservice.SalesResponse{Common: *internal(args.ServiceArgs, err)}
 	}
 	slices.SortStableFunc(out.Subscriptions, func(a, b appcatalogservice.Subscription) int {
 		// those waiting for a tenant first
@@ -142,6 +163,48 @@ func (s *service) Sales(args appcatalogservice.SalesArgs) appcatalogservice.Sale
 		return strings.Compare(strings.ToLower(a.Customer), strings.ToLower(b.Customer))
 	})
 	return out
+}
+
+// monthly is what a subscription brings a month, in cents.
+func monthly(x appcatalogservice.Subscription) int64 {
+	rate, err := decimal.Parse(x.Rate)
+	if x.Status != "active" || err != nil || x.Rate == "" {
+		return 0
+	}
+	cents := rate.Mul(rate, big.NewRat(int64(x.Quantity)*int64(100-x.DiscountOff), 1)) // a hundred cents, a hundred percent
+	if x.Interval == "year" {
+		cents.Quo(cents, big.NewRat(12, 1))
+	}
+	return decimal.Round(cents, 0, decimal.HalfUp).Num().Int64()
+}
+
+// namedOfAll is how many people each subscriber named for the applications
+// that have named users, of those its subscriptions are for.
+func (s *service) namedOfAll(ctx context.Context, subs []appcatalogservice.Subscription) ([]appcatalogservice.NamedOf, error) {
+	out := []appcatalogservice.NamedOf{}
+	o, err := s.offers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, app := range authz.SeatApps(s.deps().Registry) {
+		name := app
+		if p, ok := catalog.Find(s.deps().Registry, app); ok {
+			name = p.Title
+		}
+		seen := map[uint64]bool{}
+		for _, x := range subs {
+			if x.TenantID == 0 || seen[x.TenantID] || o.paying(app, x.TenantID) == nil {
+				continue
+			}
+			seen[x.TenantID] = true
+			now, err := s.seats(ctx, o, x.TenantID, app)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, appcatalogservice.NamedOf{TenantID: x.TenantID, App: app, Name: name, Named: len(now.Users), Limit: now.Limit})
+		}
+	}
+	return out, nil
 }
 
 func boolInt(b bool) int {

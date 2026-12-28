@@ -2,7 +2,9 @@ package appcatalogdto
 
 import (
 	"strconv"
+	"time"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/services/appcatalogservice"
 	"github.com/SgtFlame/foundation/backend/features/rest"
 )
@@ -15,6 +17,8 @@ type SaleItem struct {
 	App   string `json:"app"`
 	Seats int    `json:"seats"` // the people it includes; 0 is as many as there are
 	Extra bool   `json:"extra"` // it only adds people to another subscription
+	// Interval is month or year (forge 88m-1)
+	Interval string `json:"interval"`
 }
 
 // Subscription is one of the seller's subscriptions.
@@ -26,6 +30,41 @@ type Subscription struct {
 	TenantID     string `json:"tenantId"` // "" until joined
 	Status       string `json:"status"`
 	Paid         Paid   `json:"paid"`
+	// What is billed (forge 88m-1)
+	ItemID        string `json:"itemId"`
+	CustomerID    string `json:"customerId"`
+	Quantity      int    `json:"quantity"`
+	Extra         bool   `json:"extra"`
+	People        int    `json:"people"`
+	Rate          string `json:"rate"`
+	Interval      string `json:"interval"`
+	Monthly       int64  `json:"monthly"` // in cents, what it brings a month now
+	Discount      string `json:"discount"`
+	DiscountName  string `json:"discountName"`
+	DiscountOff   int    `json:"discountOff"`
+	DiscountUntil string `json:"discountUntil"` // RFC 3339, "" for none
+}
+
+// Discount is a percentage off monthly bills (forge 88m-2).
+type Discount struct {
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Percent int      `json:"percent"`
+	Months  int      `json:"months"`
+	Items   []string `json:"items"`
+	Offered bool     `json:"offered"`
+	From    string   `json:"from"`
+	Until   string   `json:"until"`
+	Active  bool     `json:"active"`
+}
+
+// NamedOf is how many people a tenant named for an application.
+type NamedOf struct {
+	TenantID string `json:"tenantId"`
+	App      string `json:"app"`
+	Name     string `json:"name"`
+	Named    int    `json:"named"`
+	Limit    int    `json:"limit"` // 0 for as many as there are
 }
 
 // Sales is the apps.sales query's result.
@@ -34,6 +73,17 @@ type Sales struct {
 	Problem       string         `json:"problem,omitempty"`
 	Items         []SaleItem     `json:"items"`
 	Subscriptions []Subscription `json:"subscriptions"`
+	Discounts     []Discount     `json:"discounts"`
+	Named         []NamedOf      `json:"named"`
+	Currency      string         `json:"currency"`
+	Manages       bool           `json:"manages"` // its Billing can change subscriptions and give discounts
+}
+
+func timeOf(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
 }
 
 func idOf(tenant uint64) string {
@@ -45,12 +95,24 @@ func idOf(tenant uint64) string {
 
 // SalesFrom is a Sales response's body.
 func SalesFrom(r appcatalogservice.SalesResponse) Sales {
-	out := Sales{Seller: idOf(r.Seller), Problem: r.Problem, Items: []SaleItem{}, Subscriptions: []Subscription{}}
+	out := Sales{Seller: idOf(r.Seller), Problem: r.Problem, Items: []SaleItem{}, Subscriptions: []Subscription{}, Discounts: []Discount{}, Named: []NamedOf{}, Currency: r.Currency, Manages: r.Manages}
 	for _, it := range r.Items {
 		out.Items = append(out.Items, SaleItem(it))
 	}
 	for _, x := range r.Subscriptions {
-		out.Subscriptions = append(out.Subscriptions, Subscription{Subscription: x.Subscription, Customer: x.Customer, Item: x.Item, App: x.App, TenantID: idOf(x.TenantID), Status: x.Status, Paid: PaidFrom(x.Paid)})
+		out.Subscriptions = append(out.Subscriptions, Subscription{Subscription: x.Subscription, Customer: x.Customer, Item: x.Item, App: x.App, TenantID: idOf(x.TenantID), Status: x.Status, Paid: PaidFrom(x.Paid),
+			ItemID: x.ItemID, CustomerID: x.CustomerID, Quantity: x.Quantity, Extra: x.Extra, People: x.People, Rate: x.Rate, Interval: x.Interval, Monthly: x.Monthly,
+			Discount: x.Discount, DiscountName: x.DiscountName, DiscountOff: x.DiscountOff, DiscountUntil: timeOf(x.DiscountUntil)})
+	}
+	for _, d := range r.Discounts {
+		items := d.Items
+		if items == nil {
+			items = []string{}
+		}
+		out.Discounts = append(out.Discounts, Discount{ID: d.ID, Name: d.Name, Percent: d.Percent, Months: d.Months, Items: items, Offered: d.Offered, From: timeOf(d.From), Until: timeOf(d.Until), Active: d.Active})
+	}
+	for _, n := range r.Named {
+		out.Named = append(out.Named, NamedOf{TenantID: idOf(n.TenantID), App: n.App, Name: n.Name, Named: n.Named, Limit: n.Limit})
 	}
 	return out
 }
@@ -101,4 +163,66 @@ type PayLinkRequest struct {
 type PayLinkResponse struct {
 	rest.Status
 	URL string `json:"url"`
+}
+
+// SubscribeLinkRequest asks for a link to subscribe to another item for a
+// tenant (forge 88m-1).
+type SubscribeLinkRequest struct {
+	TenantID uint64 `json:"tenantId,string"`
+	Item     string `json:"item"`
+	Quantity int    `json:"quantity"`
+}
+
+type SubscribeLinkResponse struct {
+	rest.Status
+	URL      string `json:"url"`
+	Discount string `json:"discount"`
+}
+
+// ChangeSubscriptionRequest: what is left out stays as it is.
+type ChangeSubscriptionRequest struct {
+	Subscription string `json:"subscription"`
+	Quantity     int    `json:"quantity"`
+	Ends         string `json:"ends"`     // yes or no
+	Discount     string `json:"discount"` // a discount's id, or none
+}
+
+func (r ChangeSubscriptionRequest) ToArgs(args features.ServiceArgs) appcatalogservice.ChangeSubscriptionArgs {
+	return appcatalogservice.ChangeSubscriptionArgs{ServiceArgs: args, Subscription: r.Subscription, Quantity: r.Quantity, Ends: r.Ends, Discount: r.Discount}
+}
+
+type ChangeSubscriptionResponse struct {
+	rest.Status
+	Changed bool `json:"changed"`
+}
+
+// SaveDiscountRequest makes a discount (forge 88m-2).
+type SaveDiscountRequest struct {
+	Name    string     `json:"name"`
+	Percent int        `json:"percent"`
+	Months  int        `json:"months"`
+	Items   []string   `json:"items"`
+	Offered bool       `json:"offered"`
+	From    *time.Time `json:"from"`
+	Until   *time.Time `json:"until"`
+}
+
+func (r SaveDiscountRequest) ToArgs(args features.ServiceArgs) appcatalogservice.SaveDiscountArgs {
+	a := appcatalogservice.SaveDiscountArgs{ServiceArgs: args, Name: r.Name, Percent: r.Percent, Months: r.Months, Items: r.Items, Offered: r.Offered}
+	if r.From != nil {
+		a.From = *r.From
+	}
+	if r.Until != nil {
+		a.Until = *r.Until
+	}
+	return a
+}
+
+type SaveDiscountResponse struct {
+	rest.Status
+	ID string `json:"id"`
+}
+
+type StopDiscountRequest struct {
+	ID string `json:"id"`
 }

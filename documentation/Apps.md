@@ -1038,3 +1038,16 @@ Every process answers from memory and follows changes through the application ca
 **A new action that makes or changes a definition sets `Seat: authz.Builder`**; never check for the application in a command, and never keep a list of who may build elsewhere.
 
 Tests: `authz/Seats_test.go`, `conversation/made/seats_test.go`, `records/Seats_test.go`, `appcatalogservice/impl/sales_test.go`; Forge's `TestBoardsWithoutASeat`.
+
+## Built in forge 88m: subscribers, and discounts
+
+What is sold by subscription (*Built in forge 88j-2*) is seen and changed from the root tenant, for every tenant at once (`appcatalogservice/impl/Manage.go`, `apps/selling`).
+
+- **`apps.sales`** also says, for each subscription, its quantity, whether it is of extra people, how many people it includes, its price, what it brings a month (`monthly`, in cents: a twelfth of a yearly price, less its discount while that lasts, 0 on a trial or when it is not paid) and its discount; the discounts made; and for each tenant and application only named people use, how many are named of how many (`named`).
+- **Changes are Stripe's first.** `ChangeSubscription` (how many, ending when what is paid is over or not, a discount given or taken away), `SubscribeLink` (a page where the customer of a tenant that subscribes already takes something else), `SaveDiscount` and `StopDiscount` run Billing's own functions in the seller's tenant, as its Billing. What Billing keeps changes when Stripe's event arrives, never before, so a page says it is waiting.
+- **Who**: `appCatalog.offer` on the application, as for the rest of what is sold; each change is audited. No tenant's role reaches them.
+- **`manages`** is false while the seller's Billing is of a version without these functions: nothing can be changed until somebody presses *Update* on it there, and the page says so.
+- **REST** `/api/v1/apps/catalog/{subscribe-link,change-subscription,save-discount,stop-discount}`. What Billing refuses comes back as it says it (409 `billing_refused`); anything else only as a failure, since it might name a key.
+- **Browser** (`editors/tenants`): *Subscribers* above the tenants, and *Subscription* on each. `subscribers.ts` groups by tenant, or by customer where a subscription has no tenant yet.
+
+`Billing.md` › *Built in forge 88m-2* has the discounts. Tests: `impl/manage_test.go`, `selling_test.go`, `subscribers.test.ts`; Forge's `TestBillingDiscounts` and walk `088m`.

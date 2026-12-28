@@ -4,14 +4,14 @@
 // says who paid; nothing here is typed by hand but these three.
 
 import { useState } from 'react'
-import { Alert, Autocomplete, Checkbox, Chip, CircularProgress, FormControlLabel, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
+import { Alert, Autocomplete, Checkbox, CircularProgress, FormControlLabel, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
 import { useQuery } from '../../live/useQuery.ts'
 import ListSearchBox from '../../search/ListSearchBox.tsx'
 import { useListSearch } from '../../search/useListSearch.ts'
-import { AppCatalog, bundlesFirst, type AppOffer, type AppSales, type Paid, type SaleItem } from '../../services/AppCatalog.ts'
+import { AppCatalog, bundlesFirst, type AppOffer, type AppSales, type SaleItem } from '../../services/AppCatalog.ts'
 import type { TenantSummary } from '../../services/Tenants.ts'
-import { stampText } from '../../time/format.ts'
 import { useViewerZone } from '../../time/zone.ts'
+import Standing from './Standing.tsx'
 
 // Choosing a tenant, or none
 function TenantField({ label, tenants, value, onChange }: { label: string; tenants: TenantSummary[]; value: string; onChange: (id: string) => void }) {
@@ -54,20 +54,6 @@ function PeopleField({ item, onChange }: { item: SaleItem; onChange: (to: { seat
       <FormControlLabel control={<Checkbox size="small" checked={item.extra} onChange={(e) => onChange({ extra: e.target.checked })} />} label="Only adds people, one each" />
     </Stack>
   )
-}
-
-function Standing({ paid, status, zone }: { paid: Paid; status: string; zone?: string }) {
-  const until = stampText(paid.until, 'date', { zone })
-  switch (paid.standing) {
-    case 'paid':
-      return <Chip size="small" color="success" variant="outlined" label={paid.ends ? `Ends ${until}` : until ? `Paid until ${until}` : 'Paid'} />
-    case 'grace':
-      return <Chip size="small" color="warning" variant="outlined" label={`Not paid, works until ${until}`} />
-    case 'stopped':
-      return <Chip size="small" color="error" variant="outlined" label={`Stopped ${until}`} />
-    default:
-      return <Chip size="small" variant="outlined" label={status || 'Not paid yet'} />
-  }
 }
 
 function SalesTab({ tenants }: { tenants: TenantSummary[] }) {
