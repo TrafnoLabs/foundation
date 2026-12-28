@@ -35,7 +35,7 @@ type Linker interface {
 func (s *server) linkSubjects() map[string][]string {
 	out := map[string][]string{}
 	for id, im := range s.impls {
-		if im.Link == nil {
+		if im.Link == nil && im.Claim == nil {
 			continue
 		}
 		if len(s.o.Tenants) == 0 {
@@ -69,7 +69,7 @@ func (s *server) handleLink(m *nats.Msg) (rep connectors.LinkReply) {
 		return fail(connectors.CodeInvalid, "%v", err)
 	}
 	im, ok := s.impls[typ]
-	if !ok || im.Link == nil {
+	if !ok || im.Link == nil && im.Claim == nil {
 		return fail(connectors.CodeNotSupported, "%s signs nobody in", typ)
 	}
 	var req connectors.LinkRequest
@@ -91,11 +91,19 @@ func (s *server) handleLink(m *nats.Msg) (rep connectors.LinkReply) {
 	if err != nil {
 		return connectors.LinkReply{Error: connectors.AsError(err)}
 	}
+	if (req.Op == connectors.LinkClaim) != (im.Link == nil) {
+		if req.Op == connectors.LinkUnlink { // the service has nothing to forget it by
+			return rep
+		}
+		return fail(connectors.CodeNotSupported, "%s signs in another way", typ)
+	}
 	switch req.Op {
 	case connectors.LinkStart:
 		rep.URL, rep.Session, err = im.Link.Start(x, conn, req.Return, req.Person)
 	case connectors.LinkFinish:
 		rep.Token, rep.Account, err = im.Link.Finish(x, conn, req.Session)
+	case connectors.LinkClaim:
+		rep.Token, rep.Account, err = im.Claim(x, conn, req.Code)
 	case connectors.LinkUnlink:
 		err = im.Link.Unlink(x, conn)
 	default:

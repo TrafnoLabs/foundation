@@ -30,3 +30,16 @@ A new type passes `contracttest.Run`, and is wired in `wiring/bank.go`.
 ### Who keeps what it gives
 
 The Budget library app (`Budget.md` › *Built in forge 83b-1*). Whatever else keeps a bank's lines does the same three things: shows them only to people who sign in with a second step (`principal.secondStep()`, `RBAC.md`), keeps them closed to AI unless the person opens them, and erases them for good when asked (*Erase deleted records*, `Records.md`).
+
+## Built in forge 83b-3: SimpleFIN
+
+Built 2026-12-28. `bank.simplefin` (`bank/simplefin`), a second way to the same contract, for whoever keeps an account at SimpleFIN Bridge. The person signs in to their banks there, makes a **setup token** and pastes it; Axiom needs no account or keys of its own. Written from the protocol, and tested only against `simplefin/simplefinsim`: never yet with a real account.
+
+- **The token works once** (`Type.Link.Code`, `Connectors.md` › *Built in forge 83b-3*). It is traded for an address with a key in it, which is the connection's `oauth` secret; the token itself is kept nowhere. One used already is refused with the advice to make another.
+- **Only SimpleFIN's own hosts** (`simplefin.org` and below, over https) are ever asked, whatever a pasted token says, and no redirect is followed, since either would let a stranger's text choose where the server connects or where the key goes. The key is cut out of every error.
+- **It has no cursor.** What changed is worked out from ids over the last 90 days, the most one request may ask for; the cursor holds them as hashes. The first read goes back in five windows of 90 days, as far as the bank gives. A gap longer than 90 days is read back over. A daily read is two requests, of the 24 a day it allows; one answer serves for two minutes.
+- **A pending line that settles** comes under a new id with no word of the old one, so the two are matched by account, sign, words and at most 14 days.
+- **One connection holds all the person's banks**, so one bank's trouble is not the connection's: it goes in `accounts.list`'s **`notes`**, words for the person, while the rest is read and none of that bank's lines are taken away. Only a refused key is `auth`, and an unpaid subscription `unavailable`.
+- An account's name loses the number at its end, which `digits` tells, and any other number in it is cut to four digits.
+
+A type that reads several banks at once fills `notes` the same way; `banktest.control@1`'s `say` does it in tests, and the Budget app shows them.
