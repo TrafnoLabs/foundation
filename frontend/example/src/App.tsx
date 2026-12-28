@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import Connect from '@foundation/common/pages/Connect.tsx'
 import Home from '@foundation/common/pages/Home.tsx'
 import Invite from '@foundation/common/pages/Invite.tsx'
 import Login from '@foundation/common/pages/Login.tsx'
@@ -20,6 +21,14 @@ function App() {
             <Route path="/setup" element={<Login setup />} />
             <Route path="/invite" element={<Invite />} />
             <Route path="/lost" element={<Lost />} />
+            <Route
+              path="/connect"
+              element={
+                <RequireSession>
+                  <Connect />
+                </RequireSession>
+              }
+            />
             <Route
               path="/workbench"
               element={

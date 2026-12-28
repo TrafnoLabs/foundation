@@ -41,6 +41,8 @@ type Claims struct {
 	// At is when it was made, in milliseconds (forge 88l-2): iat has only
 	// seconds.
 	At int64 `json:"at,omitempty"`
+	// Program is the connection of a program's token (forge 077e-1).
+	Program string `json:"pid,omitempty"`
 }
 
 // KindGuestSession is a guest session's token kind (forge 68b-1).
