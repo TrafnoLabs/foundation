@@ -6,6 +6,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
+	"github.com/SgtFlame/foundation/backend/features/kb/pages"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 )
@@ -16,6 +17,7 @@ type service struct {
 
 	getUploads  func() volumeservice.Uploads // nil: what Late gave
 	getSettings func() config.Reader
+	viewer      *pages.Viewer // nil: what LateViewer gave
 }
 
 // The path helpers are shared with other services in volumeservice/Files.go.

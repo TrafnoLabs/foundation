@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/kb/pages"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/logging"
@@ -227,7 +228,7 @@ func (r *Reader) parsed(args features.ServiceArgs, file string, content []byte, 
 			return nil, nil, false
 		}
 		md := prosemirror.BriefPictures(prosemirror.Markdown(doc))
-		if len(md) > maxText {
+		if len(md) > pages.MaxText {
 			state.State, state.Message = volumeservice.Failed, "it holds too much text"
 			return nil, nil, false
 		}
@@ -247,9 +248,12 @@ func (r *Reader) parsed(args features.ServiceArgs, file string, content []byte, 
 		state.State, state.Message = volumeservice.Failed, "what it holds makes no document"
 		return nil, nil, false
 	}
-	kept, how := textOf(doc)
+	kept, how := pages.TextOf(doc)
 	state.State, state.Message, state.Pages, state.Unread = how.State, how.Message, how.Pages, how.Unread
-	if !state.HasText() {
+	switch {
+	case state.State == volumeservice.Scan:
+		return nil, resp.Packed, false // its pages are shown (forge 84c-1)
+	case !state.HasText():
 		return nil, nil, false
 	}
 	return &kept, resp.Packed, false

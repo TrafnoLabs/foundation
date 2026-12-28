@@ -1,4 +1,7 @@
-package reading
+// Package pages is a PDF of a Volume by its pages: the text kept of it, a
+// line for each of the file's (forge 84b-3), and what shows the pages and
+// marks a passage on them (forge 84c-1).
+package pages
 
 import (
 	"strings"
@@ -7,22 +10,37 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/text/pdfread"
 )
 
-// maxText is the most text kept of a file; what comes after it counts as
+// MaxText is the most text kept of a file; what comes after it counts as
 // pages not read.
-const maxText = 20 << 20
+const MaxText = 20 << 20
 
-// textOf is a PDF's text as Markdown, a line for each of its lines: what is
+// TextOf is a PDF's text as Markdown, a line for each of its lines: what is
 // a heading is one here, an empty line stands between paragraphs, and between
 // two pages unless a sentence goes on from one to the other. It also gives
 // how reading it stands.
-func textOf(d pdfread.Doc) (volumeservice.KeptText, volumeservice.KeptState) {
+func TextOf(d pdfread.Doc) (volumeservice.KeptText, volumeservice.KeptState) {
+	kept, state, _ := textOf(d)
+	return kept, state
+}
+
+// origin is which lines of the file, from and to, both counted from 0 on
+// their page, a line of its text was made of; the zero one is an empty line's.
+type origin struct {
+	page     int // from 1
+	from, to int
+}
+
+// textOf also gives where each line of the text comes from.
+func textOf(d pdfread.Doc) (volumeservice.KeptText, volumeservice.KeptState, []origin) {
 	state := volumeservice.KeptState{Pages: d.Count}
 	kept := volumeservice.KeptText{Pages: make([]int, 0, len(d.Pages))}
 	var b strings.Builder
 	line := 1 // the one written next
-	write := func(s string) {
+	var origins []origin
+	write := func(s string, from origin) {
 		b.WriteString(s)
 		b.WriteByte('\n')
+		origins = append(origins, from)
 		line++
 	}
 	// The pages up to n start at the line written next: one without text
@@ -35,7 +53,7 @@ func textOf(d pdfread.Doc) (volumeservice.KeptText, volumeservice.KeptState) {
 	gap := false // an empty line is due before the next text
 	var pictures, broken int
 	for n, p := range d.Pages {
-		full := b.Len() >= maxText
+		full := b.Len() >= MaxText
 		switch {
 		case full && len(p.Lines) > 0:
 			state.Unread = append(state.Unread, n+1)
@@ -48,7 +66,7 @@ func textOf(d pdfread.Doc) (volumeservice.KeptText, volumeservice.KeptState) {
 		}
 		started := false
 		for i := 0; i < len(p.Lines) && !full; i++ {
-			l := p.Lines[i]
+			l, first := p.Lines[i], i
 			text := l.Text
 			// Words broken over two lines are whole again, and a heading of
 			// several lines is one
@@ -66,7 +84,7 @@ func textOf(d pdfread.Doc) (volumeservice.KeptText, volumeservice.KeptState) {
 				gap = true
 			}
 			if gap {
-				write("")
+				write("", origin{})
 				gap = false
 			}
 			if !started {
@@ -74,9 +92,9 @@ func textOf(d pdfread.Doc) (volumeservice.KeptText, volumeservice.KeptState) {
 				started = true
 			}
 			if l.Heading > 0 {
-				write(strings.Repeat("#", min(l.Heading, 6)) + " " + text)
+				write(strings.Repeat("#", min(l.Heading, 6))+" "+text, origin{n + 1, first, i})
 			} else {
-				write(plain(text))
+				write(plain(text), origin{n + 1, first, i})
 			}
 			switch {
 			case i+1 < len(p.Lines):
@@ -107,7 +125,7 @@ func textOf(d pdfread.Doc) (volumeservice.KeptText, volumeservice.KeptState) {
 	default:
 		state.State = volumeservice.Empty
 	}
-	return kept, state
+	return kept, state, origins
 }
 
 // ends tells whether a page's last line ends a sentence, rather than going on
