@@ -14,7 +14,8 @@
     "budgetBank",
     "budgetAccount",
     "budgetTransaction",
-    "budgetRule"
+    "budgetRule",
+    "budgetSheet"
   ],
   "commands": [
     {
@@ -212,6 +213,27 @@
       "action": "entity:budgetPlan.update",
       "title": "Say who reads what is in a budget",
       "description": "Gives what is in a budget its readers, after it was shared, deleted or opened to AI (forge 83a-1), or removes it when the budget is gone for good. The app does this itself, some at a time."
+    },
+    {
+      "type": "sheet.make",
+      "graph": "cmd-budget-sheet-make",
+      "action": "entity:budgetSheet.update",
+      "title": "Make a budget's spreadsheet",
+      "description": "Gives a budget its own spreadsheet (forge 83c-1), with its tables Plan and Paydays to start from. It is read by those the budget is shared with and nobody else. A budget has one."
+    },
+    {
+      "type": "sheet.plan",
+      "graph": "cmd-budget-sheet-plan",
+      "action": "entity:budgetLine.update",
+      "title": "Type in the table Plan",
+      "description": "Takes what one gesture typed in a budget's table Plan in a spreadsheet (forge 83c-1): a line's name or what it is every month, one month of it, new lines and lines taken out, all of it or none. What is refused is named at its cell, a figure somebody else changed meanwhile among it."
+    },
+    {
+      "type": "sheet.paydays",
+      "graph": "cmd-budget-sheet-paydays",
+      "action": "entity:budgetLine.update",
+      "title": "Type in the table Paydays",
+      "description": "Takes what one gesture typed in a budget's table Paydays in a spreadsheet (forge 83c-1): the hours of paychecks, or what arrives, all of it or none. One that came already is refused."
     }
   ],
   "queries": [
@@ -241,6 +263,31 @@
       "description": "What came into and went out of the accounts of a budget's banks in one month, newest first: {month, lines: [{id, account, accountName, day, amount (money out is below zero), description, merchant, category (what the service takes it for), pending}], in, out, count}, or null when there is no such budget; empty for a caller who signs in without a second step. params {plan, month (this one in the budget's zone when left out), account?}."
     },
     {
+      "name": "sheetPlan",
+      "graph": "qry-budget-sheetPlan",
+      "description": "A budget's table Plan for a spreadsheet: a row for each source of income and each line, a column for every month's usual amount and one for each of twelve months, and below them in, out, put aside, left and the balance at each month's end: {title, columns, rows, ai (whether AI may read it)} as sheets.Data, or null when there is none the caller may read. params {plan}."
+    },
+    {
+      "name": "sheetPaydays",
+      "graph": "qry-budget-sheetPaydays",
+      "description": "A budget's table Paydays for a spreadsheet: a row for each paycheck of twelve months, with its hours, what is kept back, what arrives and what came: {title, columns, rows, ai (whether AI may read it)} as sheets.Data, or null when there is none the caller may read. params {plan}."
+    },
+    {
+      "name": "sheetPlans",
+      "graph": "qry-budget-sheetPlans",
+      "description": "The budgets whose table Plan the caller may put in a spreadsheet: {tables: [{name, params: {plan}}]}."
+    },
+    {
+      "name": "sheetPaychecks",
+      "graph": "qry-budget-sheetPaychecks",
+      "description": "The budgets whose table Paydays the caller may put in a spreadsheet: {tables: [{name, params: {plan}}]}."
+    },
+    {
+      "name": "sheet",
+      "graph": "qry-budget-sheet",
+      "description": "Whether a budget has its own spreadsheet: {id (of its budgetSheet record, empty when it has none yet), changes (whether the caller may change it)}, or null when there is no such budget for the caller. params {plan}."
+    },
+    {
       "name": "compare",
       "graph": "qry-budget-compare",
       "description": "One month of a budget beside what its banks gave: {name, currency, changes, today, month, problem, rules: [{id, says, category, since}], comparison: {asOf, planned, spent, expected, came (money in), categories: [{id, name, colour, planned, spent, left, over}], items: [{ref, kind, name, day, amount, came, on, state: came, offered (a line looks like it), late, missed or ahead}], waiting (items with no line yet that one of the month may be), lines: [{id, day, name, amount, pending, category (an id, - for not counted), by (you, plan, rule or bank), planned (a ref), plannedName, plannedDay, how, moved, apart, said, like}], offers: [{line, name, day, amount, ref, kind, as, due, expected}]}}, or null when there is none the caller may read; comparison is null without a bank that was read, and for who signs in without a second step. params {plan, month? (this one)}."
@@ -263,7 +310,8 @@
         "entity:budgetBank.*",
         "entity:budgetAccount.*",
         "entity:budgetTransaction.*",
-        "entity:budgetRule.*"
+        "entity:budgetRule.*",
+        "entity:budgetSheet.*"
       ]
     },
     {
@@ -282,7 +330,8 @@
         "entity:budgetBank.*",
         "entity:budgetAccount.*",
         "entity:budgetTransaction.*",
-        "entity:budgetRule.*"
+        "entity:budgetRule.*",
+        "entity:budgetSheet.*"
       ]
     },
     {
@@ -301,7 +350,8 @@
         "entity:budgetBank.*",
         "entity:budgetAccount.*",
         "entity:budgetTransaction.*",
-        "entity:budgetRule.*"
+        "entity:budgetRule.*",
+        "entity:budgetSheet.*"
       ]
     }
   ],

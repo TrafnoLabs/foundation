@@ -146,7 +146,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Description: "Refuses the command with a problem, in words a model can act on, and ends the run; nothing is committed",
 		Example:     "Reject \"a node cannot be joined to itself\" when source == target",
 		Config:      json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","title":"Path","description":"What is wrong, e.g. args.target"},"fix":{"type":"string","title":"Fix","description":"How to fix it"},"code":{"type":"string","title":"Code","description":"An error code a caller can test, such as head_moved; command_rejected when left out (forge 18a)"}}}`),
-		Pins:        cognition.Pins{In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("message", "Message", "string", "Why the command is refused")}},
+		Pins: cognition.Pins{In: []cognition.Pin{cognition.ExecPin(cognition.Then, ""), cognition.DataPin("message", "Message", "string", "Why the command is refused"),
+			{ID: "problems", Name: "Problems", Type: "json", Optional: true, Description: "Several problems instead, each at what it is about: [{path, message, fix, code}]; with none, Message is the problem (forge 83c-1)"}}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			var c struct{ Path, Fix, Code string }
 			if err := x.Config(&c); err != nil {
@@ -155,6 +156,14 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			h, ok := x.Host.(*CommandHost)
 			if !ok {
 				return nil, "", fmt.Errorf("Reject runs only in a command graph")
+			}
+			var many []live.Problem
+			if raw, err := json.Marshal(in["problems"]); err == nil {
+				_ = json.Unmarshal(raw, &many)
+			}
+			if len(many) > 0 {
+				h.Problems = append(h.Problems, many...)
+				return nil, "", nil
 			}
 			msg, _ := cognition.Get[string](in, "message")
 			h.Problems = append(h.Problems, live.Problem{Code: c.Code, Path: c.Path, Message: msg, Fix: c.Fix})

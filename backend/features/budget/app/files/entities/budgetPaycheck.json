@@ -104,7 +104,8 @@
     "commands": [
       "budget.paycheck.set",
       "budget.income.remove",
-      "budget.reach.apply"
+      "budget.reach.apply",
+      "budget.sheet.paydays"
     ]
   },
   "titleField": "note"

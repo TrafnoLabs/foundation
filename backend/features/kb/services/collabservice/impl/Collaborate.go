@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/collabservice"
@@ -35,6 +36,7 @@ func (s *service) Collaborate(args collabservice.CollaborateArgs) collabservice.
 	c := newClient(args.Conn, cancel)
 	c.readOnly, c.suggestOnly, c.args = readOnly, suggestOnly, args.ServiceArgs
 	go c.writeLoop(ctx)
+	go r.keepLooking(ctx, c)
 
 	if err := r.join(c); err != nil {
 		r.leave(c)
@@ -55,6 +57,38 @@ func (s *service) Collaborate(args collabservice.CollaborateArgs) collabservice.
 			return collabservice.CollaborateResponse{Common: features.OK()}
 		}
 		r.handle(c, msg)
+	}
+}
+
+// lookAgain is how often a room asks whether those in it may still be there.
+var lookAgain = 5 * time.Second
+
+// keepLooking drops c once it may no longer read the document (forge 83c-1):
+// somebody a thing was shared with, and is no more, gets nothing further of
+// it however their browser behaves. One who may do more or less than when
+// they joined opens it again.
+func (r *room) keepLooking(ctx context.Context, c *client) {
+	t := time.NewTicker(lookAgain)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		readOnly, suggestOnly, failed := r.mayChange(c.args)
+		switch {
+		case ctx.Err() != nil:
+			return
+		case failed != nil && failed.Code >= http.StatusInternalServerError:
+			// it could not be told; ask again
+		case failed != nil:
+			c.drop(failed)
+			return
+		case readOnly != c.readOnly || suggestOnly != c.suggestOnly:
+			c.drop(c.args.Fail(http.StatusNotFound, errNotOpen()))
+			return
+		}
 	}
 }
 

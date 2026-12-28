@@ -90,3 +90,29 @@ Built 2026-12-28. The maths is `budget/actual.go` and `budget/compare.go`. **Onl
 - **Erasing**: what was said of a line goes with it when its bank is taken away or its account left out. Rules stay, since they are the person's own, and go with the budget; they hold words from the bank, so they too are read only with a second step.
 
 **Later parts**: a line from a file (83b-4) is a `budgetTransaction` like any other and needs nothing here. Read what happened from `budget.compare`, never by adding up lines in a page or a sheet. A planned payment paid some other way (in cash, from another bank) cannot be marked as paid yet; type its month over.
+
+## Built in forge 83c-1: the budget in a spreadsheet
+
+Built 2026-12-28. The same budget, typed in a sheet by several people at once. Its cells are the budget's records, through the linked tables of [Sheets.md](Sheets.md#built-in-forge-80b-1-linked-tables); what the tables are and what typing in them does is Go (`budget/sheet`, pure), over the same forecast as the pages.
+
+- **Two tables**, `budget.plan` and `budget.paydays` (`wiring/budget.go`), read by `budget.sheetPlan` and `budget.sheetPaydays {plan}` and written by `budget.sheet.plan` and `budget.sheet.paydays`:
+
+| Typed in | Does |
+|---|---|
+| *Every month* of a line that goes out monthly | changes the line's amount |
+| a month of a line | types over that month (`budgetMonth`); emptied, it is the line's again |
+| a name | renames the line or the income |
+| a new row, with a name and an amount | a bill of every month, from the first of the next one |
+| a row taken out | removes the line and its months |
+| a payday's hours, or what arrives | types over that paycheck (`budgetPaycheck`); emptied, it is worked out again |
+| a total, an income's month, a paycheck that came | refused at the cell, saying where it is changed |
+
+- The window is twelve months from the first of this one, in the budget's zone, and the tables are read again at midnight. A line that does not go monthly shows its monthly average, not for typing. The first month's totals begin on the opening day, and a note says so.
+- **Two people in one cell**: a command reads what was typed over by id with *Get records* ([Records.md](Records.md)), so the later of two is told what the other made it, however close together they are. Everything one gesture did is kept or refused together.
+- **The workbook** is the `budgetSheet` record whose id is the budget's, made once by `budget.sheet.make` with a sheet for each table. It holds what people put beside the tables, and no name or figure of theirs. Its readers and changers are the budget's (`budget-reach`), nobody writes them by hand, and it goes when the budget does. It is in no search index.
+- **AI** is given a table only when the budget is open to it (`sheets.Table.ForModel`).
+- `budget.sheetPlans` and `budget.sheetPaychecks` offer both tables in any other spreadsheet to those who may read the budget; anyone else who opens that spreadsheet sees *Not shared with you* there.
+
+**Tested by** `go test ./features/budget/sheet ./features/budget/app` (each row of the table above, two people at once, who is let in) and Forge's `walks/83c-1.cjs`.
+
+**Later parts**: a new column or row of the tables goes in `budget/sheet`, with its reason to refuse in words for whoever typed; what really happened stays on the Months page, read from `budget.compare`.

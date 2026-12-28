@@ -96,6 +96,7 @@ func Contribute(reg *extensions.Registry) {
 	})
 	contributeBank(reg)
 	contributeCompare(reg)
+	contributeSheet(reg)
 }
 
 const actualPin = "What the budget's banks gave, in place of what the plan says is in the account: {asOf (the last day they were read), accounts: [{id, kind, balance, apart, skipped}], lines: [{id, account, day, amount, description, merchant, category, pending, said (the category a person gave it, or - for not counted), planned (what a person said it was planned as, or -)}], rules: [{says, category, since}], categories: [{id, name, colour}]}. Without an account whose balance is known the plan stands alone"

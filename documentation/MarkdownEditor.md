@@ -286,3 +286,7 @@ A picture in a rich-text document (`editors/richtext/pictureNode.ts`, `PictureDi
 - A link to a heading of the same text (`#the-main-ideas`) scrolls `MarkdownText` there.
 - `MarkdownText`'s `start` hears each new text and gives the line it is shown from. `mui.markdown` uses it for a followed link (`ui/renderers/mui/followed.ts`), which waits in the module rather than in the component, since the component may be gone while the next file loads.
 - Tests: `ui/renderers/mui/followed.test.ts`; forge's `walks/170j-11.cjs`.
+
+## Changed in forge 83c-1: a room looks again
+
+A room asks every five seconds whether each person in it may still be there (`keepLooking`, `collabservice/impl/Collaborate.go`). Somebody a document is shared with no more is put out of its room and gets nothing further of it, whatever their browser does. Somebody who may do more or less than when they came is put out too, and their editor opens the room again as they may now. When the answer cannot be had, they stay and it is asked again.

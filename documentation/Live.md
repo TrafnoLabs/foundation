@@ -390,3 +390,7 @@ A target erased and then made again has nothing to wait for: `WaitFor` and the r
 ## Changed in forge 97c-1: a session that says where things came from
 
 `ui.inspect {session, on}` asks a UI session to send each node's places, or to stop; the whole tree follows as `ui.tree`. `ui.open` takes `inspect`, and `ui.tree` says `mayInspect`. A person without `app.write` on the page's app gets `ui.error` with `access_denied` and the page stays as it was (`ServerUI.md` › *Built in forge 97c-1*).
+
+## Changed in forge 83c-1: several problems from a graph
+
+*Reject* takes an optional **Problems**, a list of `{path, message, fix?, code?}`, in place of its one message, so a command graph can say what is wrong with each part of what it was sent, such as each cell of a pasted block.

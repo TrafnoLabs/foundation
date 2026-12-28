@@ -396,6 +396,40 @@
       }
     },
     {
+      "id": "sheets",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 2000
+      },
+      "config": {
+        "entity": "budgetSheet"
+      }
+    },
+    {
+      "id": "sheetsW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 2000
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "sheetsSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 5440,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetSheet"
+      }
+    },
+    {
       "id": "set",
       "type": "data.expression",
       "position": {
@@ -412,11 +446,11 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 2000
+        "y": 2200
       },
       "config": {
         "type": "string",
-        "expr": "kind != \"app\" ? \"only the app does this\" : len(incomes ?? []) + len(off ?? []) + len(checks ?? []) + len(lines ?? []) + len(months ?? []) + len(cats ?? []) + len(banks ?? []) + len(accounts ?? []) + len(txns ?? []) + len(rules ?? []) == 0 ? \"nothing is left to do\" : \"\""
+        "expr": "kind != \"app\" ? \"only the app does this\" : len(incomes ?? []) + len(off ?? []) + len(checks ?? []) + len(lines ?? []) + len(months ?? []) + len(cats ?? []) + len(banks ?? []) + len(accounts ?? []) + len(txns ?? []) + len(rules ?? []) + len(sheets ?? []) == 0 ? \"nothing is left to do\" : \"\""
       }
     },
     {
@@ -1136,6 +1170,66 @@
       },
       "to": {
         "node": "rulesSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sheets",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "sheets",
+        "pin": "records"
+      },
+      "to": {
+        "node": "sheetsW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "sheets",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "sheets"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sheetsW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "sheetsW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sheetsSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "rulesSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "sheetsSet",
         "pin": "then"
       }
     }

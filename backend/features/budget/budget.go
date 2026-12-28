@@ -164,7 +164,11 @@ type LineMonth struct {
 	Usual   string `json:"usual"`
 	Changed bool   `json:"changed"`
 	Note    string `json:"note,omitempty"`
-	cents   int64
+	// Whole and WholeUsual are of the whole month, also where the plan
+	// begins or ends in it (forge 83c-1).
+	Whole      string `json:"-"`
+	WholeUsual string `json:"-"`
+	cents      int64
 }
 
 // IncomeMonth is what one source brings in one month.
