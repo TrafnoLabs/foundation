@@ -8,7 +8,7 @@ import type { SheetController } from '../../sheets/controller.ts'
 import type { CellId } from '../../sheets/engine.ts'
 import { show } from '../../sheets/format.ts'
 import type { Extent } from '../../sheets/formula.ts'
-import { isError } from '../../sheets/values.ts'
+import { isError, type Value } from '../../sheets/values.ts'
 import type { Look } from '../../sheets/workbook.ts'
 import { alphaOf, isHex, mix, readable, textOn } from '../../theme/color.ts'
 
@@ -34,6 +34,8 @@ export interface Colours {
   head: string
   headOn: string
   accent: string
+  proposed: string // under what somebody proposes
+  proposedMark: string
   error: string
   series: string[] // for the cells a formula names
   family: string
@@ -47,7 +49,7 @@ export function coloursOf(theme: Theme): Colours {
   const wanted = [accent, '#d93025', '#9334e6', '#188038', '#e37400', '#00838f', '#c2185b']
   return {
     paper, accent, text: p.text.primary, dim: p.text.secondary,
-    line: mix(paper, ink, p.mode === 'dark' ? 0.16 : 0.13), head: mix(paper, ink, 0.05), headOn: mix(paper, accent, 0.28),
+    line: mix(paper, ink, p.mode === 'dark' ? 0.16 : 0.13), head: mix(paper, ink, 0.05), headOn: mix(paper, accent, 0.28), proposed: mix(paper, p.success.main, 0.2), proposedMark: p.success.main,
     error: p.error.main, series: wanted.map((c) => readable(c, [paper], 3) ?? c), family: String(theme.typography.fontFamily),
   }
 }
@@ -59,10 +61,12 @@ export interface Shown {
   align: 'left' | 'center' | 'right'
   number: boolean
   error: boolean
+  value?: Value // when it is not what the cell holds
   // Of a linked table's cell
   head?: boolean // the names of its columns
   dim?: 'waiting' | 'hint' | 'message'
   mark?: 'changed' | 'note' | 'refused'
+  proposed?: 'new' | 'emptied' | 'old' // somebody proposes another content (80b-3): old, when the cell was changed since
 }
 
 const named: Record<string, string> = { red: '#d93025', blue: '#1a73e8', green: '#188038', black: '#000000', white: '#ffffff', yellow: '#b58900', cyan: '#00838f', magenta: '#c2185b' }
@@ -85,6 +89,21 @@ export function shownCell(c: SheetController, at: CellId): Shown {
   else if (linked.note) shown.mark = 'note'
   if (linked.row === 'new' && linked.first && v === null && !linked.needs && !c.readOnly) return { ...shown, text: 'Add a line…', dim: 'hint', align: 'left' }
   return shown
+}
+
+// As the grid shows it: what is proposed for a cell stands in it, marked,
+// until somebody takes or leaves it
+export function cellWithProposal(c: SheetController, at: CellId): Shown {
+  const now = shownCell(c, at)
+  const p = c.proposal(at)
+  if (!p) return now
+  if (!p.fresh) return { ...now, proposed: 'old' }
+  if (p.to === undefined) return { ...now, look: { ...now.look, s: true }, proposed: 'emptied' }
+  const v = c.comesTo(at)
+  const look = p.n ? { ...now.look, n: p.n } : now.look
+  const { text, colour } = show(v, look.n)
+  const [number, error] = [typeof v === 'number', isError(v)]
+  return { text, look, number, error, colour: colour && named[colour], align: look.al ?? (number ? 'right' : typeof v === 'boolean' || error ? 'center' : 'left'), value: v, proposed: 'new' }
 }
 
 export const fontOf = (look: Look, colours: { family: string }) => `${look.i ? 'italic ' : ''}${look.b ? '700 ' : '400 '}13px ${colours.family}`
@@ -262,8 +281,8 @@ function paintPane(ctx: CanvasRenderingContext2D, s: Scene, p: Pane, X: (i: numb
     }
   }
   each((cell, _c, _r, x, y, w, h) => {
-    if (!cell.look.bg && !cell.head) return
-    ctx.fillStyle = cell.look.bg ?? colours.head
+    if (!cell.look.bg && !cell.head && !cell.proposed) return
+    ctx.fillStyle = cell.proposed && cell.proposed !== 'old' ? colours.proposed : (cell.look.bg ?? (cell.head ? colours.head : colours.paper))
     ctx.fillRect(x, y, w, h)
   })
   ctx.fillStyle = colours.line
@@ -275,10 +294,11 @@ function paintPane(ctx: CanvasRenderingContext2D, s: Scene, p: Pane, X: (i: numb
   const text = (cell: Shown, col: number, row: number, x: number, y: number, w: number, h: number) => {
     if (cell.text === '') return
     const look = cell.look
+    const waits = cell.proposed && cell.proposed !== 'old'
     ctx.font = fontOf(cell.dim ? { ...look, i: true } : look, colours)
-    const under = look.bg ?? colours.paper
+    const under = waits ? colours.proposed : (look.bg ?? colours.paper)
     const own = look.c ?? cell.colour
-    ctx.fillStyle = cell.error ? colours.error : cell.dim && !look.bg ? colours.dim : own && isHex(own) ? (readable(own, [under], 3) ?? own) : look.bg ? textOn(look.bg) : colours.text
+    ctx.fillStyle = cell.error ? colours.error : cell.dim && !look.bg ? colours.dim : own && isHex(own) ? (readable(own, [under], 3) ?? own) : !waits && look.bg ? textOn(look.bg) : colours.text
     let said = cell.text
     let [cx, cw] = [x, w]
     if (look.wrap) {
@@ -302,7 +322,7 @@ function paintPane(ctx: CanvasRenderingContext2D, s: Scene, p: Pane, X: (i: numb
     if (wide > w - 2 * pad) {
       if (cell.number) {
         // a figure that does not fit is not shown cut off: it would be another
-        said = look.n ? '' : shorter(ctx, c.w.value(at(col, row)) as number, w - 2 * pad)
+        said = look.n ? '' : shorter(ctx, (cell.value ?? c.w.value(at(col, row))) as number, w - 2 * pad)
         if (!said) said = '#'.repeat(Math.max(1, Math.floor((w - 2 * pad) / Math.max(1, widthOf(ctx, '#')))))
         wide = widthOf(ctx, said)
       } else {
@@ -354,8 +374,8 @@ function paintPane(ctx: CanvasRenderingContext2D, s: Scene, p: Pane, X: (i: numb
 
   // What was typed over, not taken, or has a note to it
   each((cell, _c, _r, x, y, w, h) => {
-    if (!cell.mark) return
-    const colour = cell.mark === 'refused' ? colours.error : cell.mark === 'changed' ? colours.accent : colours.dim
+    if (!cell.mark && cell.proposed !== 'old') return
+    const colour = cell.proposed ? colours.proposedMark : cell.mark === 'refused' ? colours.error : cell.mark === 'changed' ? colours.accent : colours.dim
     ctx.fillStyle = colour
     ctx.beginPath()
     ctx.moveTo(x + w - 8, y)

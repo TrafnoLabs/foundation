@@ -264,6 +264,7 @@ var Services = []services.Spec{
 			{Name: "OpenDoc"},
 			{Name: "Collaborate", Local: true},
 			{Name: "EditFile"},
+			{Name: "ProposeCells"},
 			{Name: "EditDoc"},
 			{Name: "SuggestDoc"},
 			{Name: "RestoreDoc"},
