@@ -111,4 +111,26 @@ A file is brought in as sheets, and a spreadsheet is taken out as a file. What p
 - Forge's `documentation/walks/080a-4.cjs`: two people, a reader and a phone.
 
 ### Not built
-Charts, merged cells, notes, conditional colours and choices in a cell, in or out; the older `.xls`; linked tables as more than their figures in a file taken out.
+Charts (a sheet's own too, 80b-2), merged cells, notes, conditional colours and choices in a cell, in or out; the older `.xls`; linked tables as more than their figures in a file taken out.
+
+## Built in forge 80b-2: charts
+
+Built 2026-12-28. *Chart of the selected cells* in the toolbar makes a chart of what is selected, or of the block round the one cell one is in, and lays it over the sheet beside them.
+
+### In the workbook (`src/sheets/charts.ts`)
+- **A chart is two entries of its sheet's extras**: `<id>` says what it shows (`chart` its kind, `of` its cells by the ids of their rows and columns, `firstRow` and `firstCol` whether those are names, `by`, `title`), and `<id>/at` where it stands (the cell it hangs on, how far from it, its size). They are apart so that moving and renaming one at once keep both. The server keeps them as they are.
+- **`figures` reads the cells when the chart is drawn**; no value is kept with it, so a linked table's figures never reach the file. Hidden and empty rows are left out, and so are a linked table's totals beside its lines. At most 500 points, and it is said when there are more.
+- **It follows its cells** as a formula's range does: a row put in is in it, and a block whose edge is deleted ends at the next one. When all are gone the chart stays and says so. One that reaches a linked table's last line has later lines too.
+- `guess` says which row and column are names, which way it goes, and lines for dates. `drawingOf` makes seven and *Other* of more, and for a pie the first series, above zero.
+
+### On the screen
+- `editors/sheet/Charts.tsx` draws them in the grid's own pane, so they scroll with it. A chart is dragged and sized with the mouse, moved with the arrows (sized with Shift), deleted with Delete; a picked one's cells are outlined. Its title is typed in place, its kind is one press, the rest is in *Change what it shows*. On a phone it has one large corner to size it by.
+- Its figures are a table for a screen reader.
+- **`components/charts/ChartPicture.tsx` is the drawing**, for `mui.chart` and sheets alike. A legend now stands in the order the series were given, and a pie goes clockwise from the top.
+
+### Tested by
+- `src/sheets/charts.test.ts`, and a chart of a linked table in `linked.test.ts`.
+- Forge's `documentation/walks/080b-2.cjs`: two people and a phone.
+
+### Not built
+Charts in an Excel file, which says *Without the charts*; charts of another sheet's cells or of several blocks; a chart's own colours and axis limits.

@@ -17,6 +17,7 @@ import { useUiHost } from '../../ui/UiHostContext.ts'
 import type { CollabSession } from '../markdown/collab/CollabSession.ts'
 import { useCollabState } from '../markdown/collab/useCollabSession.ts'
 import MarkdownStatusBar from '../markdown/MarkdownStatusBar.tsx'
+import { InsertChart } from './Charts.tsx'
 import { workbookOf } from './content.ts'
 import { FilesButton, FilesTold } from './Files.tsx'
 import { InsertTable, LinkedNote, LinkedRefusal } from './Linked.tsx'
@@ -125,7 +126,7 @@ function Sheet({ c, tenant, session, readOnly, label, toolbar, quiet, minHeight,
 
   return (
     <Stack aria-label={label} data-sheet {...files.drop} sx={{ height: maxHeight || minHeight ? undefined : '100%', ...(minHeight || maxHeight ? { height: maxHeight ?? minHeight } : {}), minHeight: 0, bgcolor: 'background.paper', position: 'relative' }}>
-      {toolbar && <SheetBar c={c} onFind={onFind} more={<><InsertTable c={c} tenant={tenant} /><FilesButton c={c} files={files} name={label || c.w.sheetName(c.sheet) || 'Spreadsheet'} /></>} />}
+      {toolbar && <SheetBar c={c} onFind={onFind} more={<><InsertChart c={c} /><InsertTable c={c} tenant={tenant} /><FilesButton c={c} files={files} name={label || c.w.sheetName(c.sheet) || 'Spreadsheet'} /></>} />}
       <FormulaBar c={c} colours={colours} grid={input} />
       <SheetGrid c={c} input={input} peers={peers} onMenu={setMenu} onFind={onFind} />
       {finding && <Finder c={c} onClose={() => {
