@@ -1,1 +1,1 @@
-| [VolumeFiles.md](VolumeFiles.md) | PDF and Word files in Volumes (forge 84b-2): file types and what may be done with each, uploads in pieces, names, who may, downloads, following an open folder |
+| [VolumeFiles.md](VolumeFiles.md) | PDF and Word files in Volumes (forge 84b-2): file types and what may be done with each, uploads in pieces, names, who may, downloads, following an open folder; how they are read, searched and cited (84b-3); a PDF's pages shown with the cited passage marked (84c-1) |

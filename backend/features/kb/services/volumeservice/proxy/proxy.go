@@ -101,6 +101,26 @@ func (p *Proxy) ReadFile(args volumeservice.ReadFileArgs) volumeservice.ReadFile
 	return services.NotServed[volumeservice.ReadFileResponse](Service, "ReadFile", services.CodeLocal)
 }
 
+func (p *Proxy) OpenPages(args volumeservice.OpenPagesArgs) volumeservice.OpenPagesResponse {
+	return services.Call[volumeservice.OpenPagesResponse](p.C, Service, "OpenPages", args)
+}
+
+func (p *Proxy) ReadPage(args volumeservice.ReadPageArgs) volumeservice.ReadPageResponse {
+	return services.Call[volumeservice.ReadPageResponse](p.C, Service, "ReadPage", args)
+}
+
+func (p *Proxy) DrawPage(args volumeservice.DrawPageArgs) volumeservice.DrawPageResponse {
+	return services.Call[volumeservice.DrawPageResponse](p.C, Service, "DrawPage", args)
+}
+
+func (p *Proxy) FindInPages(args volumeservice.FindInPagesArgs) volumeservice.FindInPagesResponse {
+	return services.Call[volumeservice.FindInPagesResponse](p.C, Service, "FindInPages", args)
+}
+
+func (p *Proxy) MarkPassage(args volumeservice.MarkPassageArgs) volumeservice.MarkPassageResponse {
+	return services.Call[volumeservice.MarkPassageResponse](p.C, Service, "MarkPassage", args)
+}
+
 func (p *Proxy) FileSpace(args volumeservice.FileSpaceArgs) volumeservice.FileSpaceResponse {
 	return services.Call[volumeservice.FileSpaceResponse](p.C, Service, "FileSpace", args)
 }
