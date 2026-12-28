@@ -82,7 +82,7 @@ func TestInspect(t *testing.T) {
 	}
 	for key, want := range map[string]string{
 		"title": "appFrame@1:root/title",
-		"root":  "appFrame@1:root page:/mine",
+		"root":  "appFrame@1:root page:/mine myTasks:",
 		"h":     "myTasks@1:root/h",
 		"name":  "row@1:root/name",
 		"chip":  "myTasks@1:root/rows/row/chip", // what the page put in the row is the page's
@@ -99,7 +99,7 @@ func TestInspect(t *testing.T) {
 	if got := p.src("page_"); got != "taskDetail@1:id page:/task/:id" {
 		t.Errorf("the task's page came from %q", got)
 	}
-	if got := p.src("root"); got != "appFrame@1:root page:/task/:id" {
+	if got := p.src("root"); got != "appFrame@1:root page:/task/:id taskDetail:" {
 		t.Errorf("its frame came from %q", got)
 	}
 	svc.Inspect(uiservice.InspectArgs{ServiceArgs: as(owner), Session: p.s})

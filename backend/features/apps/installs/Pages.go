@@ -439,6 +439,16 @@ func pagePlace(r *ui.Render, pg apps.Page) string {
 	return ui.PagePlace + pg.Route
 }
 
+// framePlace is where what the frame draws around a page says it is: the
+// page, then the prefab the page draws as a whole, so that its title leads
+// to what the page is for even where only the prefab was described
+func framePlace(r *ui.Render, pg, drawn apps.Page) string {
+	if at := pagePlace(r, pg); at != "" {
+		return at + " " + drawn.Prefab + ":"
+	}
+	return ""
+}
+
 // manifestOf is the manifest a main page follows: an installed version's,
 // which never changes, or a draft run's, read again as it changes. render
 // reads it while rendering, so a change renders the page again; handle
@@ -546,7 +556,7 @@ func mainPage(page ui.Page, src manifestOf, fr frames, docs string) ui.Page {
 				given[p] = all[p]
 			}
 		}
-		return &ui.Node{Type: ui.PrefabPrefix + frame, Key: "root", Props: given, Src: pagePlace(r, pg),
+		return &ui.Node{Type: ui.PrefabPrefix + frame, Key: "root", Props: given, Src: framePlace(r, pg, drawn),
 			On:    map[string]ui.On{"navigate": {Handler: handlerNavigate}, "back": {Handler: handlerBack}, "forward": {Handler: handlerForward}},
 			Slots: map[string][]*ui.Node{apps.FrameSlot: {content}}}
 	})

@@ -42,6 +42,8 @@ export const renderers = defineExtensionPoint<RendererContribution>(
 // 97c-1, Change this app): it leads what was pressed to what it is for
 export interface InspectorProps {
   app: string
+  // The app's name
+  name: string
   pointed: PointedThing
   registry: EditorRegistry
   // Performs the client actions its own pages return, as the app's tab does

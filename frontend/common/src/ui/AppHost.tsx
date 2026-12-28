@@ -212,7 +212,7 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
   // Change this app (forge 97c-1), for those the server lets ask where its
   // things came from, while there is something to lead them to
   const [inspector] = useContributions(inspectors)
-  useInstalledApps()
+  const apps = useInstalledApps()
   const can = useCan()
   const tenantId = useSession().account?.tenantId
   const may = !!state.mayInspect && !!inspector && !object.tenant && (!inspector.app || mayOpenApp(inspector.app, { can, tenantId }))
@@ -282,7 +282,7 @@ function AppHost({ object, registry, tabId, page, formFactor }: AppHostProps) {
           {changingOn && pointed && inspector && (
             <Beside compact={compact} onClose={() => setPointed(undefined)}>
               <Suspense fallback={<CircularProgress size={24} sx={{ m: 2 }} />}>
-                <inspector.component app={app} pointed={pointed} registry={registry} perform={perform} onClose={() => setPointed(undefined)} />
+                <inspector.component app={app} name={apps.apps.find((a) => a.id === app)?.title ?? ""} pointed={pointed} registry={registry} perform={perform} onClose={() => setPointed(undefined)} />
               </Suspense>
             </Beside>
           )}
