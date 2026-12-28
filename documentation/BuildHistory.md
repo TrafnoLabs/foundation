@@ -2992,6 +2992,10 @@ What a command changes is `record._changed` in a row rule, superseding the top-l
 
 A PDF of a Volume opens in Axiom at the cited passage, marked (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-1-opened-at-the-passage)). `features/kb/pages` draws pages and finds words in them, and holds what turns pages into Markdown (moved from `kb/reading`), so that a citation's lines lead back to places. A citation's `onCite` gets what it was cited for besides its number, and `openSegment` takes it. A new type of thing a tab may show is added to `wiring/things.go`, or the chat may be told what a Volume closed to AI holds.
 
+### Forge 099-098
+
+`tasks.task.update` sets a task's estimate, deadline, files and parent, and clears a field given as `null`; a project may open on its timeline (2026-12-28; `Tasks.md` › *Changed in forge 099-098*). A command that takes a form's changes must tell a field given as `null` (`"due" in args`) from one left out, or what a person clears comes back. Compare record values in the browser with `same`, never with `JSON.stringify`, whose answer depends on the order of keys. `TestTaskModel`, `formMerge.test.ts`.
+
 ### Forge 84c-3
 
 Word files open in Axiom at the cited sentence, and a space's Library shows PDF and Word files as they are, to guests too (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)). The viewer asks through a `FilePages`, so another place that shows files gives its own addresses and access check (`nexus/library/files.go`), never a second viewer. New: the primitive `doc.file` and the extension point `file.action`.
