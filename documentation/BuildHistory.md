@@ -2976,13 +2976,33 @@ One PDF reader, `features/text/pdfread` (2026-12-28; [PdfReader.md](PdfReader.md
 
 *Change this app*: a page says where each of its nodes came from, to people who may change the app and only while they ask, and a press on a thing is told to whatever stands beside the app instead of doing what it does (2026-12-28; `ServerUI.md` › *Built in forge 97c-1*). A new way of drawing nodes (a primitive that draws its children somewhere else, a portal) should be tried with it: the place of an element is found through React's fragments, so a child drawn elsewhere is still found, but an element drawn outside React is not.
 
+### Forge 83a-2
+
+What the pages of a budget needed of the shared parts (2026-12-28; [ServerUI.md](ServerUI.md) › *Changed in forge 83a-2*): `mui.yearCalendar`, `mui.chart`'s `x`, `step`, `marks` and `table`, `mui.editableGrid`'s `fixed` rows and its merge cell by cell, and `client.zone`. Pick days with the year calendar, never with a row of date fields; change how rows arrive in a grid only in `gridRows.ts`'s `arrive`, with a case in `gridRows.test.ts`, since every list typed in by several people depends on it.
+
 ### Forge 84b-2
 
 PDF and Word files put in a Volume and looked after there (2026-12-28; [VolumeFiles.md](VolumeFiles.md)). `volumeservice.FileTypes` says what may be done with each kind (`Make`, `Edit`, `Upload`): ask it, never whether a file's type is known, before editing one. `useFolderListing` follows its folder through the live `kb.folder`, and gives `writes`. A file too large for one request goes up with `sendPieces` (`services/http/pieces.ts`). `files.Files` gained `GetPart` and `DropParts`: a stand-in that takes no pieces embeds `files.Parts`.
 
+### Forge 83b-1
+
+A person's bank, read (2026-12-28; [Bank.md](Bank.md), [Budget.md](Budget.md) › *Built in forge 83b-1*): `bank.accounts@1` with Plaid and the Bank test server; signing in on a service's own page (`Type.Link`, `adapter.Linker`, [Connectors.md](Connectors.md)); records erased for good (*Erase deleted records*, [Records.md](Records.md)); `principal.secondStep()` in row rules ([RBAC.md](RBAC.md)). A new bank service is a type that passes `bank/contracttest`, and nothing in the budget changes for it. A follower of `rec` events that keeps a copy elsewhere must be added to what `data.EraseDeleted` refuses, or erased with it. A command of the app that a job sends carries what the bank gave, so the job's graph and the command's stay `private`.
+
 ### Forge 84b-3
 
 PDF and Word files are searched, read and cited by page (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84b-3-searched-and-cited)). A background reader (`features/kb/reading`) keeps each file's text beside it. `IsText` is true for these files now. Read a Volume file's text with `volumeservice.ReadSource` and `TextOf`, never `os.ReadFile`, and show a `*volumeservice.NotRead` as it is. `retrieval.Location` has `Page` and `PageEnd`: code that copies a location by its fields copies these too. `volumeservice.FileEvents` gained `FileRead` and `FileAgain`.
+
+### Forge 83b-2
+
+The plan against what really happened (2026-12-28; [Budget.md](Budget.md) › *Built in forge 83b-2*): the forecast goes on from the bank's balance, lines are offered as what was planned, categories by rules, and `budget.compare`. Only what a person said is kept, so a new thing worked out from the lines goes in `budget/actual.go`, never in a record. A record that holds words from the bank asks for a second step in its read rule and joins `budget.bank.clear` or the budget's own erasing.
+
+### Forge 83c-1
+
+The budget in a spreadsheet (2026-12-28; [Budget.md](Budget.md) › *Built in forge 83c-1*): two linked tables over the budget's records, a workbook of its own kept with it, and the first application on 80b-1's contract. New for everyone: *Get records*, *Reject*'s **Problems**, and collaboration rooms that put out whoever may no longer read (`MarkdownEditor.md` › *Changed in forge 83c-1*). A test that shortens or counts reads of a document's access should know that rooms now ask again every five seconds.
+
+### Forge 83e-1
+
+A budget's year worked out twice (2026-12-28; [Budget.md](Budget.md) › *Built in forge 83e-1*): `features/budget/testdata/year`, worked out by a script from the written rules, holds the forecast, the app, its linked tables, an Excel file and the browser's workbook to the cent. For every chart: a line's `marks` that are close together stand one above the other, and a January on an axis by month is its year.
 
 ### Forge 099-097
 
