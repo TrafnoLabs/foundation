@@ -983,3 +983,7 @@ The nodes, in the *Apps* category, registered in `wiring/appchanges.go`: *Captur
 **`forge.read` of a prefab gives `uses`**: each other prefab in its template, with its description and its properties' descriptions, so that a builder sets real properties without a read for each.
 
 `apps/installs/changes_test.go` holds these to a real installed application (`TestLandAndTakeBack`, `TestLandSameThing`, `TestLandAtOnce`, `TestLandLeavesOthersWork`, `TestLandTwoCopiesOfOneSharedPart`, `TestPreviewWritesNothing`).
+
+## Changed in forge 97c-3: the same change from two processes
+
+`changes.Land` is called by a job, which may run twice, in two processes. The second may find the change's branch, or the branch it is done again on, already merged and closed by the first. It then begins again from what is on `main` and answers with the commit that holds the change, so each change is in once and both callers are told so. The same goes for taking one back.

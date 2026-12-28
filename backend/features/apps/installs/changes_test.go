@@ -141,9 +141,13 @@ func TestLandAtOnce(t *testing.T) {
 	one, two := f.made("one", "title", "Ada's"), f.made("two", "note", "Ben's")
 	var wg sync.WaitGroup
 	errs := make([]error, 3)
-	for i, c := range []appchanges.Change{one, two, two} {
+	other := process(t, f.srv)
+	for i, x := range []struct {
+		on *fixture
+		c  appchanges.Change
+	}{{f, one}, {other, two}, {f, two}} {
 		wg.Go(func() {
-			r, err := appchanges.Land(args(), f.changeDeps(), c)
+			r, err := appchanges.Land(args(), x.on.changeDeps(), x.c)
 			if err == nil && r.Status != appchanges.Used {
 				err = errors.New(r.Status)
 			}
