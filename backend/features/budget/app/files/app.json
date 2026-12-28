@@ -15,6 +15,7 @@
     "budgetAccount",
     "budgetTransaction",
     "budgetRule",
+    "budgetFile",
     "budgetSheet"
   ],
   "commands": [
@@ -208,6 +209,27 @@
       "description": "Removes what a bank taken away gave, or the lines of one account of it, some at a time, and at last the bank itself (forge 83b-1). The app sends it, and then erases what was removed from the history."
     },
     {
+      "type": "file.keep",
+      "graph": "cmd-budget-file-keep",
+      "action": "entity:budgetFile.update",
+      "title": "Keep lines of a bank's file",
+      "description": "Keeps lines of a bank's file in one of the sender's own budgets (forge 83b-4), some at a time, beside what a connected bank gives: a line kept already, from another file or from the bank, is not kept twice. The first of them makes the file's record, and the account when it is a new one. Only whose budget it is, signed in with a second step."
+    },
+    {
+      "type": "file.remove",
+      "graph": "cmd-budget-file-remove",
+      "action": "entity:budgetFile.update",
+      "title": "Take a bank's file away",
+      "description": "Takes one file the sender brought in out of the budget (forge 83b-4): the lines only that file gave are erased for good, also from the history, and those another file or the connected bank gave too stay."
+    },
+    {
+      "type": "file.clear",
+      "graph": "cmd-budget-file-clear",
+      "action": "entity:budgetFile.update",
+      "title": "Take away what a file gave",
+      "description": "Removes what only a file taken away gave, some at a time, and at last the file's record, with the account when nothing else is known of it (forge 83b-4). The app sends it, and then erases what was removed from the history."
+    },
+    {
       "type": "reach.apply",
       "graph": "cmd-budget-reach-apply",
       "action": "entity:budgetPlan.update",
@@ -255,7 +277,7 @@
     {
       "name": "bank",
       "graph": "qry-budget-bank",
-      "description": "The banks connected to a budget: {mine (whether the caller is whose budget it is, who alone connects and reads banks), secondStep (whether the caller signs in with a second step, without which no account or line is given), banks: [{id, name, state (reading, ok, signIn: it asks to sign in again, or late), problem, fetching (older lines are still to come), askedAt, readAt, accounts: [{id, name, kind, digits, currency, balance, available, at, skipped (left out), apart (put aside, not what the budget lives on)}]}]}, or null when there is no such budget."
+      "description": "The banks connected to a budget: {mine (whether the caller is whose budget it is, who alone connects and reads banks), secondStep (whether the caller signs in with a second step, without which no account or line is given), banks: [{id, name, state (reading, ok, signIn: it asks to sign in again, or late), problem, fetching (older lines are still to come), byFile (known only from files, which has no connection), askedAt, readAt, files: [{id, name, account, from, to, count, added (how many were new)}] (brought in by hand, newest first), accounts: [{id, name, kind, digits, currency, balance, available, at, skipped (left out), apart (put aside, not what the budget lives on)}]}], files: {accounts: [{id, name, apart, byFile}] (those a file may be brought in for), account (the likeliest: the newest file's, else an everyday one)}}, or null when there is no such budget."
     },
     {
       "name": "bankLines",
@@ -311,6 +333,7 @@
         "entity:budgetAccount.*",
         "entity:budgetTransaction.*",
         "entity:budgetRule.*",
+        "entity:budgetFile.*",
         "entity:budgetSheet.*"
       ]
     },
@@ -331,6 +354,7 @@
         "entity:budgetAccount.*",
         "entity:budgetTransaction.*",
         "entity:budgetRule.*",
+        "entity:budgetFile.*",
         "entity:budgetSheet.*"
       ]
     },
@@ -351,6 +375,7 @@
         "entity:budgetAccount.*",
         "entity:budgetTransaction.*",
         "entity:budgetRule.*",
+        "entity:budgetFile.*",
         "entity:budgetSheet.*"
       ]
     }
@@ -401,6 +426,12 @@
       "title": "A bank account was left out",
       "description": "Erases the lines of a bank account that was left out.",
       "graph": "budget-onAccount"
+    },
+    {
+      "id": "onFile",
+      "title": "A bank's file was taken away",
+      "description": "Erases the lines only that file gave.",
+      "graph": "budget-onFile"
     }
   ],
   "requires": {

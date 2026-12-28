@@ -1,0 +1,204 @@
+{
+  "id": "budget-onFile",
+  "name": "A bank's file was taken away",
+  "description": "Erases what only a file gave when it was taken away (forge 83b-4): as the app, which alone removes bank lines.",
+  "kind": "app.trigger",
+  "version": 1,
+  "owner": "app:budget",
+  "private": true,
+  "nodes": [
+    {
+      "id": "event",
+      "type": "records.onChanged",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetFile",
+        "events": [
+          "updated"
+        ]
+      }
+    },
+    {
+      "id": "isOut",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "bool",
+        "expr": "values?.removing == true \u0026\u0026 (old?.removing ?? false) != true"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flow.branch",
+      "position": {
+        "x": 680,
+        "y": 0
+      }
+    },
+    {
+      "id": "jobId",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 200
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"budget-fileClear-\" + id"
+      }
+    },
+    {
+      "id": "jobKey",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 400
+      },
+      "config": {
+        "type": "string",
+        "expr": "\"budget-bank-\" + string(r?.bank ?? \"\")"
+      }
+    },
+    {
+      "id": "jobIn",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 600
+      },
+      "config": {
+        "type": "json",
+        "expr": "{id: id}"
+      }
+    },
+    {
+      "id": "job",
+      "type": "jobs.enqueue",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "graph": "budget-fileClear"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "event",
+        "pin": "values"
+      },
+      "to": {
+        "node": "isOut",
+        "pin": "values"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "old"
+      },
+      "to": {
+        "node": "isOut",
+        "pin": "old"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "then"
+      },
+      "to": {
+        "node": "out",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "isOut",
+        "pin": "value"
+      },
+      "to": {
+        "node": "out",
+        "pin": "condition"
+      }
+    },
+    {
+      "from": {
+        "node": "out",
+        "pin": "true"
+      },
+      "to": {
+        "node": "job",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobId",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "record"
+      },
+      "to": {
+        "node": "jobKey",
+        "pin": "r"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "id"
+      },
+      "to": {
+        "node": "jobIn",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jobIn",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "inputs"
+      }
+    },
+    {
+      "from": {
+        "node": "jobId",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "id"
+      }
+    },
+    {
+      "from": {
+        "node": "jobKey",
+        "pin": "value"
+      },
+      "to": {
+        "node": "job",
+        "pin": "key"
+      }
+    }
+  ]
+}

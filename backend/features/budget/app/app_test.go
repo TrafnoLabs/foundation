@@ -165,7 +165,8 @@ func TestDocument(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var graphs, need []string
+	var graphs []string
+	need := []string{"budget-dropUpload", "fn-budget-bringFile"} // the pages' (Forge's budgetapp) call these
 	for _, g := range d.Parts.Graphs {
 		graphs = append(graphs, g.ID)
 		if g.Graph.Owner != "app:"+budgetapp.AppID {
