@@ -2963,3 +2963,7 @@ One PDF reader, `features/text/pdfread` (2026-12-28; [PdfReader.md](PdfReader.md
 ### Forge 97c-1
 
 *Change this app*: a page says where each of its nodes came from, to people who may change the app and only while they ask, and a press on a thing is told to whatever stands beside the app instead of doing what it does (2026-12-28; `ServerUI.md` › *Built in forge 97c-1*). A new way of drawing nodes (a primitive that draws its children somewhere else, a portal) should be tried with it: the place of an element is found through React's fragments, so a child drawn elsewhere is still found, but an element drawn outside React is not.
+
+### Forge 84b-2
+
+PDF and Word files put in a Volume and looked after there (2026-12-28; [VolumeFiles.md](VolumeFiles.md)). `volumeservice.FileTypes` says what may be done with each kind (`Make`, `Edit`, `Upload`): ask it, never whether a file's type is known, before editing one. `useFolderListing` follows its folder through the live `kb.folder`, and gives `writes`. A file too large for one request goes up with `sendPieces` (`services/http/pieces.ts`). `files.Files` gained `GetPart` and `DropParts`: a stand-in that takes no pieces embeds `files.Parts`.
