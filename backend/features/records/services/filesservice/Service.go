@@ -15,6 +15,12 @@ type Service interface {
 	// in the principal's tenant. Go only.
 	//svc:idempotent
 	PutPart(args PutPartArgs) PutPartResponse
+	// GetPart reads one part of an upload back (404 no_part). Go only.
+	//svc:idempotent
+	GetPart(args GetPartArgs) GetPartResponse
+	// DropParts removes an upload's parts. Go only.
+	//svc:idempotent
+	DropParts(args DropPartsArgs) DropPartsResponse
 	// Put stores an upload's parts as one file uploaded by the principal.
 	// Go only.
 	Put(args PutArgs) PutResponse
@@ -37,6 +43,27 @@ type PutPartArgs struct {
 }
 
 type PutPartResponse struct {
+	Common features.ServiceResponse
+}
+
+type GetPartArgs struct {
+	features.ServiceArgs
+	Upload string
+	Index  int
+}
+
+type GetPartResponse struct {
+	Common features.ServiceResponse
+	Data   []byte
+}
+
+type DropPartsArgs struct {
+	features.ServiceArgs
+	Upload string
+	Parts  int
+}
+
+type DropPartsResponse struct {
 	Common features.ServiceResponse
 }
 

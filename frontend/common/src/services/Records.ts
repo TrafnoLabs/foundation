@@ -7,6 +7,7 @@
 // records.aggregate queries on the live connection; use those in editors.
 
 import { API_BASE, http, type ResponseStatus } from './http/client.ts'
+import { newUpload, PIECE, sendPieces } from './http/pieces.ts'
 import type { Problem } from '../live/LiveConnection.ts'
 
 export { ServiceError } from './http/client.ts'
@@ -238,28 +239,9 @@ export function compareRecordIds(a: string, b: string): number {
   return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0)
 }
 
-// PIECE is the backend's data.PieceSize.
-const PIECE = 8 << 20
-const TRIES = 5
-
 async function uploadPieces(entity: string, file: File, onProgress?: (done: number) => void): Promise<UploadFileResponse> {
-  const upload = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')
-  const count = Math.ceil(file.size / PIECE)
-  for (let i = 0; i < count; i++) {
-    for (let tried = 1; ; tried++) {
-      try {
-        await http.post(`/records/files/pieces/${upload}/${i}?entity=${encodeURIComponent(entity)}`, file.slice(i * PIECE, (i + 1) * PIECE), {
-          headers: { 'Content-Type': 'application/octet-stream' }, capture: false,
-        })
-        break
-      } catch (err) {
-        const status = (err as { status?: number }).status ?? 0
-        if (tried === TRIES || (status >= 400 && status < 500)) throw err
-        await new Promise((r) => setTimeout(r, 1000 * 2 ** (tried - 1)))
-      }
-    }
-    onProgress?.((i + 1) / (count + 1)) // the last step is putting them together
-  }
+  const upload = newUpload()
+  await sendPieces((i) => `/records/files/pieces/${upload}/${i}?entity=${encodeURIComponent(entity)}`, file, { onProgress })
   const response = await http.post<UploadFileResponse>(`/records/files/pieces/${upload}`, { entity, name: file.name, contentType: file.type, size: file.size })
   return response.data
 }
