@@ -119,6 +119,10 @@ type Results struct {
 	// Cached is set when the result came from the tenant's cache, so no
 	// search was paid for.
 	Cached bool `json:"cached,omitempty"`
+	// CostMicros is what the provider says this search cost, in millionths
+	// of Currency (USD when empty); 0 leaves it to the type's Profile.
+	CostMicros int64  `json:"costMicros,omitempty"`
+	Currency   string `json:"currency,omitempty"`
 }
 
 // Limit is a page's size: DefaultLimit when 0, at most MaxLimit.
@@ -314,7 +318,9 @@ const resultsProps = `"results":{"type":"array","items":` + ResultSchema + `,"de
   "provider":{"type":"string","description":"The connector type that searched"},
   "searchId":{"type":"string","description":"The provider's id of the search"},
   "notices":{"type":"array","items":{"type":"string"},"description":"What the provider said about the search, e.g. a filter it could not apply"},
-  "cached":{"type":"boolean","description":"Set when the result came from the tenant's cache"}`
+  "cached":{"type":"boolean","description":"Set when the result came from the tenant's cache"},
+  "costMicros":{"type":"integer","description":"What the provider says the search cost, in millionths of currency; left out when it does not say"},
+  "currency":{"type":"string","description":"The cost's currency; USD when left out"}`
 
 // Contract is web.search@1.
 func Contract() connectors.Contract {
@@ -349,6 +355,13 @@ func Contract() connectors.Contract {
 				Result:   obj(resultsProps, "results", "provider", "searchId"),
 				Examples: []connectors.Example{{Args: json.RawMessage(`{"url":"https://northwind.example/"}`), Result: json.RawMessage(`{"results":[{"url":"https://fjordlogistics.example/","title":"Fjord Logistics","snippet":"Warehousing across the Nordics.","site":"fjordlogistics.example"}],"provider":"searchtest.web","searchId":"st-2"}`)}},
 				Errors:   errs,
+			},
+			{
+				ID: "check", Title: "Check", Description: "Whether the connection reaches its provider and its key is accepted. A provider without a free way to tell runs the cheapest search it has.",
+				Effect: connectors.EffectRead, Args: obj(``),
+				Result:   obj(`"ok":{"type":"boolean","description":"Always true: a failure is an error"}`, "ok"),
+				Examples: []connectors.Example{{Args: json.RawMessage(`{}`), Result: json.RawMessage(`{"ok":true}`)}},
+				Errors:   []string{connectors.CodeAuth, connectors.CodeRateLimited, connectors.CodeUnavailable, connectors.CodeRefused},
 			},
 		},
 	}

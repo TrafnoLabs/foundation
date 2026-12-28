@@ -37,15 +37,26 @@ func (c *chatProvider) Complete(ctx context.Context, in chatservice.ChatInput) (
 	if err != nil {
 		return chatservice.ChatOutput{}, err
 	}
+	searches, err := c.recorder.reserveSearches(ctx, c.name, in)
+	if err != nil {
+		hold.release()
+		return chatservice.ChatOutput{}, err
+	}
 	start := time.Now()
 	out, err := c.Provider.Complete(ctx, in)
 	c.record(ctx, in, &out, 0, hold, err, start)
+	c.recordSearches(ctx, in, &out, searches, start)
 	return out, err
 }
 
 func (c *chatProvider) Stream(ctx context.Context, in chatservice.ChatInput, onDelta func(chatservice.Delta) error) (chatservice.ChatOutput, error) {
 	in, hold, err := c.recorder.reserveChat(ctx, c.name, in)
 	if err != nil {
+		return chatservice.ChatOutput{}, err
+	}
+	searches, err := c.recorder.reserveSearches(ctx, c.name, in)
+	if err != nil {
+		hold.release()
 		return chatservice.ChatOutput{}, err
 	}
 	start := time.Now()
@@ -59,7 +70,37 @@ func (c *chatProvider) Stream(ctx context.Context, in chatservice.ChatInput, onD
 		return onDelta(d)
 	})
 	c.record(ctx, in, &out, received, hold, err, start)
+	c.recordSearches(ctx, in, &out, searches, start)
 	return out, err
+}
+
+// GoogleFeature is what a model's own searches are counted under.
+const GoogleFeature = "google-grounding"
+
+// recordSearches counts the searches the model made of its own as a record
+// beside the call's (forge 67d): Quantity says how many, priced by the
+// catalog.
+func (c *chatProvider) recordSearches(ctx context.Context, in chatservice.ChatInput, out *chatservice.ChatOutput, hold Hold, start time.Time) {
+	if !in.GoogleSearch {
+		return
+	}
+	n := 0
+	if out.Grounding != nil {
+		n = out.Grounding.Queries
+	}
+	out.Usage.Searches = n
+	if n == 0 {
+		hold.release()
+		return
+	}
+	used := aisettings.Tokens{Searches: n}
+	rec := newRecord(ctx, GoogleFeature, c.name, in.Model, nil, start)
+	rec.Quantity = int64(n)
+	hold.settle(&rec, used)
+	if rec.Hidden() {
+		out.Usage.ChargedMicros, out.Usage.Currency = out.Usage.ChargedMicros+rec.PriceMicros, Credits
+	}
+	c.recorder.Record(ctx, rec, used)
 }
 
 func (c *chatProvider) record(ctx context.Context, in chatservice.ChatInput, out *chatservice.ChatOutput, received int, hold Hold, err error, start time.Time) {
@@ -73,7 +114,9 @@ func (c *chatProvider) record(ctx context.Context, in chatservice.ChatInput, out
 		out.Usage.ChargedMicros, out.Usage.Currency = rec.PriceMicros, Credits
 	}
 	sizeInput(&rec, in)
-	if !c.recorder.Capturing(ctx) {
+	// What rests on Google Search is shown to who asked and nobody else, so
+	// it is never kept for debugging (forge 67d)
+	if in.GoogleSearch || !c.recorder.Capturing(ctx) {
 		c.recorder.Record(ctx, rec, tokens)
 		return
 	}

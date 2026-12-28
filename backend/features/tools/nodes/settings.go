@@ -121,7 +121,8 @@ const RetrievalProps = `"rag":{"type":"object","title":"Retrieval","description"
 "sources":{"type":"object","title":"Sources","description":"What it searches; empty keeps the tenant's chat default","properties":{
 "library":{"type":"boolean","title":"Volumes"},
 "chronicle":{"type":"boolean","title":"Chronicles"},
-"records":{"type":"boolean","title":"Records","description":"Applications' records, by their searchable fields"}}}}}`
+"records":{"type":"boolean","title":"Records","description":"Applications' records, by their searchable fields"},
+"web":{"type":"boolean","title":"Web","description":"The public web, through the tenant's search provider: whoever the call runs as needs web.search, and each search counts against the day's"}}}}}`
 
 // DialsConfig is the Retrieval group as a node's config holds it.
 type DialsConfig struct {
@@ -133,8 +134,8 @@ type DialsConfig struct {
 }
 
 // Dials are the group as retrieval.Resolve takes it. Sources named follow
-// RAG Search: Volumes and Chronicles unless switched off, records only
-// when switched on.
+// RAG Search: Volumes and Chronicles unless switched off, records and the
+// web only when switched on.
 func (c DialsConfig) Dials() retrieval.Dials {
 	d := retrieval.Dials{Preset: c.Preset, LexicalSemantic: c.LexicalSemantic, ChronicleLibrary: c.ChronicleLibrary, TopK: c.TopK}
 	if len(c.Sources) > 0 {
@@ -143,8 +144,10 @@ func (c DialsConfig) Dials() retrieval.Dials {
 				d.Sources = append(d.Sources, id)
 			}
 		}
-		if c.Sources["records"] {
-			d.Sources = append(d.Sources, "records")
+		for _, id := range []string{"records", "web"} {
+			if c.Sources[id] {
+				d.Sources = append(d.Sources, id)
+			}
 		}
 		if len(d.Sources) == 0 {
 			d.Sources = []string{"none"}
@@ -215,7 +218,7 @@ func presetsAndDefaults(x *cognition.Exec, cfg config.Reader) ([]retrieval.Prese
 // RAGSettings are options as RAG Search's settings (the rag provider's), so
 // a headless host gathers with them as a round does.
 func RAGSettings(o retrieval.Options) json.RawMessage {
-	sources := map[string]bool{"library": false, "chronicle": false, "records": false}
+	sources := map[string]bool{"library": false, "chronicle": false, "records": false, "web": false}
 	if len(o.Sources) == 0 {
 		sources["library"], sources["chronicle"] = true, true
 	}

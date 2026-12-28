@@ -13,7 +13,8 @@ type Dials struct {
 	LexicalSemantic  *int   `json:"lexicalSemantic,omitempty"`  // −5 … +5
 	ChronicleLibrary *int   `json:"chronicleLibrary,omitempty"` // −5 … +5
 	TopK             *int   `json:"topK,omitempty"`             // 1 … 20
-	// Sources are library, chronicle and records; empty keeps the default's.
+	// Sources are library, chronicle, records and web; empty keeps the
+	// default's.
 	Sources []string `json:"sources,omitempty"`
 }
 
@@ -75,10 +76,11 @@ func (o Options) Narrow(pin Options) Options {
 	if len(pin.Sources) == 0 {
 		return o
 	}
-	// No sources searches every source that is not optional, which records is
+	// No sources searches every source that is not optional, which records
+	// and the web are
 	allowed := func(id string) bool {
 		if len(o.Sources) == 0 {
-			return id != "records"
+			return id != "records" && id != "web"
 		}
 		return slices.Contains(o.Sources, id)
 	}
