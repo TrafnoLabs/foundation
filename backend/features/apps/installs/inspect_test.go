@@ -50,7 +50,7 @@ func TestInspect(t *testing.T) {
 	eventually(t, "the app listed", func() bool { a, _ := ui.AppSources.All(f.reg)[0].Apps(args()); return len(a) > 0 })
 
 	svc := uiimpl.New(uiimpl.WithRegistry(f.reg), uiimpl.WithBus(f.bus), uiimpl.WithSubscriptions(f.subs),
-		uiimpl.WithGraphs(uinodes.Runner{Deps: func() uinodes.Deps { return uinodes.Deps{Engine: f.eng} }}))
+		uiimpl.WithGraphs(uinodes.Runner{Deps: func() uinodes.Deps { return uinodes.Deps{Engine: f.eng, Bus: f.bus} }}))
 	open := func(user uint64, id, session, params string, inspect bool) *page {
 		p := &page{t: t, frames: make(chan any, 256)}
 		a := as(user)

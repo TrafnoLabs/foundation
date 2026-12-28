@@ -190,6 +190,12 @@ func pageOf(args features.ServiceArgs, d Deps, id string) (ui.Page, bool, error)
 		}
 		return draftPageOf(args, d, live.Branch{App: app, Name: branch})
 	}
+	if branch, ok := strings.CutPrefix(name, previewPage+"@"); ok {
+		if !live.ValidBranchName(branch) {
+			return ui.Page{}, false, nil
+		}
+		return previewPageOf(args, d, live.Branch{App: app, Name: branch})
+	}
 	tenant := args.Principal.TenantID
 	c := cacheOf(d.Projections)
 	in, running := c.installed(tenant)[app]
@@ -293,9 +299,9 @@ func entityOf(m apps.Manifest, k *apps.EditorKind, params map[string]any) string
 // have it), else the app's page.
 func subjectOf(app, path, entity string, params map[string]any, label string) *ui.Subject {
 	if id, _ := params["id"].(string); entity != "" && id != "" {
-		return &ui.Subject{Type: "record", ID: entity + "." + id, Label: label, Object: "record_" + entity + "." + id}
+		return &ui.Subject{Type: "record", ID: entity + "." + id, Label: label, Object: "record_" + entity + "." + id, Route: path}
 	}
-	return &ui.Subject{Type: "appPage", ID: app + path, Label: label, Object: "app_" + app + "." + pathKey(path)}
+	return &ui.Subject{Type: "appPage", ID: app + path, Label: label, Object: "app_" + app + "." + pathKey(path), Route: path}
 }
 
 // spoken is a subject under the name its app gives the chat in place of its
