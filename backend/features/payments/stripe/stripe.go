@@ -32,6 +32,7 @@ import (
 	"sync"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
@@ -51,7 +52,7 @@ const BaseURL = "https://api.stripe.com"
 
 // SettingsSchema is stripe.api's settings.
 const SettingsSchema = `{"type":"object","properties":{
-  "secretKey":{"type":"secret","title":"Secret key","description":"A Stripe secret or restricted key (sk_ or rk_, test or live) allowed to read and write customers, products, prices, Checkout sessions, payment intents, refunds, invoices, subscriptions, portal sessions, webhook endpoints, balance transactions, disputes and events"},
+  "secretKey":{"type":"secret","title":"Secret key","description":"A Stripe secret or restricted key (sk_ or rk_, test or live) allowed to read and write customers, products, prices, coupons, Checkout sessions, payment intents, refunds, invoices, subscriptions, portal sessions, webhook endpoints, balance transactions, disputes and events"},
   "publishableKey":{"type":"string","title":"Publishable key","description":"The key beside it on Stripe's API keys page (pk_test_ or pk_live_, of the same sandbox or account). It is no secret. With it, buyers pay in a form inside your own shop's page; without it they are taken to a page of Stripe's"},
   "webhookSecret":{"type":"secret","title":"Webhook signing secret","description":"Only for an endpoint made by hand in Stripe's dashboard (whsec_); left empty, Axiom registers its own endpoint and keeps its secret"}},
   "required":["secretKey"]}`
@@ -531,6 +532,13 @@ type sItem struct {
 	CurrentPeriodEnd int64  `json:"current_period_end"` // since basil
 }
 
+type sCoupon struct {
+	ID               string  `json:"id"`
+	Name             string  `json:"name"`
+	PercentOff       float64 `json:"percent_off"`
+	DurationInMonths int64   `json:"duration_in_months"`
+}
+
 type sSubscription struct {
 	ID       string `json:"id"`
 	Status   string `json:"status"`
@@ -696,6 +704,8 @@ func (x *Session) Call(ctx adapter.Context, op string, args json.RawMessage) (js
 		out = c.ours()
 	case "product.create":
 		out, err = x.productCreate(ctx, args)
+	case "coupon.create":
+		out, err = x.couponCreate(ctx, args)
 	case "price.create":
 		out, err = x.priceCreate(ctx, args)
 	case "checkout.create":
@@ -929,6 +939,7 @@ func (x *Session) checkoutCreate(ctx adapter.Context, args json.RawMessage) (any
 	}
 	if in.Mode == "subscription" {
 		f.num("subscription_data[trial_period_days]", int64(in.TrialDays))
+		f.set("discounts[0][coupon]", in.Coupon)
 		f.metadata("subscription_data[metadata]", in.Metadata)
 	} else {
 		f.metadata("payment_intent_data[metadata]", in.Metadata)
@@ -1055,14 +1066,45 @@ func (x *Session) refundCreate(ctx adapter.Context, args json.RawMessage) (any, 
 	return r.ours(), nil
 }
 
+func (x *Session) couponCreate(ctx adapter.Context, args json.RawMessage) (any, error) {
+	in, err := decode[struct {
+		Key        string `json:"key"`
+		Name       string `json:"name"`
+		PercentOff int64  `json:"percentOff"`
+		Months     int64  `json:"months"`
+	}](args)
+	if err != nil {
+		return nil, err
+	}
+	if err := needKey(in.Key); err != nil {
+		return nil, err
+	}
+	if in.Name == "" || utf8.RuneCountInString(in.Name) > 40 || in.PercentOff < 1 || in.PercentOff > 100 || in.Months < 1 || in.Months > 36 {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "a coupon needs a name of at most 40 characters, a percentOff of 1 to 100 and 1 to 36 months")
+	}
+	f := form{}
+	f.set("name", in.Name)
+	f.num("percent_off", in.PercentOff)
+	f.set("duration", "repeating")
+	f.num("duration_in_months", in.Months)
+	var c sCoupon
+	if err := x.call(ctx, http.MethodPost, "/v1/coupons", url.Values(f), "coupon-"+in.Key, &c); err != nil {
+		return nil, err
+	}
+	return payments.Coupon{ID: c.ID, Name: c.Name, PercentOff: int64(c.PercentOff), Months: c.DurationInMonths}, nil
+}
+
 func (x *Session) subscriptionUpdate(ctx adapter.Context, args json.RawMessage) (any, error) {
 	in, err := decode[struct {
-		Key               string `json:"key"`
-		ID                string `json:"id"`
-		Quantity          int64  `json:"quantity"`
-		Price             string `json:"price"`
-		CancelAtPeriodEnd *bool  `json:"cancelAtPeriodEnd"`
-		Prorate           *bool  `json:"prorate"`
+		Key               string            `json:"key"`
+		ID                string            `json:"id"`
+		Quantity          int64             `json:"quantity"`
+		Price             string            `json:"price"`
+		CancelAtPeriodEnd *bool             `json:"cancelAtPeriodEnd"`
+		Prorate           *bool             `json:"prorate"`
+		Coupon            string            `json:"coupon"`
+		RemoveDiscount    bool              `json:"removeDiscount"`
+		Metadata          map[string]string `json:"metadata"`
 	}](args)
 	if err != nil {
 		return nil, err
@@ -1074,8 +1116,11 @@ func (x *Session) subscriptionUpdate(ctx adapter.Context, args json.RawMessage) 
 	if err != nil {
 		return nil, err
 	}
-	if in.Quantity < 0 || (in.Quantity == 0 && in.Price == "" && in.CancelAtPeriodEnd == nil) {
-		return nil, connectors.Errorf(connectors.CodeInvalid, "give a quantity of 1 or more, a price or cancelAtPeriodEnd")
+	if in.Quantity < 0 || (in.Quantity == 0 && in.Price == "" && in.CancelAtPeriodEnd == nil && in.Coupon == "" && !in.RemoveDiscount && len(in.Metadata) == 0) {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "give a quantity of 1 or more, a price, cancelAtPeriodEnd, a coupon, removeDiscount or metadata")
+	}
+	if in.Coupon != "" && in.RemoveDiscount {
+		return nil, connectors.Errorf(connectors.CodeInvalid, "give a coupon or removeDiscount, not both")
 	}
 	f := form{}
 	if in.Quantity > 0 || in.Price != "" {
@@ -1097,6 +1142,13 @@ func (x *Session) subscriptionUpdate(ctx adapter.Context, args json.RawMessage) 
 	}
 	if in.CancelAtPeriodEnd != nil {
 		f.set("cancel_at_period_end", strconv.FormatBool(*in.CancelAtPeriodEnd))
+	}
+	f.set("discounts[0][coupon]", in.Coupon)
+	if in.RemoveDiscount { // Stripe clears a list, or a key, given empty
+		url.Values(f).Set("discounts", "")
+	}
+	for k, v := range in.Metadata {
+		url.Values(f).Set("metadata["+k+"]", v)
 	}
 	var s sSubscription
 	if err := x.call(ctx, http.MethodPost, "/v1/subscriptions/"+id, url.Values(f), "subscription-"+in.Key, &s); err != nil {

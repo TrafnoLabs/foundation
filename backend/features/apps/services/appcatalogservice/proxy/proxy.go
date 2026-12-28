@@ -79,6 +79,22 @@ func (p *Proxy) Sales(args appcatalogservice.SalesArgs) appcatalogservice.SalesR
 	return services.Call[appcatalogservice.SalesResponse](p.C, Service, "Sales", args)
 }
 
+func (p *Proxy) SubscribeLink(args appcatalogservice.SubscribeLinkArgs) appcatalogservice.SubscribeLinkResponse {
+	return services.Call[appcatalogservice.SubscribeLinkResponse](p.C, Service, "SubscribeLink", args)
+}
+
+func (p *Proxy) ChangeSubscription(args appcatalogservice.ChangeSubscriptionArgs) appcatalogservice.ChangeSubscriptionResponse {
+	return services.Call[appcatalogservice.ChangeSubscriptionResponse](p.C, Service, "ChangeSubscription", args, services.Idempotent())
+}
+
+func (p *Proxy) SaveDiscount(args appcatalogservice.SaveDiscountArgs) appcatalogservice.SaveDiscountResponse {
+	return services.Call[appcatalogservice.SaveDiscountResponse](p.C, Service, "SaveDiscount", args)
+}
+
+func (p *Proxy) StopDiscount(args appcatalogservice.StopDiscountArgs) appcatalogservice.StopDiscountResponse {
+	return services.Call[appcatalogservice.StopDiscountResponse](p.C, Service, "StopDiscount", args, services.Idempotent())
+}
+
 func (p *Proxy) SetSeller(args appcatalogservice.SetSellerArgs) appcatalogservice.SetSellerResponse {
 	return services.Call[appcatalogservice.SetSellerResponse](p.C, Service, "SetSeller", args)
 }

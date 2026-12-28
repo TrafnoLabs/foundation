@@ -260,3 +260,17 @@ An app that takes money through Billing's Stripe connection itself, as the Store
 - `billing.salesTax` counts it, by its rate, or as *Worked out by Stripe*, with an empty percent, when Stripe Tax did.
 
 `billing.setup` makes one more account, 4200 *Postage charged*; a business set up before gets it by pressing set up again, and until then postage counts as income. An entry's lines are written by one node, since a loop came near the 200 steps a run may take.
+
+## Built in forge 88m-2: discounts on subscriptions
+
+A `billingDiscount` takes a percentage (1 to 100, 100 being free) off monthly bills for 1 to 36 months, of all items or those named. It is a Stripe coupon, which cannot change, so a discount is made and stopped and never edited; only `billing.discount.save` and `billing.discount.stop` write one.
+
+- **Making one** is `fn-billing-saveDiscount` (the tool `billing.saveDiscount`), which makes the coupon first, keyed by the discount's id. `offered`, with `from` and `until`, gives it by itself to whoever subscribes to one of its items for the first time in that time.
+- **`billing.subscribeLink`** finds the largest one offered to the customer now and puts it on the Checkout session. Its answer says so in words (`discount`), for whoever sends the link.
+- **Giving one to a subscription there is**, how many it is for, and whether it ends, are `fn-billing-changeSubscription` (the tool `billing.changeSubscription`). A discount replaces the one it had and counts from the next bill. A different number of people is charged for from today, the difference on the next bill.
+- **What a subscription has** (`discount`, `discountName`, `discountPercent`, `discountUntil`) comes from the metadata Stripe sends back with it.
+- **Yearly items take none**: Stripe takes a coupon off a whole bill, so *the first month free* would be a free year.
+- **The books** need nothing: an invoice is for what Stripe took, and a free month makes none.
+- **MRR in the Go to market app** stays at the price without the discount. A free month counted as nothing would read as a customer lost, and start what is meant for one.
+
+**A payment that met another** (88m-1): `billing-stripeInvoicePaid` ended when recording a payment was refused, also when only something posted at the same moment stood in its way, and the invoice stayed unpaid though Stripe had the money. It now tries again.

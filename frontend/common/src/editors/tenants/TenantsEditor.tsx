@@ -31,6 +31,7 @@ import NameDialog from '../../components/folders/NameDialog.tsx'
 import ToolbarAction from '../../components/folders/ToolbarAction.tsx'
 import ShareDialog from '../../components/share/ShareDialog.tsx'
 import { useQuery } from '../../live/useQuery.ts'
+import type { AppSales } from '../../services/AppCatalog.ts'
 import { Tenants, type Member, type TenantSummary } from '../../services/Tenants.ts'
 import { Users, type UserSummary } from '../../services/Users.ts'
 import { useSession } from '../../session/session.ts'
@@ -39,6 +40,9 @@ import type { EditorRegistry } from '../../pages/workbench/EditorRegistry.ts'
 import { useContributions } from '../../workbench/extensions/index.ts'
 import AICreditsTab from './AICreditsTab.tsx'
 import BulkMailTab from './BulkMailTab.tsx'
+import Subscribers from './Subscribers.tsx'
+import SubscriptionTab from './SubscriptionTab.tsx'
+import { current, money, people, subscribersOf } from './subscribers.ts'
 import ApplicationsTab from './ApplicationsTab.tsx'
 import UserDialog from '../users/UserDialog.tsx'
 import TenantSecondStep from './TenantSecondStep.tsx'
@@ -52,6 +56,9 @@ import { useListSearch } from '../../search/useListSearch.ts'
 import { onShowApplications } from './showApplications.ts'
 
 const defaultTenant = '1'
+
+// The entry above the tenants that shows who subscribes (forge 88m-1)
+const everySubscriber = 'subscribers'
 
 // Adding a guest by email and name (forge 26j-4a): someone who never signs
 // in here, holding no role until one is granted, who talks to the tenant's
@@ -260,8 +267,9 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
 
 // Administration › Tenants: create, rename and delete tenants, and choose
 // their members, groups (forge 88d), applications (forge 88b), bulk mail
-// (forge 62c-3) and AI
-// credits (forge 250b-1). A tenant's content is not deleted with it yet. A tenant's
+// (forge 62c-3), AI
+// credits (forge 250b-1) and subscription (forge 88m-1), or see everyone who
+// subscribes. A tenant's content is not deleted with it yet. A tenant's
 // Owner or Administrator sees only their tenant, and adds no one: adding
 // needs the users list (user.list).
 function TenantsEditor({ registry }: { registry: EditorRegistry }) {
@@ -276,7 +284,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
   const [renaming, setRenaming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [asking, setAsking] = useState<TenantActionContribution>()
-  const [tab, setTab] = useState<'members' | 'groups' | 'applications' | 'credits' | 'bulkMail'>('members')
+  const [tab, setTab] = useState<'members' | 'groups' | 'applications' | 'credits' | 'bulkMail' | 'subscription'>('members')
   const [done, setDone] = useState<string>()
   const actions = useContributions(tenantActions, { can, tenantId: s.account?.tenantId ?? defaultTenant })
   const fail = useCallback((err: unknown) => setError((err as Error).message), [])
@@ -291,12 +299,20 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
 
   const search = useListSearch(tenants, (t) => ({ id: t.id, title: t.name }))
   // Who administers one tenant only has no list to choose from
-  const tenant = tenants.find((t) => t.id === selected) ?? (tenants.length === 1 ? tenants[0] : undefined)
+  const tenant = tenants.find((t) => t.id === selected) ?? (tenants.length === 1 && selected !== everySubscriber ? tenants[0] : undefined)
   const mayInstall = !!tenant && can('app.install', `tenant:${tenant.id}`)
   const mayGroups = !!tenant && can('tenant.manageGroups', `tenant:${tenant.id}`)
   const mayCredits = can('aiCredits.give', 'app')
   const mayBulkMail = can('bulkMail.manage', 'app')
-  const shown = (tab === 'applications' && !mayInstall) || (tab === 'groups' && !mayGroups) || (tab === 'credits' && !mayCredits) || (tab === 'bulkMail' && !mayBulkMail) ? 'members' : tab
+  const maySales = can('appCatalog.offer', 'app')
+  const { data: sales, error: salesError } = useQuery<AppSales>(maySales ? 'apps.sales' : undefined)
+  const subscribers = sales ? subscribersOf(sales, (id) => tenants.find((t) => t.id === id)?.name).filter((x) => x.subscriptions.some(current)) : []
+  const everyone = maySales && selected === everySubscriber
+  const shown = (tab === 'applications' && !mayInstall) || (tab === 'groups' && !mayGroups) || (tab === 'credits' && !mayCredits) || (tab === 'bulkMail' && !mayBulkMail) || (tab === 'subscription' && !maySales) ? 'members' : tab
+  const paysFor = (id: string) => {
+    const x = subscribers.find((x) => x.tenantId === id)
+    return x ? ` · ${[...x.subscriptions.filter((y) => current(y) && !y.extra).map((y) => y.item), ...(x.extraPeople ? [`${people(x.extraPeople)} more`] : [])].join(', ')}` : ''
+  }
   const run = async (op: () => Promise<unknown>) => {
     setError(undefined)
     try {
@@ -334,11 +350,16 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
         <Box sx={{ width: 280, flexShrink: 0 }}>
         {search.needed && <ListSearchBox {...search.box} label="Search tenants" />}
         <List dense aria-label="Tenants">
+          {maySales && (
+            <ListItemButton selected={everyone} onClick={() => setSelected(everySubscriber)} divider>
+              <ListItemText primary="Subscribers" secondary={sales?.seller ? `${subscribers.length} now · ${money(subscribers.reduce((n, x) => n + x.monthly, 0), sales.currency)} a month` : 'Who pays for what'} />
+            </ListItemButton>
+          )}
           {search.shown.map((t) => (
             <ListItemButton key={t.id} selected={t.id === tenant?.id} onClick={() => setSelected(t.id)}>
               <ListItemText
                 primary={t.name + (t.id === s.account?.tenantId ? ' (current)' : '')}
-                secondary={`${t.members} member${t.members === 1 ? '' : 's'}${t.id === defaultTenant ? ' · default, has the Volumes' : ''}`}
+                secondary={`${t.members} member${t.members === 1 ? '' : 's'}${t.id === defaultTenant ? ' · default, has the Volumes' : ''}${paysFor(t.id)}`}
               />
             </ListItemButton>
           ))}
@@ -359,11 +380,24 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
               <Tab value="members" label="Members" />
               {mayGroups && <Tab value="groups" label="Groups" />}
               {mayInstall && <Tab value="applications" label="Applications" />}
+              {maySales && <Tab value="subscription" label="Subscription" />}
               {mayCredits && <Tab value="credits" label="AI credits" />}
               {mayBulkMail && <Tab value="bulkMail" label="Bulk mail" />}
             </Tabs>
           )}
-          {tenant && shown === 'bulkMail' ? (
+          {everyone ? (
+            <Subscribers
+              sales={sales}
+              error={salesError?.message}
+              tenants={tenants}
+              onOpen={(id) => {
+                setSelected(id)
+                setTab('subscription')
+              }}
+            />
+          ) : tenant && shown === 'subscription' ? (
+            <SubscriptionTab key={tenant.id} tenant={tenant} sales={sales} error={salesError?.message} />
+          ) : tenant && shown === 'bulkMail' ? (
             <BulkMailTab key={tenant.id} tenant={tenant} />
           ) : tenant && shown === 'credits' ? (
             <AICreditsTab key={tenant.id} tenant={tenant} />

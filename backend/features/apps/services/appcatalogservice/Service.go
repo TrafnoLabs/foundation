@@ -67,6 +67,25 @@ type Service interface {
 	// appCatalog.offer on the application, as SetSeller, SetSale and
 	// JoinSubscription do.
 	Sales(args SalesArgs) SalesResponse
+	// SubscribeLink makes a link where a customer that has a subscription
+	// for the tenant subscribes to another of the seller's items, with the
+	// discount new subscribers get (forge 88m-1). It needs appCatalog.offer
+	// on the application, as the next three do.
+	SubscribeLink(args SubscribeLinkArgs) SubscribeLinkResponse
+	// ChangeSubscription changes one of the seller's subscriptions in
+	// Stripe: how many it is for, whether it ends when it is paid until, or
+	// its discount. Sales shows it once Stripe's event reaches Billing. The
+	// same change asked again changes nothing.
+	//svc:idempotent
+	ChangeSubscription(args ChangeSubscriptionArgs) ChangeSubscriptionResponse
+	// SaveDiscount makes a discount in the seller's Billing (forge 88m-2):
+	// a percentage off the monthly bills of some months. It cannot be
+	// changed afterwards, only stopped.
+	SaveDiscount(args SaveDiscountArgs) SaveDiscountResponse
+	// StopDiscount stops one from being given. Subscriptions that have it
+	// keep it until it ends.
+	//svc:idempotent
+	StopDiscount(args StopDiscountArgs) StopDiscountResponse
 	// SetSeller names the one tenant whose Billing sells applications, or
 	// nobody. Subscriptions of a former seller count for nothing.
 	SetSeller(args SetSellerArgs) SetSellerResponse
@@ -319,6 +338,8 @@ type SaleItem struct {
 	App   string // what it pays for, or ""
 	Seats int    // the people it includes; 0 is as many as there are
 	Extra bool   // it only adds people to another subscription to App
+	// Interval is month or year; a discount is for monthly ones
+	Interval string
 }
 
 // Subscription is one of the seller's subscriptions.
@@ -330,6 +351,64 @@ type Subscription struct {
 	TenantID     uint64 // 0 until joined
 	Status       string
 	Paid         Paid
+	// What is billed (forge 88m-1)
+	ItemID     string
+	CustomerID string
+	Quantity   int
+	Extra      bool   // it only adds people, Quantity of them, to another subscription
+	People     int    // the people it includes; 0 is as many as there are, or for one that only adds
+	Rate       string // for one of it, such as 29.00
+	Interval   string // month or year
+	// Monthly is what it brings a month now, in cents, its discount taken
+	// off and a year divided by twelve: 0 in a trial and while it is not paid.
+	Monthly       int64
+	Discount      string // the discount's id, while it has one
+	DiscountName  string
+	DiscountOff   int // percent
+	DiscountUntil time.Time
+}
+
+// Discount is a percentage off the monthly bills of some months.
+type Discount struct {
+	ID      string
+	Name    string
+	Percent int
+	Months  int
+	Items   []string  // the ids of the items it is for; empty for every monthly one
+	Offered bool      // taken off by itself for whoever is new to the item
+	From    time.Time // offered from and until then; zero for no bound
+	Until   time.Time
+	Active  bool
+}
+
+// NamedOf is how many people a tenant named for an application that has
+// named users.
+type NamedOf struct {
+	TenantID uint64
+	App      string
+	Name     string // the application's
+	Named    int
+	Limit    int // how many its subscriptions include; 0 is as many as there are
+}
+
+// Shop is what a seller's Billing says of what it sells.
+type Shop struct {
+	Items     []SaleItem
+	Customers map[string]string // names by id
+	Bills     map[string]Bill   // by subscription
+	Discounts []Discount
+	Currency  string
+	Manages   bool // its Billing can change subscriptions and give discounts
+}
+
+// Bill is what a subscription is billed.
+type Bill struct {
+	Rate          string
+	Interval      string
+	Discount      string
+	DiscountName  string
+	DiscountOff   int
+	DiscountUntil time.Time
 }
 
 type SalesResponse struct {
@@ -338,6 +417,70 @@ type SalesResponse struct {
 	Problem       string // why its items cannot be read, such as no Billing there
 	Items         []SaleItem
 	Subscriptions []Subscription
+	Discounts     []Discount
+	Named         []NamedOf
+	Currency      string // such as usd
+	Manages       bool   // false until the seller's Billing is updated to one that can (forge 88m)
+}
+
+type SubscribeLinkArgs struct {
+	features.ServiceArgs
+	TenantID uint64
+	Item     string
+	Quantity int // 0 is one
+}
+
+type SubscribeLinkResponse struct {
+	Common   features.ServiceResponse
+	URL      string
+	Discount string // what is taken off, in words, or ""
+}
+
+// What ChangeSubscriptionArgs.Ends says.
+const (
+	EndsYes = "yes" // when it is paid until
+	EndsNo  = "no"  // not after all
+)
+
+// NoDiscount takes away the discount a subscription has.
+const NoDiscount = "none"
+
+type ChangeSubscriptionArgs struct {
+	features.ServiceArgs
+	Subscription string
+	Quantity     int    // 0 leaves it
+	Ends         string // Ends…, "" leaves it
+	Discount     string // a discount's id or NoDiscount, "" leaves it
+}
+
+type ChangeSubscriptionResponse struct {
+	Common  features.ServiceResponse
+	Changed bool // false when it was so already
+}
+
+type SaveDiscountArgs struct {
+	features.ServiceArgs
+	Name    string
+	Percent int
+	Months  int
+	Items   []string
+	Offered bool
+	From    time.Time
+	Until   time.Time
+}
+
+type SaveDiscountResponse struct {
+	Common features.ServiceResponse
+	ID     string
+}
+
+type StopDiscountArgs struct {
+	features.ServiceArgs
+	ID string
+}
+
+type StopDiscountResponse struct {
+	Common features.ServiceResponse
 }
 
 type SetSellerArgs struct {

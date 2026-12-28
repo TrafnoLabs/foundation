@@ -65,6 +65,32 @@ export interface AppSales {
   problem?: string
   items: SaleItem[]
   subscriptions: AppSubscription[]
+  discounts: AppDiscount[]
+  named: AppNamed[]
+  currency: string // such as usd
+  manages: boolean // its Billing can change subscriptions and give discounts (forge 88m)
+}
+
+// A percentage off the monthly bills of some months (forge 88m-2)
+export interface AppDiscount {
+  id: string
+  name: string
+  percent: number
+  months: number
+  items: string[] // the items it is for; none for every monthly one
+  offered: boolean // taken off by itself for new subscribers
+  from: string // RFC 3339, '' for no bound
+  until: string
+  active: boolean
+}
+
+// How many people a tenant named for an application it subscribes to
+export interface AppNamed {
+  tenantId: string
+  app: string
+  name: string
+  named: number
+  limit: number // 0 is as many as there are
 }
 
 export interface SaleItem {
@@ -74,6 +100,7 @@ export interface SaleItem {
   app: string
   seats: number // the people it includes; 0 is as many as there are
   extra: boolean // it only adds people, one for each it is taken for
+  interval: string // month or year
 }
 
 export interface AppSubscription {
@@ -84,6 +111,18 @@ export interface AppSubscription {
   tenantId: string // '' until it is given one
   status: string // Billing's: trialing, active, pastDue, canceled…
   paid: Paid
+  itemId: string
+  customerId: string
+  quantity: number
+  extra: boolean // it only adds that many people to another subscription
+  people: number // how many it includes; 0 is as many as there are
+  rate: string // for one of it, such as 29.00
+  interval: string // month or year
+  monthly: number // cents it brings a month now, its discount taken off
+  discount: string // the discount's id, while it has one
+  discountName: string
+  discountOff: number // percent
+  discountUntil: string
 }
 
 // The tenant's subscriptions that are not paid, and the applications they
@@ -134,6 +173,17 @@ export interface UpdatePick {
   yours: boolean
 }
 
+// A discount to make; it cannot be changed afterwards
+export interface NewDiscount {
+  name: string
+  percent: number
+  months: number
+  items: string[]
+  offered: boolean
+  from?: string
+  until?: string
+}
+
 // Bundles before the applications they hold; otherwise the order stands
 export const bundlesFirst = (a: { kind: AppKind }, b: { kind: AppKind }) => Number(b.kind === 'bundle') - Number(a.kind === 'bundle')
 
@@ -170,6 +220,27 @@ export const AppCatalog = {
   // A page of the payment provider where a tenant's subscription is paid
   async payLink(tenantId: string, subscription: string): Promise<ResponseStatus & { url: string }> {
     return (await http.post<ResponseStatus & { url: string }>('/apps/catalog/pay-link', { tenantId, subscription })).data
+  },
+
+  // A page where the tenant's customer subscribes to another item, and what
+  // is taken off for being new to it
+  async subscribeLink(tenantId: string, item: string, quantity: number): Promise<ResponseStatus & { url: string; discount: string }> {
+    return (await http.post<ResponseStatus & { url: string; discount: string }>('/apps/catalog/subscribe-link', { tenantId, item, quantity })).data
+  },
+
+  // Changes a subscription in Stripe; what is left out stays. The change is
+  // seen in apps.sales once Stripe has told Billing of it.
+  async changeSubscription(subscription: string, to: { quantity?: number; ends?: 'yes' | 'no'; discount?: string }): Promise<ResponseStatus & { changed: boolean }> {
+    return (await http.post<ResponseStatus & { changed: boolean }>('/apps/catalog/change-subscription', { subscription, ...to })).data
+  },
+
+  async saveDiscount(discount: NewDiscount): Promise<ResponseStatus & { id: string }> {
+    return (await http.post<ResponseStatus & { id: string }>('/apps/catalog/save-discount', discount)).data
+  },
+
+  // Those who have it keep it until it ends
+  async stopDiscount(id: string): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/apps/catalog/stop-discount', { id })).data
   },
 
   async install(app: string, tenantId: string): Promise<ResponseStatus & { installed: string[] }> {

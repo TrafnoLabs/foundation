@@ -142,8 +142,11 @@ func appCatalogDeps() appcatalogimpl.Deps {
 			}
 		},
 		Always: everyTenants,
-		Selling: func(ctx context.Context, seller uint64) ([]appcatalogservice.SaleItem, map[string]string, error) {
-			return selling.Items(ctx, env.RecordDeps(), seller)
+		Selling: func(ctx context.Context, seller uint64) (appcatalogservice.Shop, error) {
+			return selling.Shop(ctx, env.RecordDeps(), seller)
+		},
+		Billing: func(ctx context.Context, seller uint64, graph string, inputs map[string]any) (map[string]any, error) {
+			return selling.Run(ctx, env.RecordDeps(), env.Engine, seller, graph, inputs)
 		},
 		PayLink: func(ctx context.Context, seller uint64, subscription, customer, item string, ended bool) (string, error) {
 			return selling.PayLink(ctx, env.RecordDeps(), env.Engine, seller, subscription, customer, item, ended)
