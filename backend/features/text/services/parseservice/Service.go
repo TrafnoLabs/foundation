@@ -11,6 +11,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/records"
+	"github.com/SgtFlame/foundation/backend/features/text/pdfread"
 )
 
 type Service interface {
@@ -24,6 +25,14 @@ type Service interface {
 	// process (forge 35d-1). Go only.
 	//svc:idempotent
 	ParseDocx(args ParseDocxArgs) ParseDocxResponse
+	// ParsePDF reads a PDF the principal uploaded, or given inline: its
+	// pages' text, with where each word is, its headings and what kind each
+	// page is, in a limited child process (forge 84b-1). Go only.
+	//svc:idempotent
+	ParsePDF(args ParsePDFArgs) ParsePDFResponse
+	// DrawPDF draws one page of such a PDF, there too. Go only.
+	//svc:idempotent
+	DrawPDF(args DrawPDFArgs) DrawPDFResponse
 	// ParseText reads a plain text or Markdown file the principal uploaded
 	// into a document file (forge 81a-3). Go only.
 	//svc:idempotent
@@ -32,6 +41,40 @@ type Service interface {
 	// a limited child process, and keeps each as a file the principal
 	// uploaded (forge 81a-3). Go only.
 	ParseArchive(args ParseArchiveArgs) ParseArchiveResponse
+}
+
+type ParsePDFArgs struct {
+	features.ServiceArgs
+	// File is an uploaded file's id; the principal must have uploaded it
+	// (a service principal may read any)
+	File string
+	// Content is the file when no upload is named
+	Content []byte
+	// Pages are read at most, from the first; every one (2,000 at most)
+	// when 0
+	Pages int
+}
+
+type ParsePDFResponse struct {
+	Common features.ServiceResponse
+	// Packed is the pdfread.Doc: read it with Doc
+	Packed []byte
+	Name   string // the uploaded file's name
+}
+
+// Doc is what the file holds.
+func (r ParsePDFResponse) Doc() (pdfread.Doc, error) { return pdfread.Unpack(r.Packed) }
+
+type DrawPDFArgs struct {
+	features.ServiceArgs
+	File    string // as ParsePDFArgs'
+	Content []byte
+	Drawing pdfread.Drawing
+}
+
+type DrawPDFResponse struct {
+	Common  features.ServiceResponse
+	Picture []byte // a PNG, or a JPEG when that was asked for
 }
 
 type ParseTextArgs struct {

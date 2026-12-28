@@ -48,6 +48,14 @@ func (memSecrets) Hints() bool                                    { return false
 // service does: only a file the caller uploaded.
 type storeParse struct{ s *stack }
 
+func (storeParse) ParsePDF(args parseservice.ParsePDFArgs) parseservice.ParsePDFResponse {
+	return parseservice.ParsePDFResponse{Common: *args.Fail(http.StatusNotImplemented, os.ErrInvalid)}
+}
+
+func (storeParse) DrawPDF(args parseservice.DrawPDFArgs) parseservice.DrawPDFResponse {
+	return parseservice.DrawPDFResponse{Common: *args.Fail(http.StatusNotImplemented, os.ErrInvalid)}
+}
+
 func (p storeParse) ParseCSV(args parseservice.ParseCSVArgs) parseservice.ParseCSVResponse {
 	return parseservice.ParseCSVResponse{Common: *args.Fail(http.StatusNotImplemented, os.ErrInvalid)}
 }
