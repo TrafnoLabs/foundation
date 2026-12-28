@@ -81,6 +81,25 @@ func SpaceGuest(ctx context.Context, gdb *gorm.DB, tenant, user uint64) bool {
 	return err == nil && n > 0
 }
 
+// SharedGuest reports whether the user is in the tenant only because
+// something was shared with them (forge 83d-1).
+func SharedGuest(ctx context.Context, gdb *gorm.DB, tenant, user uint64) bool {
+	if gdb == nil {
+		return false
+	}
+	var n int64
+	err := gdb.WithContext(ctx).Model(&Membership{}).
+		Where("tenant_id = ? AND user_id = ? AND kind = ? AND via = ?", tenant, user, KindGuest, ViaShare).Count(&n).Error
+	return err == nil && n > 0
+}
+
+// KeepShared makes a guest who left their last space one whom something is
+// still shared with (forge 83d-1).
+func KeepShared(ctx context.Context, gdb *gorm.DB, tenant, user uint64) error {
+	return gdb.WithContext(ctx).Model(&Membership{}).
+		Where("tenant_id = ? AND user_id = ? AND kind = ? AND via = ?", tenant, user, KindGuest, ViaSpace).UpdateColumn("via", ViaShare).Error
+}
+
 // IsGuest reports whether the enabled user is a guest of the tenant (forge
 // 68d-1: a guest's live frame runs there only then).
 func IsGuest(ctx context.Context, gdb *gorm.DB, tenant, user uint64) bool {

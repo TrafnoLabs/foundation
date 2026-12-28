@@ -16,7 +16,8 @@ import (
 // AddGuest adds a guest by email (forge 26j-4a). The user with that email
 // is reused, else made with no password, so they never sign in; a guest
 // membership gets no role. Adding a guest again does nothing; adding a
-// member as a guest is refused.
+// member as a guest is refused, but for a space's or a share's, which gives
+// the member back.
 func (s *service) AddGuest(args tenantservice.AddGuestArgs) tenantservice.AddGuestResponse {
 	if f := check(args.ServiceArgs, "tenant.addGuest", args.TenantID); f != nil {
 		return tenantservice.AddGuestResponse{Common: *f}
@@ -34,6 +35,7 @@ func (s *service) AddGuest(args tenantservice.AddGuestArgs) tenantservice.AddGue
 	}
 	var user uint64
 	var member bool
+	var joining uint64
 	var refused *features.ServiceResponse
 	err := s.db.WithContext(args.Context()).Transaction(func(tx *gorm.DB) error {
 		var found []identity.User
@@ -47,19 +49,27 @@ func (s *service) AddGuest(args tenantservice.AddGuestArgs) tenantservice.AddGue
 				return err
 			}
 			if len(m) == 1 {
-				if m[0].Kind != identity.KindGuest && args.Space {
+				if m[0].Kind != identity.KindGuest && (args.Space || args.Share) {
 					member = true
 					return nil
 				}
 				if m[0].Kind != identity.KindGuest {
 					refused = args.Fail(http.StatusConflict, log.Code("already_member").With("userId", user).Public(email+" is already a member of this tenant").New("a member cannot be added as a guest"))
 				}
-				return nil
+				if !args.Space || m[0].Via != identity.ViaShare {
+					return nil
+				}
+				// Somebody a thing is shared with joins a space: from here on
+				// they are its guest, as anybody who joins one
+				joining = m[0].ID
 			}
 		}
 		via, limit := "", s.maxGuests
-		if args.Space {
+		switch {
+		case args.Space:
 			via, limit = identity.ViaSpace, args.Allowance
+		case args.Share:
+			via = identity.ViaShare
 		}
 		var guests int64
 		q := tx.Model(&identity.Membership{}).Where("tenant_id = ? AND kind = ?", args.TenantID, identity.KindGuest)
@@ -80,6 +90,9 @@ func (s *service) AddGuest(args tenantservice.AddGuestArgs) tenantservice.AddGue
 			refused = args.Fail(http.StatusConflict, log.Code("too_many_guests").With("tenantId", args.TenantID).
 				Public(fmt.Sprintf("This tenant has its %d guests: remove one first", limit)).New("the guest cap is reached"))
 			return nil
+		}
+		if joining != 0 {
+			return tx.Model(&identity.Membership{}).Where("id = ?", joining).UpdateColumn("via", via).Error
 		}
 		if user == 0 {
 			u := identity.User{Username: email, DisplayName: name, Email: email, PasswordHash: identity.NoPasswordGuest}

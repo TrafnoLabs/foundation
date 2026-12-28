@@ -465,7 +465,7 @@ func (c *conn) setPresence(f liveservice.PresenceFrame) {
 		return
 	}
 	args, refused := c.ArgsFor(f.Tenant)
-	if refused != nil || (c.guests != nil && !presence.GuestObject(f.Object)) {
+	if refused != nil || (c.guests != nil && !presence.GuestObject(args, f.Object)) {
 		return
 	}
 	ctx := c.args.Context()
