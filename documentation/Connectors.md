@@ -871,3 +871,13 @@ Tested by `TestOAuthCallbackFromAnotherSite` and `TestAppPageForAnAddress`.
 An adapter keeps a connection's session open between calls. Nothing told it that the connection had been changed, so a save took effect only once the connection had been left alone for five minutes, and *Test* answered from the old settings too. Each call now carries `Cx-Revision`, a hash of the connection's type, settings and secret versions (never a secret). `cx.resolve` answers with the one its settings were read at, and the adapter opens a session again when a call's differs from its session's. The old session closes once its running calls are done. The comparison is made on every call, so it holds with several processes and needs no message to arrive in time. Settings that name an item of the server's configuration (`ref`) are not part of it: a change to such an item still waits for the session to go idle.
 
 Tested by `TestAChangedConnectionTakesEffectAtOnce`.
+
+## Built in forge 099-102: how to register, where one signs in
+
+`OAuthProvider.Guide` names the page of the documentation that says how Axiom is registered with the provider (`administration/sign-in-with-google`: a path in the documentation's managed Volume, without an extension). `connection.form` shows it as a link under the sign-in, and reads it in a dialog over the form, so that a page's own dialog and what is typed there stay.
+
+- The live query **`connectors.signInGuide {provider}`** gives `{guide: {title, text}}`, or `{guide: null}` where the provider names none or the server carries no such page; the form then shows nothing.
+- Connectors do not know where the pages are kept: they ask the point `connector.guideReader`, which `wiring/oauthproviders.go` answers with `volumeservice.PageOf`, as the caller. So a guest reads none.
+- Give another provider its guide by writing the page in the website's documentation and naming it in `Guide`. Google is the only one so far.
+
+Tested by `TestSignInGuide`, `TestGuideOf` and `TestShipManaged`.

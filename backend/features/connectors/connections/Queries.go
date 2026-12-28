@@ -289,6 +289,27 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		},
 	})
 	live.Queries.Register(reg, live.Query{
+		Descriptor: extensions.Descriptor{ID: "connectors.signInGuide", Source: "connectors"}, Title: "How to register with a provider",
+		Description: "The page of the documentation that says how an administrator registers Axiom with an OAuth provider, so connections can sign in with it: {guide: {title, text (Markdown)}}, or {guide: null} when this server has none.",
+		Params:      json.RawMessage(`{"type":"object","properties":{"provider":{"type":"string","description":"The provider's id, such as google"}},"required":["provider"]}`),
+		Examples:    []json.RawMessage{json.RawMessage(`{"provider":"google"}`)},
+		Action:      "connection.read",
+		Run: func(f live.Feed) error {
+			var p struct{ Provider string }
+			_ = json.Unmarshal(f.Params(), &p)
+			out := map[string]any{"guide": nil}
+			if d := deps(); d.Extensions != nil {
+				if g, ok := connectors.SignInGuideOf(f.Args(), d.Extensions, p.Provider); ok {
+					out["guide"] = g
+				}
+			}
+			raw, _ := json.Marshal(out)
+			f.Snapshot(json.RawMessage(raw), live.Position{}) // it changes only with a release
+			<-f.Context().Done()
+			return nil
+		},
+	})
+	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "connectors.sources", Source: "connectors"}, Title: "Event sources",
 		Description: "The tenant's connector event sources (connections whose events an installed trigger listens to): {sources: [{connection, name, type, contracts, online (an adapter serves its type), holder {adapter, instance, host, since, lastError, lastErrorAt}, cursorAt, lastEvent}]}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
