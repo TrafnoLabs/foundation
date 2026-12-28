@@ -33,6 +33,7 @@ func Contribute(reg *extensions.Registry) {
 	contributePoetry(reg)  // forge 35f-5
 	contributeEmail(reg)   // forge 62d-1
 	contributePlain(reg)   // forge 68w-1
+	contributeReword(reg)
 	contributeFill(reg)    // forge 7r-1
 	contributeReply(reg)   // forge 60c
 	cognition.Nodes.Register(reg, cognition.NodeType{
