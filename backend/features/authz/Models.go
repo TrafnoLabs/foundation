@@ -29,6 +29,9 @@ type CustomRole struct {
 	// Members tells whether every member of the tenant holds the app role
 	// without a grant (forge 26l-2a: its manifest role's members).
 	Members bool
+	// Apps tells whether every app installed in the tenant holds the app
+	// role without a grant (forge 26l-5: its manifest role's apps).
+	Apps bool `gorm:"not null;default:false"`
 	// AppRuns lets the app's own principal run an agent holding the role
 	// (forge 49e-3: its manifest role's appRuns).
 	AppRuns bool

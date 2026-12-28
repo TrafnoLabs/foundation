@@ -282,6 +282,10 @@ Agents search Volumes and memory ([ContextRetrieval.md › Changed in forge 15a]
 
 An app's manifest role may say `members: true` (`apps.Role.Members`, kept as `CustomRole.Members`/`Role.Members`): every member of the role's tenant holds it on the tenant without a grant, as an app's principal holds its roles (`authz.MemberGrants`, added to a user principal's grants in `Policy.grantsFor`, so `Check`, `RowRules` and `GET /authz/me` all see it). A guest holds it only when the role also says `guests: true`; agents and apps never do. Use it for what everyone in a tenant should read behind an app's fence, such as the People app's profiles (`People.md`); a type's own access rules still decide writes. `TestMemberRoles` covers it.
 
+## Changed in forge 26l-5: roles every app holds
+
+An app's manifest role may say `apps: true` (`apps.Role.Apps`, kept as `CustomRole.Apps`/`Role.Apps`): every app installed in the tenant holds it on the tenant without a grant (`sharedAppGrants` in `Policy.grantsFor`), so its jobs, triggers and public pages, which run as the app, read what the role covers. Keep it to reading what every member may read. Nobody else holds it by this, it cannot be granted, and `principal.hasRole` does not see it. The People app's *Reader* is the first. Tests: `authz/AppGrants_test.go`.
+
 ## Changed in forge 26l-2c
 
 An agent of the tenant holds the app roles with `members: true` as a member does (`authz.MemberGrants` in `grantsFor`; never one without `members`), so channel agents and the Scheduler read People's profiles and away periods.
