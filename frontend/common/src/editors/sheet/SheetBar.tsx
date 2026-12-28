@@ -85,34 +85,38 @@ export function SheetBar({ c, onFind, more }: { c: SheetController; onFind(): vo
     c.border(l)
     setLines(undefined)
   }
+  const bar = { alignItems: 'center', px: 0.5, py: 0.25, borderBottom: 1, borderColor: 'divider', flexWrap: compact ? 'nowrap' : 'wrap', ...(compact ? { overflowX: 'auto' } : {}), flexShrink: 0, '& > *': { flexShrink: 0 } }
+  const find = <Tool title="Find (Ctrl+F)" onClick={onFind}><SearchIcon fontSize="small" /></Tool>
+  // who only reads it has no use for the rest
+  if (off) return <Stack direction="row" data-guide="sheet.toolbar" role="toolbar" aria-label="Cells" sx={bar}>{find}{more}</Stack>
   const rule = <Divider orientation="vertical" flexItem sx={{ mx: 0.5, my: 0.5 }} />
   return (
-    <Stack direction="row" data-guide="sheet.toolbar" role="toolbar" aria-label="Cells" sx={{ alignItems: 'center', px: 0.5, py: 0.25, borderBottom: 1, borderColor: 'divider', flexWrap: compact ? 'nowrap' : 'wrap', overflowX: compact ? 'auto' : undefined, flexShrink: 0, '& > *': { flexShrink: 0 } }}>
-      <Tool title="Undo (Ctrl+Z)" disabled={off || !c.canUndo} onClick={() => c.undo()}><UndoIcon fontSize="small" /></Tool>
-      <Tool title="Redo (Ctrl+Y)" disabled={off || !c.canRedo} onClick={() => c.redo()}><RedoIcon fontSize="small" /></Tool>
+    <Stack direction="row" data-guide="sheet.toolbar" role="toolbar" aria-label="Cells" sx={bar}>
+      <Tool title="Undo (Ctrl+Z)" disabled={!c.canUndo} onClick={() => c.undo()}><UndoIcon fontSize="small" /></Tool>
+      <Tool title="Redo (Ctrl+Y)" disabled={!c.canRedo} onClick={() => c.redo()}><RedoIcon fontSize="small" /></Tool>
       {rule}
-      <Button size="small" color="inherit" disabled={off} endIcon={<ArrowDropDownIcon />} aria-haspopup="menu" aria-label="How numbers are shown" onMouseDown={(e) => e.preventDefault()} onClick={(e) => setFormat(e.currentTarget)}
+      <Button size="small" color="inherit" endIcon={<ArrowDropDownIcon />} aria-haspopup="menu" aria-label="How numbers are shown" onMouseDown={(e) => e.preventDefault()} onClick={(e) => setFormat(e.currentTarget)}
         sx={{ textTransform: 'none', minWidth: 110, justifyContent: 'space-between', ...(compact ? { height: TOUCH } : {}) }}>
         {now?.name ?? 'Custom'}
       </Button>
-      <Tool title="Fewer decimal places" disabled={off} onClick={() => c.places(-1)}><Box component="span" sx={{ fontSize: 13, lineHeight: '20px', minWidth: 20 }}>.0←</Box></Tool>
-      <Tool title="More decimal places" disabled={off} onClick={() => c.places(1)}><Box component="span" sx={{ fontSize: 13, lineHeight: '20px', minWidth: 20 }}>.00→</Box></Tool>
+      <Tool title="Fewer decimal places" onClick={() => c.places(-1)}><Box component="span" sx={{ fontSize: 13, lineHeight: '20px', minWidth: 20 }}>.0←</Box></Tool>
+      <Tool title="More decimal places" onClick={() => c.places(1)}><Box component="span" sx={{ fontSize: 13, lineHeight: '20px', minWidth: 20 }}>.00→</Box></Tool>
       {rule}
-      <Tool title="Bold (Ctrl+B)" active={!!look.b} disabled={off} onClick={() => c.toggle('b')}><FormatBoldIcon fontSize="small" /></Tool>
-      <Tool title="Italic (Ctrl+I)" active={!!look.i} disabled={off} onClick={() => c.toggle('i')}><FormatItalicIcon fontSize="small" /></Tool>
-      <Tool title="Underline (Ctrl+U)" active={!!look.u} disabled={off} onClick={() => c.toggle('u')}><FormatUnderlinedIcon fontSize="small" /></Tool>
-      <Tool title="Strike through" active={!!look.s} disabled={off} onClick={() => c.toggle('s')}><StrikethroughSIcon fontSize="small" /></Tool>
-      <Tool title="Text colour" disabled={off} onClick={(e) => setColour({ what: 'c', at: e.currentTarget })}><FormatColorTextIcon fontSize="small" style={look.c ? { color: look.c } : undefined} /></Tool>
-      <Tool title="Fill colour" disabled={off} onClick={(e) => setColour({ what: 'bg', at: e.currentTarget })}><FormatColorFillIcon fontSize="small" style={look.bg ? { color: look.bg } : undefined} /></Tool>
-      <Tool title="Borders" disabled={off || c.selection.how !== 'cells'} onClick={(e) => setLines(e.currentTarget)}><BorderAllIcon fontSize="small" /></Tool>
+      <Tool title="Bold (Ctrl+B)" active={!!look.b} onClick={() => c.toggle('b')}><FormatBoldIcon fontSize="small" /></Tool>
+      <Tool title="Italic (Ctrl+I)" active={!!look.i} onClick={() => c.toggle('i')}><FormatItalicIcon fontSize="small" /></Tool>
+      <Tool title="Underline (Ctrl+U)" active={!!look.u} onClick={() => c.toggle('u')}><FormatUnderlinedIcon fontSize="small" /></Tool>
+      <Tool title="Strike through" active={!!look.s} onClick={() => c.toggle('s')}><StrikethroughSIcon fontSize="small" /></Tool>
+      <Tool title="Text colour" onClick={(e) => setColour({ what: 'c', at: e.currentTarget })}><FormatColorTextIcon fontSize="small" style={look.c ? { color: look.c } : undefined} /></Tool>
+      <Tool title="Fill colour" onClick={(e) => setColour({ what: 'bg', at: e.currentTarget })}><FormatColorFillIcon fontSize="small" style={look.bg ? { color: look.bg } : undefined} /></Tool>
+      <Tool title="Borders" disabled={c.selection.how !== 'cells'} onClick={(e) => setLines(e.currentTarget)}><BorderAllIcon fontSize="small" /></Tool>
       {rule}
       {([['left', FormatAlignLeftIcon], ['center', FormatAlignCenterIcon], ['right', FormatAlignRightIcon]] as const).map(([al, Icon]) => (
-        <Tool key={al} title={`Align ${al}`} active={look.al === al} disabled={off} onClick={() => c.style({ al: look.al === al ? undefined : al })}><Icon fontSize="small" /></Tool>
+        <Tool key={al} title={`Align ${al}`} active={look.al === al} onClick={() => c.style({ al: look.al === al ? undefined : al })}><Icon fontSize="small" /></Tool>
       ))}
-      <Tool title="Wrap text" active={!!look.wrap} disabled={off} onClick={() => c.toggle('wrap')}><WrapTextIcon fontSize="small" /></Tool>
+      <Tool title="Wrap text" active={!!look.wrap} onClick={() => c.toggle('wrap')}><WrapTextIcon fontSize="small" /></Tool>
       {rule}
-      <Tool title="Sum" disabled={off} onClick={() => c.sum()}><FunctionsIcon fontSize="small" /></Tool>
-      <Tool title="Find (Ctrl+F)" onClick={onFind}><SearchIcon fontSize="small" /></Tool>
+      <Tool title="Sum" onClick={() => c.sum()}><FunctionsIcon fontSize="small" /></Tool>
+      {find}
       {more}
 
       <Menu open={!!format} anchorEl={format} onClose={() => setFormat(undefined)}>

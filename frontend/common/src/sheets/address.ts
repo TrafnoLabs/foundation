@@ -20,6 +20,6 @@ export function cellName(col: number, row: number): string {
 
 // How a sheet's name is written before the ! of a formula
 export function sheetPrefix(name: string): string {
-  const plain = /^[\p{L}_][\p{L}\p{N}_]*$/u.test(name) && !/^[A-Za-z]{1,3}\d+$/.test(name)
+  const plain = /^[\p{L}_][\p{L}\p{N}_]*$/u.test(name) && !/^([A-Za-z]{1,3}\d+|r\d*c?\d*|c\d*|true|false)$/i.test(name)
   return (plain ? name : `'${name.replaceAll("'", "''")}'`) + '!'
 }

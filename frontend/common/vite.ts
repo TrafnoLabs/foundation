@@ -26,6 +26,7 @@ const routes = [
   'live',
   'ui',
   'reader',
+  'sheets',
   'records',
   'apps',
   'collab',
