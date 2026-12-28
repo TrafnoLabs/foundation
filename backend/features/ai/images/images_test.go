@@ -23,14 +23,16 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
 	"github.com/SgtFlame/foundation/backend/features/records"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
+	recordfiles "github.com/SgtFlame/foundation/backend/features/records/files"
 	"github.com/SgtFlame/foundation/backend/features/usage"
 )
 
 // memFiles is a file store in memory.
 type memFiles struct {
 	data.PieceFiles // no picture here goes up in pieces
-	mu              sync.Mutex
-	files           map[string]memFile
+	recordfiles.Parts
+	mu    sync.Mutex
+	files map[string]memFile
 }
 
 type memFile struct {
