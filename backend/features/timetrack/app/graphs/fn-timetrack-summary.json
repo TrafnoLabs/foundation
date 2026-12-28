@@ -76,7 +76,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let at = now().UTC();\nlet dayNo = {Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6};\nlet ymd = \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\";\nlet f = from != nil \u0026\u0026 from matches ymd ? from : at.AddDate(0, 0, -dayNo[at.Weekday().String()]).Format(\"2006-01-02\");\nlet t = to != nil \u0026\u0026 to matches ymd ? to : at.Format(\"2006-01-02\");\nlet by = group in [\"day\", \"project\"] ? group : \"subject\";\nlet ents = map(rows ?? [], let r = #; {r: r, day: string(r.start ?? \"\")[:10],\n    mins: string(r.end ?? \"\") == \"\" ? max(0, int((at - date(string(r.start))).Minutes())) : int(r.minutes ?? 0)});\nlet inRange = filter(ents, #.day \u003e= f \u0026\u0026 #.day \u003c= t);\nlet keyed = map(inRange, ({key: by == \"day\" ? #.day : by == \"project\" ? string(#.r.project ?? \"\") : string(#.r.subjectId ?? \"\") == \"\" ? \"title:\" + string(#.r.title) : string(#.r.subjectEntity) + \":\" + string(#.r.subjectId), x: #}));\nlet groups = map(toPairs(groupBy(keyed, #.key)), let g = #; {key: g[0], title: by == \"day\" ? g[0] : by == \"project\" ? g[0] : string(g[1][0].x.r.title), minutes: sum(map(g[1], #.x.mins))});\nlet total = sum(map(inRange, #.mins));\nlet run = filter(ents, string(#.r.end ?? \"\") == \"\");\n{from: f, to: t, groupBy: by, totalMinutes: total, totalHours: round(total / 6.0) / 10.0,\n groups: sortBy(map(groups, ({key: #.key, title: #.title, minutes: #.minutes, hours: round(#.minutes / 6.0) / 10.0})), -#.minutes),\n running: len(run) == 0 ? nil : {entry: string(run[0].r._id), title: run[0].r.title, since: run[0].r.start, minutes: run[0].mins}}\n"
+        "expr": "let at = now().In(timezone(zone));\nlet dayNo = {Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6};\nlet ymd = \"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\";\nlet f = from != nil \u0026\u0026 from matches ymd ? from : at.AddDate(0, 0, -dayNo[at.Weekday().String()]).Format(\"2006-01-02\");\nlet t = to != nil \u0026\u0026 to matches ymd ? to : at.Format(\"2006-01-02\");\nlet by = group in [\"day\", \"project\"] ? group : \"subject\";\nlet ents = map(rows ?? [], let r = #; {r: r, day: string(r.start ?? \"\") == \"\" ? \"\" : date(string(r.start)).In(timezone(zone)).Format(\"2006-01-02\"),\n    mins: string(r.end ?? \"\") == \"\" ? max(0, int((at - date(string(r.start))).Minutes())) : int(r.minutes ?? 0)});\nlet inRange = filter(ents, #.day \u003e= f \u0026\u0026 #.day \u003c= t);\nlet keyed = map(inRange, ({key: by == \"day\" ? #.day : by == \"project\" ? string(#.r.project ?? \"\") : string(#.r.subjectId ?? \"\") == \"\" ? \"title:\" + string(#.r.title) : string(#.r.subjectEntity) + \":\" + string(#.r.subjectId), x: #}));\nlet groups = map(toPairs(groupBy(keyed, #.key)), let g = #; {key: g[0], title: by == \"day\" ? g[0] : by == \"project\" ? g[0] : string(g[1][0].x.r.title), minutes: sum(map(g[1], #.x.mins))});\nlet total = sum(map(inRange, #.mins));\nlet run = filter(ents, string(#.r.end ?? \"\") == \"\");\n{from: f, to: t, groupBy: by, totalMinutes: total, totalHours: round(total / 6.0) / 10.0,\n groups: sortBy(map(groups, ({key: #.key, title: #.title, minutes: #.minutes, hours: round(#.minutes / 6.0) / 10.0})), -#.minutes),\n running: len(run) == 0 ? nil : {entry: string(run[0].r._id), title: run[0].r.title, since: run[0].r.start, minutes: run[0].mins}}\n"
       }
     },
     {
@@ -94,6 +94,41 @@
             "type": "json"
           }
         ]
+      }
+    },
+    {
+      "id": "whoQ",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 700
+      },
+      "config": {
+        "expr": "{entity: \"peopleProfile\", where: {_id: me == \"\" ? \"none\" : string(me)}, limit: 1, fields: [\"zone\"]}",
+        "type": "json"
+      }
+    },
+    {
+      "id": "who",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 700
+      },
+      "config": {
+        "quiet": true
+      }
+    },
+    {
+      "id": "zone",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 700
+      },
+      "config": {
+        "expr": "len(who ?? []) == 0 ? \"\" : string(who[0].zone ?? \"\")",
+        "type": "string"
       }
     }
   ],
@@ -176,6 +211,46 @@
       "to": {
         "node": "ok",
         "pin": "summary"
+      }
+    },
+    {
+      "from": {
+        "node": "me",
+        "pin": "user"
+      },
+      "to": {
+        "node": "whoQ",
+        "pin": "me"
+      }
+    },
+    {
+      "from": {
+        "node": "whoQ",
+        "pin": "value"
+      },
+      "to": {
+        "node": "who",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "who",
+        "pin": "records"
+      },
+      "to": {
+        "node": "zone",
+        "pin": "who"
+      }
+    },
+    {
+      "from": {
+        "node": "zone",
+        "pin": "value"
+      },
+      "to": {
+        "node": "sum",
+        "pin": "zone"
       }
     }
   ]

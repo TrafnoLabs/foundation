@@ -1,7 +1,7 @@
 {
   "id": "fn-tasks-update",
   "name": "Change a task",
-  "description": "Changes a task, as the caller (tasks.task.update): only the fields given, of its title, assignees (user ids, replacing them), due and start dates (YYYY-MM-DD), priority (none, low, medium, high, urgent) and status (a status of its project, where it then goes last). An agent's run confined to some records changes only a task among them or of a project among them.",
+  "description": "Changes a task, as the caller (tasks.task.update): only the fields given, of its title, assignees (user ids, replacing them), due and start dates (YYYY-MM-DD), priority (none, low, medium, high, urgent), milestone (true or false) and status (a status of its project, where it then goes last). An agent's run confined to some records changes only a task among them or of a project among them.",
   "kind": "function",
   "version": 1,
   "owner": "app:tasks",
@@ -55,6 +55,12 @@
             "type": "string",
             "optional": true,
             "description": "A status of its project to move it to"
+          },
+          {
+            "id": "milestone",
+            "type": "bool",
+            "optional": true,
+            "description": "Whether it is a milestone, a point in time the project works towards, drawn as a diamond on the timeline at its due date"
           }
         ]
       }
@@ -131,7 +137,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "fromPairs(filter(toPairs({title: title, assignees: assignees, due: due, start: start, priority: priority, status: status}), #[1] != nil \u0026\u0026 #[1] != \"\"))"
+        "expr": "fromPairs(filter(toPairs({title: title, assignees: assignees, due: due, start: start, priority: priority, status: status, milestone: milestone}), #[1] != nil \u0026\u0026 #[1] != \"\"))"
       }
     },
     {
@@ -512,6 +518,16 @@
       "to": {
         "node": "refused",
         "pin": "error"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "milestone"
+      },
+      "to": {
+        "node": "args",
+        "pin": "milestone"
       }
     }
   ]

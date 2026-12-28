@@ -179,8 +179,9 @@ func (d Deps) read(args features.ServiceArgs, entity, key string) data.Record {
 }
 
 // may tells whether the principal may do action to a record of the type
-// with these values, by their grants and the row rules those carry.
-func (d Deps) may(args features.ServiceArgs, action, entity string, r data.Record) bool {
+// with these values, changing the fields named, by their grants and the row
+// rules those carry.
+func (d Deps) may(args features.ServiceArgs, action, entity string, r data.Record, changed ...string) bool {
 	ctx, p := args.Context(), args.Principal
 	if !authz.Check(ctx, p, "record."+action, records.Resource(p, entity)).Allowed {
 		return false
@@ -190,7 +191,7 @@ func (d Deps) may(args features.ServiceArgs, action, entity string, r data.Recor
 		return false
 	}
 	rule, _ := e.RuleFor(ctx, p, action)
-	return records.Allows(rule, r, p)
+	return records.Allows(rule, r, p, changed...)
 }
 
 func (d Deps) mayAdd(args features.ServiceArgs, project string) bool {
@@ -534,7 +535,7 @@ func (d Deps) LinkTask(args features.ServiceArgs, tenant, message, item string) 
 	if r == nil {
 		return Task{}, refuse(args, http.StatusNotFound, "no_task", "there is no such task")
 	}
-	if !d.may(args, "update", tasks.EntityTask, r) {
+	if !d.may(args, "update", tasks.EntityTask, r, "posts") {
 		return Task{}, refuse(args, http.StatusForbidden, "access_denied", "you may not change that task")
 	}
 	return d.link(args, post, item)
@@ -586,7 +587,7 @@ func (d Deps) Unlink(args features.ServiceArgs, tenant, message, item string) *f
 		return args.Fail(http.StatusInternalServerError, log.Wrap(err))
 	}
 	if len(r) > 0 {
-		if !d.may(args, "update", tasks.EntityTask, r) {
+		if !d.may(args, "update", tasks.EntityTask, r, "posts") {
 			return refuse(args, http.StatusForbidden, "access_denied", "you may not change that task")
 		}
 		if fail := d.send(as(args, features.AppPrincipal(own, tasks.AppID)), "tasks.task.unlinkPost", item, map[string]any{"link": post.Link()}); fail != nil {
@@ -629,7 +630,7 @@ func (d Deps) SetBoard(args features.ServiceArgs, tenant, message, project strin
 		if r == nil {
 			return Board{}, refuse(args, http.StatusNotFound, "no_project", "there is no such project")
 		}
-		if !d.may(args, "update", tasks.EntityProject, r) {
+		if !d.may(args, "update", tasks.EntityProject, r, "purpose") {
 			return Board{}, refuse(args, http.StatusForbidden, "access_denied", "only a project's admin may make it a feedback board")
 		}
 		if str(r["purpose"]) != "feedback" {
