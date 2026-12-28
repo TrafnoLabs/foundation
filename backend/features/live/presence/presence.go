@@ -276,9 +276,9 @@ func Contribute(reg *extensions.Registry, presence func() *Presence) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor:  extensions.Descriptor{ID: QueryID, Source: "live"},
 		Title:       "Who is here",
-		Description: "The connections present in one object (\"<type>.<id>\", e.g. \"app.hello\"), each with its user, colour and state (selection, cursor). Changes as people come, go and select.",
+		Description: "The connections present in one object (\"<type>.<id>\", e.g. \"app.tasks\"), each with its user, colour and state (selection, cursor). Changes as people come, go and select.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"object":{"type":"string","description":"The object, \"<type>.<id>\""}},"required":["object"]}`),
-		Examples:    []json.RawMessage{json.RawMessage(`{"object":"app.hello"}`)},
+		Examples:    []json.RawMessage{json.RawMessage(`{"object":"app.tasks"}`)},
 		// Guests see who is in the Nexus app's records only (forge 68d-1)
 		Guests: true,
 		Run: func(f live.Feed) error {

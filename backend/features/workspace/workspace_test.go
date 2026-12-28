@@ -328,7 +328,7 @@ func TestWindowsPresenceIsPrivate(t *testing.T) {
 	if presence.Allowed(agent, object) {
 		t.Fatal("an agent may follow ana's workspace")
 	}
-	if !presence.Allowed(bo.Principal, "app.hello") || !presence.Allowed(bo.Principal, "rec_1.x") {
+	if !presence.Allowed(bo.Principal, "app.tasks") || !presence.Allowed(bo.Principal, "rec_1.x") {
 		t.Fatal("ordinary objects are refused")
 	}
 }

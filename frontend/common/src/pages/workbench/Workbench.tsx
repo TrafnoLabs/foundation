@@ -16,7 +16,7 @@ import { extensions, useContributions } from '../../workbench/extensions/index.t
 import { editors, overlays } from '../../workbench/points.ts'
 import { session } from '../../session/session.ts'
 import type { AppEditorObject } from '../../ui/AppEditorObject.ts'
-import { onKindsRemoved, openDeepLink } from '../../ui/editorKinds.ts'
+import { onKindsRemoved, openDeepLink, withoutRetired } from '../../ui/editorKinds.ts'
 import { layoutFromTabs, layoutToSave, readLayout, rowToShow, sameLayout, tabsOf, type LayoutNode, type SavedLayout, type SavedTabs } from '../../workspace/layout.ts'
 import { LayoutSaver } from '../../workspace/layoutSaver.ts'
 import { followUsedApps } from '../../workspace/recentAppsStore.ts'
@@ -163,7 +163,7 @@ function Workbench() {
     // the tab in front stays in front when the new layout has it (a deep
     // link's tab, or the tab this window was looking at)
     const front = wb.model.getActiveTabset()?.getSelectedNode()?.getId()
-    const next = modelFor(row, wb.model)
+    const next = modelFor(withoutRetired(row), wb.model)
     if (front && next.getNodeById(front)) {
       const tabset = next.getNodeById(front)!.getParent()
       if (tabset instanceof TabSetNode && tabset.getSelectedNode()?.getId() !== front) next.doAction(Actions.selectTab(front))

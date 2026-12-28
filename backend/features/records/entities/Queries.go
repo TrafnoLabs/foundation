@@ -134,7 +134,7 @@ func contributeQueries(reg *extensions.Registry, deps func() Deps) {
 		Descriptor: extensions.Descriptor{ID: "entity.list", Source: "records"}, Title: "Entity types",
 		Description: "Every entity type of the tenant, by key \"entity.<id>\": {id, name, description, owner, fields (how many), rev, published, changed, hidden (deleted)}. owner narrows it to one app's (app:<appId>) or the shared ones (tenant).",
 		Params:      json.RawMessage(`{"type":"object","properties":{"owner":{"type":"string","description":"Only entity types with this owner"}}}`),
-		Examples:    []json.RawMessage{json.RawMessage(`{"owner":"app:hello"}`)},
+		Examples:    []json.RawMessage{json.RawMessage(`{"owner":"app:tasks"}`)},
 		Action:      "records.read",
 		Run: func(f live.Feed) error {
 			var p struct{ Owner string }

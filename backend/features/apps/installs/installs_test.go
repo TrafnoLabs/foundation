@@ -524,7 +524,7 @@ func TestRequires(t *testing.T) {
 }
 
 // A command graph a manifest app owns is live only through its install,
-// while a Go app's (Hello's) stays live by itself.
+// while a Go app's stays live by itself.
 func TestManifestOwnedGraphsAreNotLiveAlone(t *testing.T) {
 	f := setup(t)
 	f.tasks(true)
@@ -534,7 +534,7 @@ func TestManifestOwnedGraphsAreNotLiveAlone(t *testing.T) {
 	if res := f.do("task.archive", "t1", map[string]any{"assignee": "x"}); res.Common.Code != 404 {
 		t.Errorf("a manifest app's graph is a command by itself: %d", res.Common.Code)
 	}
-	g["owner"] = "app:hello"
+	g["owner"] = "app:demo"
 	f.publishGraph("cmd-task-archive", g)
 	f.ok("record.create", "t1", map[string]any{"entity": "task", "values": map[string]any{"title": "x"}})
 	f.ok("task.archive", "t1", map[string]any{"assignee": "x"})

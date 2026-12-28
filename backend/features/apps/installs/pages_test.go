@@ -187,7 +187,7 @@ func TestAppRuntime(t *testing.T) {
 		!slices.ContainsFunc(kinds, func(k ui.EditorKind) bool { return k.ID == "app:tasks:task" && k.Page == "tasks/task" }) {
 		t.Fatalf("kinds = %+v", kinds)
 	}
-	if _, mine, _ := src.Page(args(), "hello/main"); mine {
+	if _, mine, _ := src.Page(args(), "demo/main"); mine {
 		t.Error("a page of an app never installed here is the source's")
 	}
 

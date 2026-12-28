@@ -11,8 +11,8 @@ import (
 )
 
 // Tree overlays (forge 002-Blueprints) let commands add nodes to a page a
-// render function draws, such as the chat adding a button to the Hello
-// app, until pages are prefabs (forge 004-Prefabs). A page's overlay is an
+// render function draws, such as the chat adding a button to it.
+// Pages of installed apps are prefabs (forge 004-Prefabs) and need none. A page's overlay is an
 // aggregate on the def stream, its target the page id with "-" for "/";
 // every session of the page holds the ui.overlay query and draws the page
 // with its inserts.
@@ -36,7 +36,7 @@ type Overlay struct {
 	Inserts []Insert `json:"inserts"`
 }
 
-// overlayApp is the app of an overlay's page: hello-main is hello's.
+// overlayApp is the app of an overlay's page: counter-main is counter's.
 func overlayApp(id string) string {
 	app, _, _ := strings.Cut(id, "-")
 	return app
@@ -89,13 +89,13 @@ func ContributeOverlays(reg *extensions.Registry) {
 	}
 	live.Commands.Register(reg, live.Command{
 		Descriptor: extensions.Descriptor{ID: "ui.insertNode", Source: "ui"}, Title: "Add a node to a page",
-		Description: "Adds a component node to a page's tree, under the node at parent (a key path from the root joined by /, e.g. root/top/counter/row) at index (the end when left out); everyone with the page open sees it. Its events name handlers: a ui.handler graph's id. Check a tree with ui.previewTree first. The target is the page id with - for /, e.g. hello-main.",
+		Description: "Adds a component node to a page's tree, under the node at parent (a key path from the root joined by /, e.g. root/top/counter/row) at index (the end when left out); everyone with the page open sees it. Its events name handlers: a ui.handler graph's id. Check a tree with ui.previewTree first. The target is the page id with - for /, e.g. counter-main.",
 		Args:        json.RawMessage(`{"type":"object","properties":{"parent":{"type":"string"},"index":{"type":"integer"},"node":{"type":"object","description":"A ui.Node: {type, key, props, bind, on: {event: {handler, payload}}, children}"}},"required":["parent","node"]}`),
-		Examples:    []json.RawMessage{json.RawMessage(`{"parent":"root/top/counter/row","node":{"type":"mui.button","key":"reset","props":{"label":"Reset"},"on":{"click":{"handler":"hello-onReset"}}}}`)},
+		Examples:    []json.RawMessage{json.RawMessage(`{"parent":"root/top/counter/row","node":{"type":"mui.button","key":"reset","props":{"label":"Reset"},"on":{"click":{"handler":"counter-onReset"}}}}`)},
 		Events:      []string{"inserted"}, Area: live.AreaDefinitions, TargetType: OverlayType, Projection: "ui.overlay", Action: "ui.design",
 		Decide: func(d live.Decision) ([]live.NewEvent, []live.Problem) {
 			if _, ok := pageOf(d.Target.ID); !ok {
-				return nil, []live.Problem{{Path: "target", Message: fmt.Sprintf("there is no page %q", d.Target.ID), Fix: "use a page id with - for /, e.g. hello-main"}}
+				return nil, []live.Problem{{Path: "target", Message: fmt.Sprintf("there is no page %q", d.Target.ID), Fix: "use a page id with - for /, e.g. counter-main"}}
 			}
 			var in Insert
 			in.Index = -1
@@ -134,8 +134,8 @@ func ContributeOverlays(reg *extensions.Registry) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "ui.overlay", Source: "ui"}, Title: "A page's added nodes",
 		Description: "The nodes ui.insertNode added to a page: {inserts: [{parent, index, node}]}.",
-		Params:      json.RawMessage(`{"type":"object","properties":{"page":{"type":"string","description":"The page id, e.g. hello/main"}},"required":["page"]}`),
-		Examples:    []json.RawMessage{json.RawMessage(`{"page":"hello/main"}`)},
+		Params:      json.RawMessage(`{"type":"object","properties":{"page":{"type":"string","description":"The page id, e.g. counter/main"}},"required":["page"]}`),
+		Examples:    []json.RawMessage{json.RawMessage(`{"page":"counter/main"}`)},
 		Action:      "ui.read",
 		Run: func(f live.Feed) error {
 			return live.ValueOf("ui.overlay", func(f live.Feed) (string, error) {

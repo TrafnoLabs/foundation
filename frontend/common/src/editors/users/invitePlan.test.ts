@@ -40,7 +40,7 @@ test('a pin goes with the last thing that brings its application', () => {
 })
 
 test('pins to add are the tenant’s applications, then menu entries, without those there', () => {
-  const entries = [chat, { link: 'view:spaces', title: 'Spaces' }, { link: appLink('hello'), title: 'Hello' }]
+  const entries = [chat, { link: 'view:spaces', title: 'Spaces' }, { link: appLink('tasks'), title: 'Tasks' }]
   assert.deepEqual(links(pinOffers(planOf(preset), apps, entries)), [appLink('clients'), appLink('docs'), 'view:spaces'])
 })
 
