@@ -1,0 +1,2 @@
+
+**Changes done again** (forge 97c-3, `documentation/Apps.md` › *Built in forge 97c-3 (replay)*): do a branch's change again on a newer version only with `replay.Capture` and `replay.Replay` (`features/apps/replay`), never by sending its operations yourself: it does all of it or nothing, and names what no longer fits. A new definition command that takes an index, replaces a whole value or chooses a node's key gets its line in `replay/Places.go` or `Rename.go`.

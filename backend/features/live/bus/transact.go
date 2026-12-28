@@ -173,6 +173,14 @@ func (b *Bus) transact(r Request, ops []live.Op, dryRun bool, check func(Plan) *
 	waitFor := func(t live.Target) uint64 {
 		return max(wait[t.Key()], b.lock(b.lockKey(tenant, t)).last.Load())
 	}
+	// aside reports whether a projector never follows a branch's drafts: a
+	// draft's copies (put back by a discard) are not folded there, so the
+	// sequence it holds a draft at says nothing of the draft, and waiting for
+	// it to catch up would never end (forge 97c-3)
+	aside := func(projector string, t live.Target) bool {
+		pr, ok := b.p.Projector(projector)
+		return ok && !pr.Branchable && live.IsBranchID(t.ID)
+	}
 	busy := 0
 	for try := 0; try < Tries; try++ {
 		over := overlay{}
@@ -202,7 +210,11 @@ func (b *Bus) transact(r Request, ops []live.Op, dryRun bool, check func(Plan) *
 			}
 			var v live.Projected
 			if br != nil {
-				value, seq, err := br.read(projector, t, waitFor(pt))
+				after := uint64(0)
+				if !aside(projector, pt) {
+					after = waitFor(pt)
+				}
+				value, seq, err := br.read(projector, t, after)
 				if err != nil {
 					return nil, err
 				}
@@ -210,7 +222,7 @@ func (b *Bus) transact(r Request, ops []live.Op, dryRun bool, check func(Plan) *
 			} else if v, err = b.p.WaitFor(ctx, tenant, projector, t.Key(), waitFor(t), catchUp); err != nil {
 				return nil, err
 			}
-			if seq, ok := read[pt.Key()]; !ok || v.Seq < seq {
+			if seq, ok := read[pt.Key()]; (!ok || v.Seq < seq) && !aside(projector, pt) {
 				read[pt.Key()] = v.Seq
 			}
 			once[key] = v.Value
@@ -224,6 +236,10 @@ func (b *Bus) transact(r Request, ops []live.Op, dryRun bool, check func(Plan) *
 		raw := func(projector string, t live.Target) (json.RawMessage, error) {
 			if v, ok := over[overlayKey(projector, t.Key())]; ok {
 				return v, nil
+			}
+			if aside(projector, t) {
+				v, err := b.p.WaitFor(ctx, tenant, projector, t.Key(), 0, catchUp)
+				return v.Value, err
 			}
 			v, err := b.p.WaitFor(ctx, tenant, projector, t.Key(), waitFor(t), catchUp)
 			if err != nil {
