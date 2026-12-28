@@ -873,3 +873,7 @@ Everyone who joins a global space is a guest of the global tenant, which has no 
 - **`nexus.channel.create`** is theirs too, in that space: the `spaceModerator` role holds `nexusChannel.create`, ruled by `space.manageChannels` (an owner's, or whoever the space gives it to; never an outsider's), and `nexusMember.create` for the maker's own membership alone. Every other guest still makes none, and nobody who is a guest makes a channel outside a space.
 
 Tested by `TestGlobalSpaces`, `TestIsOutsider` and, for guests of an ordinary tenant, `TestSpaceOwners` and `TestGuestRunsAccessPage`.
+
+## Changed in forge 84c-3
+
+A space's Library shows a PDF's pages and a Word file as they are (`doc.file`), in place of the text that was read, and a quote from either opens the file at the quoted words, marked. The pages, words and pictures come from `/api/v1/guest/library-files/` and `/api/v1/nexus/library-files/` (`library/files.go`), which ask for each request whether the reader is in the space and the space has the Volume. The original file is not given ([VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)).

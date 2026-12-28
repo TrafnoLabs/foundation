@@ -13,8 +13,10 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
+	"github.com/SgtFlame/foundation/backend/features/kb/pages"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
+	volumeimpl "github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice/impl"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/nexus"
 	"github.com/SgtFlame/foundation/backend/features/nexus/files"
@@ -22,6 +24,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/rest"
 	"github.com/SgtFlame/foundation/backend/features/retrieval"
 	"github.com/SgtFlame/foundation/backend/features/retrieval/services/retrievalservice"
+	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 	"sync"
@@ -79,8 +82,15 @@ func makeVolume(t *testing.T, root, name string, id uint64, files map[string]str
 	}
 }
 
-// libraryPictures asks the library's picture routes for lib's pictures, as a
-// guest or a member.
+// oneDocument reads every Word file as the same.
+type oneDocument struct{ parseservice.Service }
+
+func (oneDocument) ParseDocx(parseservice.ParseDocxArgs) parseservice.ParseDocxResponse {
+	return parseservice.ParseDocxResponse{Common: features.OK(), File: json.RawMessage(`{"format":1,"doc":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"A year."}]}]}}`)}
+}
+
+// libraryPictures asks the library's routes for lib's pictures, or with
+// "file:" before it for what shows its files, as a guest or a member.
 func (s *stack) libraryPictures() func(as features.ServiceArgs, path string) *httptest.ResponseRecorder {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -90,14 +100,21 @@ func (s *stack) libraryPictures() func(as features.ServiceArgs, path string) *ht
 		return p, nil
 	}
 	r.Use(rest.Middleware(rest.WithAuthenticate(who)))
-	library.RegisterPictures(r, func() library.Deps { return library.Deps{Records: s.data, Root: s.kb} }, files.Sessions{Guest: who,
+	deps := func() library.Deps { return library.Deps{Records: s.data, Root: s.kb} }
+	sessions := files.Sessions{Guest: who,
 		Member: func(args features.ServiceArgs, _ string) (features.ServiceArgs, *features.ServiceResponse) {
 			return args, nil
-		}})
+		}}
+	library.RegisterPictures(r, deps, sessions)
+	volumes := volumeimpl.New(volumeimpl.WithRoot(s.kb), volumeimpl.WithViewer(&pages.Viewer{Parse: func() parseservice.Service { return oneDocument{} }}))
+	library.RegisterFiles(r, deps, func() volumeservice.Service { return volumes }, sessions)
 	return func(as features.ServiceArgs, path string) *httptest.ResponseRecorder {
 		at := library.MemberPicturePath
 		if as.Principal.Guest {
 			at = library.GuestPicturePath
+		}
+		if file, ok := strings.CutPrefix(path, "file:"); ok {
+			at, path = strings.Replace(at, "/library/", "/library-files/", 1), file
 		}
 		req := httptest.NewRequest(http.MethodGet, at+"1/lib/"+path, nil)
 		if as.Principal.UserID != 0 {
@@ -278,6 +295,30 @@ func TestSpaceLibrary(t *testing.T) {
 		}
 	}
 
+	// A Word file is shown as a document, to the same readers (forge 84c-3)
+	for _, at := range []string{"handbook/guides/Notes.docx", "secret/Notes.docx"} {
+		if err := os.WriteFile(filepath.Join(root, filepath.FromSlash(at)), []byte("PK"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct {
+		as     features.ServiceArgs
+		path   string
+		status int
+	}{
+		{guest, "9001/document?path=guides/Notes.docx", 200}, {user(bo), "9001/document?path=guides/Notes.docx", 200},
+		{user(dee), "9001/document?path=guides/Notes.docx", 404}, {features.ServiceArgs{}, "9001/document?path=guides/Notes.docx", 401},
+		{guest, "9002/document?path=Notes.docx", 404}, {guest, "9001/document?path=../secret/Notes.docx", 404},
+		{guest, "9001/document?path=guides/None.docx", 404}, {guest, "9001/document?path=", 404},
+		{guest, "9001/document?path=guides/Lease.pdf", 400}, {guest, "9001/pages?path=guides/welcome.md", 400},
+		{guest, "9001/content?path=guides/Notes.docx", 404}, // the file itself is not given
+	} {
+		w := pictures(c.as, "file:"+c.path)
+		if w.Code != c.status || (w.Code == 200) != strings.Contains(w.Body.String(), "A year.") {
+			t.Errorf("%s for user %d is %d, not %d: %s", c.path, c.as.Principal.UserID, w.Code, c.status, w.Body)
+		}
+	}
+
 	// Search finds only the space's Volumes, for a guest too
 	raw, _ := json.Marshal(map[string]any{"space": "lib", "query": "kindness"})
 	v, _, fail := s.subs.Once(guest, "nexus.space.search", raw)
@@ -342,6 +383,11 @@ func TestSpaceLibrary(t *testing.T) {
 	until(t, "Bo out", func() bool { return !reads(user(bo), 9001) })
 	s.ok(ana, "space.setVolumes", "lib", map[string]any{"volumes": []any{}})
 	until(t, "the handbook detached", func() bool { return !reads(guest, 9001) })
+	for _, who := range []features.ServiceArgs{guest, user(bo)} {
+		if w := pictures(who, "file:9001/document?path=guides/Notes.docx"); w.Code != 404 {
+			t.Fatalf("a file is still shown to user %d: %d", who.Principal.UserID, w.Code)
+		}
+	}
 	if lib(guest, map[string]any{"space": "lib", "volume": "9001"})["refused"] == nil {
 		t.Fatal("a detached Volume was still listed")
 	}

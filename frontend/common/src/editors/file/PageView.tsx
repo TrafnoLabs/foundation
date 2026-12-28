@@ -11,7 +11,8 @@ export interface PageMark {
   as: 'passage' | 'sentence' | 'found' | 'current'
 }
 
-const strength = { passage: 0.22, sentence: 0.6, found: 0.4, current: 0.9 }
+// How much each is marked, of the theme's warning colour
+export const strength = { passage: 0.22, sentence: 0.6, found: 0.4, current: 0.9 }
 
 const percent = (n: number) => `${n / 100}%`
 
