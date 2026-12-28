@@ -1,12 +1,14 @@
 package volumeservice
 
 import (
+	"encoding/json"
+
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 )
 
-// A PDF of a Volume by its pages (forge 84c-1): what the viewer in the
-// workbench shows. Pages are counted from 1, and places on a page are left,
+// A PDF of a Volume by its pages (forge 84c-1), and a Word file as a document
+// (84c-3): what the viewer in the workbench shows. Pages are counted from 1, and places on a page are left,
 // top, right and bottom in ten-thousandths of it, as it is shown.
 
 // PagesOutline is a line of a file's own list of contents.
@@ -29,6 +31,7 @@ type OpenPagesResponse struct {
 	Sizes   [][2]int
 	Outline []PagesOutline
 	Unread  []int // the pages no text could be read on
+	Scans   []int // those an AI model read from their picture (forge 84c-2)
 }
 
 // PageLine is a line of a page. A word is its first character's index in
@@ -87,9 +90,23 @@ type FindInPagesResponse struct {
 	More    bool     // there are more places than were looked for
 }
 
+type ReadDocumentArgs struct {
+	features.ServiceArgs
+	Path kbservice.VolumePath // the Word file, without its extension
+}
+
+type ReadDocumentResponse struct {
+	Common  features.ServiceResponse
+	Version string
+	Title   string          // the document's own, often empty
+	Doc     json.RawMessage // a ProseMirror doc, without changes only suggested in it
+	Tracked bool            // the file holds such changes
+}
+
 type MarkPassageArgs struct {
 	features.ServiceArgs
 	Path kbservice.VolumePath
+	Type string // pdf or word
 	// StartLine and EndLine are the passage's lines in the file's text, as a
 	// citation has them
 	StartLine, EndLine int
@@ -107,4 +124,8 @@ type MarkPassageResponse struct {
 	Page     int    // to open at, 0 when nothing was found
 	Passage  []Mark // the whole passage
 	Sentence []Mark // the sentence of it that says what was claimed; empty when unsure
+	// Of a Word file: the blocks of its document the passage is in, from 0,
+	// none when it was not found, and that sentence's words
+	Blocks []int
+	Says   string
 }

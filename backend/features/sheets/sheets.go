@@ -9,10 +9,12 @@ package sheets
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
 	"github.com/SgtFlame/foundation/backend/features/decimal"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
@@ -44,6 +46,12 @@ type Table struct {
 	// Choices is a query without params that gives Choices: what a person
 	// may put in a sheet. A table without one is put in by its app.
 	Choices string
+	// ForModel gives Data for a table's params to an AI model that reads the
+	// spreadsheet for the caller (forge 80b-3), or an error whose words tell
+	// a person why not. Without it no model is given anything of the table,
+	// so an app says yes here, and only where its own switch does. It checks
+	// what the caller may read, as the Query does.
+	ForModel func(args features.ServiceArgs, params json.RawMessage) (*Data, error) `json:"-"`
 	// App is the application it belongs to; tenants without it are not
 	// offered it.
 	App string
@@ -255,6 +263,25 @@ func (d Data) Check() error {
 		}
 	}
 	return nil
+}
+
+// ForModel gives a table standing in a spreadsheet to a model, for the
+// caller, or says why it is not given.
+func ForModel(reg *extensions.Registry, args features.ServiceArgs, table string, params json.RawMessage) (*Data, error) {
+	for _, t := range Tables.All(reg) {
+		if t.ID != table || !authz.HasApp(args.Principal.TenantID, t.App) {
+			continue
+		}
+		if t.ForModel == nil {
+			return nil, errors.New("its application does not let AI read it")
+		}
+		d, err := t.ForModel(args, params)
+		if err == nil && d == nil {
+			err = errors.New("it is not there any more")
+		}
+		return d, err
+	}
+	return nil, errors.New("its application is not installed")
 }
 
 // Choices is what a table's Choices query answers.

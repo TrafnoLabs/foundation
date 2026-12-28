@@ -123,6 +123,28 @@ export function around(w: Workbook, at: Extent): Extent {
   return e
 }
 
+// Without the shares that stand after amounts: a percent drawn on an axis of
+// amounts is a flat line at nothing
+function alike(w: Workbook, e: Extent): Extent {
+  if (guess(w, e).by !== 'cols') return e
+  const l = w.layout(e.sheet)!
+  const share = (c: number) => {
+    let [shares, amounts] = [0, 0]
+    for (let r = e.row0; r <= Math.min(e.row1, e.row0 + 100); r++) {
+      const id = { sheet: e.sheet, col: l.cols[c], row: l.rows[r] }
+      const n = w.look(id).n
+      if (typeof w.value(id) !== 'number' || isDatePattern(n)) continue
+      if (n?.includes('%')) shares++
+      else amounts++
+    }
+    return shares > amounts ? true : amounts ? false : undefined
+  }
+  let to = e.col1
+  while (to > e.col0 && share(to)) to--
+  for (let c = e.col0; c <= to; c++) if (share(c) === false) return { ...e, col1: to }
+  return e
+}
+
 const isTotal = (v: unknown) => typeof v === 'string' && /^(grand )?totals?:?$/i.test(v.trim())
 
 // A block that ends at a linked table's last line reaches on to what stands
@@ -180,14 +202,15 @@ export function guess(w: Workbook, e: Extent): Pick<SheetChart, 'kind' | 'firstR
 // that no other chart has
 export function putChart(w: Workbook, sheet: string, cells: Extent, how: Reach, axes: Axes, view: { width: number }): string {
   const one = cells.col0 === cells.col1 && cells.row0 === cells.row1
-  const e = one ? around(w, cells) : cells
+  const block = one ? around(w, cells) : cells
+  const e = one ? alike(w, block) : cells
   const of = keptOf(w, how === 'cells' ? withNewLines(w, e) : e, how, sheet)
-  const seen = trimmed(w, e)
+  const seen = trimmed(w, block)
   const { rows, cols } = axes
   const [width, h] = [Math.max(chartSize.minW, Math.min(chartSize.w, view.width - 24)), chartSize.h]
   const right = cols.starts[seen.col1 + 1] + 16
   const beside = right + width <= Math.max(view.width, cols.starts[seen.col0] + view.width)
-  const box: Box = beside ? { x: right, y: rows.starts[seen.row0] + 8, w: width, h } : { x: cols.starts[seen.col0] + 8, y: rows.starts[seen.row1 + 1] + 16, w: width, h }
+  const box: Box = beside ? { x: right, y: rows.starts[seen.row0] + 8, w: width, h } : { x: cols.starts[seen.col0] + 8, y: rows.starts[Math.min(seen.row1 + 2, rows.starts.length - 1)] + 8, w: width, h } // a line of totals fits between
   const others = chartsOf(w, sheet).map((c) => boxOf(w, sheet, c.id, axes))
   for (let hit = true; hit; ) {
     const o = others.find((b) => box.x < b.x + b.w && b.x < box.x + box.w && box.y < b.y + b.h && b.y < box.y + box.h)

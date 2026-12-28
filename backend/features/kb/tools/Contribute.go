@@ -1,7 +1,7 @@
 // Package kbtools contributes the knowledge base's tools
 // (documentation/Tools.md): kb.search and kb.read, which cite what
 // they find like retrieval does, and kb.createNote and kb.edit, which ask
-// first. Paths are relative to the knowledge base root, with '/', as the
+// first, and sheets.read and sheets.propose (Sheets.go). Paths are relative to the knowledge base root, with '/', as the
 // citations name them ("veritas/notes.md").
 package kbtools
 
@@ -79,7 +79,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	register(reg, tools.Tool{
 		Descriptor:  extensions.Descriptor{ID: "kb.read", Order: 110, Source: source},
 		Title:       "Read a file",
-		Description: fmt.Sprintf("Reads a markdown file, a document (.doc.json, read as its Markdown), a spreadsheet (.sheet.json, read as a table for each sheet, with its row numbers and column letters), a PDF or a Word file (.docx) in the user's Volumes, or a range of its lines (at most %d at once) or of a PDF's pages. Read a long file in parts, as far as the question needs. A markdown file's text comes back exactly as stored, with a [n] to cite it by. Read a file before editing it.", maxReadLines),
+		Description: fmt.Sprintf("Reads a markdown file, a document (.doc.json, read as its Markdown), a spreadsheet (.sheet.json, read as a table for each sheet, with its row numbers and column letters; sheets.read reads its formulas too), a PDF or a Word file (.docx) in the user's Volumes, or a range of its lines (at most %d at once) or of a PDF's pages. Read a long file in parts, as far as the question needs. A markdown file's text comes back exactly as stored, with a [n] to cite it by. Read a file before editing it.", maxReadLines),
 		Input:       json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","minLength":1,"description":"The file's path, as a search result or citation names it, e.g. veritas/notes.md"},"startLine":{"type":"integer","minimum":1,"description":"The first line, from 1"},"endLine":{"type":"integer","minimum":1,"description":"The last line, inclusive"},"pages":{"type":"string","pattern":"^ *[0-9]+ *(- *[0-9]+ *)?$","description":"In place of lines, the pages of a PDF to read: \"14\" or \"14-16\""}},"required":["path"]}`),
 		Effect:      tools.EffectRead,
 		Run: func(call tools.Call) (tools.Result, error) {
@@ -155,6 +155,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			sum := sha256.Sum256([]byte(text))
 			span := fmt.Sprintf("lines %d–%d", first, last)
 			loc := retrieval.Location{Path: rel, StartLine: first, EndLine: last, Page: pages.At(first), PageEnd: pages.At(max(first, last))}
+			loc.Scan = volumeservice.ScansOf(typ, content).Has(loc.Page, loc.PageEnd)
 			name := titleOf(rel) + " › " + span
 			if p := loc.PageSpan(); p != "" {
 				span, name = p, rel+", "+p
@@ -168,6 +169,9 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			if len(pages) > 0 {
 				total = len(pages)
 				out["pages"], out["page"], out["pageEnd"] = total, loc.Page, loc.PageEnd
+				if loc.Scan {
+					out["scan"] = "An AI model read this from pictures of the pages, so a word or a number may be wrong."
+				}
 				if s, ok := volumeservice.ReadKept(file); ok && len(s.Unread) > 0 {
 					out["note"] = "No text could be read on page " + volumeservice.PageList(s.Unread) + ": what is there is not known."
 				}
@@ -241,6 +245,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			return tools.Result{Content: map[string]any{"edited": rel, "edits": len(args.Edits), "live": resp.Live}, Summary: summary}, nil
 		},
 	})
+
+	contributeSheets(reg, deps)
 }
 
 // searchArgs is how kb.search runs (forge 15a): the model gives only the

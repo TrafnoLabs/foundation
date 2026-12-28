@@ -75,6 +75,7 @@ func merge(k *retrieval.Scored, c retrieval.Scored) bool {
 		return false // two pages side by side are two citations (forge 84b-3)
 	}
 	text, span := k.Text, a.PageSpan()
+	k.Location.Scan = a.Scan || b.Scan
 	if b.Start < a.Start {
 		text = c.Text[:a.Start-b.Start] + text
 		k.Location.Start, k.Location.StartLine, k.Location.Page = b.Start, b.StartLine, b.Page

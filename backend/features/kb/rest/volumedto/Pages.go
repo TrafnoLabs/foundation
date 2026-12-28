@@ -1,13 +1,15 @@
 package volumedto
 
 import (
+	"encoding/json"
+
 	"github.com/SgtFlame/foundation/backend/features"
-	"github.com/SgtFlame/foundation/backend/features/kb/rest/kbdto"
+	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 	"github.com/SgtFlame/foundation/backend/features/rest"
 )
 
-// A PDF by its pages (forge 84c-1): volumeservice/Pages.go says what each
+// A PDF by its pages (forge 84c-1), a Word file as a document (84c-3): volumeservice/Pages.go says what each
 // thing is.
 
 type OpenPagesResponse struct {
@@ -17,6 +19,7 @@ type OpenPagesResponse struct {
 	Sizes   [][2]int       `json:"sizes"`
 	Outline []PagesOutline `json:"outline"`
 	Unread  []int          `json:"unread"`
+	Scans   []int          `json:"scans"`
 }
 
 type PagesOutline struct {
@@ -26,7 +29,7 @@ type PagesOutline struct {
 }
 
 func OpenPagesResponseFrom(r volumeservice.OpenPagesResponse) OpenPagesResponse {
-	out := OpenPagesResponse{Status: rest.StatusFrom(r.Common), Version: r.Version, Title: r.Title, Sizes: r.Sizes, Outline: []PagesOutline{}, Unread: r.Unread}
+	out := OpenPagesResponse{Status: rest.StatusFrom(r.Common), Version: r.Version, Title: r.Title, Sizes: r.Sizes, Outline: []PagesOutline{}, Unread: r.Unread, Scans: r.Scans}
 	for _, o := range r.Outline {
 		out.Outline = append(out.Outline, PagesOutline(o))
 	}
@@ -80,17 +83,28 @@ func FindInPagesResponseFrom(r volumeservice.FindInPagesResponse) FindInPagesRes
 	return out
 }
 
-type MarkPassageRequest struct {
-	Path      kbdto.VolumePath `json:"path"` // the file, without its extension
-	StartLine int              `json:"startLine"`
-	EndLine   int              `json:"endLine"`
-	Starts    string           `json:"starts"`
-	Claim     string           `json:"claim"`
+type ReadDocumentResponse struct {
+	rest.Status
+	Version string          `json:"version"`
+	Title   string          `json:"title,omitempty"`
+	Doc     json.RawMessage `json:"doc,omitempty"`
+	Tracked bool            `json:"tracked,omitempty"`
 }
 
-// ToArgs converts the request to the service's MarkPassageArgs.
-func (r MarkPassageRequest) ToArgs(args features.ServiceArgs) volumeservice.MarkPassageArgs {
-	return volumeservice.MarkPassageArgs{ServiceArgs: args, Path: r.Path.ToVolumePath(), StartLine: r.StartLine, EndLine: r.EndLine, Starts: r.Starts, Claim: r.Claim}
+func ReadDocumentResponseFrom(r volumeservice.ReadDocumentResponse) ReadDocumentResponse {
+	return ReadDocumentResponse{Status: rest.StatusFrom(r.Common), Version: r.Version, Title: r.Title, Doc: r.Doc, Tracked: r.Tracked}
+}
+
+type MarkPassageRequest struct {
+	StartLine int    `json:"startLine"`
+	EndLine   int    `json:"endLine"`
+	Starts    string `json:"starts"`
+	Claim     string `json:"claim"`
+}
+
+// ToArgs converts the request to the service's MarkPassageArgs for a file.
+func (r MarkPassageRequest) ToArgs(args features.ServiceArgs, file kbservice.VolumePath, typ string) volumeservice.MarkPassageArgs {
+	return volumeservice.MarkPassageArgs{ServiceArgs: args, Path: file, Type: typ, StartLine: r.StartLine, EndLine: r.EndLine, Starts: r.Starts, Claim: r.Claim}
 }
 
 type MarkPassageResponse struct {
@@ -99,8 +113,10 @@ type MarkPassageResponse struct {
 	Page     int    `json:"page"`
 	Passage  []Mark `json:"passage"`
 	Sentence []Mark `json:"sentence"`
+	Blocks   []int  `json:"blocks,omitempty"`
+	Says     string `json:"says,omitempty"`
 }
 
 func MarkPassageResponseFrom(r volumeservice.MarkPassageResponse) MarkPassageResponse {
-	return MarkPassageResponse{Status: rest.StatusFrom(r.Common), Version: r.Version, Page: r.Page, Passage: marksFrom(r.Passage), Sentence: marksFrom(r.Sentence)}
+	return MarkPassageResponse{Status: rest.StatusFrom(r.Common), Version: r.Version, Page: r.Page, Passage: marksFrom(r.Passage), Sentence: marksFrom(r.Sentence), Blocks: r.Blocks, Says: r.Says}
 }

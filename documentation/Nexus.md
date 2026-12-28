@@ -646,7 +646,7 @@ What a person may do in a space was a comparison of four ranks in some 35 comman
 | Space viewer (130) | `react`, `reply` (in threads), `directMessage`, `openFiles` |
 | Space writer (131) | `post` (messages, posts, topics), `attach` |
 | Space moderator (132) | `pin` (since forge 68w-3; every role held it before), `announce` (where only moderators post), `moderatorChannels`, `invite`, `approve`, `manageMembers`, `block`, `makeChannels`, `editDocument`, `manageBoards`, `manageTopics`, `removePosts`, `readDrafts` (since forge 68z-3), `resolveReports`, `manageFeedback`, `manageLessons`, `manageChangelog`, `manageBadges`, `manageDirectMessages` |
-| Space owner (133) | `manageRoles`, `manageAudiences`, `manageLibrary`; never a guest's, whatever their role |
+| Space owner (133) | `manageRoles`, `manageAudiences`, `manageLibrary`; never a guest's, whatever their role (in the global tenant, never who is a member of no tenant: forge 099-094) |
 
 - **A command asks `can.<permission>`** from the pure *Space permissions* node (`nexus.spacePermissions`), given the space and membership it read itself, so it decides on what it read. A row rule asks `principal.may('space.invite', record.space)`, Go `authz.Check` at `tenant:<t>/app:nexus/space:<id>`. A new thing to do in a space is a new row in `spaceaccess.permissions`, never a comparison of roles. A channel's owner and admins and a tenant administrator keep the ways in they had.
 - **Roles a tenant makes**: a custom role holding a `space.*` permission may be given in a space as `role:<id>`, wherever `viewer`, `writer` or `moderator` may: `space.addMember|setRole|setAudiences`, `invite.create`. A person gives or takes only a role whose every permission they hold there, and one that *manages* (a moderator's or owner's permission) only with `manageRoles`.
@@ -796,7 +796,7 @@ Tested by `TestConversationsOfSeveralPeople` and `TestConversationsWithGuests`.
 - **The order of a space's channels** is `nexusChannel.rank` (a `rank` field, scope `space`), the same for everyone in the space. `nexus.channels` gives the channels with a rank first, by it, then the rest by name; `nexus.mine` and `guest.home` keep that order. So a space nobody has arranged stays alphabetical, and a new channel comes last in one that is.
 - **`nexus.channel.move {after?, before?}`** (its target the channel) sets it, for holders of `space.manageChannels` alone, a channel's owner not being enough. It refuses a channel of no space, a direct conversation, an archived channel and a neighbour in another space. The first move in a space gives every unranked channel the mover sees a rank, in the order shown, in the same commit. A private channel the mover is not in is neither moved nor named, and keeps coming last for those who see it. Never set `rank` in any other way.
 - **`actions`** on each channel and space row of `nexus.channels`: the ids of what its reader may do with it, worked out from the same permissions the commands check (`TestRowActions` sends each command as every kind of person and compares). **`rowmenu`** turns them into the menu's entries, with one table of labels, icons and order; `nexus.mine` and `guest.home` give them as `menu`. Add an action there and in the query, never in a client.
-- **Guests** move, rename and archive nothing: `manageChannels` is a member's permission.
+- **Guests** move, rename and archive nothing: `manageChannels` is a member's permission. In a global space an owner who is a member of some tenant does (forge 099-094).
 - ***Send in Messaging*** (`nexus.send`) sends one of the Nexus app's own commands from an app's page as the person running it, in their tenant or, with `tenant: 2`, in the global one, where they are checked as `liveservice.MemberArgs` says they are there. It leaves by *Refused* with the reason.
 - **A global space can be left** from any of these menus, since they send as the person is there; `nexus.mine`'s `leave` now says so (superseding *nor is a global space left from an app's page* above).
 - `guest.home`'s channels carry `count` (read and unread), `move` and `menu`, and leave archived channels out.
@@ -861,3 +861,19 @@ A post of a posts channel is written as a draft, edited after it is published, a
 - **Files** of a draft are named in it and given to the post when it is published; the sweep that deletes the bytes no message holds (`files/sweep.go`) keeps those a draft names.
 - Notifications already sent for a post stay, and open nothing while it is a draft.
 - **`chat.attach` takes `from`**, the files a form begins with, such as a draft's. It follows them until the person adds or removes one, and a file already uploaded is not uploaded again.
+
+## Changed in forge 099-094: who may own a global space
+
+Everyone who joins a global space is a guest of the global tenant, which has no members, so *never a guest* kept every person but a Global spaces administrator from owning one. What is never a guest's is now never an **outsider's** (`authz.IsOutsider`): in a tenant that is every guest, as before; in the global tenant only a guest who is a member of no tenant. It is asked at each request, so an owner who leaves their last tenant keeps the name of owner and loses what only owners do.
+
+- **`nexus.space.setRole {role: owner}`** takes a member of any tenant in a global space, and refuses an outsider with *a guest is never a space's owner*.
+- **The owner's permissions** (`manageChannels`, `manageRoles`, `manageAudiences`, `manageLibrary`) hold there for such a person, by an owner's role or by a role the space gives them to. `nexus.space.setVolumes` and `library.MayAttach` ask the same.
+- **`nexus.access`** gives such a manager the tab's facts, which guests were not given, and `outsiders`: those of `guestUsers` who are never made owners.
+- **The `channelGuest` role** holds `nexusChannel.update`, so a guest whose space role allows it sends `channel.rename`, `move`, `archive`, `setStyle`, `setDoc` and `setChangelog`, for a channel they are in. Each command asks the space's permission, and `record.*` stays closed to guests. A guest moderator's `channel.setDoc`, meant to work since 68r-1, was refused before.
+- **`nexus.channel.create`** is theirs too, in that space: the `spaceModerator` role holds `nexusChannel.create`, ruled by `space.manageChannels` (an owner's, or whoever the space gives it to; never an outsider's), and `nexusMember.create` for the maker's own membership alone. Every other guest still makes none, and nobody who is a guest makes a channel outside a space.
+
+Tested by `TestGlobalSpaces`, `TestIsOutsider` and, for guests of an ordinary tenant, `TestSpaceOwners` and `TestGuestRunsAccessPage`.
+
+## Changed in forge 84c-3
+
+A space's Library shows a PDF's pages and a Word file as they are (`doc.file`), in place of the text that was read, and a quote from either opens the file at the quoted words, marked. The pages, words and pictures come from `/api/v1/guest/library-files/` and `/api/v1/nexus/library-files/` (`library/files.go`), which ask for each request whether the reader is in the space and the space has the Volume. The original file is not given ([VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)).

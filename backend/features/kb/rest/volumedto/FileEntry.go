@@ -22,6 +22,18 @@ type FileReading struct {
 	Message string `json:"message,omitempty"`
 	Pages   int    `json:"pages,omitempty"`
 	Unread  string `json:"unread,omitempty"`
+	// Scan is how an AI model reads its scanned pages (forge 84c-2)
+	Scan *ScanProgress `json:"scan,omitempty"`
+}
+
+// ScanProgress is how many of the pages asked for were read, which were given
+// up, and why it stopped by itself or the last page was given up.
+type ScanProgress struct {
+	Active  bool   `json:"active"`
+	Of      int    `json:"of"`
+	Done    int    `json:"done"`
+	Missed  string `json:"missed,omitempty"` // "3, 7 to 9"
+	Message string `json:"message,omitempty"`
 }
 
 func FileEntryFrom(entry volumeservice.FileEntry) FileEntry {
@@ -31,6 +43,9 @@ func FileEntryFrom(entry volumeservice.FileEntry) FileEntry {
 	}
 	if r := entry.Reading; r != nil {
 		out.Reading = &FileReading{State: r.State, Message: r.Message, Pages: r.Pages, Unread: volumeservice.PageList(r.Unread)}
+		if s := entry.Scan; s != nil {
+			out.Reading.Scan = &ScanProgress{Active: s.Active, Of: s.Of, Done: s.Done, Missed: volumeservice.PageList(s.Missed), Message: s.Message}
+		}
 	}
 	return out
 }
