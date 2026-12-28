@@ -2966,7 +2966,7 @@ A change made on an app branch is done again on a newer version, or what no long
 
 ### Forge 099-094 to 099-096 (gaps in Tasks)
 
-A row rule sees `changed`, the fields a command changes, so the Tasks library's guests change a task's status and nothing else of it; My day and Time tracking go by the zone of the person's profile, with the query `timetrack.today`; the `tasks.update` tool marks milestones (2026-12-28; `Records.md` › *Changed in forge 099-094*). A role that may change only some fields says so in its row rule, never in each command.
+A row rule sees `record._changed`, the fields a command changes, so the Tasks library's guests change a task's status and nothing else of it; My day and Time tracking go by the zone of the person's profile, with the query `timetrack.today`; the `tasks.update` tool marks milestones (2026-12-28; `Records.md` › *Changed in forge 099-094*). A role that may change only some fields says so in its row rule, never in each command.
 
 ### Forge 84b-1
 
@@ -2983,6 +2983,10 @@ PDF and Word files put in a Volume and looked after there (2026-12-28; [VolumeFi
 ### Forge 84b-3
 
 PDF and Word files are searched, read and cited by page (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84b-3-searched-and-cited)). A background reader (`features/kb/reading`) keeps each file's text beside it. `IsText` is true for these files now. Read a Volume file's text with `volumeservice.ReadSource` and `TextOf`, never `os.ReadFile`, and show a `*volumeservice.NotRead` as it is. `retrieval.Location` has `Page` and `PageEnd`: code that copies a location by its fields copies these too. `volumeservice.FileEvents` gained `FileRead` and `FileAgain`.
+
+### Forge 099-097
+
+What a command changes is `record._changed` in a row rule, superseding the top-level `changed` of forge 099-094, which 0.5.1 refused, so that a server could not go back to it (2026-12-28; `Records.md` › *Changed in forge 099-094*). Never add a top-level name to rules: put it under `record` or `principal`, where an older release reads it as nothing, and say in the rule what nothing means (`?? []`). `TestRuleNames`.
 
 ### Forge 84c-1
 
