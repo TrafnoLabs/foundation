@@ -949,3 +949,6 @@ A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on e
 - **The menu.** The `app.menu` primitive draws ⋮ (guide anchor `app-menu`) with what the browser offers for an app, and nothing when that is nothing. A frame of your own puts it in its header, after the title, as `appFrame` does.
 - **The pointing** is `startPointing` of `src/guides/pointer.ts`, shared with the Lesson editor's *Pick*: an outline on what is under the pointer, every press taken, Escape to end. `src/ui/inspect/drawn.ts` finds the node that drew an element through React's fragment references, so no wrapper is added and nothing is drawn anew when the mode begins or ends.
 - **What stands beside the app** is the first `ui.inspector` contribution whose `app` the viewer can open: a component given `{app, name, places, label, n}`, beside the app on a desktop and a sheet on a phone. Without one, *Change this app* is not offered. Forge's is the Requirements board.
+
+## Changed in forge 099-098: a saved file is not a conflict
+`record.form` compares values without regard to the order of an object's keys (`same` in `renderers/record/fields.ts`). The server gives an uploaded file back with its keys in another order, and the form took its own save for somebody else's change and locked *Save*. `formMerge.test.ts`.
