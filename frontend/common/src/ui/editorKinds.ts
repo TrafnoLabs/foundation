@@ -6,7 +6,7 @@
 // the app (its reach, through canIn). Contributions are replaced whenever
 // an app is installed, upgraded or uninstalled.
 
-import { createElement, lazy, useSyncExternalStore, type ComponentType } from 'react'
+import { createElement, lazy, useSyncExternalStore, type FunctionComponent } from 'react'
 import { live } from '../live/LiveConnection.ts'
 import { applyDelta } from '../live/useQuery.ts'
 import { log } from '../logging/index.ts'
@@ -115,13 +115,26 @@ export function mayOpenApp(id: string, ctx: Record<string, unknown>): boolean {
   return !!app && mayUse(app, ctx)
 }
 
+// One component for a page however often the applications are read again: a
+// new one would mount every open tab of every application anew, and what a
+// person has open in it (the panel of a change, a scroll place) would be
+// gone each time an app gets a new version (forge 97c-2)
+const hosts = new Map<string, FunctionComponent<EditorProps<AppEditorObject>>>()
+
+function hostOf(page: string): FunctionComponent<EditorProps<AppEditorObject>> {
+  let host = hosts.get(page)
+  if (!host) {
+    host = (props) => createElement(AppHost, { ...props, page })
+    hosts.set(page, host)
+  }
+  return host
+}
+
 function apply(apps: AppInfo[], kinds: EditorKindInfo[]) {
   for (const remove of removers) remove()
   removers = []
   for (const k of kinds) {
-    const page = k.page
-    const component: ComponentType<EditorProps<AppEditorObject>> = (props) => createElement(AppHost, { ...props, page })
-    removers.push(extensions.contribute(editors, { id: k.id, source: `app:${k.app}`, name: k.title, restorable: true, component }))
+    removers.push(extensions.contribute(editors, { id: k.id, source: `app:${k.app}`, name: k.title, restorable: true, component: hostOf(k.page) }))
   }
   for (const [i, app] of apps.entries()) {
     if (!kinds.some((k) => k.app === app.id && k.kind === 'main')) continue
