@@ -29,6 +29,10 @@ import (
 // draftPage is the page name of an app's draft run: <appId>/draft.
 const draftPage = "draft"
 
+// previewPage is the page name of a branch's preview (forge 97c-2):
+// <appId>/preview@<branch>, the branch's draft run with nothing written.
+const previewPage = "preview"
+
 // draftHeld is the draft run's own query of the draft (app.describe), so
 // a change to the manifest renders the page again.
 const draftHeld = "__draft"
@@ -128,6 +132,15 @@ func draftPageOf(args features.ServiceArgs, d Deps, b live.Branch) (ui.Page, boo
 		suffix: suffix,
 	}
 	return mainPage(page, src, framesOf(args, d, m0, nil, true), ""), true, nil
+}
+
+// previewPageOf is a branch's draft run to look at before it is used (forge
+// 97c-2): the same page on the same records, but a dry one, so whatever is
+// pressed in it sends no command and reaches nothing outside.
+func previewPageOf(args features.ServiceArgs, d Deps, b live.Branch) (ui.Page, bool, error) {
+	page, ok, err := draftPageOf(args, d, b)
+	page.ID, page.Dry = b.App+"/"+previewPage+"@"+b.Name, true
+	return page, ok, err
 }
 
 // draftGraph is the draft of the graph the app's draft names for one of

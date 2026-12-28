@@ -8,7 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/installs"
+	"github.com/SgtFlame/foundation/backend/features/live"
+	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/records/entities"
 	"github.com/SgtFlame/foundation/backend/features/ui"
 	uinodes "github.com/SgtFlame/foundation/backend/features/ui/nodes"
@@ -73,8 +76,8 @@ func (f *fixture) openOn(id string, params any, client ui.Client) *page {
 	f.t.Cleanup(cancel)
 	a := args()
 	a.Ctx = ctx
-	runner := uinodes.Runner{Deps: func() uinodes.Deps { return uinodes.Deps{Engine: f.eng} }}
-	s, fail := ui.Open(a, "s-"+strings.ReplaceAll(id, "/", "-")+client.FormFactor, pg, raw, nil, ui.Options{Client: client, Catalog: ui.Catalog(f.reg), Subs: f.subs, Graphs: runner,
+	runner := uinodes.Runner{Deps: func() uinodes.Deps { return uinodes.Deps{Engine: f.eng, Bus: f.bus} }}
+	s, fail := ui.Open(a, "s-"+strings.ReplaceAll(id, "/", "-")+client.FormFactor, pg, raw, nil, ui.Options{Client: client, Catalog: ui.Catalog(f.reg), Subs: f.subs, Commander: commander{f.bus}, Graphs: runner,
 		Send: func(fr any) { p.frames <- fr }})
 	if fail != nil {
 		f.t.Fatal(fail.Message)
@@ -285,4 +288,15 @@ func TestAppRuntimeWithoutAFrame(t *testing.T) {
 	if main.tree.Key != "root" || main.tree.Type != "mui.heading" {
 		t.Errorf("unframed root: %s %s", main.tree.Type, main.tree.Key)
 	}
+}
+
+// commander sends a page's commands, as the ui service does.
+type commander struct{ b *bus.Bus }
+
+func (c commander) Execute(args features.ServiceArgs, r ui.CommandRequest) ([]live.Problem, *features.ServiceResponse) {
+	res := c.b.Execute(bus.Request{ServiceArgs: args, ID: r.ID, Type: r.Type, Target: r.Target, RequestID: r.Request, App: r.App, Args: r.Args})
+	if res.Common.Code >= 300 {
+		return res.Problems, &res.Common
+	}
+	return nil, nil
 }

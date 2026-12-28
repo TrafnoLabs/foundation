@@ -190,6 +190,12 @@ func pageOf(args features.ServiceArgs, d Deps, id string) (ui.Page, bool, error)
 		}
 		return draftPageOf(args, d, live.Branch{App: app, Name: branch})
 	}
+	if branch, ok := strings.CutPrefix(name, previewPage+"@"); ok {
+		if !live.ValidBranchName(branch) {
+			return ui.Page{}, false, nil
+		}
+		return previewPageOf(args, d, live.Branch{App: app, Name: branch})
+	}
 	tenant := args.Principal.TenantID
 	c := cacheOf(d.Projections)
 	in, running := c.installed(tenant)[app]
