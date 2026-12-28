@@ -117,6 +117,10 @@ func (p *Proxy) FindInPages(args volumeservice.FindInPagesArgs) volumeservice.Fi
 	return services.Call[volumeservice.FindInPagesResponse](p.C, Service, "FindInPages", args)
 }
 
+func (p *Proxy) ReadDocument(args volumeservice.ReadDocumentArgs) volumeservice.ReadDocumentResponse {
+	return services.Call[volumeservice.ReadDocumentResponse](p.C, Service, "ReadDocument", args)
+}
+
 func (p *Proxy) MarkPassage(args volumeservice.MarkPassageArgs) volumeservice.MarkPassageResponse {
 	return services.Call[volumeservice.MarkPassageResponse](p.C, Service, "MarkPassage", args)
 }

@@ -30,6 +30,7 @@ func Ops(svc volumeservice.Service) map[string]services.Handler {
 		"ReadPage":     services.Unary(svc.ReadPage),
 		"DrawPage":     services.Unary(svc.DrawPage),
 		"FindInPages":  services.Unary(svc.FindInPages),
+		"ReadDocument": services.Unary(svc.ReadDocument),
 		"MarkPassage":  services.Unary(svc.MarkPassage),
 		"FileSpace":    services.Unary(svc.FileSpace),
 	}
