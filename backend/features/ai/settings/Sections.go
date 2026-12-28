@@ -205,6 +205,7 @@ var modelsSchema = `{
               "cachedInputPerMTok": ` + titled(price, "Cached input") + `,
               "outputPerMTok": ` + titled(price, "Output (and thinking)") + `,
               "embedPerMTok": ` + titled(price, "Embedding") + `,
+              "searchPer1K": {"type": "number", "title": "Google searches", "min": 0, "description": "The price of a thousand searches the model makes for answers from Google; 0 uses Google's list price of $14"},
               "tiers": {
                 "type": "array",
                 "title": "Long-prompt tiers",

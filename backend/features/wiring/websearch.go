@@ -58,6 +58,7 @@ func init() {
 			}
 			search.ContributeNodes(reg, deps)
 			search.ContributeSource(reg, deps)
+			search.ContributeGoogle(reg, deps)
 			searchtest.ContributeLive(reg, func() connections.Deps { return env.Connections() }) // searchtest.call, for forge searchtest
 			return nil
 		},

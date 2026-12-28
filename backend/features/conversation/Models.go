@@ -80,8 +80,14 @@ type Round struct {
 	// Classes are the data classes the round read, and those of the rounds
 	// sent with it, a dataclass.Set (forge 67c): a later round's web search
 	// is held to what its history came from
-	Classes        uint8 `gorm:"not null;default:0"`
-	InputTokens    int   // includes CachedTokens
+	Classes uint8 `gorm:"not null;default:0"`
+	// Grounded is google when the reply rests on Google Search (forge 67d).
+	// Google allows it to be shown to the person who asked and kept as their
+	// chat, and nothing else: read it with Kept wherever it is used, not
+	// shown. Suggestions is Google's HTML that is shown with it, unchanged.
+	Grounded       string `gorm:"not null;default:''"`
+	Suggestions    string `gorm:"not null;default:''"`
+	InputTokens    int    // includes CachedTokens
 	CachedTokens   int
 	OutputTokens   int
 	ThinkingTokens int
@@ -107,6 +113,21 @@ type PreModeDecision struct {
 // StatusStopped is a round the user stopped, keeping the reply so far
 // (nginx's "client closed request").
 const StatusStopped = 499
+
+// GroundedGoogle marks a reply that rests on Google Search.
+const GroundedGoogle = "google"
+
+// NotKept stands for a grounded reply wherever it may not be used.
+const NotKept = "(This reply came from Google Search. It is shown to the person, and not kept for anything else.)"
+
+// Kept is the round as anything but the person's own chat may use it: a
+// reply that rests on Google Search is left out of it.
+func (r Round) Kept() Round {
+	if r.Grounded != "" {
+		r.Reply, r.Suggestions = NotKept, ""
+	}
+	return r
+}
 
 // InHistory reports whether the round is sent as history with later rounds.
 func (r Round) InHistory() bool {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"sync"
@@ -69,6 +70,9 @@ type Settings struct {
 	PerPersonDaily int      `json:"perPersonDaily"`
 	TenantDaily    int      `json:"tenantDaily"`
 	CacheMinutes   int      `json:"cacheMinutes"`
+	// Google lets people turn Google answers on in the chat modes that may
+	// search (forge 67d); it needs no connection.
+	Google bool `json:"google"`
 }
 
 // DefaultSettings are the settings nobody changed: the modes made to
@@ -84,7 +88,7 @@ func ContributeSettings(reg *extensions.Registry) {
 	config.Sections.Register(reg, config.Section{
 		Descriptor:  extensions.Descriptor{ID: SettingsID, Order: 128, Source: source},
 		Title:       "Web search",
-		Description: "Which provider searches the web, which chat modes may, and how many searches a day. Web search is off until the tenant has a connection to a provider, such as Exa.",
+		Description: "Which provider searches the web, which chat modes may, and how many searches a day. Web search is off until the tenant has a connection to a provider, such as Exa, or answers from Google are turned on.",
 		Category:    []string{"AI", "Web search"},
 		Scopes:      []string{"tenant"},
 		Schema: json.RawMessage(`{"type":"object","properties":{
@@ -92,7 +96,8 @@ func ContributeSettings(reg *extensions.Registry) {
   "modes":{"type":"array","title":"Chat modes that may search","description":"In these modes a person may turn Web on under RAG Search, and the mode may offer the web search tool","items":{"type":"string","widget":"chatMode"}},
   "perPersonDaily":{"type":"integer","title":"Searches a day for one person","min":0,"max":100000,"description":"An agent has a budget of its own of the same size. A search answered from the cache does not count. The day starts at midnight UTC"},
   "tenantDaily":{"type":"integer","title":"Searches a day for the tenant","min":0,"max":1000000,"description":"Everybody's together, agents and applications included. The tenant's Owners are told at 80%"},
-  "cacheMinutes":{"type":"integer","title":"Keep results for","unit":"minutes","min":0,"max":1440,"description":"The same search again within this time is answered from the tenant's own copy, and is neither sent nor paid; 0 keeps none"}}}`),
+  "cacheMinutes":{"type":"integer","title":"Keep results for","unit":"minutes","min":0,"max":1440,"description":"The same search again within this time is answered from the tenant's own copy, and is neither sent nor paid; 0 keeps none"},
+  "google":{"type":"boolean","title":"Answers from Google","description":"In the same chat modes, a person may have a Gemini 3 model search Google as it answers, billed with the model. Google's terms allow such an answer to be shown to them alone and kept only as their chat: it is not remembered, saved to a page or given to tools"}}}`),
 		Defaults: defaults,
 		Version:  1,
 	})
@@ -206,6 +211,12 @@ type Budget interface {
 // take counts one search against the person's and the tenant's day, or
 // refuses it; back takes it back, for one the provider did not answer.
 func (d Deps) take(args features.ServiceArgs, s Settings, now time.Time) (back func(), refusal *connectors.Error) {
+	return d.count(args, s, now, 1, false)
+}
+
+// count is take for n searches; made ones have happened, so they are counted
+// whatever the limits.
+func (d Deps) count(args features.ServiceArgs, s Settings, now time.Time, n int, made bool) (back func(), refusal *connectors.Error) {
 	if d.Budget == nil {
 		return func() {}, nil
 	}
@@ -227,12 +238,16 @@ func (d Deps) take(args features.ServiceArgs, s Settings, now time.Time) (back f
 	var taken []string
 	back = func() {
 		for _, key := range taken {
-			_, _, _ = d.Budget.Take(context.WithoutCancel(ctx), tenant, key, -1, 0)
+			_, _, _ = d.Budget.Take(context.WithoutCancel(ctx), tenant, key, -n, 0)
 		}
 	}
 	all := 0
 	for i, c := range counts {
-		used, ok, err := d.Budget.Take(ctx, tenant, c.key, 1, c.limit)
+		limit := c.limit
+		if made {
+			limit = math.MaxInt32
+		}
+		used, ok, err := d.Budget.Take(ctx, tenant, c.key, n, limit)
 		switch {
 		case err != nil:
 			back()
@@ -247,7 +262,7 @@ func (d Deps) take(args features.ServiceArgs, s Settings, now time.Time) (back f
 		}
 	}
 	// 80% of the tenant's day is passed by exactly one search
-	if d.Warn != nil && all*5 >= s.TenantDaily*4 && (all-1)*5 < s.TenantDaily*4 {
+	if d.Warn != nil && all*5 >= s.TenantDaily*4 && (all-n)*5 < s.TenantDaily*4 {
 		d.Warn(context.WithoutCancel(ctx), tenant, day, all, s.TenantDaily)
 	}
 	return back, nil

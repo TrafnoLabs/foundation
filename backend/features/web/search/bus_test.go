@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/connectors/adapter"
+	"github.com/SgtFlame/foundation/backend/features/conversation"
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
@@ -239,6 +240,46 @@ func TestSearchOverTheBus(t *testing.T) {
 	limits.CacheMinutes = 0
 	set[search.SettingsID] = limits
 	refusedWith(sa, "a1", "the tenant's 10")
+
+	// Answers from Google (forge 67d) are held to the same rules and days
+	google := extensions.NewRegistry()
+	search.ContributeGoogle(google, func() search.Deps { return d })
+	provider := conversation.ContextProviders.All(google)[0]
+	if settle, err := provider.Answers(in("research")); settle != nil || err != nil {
+		t.Fatal("Google answers while the tenant has them off", err)
+	}
+	limits.Google, limits.TenantDaily, limits.PerPersonDaily = true, 100, 100
+	set[search.SettingsID] = limits
+	if settle, err := provider.Answers(in("default")); settle != nil || err != nil {
+		t.Fatal("Google answers in a mode that may not search", err)
+	}
+	if _, err := provider.Answers(holding(dataclass.MNPI)); err == nil || !strings.Contains(err.Error(), "mnpi") {
+		t.Fatal(err)
+	}
+	pat := in("research")
+	pat.Principal.UserID = 9
+	answer := func() func(int) {
+		t.Helper()
+		settle, err := provider.Answers(pat)
+		if err != nil || settle == nil {
+			t.Fatal(settle == nil, err)
+		}
+		return settle
+	}
+	answer()(0) // it searched nothing, so nothing is counted
+	answer()(4) // each search it made is, past the limit too
+	limits.PerPersonDaily = 5
+	set[search.SettingsID] = limits
+	answer()(3)
+	if _, err := provider.Answers(pat); err == nil || !strings.Contains(err.Error(), "your 5 web searches") {
+		t.Fatal(err)
+	}
+	limits.PerPersonDaily = 8
+	set[search.SettingsID] = limits
+	answer()(1)
+	if _, err := provider.Answers(pat); err == nil {
+		t.Fatal("the four, three and one were not all counted")
+	}
 
 	conn = ""
 	if _, e := search.Search(sa, d, "", a); e == nil || e.Code != connectors.CodeRefused {

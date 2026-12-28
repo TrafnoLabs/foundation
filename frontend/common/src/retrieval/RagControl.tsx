@@ -65,9 +65,6 @@ function Dial({
   )
 }
 
-// RAG Search: whether retrieval runs for the conversation, the preset chips,
-// the two dials (documentation/ContextRetrieval.md) and Top-K, the
-// most segments injected. The server's "rag" context provider reads them.
 // Whether a message may take pages from the web (forge 67c): the tenant has a
 // search provider, this chat mode may search and so may the person. The
 // server decides again at each search.
@@ -78,6 +75,9 @@ function useMaySearchWeb(mode: string | undefined): boolean {
   return allowed && !!mode && modes.includes(mode) && !!data?.connections.some((c) => c.status === 'ok')
 }
 
+// RAG Search: whether retrieval runs for the conversation, the preset chips,
+// the two dials (documentation/ContextRetrieval.md) and Top-K, the
+// most segments injected. The server's "rag" context provider reads them.
 function RagControl({ value, onChange, mode }: ContextControlProps) {
   const presets = useSetting<Preset[]>('chat.context.presets', 'presets', 'user') ?? []
   const workspace = useWorkspace().current

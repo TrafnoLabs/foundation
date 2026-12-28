@@ -43,9 +43,11 @@ type round struct {
 	model        aisettings.Model
 	models       aisettings.Models                // the catalog, for a reply at another level
 	history      []conversation.Round             // the window: the rounds sent as history, oldest first
+	whole        []conversation.Round             // the window with the replies from Google Search in it (forge 67d), for another such reply alone
 	settings     map[string]json.RawMessage       // the context settings, by provider ID
 	segments     []retrieval.RoundSegment         // what the round injected, once stored
 	activity     []conversation.Gesture           // the person's gestures sent with the message (forge 15d)
+	google       func(searches int)               // set when the model answers from Google Search: what to call once it has
 	debug        bool                             // the conversation's Debug setting: log its AI calls in detail
 	workspace    *conversation.WorkspaceKnowledge // the workspace it was sent from (forge 16c); nil without one
 }
@@ -136,6 +138,10 @@ func (s *service) start(args conversationservice.SendArgs) (*round, *features.Se
 		}
 		slices.Reverse(r.history)
 		r.history = withoutClosed(args.ServiceArgs, r.history)
+		r.whole = slices.Clone(r.history)
+		for i, w := range r.history {
+			r.history[i] = w.Kept()
+		}
 	} else {
 		// A new conversation belongs to the workspace it is started in (forge 16d)
 		r.conversation = conversation.Conversation{Tenanted: db.TenantOf(args.Principal), Owned: db.OwnedBy(args.Principal), WorkspaceID: conversation.DefaultWorkspace}
@@ -250,6 +256,17 @@ func (s *service) run(args conversationservice.SendArgs, r *round, events chan<-
 	args.Ctx = retrieval.WithScope(args.Context(), scope)
 	h.args.Ctx = args.Ctx
 
+	settle, err := s.answers(args, r)
+	if err != nil {
+		h.finish(&told{err})
+		return
+	}
+	if settle != nil {
+		searched := 0
+		r.google = func(n int) { searched = n }
+		defer func() { settle(searched) }()
+	}
+
 	// The run outlives the browser: what follows the reply is done even
 	// when nobody is left to tell. The reply itself stops with the browser.
 	call := args.ServiceArgs
@@ -272,6 +289,30 @@ func (s *service) run(args conversationservice.SendArgs, r *round, events chan<-
 		log.With("roundId", r.round.ID, "mode", r.mode.ID, "runId", res.RunID).Warn(call.Context(), "the mode graph %s failed: %v", r.mode.GraphRef, err)
 	}
 	h.finish(err)
+}
+
+// told is a failure said to the person as it is, not as the mode's.
+type told struct{ error }
+
+// answers asks the context providers that have the model answer from Google
+// Search, enabled for the conversation, whether this round may (forge 67d).
+func (s *service) answers(args conversationservice.SendArgs, r *round) (func(int), error) {
+	for _, p := range conversation.ContextProviders.All(s.registry) {
+		if p.Answers == nil {
+			continue
+		}
+		var v struct {
+			Enabled bool `json:"enabled"`
+		}
+		_ = json.Unmarshal(s.settingsOf(args, r, p.ID, p.Defaults), &v)
+		if !v.Enabled {
+			continue
+		}
+		if settle, err := p.Answers(args.ServiceArgs); settle != nil || err != nil {
+			return settle, err
+		}
+	}
+	return nil, nil
 }
 
 // activityOf is the person's gestures to send with the message, read

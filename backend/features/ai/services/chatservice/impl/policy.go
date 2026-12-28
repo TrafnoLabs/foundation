@@ -26,8 +26,15 @@ func (s *service) checkModel(args *chatservice.CompleteArgs, in *chatservice.Cha
 	if err := chatservice.CheckImages(in.Messages); err != nil {
 		return args.Fail(http.StatusBadRequest, log.Code("bad_image").Wrap(err))
 	}
+	google := func() *features.ServiceResponse {
+		if !in.GoogleSearch || aisettings.Googles(in.Provider, in.Model) {
+			return nil
+		}
+		return args.Fail(http.StatusBadRequest, log.Code("model_lacks_google").With("model", in.Model).
+			Errorf("answers from Google need a Gemini 3 model or later, and %s is not one: choose a level that uses one, or turn Google answers off", in.Model))
+	}
 	if s.config == nil {
-		return nil
+		return google()
 	}
 	policy, err := aisettings.ReadPolicy(s.config, args.ServiceArgs)
 	if err != nil {
@@ -36,7 +43,7 @@ func (s *service) checkModel(args *chatservice.CompleteArgs, in *chatservice.Cha
 	models, err := config.Read[aisettings.Models](s.config, args.ServiceArgs, aisettings.ModelsID)
 	if err != nil {
 		if !policy.Restricts() {
-			return nil // no catalog to read limits from, and nothing to enforce
+			return google() // no catalog to read limits from, and nothing to enforce
 		}
 		return args.Fail(http.StatusInternalServerError, log.Wrap(err))
 	}
@@ -64,6 +71,9 @@ func (s *service) checkModel(args *chatservice.CompleteArgs, in *chatservice.Cha
 				Info(args.Context(), "the model policy moved a %s call from %s to %s", args.Meta.Feature, in.Model, to.Model)
 			in.Model, in.Provider, model = to.Model, to.Provider, to
 		}
+	}
+	if failed := google(); failed != nil {
+		return failed
 	}
 	switch {
 	case model.NoTools && len(in.Tools) > 0:
