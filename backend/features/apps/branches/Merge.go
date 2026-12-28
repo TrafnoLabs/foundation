@@ -583,6 +583,11 @@ func contributeMerge(reg *extensions.Registry, r *reader, o Owner) {
 					return nil, problem("merge_removes_on_main", "merge", fmt.Sprintf("the merge removes %s %s, which main removes only by its own command", p.Type, p.ID), "delete it on main with its delete command, commit, and request the merge again")
 				}
 				state = live.Removed
+			} else {
+				var err error
+				if state, err = r.asKept(d, m, p, draft); err != nil {
+					return nil, problem("", "", err.Error(), "")
+				}
 			}
 			events = append(events, live.NewEvent{Type: live.EventBranched, Target: &draft, Data: live.Branched{State: state}})
 		}
@@ -597,6 +602,59 @@ func readInto(d live.Decision, projector string, t live.Target, v any) (bool, er
 		return false, err
 	}
 	return true, json.Unmarshal(raw, v)
+}
+
+// asKept is a merge's candidate for a part of an app, with what the target
+// keeps about the part (its rev, and what was published of it) as the
+// target has it: a source branched before a version was published would
+// else take the part back to an earlier one, and the next version would
+// be numbered as one there is (forge 97a-1).
+func (r *reader) asKept(d live.Decision, m Merge, p MergePart, draft live.Target) (json.RawMessage, error) {
+	pr, ok := r.projectorOf(p.Type)
+	if !ok {
+		return nil, fmt.Errorf("%s is not a part", p.Type)
+	}
+	// Read through the decision, so a change made meanwhile refuses the commit
+	now, err := d.Read(pr.ID, draft)
+	if err != nil {
+		return nil, err
+	}
+	if now == nil || live.IsRemoved(now) {
+		if now, err = r.state(d.Context(), d.Principal.TenantID, m.TargetHead, p.Type, p.ID); err != nil {
+			return nil, err
+		}
+	}
+	return Rekept(p.Type, p.Candidate, now)
+}
+
+// Rekept is state with the bookkeeping of now, the same part's state where
+// it goes (nil where there is none yet): its rev after now's, and the
+// versions published there.
+func Rekept(typ string, state, now json.RawMessage) (json.RawMessage, error) {
+	var s, n map[string]any
+	if err := json.Unmarshal(state, &s); err != nil {
+		return nil, err
+	}
+	if len(now) > 0 {
+		if err := json.Unmarshal(now, &n); err != nil {
+			return nil, err
+		}
+	}
+	for _, k := range []string{"published", "publishedRev", "versions", "createdBy"} {
+		delete(s, k)
+		if v, ok := n[k]; ok {
+			s[k] = v
+		}
+	}
+	rev, _ := n["rev"].(float64)
+	s["rev"] = rev + 1
+	if def, ok := s[diff.Inner[typ]].(map[string]any); ok {
+		delete(def, "version")
+		if was, ok := n[diff.Inner[typ]].(map[string]any); ok && was["version"] != nil {
+			def["version"] = was["version"]
+		}
+	}
+	return json.Marshal(s)
 }
 
 // landing is the state a merge gives a part whose owner says how it lands:

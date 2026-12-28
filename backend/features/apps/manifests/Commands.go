@@ -71,6 +71,9 @@ type decision struct {
 	reg    *extensions.Registry
 	draft  Draft
 	exists bool
+	// overlay is what the parts a publish publishes with the app are
+	// published as, by <projector>/<key>
+	overlay map[string]json.RawMessage
 }
 
 func (c *decision) manifest() *apps.Manifest { return &c.draft.Manifest }

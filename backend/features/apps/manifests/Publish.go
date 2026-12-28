@@ -27,7 +27,7 @@ import (
 func publishSpec() spec {
 	return spec{
 		id: "app.publish", title: "Publish an app", events: []string{EventPublished}, action: "app.publish",
-		description: "Publishes the app as a new version, which installs and upgrades take: the manifest as main's head commit froze it (commit; forge 19c), or, for an app that has never been committed, as it was at rev (the draft's rev its publisher last saw), with the published version of every part it uses pinned. Once an app has commits only a commit on main is published, and main must have no uncommitted changes. Every page's prefab, the frame, the prefabs they render, the command and query graphs and the entity types must be published, and are checked as published; a part published again later reaches the app's users only by publishing the app again and upgrading.",
+		description: "Publishes the app as a new version, which installs and upgrades take: the manifest as main's head commit froze it (commit; forge 19c), or, for an app that has never been committed, as it was at rev (the draft's rev its publisher last saw), with the published version of every part it uses pinned. Once an app has commits only a commit on main is published, and main must have no uncommitted changes. Publishing a commit publishes the app's own parts it changed with it, in the same commit (a prefab change that breaks another published prefab is refused by name). Otherwise every page's prefab, the frame, the prefabs they render, the command and query graphs and the entity types must be published already, and all are checked as published; a part published again later reaches the app's users only by publishing the app again and upgrading.",
 		args:        `{"type":"object","properties":{"rev":{"type":"integer","description":"The draft's rev as last seen (app.* results and app.describe give it), for an app with no commits"},"commit":{"type":"string","description":"Main's head commit (app.branches), for an app with commits"}}}`,
 		example:     `{"rev":14}`,
 		decide: func(c *decision) ([]live.NewEvent, []live.Problem) {
@@ -42,8 +42,13 @@ func publishSpec() spec {
 			if problems != nil {
 				return nil, problems
 			}
+			var parts []live.NewEvent
 			if commit != "" {
 				a.Rev = c.draft.Rev // main has nothing past its head: the draft is the commit
+				// Its parts are published with it, in this one batch
+				if parts, problems = c.publishParts(); problems != nil {
+					return nil, problems
+				}
 			}
 			if a.Rev < 1 || a.Rev > c.draft.Rev {
 				return nil, problem("args.rev", fmt.Sprintf("the draft has no rev %d: it is at rev %d", a.Rev, c.draft.Rev), "publish rev "+strconv.Itoa(c.draft.Rev))
@@ -69,10 +74,11 @@ func publishSpec() spec {
 			v.Seed = d.Seed
 			v.PublishedBy, v.PublishedAt = c.Principal.UserID, time.Now().UTC()
 			target := live.Target{Area: live.AreaDefinitions, Type: VersionTargetType, ID: apps.VersionID(v.App, v.Version)}
-			return []live.NewEvent{
+			return slices.Concat([]live.NewEvent{
 				{Type: EventPublished, Data: Published{Version: v.Version, Rev: a.Rev, Commit: commit}},
+			}, parts, []live.NewEvent{
 				{Type: EventPublished, Data: v, Target: &target},
-			}, nil
+			}), nil
 		},
 	}
 }
@@ -152,8 +158,12 @@ func (c *decision) draftAt(rev int) (Draft, error) {
 	return d, err
 }
 
-// published reads a part's last published version.
+// published reads a part's last published version: the one this publish
+// gives it, when it does.
 func (c *decision) published(projector, key string, v any) bool {
+	if raw, ok := c.overlay[projector+"/"+key]; ok {
+		return raw != nil && json.Unmarshal(raw, v) == nil
+	}
 	raw, ok := get(c.Context(), c.deps.Projections, c.Principal.TenantID, projector, key)
 	return ok && json.Unmarshal(raw, v) == nil
 }

@@ -412,6 +412,13 @@ func strip(raw json.RawMessage) string {
 	for _, k := range []string{"rev", "updatedBy", "updatedAt", "createdBy", "versions", "published", "publishedRev"} {
 		delete(v, k)
 	}
+	// Publishing a part numbers its definition too, which is no change
+	// (forge 97a-1: a commit's parts are published with it)
+	for _, k := range diff.Inner {
+		if def, ok := v[k].(map[string]any); ok {
+			delete(def, "version")
+		}
+	}
 	out, _ := json.Marshal(v)
 	return string(out)
 }

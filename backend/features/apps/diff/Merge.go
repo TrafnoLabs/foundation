@@ -342,6 +342,11 @@ func WithDefinition(typ string, state json.RawMessage, def map[string]any) (json
 		return json.Marshal(out)
 	}
 	if len(state) > 0 && json.Unmarshal(state, &v) == nil && v[Inner[typ]] != nil {
+		// The version it was published as is the state's, not a definition's
+		if was, ok := v[Inner[typ]].(map[string]any); ok && was["version"] != nil && def["version"] == nil {
+			def = maps.Clone(def)
+			def["version"] = was["version"]
+		}
 		v[Inner[typ]] = def
 		return json.Marshal(v)
 	}

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"maps"
 	"math"
+	"math/rand/v2"
 	"net/http"
 	"slices"
 	"strings"
@@ -224,6 +225,9 @@ func Open(args features.ServiceArgs, id string, page Page, params json.RawMessag
 	openPages.Add(1, page.App)
 	opened.Store(page.appID(), true)
 	screens.Inc(cmp.Or(o.Client.Normal().FormFactor, "unknown"))
+	if page.Upgraded != nil {
+		go s.follow()
+	}
 	return s, nil
 }
 
@@ -432,8 +436,45 @@ func (s *Session) stale(handler string) bool {
 	if s.page.Stale == nil || !s.page.Stale() {
 		return false
 	}
-	s.o.Send(ErrorFrame{Type: "ui.error", Session: s.id, Handler: handler, Code: http.StatusConflict, Message: "the app was upgraded; its page opens again", ErrorCode: "page_changed"})
+	s.reopen(handler)
 	return true
+}
+
+// reopen tells the browser to open the page again, where it is and with
+// the state it has.
+func (s *Session) reopen(handler string) {
+	s.o.Send(ErrorFrame{Type: "ui.error", Session: s.id, Handler: handler, Code: http.StatusConflict, Message: "the app was upgraded; its page opens again", ErrorCode: "page_changed"})
+}
+
+// spread is how long the open pages of an upgraded app take between them
+// to open again, so that not every one asks at once.
+const spread = time.Second
+
+// follow has the browser open the page again once its app is upgraded
+// (forge 97a-1, defect 099-093): what somebody published is on every open
+// screen, not only on those somebody clicks in.
+func (s *Session) follow() {
+	for {
+		next, upgraded := s.page.Upgraded()
+		if upgraded {
+			break
+		}
+		select {
+		case <-next:
+		case <-s.ctx.Done():
+			return
+		}
+	}
+	select {
+	case <-time.After(rand.N(spread)):
+	case <-s.ctx.Done():
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.closed {
+		s.reopen("")
+	}
 }
 
 // Event runs a handler for an event on the node at path, then sends the

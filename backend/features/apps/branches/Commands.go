@@ -521,6 +521,15 @@ func ChangesOf(reg *extensions.Registry, deps func() Deps) func(args features.Se
 	}
 }
 
+// DraftsOf are an app's parts as branch b has them drafted: on main, the
+// manifest and every part the app owns.
+func DraftsOf(reg *extensions.Registry, deps func() Deps) func(args features.ServiceArgs, b live.Branch) ([]Draft, error) {
+	r := newReader(reg, deps)
+	return func(args features.ServiceArgs, b live.Branch) ([]Draft, error) {
+		return r.drafts(args.Context(), args.Principal.TenantID, b)
+	}
+}
+
 // StatesOf are every part's state at a commit, for the features that write
 // a commit elsewhere (forge 393g).
 func StatesOf(reg *extensions.Registry, deps func() Deps) func(args features.ServiceArgs, commit string) ([]Draft, error) {
