@@ -950,3 +950,7 @@ For the Budget app, and for any page like it:
 
 - **`mui.metric`'s `amount` format** always shows the cents: what is in an account to the cent. `money` still leaves them out of a large figure.
 - **`connection.form`'s `brief`**: a new connection asks only for what its `start` does not give, with one button that saves it and opens its sign-in; one that exists shows only its sign-in. `signedIn` carries the connection's `id`.
+
+## Changed in forge 83b-2
+
+An `editor` column of `mui.table` over a field with one choice (`enum`) shows its choices at the first press, where it took two; closing them without choosing leaves the value as it was.

@@ -362,6 +362,40 @@
       }
     },
     {
+      "id": "rules",
+      "type": "records.query",
+      "position": {
+        "x": 680,
+        "y": 1800
+      },
+      "config": {
+        "entity": "budgetRule"
+      }
+    },
+    {
+      "id": "rulesW",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 1800
+      },
+      "config": {
+        "type": "json",
+        "expr": "map(l ?? [], set == nil ? {id: string(#._id), delete: true} : {id: string(#._id), set: set})"
+      }
+    },
+    {
+      "id": "rulesSet",
+      "type": "records.writeMany",
+      "position": {
+        "x": 5100,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetRule"
+      }
+    },
+    {
       "id": "set",
       "type": "data.expression",
       "position": {
@@ -378,11 +412,11 @@
       "type": "data.expression",
       "position": {
         "x": 1020,
-        "y": 1800
+        "y": 2000
       },
       "config": {
         "type": "string",
-        "expr": "kind != \"app\" ? \"only the app does this\" : len(incomes ?? []) + len(off ?? []) + len(checks ?? []) + len(lines ?? []) + len(months ?? []) + len(cats ?? []) + len(banks ?? []) + len(accounts ?? []) + len(txns ?? []) == 0 ? \"nothing is left to do\" : \"\""
+        "expr": "kind != \"app\" ? \"only the app does this\" : len(incomes ?? []) + len(off ?? []) + len(checks ?? []) + len(lines ?? []) + len(months ?? []) + len(cats ?? []) + len(banks ?? []) + len(accounts ?? []) + len(txns ?? []) + len(rules ?? []) == 0 ? \"nothing is left to do\" : \"\""
       }
     },
     {
@@ -1042,6 +1076,66 @@
       },
       "to": {
         "node": "txnsSet",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rules",
+        "pin": "query"
+      }
+    },
+    {
+      "from": {
+        "node": "rules",
+        "pin": "records"
+      },
+      "to": {
+        "node": "rulesW",
+        "pin": "l"
+      }
+    },
+    {
+      "from": {
+        "node": "rules",
+        "pin": "records"
+      },
+      "to": {
+        "node": "problem",
+        "pin": "rules"
+      }
+    },
+    {
+      "from": {
+        "node": "set",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rulesW",
+        "pin": "set"
+      }
+    },
+    {
+      "from": {
+        "node": "rulesW",
+        "pin": "value"
+      },
+      "to": {
+        "node": "rulesSet",
+        "pin": "writes"
+      }
+    },
+    {
+      "from": {
+        "node": "txnsSet",
+        "pin": "then"
+      },
+      "to": {
+        "node": "rulesSet",
         "pin": "then"
       }
     }

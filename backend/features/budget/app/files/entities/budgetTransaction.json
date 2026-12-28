@@ -2,7 +2,7 @@
   "id": "budgetTransaction",
   "owner": "app:budget",
   "name": "Bank line",
-  "description": "What came into or went out of an account at a connected bank (forge 83b-1): money in above zero, money out below. A pending one keeps its record when it settles. Read only by those who sign in with a second step, and changed only by the app.",
+  "description": "What came into or went out of an account at a connected bank (forge 83b-1): money in above zero, money out below. A pending one keeps its record when it settles. Read only by those who sign in with a second step, and changed only by the app, but for what a person says of it (forge 83b-2).",
   "fields": [
     {
       "id": "plan",
@@ -70,6 +70,18 @@
       "name": "Pending",
       "type": "bool",
       "description": "Not settled: its amount may change and it may go again"
+    },
+    {
+      "id": "said",
+      "name": "Category said",
+      "type": "text",
+      "description": "The category a person gave it, by id, or - for not counted; empty when nobody did"
+    },
+    {
+      "id": "planned",
+      "name": "Planned as",
+      "type": "text",
+      "description": "Which planned payment a person said it is, such as line:<id>_<day> or pay:<paycheck>, or - for none; empty when nobody did"
     },
     {
       "id": "audience",
@@ -140,11 +152,12 @@
   "access": {
     "read": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.audience ?? []) && principal.secondStep()",
     "create": "(principal.kind == 'app' && principal.app == 'budget')",
-    "update": "(principal.kind == 'app' && principal.app == 'budget')",
+    "update": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? []) && principal.secondStep()",
     "delete": "(principal.kind == 'app' && principal.app == 'budget')",
     "commands": [
       "budget.bank.keep",
       "budget.bank.clear",
+      "budget.actual.say",
       "budget.reach.apply"
     ]
   },

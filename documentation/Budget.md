@@ -68,3 +68,25 @@ Built 2026-12-28. What really came in and went out, read from a person's bank th
 - `budget.bank {plan}` gives the banks with their accounts; `budget.bankLines {plan, month}` the lines of one month with what came in and went out.
 
 **Later parts**: read a line only through these queries, so that who may see it is decided once. A line's record id lasts while the bank has it, so what a person says about a line may name it; a line erased takes that with it, so add such a record to `budget.bank.clear`.
+
+## Built in forge 83b-2: the plan against what really happened
+
+Built 2026-12-28. The maths is `budget/actual.go` and `budget/compare.go`. **Only what a person said is kept**: two words on a line, a rule, and what an account is for. All else is worked out each time from the lines and the plan, so a line the bank changes or drops, or a plan that is typed over, never leaves something stale.
+
+| Kept | What it says |
+|---|---|
+| `budgetTransaction.said` | the category a person gave the line; `-` for *not counted* |
+| `budgetTransaction.planned` | what it was planned as (`pay:<payday>` or `line:<line>_<day>`); `-` for *nothing I planned* |
+| `budgetRule` | *what says this goes there*: words, a category, and `since`, empty when it reaches back over older lines too |
+| `budgetAccount.apart` | put aside: its money is not what one lives on. A savings account is so until it is said otherwise |
+
+- **The balance goes on from the bank's.** With an everyday account read, *Forecast budget* (its optional pin `actual`) takes what those accounts hold, less what is pending, at the end of `asOf`, the day of the newest reading in the budget's zone; before it the days are the bank's, worked back from the lines, and after it the plan's. Something planned that has not come is still awaited for ten days. Without a bank, or for a reader without a second step, the plan stands alone on its own opening balance.
+- **A line's category**: what a person said, else the planned payment's it was, else the last rule whose whole words it holds (numbers and marks aside), else the bank's own word for it where the budget has a category like it. A category that is gone is no category.
+- **Matching.** A line is what was planned when a person says so. After that the same payee, for the same thing, is matched by itself. A line from seven days before to ten after something planned is **offered**, never taken: a payment within 2 % of its amount, a paycheck within 10 %, and either within half when it names it. Offers go back 35 days. What is offered counts once in the forecast, as if it were taken; *No* gives the planned item back to the days ahead.
+- **Money moved** between the person's own accounts (the same amount out of one and into another within five days) is neither earned nor spent.
+- *Compare budget* (`budget.compare`, pure) gives a month: each category planned, spent and left; each paycheck and bill `came`, `offered`, `late` (up to ten days), `missed` or `ahead`; the lines with how each came to its category; the offers; and what is still waiting for a line.
+- **Queries**: `budget.compare {plan, month?, otherwise?}`, for those with a second step (the others get no comparison), and `budget.forecast`, which now joins the bank.
+- **Commands**: `budget.actual.say {lines, rule?}` says things of many lines in one commit, and may make a rule in the same one; `budget.rule.set|remove`; `budget.account.use {apart}`. All need the right to change the budget and a second step.
+- **Erasing**: what was said of a line goes with it when its bank is taken away or its account left out. Rules stay, since they are the person's own, and go with the budget; they hold words from the bank, so they too are read only with a second step.
+
+**Later parts**: a line from a file (83b-4) is a `budgetTransaction` like any other and needs nothing here. Read what happened from `budget.compare`, never by adding up lines in a page or a sheet. A planned payment paid some other way (in cash, from another bank) cannot be marked as paid yet; type its month over.

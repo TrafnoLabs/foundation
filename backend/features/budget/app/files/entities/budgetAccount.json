@@ -110,6 +110,12 @@
       "description": "Whether its lines are not kept"
     },
     {
+      "id": "apart",
+      "name": "Put aside",
+      "type": "bool",
+      "description": "Whether what is in it is put aside, and not what the budget lives on; by its kind when nobody said (forge 83b-2)"
+    },
+    {
       "id": "audience",
       "name": "Who sees it",
       "type": "list",
@@ -169,6 +175,7 @@
       "budget.bank.keep",
       "budget.bank.clear",
       "budget.account.leaveOut",
+      "budget.account.use",
       "budget.reach.apply"
     ]
   },

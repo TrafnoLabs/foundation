@@ -1,1 +1,1 @@
-| [Budget.md](Budget.md) | The Budget library app: expected pay with days off, what goes out, the forecast day by day, private from administrators and closed to AI unless opened (forge 83a-1); a connected bank beside the plan (83b-1) |
+| [Budget.md](Budget.md) | The Budget library app: expected pay with days off, what goes out, the forecast day by day, private from administrators and closed to AI unless opened (forge 83a-1); a connected bank beside the plan (83b-1), and the plan against what really happened (83b-2) |

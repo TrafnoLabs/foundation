@@ -147,6 +147,17 @@
       "config": {
         "entity": "budgetBank"
       }
+    },
+    {
+      "id": "e4",
+      "type": "records.eraseDeleted",
+      "position": {
+        "x": 2040,
+        "y": 0
+      },
+      "config": {
+        "entity": "budgetRule"
+      }
     }
   ],
   "edges": [
@@ -307,6 +318,16 @@
       },
       "to": {
         "node": "e3",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "e3",
+        "pin": "then"
+      },
+      "to": {
+        "node": "e4",
         "pin": "then"
       }
     }

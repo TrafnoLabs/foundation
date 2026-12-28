@@ -8,7 +8,7 @@
   "spec": {
     "query": "bank",
     "title": "Bank of a budget",
-    "description": "The banks connected to a budget: {mine (whether the caller is whose budget it is, who alone connects and reads banks), secondStep (whether the caller signs in with a second step, without which no account or line is given), banks: [{id, name, state (reading, ok, signIn: it asks to sign in again, or late), problem, fetching (older lines are still to come), askedAt, readAt, accounts: [{id, name, kind, digits, currency, balance, available, at, skipped (left out)}]}]}, or null when there is no such budget.",
+    "description": "The banks connected to a budget: {mine (whether the caller is whose budget it is, who alone connects and reads banks), secondStep (whether the caller signs in with a second step, without which no account or line is given), banks: [{id, name, state (reading, ok, signIn: it asks to sign in again, or late), problem, fetching (older lines are still to come), askedAt, readAt, accounts: [{id, name, kind, digits, currency, balance, available, at, skipped (left out), apart (put aside, not what the budget lives on)}]}]}, or null when there is no such budget.",
     "params": {
       "type": "object",
       "properties": {
@@ -135,7 +135,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let as = map(accs ?? [], ({id: string(#._id), bank: #.bank, name: #.name, kind: #.kind, digits: #.digits, currency: #.currency, balance: #.balance, available: #.available, at: #.at, skipped: #.skipped == true})); p == nil || p.trashedAt != nil ? nil : {mine: string(p.owner) == me, secondStep: stepped, banks: map(filter(banks ?? [], #.removing != true), { let b = #; ({id: string(b._id), name: string(b.name ?? \"\") == \"\" ? \"Your bank\" : b.name, state: b.state, problem: b.problem, fetching: b.fetching == true, askedAt: b.askedAt, readAt: b.readAt, accounts: filter(as, #.bank == string(b._id))}) })}"
+        "expr": "let as = map(accs ?? [], ({id: string(#._id), bank: #.bank, name: #.name, kind: #.kind, digits: #.digits, currency: #.currency, balance: #.balance, available: #.available, at: #.at, skipped: #.skipped == true, apart: #.apart != nil ? #.apart : #.kind in [\"savings\", \"loan\", \"investment\"]})); p == nil || p.trashedAt != nil ? nil : {mine: string(p.owner) == me, secondStep: stepped, banks: map(filter(banks ?? [], #.removing != true), { let b = #; ({id: string(b._id), name: string(b.name ?? \"\") == \"\" ? \"Your bank\" : b.name, state: b.state, problem: b.problem, fetching: b.fetching == true, askedAt: b.askedAt, readAt: b.readAt, accounts: filter(as, #.bank == string(b._id))}) })}"
       }
     },
     {
