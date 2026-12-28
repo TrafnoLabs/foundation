@@ -138,11 +138,24 @@ type channel struct {
 	in chan []byte
 }
 
+// Read gives what the browser sent, in order. What had arrived when the
+// channel was left is given before it ends: the last save of whoever closes
+// a document is sent just before they leave it (forge 97c-2).
 func (ch *channel) Read(ctx context.Context) ([]byte, error) {
 	select {
-	case msg := <-ch.in:
-		return msg, nil
+	case b := <-ch.in:
+		return b, nil
+	default:
+	}
+	select {
+	case b := <-ch.in:
+		return b, nil
 	case <-ctx.Done():
+	}
+	select {
+	case b := <-ch.in:
+		return b, nil
+	default:
 		return nil, errors.New("channel " + strconv.FormatUint(uint64(ch.id), 10) + " closed")
 	}
 }

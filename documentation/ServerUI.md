@@ -950,6 +950,12 @@ A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on e
 - **The pointing** is `startPointing` of `src/guides/pointer.ts`, shared with the Lesson editor's *Pick*: an outline on what is under the pointer, every press taken, Escape to end. `src/ui/inspect/drawn.ts` finds the node that drew an element through React's fragment references, so no wrapper is added and nothing is drawn anew when the mode begins or ends.
 - **What stands beside the app** is the first `ui.inspector` contribution whose `app` the viewer can open: a component given `{app, name, places, label, n}`, beside the app on a desktop and a sheet on a phone. Without one, *Change this app* is not offered. Forge's is the Requirements board.
 
+## Built in forge 97c-2: an app beside how it will be
+
+`app.preview {app, branch, route?}` in a page that stands beside an application (an inspector's) shows one of the application's branches next to it, at the same page, following it as the person moves (`Subject.Route`). It is `<app>/preview@<branch>`, a **dry page**: it reads the same records, and nothing pressed in it is saved. Its graphs run in a dry run of the bus and in a sandbox, so a graph that would send, call a connector or enqueue a job does not (`uinodes.Deps.Bus`). Free text in it is shown and not joined, so nobody seems to write there. On a phone it covers the page.
+
+The app menu (`app.menu`) gains *Your changes*, which opens the inspector with nothing pressed. An open tab is drawn on as it is when any application gets a new version: its editor's component is one per page (`editorKinds.ts`), where each version used to mount every open application's tab anew and close what stood beside it.
+
 ## Changed in forge 099-098: a saved file is not a conflict
 `record.form` compares values without regard to the order of an object's keys (`same` in `renderers/record/fields.ts`). The server gives an uploaded file back with its keys in another order, and the form took its own save for somebody else's change and locked *Save*. `formMerge.test.ts`.
 

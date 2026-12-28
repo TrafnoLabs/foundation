@@ -44,6 +44,7 @@ import (
 type fixture struct {
 	served  bool // whether commands are sent as the server itself
 	t       *testing.T
+	srv     *natsd.Server
 	reg     *extensions.Registry
 	install *installs.Deps // as serve.go makes them, for a test to add to
 	data    *data.Deps
@@ -55,7 +56,11 @@ type fixture struct {
 	n       atomic.Int64
 }
 
-func setup(t *testing.T) *fixture {
+func setup(t *testing.T) *fixture { return process(t, natsd.StartTest(t)) }
+
+// process is one server's process over a NATS server: with a second one on
+// the same NATS it shares only what is in JetStream.
+func process(t *testing.T, srv *natsd.Server) *fixture {
 	reg := extensions.NewRegistry()
 	cognitionnodes.Contribute(reg)
 	uinodes.Contribute(reg)
@@ -88,12 +93,11 @@ func setup(t *testing.T) *fixture {
 	if err := db.Migrate(gdb, slices.Concat(cognition.Models(), records.Models(), ui.Models(), apps.Models())...); err != nil {
 		t.Fatal(err)
 	}
-	srv := natsd.StartTest(t)
 	p := project.New(srv.JS(), reg)
 	t.Cleanup(p.Close)
 	eng := engine.New(traces.In(gdb), reg, nil)
 	eng.SetSource(drafts.Source{Store: p})
-	f := &fixture{t: t, reg: reg, install: &installDep, data: &dataDeps, bus: bus.New(p), subs: subscribe.New(p, reg), p: p, db: gdb, eng: eng}
+	f := &fixture{t: t, srv: srv, reg: reg, install: &installDep, data: &dataDeps, bus: bus.New(p), subs: subscribe.New(p, reg), p: p, db: gdb, eng: eng}
 	nodeDeps = livenodes.Deps{Engine: eng, Bus: f.bus, Subscriptions: f.subs, Store: p}
 	draftDeps = drafts.Deps{Engine: eng, Projections: p}
 	dataDeps = data.Deps{Projections: p, Bus: f.bus}

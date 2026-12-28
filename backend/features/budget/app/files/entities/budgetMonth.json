@@ -1,0 +1,112 @@
+{
+  "id": "budgetMonth",
+  "owner": "app:budget",
+  "name": "Month",
+  "description": "One line in one month, where it differs from the usual (forge 83a-1).",
+  "fields": [
+    {
+      "id": "plan",
+      "name": "Budget",
+      "type": "text",
+      "description": "The budget it is part of",
+      "required": true
+    },
+    {
+      "id": "line",
+      "name": "Line",
+      "type": "text",
+      "description": "The line it is of",
+      "required": true
+    },
+    {
+      "id": "month",
+      "name": "Month",
+      "type": "text",
+      "description": "The month, such as 2027-06",
+      "required": true
+    },
+    {
+      "id": "amount",
+      "name": "Amount",
+      "type": "decimal",
+      "description": "What it is that month",
+      "scale": 2,
+      "required": true
+    },
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "text",
+      "description": "Why it differs"
+    },
+    {
+      "id": "audience",
+      "name": "Who sees it",
+      "type": "list",
+      "description": "Who may read it, by user id. Kept by the app from the budget's readers and editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "changers",
+      "name": "Who changes it",
+      "type": "list",
+      "description": "Who may change it, by user id. Kept by the app from the budget's editors",
+      "items": {
+        "id": "item",
+        "name": "A user id",
+        "type": "text",
+        "description": "A user id"
+      }
+    },
+    {
+      "id": "closedToAi",
+      "name": "Closed to AI",
+      "type": "bool",
+      "description": "Whether no model may be given it. A budget is closed until its owner opens it"
+    },
+    {
+      "id": "reach",
+      "name": "Sharing",
+      "type": "number",
+      "description": "Counts the times who may read the budget changed, so that what is in it can follow"
+    }
+  ],
+  "indexes": [
+    {
+      "id": "byPlan",
+      "fields": [
+        "plan"
+      ]
+    },
+    {
+      "id": "byLine",
+      "fields": [
+        "line"
+      ]
+    },
+    {
+      "id": "byPlanMonth",
+      "fields": [
+        "plan",
+        "month"
+      ]
+    }
+  ],
+  "access": {
+    "read": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.audience ?? [])",
+    "create": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? [])",
+    "update": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? [])",
+    "delete": "(principal.kind == 'app' && principal.app == 'budget') || principal.kind == 'user' && principal.user in (record.changers ?? [])",
+    "commands": [
+      "budget.month.set",
+      "budget.line.remove",
+      "budget.reach.apply"
+    ]
+  },
+  "titleField": "note"
+}

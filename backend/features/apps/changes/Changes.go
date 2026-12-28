@@ -90,8 +90,10 @@ func is(err error, codes ...string) bool {
 	return ok && slices.Contains(codes, r.res.Common.ErrorCode)
 }
 
-// again are the refusals that say another change was landing meanwhile.
-var again = []string{"merge_stale", "app_uncommitted", "conflict", "app_commit_not_head", "app_head_moved", "merge_landed"}
+// again are the refusals that say another change was landing meanwhile, or
+// that another process was landing this one: its branch is closed then, and
+// the next try finds what became of it.
+var again = []string{"merge_stale", "app_uncommitted", "conflict", "app_commit_not_head", "app_head_moved", "merge_landed", "branch_not_found", "branch_closed"}
 
 // tries is how often landing is begun again: others landing at the same
 // time each take a moment.
@@ -318,6 +320,9 @@ func Redo(args features.ServiceArgs, d Deps, c Change, name string) (string, rep
 		return name, replay.Result{}, err
 	}
 	r, fail := replay.Replay(args, d.replay(), replay.Args{Change: c.Did, Onto: live.Branch{App: c.App, Name: name}, Request: "redo-" + c.App + "-" + name})
+	if fail != nil && slices.Contains(again, fail.ErrorCode) {
+		return name, r, &refused{bus.Result{Common: *fail}}
+	}
 	if fail != nil {
 		return name, r, log.Code(fail.ErrorCode).New(fail.Message)
 	}

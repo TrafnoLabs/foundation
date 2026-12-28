@@ -54,6 +54,14 @@ func (f *fakeConn) Read(ctx context.Context) ([]byte, error) {
 		}
 		return msg, nil
 	case <-ctx.Done():
+		// As the live channel: what had arrived comes first
+		select {
+		case b, ok := <-f.in:
+			if ok {
+				return b, nil
+			}
+		default:
+		}
 		return nil, ctx.Err()
 	}
 }
