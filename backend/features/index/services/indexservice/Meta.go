@@ -45,6 +45,7 @@ type MetaChunk struct {
 	Heading   string `json:"heading,omitempty"`
 	Page      int    `json:"page,omitempty"`    // of a PDF, from 1 (forge 84b-3)
 	PageEnd   int    `json:"pageEnd,omitempty"` // the page it ends on
+	Scan      bool   `json:"scan,omitempty"`    // a model read a page of it from its picture (forge 84c-2)
 	Head      string `json:"head"`
 	Tail      string `json:"tail"`
 }

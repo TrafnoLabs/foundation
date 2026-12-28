@@ -134,8 +134,8 @@ func find(d pdfread.Doc, query string) (out [][]volumeservice.Mark, more bool) {
 // passage are the words of the lines from and to of a file's text (from 1),
 // nil when those lines do not hold what starts says, wherever else in the
 // file it is: a file may have been replaced since it was cited.
-func passage(d pdfread.Doc, from, to int, starts string) []token {
-	_, _, origins := textOf(d)
+func passage(d pdfread.Doc, scans map[int]string, from, to int, starts string) []token {
+	_, _, origins := textOf(d, scans)
 	take := func(from, to int) (out []token) {
 		for _, o := range origins[max(from, 1)-1 : min(max(to, 0), len(origins))] {
 			if o.page > 0 {
@@ -148,6 +148,50 @@ func passage(d pdfread.Doc, from, to int, starts string) []token {
 		return nil
 	}
 	return placed(take(from, to), func() []token { return take(1, len(origins)) }, starts)
+}
+
+// scanned is the page, from 1, that a passage a model read from a scan is on,
+// 0 when it is on none: where its words are there is not known.
+func scanned(d pdfread.Doc, scans map[int]string, from int, starts string) int {
+	kept, _, _ := textOf(d, scans)
+	var b strings.Builder
+	at := make([]int, len(d.Pages)) // where each page's letters start
+	cited := 0                      // the page the lines are of
+	for n := range d.Pages {
+		at[n] = b.Len()
+		if n < len(kept.Pages) && kept.Pages[n] <= from {
+			cited = n
+		}
+		if text, ok := scans[n+1]; ok {
+			b.WriteString(lettersOf(text))
+			continue
+		}
+		for _, l := range d.Pages[n].Lines {
+			b.WriteString(lettersOf(l.Text))
+		}
+	}
+	pageOf := func(i int) (page int) {
+		for n, start := range at {
+			if start <= i {
+				page = n
+			}
+		}
+		return page
+	}
+	page, want := cited, lettersOf(strings.TrimSuffix(starts, "…"))
+	if want != "" && len(at) > 0 {
+		if i := strings.Index(b.String()[at[cited]:], want); i < 0 || pageOf(at[cited]+i) != cited {
+			i = strings.Index(b.String(), want)
+			if i < 0 || utf8.RuneCountInString(want) < 40 {
+				return 0
+			}
+			page = pageOf(i)
+		}
+	}
+	if _, ok := scans[page+1]; !ok {
+		return 0
+	}
+	return page + 1
 }
 
 // placed are the words cited when they hold what starts says, else those of

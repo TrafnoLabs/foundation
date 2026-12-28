@@ -101,8 +101,11 @@ type Location struct {
 	Heading   string `json:"heading,omitempty"`
 	// Page and PageEnd are the pages of a PDF the passage is on, from 1
 	// (forge 84b-3); 0 for a file without pages.
-	Page     int    `json:"page,omitempty"`
-	PageEnd  int    `json:"pageEnd,omitempty"`
+	Page    int `json:"page,omitempty"`
+	PageEnd int `json:"pageEnd,omitempty"`
+	// Scan is that an AI model read a page of it from its picture, so that
+	// its words may not be quite the page's (forge 84c-2).
+	Scan     bool   `json:"scan,omitempty"`
 	Entity   string `json:"entity,omitempty"` // a record: its entity type and id
 	RecordID string `json:"recordId,omitempty"`
 	// Board and Version are a Blackboards section's board and version
@@ -114,15 +117,19 @@ type Location struct {
 }
 
 // PageSpan is how a citation names a passage's pages: "page 14" or "pages
-// 14 to 15"; "" without pages.
+// 14 to 15", and that a model read them from a scan; "" without pages.
 func (l Location) PageSpan() string {
-	switch {
-	case l.Page == 0:
+	if l.Page == 0 {
 		return ""
-	case l.PageEnd > l.Page:
-		return fmt.Sprintf("pages %d to %d", l.Page, l.PageEnd)
 	}
-	return fmt.Sprintf("page %d", l.Page)
+	span := fmt.Sprintf("page %d", l.Page)
+	if l.PageEnd > l.Page {
+		span = fmt.Sprintf("pages %d to %d", l.Page, l.PageEnd)
+	}
+	if l.Scan {
+		span += ", read from a scan"
+	}
+	return span
 }
 
 // Scored is a segment as retrieval selected it, with every number that

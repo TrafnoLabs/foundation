@@ -182,7 +182,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 					loc["entryId"] = strconv.FormatUint(s.Location.EntryID, 10)
 				}
 				if s.Location.Page > 0 { // of a PDF (forge 84b-3)
-					loc["page"], loc["pageEnd"] = s.Location.Page, s.Location.PageEnd
+					loc["page"], loc["pageEnd"], loc["scan"] = s.Location.Page, s.Location.PageEnd, s.Location.Scan
 				}
 				// A record's passage, such as an app tool's (forge 26j-2), opens by its link
 				for k, v := range map[string]string{"entity": s.Location.Entity, "recordId": s.Location.RecordID, "link": s.Location.Link} {

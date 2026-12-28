@@ -53,13 +53,14 @@ const Words = memo(function Words({ lines, width, height }: { lines: readonly Pa
 })
 
 // One page of a PDF: its picture, the marks on it, and its words over both
-function PageView({ number, place, picture, lines, marks, unread, load }: {
+function PageView({ number, place, picture, lines, marks, unread, scan, load }: {
   number: number // from 1
   place: PagePlace
   picture: string // its address
   lines?: readonly PageLine[]
   marks: readonly PageMark[]
   unread: boolean // no text could be read on it
+  scan: boolean // a model read its picture
   load: (page: number) => void // asks for its words
 }) {
   const [failed, setFailed] = useState<string>() // the picture that did not come
@@ -84,7 +85,7 @@ function PageView({ number, place, picture, lines, marks, unread, load }: {
         <img
           key={again}
           src={picture}
-          alt={unread ? `Page ${number}, whose text could not be read` : ''}
+          alt={unread ? `Page ${number}, whose text could not be read` : scan ? `Page ${number}, a scan` : ''}
           draggable={false}
           onError={() => {
             log.In('kb').With('page', number).warn('cannot draw a page')

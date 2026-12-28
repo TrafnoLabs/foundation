@@ -303,6 +303,27 @@ func TestDraw(t *testing.T) {
 	if _, err := Child(self(t)).Draw(ctx, raw, Drawing{Page: 1, Width: 100}); err != ErrNoPage {
 		t.Errorf("page 2 of 1: %v", err)
 	}
+	for _, d := range []Drawing{{Width: 500, JPEG: true, Parts: 2}, {Width: 500, JPEG: true, Parts: 2, Part: 1}, {Width: 1600, JPEG: true, Most: 12_000}} {
+		b, err := InProcess{}.Draw(ctx, raw, d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		img, _, err := image.Decode(bytes.NewReader(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		w, h := img.Bounds().Dx(), img.Bounds().Dy()
+		if d.Parts == 2 && (w != 500 || h < 360 || h > 390) || d.Most > 0 && len(b) > d.Most {
+			t.Errorf("%+v is %d by %d in %d bytes", d, w, h, len(b))
+		}
+		// The second part begins with the end of the first one's red
+		if r, g, _, _ := img.At(w/2, 8).RGBA(); d.Most == 0 && (r>>8 < 180 || g>>8 > 40) {
+			t.Errorf("%+v begins with %v", d, img.At(w/2, 8))
+		}
+	}
+	if _, err := (InProcess{}).Draw(ctx, raw, Drawing{Width: 100, Parts: 2, Part: 2}); err == nil {
+		t.Error("a third half was drawn")
+	}
 	if imgs, err := Images(ctx, raw, 3, 300); err != nil || len(imgs) != 1 || imgs[0].Bounds().Dy() != 300 {
 		t.Errorf("%d pictures, %v", len(imgs), err)
 	}

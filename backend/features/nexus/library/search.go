@@ -25,6 +25,7 @@ type Hit struct {
 	EndLine   int    `json:"endLine,omitempty"`
 	Page      int    `json:"page,omitempty"` // of a PDF, from 1 (forge 84b-3)
 	PageEnd   int    `json:"pageEnd,omitempty"`
+	Scan      bool   `json:"scan,omitempty"` // read from a scan (forge 84c-2)
 }
 
 // Found is nexus.space.search's value.
@@ -118,7 +119,7 @@ func Search(ctx context.Context, d Deps, args features.ServiceArgs, space, query
 			continue // never outside the space's Volumes
 		}
 		path := strings.TrimPrefix(loc.Path, prefix[loc.VolumeID])
-		out.Hits = append(out.Hits, Hit{Volume: id, Path: path, Title: titles[id] + " › " + named(path, loc), Heading: loc.Heading, Text: s.Text, StartLine: loc.StartLine, EndLine: loc.EndLine, Page: loc.Page, PageEnd: loc.PageEnd})
+		out.Hits = append(out.Hits, Hit{Volume: id, Path: path, Title: titles[id] + " › " + named(path, loc), Heading: loc.Heading, Text: s.Text, StartLine: loc.StartLine, EndLine: loc.EndLine, Page: loc.Page, PageEnd: loc.PageEnd, Scan: loc.Scan})
 	}
 	return out
 }

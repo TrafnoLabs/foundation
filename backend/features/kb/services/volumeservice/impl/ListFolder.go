@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
@@ -63,7 +64,14 @@ func (s *service) ListFolder(args volumeservice.ListFolderArgs) volumeservice.Li
 	}
 
 	holder, _ := volumeservice.VolumeOf(s.rootOf(dir), dir)
+	pages := 0
+	if holder.Scans != nil {
+		if volume, ok := volumeservice.DirOf(s.rootOf(dir), holder.ID); ok {
+			pages = volumeservice.RulePages(volume, time.Now())
+		}
+	}
 	return volumeservice.ListFolderResponse{
+		ScanRule: holder.Scans, ScanPages: pages,
 		Common:   features.OK(),
 		IsVolume: isVolume(dir),
 		ReadOnly: volumeservice.ReadOnly(s.rootOf(dir), dir),

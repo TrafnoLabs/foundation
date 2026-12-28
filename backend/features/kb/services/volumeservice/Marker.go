@@ -29,6 +29,9 @@ type Marker struct {
 	// Closed closes the Volume to AI (forge 81c-1): what it holds is of the
 	// class dataclass.Closed, which no model reads, until it is opened.
 	Closed bool `json:"closed,omitempty"`
+	// Scans has its scanned PDFs read by an AI model as they arrive (forge
+	// 84c-2); nil, when a person asks for each.
+	Scans *ScanRule `json:"scans,omitempty"`
 }
 
 // Mirror names what a mirrored Volume copies.
