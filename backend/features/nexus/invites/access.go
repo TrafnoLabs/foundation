@@ -38,14 +38,15 @@ type AccessDeps struct {
 	IsGuest func(ctx context.Context, tenant, user uint64) bool
 }
 
-// insider is a person of the tenant who is not a guest, or the app or the
-// service: who may learn the tenant's counts.
+// insider is a person of the tenant who is not a guest (in the global
+// tenant, a member of some tenant), or the app or the service: who may
+// learn the tenant's counts.
 func insider(p features.Principal) bool {
 	switch p.Kind {
 	case features.PrincipalApp, features.PrincipalService:
 		return true
 	case features.PrincipalUser:
-		return !p.Guest && p.UserID != 0
+		return !authz.IsOutsider(p) && p.UserID != 0
 	}
 	return false
 }
@@ -58,7 +59,7 @@ func ContributeAccess(reg *extensions.Registry, deps func() AccessDeps) {
 		Example:     "Space access facts, then the allowance line: guests of guestAllowance",
 		Tags:        []string{"guest", "space", "nexus", "audience", "allowance"},
 		Kinds:       []string{livenodes.KindQuery},
-		Sample:      cognition.Values{"guests": 3, "members": 12, "roles": []any{map[string]any{"id": "8", "name": "Editor", "people": 10}}, "deploymentMail": true, "joinBase": "https://chat.example.com/join/", "guestUsers": []any{"53"}},
+		Sample:      cognition.Values{"guests": 3, "members": 12, "roles": []any{map[string]any{"id": "8", "name": "Editor", "people": 10}}, "deploymentMail": true, "joinBase": "https://chat.example.com/join/", "guestUsers": []any{"53"}, "outsiders": []any{"53"}},
 		Pins: cognition.Pins{In: []cognition.Pin{
 			{ID: "users", Name: "Users", Type: "json", Optional: true, Description: "User ids (the space's people) to tell guests among, for People's guest mark"},
 		}, Out: []cognition.Pin{
@@ -68,13 +69,14 @@ func ContributeAccess(reg *extensions.Registry, deps func() AccessDeps) {
 			cognition.DataPin("deploymentMail", "Deployment mail", "bool", "Whether the deployment's mail sender is set"),
 			cognition.DataPin("joinBase", "Join links", "string", "Where an invite's link points, before its token: https://<guest host>/join/"),
 			cognition.DataPin("guestUsers", "Guests among them", "json", "Which of the users given are guests of the tenant, as text ids"),
+			cognition.DataPin("outsiders", "Outsiders among them", "json", "Which of those guests never become an owner: all of them, but in the global tenant only who is a member of no tenant"),
 		}},
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			p := x.Principal
 			if x.Owner != "app:"+AppID {
 				return nil, "", errors.New("only the Nexus app's graphs read space access facts")
 			}
-			out := cognition.Values{"guests": 0, "members": 0, "roles": []any{}, "deploymentMail": false, "joinBase": "", "guestUsers": []any{}}
+			out := cognition.Values{"guests": 0, "members": 0, "roles": []any{}, "deploymentMail": false, "joinBase": "", "guestUsers": []any{}, "outsiders": []any{}}
 			if !insider(p) {
 				return out, "", nil
 			}
@@ -102,14 +104,17 @@ func ContributeAccess(reg *extensions.Registry, deps func() AccessDeps) {
 				if len(list) > 1000 {
 					list = list[:1000]
 				}
-				guests := []any{}
+				guests, outsiders := []any{}, []any{}
 				for _, u := range list {
 					id, err := strconv.ParseUint(strings.TrimSpace(fmt.Sprint(u)), 10, 64)
 					if err == nil && d.IsGuest(ctx, p.TenantID, id) {
 						guests = append(guests, strconv.FormatUint(id, 10))
+						if authz.IsOutsider(features.Principal{Kind: features.PrincipalUser, UserID: id, TenantID: p.TenantID, Guest: true}) {
+							outsiders = append(outsiders, strconv.FormatUint(id, 10))
+						}
 					}
 				}
-				out["guestUsers"] = guests
+				out["guestUsers"], out["outsiders"] = guests, outsiders
 			}
 			return out, "", nil
 		},

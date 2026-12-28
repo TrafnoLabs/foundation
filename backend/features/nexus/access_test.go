@@ -28,7 +28,7 @@ func TestSpaceAccess(t *testing.T) {
 	until(t, "the owner's facts", func() bool {
 		a := s.query(ana, "access", map[string]any{"space": "acc"})
 		return a["manage"] == true && a["owner"] == true && a["role"] == "owner" && fmt.Sprint(a["guests"]) == "2" && fmt.Sprint(a["members"]) == "3" &&
-			fmt.Sprint(a["allowance"]) == "100" && a["sender"] == "deployment" && a["joinBase"] == "https://chat.example.com/join/" && fmt.Sprint(a["guestUsers"]) == "[53]"
+			fmt.Sprint(a["allowance"]) == "100" && a["sender"] == "deployment" && a["joinBase"] == "https://chat.example.com/join/" && fmt.Sprint(a["guestUsers"]) == "[53]" && fmt.Sprint(a["outsiders"]) == "[53]"
 	})
 	if a := s.query(cy, "access", map[string]any{"space": "acc"}); a["manage"] != true || a["owner"] != false || a["role"] != "moderator" {
 		t.Fatalf("the moderator's facts: %v", a)

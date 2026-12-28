@@ -50,7 +50,7 @@ type permission struct {
 	class       authz.Class
 	from        string // the least built-in role that holds it
 	manages     bool   // it manages the space or its people
-	members     bool   // never a guest's, whatever their role
+	members     bool   // never a guest's, whatever their role (authz.IsOutsider)
 }
 
 var permissions = []permission{
@@ -192,7 +192,7 @@ func Find(ctx context.Context, p features.Principal, space, member Record) Held 
 			h.Roles = append(h.Roles, r)
 		}
 	}
-	if p.Guest {
+	if authz.IsOutsider(p) {
 		for i := range h.Roles {
 			h.Roles[i].Permissions = slices.DeleteFunc(slices.Clone(h.Roles[i].Permissions), membersOnly)
 		}
