@@ -35,6 +35,14 @@ func (f ConnectionsFunc) TypeOf(args features.ServiceArgs, connection string) (s
 	return f(args, connection)
 }
 
+// Revisions tells what a connection's settings and secrets are now, as a
+// text that changes with them ("" when it cannot be read). Connections
+// that implement it have their calls reopen a session opened before a
+// change (forge 099-101).
+type Revisions interface {
+	Revision(args features.ServiceArgs, connection string) string
+}
+
 // DefaultTimeout is how long a call waits for its reply when its context
 // has no earlier deadline.
 const DefaultTimeout = 30 * time.Second
@@ -168,6 +176,9 @@ func (d *Dispatcher) Call(args features.ServiceArgs, c Call) (result json.RawMes
 		Meta: args.Meta, Trace: logging.TraceFrom(ctx)}
 	if op.Key != "" {
 		h.Key = KeyOf(op.Key, c.Args)
+	}
+	if r, ok := d.Connections.(Revisions); ok && conn != NoConnection {
+		h.Revision = r.Revision(args, conn)
 	}
 	if d.Files != nil {
 		files, err := d.Files(args, c.Args)

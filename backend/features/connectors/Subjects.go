@@ -134,6 +134,7 @@ const (
 	HeaderTrace     = "Cx-Trace"     // the trace id
 	HeaderDeadline  = "Cx-Deadline"  // RFC 3339 with nanoseconds
 	HeaderKey       = "Cx-Key"       // the idempotency key, when the operation has one
+	HeaderRevision  = "Cx-Revision"  // what the connection's settings and secrets are now: a session opened with others is opened again (forge 099-101)
 	HeaderFiles     = "Cx-Files"     // file ids the dispatcher vouches the caller may use, comma separated (forge 07n)
 )
 
