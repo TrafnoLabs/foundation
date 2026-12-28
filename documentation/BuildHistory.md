@@ -3016,6 +3016,10 @@ A PDF of a Volume opens in Axiom at the cited passage, marked (2026-12-28; [Volu
 
 `tasks.task.update` sets a task's estimate, deadline, files and parent, and clears a field given as `null`; a project may open on its timeline (2026-12-28; `Tasks.md` › *Changed in forge 099-098*). A command that takes a form's changes must tell a field given as `null` (`"due" in args`) from one left out, or what a person clears comes back. Compare record values in the browser with `same`, never with `JSON.stringify`, whose answer depends on the order of keys. `TestTaskModel`, `formMerge.test.ts`.
 
+### Forge 28n
+
+2026-12-28. One booking engine in Calendar under Go to market's pages, people's own booking links and the Store's times (`Calendar.md` › *Built in forge 28n-1* to *28n-5*, `GTM.md`, `Store.md`). A new way to book a person's time is a `calendarbook.Kind` that claims `calBookingSlot`s in its own commit; the Store reads times only through `public/source.go`.
+
 ### Forge 84c-3
 
 Word files open in Axiom at the cited sentence, and a space's Library shows PDF and Word files as they are, to guests too (2026-12-28; [VolumeFiles.md](VolumeFiles.md#built-in-forge-84c-3-word-files-and-both-kinds-in-a-spaces-library)). The viewer asks through a `FilePages`, so another place that shows files gives its own addresses and access check (`nexus/library/files.go`), never a second viewer. New: the primitive `doc.file` and the extension point `file.action`.
