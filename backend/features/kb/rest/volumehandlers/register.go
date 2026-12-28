@@ -29,6 +29,7 @@ func (vh *VolumeHandler) Register(router gin.IRouter, service volumeservice.Serv
 	files.POST("/add", vh.AddFile)
 	files.POST("/rename", vh.RenameFile)
 	files.POST("/delete", vh.DeleteFile)
+	files.POST("/read", vh.ReadAgain)
 	files.GET("/content", vh.ReadFile)
 	files.GET("/space", vh.FileSpace)
 }

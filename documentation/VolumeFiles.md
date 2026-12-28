@@ -22,4 +22,28 @@ A Volume holds PDF and Word files beside its Markdown files, documents and sprea
 
 **Events**: `FileMoved` names what it moved `From`, and `FileDeleted` what went.
 
-They are not searched or read by the chat yet: `kb.read`, the index and a space's Library leave them out (forge 84b-3).
+## Built in forge 84b-3: searched and cited
+
+**What a person sees.** Each PDF and Word file says how it stands: *Waiting*, *Reading*, *Ready*, *Partly read* (hover for the pages that were not), *Scanned, not searchable yet*, *No text*, *Locked with a password* or *Could not be read*. *Try again* is offered where it may help. A file that is *Ready* is found by chat and by agents. An answer cites *Harbor contract.pdf, page 14*, or *pages 14 to 15*, and a click opens the PDF there in the browser's viewer. A Word file has no fixed pages, so its heading is named, and a click downloads it.
+
+**Reading** (`features/kb/reading`). A background reader in each server that runs the Volume service reads two files at a time. It starts from the file events, and at start-up looks for what was missed while no server ran. A PDF goes through `parseservice.ParsePDF` and a Word file through `ParseDocx`, so a stranger's file is only ever opened in the limited child process. When the parser cannot be reached, a file is tried again up to six times, waiting longer each time. A reader that breaks on a file marks it *Could not be read* and goes on.
+
+**What is kept beside a file** (`volumeservice/Kept.go`), hidden, and moved and deleted with it:
+
+| File | Holds |
+|---|---|
+| `.<name>.read.json` | how reading it stands (`KeptState`): the state, the original's hash, size and date, the reader's version, the pages that were not read |
+| `.<name>.text.json` | the text as Markdown and the line each page starts at (`KeptText`) |
+| `.<name>.words` | where each word is on its page, for a viewer |
+
+The state holds the file's hash, so a file that was replaced is *Waiting* at once and its old text is never served. A second server finds the work done and does not do it again. Raising `reading.Version` has every file read again, its old text serving until then.
+
+**The text** is one Markdown line for each line of the page. Headings are headings, words broken over two lines are whole, and what every page repeats at its top and foot is left out. A line of the file that would mean something as Markdown (`#`, a code fence, a picture) is escaped, so nothing in a file is fetched or changes the page it is shown on.
+
+**Reading a file in code.** Call `volumeservice.ReadSource(file)`, then `TextOf(type, content)` and, for pages, `PagesOf(type, content).At(line)`. `ReadSource` gives a Markdown file's own bytes and a PDF's or Word file's kept text; when there is none its error is a `*volumeservice.NotRead`, whose text can be shown. Never open a `.pdf` or `.docx` yourself. The index, `kb.read` and a space's Library all go this way.
+
+**Passages** ([ContextRetrieval.md](ContextRetrieval.md#changed-in-forge-84b-3-pages)). One stays on one page, unless a sentence goes on to the next; then it names both.
+
+**A space's Library** shows these files as the text that was read, to guests too.
+
+**Tests**: `kb/reading` (`TestFindAndCite` goes from a PDF with a fact on page 14 through the reader, the index and `kb.search` to its citation; the states; a server restarted; two servers at once; a file replaced or deleted while it is read), `volumeservice/impl/files_test.go`, `indexservice/impl/pages_test.go`, `nexus` `TestSpaceLibrary`, and the PDF in `manuscript/app/leak_test.go`, which no model is given when its Volume is closed to AI.

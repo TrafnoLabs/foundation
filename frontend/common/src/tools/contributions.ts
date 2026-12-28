@@ -64,6 +64,7 @@ extensions.contribute(chatClientTools, {
       return { focused: args.tab }
     }
     if (typeof args.path === 'string' && args.path) {
+      if (/\.(pdf|docx)$/i.test(args.path)) throw new Error('a PDF or Word file opens only when the user clicks a citation of it, or in its Volume: cite it instead')
       const start = typeof args.startLine === 'number' ? args.startLine : undefined
       const end = typeof args.endLine === 'number' ? args.endLine : start
       await openMarkdownAt(registry, args.path, start ? [start, end ?? start] : undefined)
