@@ -3,6 +3,7 @@ package impl
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"github.com/SgtFlame/foundation/backend/features"
@@ -265,4 +266,42 @@ func TestALongLogReachesAJoiner(t *testing.T) {
 	}
 	a.in <- syncMessage(syncUpdate, []byte{9, 9})
 	b.expectSync(t, "a later update", syncUpdate, []byte{9, 9})
+}
+
+// A document larger than the threshold is compacted when it has doubled, not
+// at every change (forge 80a-3: each cell typed in a large spreadsheet had
+// the writer encode the whole of it)
+func TestALargeDocumentIsNotCompactedAtEveryChange(t *testing.T) {
+	r := newRoom(newService(WithRoot(t.TempDir()), WithFileEvents(volumeservice.NewFileEvents())), 1, nil, nil)
+	w := &client{send: make(chan []byte, 1000)}
+	r.writer, r.clients = w, []*client{w}
+	asked := func() int {
+		n := 0
+		for {
+			select {
+			case msg := <-w.send:
+				if d := (&decoder{buf: msg}); d.uint() == msgControl {
+					n++
+				}
+			default:
+				return n
+			}
+		}
+	}
+	large := bytes.Repeat([]byte{7}, compactBytes+1)
+	r.addUpdate(w, large)
+	if n := asked(); n != 1 {
+		t.Fatalf("asked %d times for the first compaction", n)
+	}
+	r.handle(w, append(binary.AppendUvarint([]byte{msgCompacted}, uint64(len(large))), large...))
+	for i := range 100 {
+		r.addUpdate(w, []byte{byte(i), 1, 1})
+	}
+	if n := asked(); n != 0 {
+		t.Fatalf("asked %d times to compact after small changes", n)
+	}
+	r.addUpdate(w, large)
+	if n := asked(); n != 1 {
+		t.Fatalf("asked %d times once it had doubled", n)
+	}
 }

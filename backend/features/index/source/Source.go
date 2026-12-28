@@ -41,12 +41,12 @@ func Contribute(reg *extensions.Registry, stores Stores, base string, guides *vo
 		Title:      "Volumes",
 		Axis:       retrieval.AxisLibrary,
 		VectorSearch: func(ctx context.Context, vector []float32, k int, f retrieval.Filter) ([]retrieval.Segment, error) {
-			return search(ctx, stores, base, guides, k, f, func(store indexservice.Store, filter indexservice.Filter) ([]indexservice.Match, error) {
+			return search(ctx, reg, stores, base, guides, k, f, func(store indexservice.Store, k int, filter indexservice.Filter) ([]indexservice.Match, error) {
 				return store.VectorSearch(ctx, vector, k, filter)
 			})
 		},
 		KeywordSearch: func(ctx context.Context, query string, k int, f retrieval.Filter) ([]retrieval.Segment, error) {
-			return search(ctx, stores, base, guides, k, f, func(store indexservice.Store, filter indexservice.Filter) ([]indexservice.Match, error) {
+			return search(ctx, reg, stores, base, guides, k, f, func(store indexservice.Store, k int, filter indexservice.Filter) ([]indexservice.Match, error) {
 				return store.KeywordSearch(ctx, query, k, filter)
 			})
 		},
@@ -57,8 +57,8 @@ func Contribute(reg *extensions.Registry, stores Stores, base string, guides *vo
 // member of another tenant, in the global tenant's store narrowed to its
 // global managed Volumes (forge 170j-6: the Axiom Documentation), taking
 // the two rankings in turn up to k.
-func search(ctx context.Context, stores Stores, base string, guides *volumeservice.Guides, k int, f retrieval.Filter,
-	run func(indexservice.Store, indexservice.Filter) ([]indexservice.Match, error)) ([]retrieval.Segment, error) {
+func search(ctx context.Context, reg *extensions.Registry, stores Stores, base string, guides *volumeservice.Guides, k int, f retrieval.Filter,
+	run func(indexservice.Store, int, indexservice.Filter) ([]indexservice.Match, error)) ([]retrieval.Segment, error) {
 	src, store, err := tenantOf(ctx, stores, base)
 	if err != nil {
 		return nil, err
@@ -71,11 +71,12 @@ func search(ctx context.Context, stores Stores, base string, guides *volumeservi
 			except = append(except, id)
 		}
 	}
-	matches, err := run(store, indexservice.Filter{VolumeIDs: f.VolumeIDs, ExceptVolumeIDs: except, ExceptPaths: f.ExceptPaths})
+	matches, described, err := found(ctx, Files.All(reg), k, indexservice.Filter{VolumeIDs: f.VolumeIDs, ExceptVolumeIDs: except, ExceptPaths: f.ExceptPaths},
+		func(k int, filter indexservice.Filter) ([]indexservice.Match, error) { return run(store, k, filter) })
 	if err != nil {
 		return nil, err
 	}
-	own := src.segments(readable(ctx, matches))
+	own := src.segments(matches, described)
 	ids := globalIDs(ctx, base, src.tenant, f)
 	if len(ids) == 0 {
 		return own, nil
@@ -89,11 +90,11 @@ func search(ctx context.Context, stores Stores, base string, guides *volumeservi
 		// The guides of applications the caller has not got (forge 170j-12)
 		unsearched = append(unsearched, guides.Unsearched(features.ServiceArgs{Ctx: ctx, Principal: p}, base)...)
 	}
-	gmatches, err := run(gstore, indexservice.Filter{VolumeIDs: ids, ExceptPaths: unsearched})
+	gmatches, err := run(gstore, k, indexservice.Filter{VolumeIDs: ids, ExceptPaths: unsearched})
 	if err != nil {
 		return own, nil
 	}
-	global := source{root: kbservice.TenantRoot(base, features.GlobalTenantID), tenant: features.GlobalTenantID}.segments(gmatches)
+	global := source{root: kbservice.TenantRoot(base, features.GlobalTenantID), tenant: features.GlobalTenantID}.segments(gmatches, nil)
 	out := make([]retrieval.Segment, 0, min(k, len(own)+len(global)))
 	for i := 0; len(out) < k && (i < len(own) || i < len(global)); i++ {
 		if i < len(own) {
@@ -141,26 +142,84 @@ func tenantOf(ctx context.Context, stores Stores, base string) (source, indexser
 	return source{root: kbservice.TenantRoot(base, tenant), tenant: tenant}, store, err
 }
 
-// readable keeps the matches in Volumes the call's principal may read.
-func readable(ctx context.Context, matches []indexservice.Match) []indexservice.Match {
+// rounds is how often a search is run again without what may not be found.
+const rounds = 5
+
+// found runs a search for what the call's principal may find, and tells how
+// the files that are a feature's own are cited. What may not be found (a
+// Volume they may not read, a page in the trash) is taken out of the filter
+// and the search run again, so that it never leaves the results short
+// (forge 84a-1).
+func found(ctx context.Context, owners []FileOwner, k int, filter indexservice.Filter,
+	run func(int, indexservice.Filter) ([]indexservice.Match, error)) ([]indexservice.Match, map[string]Described, error) {
 	p, _, ok := features.CallFrom(ctx)
 	if !ok {
-		return matches
+		matches, err := run(k, filter)
+		return matches, nil, err
 	}
+	filter.ExceptVolumeIDs, filter.ExceptPaths = slices.Clone(filter.ExceptVolumeIDs), slices.Clone(filter.ExceptPaths)
 	may := map[uint64]bool{}
-	out := matches[:0]
-	for _, m := range matches {
-		allowed, seen := may[m.VolumeID]
-		if !seen {
-			res := authz.Tenant(p) + "/" + authz.Resource("volume", m.VolumeID)
-			allowed = authz.Check(ctx, p, "volume.read", res).Allowed
-			may[m.VolumeID] = allowed
+	shared := map[string]bool{}
+	described := map[string]Described{}
+	asked := map[string]bool{}
+	for round, ask := 1, k; ; round, ask = round+1, ask*4 { // asking for more each time, for a large trash
+		matches, err := run(ask, filter)
+		if err != nil {
+			return nil, nil, err
 		}
-		if allowed {
+		whole := len(matches) >= ask // there may be more behind what is taken out
+		var unread []uint64
+		for _, m := range matches {
+			if _, seen := may[m.VolumeID]; !seen {
+				res := authz.Tenant(p) + "/" + authz.Resource("volume", m.VolumeID)
+				may[m.VolumeID] = authz.Check(ctx, p, "volume.read", res).Allowed
+				if !may[m.VolumeID] {
+					unread = append(unread, m.VolumeID)
+				}
+			}
+		}
+		added := false
+		if len(unread) > 0 {
+			filter.ExceptVolumeIDs = append(filter.ExceptVolumeIDs, unread...)
+			for _, o := range owners {
+				if o.Shared == nil {
+					continue
+				}
+				for _, file := range o.Shared(ctx, p, unread) {
+					if !shared[file.Path] && slices.Contains(unread, file.VolumeID) { // never of one left out for another reason
+						shared[file.Path], added = true, true
+						filter.AlsoPaths = append(filter.AlsoPaths, file.Path)
+					}
+				}
+			}
+		}
+		out := make([]indexservice.Match, 0, len(matches))
+		var files []File
+		for _, m := range matches {
+			if !may[m.VolumeID] && !shared[m.Path] {
+				continue
+			}
 			out = append(out, m)
+			if !asked[m.Path] {
+				asked[m.Path] = true
+				files = append(files, File{VolumeID: m.VolumeID, Path: m.Path})
+			}
+		}
+		if len(files) > 0 {
+			for _, o := range owners {
+				for path, d := range o.Cite(ctx, p, files) {
+					described[path] = d
+					if d.Hidden {
+						filter.ExceptPaths = append(filter.ExceptPaths, path)
+					}
+				}
+			}
+		}
+		out = slices.DeleteFunc(out, func(m indexservice.Match) bool { return described[m.Path].Hidden })
+		if round == rounds || (!added && (len(out) >= k || !whole)) {
+			return out[:min(len(out), k)], described, nil
 		}
 	}
-	return out
 }
 
 type source struct {
@@ -169,8 +228,9 @@ type source struct {
 }
 
 // segments turns matches into segments, locating each chunk from its
-// file's sidecar; positions are best effort.
-func (s source) segments(matches []indexservice.Match) []retrieval.Segment {
+// file's sidecar; positions are best effort. described says how the files
+// that are a feature's own are cited.
+func (s source) segments(matches []indexservice.Match, described map[string]Described) []retrieval.Segment {
 	metas := map[string]indexservice.Meta{}
 	classes := map[uint64]dataclass.Class{}
 	out := make([]retrieval.Segment, 0, len(matches))
@@ -185,11 +245,16 @@ func (s source) segments(matches []indexservice.Match) []retrieval.Segment {
 			c := meta.Chunks[m.Ordinal]
 			loc.Start, loc.End, loc.StartLine, loc.EndLine, loc.Heading = c.Start, c.End, c.StartLine, c.EndLine, c.Heading
 		}
+		name := title(m.Path, loc.Heading)
+		if d, ok := described[m.Path]; ok {
+			name = headed(d.Title, loc.Heading)
+			loc.Entity, loc.RecordID, loc.Link = d.Entity, d.RecordID, linkAt(d.Link, m.Text)
+		}
 		out = append(out, retrieval.Segment{
 			SourceID: ID,
 			ID:       m.Path + "#" + strconv.Itoa(m.Ordinal),
 			Key:      m.Hash,
-			Title:    title(m.Path, loc.Heading),
+			Title:    name,
 			Text:     m.Text,
 			Location: loc,
 			Class:    s.classOf(m.VolumeID, m.Path, classes),
@@ -208,10 +273,15 @@ func title(path, heading string) string {
 	if name, _, ok := kbservice.SplitFile(base); ok {
 		base = name
 	}
-	if heading == "" {
-		return dir + base
+	return headed(dir+base, heading)
+}
+
+// headed is a file's name, then the heading a passage is under.
+func headed(name, heading string) string {
+	if heading == "" || heading == name {
+		return name
 	}
-	return dir + base + " › " + strings.ReplaceAll(heading, " > ", " › ")
+	return name + " › " + strings.ReplaceAll(heading, " > ", " › ")
 }
 
 // classOf is the data class of the Volume holding path (forge 64f-2),

@@ -42,7 +42,7 @@ type Principal struct {
 	// bot runs are theirs. It grants nothing; row rules read it as
 	// principal.guest. Set by authz.MarkGuest.
 	Guest bool
-	App      string // the app of an app principal
+	App   string // the app of an app principal
 	// Form is a submitter principal's form id (forge 45b).
 	Form string
 	// AgentID is an agent principal's id: the id of the record defining it.
@@ -68,6 +68,12 @@ type Principal struct {
 	// 21b), for the audit and the logs; empty for background work that
 	// names none.
 	Service string
+	// Since is when a signed-in user's session token was made, in
+	// milliseconds since 1970 (forge 88l-2), so that what outlives a request
+	// can tell whether the account's sessions were ended after it
+	// (identity.AccessEnded). 0 for work no session started. It is not part
+	// of Ref: work that runs later does not end with a session.
+	Since int64
 }
 
 // ReachKeys is the principal's reach as record keys ("<entity>:<id>").

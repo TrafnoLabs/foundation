@@ -11,6 +11,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
+	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/live"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -81,8 +82,9 @@ func readSecretArgs(raw json.RawMessage) (map[string]secretArg, error) {
 
 // seal is the commands' Seal: secret values go to the SecretStore and the
 // arguments keep their references. The caller's access is checked first,
-// so a refused command stores nothing.
-func seal(deps func() Deps, create bool) func(s live.Sealing) (json.RawMessage, *live.Problem) {
+// so a refused command stores nothing. given says that a person gives the
+// secrets, who then needs a second step of their own (forge 88l-4).
+func seal(deps func() Deps, create, given bool) func(s live.Sealing) (json.RawMessage, *live.Problem) {
 	return func(s live.Sealing) (json.RawMessage, *live.Problem) {
 		var a map[string]json.RawMessage
 		if err := json.Unmarshal(s.Args, &a); err != nil {
@@ -124,6 +126,11 @@ func seal(deps func() Deps, create bool) func(s live.Sealing) (json.RawMessage, 
 			}
 			if err := CheckAccess(s.ServiceArgs, c, "manage"); err != nil {
 				return nil, &live.Problem{Code: "forbidden", Message: err.Error()}
+			}
+		}
+		if given {
+			if p := mayKeep(s.ServiceArgs, len(secrets) > 0); p != nil {
+				return nil, p
 			}
 		}
 		out := map[string]any{}
@@ -276,4 +283,21 @@ func Settings(ctx context.Context, d Deps, tenant uint64, c Connection) (json.Ra
 		return nil, err
 	}
 	return json.Marshal(out)
+}
+
+// mayKeep refuses a person who gives a connection a secret, or changes one
+// that has any, without a second step of their own (forge 88l-4).
+func mayKeep(args features.ServiceArgs, asked bool) *live.Problem {
+	if !asked {
+		return nil
+	}
+	err := identity.MayKeepSecrets(args.Context(), args.Principal)
+	if err == nil {
+		return nil
+	}
+	if !identity.NeedsStep(err) {
+		log.Error(args.Context(), err, "whether a connection's secret may be kept is unknown")
+		return &live.Problem{Message: "that could not be checked; try again"}
+	}
+	return &live.Problem{Code: identity.NeedsSecondStep, Path: "secrets", Message: identity.NeedsSecondStepText}
 }

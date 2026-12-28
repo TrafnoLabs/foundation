@@ -722,6 +722,19 @@ App branches, commits, diffs, approvals and merges (forge's iteration 19, [plan]
 
 A merge waits for approval of every part kind it changes or still has an open conflict in (`Merge.settle`), and `app.commit {merge}` copies the merge's approvals onto the merge commit, which is therefore approved as soon as it is made.
 
+## Built in forge 97c-3 (replay)
+**A change is done again on a newer version** by `features/apps/replay`: the operations a branch recorded are sent again, in order, on another open branch, or every one that no longer fits is named and nothing is written. It is a Go API with no command, node or tool of its own: whoever calls it decides what a change is, who may ask, and what to do with one that does not fit.
+
+- **`replay.Capture(args, deps, branch)`** reads a change off its branch: its operations from the drafts' own events, with what each one touched, what was at each value it replaced whole, and what stood beside what it placed; and each part as the change found it and left it. A request undone whole, and what a discard put back, are left out. A `replay.Change` is JSON and is all a replay needs: the branch it came from may be gone. A part changed by something that keeps no operation (a merge into the branch, changes moved to it) says so in `unexplained`, and never fits.
+- **`replay.Replay(args, deps, {change, onto, request, actor?, dryRun?})`** ends in `done`, `fits` (a dry run), `already` (all of it is there) or `misfits`. It commits every operation in one batch under `request`, so a second try of the same request is harmless and no reader sees half a change. A branch that changes meanwhile, by any process, is read and worked out again (five times, then 409 `conflict`). It writes to a branch only, never `main`.
+- **It fits** when what the change touched is as the change found it (what others did beside it is kept), every operation is accepted by its command as always, and together they leave exactly what both sides say. A **misfit** names the operation, the part, the path as a merge's conflicts write it, and why: `changed_since` (with the value before, now and as the change had it), `gone`, `refused` (the command's own message and fix), `takes_back` (accepted, but it would take away something the newer version has, such as the edge into an input), `not_recorded`. All of them are given, not only the first.
+- **What is brought to the newer version**: an index is worked out again from what stood beside the item; a value an operation replaces whole (a prefab's interface, the navigation, an enum's options, an import) is merged with what is there now; and a node whose key or number a command chose is given a fresh one when the newer version used the same for another (`renamed`), so three changes that each added a text to one page all land in any order.
+- **On the careful side**: these do not fit though a person might say they do: moving, wrapping or removing a node the newer version changed, an item of which only part is there already, and one list put in two different orders.
+- **In order**: `diff.MergeOrdered` is `diff.Merge3` with the lists in the order both sides gave them (Merge3 keeps ours'), and `diff.Touched` where two definitions of a part differ.
+- **Changed with it**: a transaction (`Bus.Transact`, so undo too) on a branch's draft that a discard had put back was refused as `conflict` for ever, since it expected the sequence a published projection held the draft at; those are left out now.
+
+Thirty changes over an update of forty parts take under a second (`TestReplayThirtyChangesOverAnUpdate`). Test it with `go test ./features/apps/replay ./features/apps/diff`.
+
 ## Built in forge 19f
 
 Two generic pieces for Forge's part 19f (what each part serves, forge `RequirementsApp.md` › *Built in part 19f*):

@@ -19,6 +19,7 @@ func Ops(svc configservice.Service) map[string]services.Handler {
 		"Watch":   services.Streamed(svc.Watch),
 		"Resolve": services.Unary(svc.Resolve),
 		"History": services.Unary(svc.History),
+		"Keepers": services.Unary(svc.Keepers),
 	}
 }
 

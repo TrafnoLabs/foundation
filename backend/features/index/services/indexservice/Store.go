@@ -29,6 +29,10 @@ type Filter struct {
 	// ExceptPaths are never found (forge 170j-12): a file by its path, or
 	// everything in a folder by its path ending in '/'.
 	ExceptPaths []string
+	// AlsoPaths are files found although their Volume is among
+	// ExceptVolumeIDs (forge 84a-1: a page shared with someone who may not
+	// read its Volume).
+	AlsoPaths []string
 }
 
 // Store keeps the chunks, their embeddings for semantic search and their

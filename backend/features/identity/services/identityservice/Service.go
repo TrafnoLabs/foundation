@@ -1,6 +1,7 @@
 package identityservice
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -16,7 +17,16 @@ type Service interface {
 	// Setup makes the first tenant and administrator, ending single-user
 	// mode, and signs them in. 409 setup_done once a user exists.
 	Setup(args SetupArgs) SetupResponse
+	// Login checks a username and password. An account with a second step
+	// gets a Step in place of a session (forge 88l-2).
 	Login(args LoginArgs) LoginResponse
+	// GiveStep answers a sign-in's second step with a code, and starts the
+	// session; for a step that sets one up, the code is the new method's
+	// first, and the response has the recovery codes.
+	GiveStep(args GiveStepArgs) LoginResponse
+	// SetUpStep makes the key of the authenticator app that a step must set
+	// up.
+	SetUpStep(args SetUpStepArgs) BeginFactorResponse
 	// Refresh rotates a refresh token; 401 session_ended means signing in
 	// again.
 	Refresh(args RefreshArgs) RefreshResponse
@@ -26,6 +36,227 @@ type Service interface {
 	// UpdateAccount changes the user's own name, email or password. A new
 	// password ends their other sessions and starts a new one.
 	UpdateAccount(args UpdateAccountArgs) UpdateAccountResponse
+	// Confirm proves again who the signed-in person is, by their password
+	// or a second step, which lets them change how they sign in for
+	// identity.ConfirmedFor.
+	Confirm(args ConfirmArgs) ConfirmResponse
+	// Factors lists the person's methods. The operations that change them
+	// answer 403 confirm_needed until Confirm.
+	Factors(args FactorsArgs) FactorsResponse
+	// BeginFactor makes the key of a new authenticator app, which counts
+	// once ConfirmFactor is given its first code.
+	BeginFactor(args BeginFactorArgs) BeginFactorResponse
+	// ConfirmFactor puts a method in use. The account's first ends every
+	// other session of the person, and gives the recovery codes.
+	ConfirmFactor(args ConfirmFactorArgs) FactorsResponse
+	// AskPasskey makes a question for the browser's authenticator (forge
+	// 88l-5): to add a passkey, which needs Confirm first, or to answer a
+	// sign-in's second step, Confirm or PasskeySignIn with one. 409
+	// no_passkeys on a server without a public address.
+	AskPasskey(args AskPasskeyArgs) AskPasskeyResponse
+	// AddPasskey puts a new passkey in use, as ConfirmFactor does an app.
+	AddPasskey(args AddPasskeyArgs) FactorsResponse
+	// PasskeySignIn signs in with a passkey alone, whose device checked the
+	// person.
+	PasskeySignIn(args PasskeySignInArgs) LoginResponse
+	// LoseStep is for somebody whose password was right and who lost their
+	// second step and recovery codes (forge 88l-6): they are mailed a link
+	// that begins a wait of factors.LostWait, in which the account's person is
+	// told each day; 409 no_way_back or lost_stopped.
+	LoseStep(args LoseStepArgs) LostResponse
+	// Lost says what a mailed link does, begins the wait with it, or stops
+	// the wait: with the link in a letter, or as the signed-in person.
+	Lost(args LostArgs) LostResponse
+	// ReturnLost lets them in after the wait, with the second link and the
+	// password, at the step that sets up a new method.
+	ReturnLost(args ReturnLostArgs) LoginResponse
+	RenameFactor(args RenameFactorArgs) FactorsResponse
+	RemoveFactor(args RemoveFactorArgs) FactorsResponse
+	// RecoveryCodes makes new recovery codes; the old no longer work.
+	RecoveryCodes(args RecoveryCodesArgs) FactorsResponse
+}
+
+// GiveStepArgs answers the step ID with a Code of the Method
+// (identity.FactorApp, FactorRecovery), or a Passkey (FactorPasskey).
+type GiveStepArgs struct {
+	features.ServiceArgs
+	ID      string
+	Method  string
+	Code    string
+	Passkey PasskeyAnswer
+	// FactorID and Name are the method being set up, for a step that does.
+	FactorID uint64
+	Name     string
+	Visitor  string // who asks (rest.Visitor)
+}
+
+type SetUpStepArgs struct {
+	features.ServiceArgs
+	ID string
+}
+
+// PasskeyAnswer is what an authenticator said to the question ID of
+// AskPasskey, as the browser gives it, on a page of Origin (the request's
+// Origin header, which counts on localhost alone).
+type PasskeyAnswer struct {
+	ID     string
+	Answer json.RawMessage
+	Origin string
+}
+
+// What AskPasskey asks for.
+const (
+	PasskeyToAdd     = "add"
+	PasskeyToStep    = "step"    // the sign-in StepID's second step
+	PasskeyToConfirm = "confirm" // who is signed in, for Confirm
+	PasskeyToSignIn  = "sign-in"
+)
+
+type AskPasskeyArgs struct {
+	features.ServiceArgs
+	For    string
+	StepID string
+	Token  string // the refresh cookie
+	Origin string
+}
+
+type AskPasskeyResponse struct {
+	Common  features.ServiceResponse
+	ID      string
+	Options json.RawMessage // for navigator.credentials, as JSON
+}
+
+type AddPasskeyArgs struct {
+	features.ServiceArgs
+	Token   string // the refresh cookie
+	Name    string
+	Passkey PasskeyAnswer
+}
+
+type LoseStepArgs struct {
+	features.ServiceArgs
+	StepID string
+}
+
+// What Lost does.
+const (
+	LostLook  = "look"
+	LostStart = "start"
+	LostStop  = "stop" // with a letter's link, or no Token as the person signed in
+)
+
+type LostArgs struct {
+	features.ServiceArgs
+	Token string // after the # of a mailed link
+	Do    string
+}
+
+type LostResponse struct {
+	Common features.ServiceResponse
+	Does   string     // what the link does (factors.LinkStarts and so on)
+	Until  *time.Time // when the wait ends
+}
+
+type ReturnLostArgs struct {
+	features.ServiceArgs
+	Token    string
+	Password string
+	Visitor  string // who asks (rest.Visitor)
+}
+
+type PasskeySignInArgs struct {
+	features.ServiceArgs
+	Passkey  PasskeyAnswer
+	TenantID uint64 // optional: where to start
+	Visitor  string // who asks (rest.Visitor)
+}
+
+// ConfirmArgs has either the Password, or a Method and its Code or Passkey.
+type ConfirmArgs struct {
+	features.ServiceArgs
+	Passkey  PasskeyAnswer
+	Password string
+	Method   string
+	Code     string
+	Token    string // the refresh cookie, whose session is confirmed
+	Visitor  string // who asks, for the limits (rest.Visitor)
+}
+
+type ConfirmResponse struct {
+	Common     features.ServiceResponse
+	RetryAfter time.Duration
+}
+
+type FactorsArgs struct {
+	features.ServiceArgs
+	Token string // the refresh cookie
+}
+
+// FactorsResponse is the person's methods. Session is set when it replaces
+// the browser's, and Codes, once, when recovery codes were made.
+type FactorsResponse struct {
+	Common    features.ServiceResponse
+	Factors   []identity.Factor
+	CodesLeft int
+	// Confirmed: they may change them now.
+	Confirmed bool
+	Codes     []string
+	Session   *identity.Session
+	// Needed: they must have one before Axiom keeps a password or key of
+	// another service for them, and have none.
+	Needed bool
+	// Kept is what Axiom keeps for them that needs one, in words, and
+	// AskedFrom when signing in asks them to set one up because of it.
+	Kept      []string
+	AskedFrom *time.Time
+	// AskedBy are their tenants that ask for it (forge 88l-6).
+	AskedBy []TenantAsk
+}
+
+// TenantAsk is a tenant that asks for two-factor sign-in from a day on.
+type TenantAsk struct {
+	Name string
+	From time.Time
+}
+
+type BeginFactorArgs struct {
+	features.ServiceArgs
+	Token string // the refresh cookie
+}
+
+// BeginFactorResponse is an authenticator app's key, given once: as text,
+// and as what the picture to scan says.
+type BeginFactorResponse struct {
+	Common   features.ServiceResponse
+	FactorID uint64
+	Key      string
+	URI      string
+}
+
+type ConfirmFactorArgs struct {
+	features.ServiceArgs
+	Token    string // the refresh cookie
+	FactorID uint64
+	Name     string
+	Code     string
+}
+
+type RenameFactorArgs struct {
+	features.ServiceArgs
+	Token    string // the refresh cookie
+	FactorID uint64
+	Name     string
+}
+
+type RemoveFactorArgs struct {
+	features.ServiceArgs
+	Token    string // the refresh cookie
+	FactorID uint64
+}
+
+type RecoveryCodesArgs struct {
+	features.ServiceArgs
+	Token string // the refresh cookie
 }
 
 // Account is the signed-in user and the tenants they may switch to.
@@ -33,6 +264,9 @@ type Account struct {
 	User     identity.User
 	TenantID uint64
 	Tenants  []identity.Tenant
+	// LostUntil is when somebody gets into the account without its second
+	// step, unless the person stops it (forge 88l-6).
+	LostUntil *time.Time
 }
 
 type StatusArgs struct {
@@ -46,6 +280,8 @@ type StatusResponse struct {
 	SingleUser bool
 	SignedIn   bool
 	Account    *Account // when a user is signed in
+	// PasskeyHost is the host whose pages may use passkeys; none when empty.
+	PasskeyHost string
 }
 
 type SetupArgs struct {
@@ -73,12 +309,20 @@ type LoginArgs struct {
 
 // LoginResponse is 401 bad_credentials for a wrong username or password,
 // 403 account_disabled, 403 no_tenant for a user in no tenant, and 429
-// too_many_attempts with how long to wait (features/identity/limits).
+// too_many_attempts with how long to wait (features/identity/limits). With
+// a Step there is no session yet: GiveStep comes next, which answers 401
+// step_ended when signing in must start again, and 403 wrong_code or
+// codes_stopped.
 type LoginResponse struct {
 	Common     features.ServiceResponse
 	Session    identity.Session
 	Account    Account
 	RetryAfter time.Duration
+	Step       *identity.Step
+	Codes      []string // the recovery codes, once, after setting up
+	// Elsewhere are the person's tenants they may enter without setting one
+	// up, when a tenant is why Step asks (forge 88l-6).
+	Elsewhere []identity.Tenant
 }
 
 type RefreshArgs struct {
@@ -90,6 +334,8 @@ type RefreshArgs struct {
 type RefreshResponse struct {
 	Common  features.ServiceResponse
 	Session identity.Session
+	// LostUntil is as in Account, so that every place signed in learns of it.
+	LostUntil *time.Time
 }
 
 type LogoutArgs struct {
@@ -122,6 +368,7 @@ type UpdateAccountArgs struct {
 	Email           *string
 	CurrentPassword string
 	NewPassword     string
+	Token           string // the refresh cookie: another Email needs it confirmed
 	Visitor         string // who asks, for the limits (rest.Visitor)
 }
 

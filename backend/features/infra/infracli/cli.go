@@ -8,12 +8,14 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"strings"
 	"time"
 
+	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/infra"
 	"github.com/SgtFlame/foundation/backend/features/live/liveclient"
 	"github.com/spf13/cobra"
@@ -64,10 +66,13 @@ do: it never applies.`,
 			if err != nil && password == "" {
 				return fmt.Errorf("reading the password from stdin: %w", err)
 			}
-			lc := liveclient.New(infraServer, infraUsername, strings.TrimRight(password, "\r\n"))
-			defer lc.Close()
 			ctx, cancel := context.WithTimeout(cmd.Context(), 5*time.Minute)
 			defer cancel()
+			lc, err := open(ctx, infraServer, infraUsername, strings.TrimRight(password, "\r\n"))
+			if err != nil {
+				return err
+			}
+			defer lc.Close()
 			if len(infraConnections) > 0 || len(containers) > 0 {
 				doc, ps := infra.Import(files)
 				if len(ps) > 0 {
@@ -130,6 +135,23 @@ do: it never applies.`,
 	return c
 }
 
+// mayKeepKeys fails when the account must set up two-factor sign-in before
+// Axiom keeps a key of its (forge 88l-4).
+func mayKeepKeys(ctx context.Context, lc *liveclient.Client) error {
+	raw, err := lc.Post(ctx, "/identity/factors/list", map[string]any{})
+	if err != nil {
+		return err
+	}
+	var has struct{ Needed bool }
+	if err := json.Unmarshal(raw, &has); err != nil {
+		return err
+	}
+	if has.Needed {
+		return errors.New(identity.NeedsSecondStepText)
+	}
+	return nil
+}
+
 // ConnectCommand is the command making or updating the root tenant's
 // connection to a provider account (connect under Foundation's infra;
 // infra-connect in Forge).
@@ -184,10 +206,13 @@ none.`,
 				}
 				a.Secrets = more.Secrets
 			}
-			lc := liveclient.New(server, username, strings.TrimRight(password, "\r\n"))
-			defer lc.Close()
 			ctx, cancel := context.WithTimeout(cmd.Context(), 2*time.Minute)
 			defer cancel()
+			lc, err := open(ctx, server, username, strings.TrimRight(password, "\r\n"))
+			if err != nil {
+				return err
+			}
+			defer lc.Close()
 			if exists {
 				id, err := infra.FindConnection(ctx, lc, typ, name)
 				if err != nil {
@@ -195,8 +220,9 @@ none.`,
 				}
 				if id != "" {
 					fmt.Fprintln(cmd.OutOrStdout(), id)
+					return nil
 				}
-				return nil
+				return mayKeepKeys(ctx, lc) // before a script makes the key it is to keep
 			}
 			r, err := infra.Connect(ctx, lc, a)
 			if err != nil {

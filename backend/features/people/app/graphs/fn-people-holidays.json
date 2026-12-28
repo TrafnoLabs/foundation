@@ -1,0 +1,185 @@
+{
+  "id": "fn-people-holidays",
+  "name": "Holidays",
+  "description": "The tenant's holidays between two dates (people.holidays, forge 26l-5): every date off with its name, and each holiday as it is kept, with its id.",
+  "kind": "function",
+  "version": 1,
+  "owner": "app:people",
+  "nodes": [
+    {
+      "id": "call",
+      "type": "event.call",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "from",
+            "type": "string",
+            "optional": true,
+            "description": "The first date, 2026-12-25; today when left out"
+          },
+          {
+            "id": "to",
+            "type": "string",
+            "optional": true,
+            "description": "The last date; a year later when left out"
+          }
+        ]
+      }
+    },
+    {
+      "id": "p",
+      "type": "data.expression",
+      "position": {
+        "x": 340,
+        "y": 0
+      },
+      "config": {
+        "type": "json",
+        "expr": "{from: string(from ?? \"\"), to: string(to ?? \"\")}"
+      }
+    },
+    {
+      "id": "q",
+      "type": "live.runQuery",
+      "position": {
+        "x": 680,
+        "y": 0
+      },
+      "config": {
+        "query": "people.holidays"
+      }
+    },
+    {
+      "id": "done",
+      "type": "flow.return",
+      "position": {
+        "x": 1020,
+        "y": 0
+      },
+      "config": {
+        "outputs": [
+          {
+            "id": "days",
+            "type": "json",
+            "description": "[{date, name, holiday, moved}]"
+          },
+          {
+            "id": "holidays",
+            "type": "json",
+            "description": "[{id, name, date, days, repeats, observed}]"
+          }
+        ]
+      }
+    },
+    {
+      "id": "days",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 200
+      },
+      "config": {
+        "type": "json",
+        "expr": "data?.days ?? []"
+      }
+    },
+    {
+      "id": "kept",
+      "type": "data.expression",
+      "position": {
+        "x": 1020,
+        "y": 400
+      },
+      "config": {
+        "type": "json",
+        "expr": "data?.holidays ?? []"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "node": "call",
+        "pin": "from"
+      },
+      "to": {
+        "node": "p",
+        "pin": "from"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "to"
+      },
+      "to": {
+        "node": "p",
+        "pin": "to"
+      }
+    },
+    {
+      "from": {
+        "node": "p",
+        "pin": "value"
+      },
+      "to": {
+        "node": "q",
+        "pin": "params"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "days",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "q",
+        "pin": "data"
+      },
+      "to": {
+        "node": "kept",
+        "pin": "data"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "then"
+      },
+      "to": {
+        "node": "done",
+        "pin": "then"
+      }
+    },
+    {
+      "from": {
+        "node": "days",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "days"
+      }
+    },
+    {
+      "from": {
+        "node": "kept",
+        "pin": "value"
+      },
+      "to": {
+        "node": "done",
+        "pin": "holidays"
+      }
+    }
+  ]
+}

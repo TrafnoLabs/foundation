@@ -7,8 +7,8 @@ import { useFormFactor } from '../../ui/formFactor.ts'
 const fixed = (n: number, digits = 2) => (Number.isFinite(n) ? n.toFixed(digits) : '–')
 
 function lines(s: RoundSegment): string {
-  const { startLine, endLine } = s.location
-  if (!startLine) return ''
+  const { startLine, endLine, link } = s.location
+  if (!startLine || link) return '' // a page's text has no lines a reader sees (forge 84a-1)
   return endLine && endLine !== startLine ? `L${startLine}–L${endLine}` : `L${startLine}`
 }
 

@@ -832,3 +832,7 @@ Tested by `connections` `TestOAuthSignIn`, `TestOAuthRefresh` (a provider's own 
 `Operation.Person` marks an operation that only a person may ask for, at the moment they ask, such as merging a pull request. The dispatcher refuses it (`invalid`) to an agent, an app, a service, an anonymous principal and a guest, in a chat round or conversation, and in a job, even one that runs as a person: `jobs` marks its context with `connectors.Unattended(ctx)`. So a person's press runs it straight from the handler, never through *Enqueue job*. The mark is `x-person` in the OpenAPI document and `person` in a described contract. Other work that starts by itself and runs as a person marks its context the same way.
 
 It is a rule about who decides, beside `destructive`, which says what the operation does. Tested by `TestPersonOperations`.
+
+## Changed in forge 88l-4: connections that hold a secret
+
+`connection.create` with secrets, any change to the settings or secrets of a connection that holds one, and `connection.signIn` need the person's account to have two-factor sign-in, else they are refused with `second_factor_needed` (`MultiTenant.md` › *Needed to keep passwords and keys*). Options alone, disabling, renaming and deleting do not, nor does `connection.setTokens`, `connection.setHook` or a client's hand-off sign-in. `Connection.SecretBy` is who gave the secret, when that is not whoever made the connection. A new connector type needs no code for it.

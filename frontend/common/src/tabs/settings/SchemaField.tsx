@@ -34,6 +34,7 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import UndoIcon from '@mui/icons-material/Undo'
 import { useModes } from '../../components/chat/modes.ts'
 import { useQuery } from '../../live/index.ts'
+import { SecondStepHint } from '../../session/secondStep/SecondStepHost.tsx'
 import type { Scope, ValueSource } from '../../services/Config.ts'
 import type { ConnectionList } from '../../services/Connectors.ts'
 import { useConfig } from '../../settings/configStore.ts'
@@ -327,34 +328,37 @@ function SecretInput({ schema, path, value, ctx }: FieldProps) {
         ? 'The server’s own key from Vault is used; a value stored here wins over it'
         : schema.description)
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-      <TextField
-        size="small"
-        fullWidth
-        type="password"
-        autoComplete="new-password"
-        label={`${label} (${status})`}
-        value={replacing ? value : ''}
-        placeholder={stored?.set ? 'Enter a new value to replace it' : 'Enter a value'}
-        onChange={(e) => ctx.onChange(path, e.target.value === '' ? original : e.target.value)}
-        disabled={locked}
-        error={!!error}
-        helperText={help}
-      />
-      {stored?.set && !clearing && !locked && (
-        <Tooltip title="Clear the stored value">
-          <IconButton size="small" onClick={() => ctx.onChange(path, null)} aria-label="Clear the stored value" sx={{ mt: 0.5 }}>
-            <DeleteOutlineIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      )}
-      {clearing && (
-        <Tooltip title="Keep the stored value">
-          <IconButton size="small" onClick={() => ctx.onChange(path, original)} aria-label="Keep the stored value" sx={{ mt: 0.5 }}>
-            <UndoIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      )}
+    <Stack spacing={1}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+        <TextField
+          size="small"
+          fullWidth
+          type="password"
+          autoComplete="new-password"
+          label={`${label} (${status})`}
+          value={replacing ? value : ''}
+          placeholder={stored?.set ? 'Enter a new value to replace it' : 'Enter a value'}
+          onChange={(e) => ctx.onChange(path, e.target.value === '' ? original : e.target.value)}
+          disabled={locked}
+          error={!!error}
+          helperText={help}
+        />
+        {stored?.set && !clearing && !locked && (
+          <Tooltip title="Clear the stored value">
+            <IconButton size="small" onClick={() => ctx.onChange(path, null)} aria-label="Clear the stored value" sx={{ mt: 0.5 }}>
+              <DeleteOutlineIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
+        {clearing && (
+          <Tooltip title="Keep the stored value">
+            <IconButton size="small" onClick={() => ctx.onChange(path, original)} aria-label="Keep the stored value" sx={{ mt: 0.5 }}>
+              <UndoIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
+      </Stack>
+      {replacing && <SecondStepHint />}
     </Stack>
   )
 }

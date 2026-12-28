@@ -35,6 +35,27 @@ type Service interface {
 	// 72f-1). For Go callers only, with infra.read.
 	//svc:idempotent
 	History(args HistoryArgs) HistoryResponse
+	// Keepers lists who gave each secret setting that is kept, never its
+	// value (forge 88l-4). For the server itself only.
+	//svc:idempotent
+	Keepers(args KeepersArgs) KeepersResponse
+}
+
+type KeepersArgs struct {
+	features.ServiceArgs
+}
+
+type KeepersResponse struct {
+	Common  features.ServiceResponse
+	Keepers []Keeper
+}
+
+// Keeper is one secret setting and who last gave it.
+type Keeper struct {
+	UserID  uint64
+	Section string
+	Title   string
+	Path    string
 }
 
 // HistoryArgs is the stretch; a zero To is now.

@@ -11,12 +11,14 @@ import (
 	"runtime/debug"
 	"runtime/metrics"
 	"time"
+
+	"github.com/SgtFlame/foundation/backend/features/text/pdfread"
 )
 
 // The child process that opens one receipt: a file from a stranger, whose
 // decoders are where a crafted one would hurt, so a server opens it in a
 // child process of the same binary, as pdfdoc.Child draws documents: an empty
-// environment but the request, stdin the file, stdout the answer, 15
+// environment but the request and the PDF engine's cache, stdin the file, stdout the answer, 15
 // seconds, 512 MB of heap (a phone's largest photo) and two at a time.
 
 // Limits on the child.
@@ -82,7 +84,7 @@ func ServeChild() {
 }
 
 // Child opens receipts in child processes of exe (this program, which calls
-// ChildRequested and ServeChild first thing).
+// ChildRequested and ServeChild first thing, and pdfread's).
 func Child(exe string) Reader {
 	return func(ctx context.Context, raw []byte) (Read, error) {
 		switch kind := Kind(raw); {
@@ -93,6 +95,12 @@ func Child(exe string) Reader {
 		case kind == "":
 			return Read{}, Unreadable{ErrKind}
 		}
+		if Kind(raw) == "pdf" {
+			// The PDF engine's first start is not the receipt's time
+			if err := pdfread.Prepare(ctx, exe); err != nil {
+				return Read{}, err
+			}
+		}
 		select {
 		case slots <- struct{}{}:
 		case <-ctx.Done():
@@ -102,7 +110,7 @@ func Child(exe string) Reader {
 		run, cancel := context.WithTimeout(ctx, childWait)
 		defer cancel()
 		cmd := exec.CommandContext(run, exe)
-		cmd.Env = []string{childEnv + "=1"}
+		cmd.Env = append(pdfread.Env(), childEnv+"=1")
 		cmd.Dir = os.TempDir()
 		cmd.Stdin = bytes.NewReader(raw)
 		var out capped

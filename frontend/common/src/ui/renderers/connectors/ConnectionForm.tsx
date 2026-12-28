@@ -23,6 +23,8 @@ import { live } from '../../../live/LiveConnection.ts'
 import { useQuery } from '../../../live/useQuery.ts'
 import type { ConnectionDescription, ConnectionTestResult, OAuthResult, TypeList } from '../../../services/Connectors.ts'
 import type { Schema } from '../../../settings/schema.ts'
+import { withSecondStep } from '../../../session/secondStep/needed.ts'
+import { SecondStepHint } from '../../../session/secondStep/SecondStepHost.tsx'
 import { SchemaField, type FieldContext } from '../../../tabs/settings/SchemaField.tsx'
 import { getAt, setAt } from '../../../settings/schema.ts'
 import type { RendererProps } from '../../points.ts'
@@ -118,10 +120,10 @@ export function ConnectionForm(p: RendererProps) {
       const filled = Object.fromEntries(Object.entries(secrets).filter(([, v]) => v !== ''))
       if (existing) {
         if (shownName !== existing.name) await live.command('connection.rename', existing.id, { name: shownName })
-        await live.command('connection.update', existing.id, { settings: changed(), secrets: filled }, { secret: true })
+        await withSecondStep(() => live.command('connection.update', existing.id, { settings: changed(), secrets: filled }, { secret: true }))
         p.emit('saved', { id: existing.id })
       } else {
-        const ack = await live.command('connection.create', '', { type: typeId, name: shownName, owner, settings: shownSettings, secrets: filled }, { secret: true })
+        const ack = await withSecondStep(() => live.command('connection.create', '', { type: typeId, name: shownName, owner, settings: shownSettings, secrets: filled }, { secret: true }))
         if (ack.target) setMade(ack.target)
         p.emit('saved', { id: ack.target })
       }
@@ -151,20 +153,26 @@ export function ConnectionForm(p: RendererProps) {
 
   const signIn = async () => {
     if (!existing) return
-    // Opened in the click, so no popup blocker takes it for an ad
-    const popup = window.open('', 'connector-oauth', 'popup,width=520,height=680')
     setBusy(true)
     setMessage({ severity: 'info', text: 'Signing in…' })
     try {
-      const back = window.location.pathname + window.location.search
-      let url = ''
-      await live.call('connection.signIn', { id: existing.id, return: back }, (event, data) => {
-        if (event === 'result') url = (data as { url: string }).url
+      await withSecondStep(async () => {
+        // Opened in the click, so no popup blocker takes it for an ad
+        const popup = window.open('', 'connector-oauth', 'popup,width=520,height=680')
+        try {
+          const back = window.location.pathname + window.location.search
+          let url = ''
+          await live.call('connection.signIn', { id: existing.id, return: back }, (event, data) => {
+            if (event === 'result') url = (data as { url: string }).url
+          })
+          if (popup) popup.location.href = url
+          else window.location.assign(url)
+        } catch (err) {
+          popup?.close()
+          throw err
+        }
       })
-      if (popup) popup.location.href = url
-      else window.location.assign(url)
     } catch (err) {
-      popup?.close()
       setBusy(false)
       setMessage({ severity: 'error', text: (err as Error).message })
     }
@@ -230,6 +238,7 @@ export function ConnectionForm(p: RendererProps) {
           )}
         </Stack>
       )}
+      {existing && !disabled && described.data?.oauth && <SecondStepHint />}
       {!existing && info?.type.oauth && <Alert severity="info">Save it, then sign in.</Alert>}
       {existing?.hook?.manual && existing.hook.url && (
         <Alert severity="info">
@@ -256,6 +265,7 @@ export function ConnectionForm(p: RendererProps) {
                 error={!!errors['$' + k]} helperText={errors['$' + k] ?? (set ? 'Set: leave empty to keep it' : s.description)} />
             )
           })}
+          {!disabled && secretFields.length > 0 && !(existing && described.data?.oauth) && <SecondStepHint />}
           <Box>
             <Stack direction="row" spacing={1}>
               <Button variant="contained" disabled={disabled || busy || !shownName.trim()} onClick={() => void save()}>

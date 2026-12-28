@@ -72,9 +72,7 @@ func OpenSlots(a OpenArgs) ([]OpenSlot, error) {
 	ps := make([]person, len(a.People))
 	idx := map[string]int{}
 	for i, p := range a.People {
-		if p.Hours.Zone == "" && len(p.Hours.Days) == 0 {
-			p.Hours = DefaultWorkingHours("UTC")
-		}
+		p.Hours = p.Hours.orDefault()
 		hours, err := p.Hours.Within(a.Window)
 		if err != nil {
 			return nil, err

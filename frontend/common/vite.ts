@@ -68,9 +68,14 @@ export function foundation(backend = 'http://localhost:8080', more: string[] = [
         ],
       },
       server: {
-        proxy: Object.fromEntries(
-          [...routes, ...more].map((route) => [`/api/v1/${route}`, { target: backend, ws: route === 'live' || route === 'guest' }]),
-        ),
+        proxy: {
+          ...Object.fromEntries(
+            [...routes, ...more].map((route) => [`/api/v1/${route}`, { target: backend, ws: route === 'live' || route === 'guest' }]),
+          ),
+          // What a connected program asks (forge 077e-1), under the dev
+          // server's own name
+          '^/(mcp$|oauth/|\\.well-known/oauth-)': { target: backend, xfwd: true },
+        },
       },
     }),
   }
