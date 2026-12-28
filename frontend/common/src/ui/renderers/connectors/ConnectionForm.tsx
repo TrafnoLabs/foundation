@@ -22,7 +22,7 @@
 // does not give, saved and signed in with one button; for one there is, only
 // its sign-in.
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Alert, Box, Button, Chip, FormControl, InputLabel, Link, MenuItem, Select, Stack, TextField, Typography } from '@mui/material'
 import { openOutside } from '../../../components/markdown/links.ts'
 import { live } from '../../../live/LiveConnection.ts'
@@ -173,15 +173,39 @@ export function ConnectionForm(p: RendererProps) {
     if (signInTo) await signIn(signInTo)
   }
 
-  // The OAuth popup's answer
+  // The provider's window while it is open. One closed without an answer
+  // (by its person, or by a page that let go of ours) must not hold the form
+  const opened = useRef<Window | null>(null)
+  const [waiting, setWaiting] = useState(false)
+  useEffect(() => {
+    if (!waiting) return
+    const look = setInterval(() => {
+      if (opened.current && !opened.current.closed) return
+      // Its answer may be on its way
+      setTimeout(() => {
+        if (!opened.current) return
+        opened.current = null
+        setWaiting(false)
+        setBusy(false)
+        setMessage({ severity: 'info', text: 'The sign-in window is closed. If nobody is shown as signed in above, sign in again.' })
+      }, 1000)
+      clearInterval(look)
+    }, 500)
+    return () => clearInterval(look)
+  }, [waiting])
+
+  // The OAuth popup's answer. One that failed before its connection was
+  // known names none: it is this form's when this form opened the window
   useEffect(() => {
     const heard = (e: MessageEvent) => {
       const r = e.data as OAuthResult
-      if (e.origin !== window.location.origin || r?.type !== 'connector.oauth' || r.connection !== existing?.id) return
+      if (e.origin !== window.location.origin || r?.type !== 'connector.oauth' || (r.connection ? r.connection !== existing?.id : !opened.current || e.source !== opened.current)) return
+      opened.current = null
+      setWaiting(false)
       setBusy(false)
       if (r.error) setMessage({ severity: 'error', text: r.message || r.error })
       else signedInAs(str(r.account))
-      p.emit('signedIn', { id: r.connection, ok: !r.error, account: r.account, error: r.error })
+      p.emit('signedIn', { id: r.connection || existing?.id, ok: !r.error, account: r.account, error: r.error })
     }
     window.addEventListener('message', heard)
     return () => window.removeEventListener('message', heard)
@@ -216,8 +240,11 @@ export function ConnectionForm(p: RendererProps) {
           await live.call('connection.signIn', { id: connection, return: back }, (event, data) => {
             if (event === 'result') url = (data as { url: string }).url
           })
-          if (popup) popup.location.href = url
-          else window.location.assign(url)
+          if (popup) {
+            popup.location.href = url
+            opened.current = popup
+            setWaiting(true)
+          } else window.location.assign(url)
         } catch (err) {
           popup?.close()
           throw err
