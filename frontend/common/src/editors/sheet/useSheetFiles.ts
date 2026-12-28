@@ -33,7 +33,8 @@ export function useSheetFiles(c: SheetController, fileId: string): SheetFiles {
     // drawn as busy before a large workbook is written
     setTimeout(() => {
       Promise.resolve().then(f).catch((e: unknown) => {
-        setProblem(e instanceof Error ? e.message : String(e))
+        const why = e instanceof Error ? e.message : String(e)
+        setProblem(why.charAt(0).toUpperCase() + why.slice(1))
         setShowing('problem')
       }).finally(() => setBusy(false))
     }, 30)

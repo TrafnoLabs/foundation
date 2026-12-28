@@ -60,7 +60,7 @@ export function FilesTold({ files }: { files: SheetFiles }) {
           <Typography sx={{ bgcolor: 'background.paper', px: 2, py: 1, borderRadius: 1, boxShadow: 3 }}>Drop an Excel or .csv file to add its sheets</Typography>
         </Box>
       )}
-      <Snackbar open={files.failed} onClose={(_, why) => why !== 'clickaway' && files.close()}>
+      <Snackbar open={files.failed} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} sx={{ position: 'absolute', bottom: 80 }} onClose={(_, why) => why !== 'clickaway' && files.close()}>
         <Alert severity="error" onClose={files.close}>{files.problem}</Alert>
       </Snackbar>
       <Dialog open={files.told} onClose={files.close} maxWidth="sm" fullWidth>
