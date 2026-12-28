@@ -14,6 +14,7 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 
 	"github.com/SgtFlame/foundation/backend/features"
+	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/connectors"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 )
@@ -21,8 +22,9 @@ import (
 // Feature is the usage records' feature for searches.
 const Feature = "web-search"
 
-// CacheTTL is how long a search's result is kept for the tenant.
-const CacheTTL = time.Hour
+// CacheTTL is how long the tenant's bucket keeps a search's result at most;
+// the settings' cacheMinutes say how old a result may be.
+const CacheTTL = MaxCacheMinutes * time.Minute
 
 // Store keeps searches' results per tenant, shared by every process, for
 // CacheTTL.
@@ -32,48 +34,18 @@ type Store interface {
 }
 
 // KV is the Store over each tenant's JetStream: the bucket
-// web_search_<tenant>, whose entries live an hour.
+// web_search_<tenant>.
 func KV(js func(ctx context.Context, tenant uint64) (jetstream.JetStream, error)) Store {
-	return &kvStore{js: js, buckets: map[uint64]jetstream.KeyValue{}}
+	return &kvStore{buckets: buckets{js: js, config: func(tenant uint64) jetstream.KeyValueConfig {
+		return natsd.KV(jetstream.KeyValueConfig{Bucket: fmt.Sprintf("web_search_%d", tenant), History: 1, TTL: CacheTTL, MaxValueSize: 2 << 20,
+			Description: "Web searches' results, kept a while so a retry or a second agent pays once (forge 67a)"})
+	}}}
 }
 
-type kvStore struct {
-	js      func(ctx context.Context, tenant uint64) (jetstream.JetStream, error)
-	mu      sync.Mutex
-	buckets map[uint64]jetstream.KeyValue
-}
-
-func (s *kvStore) bucket(ctx context.Context, tenant uint64) (jetstream.KeyValue, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if kv, ok := s.buckets[tenant]; ok {
-		return kv, nil
-	}
-	if s.js == nil {
-		return nil, errors.New("no JetStream")
-	}
-	js, err := s.js(ctx, tenant)
-	if err != nil {
-		return nil, err
-	}
-	name := fmt.Sprintf("web_search_%d", tenant)
-	kv, err := js.KeyValue(ctx, name)
-	if err != nil {
-		kv, err = js.CreateKeyValue(ctx, natsd.KV(jetstream.KeyValueConfig{Bucket: name, History: 1, TTL: CacheTTL, MaxValueSize: 2 << 20,
-			Description: "Web searches' results, kept an hour so a retry or a second agent pays once (forge 67a)"}))
-		if errors.Is(err, jetstream.ErrBucketExists) {
-			kv, err = js.KeyValue(ctx, name)
-		}
-	}
-	if err != nil {
-		return nil, err
-	}
-	s.buckets[tenant] = kv
-	return kv, nil
-}
+type kvStore struct{ buckets buckets }
 
 func (s *kvStore) Get(ctx context.Context, tenant uint64, key string) ([]byte, bool) {
-	kv, err := s.bucket(ctx, tenant)
+	kv, err := s.buckets.of(ctx, tenant)
 	if err != nil {
 		return nil, false
 	}
@@ -85,7 +57,7 @@ func (s *kvStore) Get(ctx context.Context, tenant uint64, key string) ([]byte, b
 }
 
 func (s *kvStore) Put(ctx context.Context, tenant uint64, key string, value []byte) {
-	if kv, err := s.bucket(ctx, tenant); err == nil {
+	if kv, err := s.buckets.of(ctx, tenant); err == nil {
 		_, _ = kv.Put(ctx, key, value)
 	}
 }
@@ -128,14 +100,25 @@ func (m *memStore) Put(_ context.Context, tenant uint64, key string, value []byt
 type Meter func(ctx context.Context, provider, op string, status int, start time.Time, costMicros int64, currency string)
 
 // Deps are what searching needs: the connector bus, the tenant's cache,
-// the usage meter, and the connection to use when none is given (the
-// tenant's first web.search connection the caller may use; 67c's
-// settings name it).
+// the usage meter, the settings, the day's budgets and the connection to
+// use when neither the call nor the settings name one (the tenant's first
+// web.search connection the caller may use).
 type Deps struct {
 	Connectors connectors.Deps
 	Cache      Store
 	Meter      Meter
 	Default    func(args features.ServiceArgs) string
+	Config     config.Reader // web.search and ai.policy; nil reads the defaults
+	Budget     Budget        // nil counts nothing
+	// Warn tells the tenant's Owners that 80% of the day's searches are
+	// used, once a day (day is YYYYMMDD).
+	Warn func(ctx context.Context, tenant uint64, day string, used, limit int)
+}
+
+// kept is a result as the cache holds it.
+type kept struct {
+	At      time.Time `json:"at"`
+	Results Results   `json:"results"`
 }
 
 // key names a search in the cache: the connection, the operation and the
@@ -148,7 +131,8 @@ func key(connection, op string, args any) string {
 
 // Search searches through the connector bus as the call's principal on
 // connection (Deps.Default when empty), from the tenant's cache when the
-// same search ran within the hour.
+// same search ran lately. It is checked first: who asks, where, holding what
+// (may), and the day's budgets, which an answer from the cache leaves alone.
 func Search(args features.ServiceArgs, d Deps, connection string, a Args) (Results, *connectors.Error) {
 	n, err := Normalize(a)
 	if err != nil {
@@ -175,30 +159,40 @@ func asError(err error) *connectors.Error {
 }
 
 func call(args features.ServiceArgs, d Deps, connection, op string, in any) (Results, *connectors.Error) {
-	if connection == "" && d.Default != nil {
-		connection = d.Default(args)
+	set, err := d.settings(args)
+	if err != nil {
+		return Results{}, connectors.Errorf(connectors.CodeUnavailable, "the web search settings cannot be read")
 	}
-	if connection == "" {
-		return Results{}, connectors.Errorf(connectors.CodeRefused, "web search is off: the tenant has no web search connection")
+	if e := d.may(args, set); e != nil {
+		return Results{}, e
+	}
+	if connection = d.connection(args, connection, set); connection == "" {
+		return Results{}, refused("web search is off: the tenant has no web search connection")
 	}
 	if d.Connectors.Dispatcher == nil {
 		return Results{}, connectors.Errorf(connectors.CodeUnavailable, "there is no connector bus here")
 	}
 	ctx, tenant := args.Context(), args.Principal.TenantID
 	k := key(connection, op, in)
-	if d.Cache != nil {
+	keep := time.Duration(min(set.CacheMinutes, MaxCacheMinutes)) * time.Minute
+	if d.Cache != nil && keep > 0 {
 		if raw, ok := d.Cache.Get(ctx, tenant, k); ok {
-			var r Results
-			if json.Unmarshal(raw, &r) == nil {
-				r.Cached = true
-				return r, nil
+			var c kept
+			if json.Unmarshal(raw, &c) == nil && time.Since(c.At) < keep {
+				c.Results.Cached = true
+				return c.Results, nil
 			}
 		}
+	}
+	back, e := d.take(args, set, time.Now())
+	if e != nil {
+		return Results{}, e
 	}
 	raw, _ := json.Marshal(in)
 	start := time.Now()
 	res, e := d.Connectors.Dispatcher.Call(args, connectors.Call{Contract: ContractRef, Operation: op, Connection: connection, Args: raw})
 	if e != nil {
+		back()
 		return Results{}, e
 	}
 	var r Results
@@ -212,11 +206,14 @@ func call(args features.ServiceArgs, d Deps, connection, op string, in any) (Res
 		p := ProfileOf(r.Provider)
 		sa := args
 		sa.Meta = sa.Meta.WithFeature(Feature)
+		if r.CostMicros > 0 {
+			p.CostMicros, p.Currency = r.CostMicros, r.Currency // what this search cost, as the provider says
+		}
 		d.Meter(sa.CallContext(), r.Provider, op, http.StatusOK, start, p.CostMicros, p.Currency)
 	}
-	if d.Cache != nil {
+	if d.Cache != nil && keep > 0 {
 		r.Cached = false
-		if b, err := json.Marshal(r); err == nil {
+		if b, err := json.Marshal(kept{At: time.Now(), Results: r}); err == nil {
 			d.Cache.Put(ctx, tenant, k, b)
 		}
 	}

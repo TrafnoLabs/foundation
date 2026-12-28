@@ -103,6 +103,49 @@ func TestRecordsArePricedAndAttributed(t *testing.T) {
 	}
 }
 
+// forge 67d: the searches a model makes of its own are a record beside the
+// call's, and part of what the round is told it cost.
+func TestSearchesAreCharged(t *testing.T) {
+	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Migrate(gdb, Models()...); err != nil {
+		t.Fatal(err)
+	}
+	r := NewRecorder(StoreIn(gdb), func(context.Context) (aisettings.Models, error) {
+		return aisettings.Models{Models: []aisettings.Model{{Provider: "fake", Model: "m", Pricing: aisettings.Pricing{Currency: "USD", SearchPer1K: 20}}}}, nil
+	}, NewEvents(), nil)
+	args := features.ServiceArgs{Principal: features.LocalPrincipal()}
+	for _, queries := range []int{3, 0} {
+		out, err := ChatProvider(googleChat{queries: queries}, "fake", r).Complete(args.CallContext(), chatservice.ChatInput{Model: "m", GoogleSearch: true})
+		if err != nil || out.Usage.Searches != queries {
+			t.Fatal(out.Usage, err)
+		}
+	}
+	r.Close()
+	var recs []Record
+	if err := gdb.Where("feature = ?", GoogleFeature).Find(&recs).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(recs) != 1 || recs[0].Quantity != 3 || recs[0].CostMicros != 60_000 || recs[0].InputTokens != 0 {
+		t.Fatalf("%+v", recs)
+	}
+}
+
+type googleChat struct {
+	fakeChat
+	queries int
+}
+
+func (g googleChat) Complete(ctx context.Context, in chatservice.ChatInput) (chatservice.ChatOutput, error) {
+	out, err := g.fakeChat.Complete(ctx, in)
+	if g.queries > 0 {
+		out.Grounding = &chatservice.Grounding{Queries: g.queries}
+	}
+	return out, err
+}
+
 func TestCapturedCallsKeepTheirText(t *testing.T) {
 	gdb, err := db.Open(db.WithPath(filepath.Join(t.TempDir(), "test.db")))
 	if err != nil {

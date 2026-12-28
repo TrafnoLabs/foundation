@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"errors"
 	"math"
 	"net/http"
 	"slices"
@@ -86,6 +87,7 @@ func (s *service) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.
 	filter := retrieval.Filter{VolumeIDs: args.VolumeIDs, ExceptVolumeIDs: args.ExceptVolumeIDs, ExceptPaths: args.ExceptPaths, Partitions: args.Partitions, Collections: args.Collections, Closed: args.Closed}
 	ctx := args.CallContext()
 	ranked := make([][]fuse.Ranked[retrieval.Segment], len(sources))
+	notes := make([]string, len(sources))
 	var wg sync.WaitGroup
 	for i, src := range sources {
 		wg.Go(func() {
@@ -107,8 +109,15 @@ func (s *service) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.
 					return
 				}
 			}
+			weight := weight
+			if src.VectorSearch == nil {
+				weight = 0 // it is searched by words alone, wherever the dial stands
+			}
 			if weight < 1 && src.KeywordSearch != nil {
 				if kw, err = src.KeywordSearch(ctx, query, k, filter); err != nil {
+					if told := (*retrieval.Told)(nil); errors.As(err, &told) {
+						notes[i] = told.Text
+					}
 					log.With("source", src.ID).Warn(args.Context(), "the %s source's keyword search failed, so it is skipped: %v", src.ID, err)
 					return
 				}
@@ -117,6 +126,11 @@ func (s *service) Retrieve(args retrievalservice.RetrieveArgs) retrievalservice.
 		})
 	}
 	wg.Wait()
+	for _, n := range notes {
+		if n != "" {
+			resp.Notes = append(resp.Notes, n)
+		}
+	}
 
 	// Axis 2 and grounding
 	var candidates []retrieval.Scored

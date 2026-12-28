@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Box, Button, Collapse, Link, SwipeableDrawer, Stack, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography } from '@mui/material'
 import type { RoundSegment } from '../../services/Conversation.ts'
+import { openable } from './openSegment.ts'
 import { useFormFactor } from '../../ui/formFactor.ts'
 
 const fixed = (n: number, digits = 2) => (Number.isFinite(n) ? n.toFixed(digits) : '–')
@@ -26,7 +27,7 @@ function RoundSources({ segments, onOpen }: { segments: readonly RoundSegment[];
                 <Typography variant="caption" sx={{ fontWeight: 600, color: 'primary.main' }}>
                   [{s.number}]
                 </Typography>
-                {onOpen && (s.location.path || s.location.entryId) ? (
+                {onOpen && openable(s) ? (
                   <Link component="button" variant="body2" onClick={() => onOpen(s)} sx={{ textAlign: 'left' }}>
                     {s.title}
                   </Link>

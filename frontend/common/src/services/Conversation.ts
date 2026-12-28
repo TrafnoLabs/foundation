@@ -103,6 +103,8 @@ export interface Round {
   thinkingTokens: number
   costMicros: number // millionths of currency; 10 000 to a credit when it is 'credits'
   currency?: string
+  grounded?: 'google' // the reply rests on Google Search: it is shown here and used nowhere else (forge 67d)
+  suggestions?: string // Google's HTML to show with it, unchanged
   latencyMs: number
   feedback?: RoundFeedback
   segments?: RoundSegment[] // what the round injected, [1] first

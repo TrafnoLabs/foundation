@@ -28,7 +28,8 @@ const (
 // Source searches one kind of content both ways. Its searches get the
 // call's context (features.CallFrom reads the principal back), and return
 // at most k segments, best first. A source that fails is skipped for the
-// retrieval.
+// retrieval, with a Told error said to whoever asked. One without a vector
+// search is searched by words wherever the dial stands.
 type Source struct {
 	extensions.Descriptor
 	Title string
@@ -44,6 +45,13 @@ type Source struct {
 	VectorSearch  func(ctx context.Context, vector []float32, k int, filter Filter) ([]Segment, error)
 	KeywordSearch func(ctx context.Context, query string, k int, filter Filter) ([]Segment, error)
 }
+
+// Told is a source's failure that the person ought to know of (forge 67c),
+// such as a web search over the day's budget: retrieval goes on without the
+// source and gives the text in its notes.
+type Told struct{ Text string }
+
+func (t *Told) Error() string { return t.Text }
 
 // Filter narrows a search; the zero Filter searches everything.
 type Filter struct {

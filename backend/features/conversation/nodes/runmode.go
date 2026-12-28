@@ -148,6 +148,9 @@ func runMode(x *cognition.Exec, in cognition.Values, d toolsnodes.Deps) (cogniti
 		opts = toolsnodes.RetrievalDefaults(x, d.Config)
 	}
 	sa.Ctx = retrieval.WithOptions(sa.Context(), opts)
+	scope := retrieval.ScopeFrom(sa.Context())
+	scope.Mode = mode.ID // what the mode may search is asked of it (forge 67c)
+	sa.Ctx = retrieval.WithScope(sa.Context(), scope)
 	passages := tools.PassagesFrom(sa.Context())
 	if passages == nil {
 		sa.Ctx, passages = tools.WithPassages(sa.Context())

@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"math"
 	"net/http"
 	"path/filepath"
@@ -224,6 +225,27 @@ func TestOptionalSourcesAreSearchedWhenNamed(t *testing.T) {
 	resp := s.Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: local, Query: "q", Sources: []string{"library", "records"}})
 	if len(resp.Segments) != 2 {
 		t.Errorf("named %+v", resp.Segments)
+	}
+}
+
+// A source without a vector search is searched wherever the dial stands,
+// and what it says of a search it did not make reaches whoever asked (forge
+// 67c).
+func TestAWordSourceIsAlwaysSearched(t *testing.T) {
+	r := seg("web", "", 0, 0, "https://a.example/")
+	r.Text = "a page"
+	web := source("web", retrieval.AxisLibrary, nil, []retrieval.Segment{r})
+	web.VectorSearch = nil
+	a := seg("library", "a.md", 0, 100, "ha")
+	library := source("library", retrieval.AxisLibrary, []retrieval.Segment{a}, nil)
+	if resp := newTestService(t, fakeEmbedder{}, library, web).Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: local, Query: "q", LexicalSemantic: 5}); len(resp.Segments) != 2 || resp.Notes != nil {
+		t.Errorf("at full semantic %+v", resp)
+	}
+	web.KeywordSearch = func(context.Context, string, int, retrieval.Filter) ([]retrieval.Segment, error) {
+		return nil, fmt.Errorf("the source: %w", &retrieval.Told{Text: "used up"})
+	}
+	if resp := newTestService(t, fakeEmbedder{}, library, web).Retrieve(retrievalservice.RetrieveArgs{ServiceArgs: local, Query: "q"}); len(resp.Segments) != 1 || !slices.Equal(resp.Notes, []string{"used up"}) {
+		t.Errorf("a refusal %+v", resp)
 	}
 }
 
