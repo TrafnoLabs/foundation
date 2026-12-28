@@ -6,6 +6,7 @@
 package uinodes
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"github.com/SgtFlame/foundation/backend/features/records"
@@ -55,6 +56,9 @@ type PrefabHost interface {
 type Deps struct {
 	Engine   *engine.Engine
 	Presence *presence.Presence
+	// Bus decides, and never commits, what a dry page's graphs would do
+	// beside its commands, such as enqueue a job (forge 97c-2).
+	Bus *bus.Bus
 }
 
 // Limits for a handler: a click must be quick.
@@ -62,6 +66,20 @@ var handlerLimits = &engine.Limits{MaxSteps: 500, MaxWallMs: 3000, MaxLoop: 500}
 
 // Runner runs ui.handler graphs for UI sessions (ui.HandlerRunner).
 type Runner struct{ Deps func() Deps }
+
+// runContext is what a graph a page runs is run in: for its app, and on a
+// dry page as in a sandbox, where nodes that reach outside give their
+// sample (forge 97c-2).
+func runContext(d Deps, h *ui.Handle) context.Context {
+	ctx := authz.InApp(h.Context(), h.Page().App)
+	if h.Dry() {
+		ctx = engine.WithSandbox(ctx, engine.Sandbox{Stub: true})
+		if d.Bus != nil {
+			ctx = bus.WithDry(ctx, d.Bus.Dry())
+		}
+	}
+	return ctx
+}
 
 // graphFor is the graph a handle runs: its published version, or in a dry
 // page (the Prefab Editor's Canvas, forge 04c) or an app's draft run
@@ -91,7 +109,7 @@ func (r Runner) RunHandler(h *ui.Handle, id string) (bool, error) {
 	if !ok || g.Kind != KindHandler {
 		return false, nil
 	}
-	h.Ctx = authz.InApp(h.Context(), h.Page().App)
+	h.Ctx = runContext(d, h)
 	trace := engine.TraceFailures
 	if d.Presence != nil && d.Presence.Here(h.Context(), h.Principal.TenantID, "graph."+id) {
 		trace = engine.TraceAll
@@ -123,7 +141,7 @@ func (r Runner) RunLogic(h *ui.Handle, id, event string) (bool, error) {
 	if !ok || g.Kind != KindPrefab || !slices.ContainsFunc(g.Nodes, func(n cognition.Node) bool { return n.Type == event }) {
 		return false, nil
 	}
-	h.Ctx = authz.InApp(h.Context(), h.Page().App)
+	h.Ctx = runContext(d, h)
 	trace := engine.TraceFailures
 	if d.Presence != nil && d.Presence.Here(h.Context(), h.Principal.TenantID, "graph."+id) {
 		trace = engine.TraceAll

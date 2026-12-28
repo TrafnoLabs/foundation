@@ -64,7 +64,7 @@ func (c *decision) publishParts() ([]live.NewEvent, []live.Problem) {
 		// published unseen
 		state, err := c.Read(f.draft, live.Target{Area: live.AreaDefinitions, Type: f.typ, ID: d.ID})
 		if err != nil || !branches.Equal(state, d.Value) {
-			return nil, problem("args.commit", fmt.Sprintf("%s %s changed since the commit", f.typ, d.ID), "commit it, then publish the new head")
+			return nil, []live.Problem{{Code: "app_uncommitted", Path: "args.commit", Message: fmt.Sprintf("%s %s changed since the commit", f.typ, d.ID), Fix: "commit it, then publish the new head"}}
 		}
 		return state, nil
 	})

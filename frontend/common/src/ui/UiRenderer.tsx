@@ -12,6 +12,8 @@ import { useContributions } from '../workbench/extensions/index.ts'
 import { renderers, type RendererContribution } from './points.ts'
 import type { UiNode } from './types.ts'
 import type { UiSession } from './UiSession.ts'
+import { useUiHost } from './UiHostContext.ts'
+import { still } from './inspect/still.tsx'
 import { FormFactorContext } from './compact.ts'
 import { drawnBy } from './inspect/drawn.ts'
 import { notLoaded } from '../maintenance/staleBuild.ts'
@@ -132,7 +134,8 @@ const NodeView = memo(function NodeView({ node, path, session, byType, design }:
 // Renders a session's tree; design draws a design session's (see above)
 export function UiRenderer({ session, tree, design }: { session: UiSession; tree: UiNode; design?: DesignMode }) {
   const contributions = useContributions(renderers)
-  const byType = useMemo(() => new Map(contributions.map((c) => [c.id, c])), [contributions])
+  const { dry } = useUiHost()
+  const byType = useMemo(() => new Map(contributions.map((c) => [c.id, dry ? still(c) : c])), [contributions, dry])
   const formFactor = useSyncExternalStore(session.subscribeFormFactor, session.getFormFactor)
   return (
     <FormFactorContext.Provider value={formFactor}>

@@ -103,6 +103,9 @@ type Subject struct {
 	// Details are more of what it shows, by name (forge 7p-6: an app's
 	// thread tab gives its account and selected message), as plain text.
 	Details map[string]string `json:"details,omitempty"`
+	// Route is the page of its app it is on, such as /project/42, so that
+	// another version of the app can be opened there (forge 97c-2).
+	Route string `json:"route,omitempty"`
 }
 
 // Page is one page. Its Descriptor's ID is "<appId>/<page>".

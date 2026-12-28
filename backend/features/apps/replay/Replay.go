@@ -81,6 +81,7 @@ type target struct {
 	want map[string]any // both changes together
 	same bool           // the newer version left it as the change found it
 	skip bool           // nothing of it is left to do, or it does not fit
+	copy bool           // the app's own copy of a shared prefab, which the branch has not
 }
 
 // Replay does a change again on a branch: in one request, or not at all.
@@ -270,6 +271,11 @@ func (r *run) read() error {
 			}
 			break
 		}
+		if p.Copied != nil {
+			if err := r.adopted(t); err != nil {
+				return err
+			}
+		}
 		r.parts[p.Key()] = t
 	}
 	return nil
@@ -337,7 +343,7 @@ func (r *run) compare() {
 			continue
 		}
 		left, _ := touched(t.Type, t.ID, t.now, t.want)
-		t.skip = len(left) == 0
+		t.skip = len(left) == 0 && !t.copy
 	}
 }
 
@@ -384,11 +390,11 @@ func (r *run) fit() ([]step, *features.ServiceResponse) {
 	var steps []step
 	for i, op := range r.ops {
 		t := r.parts[op.part()]
-		if t == nil || t.skip {
+		if t == nil || t.skip || op.adopts && !t.copy {
 			continue
 		}
 		o := live.Op{Command: op.Command, Target: op.Target, Args: slices.Clone(op.Args)}
-		if !t.same && (op.Beside != nil || len(op.Was) > 0) {
+		if !t.same && !op.adopts && (op.Beside != nil || len(op.Was) > 0) {
 			def, failed := r.at(t, steps)
 			if failed != nil {
 				return nil, failed
