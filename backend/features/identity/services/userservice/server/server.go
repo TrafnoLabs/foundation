@@ -13,10 +13,11 @@ import (
 // Ops are the operations a server runs; local ones are left out.
 func Ops(svc userservice.Service) map[string]services.Handler {
 	return map[string]services.Handler{
-		"List":   services.Unary(svc.List),
-		"Create": services.Unary(svc.Create),
-		"Update": services.Unary(svc.Update),
-		"Names":  services.Unary(svc.Names),
+		"List":         services.Unary(svc.List),
+		"Create":       services.Unary(svc.Create),
+		"Update":       services.Unary(svc.Update),
+		"ResetFactors": services.Unary(svc.ResetFactors),
+		"Names":        services.Unary(svc.Names),
 	}
 }
 

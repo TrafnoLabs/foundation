@@ -73,7 +73,7 @@ function UsersEditor() {
     id: u.id,
     title: u.displayName,
     keywords: `${u.username} ${u.email ?? ''}`,
-    text: `${u.tenantIds.map((id) => tenants.find((t) => t.id === id)?.name ?? '').join(' ')}${u.superAdmin ? ' Super Administrator' : ''}${u.disabled ? ' disabled' : ''}`,
+    text: `${u.tenantIds.map((id) => tenants.find((t) => t.id === id)?.name ?? '').join(' ')}${u.superAdmin ? ' Super Administrator' : ''}${u.secondStep ? ' two-factor sign-in' : ''}${u.disabled ? ' disabled' : ''}`,
   }))
   const myId = s.account?.user.id ?? '1'
 
@@ -138,6 +138,7 @@ function UsersEditor() {
                   <TableCell>
                     <Stack direction="row" spacing={0.5}>
                       {u.superAdmin && <Chip size="small" color="primary" label="Super Administrator" />}
+                      {u.secondStep && <Chip size="small" variant="outlined" label="Two-factor sign-in" />}
                       {u.disabled && <Chip size="small" color="warning" label="Disabled" />}
                     </Stack>
                   </TableCell>

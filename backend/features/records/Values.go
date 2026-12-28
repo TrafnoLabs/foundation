@@ -57,6 +57,8 @@ func checkValue(f Field, v any) (any, error) {
 		return s, nil
 	case "richText":
 		return checkRichText(v)
+	case "sheet":
+		return checkSheet(v)
 	case "file":
 		return checkFile(v)
 	case "volumeFile":
@@ -393,6 +395,8 @@ func textOf(f Field, v any) string {
 			return fmt.Sprintf("%v %v", x["amount"], x["currency"])
 		case "richText":
 			return PlainText(must(json.Marshal(x)))
+		case "sheet":
+			return SheetText(must(json.Marshal(x)))
 		case "file", "volumeFile":
 			if s, ok := x["name"].(string); ok {
 				return s

@@ -1,0 +1,86 @@
+# Spreadsheets
+
+A spreadsheet in Axiom is a workbook several people type in at once. It is a file of a Volume (`<name>.sheet.json`), or a record's `sheet` field. The formulas, the grid and the editing together are our own (`frontend/common/src/sheets`, `frontend/common/src/editors/sheet`): HyperFormula has no free licence any more, and the open engines were not finished.
+
+## Built in forge 80a-1 to 80a-3
+
+Built 2026-12-28.
+
+### The workbook (`src/sheets/workbook.ts`)
+- **A `Workbook` is a Yjs document in which each cell is an entry of its own**, under the ids of its row and its column. Those ids never change. So two people in two cells never meet, in one cell the later typing stands whole, and a row put in moves nothing.
+- **Rows, columns and sheets stand by a rank** (`rank.ts`), a text between their neighbours'. Runs that two people insert at one place both stay, one after the other.
+- **A row taken out is marked, not erased.** Undoing it brings back what somebody else typed there meanwhile, and a sum that ended at it still knows where it ended.
+- **The file** is `{format: 1, sheets: [{id, name, rows, cols, cells: {<row>: {<col>: cell}}, …}], looks}`. A cell holds what was typed or its formula, its look, and for a formula its last value. The writer of the room writes it, by `Workbook.save()`.
+- Limits: 200 sheets, 100,000 rows and 2,000 columns a sheet, 500,000 cells; 5 MB for a file and 4 MB for a record's field.
+
+### Formulas (`formula.ts`, `engine.ts`, `functions.ts`)
+- **Typed and shown as names, kept as ids**: `=SUM(B2:B9)`, `=Costs!$B$7`. A row somebody inserts at the same moment cannot make a formula read the wrong cell, and a deleted cell gives `#REF!`.
+- **122 functions**, answering as Excel's do. Every one is held to cases in `testdata/formulas.json`. One not known gives `#NAME?` and is kept as typed.
+- **The engine works out only what a change reaches**, each formula once and after what it reads. A circle gives `#CIRC!`. `TODAY` and `NOW` go on each minute while somebody looks.
+- **Numbers are the browser's**, shown to 15 digits. Money that must be exact is worked out by the application it belongs to, and only shown in a sheet.
+- **How a number is shown** is Excel's own pattern (`format.ts`). *Jan 2027* typed is that month, a date, and fills on by months.
+
+### The grid (`src/editors/sheet`)
+- **`SheetController` (`src/sheets/controller.ts`) is everything a person does**: where they are, what they select, what they type and what each key does. It knows nothing of a page, so it is tested without one. `SheetGrid` draws it on a canvas, only the cells in view, in the theme's colours.
+- Typing as in Excel and Google Sheets: Enter and Tab, F2, arrows with Shift and Ctrl, cells picked with the mouse while a formula is typed, names of functions offered with what they take. The fill handle, copy and paste to and from Excel and Google Sheets, find, formats, borders and colours, rows and columns put in, taken out, moved, resized, hidden and kept in view, several sheets, and what the selection adds up to.
+- **Undo takes back one's own changes only.**
+- On a phone the buttons are one row that scrolls, and a second tap types in a cell.
+- A part beside the grid follows only what it shows (`useShown`), since drawing a toolbar takes longer than a key may.
+- With 50,000 cells of which 10,000 are formulas, in a production build: 60 frames a second while scrolling, and 22 ms from a key to the picture at worst, while somebody else pastes 5,000 cells.
+
+### Together
+- **The room is the one Markdown and documents have**: `sheetContent` is its content (`CollabSession`), and the server relays it without reading it. The oldest connection writes the file a second after the typing pauses, five for a large one (`CollabContent.saveDelay`).
+- **Each person's place** is in the room's awareness as `sheet`: what they have selected, by ids, and what they are typing, drawn in their colour with their name.
+- What is typed while the connection is lost is kept, and joined when it is back.
+- **Changed for every room**: a save's answer marks only what was sent as saved, and not what was typed since. A room's log is compacted once it has doubled; before, a document over 1 MB was sent whole at each change.
+
+### On the server
+- `features/text/sheet` reads the file: its cells' last values, and its text for search and for models. It works out no formula.
+- **A Volume's file type `sheet`** opens in the grid, and is indexed and read as its text (`volumeservice.TextOf`). `kb.createNote` and `kb.edit` do not write one.
+- **A record's `sheet` field** holds the same file, checked by `records.CheckValue`, and is edited in a room of the record's own (`doc.sheet {entity, id, field}`, `record.fieldEditor`), with the record's own access. Someone who may only read sees it read-only.
+
+### Tested by
+- `frontend/common/src/sheets/*.test.ts` (`yarn test`): the cases of every function, random edits against working everything out again, three people cut off from one another who end with one workbook, the keyboard, the clipboard, and 50,000 cells.
+- `go test ./features/text/sheet ./features/records/... ./features/kb/...`.
+- Forge's `documentation/walks/080a.cjs`: two people in two browsers.
+
+### Not built
+Rows that grow shorter again when their wrapped text is gone, sorting and filters, merged cells, conditional formats, a list to choose from in a cell, comments, version history, several separate selections, moving a sheet's tab with the mouse, copying a sheet, `RAND`, printing.
+
+## Built in forge 80b-1: linked tables
+
+Built 2026-12-28. A table in a sheet that is an application's records: typed in there and it is changed in the app, changed in the app and it is so in the sheet. The personal budget (83c-1) is the first to give one.
+
+### For the application (`backend/features/sheets`)
+- **Register a `sheets.Table`** on `sheets.Tables` from the app's own `wiring` file: a live query, a command, a query of the choices a person has (`Choices`), and the app it belongs to. `sheets.tables` tells the browser which there are for the tenant.
+- **The query answers `sheets.Data`** for the params the sheet keeps, or null when there is no such thing for this person. Run `Data.Check` on it in the app's tests. It must answer the same to everyone who may read it, since each browser works out the sheet's formulas from it.
+  - A column has an id, a name, and may have a type (`text`, `number`, `date`, `bool`), a number format and a width.
+  - A row is a `line`, a `total`, or `new`: what is typed in a new row becomes a line once the columns it `needs` are there.
+  - A cell is `typed`, `worked` (worked out), `changed` (worked out and typed over, with its `base`) or `fixed`, and may have a `note`.
+  - Money and other exact numbers go as text, dates as `2027-01-31`. Ids are of letters, digits, `-` and `_`.
+- **The command takes the params with a `sheets.Write` beside them**, everything one gesture did: `changes`, `add` (its `key` is the new line's id), `remove`, `restore`. Put `sheets.WriteSchema` in its schema. It keeps all of it or none, in one commit.
+  - A change says what stood there as `seen`. Refuse it when `sheets.Same` says that something else does now: 1200 and 1200.00 are the same.
+  - A null value empties a cell, and puts a changed one back to what is worked out.
+  - Name a problem with `ChangePath`, `AddPath` or `RemovePath`, and the sheet shows it at the cell. Its message is read by the person who typed.
+- **An app that makes a workbook of its own** puts only the table's entry in it: `extras: {"<x>": {table, name, params}}`, `<x>` of letters and digits. The table lays itself out when the workbook is opened.
+
+### In the sheet (`src/sheets/linked.ts`)
+- **`LinkedTables` lends the grid and the formulas the app's values.** They are never in the document, the room's messages or the file. A formula that reads one is saved without its last value, so search and models do not find it by that way either.
+- **Each line has a row of its own whose id is made from the line's** (`laneId`). So a note or a formula beside a line goes with it when the app moves it, and two browsers that put in one new line's row put in the same one. A table grows downward and pushes what is under it. A line that goes leaves a note somebody wrote beside it under the table.
+- **Read and typed in as the person looking.** One who may open the workbook and not the records sees the place with *Not shared with you*, and formulas over it give `#N/A` to them alone.
+- **What is typed shows at once**, in italics until the app has it. A refusal says why, at the cell. Where somebody else's newer value stood in the way, *Use mine* sends it again over what is there now.
+- **A block pasted is one command and one undo**, together with what the same gesture changed in the sheet. Undo sends the app the values from before, and is refused where somebody has typed since.
+- **Formulas read it by name**: `=SUM(Plan[June])`, `=Plan[Rent, June]`, kept by ids. A column's name is its lines without its totals.
+
+### On the screen
+- *Put in a linked table* in the toolbar, where an app gives one. A table's menu takes the whole of it out of the sheet, and its records stay.
+- Names of columns are shaded, totals bold, a cell typed over has a corner in the accent colour, a refused one is red, and the row for new lines says *Add a line…*.
+- What there is to say of the cell one is on stands beside its text (under the grid on a phone): *Changed from 6,400.00* with *Put back*, *Worked out by …*, *Still needs Each month*.
+
+### Tested by
+- `src/sheets/linked.test.ts`: a made-up app with two browsers, one who is not let in, values looked for in the document, its messages and its file, and 500 lines by 14 columns changing live.
+- `go test ./features/sheets`.
+- Forge's `documentation/walks/080b-1.cjs`: two people and a phone, over an app the walk makes up.
+
+### Not built
+Any entity type as a table without an app giving it, sorting or filtering one in the sheet, choosing from a list in a cell.

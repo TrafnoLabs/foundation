@@ -31,7 +31,7 @@ func Contribute(reg *extensions.Registry) {
 		Sample:      cognition.Values{"blocks": []any{}, "tasks": []any{}, "summary": map[string]any{"scheduled": 0, "atRisk": 0, "late": 0, "unplanned": 0, "plannedMinutes": 0}},
 		Pins: cognition.Pins{
 			In: []cognition.Pin{
-				{ID: "profile", Name: "Profile", Type: "json", Optional: true, Description: "{zone, workingHours, focusWindows, windows: {name: week}, maxMeetingMinutesPerDay, breakMinutes, planDays, freezeMinutes}, a week being {mon: [{start: \"09:00\", end: \"17:00\"}], …}; UTC, 9 to 5 on weekdays and the defaults (break 10, 14 days, freeze 30) for what is missing"},
+				{ID: "profile", Name: "Profile", Type: "json", Optional: true, Description: "{zone, workingHours, focusWindows, windows: {name: week}, daysOff: [\"2026-12-25\"], maxMeetingMinutesPerDay, breakMinutes, planDays, freezeMinutes}, a week being {mon: [{start: \"09:00\", end: \"17:00\"}], …} and daysOff local dates nobody works, such as holidays; UTC, 9 to 5 on weekdays and the defaults (break 10, 14 days, freeze 30) for what is missing"},
 				{ID: "busy", Name: "Busy", Type: "json", Optional: true, Description: "Busy time: [{start, end, meeting}] in RFC 3339; meeting counts against the meeting cap"},
 				{ID: "tasks", Name: "Tasks", Type: "json", Optional: true, Description: "The tasks to place: [{id, title, estimateMinutes, spentMinutes, minChunkMinutes (0: one block), due (YYYY-MM-DD), deadlineKind (hard or soft), priority, projectWeight (1 to 5), start (YYYY-MM-DD), hours, blockedBy: [ids], rank}]"},
 				{ID: "others", Name: "Other blockers", Type: "json", Optional: true, Description: "Blockers that are not among the tasks: {id: {title, done, end}} or [{id, title, done, end}]; a blocker in neither leaves its task unplanned"},
@@ -152,7 +152,7 @@ func contributeCapacity(reg *extensions.Registry) {
 		Sample:      cognition.Values{"loads": []any{map[string]any{"start": "2026-12-07", "workMinutes": 2400, "busyMinutes": 540, "availableMinutes": 1860, "plannedMinutes": 300, "percent": 16}}},
 		Pins: cognition.Pins{
 			In: []cognition.Pin{
-				{ID: "profile", Name: "Profile", Type: "json", Optional: true, Description: "{zone, workingHours}, as Plan schedule reads it; UTC, 9 to 5 on weekdays for what is missing"},
+				{ID: "profile", Name: "Profile", Type: "json", Optional: true, Description: "{zone, workingHours, daysOff}, as Plan schedule reads it; UTC, 9 to 5 on weekdays for what is missing"},
 				{ID: "busy", Name: "Busy", Type: "json", Optional: true, Description: "Busy time: [{start, end}] in RFC 3339"},
 				{ID: "blocks", Name: "Blocks", Type: "json", Optional: true, Description: "Planned blocks: [{start, end}] in RFC 3339, such as Plan schedule's"},
 				{ID: "from", Name: "From", Type: "string", Description: "The window's start, RFC 3339; the first bucket starts on its day (its Monday for weeks)"},

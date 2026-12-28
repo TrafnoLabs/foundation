@@ -13,7 +13,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -294,13 +293,7 @@ func SearchArgs(call tools.Call, query string, count int) retrievalservice.Retri
 
 // PageOf is the page whose document a library path (relative to the
 // knowledge base root) is.
-func PageOf(p string) (string, bool) {
-	dir, file := path.Split(p)
-	if path.Base(strings.TrimSuffix(dir, "/")) != docs.PagesFolder {
-		return "", false
-	}
-	return docs.PageIDOf(docs.PagesFolder + "/" + file)
-}
+func PageOf(p string) (string, bool) { return docs.PageOfPath(p) }
 
 // PageSegment is a page docs.read gave as one passage to cite (forge
 // 35e): its derived Markdown, at its document file's lines, opening the
@@ -321,13 +314,10 @@ func PageSegment(root string, p features.Principal, page map[string]any) (retrie
 	vid, _ := strconv.ParseUint(volume, 10, 64)
 	lines := strings.Count(strings.TrimRight(text, "\n"), "\n") + 1
 	sum := sha256.Sum256([]byte(text))
-	title := strings.TrimSpace(fmt.Sprint(page["title"]))
-	if title == "" || title == "<nil>" {
-		title = "Untitled"
-	}
+	title := docs.PageTitle(page)
 	return retrieval.Scored{Segment: retrieval.Segment{
 		SourceID: "library", ID: rel + "#page", Key: hex.EncodeToString(sum[:16]), Title: title, Text: text,
-		Location: retrieval.Location{VolumeID: vid, Path: rel, StartLine: 1, EndLine: lines, Entity: docs.EntityPage, RecordID: id, Link: "workbench:docsPage/" + id},
+		Location: retrieval.Location{VolumeID: vid, Path: rel, StartLine: 1, EndLine: lines, Entity: docs.EntityPage, RecordID: id, Link: docs.PageLink(id)},
 		Class:    volumeservice.ClassOf(dir, dir),
 	}, Reason: ReadID}, true
 }

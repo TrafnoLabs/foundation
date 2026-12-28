@@ -18,6 +18,7 @@ func (ih *IdentityHandler) UpdateAccount(c *gin.Context) {
 
 	in := req.ToArgs(args)
 	in.Visitor = rest.Visitor(c)
+	in.Token = refreshToken(c)
 	resp := ih.service.UpdateAccount(in)
 	if resp.Common.Code >= 300 {
 		RetryAfter(c, resp.RetryAfter)

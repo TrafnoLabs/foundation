@@ -29,6 +29,9 @@ type CustomRole struct {
 	// Members tells whether every member of the tenant holds the app role
 	// without a grant (forge 26l-2a: its manifest role's members).
 	Members bool
+	// Apps tells whether every app installed in the tenant holds the app
+	// role without a grant (forge 26l-5: its manifest role's apps).
+	Apps bool `gorm:"not null;default:false"`
 	// AppRuns lets the app's own principal run an agent holding the role
 	// (forge 49e-3: its manifest role's appRuns).
 	AppRuns bool
@@ -73,6 +76,9 @@ const (
 	// AuditGroup is a change of a group, its members or its access (forge
 	// 88c); Resource is the group's and Action says what was done.
 	AuditGroup = "group"
+	// AuditSecondStep is an account's second steps taken away for its person
+	// (forge 88l-2).
+	AuditSecondStep = "secondStep"
 )
 
 // AccessAudit records every grant change and every denied check of an

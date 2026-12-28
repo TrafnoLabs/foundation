@@ -83,6 +83,8 @@ export function valueText(field: Field, value: unknown, expanded?: unknown): str
       return `Connection ${str(value)}`
     case 'richText':
       return plainText(value as RichTextDoc)
+    case 'sheet':
+      return ((value as { sheets?: { name?: string }[] }).sheets ?? []).map((s) => str(s.name)).join(', ')
     case 'file':
       return (value as FileRef).name ?? ''
     case 'text':

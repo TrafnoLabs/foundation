@@ -13,6 +13,7 @@ import type { ConfigurationContribution } from '../../settings/points.ts'
 import { deepEqual, emptyValue, getAt, indexOfItem, join, keyOf, schemaAt, setAt, type Schema, type Value } from '../../settings/schema.ts'
 import { SchemaField, type FieldContext } from '../../tabs/settings/SchemaField.tsx'
 import { SettingsObject, scopeNames } from './SettingsObject.ts'
+import { withSecondStep } from '../../session/secondStep/needed.ts'
 
 const settingsLog = log.In('settings')
 
@@ -80,7 +81,7 @@ export function ItemEditor({ section, object, list, registry, tabId, onDirty }: 
         if (key !== undefined && !force && !deepEqual(now[at], edit.base)) return // the warning says so
         const next = at < 0 ? [...now, edit.draft] : now.map((item, i) => (i === at ? edit.draft : item))
         try {
-          const resp = await Config.set({ section: section.id, scope, patch: setAt({}, list, next), revision: view.revision })
+          const resp = await withSecondStep(() => Config.set({ section: section.id, scope, patch: setAt({}, list, next), revision: view.revision }))
           if (resp.errors?.length) {
             setErrors(resp.errors)
             return

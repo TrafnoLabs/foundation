@@ -18,6 +18,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/domains"
+	"github.com/SgtFlame/foundation/backend/features/identity"
 	"github.com/SgtFlame/foundation/backend/features/live/natsd"
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/samber/oops"
@@ -157,6 +158,9 @@ func AddPassword(args features.ServiceArgs, d Deps, address, name string) (Passw
 	none := Password{}
 	s, err := d.mine(args, domainOf(address))
 	if err != nil {
+		return none, "", err
+	}
+	if err := identity.MayKeepSecrets(args.Context(), args.Principal); err != nil { // forge 88l-4
 		return none, "", err
 	}
 	raw := make([]byte, 15)

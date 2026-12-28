@@ -15,6 +15,8 @@ func Ops(svc parseservice.Service) map[string]services.Handler {
 	return map[string]services.Handler{
 		"ParseCSV":     services.Unary(svc.ParseCSV),
 		"ParseDocx":    services.Unary(svc.ParseDocx),
+		"ParsePDF":     services.Unary(svc.ParsePDF),
+		"DrawPDF":      services.Unary(svc.DrawPDF),
 		"ParseText":    services.Unary(svc.ParseText),
 		"ParseArchive": services.Unary(svc.ParseArchive),
 	}

@@ -30,17 +30,96 @@ export interface Account {
   user: User
   tenantId: string // the active tenant
   tenants: Tenant[]
+  lostUntil?: string // somebody gets in without the second step then, unless it is stopped (forge 88l-6)
 }
 
 export interface StatusResponse extends ResponseStatus {
   singleUser: boolean // no accounts yet: no sign-in, and setup is available
   signedIn: boolean
   account?: Account
+  passkeyHost?: string // the host whose pages may use passkeys
 }
 
 export interface SessionResponse extends ResponseStatus {
   expiresAt?: string // RFC 3339: when the access token expires
   account?: Account // when it changed
+  lostUntil?: string // as in Account, from refresh()
+  step?: Step // no session yet: the password was right, and this comes next
+  codes?: string[] // recovery codes just made, given this once
+}
+
+export type StepMethod = 'app' | 'recovery' | 'passkey'
+
+// What a passkey is asked for (forge 88l-5)
+export type PasskeyFor = 'add' | 'step' | 'confirm' | 'sign-in'
+
+// An authenticator's answer to the question asked: a credential whose bytes
+// are base64url
+export interface PasskeyAnswer {
+  asked: string
+  answer: Record<string, unknown>
+}
+
+export interface AskPasskeyResponse extends ResponseStatus {
+  asked: string
+  options: Record<string, unknown> // for navigator.credentials
+}
+
+// A sign-in's second step (forge 88l-2). setUp is an account that must set
+// up a method before it opens.
+export interface Step {
+  id: string
+  methods: StepMethod[]
+  setUp?: boolean
+  forTenant?: string // the tenant that asks to set one up, when it is the only reason
+  elsewhere?: Tenant[] // the person's tenants that do not ask
+}
+
+// What a link to get back in does, and when the wait ends (forge 88l-6)
+export interface LostResponse extends ResponseStatus {
+  does?: 'start' | 'waiting' | 'return' | 'stop'
+  until?: string
+}
+
+export interface GiveStepRequest {
+  id: string
+  method?: StepMethod
+  code?: string
+  asked?: string // a passkey's answer
+  answer?: Record<string, unknown>
+  factorId?: string // the method being set up
+  name?: string
+}
+
+// A way to pass the second step
+export interface Factor {
+  id: string
+  kind: 'app' | 'passkey'
+  name: string
+  addedAt?: string
+  lastUsedAt?: string
+  synced?: boolean // a passkey its maker copies to the person's other devices
+}
+
+export interface FactorsResponse extends ResponseStatus {
+  factors: Factor[]
+  codesLeft: number
+  confirmed: boolean // the person proved who they are a moment ago
+  codes?: string[]
+  expiresAt?: string // of the new session, when turning it on ended the others
+  // Only from factors(): one is needed before Axiom keeps a password or key
+  // of another service, what it keeps already, and when signing in asks
+  needed?: boolean
+  kept?: string[]
+  askedFrom?: string
+  askedBy?: { name: string; from: string }[] // tenants that ask for it, and from when
+}
+
+export interface BeginFactorResponse extends ResponseStatus {
+  factorId?: string
+  key?: string
+  uri?: string // otpauth:
+  picture?: string // the uri as a QR code, a data URL
 }
 
 export interface SetupRequest {
@@ -66,17 +145,20 @@ export interface UpdateAccountRequest {
 
 const quiet = { noRefresh: true }
 
+// What signs somebody in is never captured
+const secret = { capture: false }
+
 export const Identity = {
   async status(): Promise<StatusResponse> {
     return (await http.get<StatusResponse>('/identity/status', quiet)).data
   },
 
   async setup(request: SetupRequest): Promise<SessionResponse> {
-    return (await http.post<SessionResponse>('/identity/setup', request, quiet)).data
+    return (await http.post<SessionResponse>('/identity/setup', request, { ...quiet, ...secret })).data
   },
 
   async login(request: LoginRequest): Promise<SessionResponse> {
-    return (await http.post<SessionResponse>('/identity/login', request, quiet)).data
+    return (await http.post<SessionResponse>('/identity/login', request, { ...quiet, ...secret })).data
   },
 
   // Rotates the refresh cookie; a 401 session_ended means signing in again
@@ -94,6 +176,74 @@ export const Identity = {
 
   // A new password ends the user's other sessions and starts a new one here
   async updateAccount(request: UpdateAccountRequest): Promise<SessionResponse> {
-    return (await http.post<SessionResponse>('/identity/account', request)).data
+    return (await http.post<SessionResponse>('/identity/account', request, secret)).data
+  },
+
+  // The second step of a sign-in; a 401 step_ended means the password again
+  async giveStep(request: GiveStepRequest): Promise<SessionResponse> {
+    return (await http.post<SessionResponse>('/identity/step', request, { ...quiet, ...secret })).data
+  },
+
+  async setUpStep(id: string): Promise<BeginFactorResponse> {
+    return (await http.post<BeginFactorResponse>('/identity/step/set-up', { id }, { ...quiet, ...secret })).data
+  },
+
+  // The person of a sign-in lost their second step: they are mailed a link
+  async loseStep(id: string): Promise<LostResponse> {
+    return (await http.post<LostResponse>('/identity/step/lost', { id }, { ...quiet, ...secret })).data
+  },
+
+  // Looks at a mailed link, begins the wait or stops it; stop without a token
+  // is the signed-in person's
+  async lost(what: 'look' | 'start' | 'stop', token?: string): Promise<LostResponse> {
+    return (await http.post<LostResponse>('/identity/lost', { do: what, token }, { ...(token === undefined ? {} : quiet), ...secret })).data
+  },
+
+  async returnLost(token: string, password: string): Promise<SessionResponse> {
+    return (await http.post<SessionResponse>('/identity/lost/return', { token, password }, { ...quiet, ...secret })).data
+  },
+
+  // Proves again who is signed in, for a while
+  async confirm(request: { password?: string; method?: StepMethod; code?: string } & Partial<PasskeyAnswer>): Promise<ResponseStatus> {
+    return (await http.post<ResponseStatus>('/identity/confirm', request, secret)).data
+  },
+
+  // The question for the browser's authenticator; stepId with 'step'
+  async askPasskey(about: PasskeyFor, stepId?: string): Promise<AskPasskeyResponse> {
+    return (await http.post<AskPasskeyResponse>('/identity/passkeys/ask', { for: about, stepId }, { ...(about === 'sign-in' || about === 'step' ? quiet : {}), ...secret })).data
+  },
+
+  // Signs in with a passkey alone, whose device checked the person
+  async passkeySignIn(key: PasskeyAnswer): Promise<SessionResponse> {
+    return (await http.post<SessionResponse>('/identity/passkeys/sign-in', key, { ...quiet, ...secret })).data
+  },
+
+  async addPasskey(name: string, key: PasskeyAnswer): Promise<FactorsResponse> {
+    return (await http.post<FactorsResponse>('/identity/passkeys/add', { name, ...key }, secret)).data
+  },
+
+  async factors(): Promise<FactorsResponse> {
+    return (await http.post<FactorsResponse>('/identity/factors/list', {})).data
+  },
+
+  // These throw confirm_needed unless confirm() was called lately
+  async beginFactor(): Promise<BeginFactorResponse> {
+    return (await http.post<BeginFactorResponse>('/identity/factors/begin', {}, secret)).data
+  },
+
+  async confirmFactor(request: { factorId: string; name?: string; code: string }): Promise<FactorsResponse> {
+    return (await http.post<FactorsResponse>('/identity/factors/confirm', request, secret)).data
+  },
+
+  async renameFactor(factorId: string, name: string): Promise<FactorsResponse> {
+    return (await http.post<FactorsResponse>('/identity/factors/rename', { factorId, name })).data
+  },
+
+  async removeFactor(factorId: string): Promise<FactorsResponse> {
+    return (await http.post<FactorsResponse>('/identity/factors/remove', { factorId })).data
+  },
+
+  async newRecoveryCodes(): Promise<FactorsResponse> {
+    return (await http.post<FactorsResponse>('/identity/factors/recovery-codes', {}, secret)).data
   },
 }
