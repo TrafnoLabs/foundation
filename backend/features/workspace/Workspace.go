@@ -96,8 +96,11 @@ type Workspace struct {
 	// Recent holds the links of the Apps section's entries used here, the
 	// last used first (forge 89h), changed by workspace.used.
 	Recent []string `json:"recent,omitempty"`
-	// Version is raised by every change but the favorites', the menu's and
-	// the last used apps':
+	// Theme is what the person chose to see this workspace in (forge 82j),
+	// changed by workspace.theme; nil while it looks as their others do.
+	Theme *Theme `json:"theme,omitempty"`
+	// Version is raised by every change but the favorites', the menu's, the
+	// last used apps' and the theme's:
 	// workspace.update names the one it read.
 	Version   uint64    `json:"version"`
 	CreatedAt time.Time `json:"createdAt"`
@@ -186,6 +189,7 @@ type change struct {
 	Favorites *[]Favorite     `json:"favorites,omitempty"`
 	Menu      *Menu           `json:"menu,omitempty"`
 	Recent    []string        `json:"recent,omitempty"`
+	Theme     *Theme          `json:"theme,omitempty"`
 }
 
 // fold is the workspace.workspaces projector's fold.
@@ -234,6 +238,10 @@ func fold(f live.Fold) (json.RawMessage, error) {
 		w.Recent = c.Recent
 		w.UpdatedAt = f.Event.Time
 		return json.Marshal(w)
+	case EventTheme:
+		w.Theme = c.Theme
+		w.UpdatedAt = f.Event.Time
+		return json.Marshal(w)
 	case EventDeleted:
 		return nil, nil
 	default:
@@ -269,7 +277,7 @@ func checkName(name, self string, others []Workspace) (string, []live.Problem) {
 // NewID is a new workspace's id.
 func NewID() string { return "w" + strconv.FormatUint(features.NewTSID(), 10) }
 
-const describeFields = `{id, name, isDefault, position, layout, context, favorites, menu, recent, version, createdAt, updatedAt}`
+const describeFields = `{id, name, isDefault, position, layout, context, favorites, menu, recent, theme, version, createdAt, updatedAt}`
 
 // Contribute registers the projector, the workspace.* commands, the
 // workspace.list query and the workspace.list tool; deps returns their
@@ -338,7 +346,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 
 	register(live.Command{
 		Descriptor: extensions.Descriptor{ID: "workspace.create"}, Title: "Make a workspace",
-		Description: "Makes a workspace of yours, after the others in the Workspaces menu. With from, it duplicates that workspace's open editors, active Volumes and Chronicle entries, favorites, menu and last used apps. It does not switch to it: in the chat, switch with workspace.switch.",
+		Description: "Makes a workspace of yours, after the others in the Workspaces menu. With from, it duplicates that workspace's open editors, active Volumes and Chronicle entries, favorites, menu, last used apps and theme. It does not switch to it: in the chat, switch with workspace.switch.",
 		Args: json.RawMessage(`{"type":"object","properties":{
   "name":{"type":"string","description":"What the Workspaces menu calls it, unique among yours, at most 60 characters, e.g. Support"},
   "from":{"type":"string","description":"The id of a workspace of yours to duplicate"}},"required":["name"]}`),
@@ -380,7 +388,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			if err := json.Unmarshal(raw, &from); err != nil {
 				return nil, problem("", "args.from", err.Error(), "")
 			}
-			w.Layout, w.Context, w.Favorites, w.Menu, w.Recent = from.Layout, from.Context, from.Favorites, from.Menu, from.Recent
+			w.Layout, w.Context, w.Favorites, w.Menu, w.Recent, w.Theme = from.Layout, from.Context, from.Favorites, from.Menu, from.Recent, from.Theme
 		}
 		return []live.NewEvent{{Type: EventAdded, Data: change{Workspace: &w}}}, nil
 	})
@@ -522,6 +530,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	})
 
 	contributeMenu(register, missing)
+	contributeTheme(register, missing)
 
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "workspace.list", Source: source}, Title: "Your workspaces",

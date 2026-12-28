@@ -17,6 +17,7 @@ const wsLog = log.In('workspace')
 export interface WorkspaceState {
   workspaces: Workspace[]
   loaded: boolean
+  failed?: boolean // the list could not be read: nothing will arrive
   // The workspace this tab shows; undefined until the list arrives
   current?: Workspace
 }
@@ -66,7 +67,7 @@ export type SwitchGuard = (to: string, elsewhere?: Elsewhere) => boolean
 
 function set(workspaces: Workspace[]) {
   if (pending && !workspaces.some((w) => w.id === pending!.id) && Date.now() < pending.until) {
-    state = { ...state, workspaces, loaded: true } // the current one stays until it arrives
+    state = { ...state, workspaces, loaded: true, failed: false } // the current one stays until it arrives
     listeners.forEach((l) => l())
     return
   }
@@ -96,7 +97,11 @@ function start() {
   unsubscribe = live.subscribe('workspace.list', {}, {
     onSnapshot: (data) => set((data as { workspaces?: Workspace[] })?.workspaces ?? []),
     onChange: (delta) => set((applyDelta({ workspaces: state.workspaces }, delta) as { workspaces?: Workspace[] })?.workspaces ?? []),
-    onError: (err) => wsLog.fromError(err).warn('cannot follow the workspaces'),
+    onError: (err) => {
+      wsLog.fromError(err).warn('cannot follow the workspaces')
+      state = { ...state, failed: true }
+      listeners.forEach((l) => l())
+    },
   })
 }
 
@@ -151,7 +156,7 @@ export const workspaces = {
     return true
   },
 
-  // Makes a workspace (a copy of from's layout, context, favorites and menu when given) and
+  // Makes a workspace (a copy of from's layout, context, favorites, menu and theme when given) and
   // resolves with its id; the id is made here, so a resend makes one
   async create(name: string, from?: string): Promise<string> {
     const id = `w${newRecordId()}`

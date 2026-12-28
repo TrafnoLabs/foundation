@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { builtin } from './builtin.ts'
 import { checkFlow, checkLayout, checkTokens } from './contrast.ts'
-import { flowVars, layoutVars } from './derive.ts'
+import { flowVars, layoutVars, muiOptions } from './derive.ts'
 import { choiceIdOf, madeIdOf, readThemeFile, themeFile } from './made.ts'
 import { fixOf, mainColors, makeReadable, themeFromColor } from './make.ts'
 
@@ -63,4 +63,10 @@ test('a theme travels in a file, and nothing else does', () => {
 test('a choice names a made theme', () => {
   assert.equal(madeIdOf(choiceIdOf('42')), '42')
   assert.equal(madeIdOf('axiom'), undefined)
+})
+
+test('a narrow heading font gets room between its letters, most of all when small', () => {
+  const type = muiOptions({ ...themeFromColor('#1f6f75', 'light'), headingFont: 'instrument-serif' }).typography as Record<string, { letterSpacing?: string }>
+  assert.equal(type.h6.letterSpacing, '0.045em')
+  assert.equal(type.h1.letterSpacing, '0.01em')
 })
