@@ -936,3 +936,6 @@ A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on e
 - **`doc.richText` given a `value`** (a post, a lesson, a committed version) is drawn with the editor's own content styles, `contentSx` in `editors/richtext/contentSx.ts`. Before, it had none and fell back on the page's `h1` and `h2` from `index.css`. Change how a document's content looks there, never in one of the two views.
 - **The first block alone goes without space above it** (`firstBlockIn`), in a document, a callout and a column. The rule was `:first-of-type`, which also took the space from the first heading of each level, wherever it was.
 - **A heading in `chat.text`** and in the message editor stands 1.1 of its own size from what it follows, in place of the half line between paragraphs.
+
+## Changed in forge 099-094: locked fields in a form
+`record.form` takes **`locked`**, the ids of fields it shows without letting them be changed, for a role that may change some fields of a record. The server's rules decide all the same (`Records.md` › *Changed in forge 099-094*).
