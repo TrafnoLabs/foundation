@@ -155,3 +155,4 @@ What is built. Each document describes a feature as it works now, with what was 
 | [Store.md](Store.md) | The Store library app: the shop, products and their variants, one price with Billing, what a product needs before it is sold (forge 74a-1) |
 | [MultiTenant.md](MultiTenant.md) › *Changed in forge 88l-1* | Limits on signing in: wrong passwords counted by account and address, familiar addresses, the `identity.limits` settings |
 | [Sheets.md](Sheets.md) | Spreadsheets (forge iteration 80): the workbook several people type in at once, its formulas and functions, the grid, a Volume's `.sheet.json` file and a record's `sheet` field, `doc.sheet` |
+| [MultiTenant.md](MultiTenant.md) › *Two-factor sign-in* | Authenticator apps, passkeys and recovery codes; needed before Axiom keeps a password or key; tenants that ask for it; getting back in after a lost phone |
