@@ -47,6 +47,18 @@
         "manageUrl": {
           "type": "string",
           "description": "That link (https)"
+        },
+        "heldFor": {
+          "type": "string",
+          "description": "Of a time sold in the shop: what its hold (calendar.slot.hold) is for"
+        },
+        "order": {
+          "type": "string",
+          "description": "Of a time sold in the shop: its order"
+        },
+        "line": {
+          "type": "number",
+          "description": "and which thing of it"
         }
       },
       "required": [
@@ -178,7 +190,7 @@
       },
       "config": {
         "type": "number",
-        "expr": "kind == \"app\" ? float(p?.noticeHours ?? 4) : 0.0"
+        "expr": "kind == \"app\" \u0026\u0026 string(args?.heldFor ?? \"\") == \"\" ? float(p?.noticeHours ?? 4) : 0.0"
       }
     },
     {
@@ -190,7 +202,7 @@
       },
       "config": {
         "type": "number",
-        "expr": "kind == \"app\" ? float(p?.daysAhead ?? 21) : 0.0"
+        "expr": "kind == \"app\" \u0026\u0026 string(args?.heldFor ?? \"\") == \"\" ? float(p?.daysAhead ?? 21) : 0.0"
       }
     },
     {
@@ -296,7 +308,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let em = lower(trim(string(args?.email ?? \"\"))); let nm = trim(string(args?.name ?? \"\")); let ph = trim(string(args?.phone ?? \"\")); let given = args?.answers ?? {};\nlet qs = page?.questions ?? []; let missing = filter(qs, #?.required == true \u0026\u0026 trim(string(given[string(#?.id ?? \"\")] ?? \"\")) == \"\");\n{problem: state != nil ? \"there is already a booking \" + target : page == nil ? \"there is no booking link \" + string(args?.page ?? \"\") : kind != \"app\" \u0026\u0026 string(page.owner) != string(me) ? \"only its owner books on a booking link for somebody\"\n   : string(page.status ?? \"active\") != \"active\" ? \"this link takes no bookings right now\" : kind == \"app\" \u0026\u0026 len(string(args?.secret ?? \"\")) \u003c 20 ? \"a visitor's booking needs its secret\" : !when.ok ? when.problem\n   : nm == \"\" ? \"give your name\" : !(em matches \"^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$\") ? \"give a valid email address\" : string(page.where ?? \"\") == \"phone\" \u0026\u0026 len(ph) \u003c 5 ? \"give a phone number to call\" : kind == \"app\" \u0026\u0026 len(missing) \u003e 0 ? \"answer: \" + string(missing[0]?.label ?? \"\") : \"\",\n taken: any(slots ?? [], string(#.booking ?? \"\") != \"\" ? string(#.booking) != target : string(#.until ?? \"\") \u003e when.now) || len(filter(occ ?? [], (#.status ?? \"confirmed\") != \"cancelled\" \u0026\u0026 (#.transparency ?? \"opaque\") != \"transparent\" \u0026\u0026 string(#.event ?? \"\") != \"cb-\" + target)) \u003e 0,\n booking: fromPairs(filter([[\"page\", string(args?.page ?? \"\")], [\"owner\", when.person], [\"name\", nm], [\"email\", em], [\"phone\", ph], [\"zone\", string(args?.zone ?? \"\")], [\"start\", when.start], [\"end\", when.end], [\"status\", \"booked\"], [\"moves\", 0],\n   [\"answers\", map(filter(qs, trim(string(given[string(#?.id ?? \"\")] ?? \"\")) != \"\"), ({question: string(#.label), answer: trim(string(given[string(#.id)]))}))],\n   [\"secret\", string(args?.secret ?? \"\")], [\"manageUrl\", string(args?.manageUrl ?? \"\") matches \"^https?://[^\\\\s]+$\" ? string(args.manageUrl) : \"\"], [\"changedBy\", kind == \"app\" ? \"visitor\" : \"owner\"]], type(#[1]) != \"string\" || #[1] != \"\")),\n claims: map(when.claims, { let c = #; let was = find(slots ?? [], string(#._id) == c.id); let v = {booking: target, of: \"calBooking\", person: when.person, start: c.start, end: c.end};\n   was == nil ? {id: c.id, values: v} : {id: c.id, expect: was._seq, set: fromPairs(concat(toPairs(v), [[\"until\", nil], [\"heldFor\", nil]]))} })}"
+        "expr": "let em = lower(trim(string(args?.email ?? \"\"))); let nm = trim(string(args?.name ?? \"\")); let ph = trim(string(args?.phone ?? \"\")); let given = args?.answers ?? {};\nlet hf = kind == \"app\" ? string(args?.heldFor ?? \"\") : \"\"; let kept = hf != \"\" \u0026\u0026 len(when.claims) \u003e 0 \u0026\u0026 all(when.claims, { let c = #; any(slots ?? [], string(#._id) == c.id \u0026\u0026 string(#.booking ?? \"\") == \"\" \u0026\u0026 string(#.heldFor ?? \"\") == hf) });\nlet qs = page?.questions ?? []; let missing = filter(qs, #?.required == true \u0026\u0026 trim(string(given[string(#?.id ?? \"\")] ?? \"\")) == \"\");\n{problem: state != nil ? \"there is already a booking \" + target : page == nil ? \"there is no booking link \" + string(args?.page ?? \"\") : kind != \"app\" \u0026\u0026 string(page.owner) != string(me) ? \"only its owner books on a booking link for somebody\"\n   : string(page.status ?? \"\") == \"closed\" || hf == \"\" \u0026\u0026 string(page.status ?? \"active\") != \"active\" ? \"this link takes no bookings right now\" : kind == \"app\" \u0026\u0026 hf == \"\" \u0026\u0026 page.forShop == true ? \"these times are sold in the shop: book one there\" : kind == \"app\" \u0026\u0026 len(string(args?.secret ?? \"\")) \u003c 20 ? \"a visitor's booking needs its secret\" : !when.ok ? when.problem\n   : nm == \"\" ? \"give your name\" : !(em matches \"^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+$\") ? \"give a valid email address\" : hf == \"\" \u0026\u0026 string(page.where ?? \"\") == \"phone\" \u0026\u0026 len(ph) \u003c 5 ? \"give a phone number to call\" : kind == \"app\" \u0026\u0026 hf == \"\" \u0026\u0026 len(missing) \u003e 0 ? \"answer: \" + string(missing[0]?.label ?? \"\") : \"\",\n taken: any(slots ?? [], string(#.booking ?? \"\") != \"\" ? string(#.booking) != target : string(#.until ?? \"\") \u003e when.now \u0026\u0026 (hf == \"\" || string(#.heldFor ?? \"\") != hf)) || !kept \u0026\u0026 len(filter(occ ?? [], (#.status ?? \"confirmed\") != \"cancelled\" \u0026\u0026 (#.transparency ?? \"opaque\") != \"transparent\" \u0026\u0026 string(#.event ?? \"\") != \"cb-\" + target)) \u003e 0,\n booking: fromPairs(filter([[\"page\", string(args?.page ?? \"\")], [\"owner\", when.person], [\"name\", nm], [\"email\", em], [\"phone\", ph], [\"zone\", string(args?.zone ?? \"\")], [\"start\", when.start], [\"end\", when.end], [\"status\", \"booked\"], [\"moves\", 0],\n   [\"answers\", map(filter(qs, trim(string(given[string(#?.id ?? \"\")] ?? \"\")) != \"\"), ({question: string(#.label), answer: trim(string(given[string(#.id)]))}))],\n   [\"secret\", string(args?.secret ?? \"\")], [\"manageUrl\", string(args?.manageUrl ?? \"\") matches \"^https?://[^\\\\s]+$\" ? string(args.manageUrl) : \"\"], [\"order\", hf == \"\" ? \"\" : string(args?.order ?? \"\")], [\"line\", hf == \"\" || args?.line == nil ? \"\" : int(args.line)], [\"changedBy\", kind == \"app\" ? \"visitor\" : \"owner\"]], type(#[1]) != \"string\" || #[1] != \"\")),\n claims: map(when.claims, { let c = #; let was = find(slots ?? [], string(#._id) == c.id); let v = {booking: target, of: \"calBooking\", person: when.person, start: c.start, end: c.end};\n   was == nil ? {id: c.id, values: v} : {id: c.id, expect: was._seq, set: fromPairs(concat(toPairs(v), [[\"until\", nil], [\"heldFor\", nil]]))} })}"
       }
     },
     {
@@ -525,6 +537,16 @@
     },
     {
       "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "notice",
+        "pin": "args"
+      }
+    },
+    {
+      "from": {
         "node": "page",
         "pin": "record"
       },
@@ -541,6 +563,16 @@
       "to": {
         "node": "far",
         "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "args"
+      },
+      "to": {
+        "node": "far",
+        "pin": "args"
       }
     },
     {

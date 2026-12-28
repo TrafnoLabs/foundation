@@ -104,6 +104,18 @@
       "description": "Where the visitor moves or cancels it"
     },
     {
+      "id": "order",
+      "name": "Order",
+      "type": "text",
+      "description": "Of a time sold in the shop: its order"
+    },
+    {
+      "id": "line",
+      "name": "Line",
+      "type": "number",
+      "description": "And which thing of that order, from 1"
+    },
+    {
       "id": "moves",
       "name": "Moves",
       "type": "number",

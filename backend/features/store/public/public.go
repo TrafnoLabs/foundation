@@ -50,8 +50,11 @@ type Deps struct {
 	Assets gtmlanding.AssetsFunc
 	// Book reaches the booking pages services are sold on (forge 74c-3)
 	Book func() gtmbook.Deps
-	Call Caller           // reaches Stripe through Billing's connection
-	Now  func() time.Time // time.Now when nil, for tests
+	// Links reaches the booking links people have in Calendar, which a shop
+	// sells times of without Go to market (forge 28n-5)
+	Links func() calendarbook.Personal
+	Call  Caller           // reaches Stripe through Billing's connection
+	Now   func() time.Time // time.Now when nil, for tests
 }
 
 func (d Deps) now() time.Time {

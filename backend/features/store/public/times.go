@@ -13,16 +13,16 @@ import (
 
 	calendarbook "github.com/SgtFlame/foundation/backend/features/calendar/book"
 	"github.com/SgtFlame/foundation/backend/features/decimal"
-	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
 	"github.com/SgtFlame/foundation/backend/features/live/bus"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/text/storehtml"
 )
 
 // Services (forge 74c-3). A service with a time is sold with one: the buyer
-// picks it from the business's booking page before they pay, it is held as
-// they go to pay, and the Go to market app books it once they have. The
-// holding is done here, and what follows an order by that app's triggers.
+// picks it from a booking page before they pay, it is held as they go to
+// pay, and booked once they have. The holding is done here, and what follows
+// an order by triggers: this app's for a person's booking link, Go to
+// market's for its booking pages (source.go).
 
 const (
 	zoneCookie = "shop_zone"
@@ -128,23 +128,6 @@ func (v *visit) zoned() *time.Location {
 	return time.UTC
 }
 
-func (v *visit) book() (gtmbook.Deps, bool) {
-	if v.d.Book == nil {
-		return gtmbook.Deps{}, false
-	}
-	return v.d.Book(), true
-}
-
-// bookingPage is where a product's times come from, or nil when there is
-// no such page any more.
-func (v *visit) bookingPage(p product) *gtmbook.Page {
-	d, ok := v.book()
-	if !ok || !p.timed() {
-		return nil
-	}
-	return gtmbook.Read(v.args.Context(), d, v.tenant, p.BookingPage)
-}
-
 // free is whether a time can still be had for a product: it is offered, or
 // it is held for this visitor's own unpaid order.
 func (v *visit) free(p product, at pick, own *order) (bool, error) {
@@ -155,17 +138,16 @@ func (v *visit) free(p product, at pick, own *order) (bool, error) {
 			}
 		}
 	}
-	page := v.bookingPage(p)
-	d, ok := v.book()
-	if page == nil || !ok || !page.Active {
+	src := v.sourceOf(p)
+	if src == nil || !src.active {
 		return false, nil
 	}
-	return v.offered(d, page, at)
+	return v.offered(src, at)
 }
 
-func (v *visit) offered(d gtmbook.Deps, page *gtmbook.Page, at pick) (bool, error) {
-	l, err := gtmbook.Times(v.args.Context(), d, v.tenant, page.ID, at.rep, at.start.Add(-time.Second), at.start.Add(time.Duration(page.Minutes+1)*time.Minute), 50)
-	return slices.ContainsFunc(l, func(f gtmbook.Free) bool { return f.Person == at.rep && f.Start.Equal(at.start) }), err
+func (v *visit) offered(src *source, at pick) (bool, error) {
+	l, err := v.freeTimes(src, at.rep, at.start.Add(-time.Second), at.start.Add(time.Duration(src.minutes+1)*time.Minute), 50)
+	return slices.ContainsFunc(l, func(f calendarbook.Free) bool { return f.Person == at.rep && f.Start.Equal(at.start) }), err
 }
 
 const goneTime = "That time was just taken. Choose another: nothing was charged."
@@ -177,8 +159,8 @@ func holdKey(order string, i int) string { return order + "-" + strconv.Itoa(i+1
 func (v *visit) hold(id string, p priced) (map[int]map[string]any, string) {
 	out := map[int]map[string]any{}
 	drop := func() {
-		for i := range out {
-			v.unhold(id, i)
+		for i, t := range out {
+			v.unhold(fmt.Sprint(t["page"]), id, i)
 		}
 	}
 	for i, x := range p.items {
@@ -195,41 +177,14 @@ func (v *visit) hold(id string, p priced) (map[int]map[string]any, string) {
 			drop()
 			return nil, goneTime
 		}
-		page := v.bookingPage(what)
-		if page == nil || !v.sandboxed() && !v.take(holdKey(id, i), page.ID, x.at) {
+		src := v.sourceOf(what)
+		if src == nil || !v.sandboxed() && !v.take(holdKey(id, i), src.ref, x.at) {
 			drop()
 			return nil, goneTime
 		}
-		out[i] = map[string]any{"page": page.ID, "rep": x.at.rep, "start": x.at.start.Format(time.RFC3339), "minutes": page.Minutes, "zone": v.zoned().String(), "url": v.home + "/o/" + id}
+		out[i] = map[string]any{"page": src.ref, "rep": x.at.rep, "start": x.at.start.Format(time.RFC3339), "minutes": src.minutes, "zone": v.zoned().String(), "url": v.home + "/o/" + id}
 	}
 	return out, ""
-}
-
-func (v *visit) take(key, page string, at pick) bool {
-	res := v.asBooking("gtm.slot.hold", key, map[string]any{"page": page, "rep": at.rep, "start": at.start.Format(time.RFC3339), "until": v.d.now().Add(holdFor).UTC().Format(time.RFC3339)})
-	if res != nil {
-		log.With("hold", key).Info(v.args.Context(), "a time could not be held: %v", res)
-	}
-	return res == nil
-}
-
-func (v *visit) unhold(order string, i int) {
-	if v.sandboxed() { // a trial holds no real time
-		return
-	}
-	if err := v.asBooking("gtm.slot.release", holdKey(order, i), map[string]any{}); err != nil {
-		// it is free again by itself when its hold runs out
-		log.With("order", order).Warn(v.args.Context(), "a held time was not let go: %v", err)
-	}
-}
-
-// asBooking sends a command as the Go to market app, whose the times are.
-func (v *visit) asBooking(typ, target string, args map[string]any) error {
-	res := v.sendAs(gtmbook.As(v.args.Context(), v.tenant), gtmbook.App, typ, target, args)
-	if res.Common.Code >= 300 {
-		return errors.New(res.Common.Message)
-	}
-	return nil
 }
 
 // described is a line on Stripe's page: what was chosen, when, and that it
@@ -249,8 +204,7 @@ func (l orderLine) described(zone *time.Location) string {
 }
 
 // choose fills the days of a page of times.
-func (v *visit) choose(t *storehtml.Times, page *gtmbook.Page, rep, here string) {
-	d, ok := v.book()
+func (v *visit) choose(t *storehtml.Times, src *source, rep, here string) {
 	l := v.zoned()
 	t.Zone, t.Zones = l.String(), zonesWith(l)
 	t.None = "There is no free time just now. Come back later"
@@ -258,15 +212,15 @@ func (v *visit) choose(t *storehtml.Times, page *gtmbook.Page, rep, here string)
 		t.None += ", or write to " + v.Email
 	}
 	t.None += "."
-	if page == nil || !ok || !page.Active {
+	if src == nil || !src.active {
 		return
 	}
-	times, err := gtmbook.Times(v.args.Context(), d, v.tenant, page.ID, rep, time.Time{}, time.Time{}, maxTimes)
+	times, err := v.freeTimes(src, rep, time.Time{}, time.Time{}, maxTimes)
 	if err != nil {
 		v.fail(err)
 		return
 	}
-	slices.SortStableFunc(times, func(a, b gtmbook.Free) int { return a.Start.Compare(b.Start) })
+	slices.SortStableFunc(times, func(a, b calendarbook.Free) int { return a.Start.Compare(b.Start) })
 	link := func(after string) string {
 		q := url.Values{"zone": {l.String()}}
 		for _, h := range t.Hidden {
@@ -345,11 +299,11 @@ func pickTime(v *visit) {
 	if o := x.options(); o != "" {
 		t.Title += ", " + o
 	}
-	page := v.bookingPage(*p)
-	if page != nil {
-		t.Lead = fmt.Sprintf("It takes %d minutes. It is kept for you while you pay.", page.Minutes)
+	src := v.sourceOf(*p)
+	if src != nil {
+		t.Lead = fmt.Sprintf("It takes %d minutes. It is kept for you while you pay.", src.minutes)
 	}
-	v.choose(&t, page, "", v.at("p", p.Slug)+"/times")
+	v.choose(&t, src, "", v.at("p", p.Slug)+"/times")
 	v.drawTimes(t)
 }
 
@@ -394,8 +348,7 @@ func newTime(v *visit) {
 	if v.c.Query("said") == "taken" {
 		t.Note = "That time was just taken. Choose another."
 	}
-	page := v.bookingPage(product{Kind: "service", ServiceHow: "book", BookingPage: l.Time.Page})
-	v.choose(&t, page, rep, here)
+	v.choose(&t, v.source(l.Time.Page), rep, here)
 	v.drawTimes(t)
 }
 
@@ -412,14 +365,13 @@ func moveTime(v *visit, f url.Values) {
 		v.to(home)
 		return
 	}
-	d, ok := v.book()
-	page := v.bookingPage(product{Kind: "service", ServiceHow: "book", BookingPage: l.Time.Page})
-	if !ok || page == nil {
+	src := v.source(l.Time.Page)
+	if src == nil {
 		v.to(home)
 		return
 	}
 	v.keepZone()
-	free, err := v.offered(d, page, at)
+	free, err := v.offered(src, at)
 	if err != nil {
 		trouble(v.c, err)
 		return
@@ -429,25 +381,25 @@ func moveTime(v *visit, f url.Values) {
 	switch {
 	case !free || v.sandboxed(): // a trial books nothing
 	case l.Time.State == "booked":
-		free = at.rep == l.Time.Rep && v.asBooking("gtm.booking.move", l.Time.Booking, map[string]any{"start": start, "token": key}) == nil
+		free = at.rep == l.Time.Rep && v.moveBooking(src, l.Time.Booking, key, start) == nil
 	default:
-		if free = v.take(key, page.ID, at); free {
+		if free = v.take(key, src.ref, at); free {
 			// paid already, so it is booked on the spot
-			l.Time.Booking = "so-" + key
-			if err := v.asBooking("gtm.booking.make", l.Time.Booking, map[string]any{"page": page.ID, "rep": at.rep, "start": start, "name": o.buyer(), "email": o.Email, "zone": v.zoned().String(),
-				"cancelToken": key, "cancelUrl": home, "heldFor": key, "order": o.ID, "line": i + 1}); err != nil {
-				v.unhold(o.ID, i)
+			id, err := v.makeBooking(src, o, i, at)
+			if err != nil {
+				v.unhold(src.ref, o.ID, i)
 				log.With("order", o.ID).Error(v.args.Context(), err, "a time chosen again was not booked")
 				free = false
 			}
+			l.Time.Booking = id
 		}
 	}
 	if !free {
 		v.to(here + "?said=taken")
 		return
 	}
-	// the Go to market app tells the order too; this way the page that
-	// comes next has it already
+	// a trigger tells the order too; this way the page that comes next has
+	// it already
 	v.told(v.command("store.order.timed", o.ID, map[string]any{"line": i + 1, "state": "booked", "booking": l.Time.Booking, "start": start, "rep": at.rep}), home)
 }
 

@@ -45,6 +45,7 @@ type Page struct {
 	Move      bool // a booking may be moved
 	File      bool // gives a file for the visitor's calendar
 	Mails     bool // confirms by mail
+	Sold      bool // its times are sold in the shop, not booked here
 }
 
 // Booking is what a visitor sends.
@@ -227,6 +228,8 @@ func (s *Server) page(c *gin.Context) {
 	w := view{State: "book", Page: v.page, Embed: c.Query("embed") == "1", Times: Path + v.page.Token + "/times"}
 	if !v.page.Active {
 		w.State = "paused"
+	} else if v.page.Sold {
+		w.State = "sold"
 	}
 	render(c, http.StatusOK, w)
 }
@@ -245,6 +248,10 @@ type day struct {
 
 func (s *Server) times(c *gin.Context) {
 	if v, ok := s.open(c, true, false); ok {
+		if v.page.Sold { // the shop shows them
+			v.say(http.StatusNotFound, "These times are booked in the shop.")
+			return
+		}
 		v.times()
 	}
 }

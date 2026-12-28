@@ -48,6 +48,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 {{else if eq .State "paused"}}
   <h1>{{.Page.Name}}</h1>
   <p class="muted">This page is not taking bookings right now.</p>
+{{else if eq .State "sold"}}
+  <h1>{{.Page.Name}}</h1>
+  <p class="muted">These times are booked in the shop. Ask {{if .Page.Who}}{{.Page.Who}}{{else}}whoever sent you this link{{end}} for its address.</p>
 {{else if eq .State "cancel"}}
   <h1>{{if .Moves}}Your booking{{else}}Cancel your booking{{end}}</h1>
   <div class="card">
@@ -74,7 +77,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 {{else if eq .State "cancelled"}}
   <h1>Your booking is cancelled</h1>
   <div class="card"><strong>{{.Page.Name}}</strong><p class="muted">{{.When}}</p></div>
-  {{if .Page.Active}}<p><a href="/book/{{.Page.Token}}">Book another time</a></p>{{end}}
+  {{if and .Page.Active (not .Page.Sold)}}<p><a href="/book/{{.Page.Token}}">Book another time</a></p>{{end}}
 {{else}}
   <h1>{{.Page.Name}}</h1>
   <p class="muted">{{if .Page.Who}}With {{.Page.Who}} · {{end}}{{.Page.Minutes}} minutes{{if .Page.Where}} · {{.Page.Where}}{{end}}</p>

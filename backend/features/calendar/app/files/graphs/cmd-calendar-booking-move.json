@@ -148,7 +148,7 @@
       },
       "config": {
         "type": "number",
-        "expr": "kind == \"app\" ? float(p?.noticeHours ?? 4) : 0.0"
+        "expr": "kind == \"app\" \u0026\u0026 string(state?.order ?? \"\") == \"\" ? float(p?.noticeHours ?? 4) : 0.0"
       }
     },
     {
@@ -160,7 +160,7 @@
       },
       "config": {
         "type": "number",
-        "expr": "kind == \"app\" ? float(p?.daysAhead ?? 21) : 0.0"
+        "expr": "kind == \"app\" \u0026\u0026 string(state?.order ?? \"\") == \"\" ? float(p?.daysAhead ?? 21) : 0.0"
       }
     },
     {
@@ -290,7 +290,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let ids = map(when.claims, #.id);\n{problem: state == nil ? \"there is no booking \" + target : (kind == \"app\" ? string(args?.secret ?? \"\") == \"\" || string(args.secret) != string(state.secret ?? \"\") : string(state.owner) != string(me)) ? \"the link is not valid\" : string(state.status ?? \"\") != \"booked\" ? \"the booking is cancelled\" : page == nil || string(page.status ?? \"\") == \"closed\" || kind == \"app\" \u0026\u0026 string(page.status ?? \"\") != \"active\" ? \"this link takes no bookings right now\"\n   : !when.ok ? when.problem : string(state.start) == when.start ? \"it is at that time already\" : string(state.end) \u003c when.now ? \"it is over\" : kind == \"app\" \u0026\u0026 int(state.moves ?? 0) \u003e= 10 ? \"it was moved too often: cancel it and book again\" : \"\",\n taken: any(slots ?? [], string(#.booking ?? \"\") != \"\" ? string(#.booking) != target : string(#.until ?? \"\") \u003e when.now) || len(filter(occ ?? [], (#.status ?? \"confirmed\") != \"cancelled\" \u0026\u0026 (#.transparency ?? \"opaque\") != \"transparent\" \u0026\u0026 string(#.event ?? \"\") != \"cb-\" + target)) \u003e 0,\n set: {start: when.start, end: when.end, moves: int(state?.moves ?? 0) + 1, remindedAt: nil, changedBy: kind == \"app\" ? \"visitor\" : \"owner\"},\n claims: concat(map(filter(had ?? [], !(string(#._id) in ids)), ({id: string(#._id), delete: true})), map(when.claims, { let c = #; let was = find(slots ?? [], string(#._id) == c.id); let v = {booking: target, of: \"calBooking\", person: when.person, start: c.start, end: c.end};\n   was == nil ? {id: c.id, values: v} : {id: c.id, expect: was._seq, set: fromPairs(concat(toPairs(v), [[\"until\", nil], [\"heldFor\", nil]]))} }))}"
+        "expr": "let ids = map(when.claims, #.id);\n{problem: state == nil ? \"there is no booking \" + target : (kind == \"app\" ? string(args?.secret ?? \"\") == \"\" || string(args.secret) != string(state.secret ?? \"\") : string(state.owner) != string(me)) ? \"the link is not valid\" : string(state.status ?? \"\") != \"booked\" ? \"the booking is cancelled\" : page == nil || string(page.status ?? \"\") == \"closed\" || kind == \"app\" \u0026\u0026 string(page.status ?? \"\") != \"active\" ? \"this link takes no bookings right now\"\n   : !when.ok ? when.problem : string(state.start) == when.start ? \"it is at that time already\" : string(state.end) \u003c when.now ? \"it is over\" : kind == \"app\" \u0026\u0026 string(state.order ?? \"\") == \"\" \u0026\u0026 int(state.moves ?? 0) \u003e= 10 ? \"it was moved too often: cancel it and book again\" : \"\",\n taken: any(slots ?? [], string(#.booking ?? \"\") != \"\" ? string(#.booking) != target : string(#.until ?? \"\") \u003e when.now) || len(filter(occ ?? [], (#.status ?? \"confirmed\") != \"cancelled\" \u0026\u0026 (#.transparency ?? \"opaque\") != \"transparent\" \u0026\u0026 string(#.event ?? \"\") != \"cb-\" + target)) \u003e 0,\n set: {start: when.start, end: when.end, moves: int(state?.moves ?? 0) + 1, remindedAt: nil, changedBy: kind == \"app\" ? \"visitor\" : \"owner\"},\n claims: concat(map(filter(had ?? [], !(string(#._id) in ids)), ({id: string(#._id), delete: true})), map(when.claims, { let c = #; let was = find(slots ?? [], string(#._id) == c.id); let v = {booking: target, of: \"calBooking\", person: when.person, start: c.start, end: c.end};\n   was == nil ? {id: c.id, values: v} : {id: c.id, expect: was._seq, set: fromPairs(concat(toPairs(v), [[\"until\", nil], [\"heldFor\", nil]]))} }))}"
       }
     },
     {
@@ -519,6 +519,16 @@
     },
     {
       "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "notice",
+        "pin": "state"
+      }
+    },
+    {
+      "from": {
         "node": "page",
         "pin": "record"
       },
@@ -535,6 +545,16 @@
       "to": {
         "node": "far",
         "pin": "kind"
+      }
+    },
+    {
+      "from": {
+        "node": "event",
+        "pin": "state"
+      },
+      "to": {
+        "node": "far",
+        "pin": "state"
       }
     },
     {

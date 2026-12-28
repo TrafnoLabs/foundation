@@ -119,6 +119,12 @@
             "description": "The address they come from"
           },
           {
+            "id": "forShop",
+            "type": "bool",
+            "optional": true,
+            "description": "Its times are sold in the shop, on a product: nobody books them for nothing on its own page"
+          },
+          {
             "id": "status",
             "type": "string",
             "optional": true,
@@ -264,7 +270,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "fromPairs(filter([[\"name\", vname], [\"intro\", vintro], [\"minutes\", vminutes], [\"where\", vwhere], [\"whereText\", vwhereText], [\"hours\", vhours], [\"calendar\", vcalendar], [\"before\", vbefore], [\"after\", vafter], [\"noticeHours\", vnoticeHours], [\"daysAhead\", vdaysAhead], [\"dayLimit\", vdayLimit], [\"questions\", vquestions], [\"connection\", vconnection], [\"from\", vfrom], [\"status\", vstatus], [\"newLink\", vnewLink]], #[1] != nil))"
+        "expr": "fromPairs(filter([[\"name\", vname], [\"intro\", vintro], [\"minutes\", vminutes], [\"where\", vwhere], [\"whereText\", vwhereText], [\"hours\", vhours], [\"calendar\", vcalendar], [\"before\", vbefore], [\"after\", vafter], [\"noticeHours\", vnoticeHours], [\"daysAhead\", vdaysAhead], [\"dayLimit\", vdayLimit], [\"questions\", vquestions], [\"connection\", vconnection], [\"from\", vfrom], [\"forShop\", vforShop], [\"status\", vstatus], [\"newLink\", vnewLink]], #[1] != nil))"
       }
     },
     {
@@ -644,6 +650,16 @@
       "to": {
         "node": "args",
         "pin": "vfrom"
+      }
+    },
+    {
+      "from": {
+        "node": "call",
+        "pin": "forShop"
+      },
+      "to": {
+        "node": "args",
+        "pin": "vforShop"
       }
     },
     {

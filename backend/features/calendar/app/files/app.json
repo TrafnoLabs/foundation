@@ -123,6 +123,20 @@
       "action": "entity:calBooking.update",
       "title": "Keep what telling people came to",
       "description": "The app alone: keeps on the target booking what came of telling people: event, confirmedAt, remindedAt, problem."
+    },
+    {
+      "type": "slot.hold",
+      "graph": "cmd-calendar-slot-hold",
+      "action": "entity:calBookingSlot.create",
+      "title": "Hold a time while a buyer pays",
+      "description": "The app that sells it sends this when a buyer goes to pay, the target what it is held for, <order>-<line>: the times it lasts are kept until the time given, and again for the same target keeps them longer. Refused with slot_taken when somebody else has the time."
+    },
+    {
+      "type": "slot.release",
+      "graph": "cmd-calendar-slot-release",
+      "action": "entity:calBookingSlot.delete",
+      "title": "Let a held time go",
+      "description": "The app that sells it sends this when an order is not paid, the target what the time was held for, <order>-<line>. One that was booked stays booked."
     }
   ],
   "roles": [

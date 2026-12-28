@@ -133,6 +133,13 @@
       "description": "The address confirmations come from"
     },
     {
+      "id": "forShop",
+      "name": "Sold in the shop",
+      "type": "bool",
+      "description": "Its times are sold on a product of the shop (forge 28n-5): nobody books one on its own page without paying",
+      "default": false
+    },
+    {
       "id": "status",
       "name": "Status",
       "type": "enum",

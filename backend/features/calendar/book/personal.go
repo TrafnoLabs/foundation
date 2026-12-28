@@ -103,8 +103,25 @@ func Link(ctx context.Context, js JetStreamFor, base string, tenant uint64, page
 	return strings.TrimRight(base, "/") + Path + PersonalLetter + strconv.FormatUint(tenant, 10) + "." + page + "." + sign(k, tenant, page, version), nil
 }
 
-func (Personal) as(ctx context.Context, tenant uint64) features.ServiceArgs {
+// As is the Calendar app in a tenant, who reads and books.
+func As(ctx context.Context, tenant uint64) features.ServiceArgs {
 	return features.ServiceArgs{Ctx: ctx, Principal: features.AppPrincipal(tenant, App)}
+}
+
+func (Personal) as(ctx context.Context, tenant uint64) features.ServiceArgs { return As(ctx, tenant) }
+
+// ForShop is a booking link whose times a shop sells (forge 28n-5), or nil
+// when there is none any more.
+func (k Personal) ForShop(ctx context.Context, tenant uint64, id string) *Page {
+	if !ValidID(id) {
+		return nil
+	}
+	p, r, open := k.read(ctx, tenant, id)
+	if p == nil || Str(r, "status") == "closed" {
+		return nil
+	}
+	p.Active = p.Active && open
+	return p
 }
 
 func (Personal) Letter() string { return PersonalLetter }
@@ -119,7 +136,7 @@ func (k Personal) read(ctx context.Context, tenant uint64, id string) (*Page, da
 		return nil, nil, false
 	}
 	p := &Page{Tenant: tenant, ID: id, Name: Str(r, "name"), Intro: Str(r, "intro"), Minutes: Num(r, "minutes", 30), Move: true, File: true,
-		Mails: Str(r, "connection") != "" && Str(r, "from") != "", Phone: Str(r, "where") == "phone", Active: Str(r, "status") == "active"}
+		Mails: Str(r, "connection") != "" && Str(r, "from") != "", Phone: Str(r, "where") == "phone", Active: Str(r, "status") == "active", Sold: strings.TrimSpace(string(r["forShop"])) == "true"}
 	switch Str(r, "where") {
 	case "link":
 		p.Where = "online"
