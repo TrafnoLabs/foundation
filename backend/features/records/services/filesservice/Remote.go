@@ -83,6 +83,20 @@ func (x remote) PutPart(ctx context.Context, tenant uint64, upload string, index
 	return failed(x.svc.PutPart(PutPartArgs{ServiceArgs: argsFor(ctx, tenant), Upload: upload, Index: index, Data: content}).Common)
 }
 
+// GetPart reads one part of an upload back.
+func (x remote) GetPart(ctx context.Context, tenant uint64, upload string, index int) ([]byte, error) {
+	res := x.svc.GetPart(GetPartArgs{ServiceArgs: argsFor(ctx, tenant), Upload: upload, Index: index})
+	if res.Common.ErrorCode == "no_part" {
+		return nil, files.ErrNoPart
+	}
+	return res.Data, failed(res.Common)
+}
+
+// DropParts removes an upload's parts.
+func (x remote) DropParts(ctx context.Context, tenant uint64, upload string, parts int) error {
+	return failed(x.svc.DropParts(DropPartsArgs{ServiceArgs: argsFor(ctx, tenant), Upload: upload, Parts: parts}).Common)
+}
+
 // joinTime is how long joining a file of gigabytes may take.
 const joinTime = 15 * time.Minute
 

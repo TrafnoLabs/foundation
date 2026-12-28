@@ -14,15 +14,19 @@ function NameDialog({
   title,
   onClose,
   onCreate,
+  initial = '',
+  action = 'Create',
   children,
 }: {
   open: boolean
   title: string
   onClose: () => void
   onCreate: (name: string) => void
+  initial?: string // the name it opens with, for a rename
+  action?: string
   children?: ReactNode
 }) {
-  const [name, setName] = useState('')
+  const [name, setName] = useState(initial)
   const valid = name.trim() !== ''
 
   const submit = () => {
@@ -49,7 +53,7 @@ function NameDialog({
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
         <Button onClick={submit} disabled={!valid}>
-          Create
+          {action}
         </Button>
       </DialogActions>
     </Dialog>

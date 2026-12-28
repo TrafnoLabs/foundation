@@ -55,6 +55,10 @@ func (p *Proxy) Members(args tenantservice.MembersArgs) tenantservice.MembersRes
 	return services.Call[tenantservice.MembersResponse](p.C, Service, "Members", args)
 }
 
+func (p *Proxy) SecondFactor(args tenantservice.SecondFactorArgs) tenantservice.SecondFactorResponse {
+	return services.Call[tenantservice.SecondFactorResponse](p.C, Service, "SecondFactor", args)
+}
+
 func (p *Proxy) AddMember(args tenantservice.AddMemberArgs) tenantservice.AddMemberResponse {
 	return services.Call[tenantservice.AddMemberResponse](p.C, Service, "AddMember", args)
 }

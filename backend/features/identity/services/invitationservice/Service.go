@@ -198,6 +198,9 @@ type AcceptResponse struct {
 	Session    identity.Session
 	Account    identityservice.Account
 	RetryAfter time.Duration // with 429 too_many_attempts
+	// Step is what is left, in place of the session, for an account with a
+	// second step (forge 88l-2): identityservice.GiveStep.
+	Step *identity.Step
 }
 
 type SweepArgs struct {

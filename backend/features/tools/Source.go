@@ -25,7 +25,9 @@ type Source struct {
 // Available is every server tool the principal's tenant has: the tools.tool
 // contributions, then each source's, a name already taken left out.
 func Available(reg *extensions.Registry, args features.ServiceArgs) []Tool {
-	out := slices.DeleteFunc(slices.Clone(Tools.All(reg)), func(t Tool) bool { return !authz.HasApp(args.Principal.TenantID, t.App) })
+	out := slices.DeleteFunc(slices.Clone(Tools.All(reg)), func(t Tool) bool {
+		return !authz.HasApp(args.Principal.TenantID, t.App) || t.Offered != nil && !t.Offered(args)
+	})
 	seen := map[string]bool{}
 	for _, t := range out {
 		seen[t.ID] = true

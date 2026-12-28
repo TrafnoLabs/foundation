@@ -13,11 +13,13 @@ import (
 // Ops are the operations a server runs; local ones are left out.
 func Ops(svc filesservice.Service) map[string]services.Handler {
 	return map[string]services.Handler{
-		"PutPart":  services.Unary(svc.PutPart),
-		"Put":      services.Unary(svc.Put),
-		"Uploader": services.Unary(svc.Uploader),
-		"Get":      services.Streamed(svc.Get),
-		"Delete":   services.Unary(svc.Delete),
+		"PutPart":   services.Unary(svc.PutPart),
+		"GetPart":   services.Unary(svc.GetPart),
+		"DropParts": services.Unary(svc.DropParts),
+		"Put":       services.Unary(svc.Put),
+		"Uploader":  services.Unary(svc.Uploader),
+		"Get":       services.Streamed(svc.Get),
+		"Delete":    services.Unary(svc.Delete),
 	}
 }
 

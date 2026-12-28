@@ -12,7 +12,8 @@
 import * as Y from 'yjs'
 import { Engine, type CellId, type Change, type Content, type Layout, type Source, type TableValues } from './engine.ts'
 import { keep, readKept, rewrite, shown, tokens, type Extent, type Places, type Ref } from './formula.ts'
-import { isDatePattern } from './format.ts'
+import { isDatePattern, show } from './format.ts'
+import type { LinkedTables } from './linked.ts'
 import { byRank, run } from './rank.ts'
 import { dateOf, isError, numberText, readNumber, type Value } from './values.ts'
 
@@ -89,20 +90,24 @@ export class Workbook implements Source, Places {
   // What this person's own changes carry, so undo takes back only them
   readonly own = { own: true }
   lent?: (sheet: string, col: string, row: string) => Value | undefined
-  table?: (id: string) => TableValues | undefined
-  tableRef?: (name: string, inside: string) => string | undefined
-  tableName?: (table: string, col?: string, row?: string) => string | undefined
+  // The apps' tables that stand in it (80b-1), when something reads them
+  linked?: LinkedTables
+  table = (id: string): TableValues | undefined => this.linked?.values(id)
+  tableRef = (name: string, inside: string) => this.linked?.ref(name, inside)
+  tableName = (table: string, col?: string, row?: string) => this.linked?.name(table, col, row)
+  lends = (sheet: string) => this.linked?.has(sheet) ?? false
 
   private readonly sheetMap: Y.Map<unknown>
   private readonly open = new Map<string, Sheet>()
   private order?: SheetInfo[]
+  private depth = 0
   private readonly listeners = new Set<(c: Changed) => void>()
 
   constructor(doc: Y.Doc = new Y.Doc()) {
     this.doc = doc
     this.sheetMap = doc.getMap('sheets')
     this.engine = new Engine(this)
-    this.undo = new Y.UndoManager(doc, { trackedOrigins: new Set([this.own]), captureTimeout: 0 })
+    this.undo = new Y.UndoManager(doc, { trackedOrigins: new Set([this.own]), captureTimeout: 0, captureTransaction: (t) => t.changed.size > 0 })
     for (const id of this.sheetIds()) this.opened(id)
     this.engine.rebuild()
     doc.on('afterTransaction', this.onTransaction)
@@ -184,6 +189,14 @@ export class Workbook implements Source, Places {
     return this.column(at.sheet, at.col)?.get(at.row)
   }
 
+  // What a cell holds as it would be copied: a linked table's value too
+  held(at: CellId): Content | undefined {
+    const v = this.lent?.(at.sheet, at.col, at.row)
+    return v === undefined ? this.content(at) : v === null || isError(v) ? undefined : v
+  }
+
+  display = (v: Value, format?: string) => show(v, format).text
+
   value(at: CellId): Value {
     return this.engine.value(at.sheet, at.col, at.row)
   }
@@ -193,7 +206,8 @@ export class Workbook implements Source, Places {
     const s = this.open.get(at.sheet)
     if (!s) return {}
     const [c, r, own] = [s.cols.get(`${at.col}/look`), s.rows.get(`${at.row}/look`), s.looks.get(`${at.col}.${at.row}`)] as (Look | undefined)[]
-    return c || r ? without({ ...c, ...r, ...own }) : (own ?? {})
+    const lent = this.linked?.look(at)
+    return c || r || lent ? without({ ...lent, ...c, ...r, ...own }) : (own ?? {})
   }
 
   // Cells that have a look of their own
@@ -210,6 +224,10 @@ export class Workbook implements Source, Places {
 
   extras(sheet: string): [string, Record<string, unknown>][] {
     return [...(this.open.get(sheet)?.extras.entries() ?? [])].filter((e): e is [string, Record<string, unknown>] => !!e[1] && typeof e[1] === 'object').sort((a, b) => (a[0] < b[0] ? -1 : 1))
+  }
+
+  extra(sheet: string, id: string): Record<string, unknown> | undefined {
+    return this.open.get(sheet)?.extras.get(id) as Record<string, unknown> | undefined
   }
 
   colId = (sheet: string, at: number) => this.layout(sheet)?.cols[at]
@@ -258,10 +276,21 @@ export class Workbook implements Source, Places {
   // Changing. Everything one gesture does is one thing to undo.
 
   change(f: () => void) {
-    this.doc.transact(f, this.own)
+    const before = this.undo.undoStack.length
+    this.depth++
+    try {
+      this.doc.transact(f, this.own)
+    } finally {
+      this.depth--
+      if (this.depth === 0) this.linked?.changed(before)
+    }
   }
 
   setContent(at: CellId, content: Content | undefined) {
+    if (this.lent?.(at.sheet, at.col, at.row) !== undefined) {
+      this.change(() => this.linked!.give(at, content))
+      return
+    }
     this.change(() => {
       const s = this.open.get(at.sheet)
       const key = `${at.col}.${at.row}`
@@ -290,6 +319,7 @@ export class Workbook implements Source, Places {
 
   type(at: CellId, text: string) {
     const t = this.read(at, text)
+    if (this.lent?.(at.sheet, at.col, at.row) !== undefined) return this.setContent(at, t.content)
     this.change(() => {
       this.setContent(at, t.content)
       if (t.format && !this.look(at).n) this.setLook([at], { n: t.format })
@@ -325,7 +355,7 @@ export class Workbook implements Source, Places {
 
   // A cell's content as a person would type it again
   editText(at: CellId): string {
-    const c = this.content(at)
+    const c = this.held(at)
     if (c === undefined) return ''
     if (typeof c === 'object') return `=${shown(c.f, at.sheet, this)}`
     if (typeof c === 'boolean') return c ? 'TRUE' : 'FALSE'
@@ -348,7 +378,7 @@ export class Workbook implements Source, Places {
         const s = this.open.get(at.sheet)
         if (!s) continue
         const key = `${at.col}.${at.row}`
-        const under = { ...(s.cols.get(`${at.col}/look`) as Look | undefined), ...(s.rows.get(`${at.row}/look`) as Look | undefined) } as Record<string, unknown>
+        const under = { ...this.linked?.look(at), ...(s.cols.get(`${at.col}/look`) as Look | undefined), ...(s.rows.get(`${at.row}/look`) as Look | undefined) } as Record<string, unknown>
         const now = { ...(s.looks.get(key) as Record<string, unknown> | undefined) }
         for (const [k, v] of Object.entries(patch)) {
           if (v === undefined || v === false) {
@@ -392,6 +422,26 @@ export class Workbook implements Source, Places {
       s.layout = undefined // read anew by what else is in this change
     })
     return ids
+  }
+
+  // Puts rows or columns of these ids before place at, wherever they stood
+  // or if they were taken out
+  put(sheet: string, kind: Lanes, at: number, ids: readonly string[]) {
+    const s = this.open.get(sheet)
+    const l = this.layout(sheet)
+    if (!s || !l || l[kind].length + ids.length > limits[kind]) return
+    const places = this.room(s[kind], kind === 'rows' ? l.rowRanks : l.colRanks, Math.max(0, Math.min(at, l[kind].length)), ids.length)
+    this.change(() => {
+      ids.forEach((id, i) => {
+        s[kind].set(id, places[i])
+        if (s[kind].has(`${id}/x`)) s[kind].delete(`${id}/x`)
+      })
+      s.layout = undefined
+    })
+  }
+
+  laneGone(sheet: string, kind: Lanes, id: string): boolean {
+    return !!this.open.get(sheet)?.[kind].get(`${id}/x`)
   }
 
   // n places between two neighbours that are there now
@@ -454,13 +504,10 @@ export class Workbook implements Source, Places {
   }
 
   private freeName(name: string, but?: string): string {
-    name = name.replace(/[[\]*?/\\:]/g, ' ').trim().slice(0, 31) || 'Sheet'
-    let free = name
-    for (let i = 2; ; i++) {
-      const id = this.sheetId(free)
-      if (!id || id === but) return free
-      free = `${name.slice(0, 26)} (${i})`
-    }
+    return sheetLabel(name, (n) => {
+      const id = this.sheetId(n)
+      return !!id && id !== but
+    })
   }
 
   renameSheet(id: string, name: string) {
@@ -588,31 +635,68 @@ export class Workbook implements Source, Places {
     }
     this.doc.transact(() => {
       const ranks = run(file.sheets.length, '')
-      file.sheets.forEach((f, i) => {
-        const maps = this.mapsOf(f.id)
-        for (const kind of ['rows', 'cols'] as const) {
-          run(f[kind].length, '').forEach((rank, n) => maps[kind].set(f[kind][n], rank))
-          for (const id of f.gone?.[kind] ?? []) maps[kind].set(`${id}/x`, 1)
-          for (const [id, lane] of Object.entries(f.lanes?.[kind] ?? {})) {
-            if (lane.size) maps[kind].set(`${id}/size`, lane.size)
-            if (lane.hidden) maps[kind].set(`${id}/hidden`, true)
-            if (lane.look !== undefined && file.looks?.[lane.look]) maps[kind].set(`${id}/look`, file.looks[lane.look])
-          }
-        }
-        for (const [row, cells] of Object.entries(f.cells ?? {})) {
-          for (const [col, c] of Object.entries(cells)) maps.cells.set(`${col}.${row}`, c !== null && typeof c === 'object' ? { f: c.f } : c)
-        }
-        for (const [row, cells] of Object.entries(f.cellLooks ?? {})) {
-          for (const [col, n] of Object.entries(cells)) if (file.looks?.[n]) maps.looks.set(`${col}.${row}`, file.looks[n])
-        }
-        for (const [id, x] of Object.entries(f.extras ?? {})) maps.extras.set(id, x)
-        this.sheetMap.set(`${f.id}/name`, f.name)
-        if (f.freeze?.rows) this.sheetMap.set(`${f.id}/freezeRows`, f.freeze.rows)
-        if (f.freeze?.cols) this.sheetMap.set(`${f.id}/freezeCols`, f.freeze.cols)
-        this.sheetMap.set(f.id, ranks[i])
-      })
+      file.sheets.forEach((f, i) => this.putSheet(f, file.looks, f.name, ranks[i]))
     }, 'load')
     return true
+  }
+
+  // Puts a file's sheets in after those here, as one thing to undo. A
+  // workbook with nothing in it becomes the file. Why not, when it cannot.
+  addFile(raw: SheetFile): string | undefined {
+    let file: SheetFile
+    try {
+      file = checkFile(raw)
+    } catch (e) {
+      return (e as Error).message
+    }
+    const now = this.sheets()
+    const only = now.length === 1 && this.untouched(now[0].id) ? now[0].id : undefined
+    if (now.length + file.sheets.length > limits.sheets) return `a workbook has at most ${limits.sheets} sheets`
+    let cells = 0
+    for (const s of this.open.values()) for (const rows of s.columns.values()) cells += rows.size
+    for (const s of file.sheets) for (const row of Object.values(s.cells)) cells += Object.keys(row).length
+    if (cells > limits.cells) return `a workbook has at most ${limits.cells.toLocaleString('en-US')} filled cells`
+    if (file.sheets.some((s) => this.sheetMap.has(s.id))) return 'this file is in the workbook already'
+    const ranks = this.room(this.sheetMap, now.map((s) => String(this.sheetMap.get(s.id))), now.length, file.sheets.length)
+    const taken = new Set(now.filter((s) => s.id !== only).map((s) => s.name.toLowerCase()))
+    this.change(() => {
+      if (only) this.sheetMap.set(`${only}/x`, 1)
+      file.sheets.forEach((f, i) => {
+        const name = sheetLabel(f.name, (n) => taken.has(n.toLowerCase()))
+        taken.add(name.toLowerCase())
+        this.putSheet(f, file.looks, name, ranks[i])
+      })
+    })
+    return undefined
+  }
+
+  private untouched(id: string): boolean {
+    const s = this.open.get(id)!
+    return !s.cells.size && !s.looks.size && !s.extras.size
+  }
+
+  private putSheet(f: FileSheet, looks: Look[] | undefined, name: string, rank: string) {
+    const maps = this.mapsOf(f.id)
+    for (const kind of ['rows', 'cols'] as const) {
+      run(f[kind].length, '').forEach((r, n) => maps[kind].set(f[kind][n], r))
+      for (const id of f.gone?.[kind] ?? []) maps[kind].set(`${id}/x`, 1)
+      for (const [id, lane] of Object.entries(f.lanes?.[kind] ?? {})) {
+        if (lane.size) maps[kind].set(`${id}/size`, lane.size)
+        if (lane.hidden) maps[kind].set(`${id}/hidden`, true)
+        if (lane.look !== undefined && looks?.[lane.look]) maps[kind].set(`${id}/look`, looks[lane.look])
+      }
+    }
+    for (const [row, cells] of Object.entries(f.cells ?? {})) {
+      for (const [col, c] of Object.entries(cells)) maps.cells.set(`${col}.${row}`, c !== null && typeof c === 'object' ? { f: c.f } : c)
+    }
+    for (const [row, cells] of Object.entries(f.cellLooks ?? {})) {
+      for (const [col, n] of Object.entries(cells)) if (looks?.[n]) maps.looks.set(`${col}.${row}`, looks[n])
+    }
+    for (const [id, x] of Object.entries(f.extras ?? {})) maps.extras.set(id, x)
+    this.sheetMap.set(`${f.id}/name`, name)
+    if (f.freeze?.rows) this.sheetMap.set(`${f.id}/freezeRows`, f.freeze.rows)
+    if (f.freeze?.cols) this.sheetMap.set(`${f.id}/freezeCols`, f.freeze.cols)
+    this.sheetMap.set(f.id, rank)
   }
 
   // The workbook as its file's text: every formula with the value it came
@@ -722,6 +806,14 @@ function entry<T>(map: Map<string, Record<string, T>>, key: string): Record<stri
   let v = map.get(key)
   if (!v) map.set(key, (v = {}))
   return v
+}
+
+// A sheet's name as Excel would take it too, with a number when it is taken
+export function sheetLabel(name: string, taken: (name: string) => boolean): string {
+  name = name.replace(/[[\]*?/\\:]/g, ' ').trim().slice(0, 31) || 'Sheet'
+  let free = name
+  for (let i = 2; taken(free); i++) free = `${name.slice(0, 26)} (${i})`
+  return free
 }
 
 const without = (l: Record<string, unknown>): Look => Object.fromEntries(Object.entries(l).filter(([, v]) => v !== null)) as Look

@@ -46,21 +46,23 @@ func designed(params json.RawMessage) string {
 }
 
 // tag sets each template node's Src to its key path (root/row/title):
-// children and slot content alike, as the prefab.* commands find them.
-func tag(n *Node, parent string) {
+// children and slot content alike, as the prefab.* commands find them,
+// after of, which names the template when more than one is drawn.
+func tag(n *Node, of, parent string) {
 	if n == nil {
 		return
 	}
-	n.Src = n.Key
+	path := n.Key
 	if parent != "" {
-		n.Src = parent + "/" + n.Key
+		path = parent + "/" + n.Key
 	}
+	n.Src = of + path
 	for _, c := range n.Children {
-		tag(c, n.Src)
+		tag(c, of, path)
 	}
 	for _, list := range n.Slots {
 		for _, c := range list {
-			tag(c, n.Src)
+			tag(c, of, path)
 		}
 	}
 }

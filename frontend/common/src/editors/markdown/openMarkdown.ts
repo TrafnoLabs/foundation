@@ -3,6 +3,7 @@ import { Collab } from '../../services/Collab.ts'
 import { fileTypes } from '../../services/Volume.ts'
 import { MarkdownObject } from './MarkdownObject.ts'
 import { openDocument } from '../richtext/openDocument.ts'
+import { arrive } from '../sheet/arrivals.ts'
 import { openSheet } from '../sheet/openSheet.ts'
 import { revealLines } from './reveal.ts'
 
@@ -19,7 +20,8 @@ export async function openMarkdown(registry: EditorRegistry, path: readonly stri
 // Opens a file named by its path from the knowledge base root with its
 // extension ("veritas/notes.md"), selecting lines from…to when given; a
 // document file opens in the rich-text editor (its lines are its derived
-// Markdown's, not yet mapped to blocks), and a spreadsheet in its own
+// Markdown's, not yet mapped to blocks), and a spreadsheet in its own, at
+// the rows the lines tell of
 export async function openMarkdownAt(registry: EditorRegistry, path: string, lines?: [number, number]) {
   const parts = path.split('/')
   const name = parts.pop() ?? ''
@@ -31,7 +33,8 @@ export async function openMarkdownAt(registry: EditorRegistry, path: string, lin
     return
   }
   if (fileType.type === 'sheet') {
-    await openSheet(registry, stem)
+    const fileId = await openSheet(registry, stem)
+    if (fileId && lines) arrive(fileId, { lines })
     return
   }
   const fileId = await openMarkdown(registry, stem, fileType.type)

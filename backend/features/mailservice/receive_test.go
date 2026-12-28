@@ -14,6 +14,8 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/domains"
 	"github.com/SgtFlame/foundation/backend/features/domains/domainstest"
+	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/keeptest"
 	"github.com/SgtFlame/foundation/backend/features/mailfront/wire"
 	"github.com/SgtFlame/foundation/backend/features/mailservice"
 	"github.com/SgtFlame/foundation/backend/features/mailstore"
@@ -210,7 +212,13 @@ func TestPasswords(t *testing.T) {
 	refused(t, err, "only the person")
 	_, _, err = mailservice.AddPassword(person(50), r.d, "nobody@"+domain, "Phone")
 	refused(t, err, "no mailbox")
+	give := keeptest.Install(t, 50, nil) // forge 88l-4
+	if _, _, err := mailservice.AddPassword(person(50), r.d, maya, "Phone"); !identity.NeedsStep(err) {
+		t.Fatalf("a password with no second step: %v", err)
+	}
+	give()
 	p, text, err := mailservice.AddPassword(person(50), r.d, maya, "Phone")
+	identity.InstallSecretRule(nil)
 	if err != nil || len(text) != 29 || p.Hash != "" {
 		t.Fatal(p, text, err)
 	}

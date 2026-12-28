@@ -46,3 +46,69 @@ Built 2026-12-28.
 
 ### Not built
 Rows that grow shorter again when their wrapped text is gone, sorting and filters, merged cells, conditional formats, a list to choose from in a cell, comments, version history, several separate selections, moving a sheet's tab with the mouse, copying a sheet, `RAND`, printing.
+
+## Built in forge 80b-1: linked tables
+
+Built 2026-12-28. A table in a sheet that is an application's records: typed in there and it is changed in the app, changed in the app and it is so in the sheet. The personal budget (83c-1) is the first to give one.
+
+### For the application (`backend/features/sheets`)
+- **Register a `sheets.Table`** on `sheets.Tables` from the app's own `wiring` file: a live query, a command, a query of the choices a person has (`Choices`), and the app it belongs to. `sheets.tables` tells the browser which there are for the tenant.
+- **The query answers `sheets.Data`** for the params the sheet keeps, or null when there is no such thing for this person. Run `Data.Check` on it in the app's tests. It must answer the same to everyone who may read it, since each browser works out the sheet's formulas from it.
+  - A column has an id, a name, and may have a type (`text`, `number`, `date`, `bool`), a number format and a width.
+  - A row is a `line`, a `total`, or `new`: what is typed in a new row becomes a line once the columns it `needs` are there.
+  - A cell is `typed`, `worked` (worked out), `changed` (worked out and typed over, with its `base`) or `fixed`, and may have a `note`.
+  - Money and other exact numbers go as text, dates as `2027-01-31`. Ids are of letters, digits, `-` and `_`.
+- **The command takes the params with a `sheets.Write` beside them**, everything one gesture did: `changes`, `add` (its `key` is the new line's id), `remove`, `restore`. Put `sheets.WriteSchema` in its schema. It keeps all of it or none, in one commit.
+  - A change says what stood there as `seen`. Refuse it when `sheets.Same` says that something else does now: 1200 and 1200.00 are the same.
+  - A null value empties a cell, and puts a changed one back to what is worked out.
+  - Name a problem with `ChangePath`, `AddPath` or `RemovePath`, and the sheet shows it at the cell. Its message is read by the person who typed.
+- **An app that makes a workbook of its own** puts only the table's entry in it: `extras: {"<x>": {table, name, params}}`, `<x>` of letters and digits. The table lays itself out when the workbook is opened.
+
+### In the sheet (`src/sheets/linked.ts`)
+- **`LinkedTables` lends the grid and the formulas the app's values.** They are never in the document, the room's messages or the file. A formula that reads one is saved without its last value, so search and models do not find it by that way either.
+- **Each line has a row of its own whose id is made from the line's** (`laneId`). So a note or a formula beside a line goes with it when the app moves it, and two browsers that put in one new line's row put in the same one. A table grows downward and pushes what is under it. A line that goes leaves a note somebody wrote beside it under the table.
+- **Read and typed in as the person looking.** One who may open the workbook and not the records sees the place with *Not shared with you*, and formulas over it give `#N/A` to them alone.
+- **What is typed shows at once**, in italics until the app has it. A refusal says why, at the cell. Where somebody else's newer value stood in the way, *Use mine* sends it again over what is there now.
+- **A block pasted is one command and one undo**, together with what the same gesture changed in the sheet. Undo sends the app the values from before, and is refused where somebody has typed since.
+- **Formulas read it by name**: `=SUM(Plan[June])`, `=Plan[Rent, June]`, kept by ids. A column's name is its lines without its totals.
+
+### On the screen
+- *Put in a linked table* in the toolbar, where an app gives one. A table's menu takes the whole of it out of the sheet, and its records stay.
+- Names of columns are shaded, totals bold, a cell typed over has a corner in the accent colour, a refused one is red, and the row for new lines says *Add a line…*.
+- What there is to say of the cell one is on stands beside its text (under the grid on a phone): *Changed from 6,400.00* with *Put back*, *Worked out by …*, *Still needs Each month*.
+
+### Tested by
+- `src/sheets/linked.test.ts`: a made-up app with two browsers, one who is not let in, values looked for in the document, its messages and its file, and 500 lines by 14 columns changing live.
+- `go test ./features/sheets`.
+- Forge's `documentation/walks/080b-1.cjs`: two people and a phone, over an app the walk makes up.
+
+### Not built
+Any entity type as a table without an app giving it, sorting or filtering one in the sheet, choosing from a list in a cell.
+
+## Built in forge 80a-4: Excel and .csv files
+
+A file is brought in as sheets, and a spreadsheet is taken out as a file. What passes between the browser and the server is a **book** (`backend/features/text/xlsx/book.go`, `frontend/common/src/sheets/book.ts`): sheets of cells by place, with formulas as text. The server knows Excel's format and the browser knows what a formula means, and neither knows the other's part.
+
+### On the server
+- `features/text/xlsx` reads and writes `.xlsx` files with excelize (BSD-3-Clause), always in a child process (`xlsx.Child`, `FOUNDATION_XLSX_CHILD`, checked first in `cli/main.go`; forge's `cli` does the same). At most 10 MB, 160 MB unpacked and 45 seconds. A file it cannot read is an `ErrFile`, whose message is for the person.
+- `POST /api/v1/sheets/excel/read` and `/write` (`features/sheets/excel.go`, `services/Sheets.ts`) take the one as the body and answer with the other. They need the permission reading any document needs, and keep nothing.
+- What a book leaves out (`left`: charts, merged cells, notes, pivot tables, macros …) is named with its cells.
+
+### In the browser (`src/sheets`)
+- `fromBook` and `toBook`. A formula that cannot be worked out here keeps the value Excel last had, and is in `left`. Written out, each formula has its last value beside it, so that a program that works nothing out shows the figures too.
+- `fromCsv` finds the file's letters (UTF-8, UTF-16, Windows), what stands between its cells, and for each column whether the day or the month comes first. **A cell that begins with `=` is a text**, and `toCsv` puts a `'` before a text another program would run.
+- `Workbook.addFile` puts a file's sheets after those there, renamed where a name is taken (its formulas follow), as one change and so one undo.
+- `placeOfLines` finds the cells that lines of the file's derived text come from, so a citation in the chat opens the sheet at them (`editors/sheet/arrivals.ts`).
+
+### On the screen
+- *Excel and .csv files* in the sheet's toolbar: *Download as an Excel file*, *Download this sheet as .csv*, *Add an Excel or .csv file…*. A reader has the two downloads. A file dropped on the sheet is added too.
+- *Add PDF, Word, Excel and .csv files* in a Volume's toolbar, or files dropped on it: an Excel or .csv file becomes a spreadsheet of the folder and opens; none is written over.
+- *Not everything in the file came through* says what did not, and where.
+
+### Tested by
+- `go test ./features/text/xlsx ./features/sheets`: a file made by openpyxl and the same saved again by LibreOffice, out and in again, damaged files, a file that unpacks to more than is allowed, and 500,000 cells. Where LibreOffice is installed, it opens what was written and must find the same figures.
+- `src/sheets/files.test.ts`.
+- Forge's `documentation/walks/080a-4.cjs`: two people, a reader and a phone.
+
+### Not built
+Charts, merged cells, notes, conditional colours and choices in a cell, in or out; the older `.xls`; linked tables as more than their figures in a file taken out.

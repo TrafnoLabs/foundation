@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Alert, Box, Button, CircularProgress, Link, Paper, Stack, TextField, Typography } from '@mui/material'
 import { Invitations, ServiceError, type LookResponse } from '../services/Invitations.ts'
+import type { SessionResponse, Step } from '../services/Identity.ts'
+import SignInStep from '../session/secondStep/SignInStep.tsx'
 import { session } from '../session/session.ts'
 
 // Where an invitation's link leads (forge 88g): the person chooses how they
@@ -12,6 +14,7 @@ function Invite() {
   const [closed, setClosed] = useState<ServiceError>()
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
+  const [step, setStep] = useState<Step>()
   const [form, setForm] = useState({ username: '', displayName: '', password: '', confirm: '' })
   const field = (name: keyof typeof form) => ({
     value: form[name],
@@ -43,14 +46,21 @@ function Invite() {
   const mismatch = !known && form.confirm !== '' && form.confirm !== form.password
   const complete = form.password !== '' && (known || (form.username.trim() !== '' && form.confirm === form.password))
 
+  const signedIn = (resp: SessionResponse) => {
+    session.started(resp)
+    location.replace('/workbench')
+  }
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!complete) return
     setBusy(true)
     setError(undefined)
     try {
-      session.started(await Invitations.accept({ token, password: form.password, ...(known ? {} : { username: form.username, displayName: form.displayName }) }))
-      location.replace('/workbench')
+      const resp = await Invitations.accept({ token, password: form.password, ...(known ? {} : { username: form.username, displayName: form.displayName }) })
+      if (!resp.step) return signedIn(resp)
+      setStep(resp.step)
+      setBusy(false)
     } catch (err) {
       setError((err as Error).message)
       setBusy(false)
@@ -69,7 +79,21 @@ function Invite() {
           </Stack>
         </Paper>
       )}
-      {look && !closed && (
+      {step && (
+        <Paper variant="outlined" sx={{ width: '100%', maxWidth: 440, p: 3 }}>
+          <SignInStep
+            step={step}
+            username={known ?? form.username}
+            onSignedIn={signedIn}
+            onBack={(why) => {
+              setStep(undefined)
+              setForm((f) => ({ ...f, password: '' }))
+              setError(why)
+            }}
+          />
+        </Paper>
+      )}
+      {look && !closed && !step && (
         <Paper variant="outlined" sx={{ width: '100%', maxWidth: 440, p: 3 }}>
           <Stack component="form" spacing={2} onSubmit={submit} noValidate>
             <Typography variant="h5" component="h1">{look.name ? `Welcome, ${look.name}` : 'Welcome'}</Typography>

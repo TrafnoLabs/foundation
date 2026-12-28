@@ -34,6 +34,10 @@ type Rule struct {
 	NoRetention bool            `json:"noRetention"`
 	NoTraining  bool            `json:"noTraining"`
 	Fallback    string          `json:"fallback"`
+	// WebSearch lets work that has read the class search the web (forge
+	// 67c): the words of a search leave the tenant. Only confidential and
+	// mnpi need it.
+	WebSearch bool `json:"webSearch"`
 }
 
 // Allows tells whether r lets model (a catalog entry) read r's class.
@@ -148,6 +152,15 @@ func (p Policy) Check(model Model, held dataclass.Set) *Refusal {
 	}
 	_, refused := p.refuses(model, held)
 	return refused
+}
+
+// SearchesWith tells whether work that has read c may search the web: always
+// below confidential, else only when a rule says so.
+func (p Policy) SearchesWith(c dataclass.Class) bool {
+	if c.Rank() < dataclass.Confidential.Rank() {
+		return true
+	}
+	return c != dataclass.Closed && slices.ContainsFunc(p.Rules, func(r Rule) bool { return r.Class == c && r.WebSearch })
 }
 
 // ReadPolicy reads ai.policy as args's principal sees it; a reader that

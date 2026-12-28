@@ -939,3 +939,13 @@ A `mui.table` `actions` column with `menu` draws its actions behind one ⋮ on e
 
 ## Changed in forge 099-094: locked fields in a form
 `record.form` takes **`locked`**, the ids of fields it shows without letting them be changed, for a role that may change some fields of a record. The server's rules decide all the same (`Records.md` › *Changed in forge 099-094*).
+
+## Built in forge 97c-1: pointing at a thing in an app
+
+*Change this app*, in the ⋮ menu of an app's header, lets a person press anything in the app and be told what it is for. The page keeps its session, its state and what was typed; a press does nothing but tell.
+
+- **`Src` in a running page.** While a session is inspected, each node carries the places it came from, innermost first, separated by a space: `<prefab>@<version>:<key path in its template>` (no version for a draft), then where the instance it belongs to was put, outwards, and `page:<route> <prefab>:` for an app's page, its route as the manifest writes it. An ordinary session sends none of it. A repeated row has its template's path, not its own key.
+- **Asking.** The frame `ui.inspect {session, on}` begins and ends it; `ui.open` takes `inspect` so that a session opened again stays inspected. The service asks for `app.write` on the page's app each time (403 `access_denied`), and `ui.tree`'s `mayInspect` says whether the browser may offer it. It shows, never decides.
+- **The menu.** The `app.menu` primitive draws ⋮ (guide anchor `app-menu`) with what the browser offers for an app, and nothing when that is nothing. A frame of your own puts it in its header, after the title, as `appFrame` does.
+- **The pointing** is `startPointing` of `src/guides/pointer.ts`, shared with the Lesson editor's *Pick*: an outline on what is under the pointer, every press taken, Escape to end. `src/ui/inspect/drawn.ts` finds the node that drew an element through React's fragment references, so no wrapper is added and nothing is drawn anew when the mode begins or ends.
+- **What stands beside the app** is the first `ui.inspector` contribution whose `app` the viewer can open: a component given `{app, name, places, label, n}`, beside the app on a desktop and a sheet on a phone. Without one, *Change this app* is not offered. Forge's is the Requirements board.

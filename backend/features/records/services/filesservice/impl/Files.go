@@ -44,6 +44,36 @@ func (s *service) PutPart(args filesservice.PutPartArgs) filesservice.PutPartRes
 	return filesservice.PutPartResponse{Common: features.OK()}
 }
 
+func (s *service) GetPart(args filesservice.GetPartArgs) filesservice.GetPartResponse {
+	if f := s.unavailable(args.ServiceArgs); f != nil {
+		return filesservice.GetPartResponse{Common: *f}
+	}
+	if f := badUpload(args.ServiceArgs, args.Upload); f != nil {
+		return filesservice.GetPartResponse{Common: *f}
+	}
+	raw, err := s.store.GetPart(args.Context(), args.Principal.TenantID, args.Upload, args.Index)
+	if errors.Is(err, files.ErrNoPart) {
+		return filesservice.GetPartResponse{Common: *args.Fail(http.StatusNotFound, log.Code("no_part").Wrap(err))}
+	}
+	if err != nil {
+		return filesservice.GetPartResponse{Common: *args.Fail(http.StatusInternalServerError, err)}
+	}
+	return filesservice.GetPartResponse{Common: features.OK(), Data: raw}
+}
+
+func (s *service) DropParts(args filesservice.DropPartsArgs) filesservice.DropPartsResponse {
+	if f := s.unavailable(args.ServiceArgs); f != nil {
+		return filesservice.DropPartsResponse{Common: *f}
+	}
+	if f := badUpload(args.ServiceArgs, args.Upload); f != nil {
+		return filesservice.DropPartsResponse{Common: *f}
+	}
+	if err := s.store.DropParts(args.Context(), args.Principal.TenantID, args.Upload, args.Parts); err != nil {
+		return filesservice.DropPartsResponse{Common: *args.Fail(http.StatusInternalServerError, err)}
+	}
+	return filesservice.DropPartsResponse{Common: features.OK()}
+}
+
 func (s *service) Put(args filesservice.PutArgs) filesservice.PutResponse {
 	if f := s.unavailable(args.ServiceArgs); f != nil {
 		return filesservice.PutResponse{Common: *f}

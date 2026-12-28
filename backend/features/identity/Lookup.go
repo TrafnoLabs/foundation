@@ -100,16 +100,20 @@ func IsGuest(ctx context.Context, gdb *gorm.DB, tenant, user uint64) bool {
 // off, or taken out of the tenant. It is "" when neither is so, when the
 // account cannot be read, and in single-user mode, where there is none.
 // Tenant 0 is a guest's session, which is in no tenant.
-func AccessEnded(ctx context.Context, gdb *gorm.DB, tenant, user uint64) string {
+func AccessEnded(ctx context.Context, gdb *gorm.DB, p features.Principal) string {
+	tenant, user := p.TenantID, p.UserID
 	if gdb == nil {
 		return ""
 	}
 	var u User
-	if err := gdb.WithContext(ctx).Select("id", "disabled").Limit(1).Find(&u, user).Error; err != nil || u.ID == 0 {
+	if err := gdb.WithContext(ctx).Select("id", "disabled", "signed_out_before").Limit(1).Find(&u, user).Error; err != nil || u.ID == 0 {
 		return ""
 	}
 	if u.Disabled {
 		return "this account is switched off"
+	}
+	if EndedSince(u, p) {
+		return "this session has ended"
 	}
 	var n int64
 	err := gdb.WithContext(ctx).Model(&Membership{}).Where("tenant_id = ? AND user_id = ? AND kind <> ?", tenant, user, KindGuest).Count(&n).Error

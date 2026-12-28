@@ -9,6 +9,7 @@ import FeedbackButtons from './FeedbackButtons.tsx'
 import { formatCost, formatTokens, type ChatLevel } from './levels.ts'
 import { modeTitle } from './modeMatch.ts'
 import RoundSources from './RoundSources.tsx'
+import SearchSuggestions from './SearchSuggestions.tsx'
 import RoundUndo, { changedSomething } from './RoundUndo.tsx'
 import ToolCallCard, { type ToolAnswer } from './ToolCallCard.tsx'
 import type { ChatRound } from './useChatStream.ts'
@@ -162,6 +163,7 @@ function RoundView({
             ))}
         </Stack>
       )}
+      {round.suggestions && <SearchSuggestions html={round.suggestions} />}
       {segments.length > 0 && <RoundSources segments={segments} onOpen={onOpenSegment} />}
       {round.followed?.map((f, i) => (
         <Box key={i} sx={{ typography: 'caption', color: 'text.secondary', '& p': { m: 0 } }}>
@@ -220,7 +222,7 @@ function RoundView({
                   </IconButton>
                 </Tooltip>
               )}
-              {round.reply && <TextActionButtons quiet pick={() => ({ text: pickedIn(replyBox.current) || round.reply })} />}
+              {round.reply && !round.grounded && <TextActionButtons quiet pick={() => ({ text: pickedIn(replyBox.current) || round.reply })} />}
               {onBranch && !round.id.startsWith('local-') && (
                 <Tooltip title="Branch from here: a new chat with everything up to this reply">
                   <IconButton size="small" aria-label="Branch from here" onClick={() => onBranch(round)} sx={{ opacity: 0.6 }}>

@@ -10,10 +10,18 @@ import CloseIcon from '@mui/icons-material/Close'
 import { asHtml, asText, nameOf } from '../../sheets/clip.ts'
 import { columnName } from '../../sheets/address.ts'
 import { SheetController } from '../../sheets/controller.ts'
+import { LinkedTables } from '../../sheets/linked.ts'
+import { useLiveTenant } from '../../live/useQuery.ts'
+import { useCompact } from '../../ui/compact.ts'
+import { useUiHost } from '../../ui/UiHostContext.ts'
 import type { CollabSession } from '../markdown/collab/CollabSession.ts'
 import { useCollabState } from '../markdown/collab/useCollabSession.ts'
 import MarkdownStatusBar from '../markdown/MarkdownStatusBar.tsx'
 import { workbookOf } from './content.ts'
+import { FilesButton, FilesTold } from './Files.tsx'
+import { InsertTable, LinkedNote, LinkedRefusal } from './Linked.tsx'
+import { liveTables } from './tables.ts'
+import { useSheetFiles } from './useSheetFiles.ts'
 import { useOthers } from './others.ts'
 import { coloursOf } from './paint.ts'
 import { FormulaBar, SheetBar } from './SheetBar.tsx'
@@ -52,29 +60,35 @@ function Loaded({ session, readOnly, label, toolbar = true, quiet, minHeight, ma
   const state = useCollabState(session)
   const w = workbookOf(session.doc)
   const [c, setC] = useState<SheetController>()
+  const host = useUiHost().tenant
+  const tenant = useLiveTenant() ?? host
   useEffect(() => {
+    const tables = new LinkedTables(w, liveTables(tenant))
     const made = new SheetController(w)
     setC(made)
     return () => {
       // what was being typed is kept when the tab closes
       made.commit()
       made.destroy()
+      tables.destroy()
     }
-  }, [w])
+  }, [w, tenant])
   if (!c) return null
-  return <Sheet c={c} session={session} readOnly={!!readOnly || state.status === 'closed'} label={label} toolbar={toolbar} quiet={quiet} minHeight={minHeight} maxHeight={maxHeight} onSelection={onSelection} />
+  return <Sheet c={c} session={session} readOnly={!!readOnly || state.status === 'closed'} label={label} toolbar={toolbar} quiet={quiet} minHeight={minHeight} maxHeight={maxHeight} onSelection={onSelection} tenant={tenant} />
 }
 
-function Sheet({ c, session, readOnly, label, toolbar, quiet, minHeight, maxHeight, onSelection }: SheetViewProps & { c: SheetController }) {
+function Sheet({ c, tenant, session, readOnly, label, toolbar, quiet, minHeight, maxHeight, onSelection }: SheetViewProps & { c: SheetController; tenant?: string }) {
   c.readOnly = !!readOnly
   const state = useCollabState(session)
   const theme = useTheme()
   const colours = useMemo(() => coloursOf(theme), [theme])
   const input = useRef<HTMLTextAreaElement>(null)
   const peers = useOthers(c, session.awareness, state.loaded)
+  const compact = useCompact()
   const [menu, setMenu] = useState<GridMenu>()
   const [finding, setFinding] = useState(false)
   const onFind = useCallback(() => setFinding(true), [])
+  const files = useSheetFiles(c, session.fileId)
   const focus = () => input.current?.focus({ preventScroll: true })
 
   // TODAY and NOW go on while somebody looks
@@ -110,16 +124,19 @@ function Sheet({ c, session, readOnly, label, toolbar, quiet, minHeight, maxHeig
   }, [c])
 
   return (
-    <Stack aria-label={label} data-sheet sx={{ height: maxHeight || minHeight ? undefined : '100%', ...(minHeight || maxHeight ? { height: maxHeight ?? minHeight } : {}), minHeight: 0, bgcolor: 'background.paper', position: 'relative' }}>
-      {toolbar && !readOnly && <SheetBar c={c} onFind={onFind} />}
+    <Stack aria-label={label} data-sheet {...files.drop} sx={{ height: maxHeight || minHeight ? undefined : '100%', ...(minHeight || maxHeight ? { height: maxHeight ?? minHeight } : {}), minHeight: 0, bgcolor: 'background.paper', position: 'relative' }}>
+      {toolbar && <SheetBar c={c} onFind={onFind} more={<><InsertTable c={c} tenant={tenant} /><FilesButton c={c} files={files} name={label || c.w.sheetName(c.sheet) || 'Spreadsheet'} /></>} />}
       <FormulaBar c={c} colours={colours} grid={input} />
       <SheetGrid c={c} input={input} peers={peers} onMenu={setMenu} onFind={onFind} />
       {finding && <Finder c={c} onClose={() => {
         setFinding(false)
         focus()
       }} />}
+      <LinkedRefusal c={c} />
+      {compact && <Box sx={{ flexShrink: 0, '&:not(:empty)': { borderTop: 1, borderColor: 'divider', py: 0.5 } }}><LinkedNote c={c} /></Box>}
       <SheetTabs c={c} peers={peers} />
       {!quiet && <MarkdownStatusBar state={state} />}
+      <FilesTold files={files} />
       <GridMenus c={c} menu={menu} onClose={() => {
         setMenu(undefined)
         requestAnimationFrame(focus)
@@ -204,6 +221,7 @@ function GridMenus({ c, menu, onClose }: { c: SheetController; menu?: GridMenu; 
       {!c.readOnly && whole === 'rows' && item(`Keep rows 1 to ${e.row1 + 1} in view`, () => c.freeze(e.row1 + 1, info?.freezeCols ?? 0))}
       {!c.readOnly && whole === 'cols' && item(`Keep columns A to ${columnName(e.col1)} in view`, () => c.freeze(info?.freezeRows ?? 0, e.col1 + 1))}
       {!c.readOnly && !whole && (at.r > 0 || at.c > 0) && item('Keep what is above and before in view', () => c.freeze(at.r, at.c))}
+      {!c.readOnly && c.tableHere && item(`Take ${c.tableHere} out of this sheet`, () => c.takeOutTable())}
       {!c.readOnly && !!(info?.freezeRows || info?.freezeCols) && item('Let everything scroll', () => c.freeze(0, 0))}
     </Menu>
   )

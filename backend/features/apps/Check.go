@@ -390,6 +390,9 @@ func (c *check) roles() {
 		}
 		seen[r.ID] = true
 		for i, a := range r.Actions {
+			if a == WebSearch {
+				continue
+			}
 			c.action(fmt.Sprintf("%s.actions[%d]", path, i), a)
 		}
 		for entity, rule := range r.RowRules {

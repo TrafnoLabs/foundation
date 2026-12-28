@@ -16,10 +16,21 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/services"
 	"github.com/SgtFlame/foundation/backend/features/text/archive"
 	"github.com/SgtFlame/foundation/backend/features/text/docx"
+	"github.com/SgtFlame/foundation/backend/features/text/pdfdoc"
+	"github.com/SgtFlame/foundation/backend/features/text/pdfread"
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice"
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice/proxy"
 	"github.com/SgtFlame/foundation/backend/features/text/services/parseservice/server"
 )
+
+// PDFs are read in a child of the test, as a server reads them in one of its
+// own.
+func TestMain(m *testing.M) {
+	if pdfread.ChildRequested() {
+		pdfread.ServeChild()
+	}
+	os.Exit(m.Run())
+}
 
 const contacts = "Name;Email;Deals\nAda;ada@example.com;3\nBob;bob@example.com;1\nCyd;cyd@example.com;0\n"
 
@@ -189,6 +200,48 @@ func TestParseTextAndArchive(t *testing.T) {
 			}
 			if a := svc.ParseArchive(parseservice.ParseArchiveArgs{ServiceArgs: as(1), File: plain}); a.Common.Code != 400 || a.Common.ErrorCode != "zip_unreadable" {
 				t.Fatalf("not a zip: %+v", a.Common)
+			}
+		})
+	}
+}
+
+// A PDF somebody uploaded is read and drawn in process and over NATS alike,
+// in a child of the test (forge 84b-1).
+func TestParsePDF(t *testing.T) {
+	ns := natsd.StartTest(t)
+	store := files.New(ns.JS())
+	fs := filesimpl.New(filesimpl.WithStore(store))
+	raw, err := pdfdoc.PDF(pdfdoc.Doc{Title: "Lease", Blocks: []pdfdoc.Block{{Type: "text", Text: "The rent is due on the first."}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref, err := store.Put(context.Background(), features.LocalPrincipal().TenantID, 1, "lease.pdf", "application/pdf", bytes.NewReader(raw), 1<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	real := New(WithFiles(func() filesservice.Service { return fs }))
+	srv, err := server.Serve(ns.Conn(), real, services.TrustHeaders())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(srv.Stop)
+	for name, svc := range map[string]parseservice.Service{"in process": real, "over NATS": proxy.New(&services.Client{NC: ns.Conn(), Caller: "test"})} {
+		t.Run(name, func(t *testing.T) {
+			res := svc.ParsePDF(parseservice.ParsePDFArgs{ServiceArgs: as(1), File: ref.ID})
+			if res.Common.Code != 200 || res.Name != "lease.pdf" {
+				t.Fatalf("parse: %+v %q", res.Common, res.Name)
+			}
+			if d, err := res.Doc(); err != nil || d.Count != 1 || !strings.Contains(d.Text(), "The rent is due on the first.") || len(d.Pages[0].Lines[0].Words) == 0 {
+				t.Errorf("%+v %v", d, err)
+			}
+			if res := svc.DrawPDF(parseservice.DrawPDFArgs{ServiceArgs: as(1), File: ref.ID, Drawing: pdfread.Drawing{Width: 400}}); res.Common.Code != 200 || !bytes.HasPrefix(res.Picture, []byte("\x89PNG")) {
+				t.Errorf("draw: %+v, %d bytes", res.Common, len(res.Picture))
+			}
+			if res := svc.ParsePDF(parseservice.ParsePDFArgs{ServiceArgs: as(2), File: ref.ID}); res.Common.Code != 404 {
+				t.Errorf("another user's file: %+v", res.Common)
+			}
+			if res := svc.ParsePDF(parseservice.ParsePDFArgs{ServiceArgs: as(1), Content: []byte("no")}); res.Common.Code != 400 || res.Common.ErrorCode != "not_a_pdf" {
+				t.Errorf("no PDF: %+v", res.Common)
 			}
 		})
 	}

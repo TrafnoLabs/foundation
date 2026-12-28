@@ -16,10 +16,14 @@ import (
 	"testing"
 
 	"github.com/SgtFlame/foundation/backend/features/text/pdfdoc"
+	"github.com/SgtFlame/foundation/backend/features/text/pdfread"
 	"github.com/go-pdf/fpdf"
 )
 
 func TestMain(m *testing.M) {
+	if pdfread.ChildRequested() {
+		pdfread.ServeChild()
+	}
 	if ChildRequested() {
 		ServeChild()
 		return
@@ -219,7 +223,8 @@ func refused(t *testing.T, raw []byte, want error) {
 }
 
 func TestDamagedAndHostileFiles(t *testing.T) {
-	refused(t, []byte("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 1 0 R >>\nendobj\ntrailer\n<< /Root 1 0 R >>\nstartxref\n9\n%%EOF"), ErrPDF)
+	// One whose pages lead back to themselves is taken for an empty page
+	refused(t, []byte("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 1 0 R >>\nendobj\ntrailer\n<< /Root 1 0 R >>\nstartxref\n9\n%%EOF"), ErrNothing)
 	refused(t, append([]byte("%PDF-1.4\n"), bytes.Repeat([]byte("(((<<[["), 50_000)...), ErrPDF)
 	refused(t, jpg(t, photo(300, 300))[:900], ErrPicture)
 	refused(t, []byte("\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic"), ErrHEIC)

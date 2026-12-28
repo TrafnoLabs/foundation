@@ -44,6 +44,11 @@ func summary(tx *gorm.DB, u identity.User) (userservice.Summary, error) {
 	}
 	out := userservice.Summary{User: users[0]}
 	err := tx.Model(&identity.Membership{}).Where("user_id = ?", u.ID).Order("tenant_id").Pluck("tenant_id", &out.TenantIDs).Error
+	if err == nil {
+		var methods []string
+		methods, err = identity.MethodsOf(tx, u.ID)
+		out.SecondStep = len(methods) > 0
+	}
 	return out, err
 }
 

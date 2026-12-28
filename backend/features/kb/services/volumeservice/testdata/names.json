@@ -1,0 +1,85 @@
+[
+ {
+  "name": "Report.pdf",
+  "base": "Report",
+  "type": "pdf"
+ },
+ {
+  "name": "Smith et al. v1.2.PDF",
+  "base": "Smith et al v1-2",
+  "type": "pdf"
+ },
+ {
+  "name": "10.1038 s41586.pdf",
+  "base": "10-1038 s41586",
+  "type": "pdf"
+ },
+ {
+  "name": "What now?.pdf",
+  "base": "What now",
+  "type": "pdf"
+ },
+ {
+  "name": " Résumé (final)  .pdf",
+  "base": "Résumé (final)",
+  "type": "pdf"
+ },
+ {
+  "name": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.pdf",
+  "base": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+  "type": "pdf"
+ },
+ {
+  "name": "a\tb.pdf",
+  "base": "ab",
+  "type": "pdf"
+ },
+ {
+  "name": "https:::paper.pdf",
+  "base": "https---paper",
+  "type": "pdf"
+ },
+ {
+  "name": "Terms v1.2: draft.DOCX",
+  "base": "Terms v1-2 draft",
+  "type": "word"
+ },
+ {
+  "name": "📘 plan.docx",
+  "base": "📘 plan",
+  "type": "word"
+ },
+ {
+  "name": "CON.pdf"
+ },
+ {
+  "name": "...pdf"
+ },
+ {
+  "name": "?.pdf"
+ },
+ {
+  "name": "a"
+ },
+ {
+  "name": ""
+ },
+ {
+  "name": "old.doc"
+ },
+ {
+  "name": "sums.xlsx"
+ },
+ {
+  "name": "../out.pdf"
+ },
+ {
+  "name": "..\\out.pdf"
+ },
+ {
+  "name": ".hidden.pdf"
+ },
+ {
+  "name": ".pdf"
+ }
+]

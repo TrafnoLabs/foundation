@@ -68,4 +68,7 @@ type RetrieveResponse struct {
 	// asked for them: embedding the query failed (no API key, say), so the
 	// keyword ranking was used alone.
 	VectorSkipped bool
+	// Notes say what was not searched and why, for whoever asked (forge
+	// 67c): a source's retrieval.Told.
+	Notes []string
 }

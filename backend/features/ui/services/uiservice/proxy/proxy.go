@@ -58,6 +58,13 @@ func (p *Proxy) Event(args uiservice.EventArgs) {
 	services.Refuse(args, Service, "Event")
 }
 
+func (p *Proxy) Inspect(args uiservice.InspectArgs) uiservice.InspectResponse {
+	if p.Local != nil {
+		return p.Local.Inspect(args)
+	}
+	return services.NotServed[uiservice.InspectResponse](Service, "Inspect", services.CodeLocal)
+}
+
 func (p *Proxy) Close(args uiservice.CloseArgs) {
 	if p.Local != nil {
 		p.Local.Close(args)

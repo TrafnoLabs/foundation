@@ -7,6 +7,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features/config"
 	"github.com/SgtFlame/foundation/backend/features/identity"
+	"github.com/SgtFlame/foundation/backend/features/identity/factors"
 	"github.com/SgtFlame/foundation/backend/features/secrets/vault"
 	"gorm.io/gorm"
 )
@@ -81,7 +82,7 @@ func redactRevisions(ctx context.Context, tenantDB *gorm.DB) error {
 }
 
 // Reseal moves what is sealed with from to to: the JWT signing key in the
-// application database and any secret setting still sealed in the tenant
+// application database, the second steps' secrets there, and any secret setting still sealed in the tenant
 // database. A value that already opens with to is left alone, so a run
 // that stopped half way can be run again.
 func Reseal(ctx context.Context, appDB, tenantDB *gorm.DB, from, to *config.Cipher) (resealed int, err error) {
@@ -107,6 +108,12 @@ func Reseal(ctx context.Context, appDB, tenantDB *gorm.DB, from, to *config.Ciph
 			}
 			resealed++
 		}
+		// and the second steps' (forge 88l-2)
+		n, err := factors.Reseal(tx, from, to)
+		if err != nil {
+			return fmt.Errorf("the second steps' secrets: %w", err)
+		}
+		resealed += n
 		return nil
 	})
 	if err != nil {

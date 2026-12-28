@@ -5,6 +5,7 @@
 
 import { TabNode } from 'flexlayout-react'
 import { layoutModel } from './layouts.ts'
+import { startPointing } from './pointer.ts'
 
 // anchorAt names the anchor of an element: its data-guide, else the main
 // layout's tab whose button it is
@@ -30,57 +31,20 @@ let cancelCurrent: (() => void) | undefined
 export function pickAnchor(): Promise<string | undefined> {
   cancelCurrent?.()
   return new Promise((resolve) => {
-    const box = document.createElement('div')
-    Object.assign(box.style, { position: 'fixed', pointerEvents: 'none', border: '2px solid #f9a825', borderRadius: '4px', zIndex: '2147483646', display: 'none' })
-    const label = document.createElement('div')
-    Object.assign(label.style, { position: 'fixed', pointerEvents: 'none', background: '#f9a825', color: '#000', font: '12px monospace', padding: '1px 4px', zIndex: '2147483647', display: 'none' })
-    document.body.append(box, label)
-    const style = document.createElement('style')
-    style.textContent = '* { cursor: crosshair !important; }'
-    document.head.append(style)
-    const ignore = (t: EventTarget | null) => t instanceof Element && !!t.closest('[data-guide-recorder="ignore"]')
-    const move = (e: PointerEvent) => {
-      const a = ignore(e.target) ? undefined : anchorAt(e.target as Element)
-      if (!a) {
-        box.style.display = label.style.display = 'none'
-        return
-      }
-      const r = a.element.getBoundingClientRect()
-      Object.assign(box.style, { display: 'block', left: `${r.left - 2}px`, top: `${r.top - 2}px`, width: `${r.width}px`, height: `${r.height}px` })
-      Object.assign(label.style, { display: 'block', left: `${r.left}px`, top: `${Math.max(0, r.top - 18)}px` })
-      label.textContent = a.anchor
-    }
     const finish = (v: string | undefined) => {
-      document.removeEventListener('pointermove', move, true)
-      document.removeEventListener('click', click, true)
-      document.removeEventListener('pointerdown', swallow, true)
-      document.removeEventListener('keydown', key, true)
-      box.remove()
-      label.remove()
-      style.remove()
+      stop()
       cancelCurrent = undefined
       resolve(v)
     }
-    const swallow = (e: Event) => {
-      if (ignore(e.target)) return
-      e.preventDefault()
-      e.stopPropagation()
-    }
-    const click = (e: MouseEvent) => {
-      if (ignore(e.target)) return
-      swallow(e)
-      finish(anchorAt(e.target as Element)?.anchor)
-    }
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        finish(undefined)
-      }
-    }
+    const stop = startPointing<string>({
+      at: (el) => {
+        const a = anchorAt(el)
+        return a && { value: a.anchor, label: a.anchor, rects: () => [a.element.getBoundingClientRect()] }
+      },
+      takes: (el) => !el.closest('[data-guide-recorder="ignore"]'),
+      pressed: (place) => finish(place?.value),
+      cancelled: () => finish(undefined),
+    })
     cancelCurrent = () => finish(undefined)
-    document.addEventListener('pointermove', move, true)
-    document.addEventListener('pointerdown', swallow, true)
-    document.addEventListener('click', click, true)
-    document.addEventListener('keydown', key, true)
   })
 }

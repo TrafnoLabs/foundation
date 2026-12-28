@@ -2916,6 +2916,10 @@ The Hello app is gone; the tests keep it as the demo app of `ui/livetest`. `apps
 
 Built 2026-12-28. The writing app is **Story Desk** where people see it. A book or a series can be put in Docs' trash, brought back and deleted for good with all that is kept about it (`story.withIt`, `manuscript.forget`, `Manuscript.md`). Found on the way: Docs could not move, trash or restore a page with more than about 40 under it. **Later parts**: a command that writes a list of records uses *Write records*, never a loop of single writes, which stops at a command's 200 nodes; a feature that keeps records about a book adds them to `story.Forget`.
 
+### Forge 077e-1
+
+People may connect a program, such as Claude, to work in Axiom as them (2026-12-28; `MultiTenant.md` › *Changed in forge 077e-1*): an OAuth authorization server for known programs, the *Connect* page, and *Connected programs* in Account › Security. `liveclient.Client.Through` lets a server be its own client within its process.
+
 ### Forge 099-091
 
 A stored document shown read-only has the editor's styles, so a post's headings have space above them (2026-12-28; `ServerUI.md` › *Changed in forge 099-091*).
@@ -2928,9 +2932,17 @@ Built 2026-12-28 ([People.md](People.md) › *Built in forge 26l-3a*): in Accoun
 
 Each workspace may have a theme of its own over the person's default: `workspace.theme`, *This workspace* and *My default* in Settings (2026-12-28; `Workspaces.md` › *Changed in forge 82j*, `Themes.md`). Headings are spaced by their font (`ThemeFont.spacing`), and by their size rather than in pixels, which had squeezed those in messages.
 
+### Forge 88l-2 to 88l-6
+
+Two-factor sign-in (2026-12-27; `MultiTenant.md` › *Two-factor sign-in*): authenticator apps, passkeys and recovery codes in `identity/factors`, `totp` and `passkey`; a sign-in answered with a step (`identity.Sessions.Begin`); signing an account out everywhere, live connections included; `identity.MayKeepSecrets` at every place that keeps a secret for a person; a tenant that asks it of its people; a way back after three days. **Later parts**: sign-up (88k) starts sessions with `Begin`; a phone app's sign-in (87c) is another kind of `Factor`.
+
 ### Forge 26l-5: the tenant's holidays
 
 Built 2026-12-28 ([People.md](People.md) › *Built in forge 26l-5*): days off for everybody in a tenant, left out of free times, booking pages and plans. Pass `daysOff` of `people.hours` on wherever a person's hours are used. A manifest role may say `apps: true` (`RBAC.md`), which every installed app holds.
+
+### Forge 67b to 67e: web search in chat
+
+Web search reaches chat and agents (`WebSearch.md`): Exa as `web.exa`, the `web.search` action, settings, budgets and data classes checked at each search, the `web` retrieval source and RAG Search's *Web* switch, and answers from Google in a conversation, shown only to their asker. `tools.WithGranted` lets a tool's own run make the calls it was approved for. A new column on rounds: classes, grounded and suggestions, each empty for old rounds. **Later parts**: read a reply for memory, a tool or a record through `Round.Kept()`.
 
 ### Forge 80a-1 to 80a-3
 
@@ -2943,3 +2955,15 @@ The `library` source asks the feature a file belongs to how to cite it (`library
 ### Forge 97c-3 (replay)
 
 A change made on an app branch is done again on a newer version, or what no longer fits is named and nothing is written: `apps/replay` (`Capture`, `Replay`) over `diff.MergeOrdered` and `diff.Touched` (2026-12-28; `Apps.md` › *Built in forge 97c-3 (replay)*). A definition command that takes an index, replaces a whole value or makes a node's key itself needs its line in `replay/Places.go` or `replay/Rename.go`, else its operations fit less often than they could; they are never done wrongly, since the result is held to what both sides say.
+
+### Forge 84b-1
+
+One PDF reader, `features/text/pdfread` (2026-12-28; [PdfReader.md](PdfReader.md)): PDFium as WebAssembly (`go-pdfium` v1.22.0 on `wazero` v1.12.0) in a child process, used by receipts, Forge's mail attachments and `parseservice.ParsePDF`/`DrawPDF`; `ledongthuc/pdf` is gone. A program that reads PDFs calls `pdfread.ChildRequested` first in `main`, and a test that does calls it in `TestMain`. Never open a PDF with another library, and never in the server's own process.
+
+### Forge 97c-1
+
+*Change this app*: a page says where each of its nodes came from, to people who may change the app and only while they ask, and a press on a thing is told to whatever stands beside the app instead of doing what it does (2026-12-28; `ServerUI.md` › *Built in forge 97c-1*). A new way of drawing nodes (a primitive that draws its children somewhere else, a portal) should be tried with it: the place of an element is found through React's fragments, so a child drawn elsewhere is still found, but an element drawn outside React is not.
+
+### Forge 84b-2
+
+PDF and Word files put in a Volume and looked after there (2026-12-28; [VolumeFiles.md](VolumeFiles.md)). `volumeservice.FileTypes` says what may be done with each kind (`Make`, `Edit`, `Upload`): ask it, never whether a file's type is known, before editing one. `useFolderListing` follows its folder through the live `kb.folder`, and gives `writes`. A file too large for one request goes up with `sendPieces` (`services/http/pieces.ts`). `files.Files` gained `GetPart` and `DropParts`: a stand-in that takes no pieces embeds `files.Parts`.

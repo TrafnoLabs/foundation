@@ -59,17 +59,32 @@ export interface Shown {
   align: 'left' | 'center' | 'right'
   number: boolean
   error: boolean
+  // Of a linked table's cell
+  head?: boolean // the names of its columns
+  dim?: 'waiting' | 'hint' | 'message'
+  mark?: 'changed' | 'note' | 'refused'
 }
 
 const named: Record<string, string> = { red: '#d93025', blue: '#1a73e8', green: '#188038', black: '#000000', white: '#ffffff', yellow: '#b58900', cyan: '#00838f', magenta: '#c2185b' }
 
 export function shownCell(c: SheetController, at: CellId): Shown {
-  const v = c.w.value(at)
   const look = c.w.look(at)
+  const linked = c.w.linked?.state(at)
+  const v = c.w.value(at)
   const { text, colour } = show(v, look.n)
   const number = typeof v === 'number'
   const error = isError(v)
-  return { text, look, number, error, colour: colour && named[colour], align: look.al ?? (number ? 'right' : typeof v === 'boolean' || error ? 'center' : 'left') }
+  const shown: Shown = { text, look, number, error, colour: colour && named[colour], align: look.al ?? (number ? 'right' : typeof v === 'boolean' || error ? 'center' : 'left') }
+  if (!linked) return shown
+  // a table that cannot be read says so once, not in each of its cells
+  if (linked.message !== undefined || (error && !linked.row)) return { ...shown, text: linked.message ?? '', error: false, align: 'left', dim: 'message' }
+  if (linked.head) shown.head = true
+  if (linked.waiting || linked.needs) shown.dim = 'waiting'
+  if (linked.refused) shown.mark = 'refused'
+  else if (linked.kind === 'changed') shown.mark = 'changed'
+  else if (linked.note) shown.mark = 'note'
+  if (linked.row === 'new' && linked.first && v === null && !linked.needs && !c.readOnly) return { ...shown, text: 'Add a line…', dim: 'hint', align: 'left' }
+  return shown
 }
 
 export const fontOf = (look: Look, colours: { family: string }) => `${look.i ? 'italic ' : ''}${look.b ? '700 ' : '400 '}13px ${colours.family}`
@@ -247,8 +262,8 @@ function paintPane(ctx: CanvasRenderingContext2D, s: Scene, p: Pane, X: (i: numb
     }
   }
   each((cell, _c, _r, x, y, w, h) => {
-    if (!cell.look.bg) return
-    ctx.fillStyle = cell.look.bg
+    if (!cell.look.bg && !cell.head) return
+    ctx.fillStyle = cell.look.bg ?? colours.head
     ctx.fillRect(x, y, w, h)
   })
   ctx.fillStyle = colours.line
@@ -260,10 +275,10 @@ function paintPane(ctx: CanvasRenderingContext2D, s: Scene, p: Pane, X: (i: numb
   const text = (cell: Shown, col: number, row: number, x: number, y: number, w: number, h: number) => {
     if (cell.text === '') return
     const look = cell.look
-    ctx.font = fontOf(look, colours)
+    ctx.font = fontOf(cell.dim ? { ...look, i: true } : look, colours)
     const under = look.bg ?? colours.paper
     const own = look.c ?? cell.colour
-    ctx.fillStyle = cell.error ? colours.error : own && isHex(own) ? (readable(own, [under], 3) ?? own) : look.bg ? textOn(look.bg) : colours.text
+    ctx.fillStyle = cell.error ? colours.error : cell.dim && !look.bg ? colours.dim : own && isHex(own) ? (readable(own, [under], 3) ?? own) : look.bg ? textOn(look.bg) : colours.text
     let said = cell.text
     let [cx, cw] = [x, w]
     if (look.wrap) {
@@ -336,6 +351,22 @@ function paintPane(ctx: CanvasRenderingContext2D, s: Scene, p: Pane, X: (i: numb
     }
   }
   each(text)
+
+  // What was typed over, not taken, or has a note to it
+  each((cell, _c, _r, x, y, w, h) => {
+    if (!cell.mark) return
+    const colour = cell.mark === 'refused' ? colours.error : cell.mark === 'changed' ? colours.accent : colours.dim
+    ctx.fillStyle = colour
+    ctx.beginPath()
+    ctx.moveTo(x + w - 8, y)
+    ctx.lineTo(x + w - 1, y)
+    ctx.lineTo(x + w - 1, y + 7)
+    ctx.fill()
+    if (cell.mark !== 'refused') return
+    ctx.strokeStyle = colour
+    ctx.lineWidth = 1
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 2, h - 2)
+  })
 
   // Lines people drew
   each((cell, _c, _r, x, y, w, h) => {
