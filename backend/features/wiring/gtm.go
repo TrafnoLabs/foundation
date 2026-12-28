@@ -13,26 +13,21 @@ import (
 	gtmmode "github.com/SgtFlame/foundation/backend/features/gtm/mode"
 	gtmprefs "github.com/SgtFlame/foundation/backend/features/gtm/prefs"
 	gtmtrack "github.com/SgtFlame/foundation/backend/features/gtm/track"
-	"github.com/SgtFlame/foundation/backend/features/tools"
 	"github.com/gin-gonic/gin"
 )
 
 // Go to market (forge 62a-3): the 🧭 GTM strategist chat mode; the
 // preference centre at /prefs/<token> and its Preferences link node
 // (forge 62b-2), at the forms' public address. The gtm library app itself
-// is seeded by Forge's starter after crm. The public booking pages at
-// /book/<token> and their Booking link node (forge 62g-2). Landing pages
+// is seeded by Forge's starter after crm. The Booking link node (forge 62g-2),
+// whose pages calendar.go serves. Landing pages
 // at /p/<tenant>/<slug> and the Render landing page node (forge 62f-1);
 // tracking at /gtm.js and /gtm/c and the Tracking snippet node (forge 62f-2).
 func init() {
-	var registry *extensions.Registry
 	Register(Feature{
 		Name: "gtm",
 		Contribute: func(reg *extensions.Registry, env *Env) error {
 			gtmmode.Contribute(reg)
-			if env != nil {
-				registry = reg // the serving registry, not a catalog's
-			}
 			jsFor := func() gtmprefs.JetStreamFor {
 				if env == nil {
 					return nil
@@ -81,19 +76,6 @@ func init() {
 				}
 			})
 			gtmtrack.Register(router, func() gtmtrack.Deps { return trackDeps(env) })
-			gtmbook.Register(router, func() gtmbook.Deps {
-				return gtmbook.Deps{
-					Records:   env.RecordDeps(),
-					JetStream: env.JetStreamFor,
-					Tools: func(args feat.ServiceArgs) []tools.Tool {
-						if registry == nil {
-							return nil
-						}
-						return tools.Available(registry, args)
-					},
-					Base: func(ctx context.Context, tenant uint64) string { return formsBase(ctx, env, tenant) },
-				}
-			})
 		},
 	})
 }

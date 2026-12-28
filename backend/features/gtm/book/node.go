@@ -2,9 +2,9 @@ package gtmbook
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
+	calendarbook "github.com/SgtFlame/foundation/backend/features/calendar/book"
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	gtmprefs "github.com/SgtFlame/foundation/backend/features/gtm/prefs"
@@ -36,7 +36,7 @@ func Contribute(reg *extensions.Registry, base func(ctx context.Context, tenant 
 		Run: func(x *cognition.Exec, in cognition.Values) (cognition.Values, string, error) {
 			page, _ := cognition.Get[string](in, "page")
 			page = strings.TrimSpace(page)
-			if !validID(page) {
+			if !calendarbook.ValidID(page) {
 				return cognition.Values{"url": "", "embed": "", "problem": "give a booking page's id"}, "", nil
 			}
 			b := ""
@@ -54,12 +54,7 @@ func Contribute(reg *extensions.Registry, base func(ctx context.Context, tenant 
 			if err != nil {
 				return nil, "", err
 			}
-			return cognition.Values{"url": u, "embed": Embed(u), "problem": ""}, "", nil
+			return cognition.Values{"url": u, "embed": calendarbook.Embed(u), "problem": ""}, "", nil
 		},
 	})
-}
-
-// Embed gives the iframe snippet for a booking page's link.
-func Embed(url string) string {
-	return fmt.Sprintf(`<iframe src="%s?embed=1" title="Book a meeting" style="width:100%%;min-height:720px;border:0" loading="lazy"></iframe>`, url)
 }

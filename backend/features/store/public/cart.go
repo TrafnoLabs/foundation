@@ -729,7 +729,7 @@ func checkout(v *visit, f url.Values) {
 	}
 	letGo := func() {
 		for i := range times {
-			v.unhold(id, i)
+			v.unhold(fmt.Sprint(times[i]["page"]), id, i)
 		}
 	}
 	res := v.command("store.checkout.start", id, map[string]any{"shop": v.side, "items": items, "place": p.place, "way": p.way, "news": c.news, "total": p.page.Total})
@@ -807,7 +807,7 @@ func (v *visit) close(o *order) (finished bool) {
 	res := v.command("store.order.release", o.ID, map[string]any{})
 	for i, l := range o.Lines {
 		if l.Time != nil {
-			v.unhold(o.ID, i)
+			v.unhold(l.Time.Page, o.ID, i)
 		}
 	}
 	if res.Common.Code < 300 {

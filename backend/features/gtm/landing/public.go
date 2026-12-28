@@ -13,7 +13,7 @@ import (
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/authz"
-	gtmbook "github.com/SgtFlame/foundation/backend/features/gtm/book"
+	calendarbook "github.com/SgtFlame/foundation/backend/features/calendar/book"
 	gtmprefs "github.com/SgtFlame/foundation/backend/features/gtm/prefs"
 	"github.com/SgtFlame/foundation/backend/features/records/data"
 	"github.com/SgtFlame/foundation/backend/features/text/landinghtml"
@@ -194,11 +194,11 @@ func (s *Server) allow(c *gin.Context, d Deps, tenant uint64) bool {
 	if err != nil {
 		return true
 	}
-	kv, err := gtmbook.RateBucket(ctx, js, fmt.Sprintf("gtm_land_rate_%d", tenant), "Landing pages' rate limits (forge 62f-1)")
+	kv, err := calendarbook.RateBucket(ctx, js, fmt.Sprintf("gtm_land_rate_%d", tenant), "Landing pages' rate limits (forge 62f-1)")
 	if err != nil {
 		return true
 	}
-	ok, wait, err := gtmbook.Take(ctx, kv, "view."+gtmbook.ClientKey(c), 3, 60, d.now())
+	ok, wait, err := calendarbook.Take(ctx, kv, "view."+calendarbook.ClientKey(c), 3, 60, d.now())
 	if err != nil || ok {
 		return true
 	}

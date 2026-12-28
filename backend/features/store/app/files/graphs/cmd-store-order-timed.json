@@ -8,7 +8,7 @@
   "spec": {
     "command": "order.timed",
     "title": "What became of a time",
-    "description": "The app sends it, or the booking pages do, when a booking of the order changes: args {line, state (booked, lost or off), booking?, start?, rep?} on the target order.",
+    "description": "The app sends it, or the booking pages do, when a booking of the order changes: args {line, state (booked, lost or off), booking?, start?, rep?, of?} on the target order.",
     "args": {
       "type": "object",
       "properties": {
@@ -37,6 +37,10 @@
         "rep": {
           "type": "string",
           "description": "The user id of who it is with"
+        },
+        "of": {
+          "type": "string",
+          "description": "calendar when it is a booking link's time that is told of"
         }
       },
       "required": [
@@ -90,7 +94,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let i = int(args.line) - 1; let ls = state?.lines ?? []; i \u003e= 0 \u0026\u0026 i \u003c len(ls) ? ls[i] : nil"
+        "expr": "let i = int(args.line) - 1; let ls = state?.lines ?? []; i >= 0 && i < len(ls) ? ls[i] : nil"
       }
     },
     {
@@ -102,7 +106,7 @@
       },
       "config": {
         "type": "json",
-        "expr": "let t = l?.time ?? {}; let a = args; let over = int(l?.back ?? 0) \u003e= int(l?.quantity ?? 1); let start = string(a.start ?? \"\") == \"\" ? string(t.start ?? \"\") : string(a.start); let by = string(t.off?.by ?? \"\"); let new = by == \"\" \u0026\u0026 !over;\n  let told = a.state == \"lost\" ? [\"The time for \" + string(l?.title ?? \"\") + \" was gone when it was paid. The buyer can choose another on their page; if they do not, write to them or give the money back\"] : a.state == \"off\" \u0026\u0026 new ? [\"The time for \" + string(l?.title ?? \"\") + \" was called off in your booking pages. Give the money back, or arrange another time\"] : [];\n  {problem: kind != \"app\" ? \"the shop does this itself, when a booking changes\" : state == nil ? \"there is no such order\" : l == nil ? \"the order has nothing at that place\" : l.time == nil ? string(l.title) + \" has no time\" : \"\", same: string(t.state ?? \"\") == a.state \u0026\u0026 (a.state != \"booked\" || date(start) == date(string(t.start)) \u0026\u0026 string(a.rep ?? t.rep ?? \"\") == string(t.rep ?? \"\") \u0026\u0026 string(t.booking ?? \"\") != \"\") || a.state == \"booked\" \u0026\u0026 t.state == \"off\" || a.state == \"lost\" \u0026\u0026 t.state == \"booked\",\n   line: {time: fromPairs(concat(filter(toPairs(t), !(#[0] in [\"state\", \"booking\", \"start\", \"rep\", \"off\"])), [[\"state\", a.state], [\"booking\", string(a.booking ?? t.booking ?? \"\")], [\"start\", start], [\"rep\", string(a.rep ?? t.rep ?? \"\")], [\"off\", a.state == \"off\" ? (t.off ?? {at: time, by: \"shop\", inTime: false}) : nil]]))}, more: len(told) == 0 ? {} : {check: concat(state?.check ?? [], told)}}"
+        "expr": "let t = l?.time ?? {}; let a = args; let over = int(l?.back ?? 0) >= int(l?.quantity ?? 1); let start = string(a.start ?? \"\") == \"\" ? string(t.start ?? \"\") : string(a.start); let by = string(t.off?.by ?? \"\"); let new = by == \"\" && !over;\n  let told = a.state == \"lost\" ? [\"The time for \" + string(l?.title ?? \"\") + \" was gone when it was paid. The buyer can choose another on their page; if they do not, write to them or give the money back\"] : a.state == \"off\" && new ? [\"The time for \" + string(l?.title ?? \"\") + \" was called off on your side. Give the money back, or arrange another time\"] : [];\n  {problem: kind != \"app\" ? \"the shop does this itself, when a booking changes\" : state == nil ? \"there is no such order\" : l == nil ? \"the order has nothing at that place\" : l.time == nil ? string(l.title) + \" has no time\" : \"\", same: a.state == \"lost\" && string(t.page ?? \"\") startsWith \"calendar:\" && string(a.of ?? \"\") != \"calendar\" || string(t.state ?? \"\") == a.state && (a.state != \"booked\" || date(start) == date(string(t.start)) && string(a.rep ?? t.rep ?? \"\") == string(t.rep ?? \"\") && string(t.booking ?? \"\") != \"\") || a.state == \"booked\" && t.state == \"off\" || a.state == \"lost\" && t.state == \"booked\",\n   line: {time: fromPairs(concat(filter(toPairs(t), !(#[0] in [\"state\", \"booking\", \"start\", \"rep\", \"off\"])), [[\"state\", a.state], [\"booking\", string(a.booking ?? t.booking ?? \"\")], [\"start\", start], [\"rep\", string(a.rep ?? t.rep ?? \"\")], [\"off\", a.state == \"off\" ? (t.off ?? {at: time, by: \"shop\", inTime: false}) : nil]]))}, more: len(told) == 0 ? {} : {check: concat(state?.check ?? [], told)}}"
       }
     },
     {
