@@ -45,6 +45,9 @@ const (
 	OriginRequirements = "requirements"
 	OriginGit          = "git"   // what a repository holds, being taken in (forge 393g)
 	OriginMerge        = "merge" // a merge request's candidate (forge 19e)
+	// OriginVendor is the versions of a packaged app as the deployment ships
+	// them (forge 97a-1): only the server writes it (Vendor.go).
+	OriginVendor = "vendor"
 )
 
 // Events on a branch and on a commit.
@@ -54,6 +57,7 @@ const (
 	EventAbandoned = "abandoned" // branch: {}
 	EventMerged    = "merged"    // branch: {app, branch, into, commit}
 	EventReopened  = "reopened"  // branch: {}
+	EventShipping  = "shipping"  // a vendor branch: {digest}, the version being put on it
 	// On a commit (forge 19d): its diffs, set once, and approvals.
 	EventDiffed    = "diffed"    // {structured}
 	EventExplained = "explained" // {semantic}
@@ -85,12 +89,16 @@ type Record struct {
 	// does there goes on it, and another conversation has its own.
 	Chat string `json:"chat,omitempty"`
 	// Head is its latest commit, its base's commit before its first.
-	Head       string    `json:"head,omitempty"`
-	Commits    int       `json:"commits"`
-	MergedInto string    `json:"mergedInto,omitempty"`
-	CreatedBy  uint64    `json:"createdBy,string"`
-	CreatedAt  time.Time `json:"createdAt"`
-	UpdatedAt  time.Time `json:"updatedAt"`
+	Head       string `json:"head,omitempty"`
+	Commits    int    `json:"commits"`
+	MergedInto string `json:"mergedInto,omitempty"`
+	// Shipping is the package a vendor branch's drafts are, and Shipped the
+	// one its head is (forge 97a-1).
+	Shipping  string    `json:"shipping,omitempty"`
+	Shipped   string    `json:"shipped,omitempty"`
+	CreatedBy uint64    `json:"createdBy,string"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 // Branch is the record's branch.
@@ -226,12 +234,21 @@ func foldBranch(f live.Fold) (json.RawMessage, error) {
 		r = v
 		r.CreatedBy, r.CreatedAt = forWhom(e), e.Time
 	case EventCommitted:
-		v, err := decode[struct{ Commit string }](e.Data)
+		v, err := decode[struct{ Commit, Shipped string }](e.Data)
 		if err != nil {
 			return nil, err
 		}
 		r.Head = v.Commit
 		r.Commits++
+		if v.Shipped != "" {
+			r.Shipped = v.Shipped
+		}
+	case EventShipping:
+		v, err := decode[struct{ Digest string }](e.Data)
+		if err != nil {
+			return nil, err
+		}
+		r.Shipping = v.Digest
 	case EventAbandoned:
 		r.Status = StatusAbandoned
 	case EventReopened:

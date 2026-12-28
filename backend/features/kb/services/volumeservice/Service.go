@@ -1,6 +1,9 @@
 package volumeservice
 
 import (
+	"io"
+	"time"
+
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
@@ -30,12 +33,49 @@ type Service interface {
 	// ReadPicture reads a picture kept in a Volume (Pictures.go, forge
 	// 170j-11), which its pages show, for whoever may read the Volume.
 	ReadPicture(args ReadPictureArgs) ReadPictureResponse
-}
 
-// FileTypes are the content types CreateFile accepts: markdown (.md),
-// document (.doc.json, a ProseMirror doc, forge 35a-1) and sheet
-// (.sheet.json, a workbook, forge 80a-4; Documents.go).
-var FileTypes = []string{"markdown", "document", "sheet"}
+	// What a person adds as it is, a PDF or a Word file (forge 84b-2,
+	// Uploads.go). Each needs volume.write in the folder, but ReadFile and
+	// FileSpace.
+
+	// UploadPiece keeps one piece of a file on its way into a folder.
+	//svc:local
+	UploadPiece(args UploadPieceArgs) UploadPieceResponse
+	// AddFile puts an upload's pieces into a folder as one file, once its
+	// bytes are what its name says. A name that is taken is refused (409
+	// file_exists) unless Taken says what to do; the pieces are then kept, so
+	// the answer costs no second upload.
+	AddFile(args AddFileArgs) AddFileResponse
+	// RenameFile gives an added file another name in its folder.
+	RenameFile(args RenameFileArgs) RenameFileResponse
+	// DeleteFile removes an added file for good.
+	DeleteFile(args DeleteFileArgs) DeleteFileResponse
+	// ReadAgain has an added file read again, such as one that could not be
+	// (forge 84b-3).
+	ReadAgain(args ReadAgainArgs) ReadAgainResponse
+	// ReadFile opens an added file for whoever may read its Volume.
+	//svc:local
+	ReadFile(args ReadFileArgs) ReadFileResponse
+
+	// A PDF by its pages, for whoever may read its Volume (Pages.go, forge
+	// 84c-1). None of these gives the file itself to a browser.
+
+	// OpenPages is what a viewer needs before it shows a page.
+	OpenPages(args OpenPagesArgs) OpenPagesResponse
+	// ReadPage is a page's words and where they stand.
+	ReadPage(args ReadPageArgs) ReadPageResponse
+	// DrawPage is the picture of a page.
+	DrawPage(args DrawPageArgs) DrawPageResponse
+	// FindInPages is where words are.
+	FindInPages(args FindInPagesArgs) FindInPagesResponse
+	// MarkPassage is where a cited passage is, and the sentence of it that
+	// says what was claimed.
+	MarkPassage(args MarkPassageArgs) MarkPassageResponse
+
+	// FileSpace is how much the added files of the caller's tenant take
+	// together, and how large one may be.
+	FileSpace(args FileSpaceArgs) FileSpaceResponse
+}
 
 type ListFolderArgs struct {
 	features.ServiceArgs
@@ -50,14 +90,20 @@ type FolderEntry struct {
 }
 
 type FileEntry struct {
-	Name string // without the extension
-	Type string // content type, e.g. "markdown"
+	Name     string // without the extension
+	Type     string // content type, e.g. "markdown"
+	Size     int64
+	Modified time.Time
+	// Reading is how reading a PDF or Word file stands (forge 84b-3), nil for
+	// other files
+	Reading *KeptState
 }
 
 type ListFolderResponse struct {
 	Common   features.ServiceResponse
 	IsVolume bool // whether the listed folder itself is a volume
 	ReadOnly bool // whether it lies in a mirrored or managed Volume, which nobody changes here
+	Writes   bool // whether the caller may add to it and change what it holds
 	// Class is the data class of the Volume holding the listed folder
 	Class   dataclass.Class
 	Closed  bool // whether that Volume is closed to AI (forge 81c-1)
@@ -96,7 +142,7 @@ type CreateVolumeResponse struct {
 type CreateFileArgs struct {
 	features.ServiceArgs
 	Path kbservice.VolumePath // the folders down to the file's name, without its extension
-	Type string               // one of FileTypes
+	Type string               // one of FileTypes that can be made here (FileType.Make)
 	// Content is the new file's text; empty makes an empty file (an empty
 	// document for a document, whose Content is a document file or a bare
 	// ProseMirror doc).
@@ -159,4 +205,95 @@ type ReadPictureResponse struct {
 	Common features.ServiceResponse
 	Type   string // its content type, told from its bytes
 	Data   []byte
+}
+
+// UploadPieceArgs are the piece at Index, from 0, of an upload whose id the
+// sender made. Every piece but the last is PieceSize bytes.
+type UploadPieceArgs struct {
+	features.ServiceArgs
+	Path    kbservice.VolumePath // the folder the file goes into
+	Upload  string
+	Index   int
+	Content io.Reader
+}
+
+type UploadPieceResponse struct {
+	Common features.ServiceResponse
+}
+
+// What AddFile does when the name is taken.
+const (
+	TakenAsk     = ""         // refuse, for the person to be asked
+	TakenReplace = "replace"  // take the other's place
+	TakenBoth    = "keepBoth" // keep both, this one as "Name 2"
+)
+
+type AddFileArgs struct {
+	features.ServiceArgs
+	Path   kbservice.VolumePath // the folder
+	Name   string               // the file's name with its extension, as its person has it (CleanName)
+	Upload string
+	Size   int64
+	Taken  string
+}
+
+type AddFileResponse struct {
+	Common features.ServiceResponse
+	File   FileEntry // under the name it was given
+}
+
+type RenameFileArgs struct {
+	features.ServiceArgs
+	Path kbservice.VolumePath // the file, without its extension
+	Type string
+	Name string // its new name, without the extension
+}
+
+type RenameFileResponse struct {
+	Common features.ServiceResponse
+	File   FileEntry
+}
+
+type DeleteFileArgs struct {
+	features.ServiceArgs
+	Path kbservice.VolumePath
+	Type string
+}
+
+type DeleteFileResponse struct {
+	Common features.ServiceResponse
+}
+
+type ReadAgainArgs struct {
+	features.ServiceArgs
+	Path kbservice.VolumePath // the file, without its extension
+	Type string
+}
+
+type ReadAgainResponse struct {
+	Common features.ServiceResponse
+}
+
+type ReadFileArgs struct {
+	features.ServiceArgs
+	Path kbservice.VolumePath
+	Type string
+}
+
+type ReadFileResponse struct {
+	Common  features.ServiceResponse
+	Name    string // with its extension
+	Entry   FileEntry
+	Content io.ReadSeekCloser // the caller closes it
+}
+
+type FileSpaceArgs struct {
+	features.ServiceArgs
+}
+
+type FileSpaceResponse struct {
+	Common  features.ServiceResponse
+	Files   int
+	Bytes   int64
+	MaxFile int64 // the largest file taken, in bytes
 }

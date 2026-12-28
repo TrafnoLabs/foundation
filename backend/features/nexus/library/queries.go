@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"os"
 	"path"
@@ -327,11 +328,15 @@ func File(ctx context.Context, d Deps, p features.Principal, space, volume, file
 		out.Refused = "there is no such file"
 		return out
 	}
-	if st.Size() > MaxFileBytes {
+	content, err := volumeservice.ReadSource(at) // what a PDF or Word file was read to say (forge 84b-3)
+	if unread := (*volumeservice.NotRead)(nil); errors.As(err, &unread) {
+		out.Name, out.Type, out.Refused = base, t, unread.Error()
+		return out
+	}
+	if len(content) > MaxFileBytes {
 		out.Refused = "the file is too large to show"
 		return out
 	}
-	content, err := os.ReadFile(at)
 	if err != nil {
 		out.Refused = "there is no such file"
 		return out
@@ -383,9 +388,9 @@ func Outline(text string) []Heading {
 // MayAttach tells whether p may attach Volumes to the space r, as
 // nexus.space.setVolumes decides (forge 68s-2): whoever the space lets
 // (space.manageLibrary, every owner's; forge 68x-3), the tenant's Owner or
-// an Administrator, never a guest.
+// an Administrator, never a guest (authz.IsOutsider).
 func MayAttach(ctx context.Context, p features.Principal, r data.Record) bool {
-	if p.Guest || p.UserID == 0 {
+	if authz.IsOutsider(p) || p.UserID == 0 {
 		return false
 	}
 	if authz.May(ctx, p, "space.manageLibrary", str(r["_id"])) || authz.IsOwner(ctx, p) {

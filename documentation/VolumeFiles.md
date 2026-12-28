@@ -1,0 +1,71 @@
+# PDF and Word files in Volumes
+
+A Volume holds PDF and Word files beside its Markdown files, documents and spreadsheets. They are kept as they came, byte for byte, in the Volume's folder; nobody edits them in Axiom.
+
+## Built in forge 84b-2
+
+**What a person does**: drops files on a Volume, or presses *Add PDF, Word, Excel and .csv files* (the last two become spreadsheets, `Sheets.md`). Each shows its progress and can be stopped. A right click or ⋮ gives *Open*, *Download*, *Rename*, *Replace* and *Delete*. A file whose name is taken asks: *Keep both* (it becomes *Name 2*), *Replace it* or *Skip*. An open folder follows what others do in it within about two seconds.
+
+**File types** (`volumeservice.FileTypes`) say what may be done with a file: `Make` (made empty here), `Edit` (opened in a room), `Upload` (kept as it came). `IsText` still says what is read as text. A new kind of file is a row there, one in `kbservice`'s extensions and one in `fileTypes` in `services/Volume.ts`; `TestFileTypes` goes through them.
+
+**The way in.** The browser sends pieces of 8 MB (`services/http/pieces.ts`, which records' files use too), each tried again up to five times, to `POST /kb/files/pieces/:upload/:index`. They wait in the tenant's `UPLOADS_<tenant>`, where one that is never used is gone after a day. `POST /kb/files/add` joins them, checks the size and what the bytes are (`CheckKind`, never the name), and puts the file in the folder through a hidden temporary file. Linking it into place settles two people adding one name at once: the second gets 409 `file_exists` and its pieces are kept for the answer.
+
+**Names.** A Volume's file names hold no dots and nothing Windows refuses, so `volumeservice.CleanName` changes *Lease v1.2.pdf* to *Lease v1-2.pdf*. The browser does the same (`editors/volume/adding.ts`) to ask about a taken name before sending anything; both are tested with `volumeservice/testdata/names.json`.
+
+**The way out** is `GET /kb/files/content?path=…`, for whoever may read the Volume: with ranges, always a download but a PDF asked for with `inline=1`, `nosniff` and a policy that lets nothing in it run.
+
+**Who may.** Adding, renaming, replacing and deleting need `volume.write`; a folder's listing says so in `writes`. Mirrored and managed Volumes take none. Deleting cannot be undone, and the dialog says so.
+
+**Limits.** The `volumes` settings section holds `maxFileMB`, 50 unless changed and at most 200. `GET /kb/files/space` counts what the tenant's files take, shown under the listing and not limited.
+
+**Following a folder**: `useQuery('kb.folder', {path})` gives a `state` that is another text whenever the folder holds something else, read from the folder every two seconds while somebody looks at it, so it also sees what another process or a deploy did. `useFolderListing` uses it.
+
+**Events**: `FileMoved` names what it moved `From`, and `FileDeleted` what went.
+
+## Built in forge 84b-3: searched and cited
+
+**What a person sees.** Each PDF and Word file says how it stands: *Waiting*, *Reading*, *Ready*, *Partly read* (hover for the pages that were not), *Scanned, not searchable yet*, *No text*, *Locked with a password* or *Could not be read*. *Try again* is offered where it may help. A file that is *Ready* is found by chat and by agents. An answer cites *Harbor contract.pdf, page 14*, or *pages 14 to 15*, and a click opens the PDF there (since 84c-1 in Axiom, with the passage marked). A Word file has no fixed pages, so its heading is named, and a click downloads it.
+
+**Reading** (`features/kb/reading`). A background reader in each server that runs the Volume service reads two files at a time. It starts from the file events, and at start-up looks for what was missed while no server ran. A PDF goes through `parseservice.ParsePDF` and a Word file through `ParseDocx`, so a stranger's file is only ever opened in the limited child process. When the parser cannot be reached, a file is tried again up to six times, waiting longer each time. A reader that breaks on a file marks it *Could not be read* and goes on.
+
+**What is kept beside a file** (`volumeservice/Kept.go`), hidden, and moved and deleted with it:
+
+| File | Holds |
+|---|---|
+| `.<name>.read.json` | how reading it stands (`KeptState`): the state, the original's hash, size and date, the reader's version, the pages that were not read |
+| `.<name>.text.json` | the text as Markdown and the line each page starts at (`KeptText`) |
+| `.<name>.words` | where each word is on its page, for a viewer |
+
+The state holds the file's hash, so a file that was replaced is *Waiting* at once and its old text is never served. A second server finds the work done and does not do it again. Raising `reading.Version` has every file read again, its old text serving until then.
+
+**The text** is one Markdown line for each line of the page. Headings are headings, words broken over two lines are whole, and what every page repeats at its top and foot is left out. A line of the file that would mean something as Markdown (`#`, a code fence, a picture) is escaped, so nothing in a file is fetched or changes the page it is shown on.
+
+**Reading a file in code.** Call `volumeservice.ReadSource(file)`, then `TextOf(type, content)` and, for pages, `PagesOf(type, content).At(line)`. `ReadSource` gives a Markdown file's own bytes and a PDF's or Word file's kept text; when there is none its error is a `*volumeservice.NotRead`, whose text can be shown. Never open a `.pdf` or `.docx` yourself. The index, `kb.read` and a space's Library all go this way.
+
+**Passages** ([ContextRetrieval.md](ContextRetrieval.md#changed-in-forge-84b-3-pages)). One stays on one page, unless a sentence goes on to the next; then it names both.
+
+**A space's Library** shows these files as the text that was read, to guests too.
+
+**Tests**: `kb/reading` (`TestFindAndCite` goes from a PDF with a fact on page 14 through the reader, the index and `kb.search` to its citation; the states; a server restarted; two servers at once; a file replaced or deleted while it is read), `volumeservice/impl/files_test.go`, `indexservice/impl/pages_test.go`, `nexus` `TestSpaceLibrary`, and the PDF in `manuscript/app/leak_test.go`, which no model is given when its Volume is closed to AI.
+
+## Built in forge 84c-1: opened at the passage
+
+**What a person sees.** A PDF opens in a tab of its own: its pages one under another, a page number to type, zoom, *Contents* where the file has one, *Find* (Ctrl+F), *Copy link to this page* and *Download*. Its words can be selected and copied. Opened from a citation, it is at the page with the passage marked lightly and the sentence that says what the answer claimed marked strongly. Others who have it open show as avatars. On a phone a page fills the width and the actions are behind ⋮. A scan is shown too, with a line saying that it has no words. A Word file still downloads.
+
+**The server draws the pages**, with the engine that found the words, so marks and words always fit the picture and no file from a stranger is parsed in the page that holds a session. `features/kb/pages` opens a file (`Viewer.Open`: four at a time are kept for five minutes), finds words in it (`Find`), finds a cited passage again (`Passage`) and draws (`Draw`). A picture is 800, 1400 or 2200 pixels wide (`volumeservice.PageWidths`) and is kept a day in the tenant's `PAGES_<tenant>`, by the file's hash.
+
+| Route under `/api/v1/kb/files`, with `?path=legal/Lease.pdf` | Gives |
+|---|---|
+| `GET /pages` | the file's `version`, each page's size, the contents, the pages without text |
+| `GET /pages/:page` | the page's lines, with where each word is |
+| `GET /pages/:page/picture?width=` | the picture |
+| `GET /find?q=` | the places of some words, over ends of lines too |
+| `POST /passage` | where a cited passage is, and its sentence |
+
+Each asks for `volume.read` every time, also for a picture that is kept already; the browser may keep one but asks again before it shows it. Places are left, top, right and bottom in ten-thousandths of the page as it is shown.
+
+**Marks.** A citation gives the passage's lines in the kept text, how it begins (`starts`) and the words of the reply it was given for (`claim`: `components/markdown/claim.ts`, the sentence or the table row before the `[n]`). Where the lines hold something else because the file was replaced, the passage is looked for by its beginning, and nothing is marked when it is gone. A sentence is marked only when enough of the claim's words and figures are in it and no other sentence has as many; otherwise only the passage is.
+
+**In the browser** (`editors/file`): `openFile(registry, path, type, place?)` opens a file, `workbench:file/<path>?page=14` links to one, and `goTo` tells an open one where to go. Only the pages within a screen of what is seen are in the page (`layout.ts`), so a file of 352 pages holds about four. The tab opens again with the workspace. The chat is told the file, the page in view and up to 200 characters of what is selected, but nothing of a Volume closed to AI (`wiring/things.go`, type `file`). The chat's `workbench.open` takes a PDF and a `page`.
+
+**Tests**: `kb/pages` (`TestMarkAPassage`, `TestShowPages` with a turned page and a person who may not read, `TestAScanIsShown`), `wiring` `TestAClosedVolumesFileIsNotTold`, `editors/file/layout.test.ts`, `components/markdown/claim.test.ts`, and forge's walk `documentation/walks/084c-1.cjs`.

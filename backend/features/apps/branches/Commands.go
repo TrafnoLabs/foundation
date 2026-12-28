@@ -198,6 +198,9 @@ func specs() []spec {
 			if !live.ValidBranchName(a.Name) {
 				return nil, problem("", "name", fmt.Sprintf("%q is not a branch name", a.Name), "use lower-case letters, digits and -, not main")
 			}
+			if c.o.isApp() && a.Name == VendorName {
+				return nil, problem("branch_reserved", "name", fmt.Sprintf("%s is the branch the app's own versions are kept on", VendorName), "choose another name")
+			}
 			if c.has {
 				return nil, problem("branch_exists", "name", fmt.Sprintf("the %s has a branch %q already", c.o.who(a.App), a.Name), "choose another name")
 			}
@@ -263,6 +266,8 @@ func specs() []spec {
 				return nil, problem("branch_not_found", "branch", "there is no such branch", "")
 			case c.rec.Name == live.Main:
 				return nil, problem("", "branch", "main is never abandoned", "")
+			case c.rec.Origin == OriginVendor:
+				return nil, vendorOnly(c.rec.Name)
 			case c.rec.Status != StatusOpen:
 				return nil, problem("branch_closed", "branch", fmt.Sprintf("the branch is %s", c.rec.Status), "")
 			}
@@ -303,6 +308,9 @@ func specs() []spec {
 			if rec.Status != StatusOpen {
 				return nil, problem("branch_closed", "branch", fmt.Sprintf("the branch is %s", rec.Status), "")
 			}
+			if rec.Origin == OriginVendor {
+				return nil, vendorOnly(rec.Name)
+			}
 			if a.ExpectedHead != "" && a.ExpectedHead != rec.Head {
 				return nil, problem(c.o.ID+"_head_moved", "expectedHead", fmt.Sprintf("the branch's head is %s now, not %s: someone committed since", rec.Head, a.ExpectedHead), "review what changed and commit again with the new head")
 			}
@@ -314,6 +322,18 @@ func specs() []spec {
 			parts, err := c.r.Changes(c.Context(), c.Principal.TenantID, live.Branch{App: a.App, Name: name}, rec.Head)
 			if err != nil {
 				return nil, problem("", "", err.Error(), "")
+			}
+			// What an update landed is committed as that update, whoever
+			// commits first (forge 97a-1)
+			if a.Merge == "" && c.o.isApp() && name == live.Main {
+				landed, err := c.r.landedUpdate(c.Context(), c.Principal.TenantID, a.App)
+				if err != nil {
+					return nil, problem("", "", err.Error(), "")
+				}
+				if landed != "" && c.Principal.Kind == features.PrincipalService {
+					return nil, problem("app_uncommitted", "branch", "an update has just landed and is not committed yet", "commit it first")
+				}
+				a.Merge = landed
 			}
 			// A merge whose conflicts all went the branch's own way changes
 			// nothing, and still joins the two histories (forge 393g)
@@ -343,13 +363,14 @@ func specs() []spec {
 				approvals = m.Approvals
 				mt := mergeTarget(m.ID)
 				after = append(after, live.NewEvent{Type: EventMergeDone, Target: &mt, Data: map[string]string{"commit": id}})
-				if m.Source != live.Main {
+				if m.Source != live.Main && !m.Vendor {
 					st := branchTarget(a.App, m.Source)
 					after = append(after, live.NewEvent{Type: EventMerged, Target: &st, Data: map[string]string{"app": a.App, "branch": m.Source, "into": name, "commit": id}})
 				}
 			}
-			// Its semantic diff is a job, enqueued if the commit is stored
-			if c.o.isApp() && c.r.semantic() {
+			// Its semantic diff is a job, enqueued if the commit is stored; what
+			// an update commits (forge 97a-1) costs the tenant no model call
+			if c.o.isApp() && c.Principal.Kind != features.PrincipalService && c.r.semantic() {
 				if err := c.r.deps().Outbox(c.ServiceArgs, live.AreaDefinitions); err != nil {
 					return nil, problem("", "", err.Error(), "")
 				}
@@ -388,6 +409,9 @@ func specs() []spec {
 			}
 			if c.rec.Status != StatusOpen {
 				return nil, problem("branch_closed", "branch", fmt.Sprintf("the branch is %s", c.rec.Status), "")
+			}
+			if c.rec.Origin == OriginVendor {
+				return nil, vendorOnly(c.rec.Name)
 			}
 			if !live.ValidToken(a.ID) {
 				return nil, problem("", "id", fmt.Sprintf("%q is not a part id", a.ID), "")
@@ -435,6 +459,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	contributeOwner(reg, r, appOwner)
 	contributeReview(reg)
 	contributeMergeProjector(reg)
+	contributeVendor(reg, r)
 }
 
 // ContributeOwner gives something other than apps branches: o on the
@@ -518,6 +543,15 @@ func ChangesOf(reg *extensions.Registry, deps func() Deps) func(args features.Se
 	r := newReader(reg, deps)
 	return func(args features.ServiceArgs, b live.Branch, head string) ([]PartRef, error) {
 		return r.Changes(args.Context(), args.Principal.TenantID, b, head)
+	}
+}
+
+// DraftsOf are an app's parts as branch b has them drafted: on main, the
+// manifest and every part the app owns.
+func DraftsOf(reg *extensions.Registry, deps func() Deps) func(args features.ServiceArgs, b live.Branch) ([]Draft, error) {
+	r := newReader(reg, deps)
+	return func(args features.ServiceArgs, b live.Branch) ([]Draft, error) {
+		return r.drafts(args.Context(), args.Principal.TenantID, b)
 	}
 }
 

@@ -17,6 +17,8 @@ export interface UiHost {
   // The tab's lower right corner, over what scrolls, where mui.corner draws
   // what it holds (forge 74g-3); null until the tab is drawn
   corner?: HTMLElement | null
+  // Change this app (forge 97c-1), where its viewer may: what app.menu shows
+  changing?: { on: boolean; set(on: boolean): void }
 }
 
 export const UiHostContext = createContext<UiHost>({ others: [], setPresence: () => {} })

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"sync"
 
+	"github.com/SgtFlame/foundation/backend/features/config"
+	"github.com/SgtFlame/foundation/backend/features/kb/pages"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/volumeservice"
 )
 
@@ -23,6 +25,77 @@ func WithFileEvents(events volumeservice.FileEvents) Option {
 	return func(s *service) {
 		s.events = events
 	}
+}
+
+// WithUploads sets where the pieces of added files wait and how the settings
+// are read, both asked for when they are needed since they are made later than
+// the service (forge 84b-2).
+func WithUploads(uploads func() volumeservice.Uploads, settings func() config.Reader) Option {
+	return func(s *service) {
+		s.getUploads, s.getSettings = uploads, settings
+	}
+}
+
+// Late gives the service what WithUploads does, for a server that wires it
+// from the feature's own file: also after the service was made.
+func Late(uploads func() volumeservice.Uploads, settings func() config.Reader) {
+	lateMu.Lock()
+	defer lateMu.Unlock()
+	lateUploads, lateSettings = uploads, settings
+}
+
+var (
+	lateMu       sync.RWMutex
+	lateUploads  func() volumeservice.Uploads
+	lateSettings func() config.Reader
+	lateViewer   *pages.Viewer
+)
+
+// WithViewer sets what shows the pages of PDFs (forge 84c-1).
+func WithViewer(v *pages.Viewer) Option {
+	return func(s *service) { s.viewer = v }
+}
+
+// LateViewer gives the service what WithViewer does, as Late does its own.
+func LateViewer(v *pages.Viewer) {
+	lateMu.Lock()
+	defer lateMu.Unlock()
+	lateViewer = v
+}
+
+func (s *service) pages() *pages.Viewer {
+	if s.viewer != nil {
+		return s.viewer
+	}
+	lateMu.RLock()
+	defer lateMu.RUnlock()
+	return lateViewer
+}
+
+func (s *service) uploads() volumeservice.Uploads {
+	get := s.getUploads
+	if get == nil {
+		lateMu.RLock()
+		get = lateUploads
+		lateMu.RUnlock()
+	}
+	if get == nil {
+		return nil
+	}
+	return get()
+}
+
+func (s *service) settings() config.Reader {
+	get := s.getSettings
+	if get == nil {
+		lateMu.RLock()
+		get = lateSettings
+		lateMu.RUnlock()
+	}
+	if get == nil {
+		return nil
+	}
+	return get()
 }
 
 var (

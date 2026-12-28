@@ -70,3 +70,57 @@ func (p *Proxy) Deploy(args volumeservice.DeployArgs) volumeservice.DeployRespon
 func (p *Proxy) ReadPicture(args volumeservice.ReadPictureArgs) volumeservice.ReadPictureResponse {
 	return services.Call[volumeservice.ReadPictureResponse](p.C, Service, "ReadPicture", args)
 }
+
+func (p *Proxy) UploadPiece(args volumeservice.UploadPieceArgs) volumeservice.UploadPieceResponse {
+	if p.Local != nil {
+		return p.Local.UploadPiece(args)
+	}
+	return services.NotServed[volumeservice.UploadPieceResponse](Service, "UploadPiece", services.CodeLocal)
+}
+
+func (p *Proxy) AddFile(args volumeservice.AddFileArgs) volumeservice.AddFileResponse {
+	return services.Call[volumeservice.AddFileResponse](p.C, Service, "AddFile", args)
+}
+
+func (p *Proxy) RenameFile(args volumeservice.RenameFileArgs) volumeservice.RenameFileResponse {
+	return services.Call[volumeservice.RenameFileResponse](p.C, Service, "RenameFile", args)
+}
+
+func (p *Proxy) DeleteFile(args volumeservice.DeleteFileArgs) volumeservice.DeleteFileResponse {
+	return services.Call[volumeservice.DeleteFileResponse](p.C, Service, "DeleteFile", args)
+}
+
+func (p *Proxy) ReadAgain(args volumeservice.ReadAgainArgs) volumeservice.ReadAgainResponse {
+	return services.Call[volumeservice.ReadAgainResponse](p.C, Service, "ReadAgain", args)
+}
+
+func (p *Proxy) ReadFile(args volumeservice.ReadFileArgs) volumeservice.ReadFileResponse {
+	if p.Local != nil {
+		return p.Local.ReadFile(args)
+	}
+	return services.NotServed[volumeservice.ReadFileResponse](Service, "ReadFile", services.CodeLocal)
+}
+
+func (p *Proxy) OpenPages(args volumeservice.OpenPagesArgs) volumeservice.OpenPagesResponse {
+	return services.Call[volumeservice.OpenPagesResponse](p.C, Service, "OpenPages", args)
+}
+
+func (p *Proxy) ReadPage(args volumeservice.ReadPageArgs) volumeservice.ReadPageResponse {
+	return services.Call[volumeservice.ReadPageResponse](p.C, Service, "ReadPage", args)
+}
+
+func (p *Proxy) DrawPage(args volumeservice.DrawPageArgs) volumeservice.DrawPageResponse {
+	return services.Call[volumeservice.DrawPageResponse](p.C, Service, "DrawPage", args)
+}
+
+func (p *Proxy) FindInPages(args volumeservice.FindInPagesArgs) volumeservice.FindInPagesResponse {
+	return services.Call[volumeservice.FindInPagesResponse](p.C, Service, "FindInPages", args)
+}
+
+func (p *Proxy) MarkPassage(args volumeservice.MarkPassageArgs) volumeservice.MarkPassageResponse {
+	return services.Call[volumeservice.MarkPassageResponse](p.C, Service, "MarkPassage", args)
+}
+
+func (p *Proxy) FileSpace(args volumeservice.FileSpaceArgs) volumeservice.FileSpaceResponse {
+	return services.Call[volumeservice.FileSpaceResponse](p.C, Service, "FileSpace", args)
+}

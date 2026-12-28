@@ -24,6 +24,11 @@ const AgentUse = "use"
 // entity:<id>.* does not include it.
 const EntityDefine = "define"
 
+// WebSearch is the one action a role may name beyond entity types (forge
+// 67c): searching the web on the tenant's search connection, within the
+// day's budget. An app's own runs hold it when a role of its manifest does.
+const WebSearch = "web.search"
+
 // EntityAction splits an action a role or a command names,
 // entity:<id>.<action>, into the entity type and its record actions (or
 // AgentUse).
@@ -62,6 +67,10 @@ func AppRoles(v Version) []authz.AppRole {
 			ar.Description = "A role of the app " + m.Name
 		}
 		for _, a := range r.Actions {
+			if a == WebSearch {
+				ar.Permissions = append(ar.Permissions, WebSearch, "connectors:search/connection.use")
+				continue
+			}
 			entity, acts, ok := EntityAction(a)
 			owner := m.ID
 			if !ok {

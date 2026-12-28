@@ -15,6 +15,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/cognition"
 	"github.com/SgtFlame/foundation/backend/features/extensions"
 	"github.com/SgtFlame/foundation/backend/features/live"
+	"github.com/SgtFlame/foundation/backend/features/ui/prefabs"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
@@ -263,6 +264,8 @@ func (r *reader) Check(ctx context.Context, tenant uint64, b live.Branch, projec
 		return &live.Problem{Code: "branch_not_found", Path: "branch", Message: fmt.Sprintf("the %s has no branch %q", o.who(b.App), b.Name), Fix: fmt.Sprintf("make it with %s.branch.create {%s, name}", o.ID, o.ID)}
 	case rec.Status != StatusOpen:
 		return &live.Problem{Code: "branch_closed", Path: "branch", Message: fmt.Sprintf("the branch %s is %s", b.Name, rec.Status), Fix: "make a new branch"}
+	case rec.Origin == OriginVendor:
+		return &vendorOnly(b.Name)[0]
 	}
 	if !o.holds(r.reg, t.Type) || state == nil && !o.Makes(o.id(b.App), t) {
 		return &live.Problem{Code: "not_on_branch", Path: "target", Message: fmt.Sprintf("the branch %s is the %s's, not %s's", b.Name, o.who(b.App), t.ID)}
@@ -287,8 +290,11 @@ func (r *reader) Check(ctx context.Context, tenant uint64, b live.Branch, projec
 		if owner != "" {
 			who = owner
 		}
-		return &live.Problem{Code: "not_owned", Path: "target", Message: fmt.Sprintf("%s %s is %s's, not the app %s's, so a branch of the app does not change it", t.Type, t.ID, who, b.App),
-			Fix: fmt.Sprintf("copy it into the app (create a new %s owned by app:%s from it) and change the copy", t.Type, b.App)}
+		fix := fmt.Sprintf("copy it into the app (create a new %s owned by app:%s from it) and change the copy", t.Type, b.App)
+		if t.Type == prefabs.TargetType && owner == "" {
+			fix = fmt.Sprintf("give the app a copy of its own with app.adopt {app: %q, prefab: %q, branch: %q}, which its pages there then use, and change the copy", b.App, t.ID, b.Name)
+		}
+		return &live.Problem{Code: "not_owned", Path: "target", Message: fmt.Sprintf("%s %s is %s's, not the app %s's, so a branch of the app does not change it", t.Type, t.ID, who, b.App), Fix: fix}
 	}
 	return nil
 }
@@ -411,6 +417,13 @@ func strip(raw json.RawMessage) string {
 	}
 	for _, k := range []string{"rev", "updatedBy", "updatedAt", "createdBy", "versions", "published", "publishedRev"} {
 		delete(v, k)
+	}
+	// Publishing a part numbers its definition too, which is no change
+	// (forge 97a-1: a commit's parts are published with it)
+	for _, k := range diff.Inner {
+		if def, ok := v[k].(map[string]any); ok {
+			delete(def, "version")
+		}
 	}
 	out, _ := json.Marshal(v)
 	return string(out)

@@ -24,6 +24,10 @@ export interface UiSessionState {
   subject?: UiSubject
   // Drawn in its app's frame, which shows its title and presence
   framed?: boolean
+  // Its viewer may ask where the page's nodes came from (forge 97c-1), and
+  // has: each node then has its places as its src
+  mayInspect?: boolean
+  inspecting?: boolean
   // The page could not open, or a handler failed (handler is set)
   error?: { message: string; errorCode?: string; handler?: string }
   status: 'opening' | 'open' | 'closed'
@@ -88,6 +92,8 @@ export class UiSession {
   // The form factor the page is drawn for (forge 87a-1): the window's,
   // unless the session was opened for one (a phone preview)
   private formFactor: FormFactor
+  // Asked where its nodes came from, and asked again when it is reopened
+  private inspected = false
   private readonly formListeners = new Set<() => void>()
   // The tenant the page runs in when not the session's own (forge 68f-2:
   // the global tenant's spaces, opened by a Global spaces administrator)
@@ -122,6 +128,8 @@ export class UiSession {
           title: f.title as string | undefined,
           subject: f.subject as UiSubject | undefined,
           framed: !!f.framed,
+          mayInspect: !!f.mayInspect,
+          inspecting: !!f.inspecting,
           status: 'open',
           error: undefined,
         })
@@ -172,10 +180,17 @@ export class UiSession {
   }
 
   private open() {
-    live.send({ type: 'ui.open', session: this.session, tab: this.id, page: this.page, params: this.params ?? {}, client: { formFactor: this.formFactor, zone: viewerZone() }, trace: newTraceId(), ...(this.tenant ? { tenant: this.tenant } : {}) })
+    live.send({ type: 'ui.open', session: this.session, tab: this.id, page: this.page, params: this.params ?? {}, client: { formFactor: this.formFactor, zone: viewerZone() }, ...(this.inspected ? { inspect: true } : {}), trace: newTraceId(), ...(this.tenant ? { tenant: this.tenant } : {}) })
   }
 
   getState = () => this.state
+
+  // inspect asks the server to say of each node where it came from, or to
+  // stop; it answers with the whole tree (forge 97c-1)
+  inspect(on: boolean) {
+    this.inspected = on
+    live.send({ type: 'ui.inspect', session: this.session, on, trace: newTraceId() })
+  }
 
   getFormFactor = () => this.formFactor
 

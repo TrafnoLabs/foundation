@@ -26,7 +26,11 @@ type Prefab struct {
 	Tags []string `json:"tags,omitempty"`
 	// Owner is the app the prefab belongs to (app:<appId>); empty puts it
 	// in the tenant's library. Any prefab of the tenant can use any other.
-	Owner   string               `json:"owner,omitempty"`
+	Owner string `json:"owner,omitempty"`
+	// From is the prefab of the tenant's library an app's own copy was made
+	// of (app.adopt, forge 97a-1), and the published version of it the copy
+	// has taken: what a later version of it is merged from.
+	From    *PrefabFrom          `json:"from,omitempty"`
 	Props   map[string]PropDecl  `json:"props"`
 	State   map[string]StateDecl `json:"state"`
 	Events  map[string]EventDecl `json:"events"`
@@ -39,6 +43,12 @@ type Prefab struct {
 	Graphs   map[string]string      `json:"graphs"` // a name the template's handlers use → a graph id
 	Preview  PrefabPreview          `json:"preview"`
 	Version  int                    `json:"version"` // the published version; 0 in a draft never published
+}
+
+// PrefabFrom names a published version of a prefab.
+type PrefabFrom struct {
+	Prefab  string `json:"prefab"`
+	Version int    `json:"version"`
 }
 
 // PropDecl is one prop of a prefab's interface.

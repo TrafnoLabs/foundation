@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useQuery } from '../../live/index.ts'
 import { Volume, type ListFolderResponse } from '../../services/Volume.ts'
 
 function errorMessage(err: unknown): string {
@@ -6,12 +7,14 @@ function errorMessage(err: unknown): string {
 }
 
 // Lists the folder at path (folders from the knowledge base root), reloading
-// when the path changes or after each run
+// when the path changes, after each run, and when anybody changes the folder
 export function useFolderListing(path: readonly string[]) {
   const [listing, setListing] = useState<ListFolderResponse>()
   const [error, setError] = useState<string>()
   const [reload, setReload] = useState(0)
   const key = JSON.stringify(path)
+  // Another text whenever what the folder holds changes (forge 84b-2)
+  const state = useQuery<{ state?: string }>('kb.folder', { path }).data?.state
 
   const refresh = useCallback(() => setReload((n) => n + 1), [])
 
@@ -23,7 +26,7 @@ export function useFolderListing(path: readonly string[]) {
     return () => {
       current = false
     }
-  }, [key, reload])
+  }, [key, reload, state])
 
   // Runs an operation, shows its error if it fails, then reloads the listing
   const run = useCallback(
@@ -43,6 +46,7 @@ export function useFolderListing(path: readonly string[]) {
     folders: listing?.folders ?? [],
     files: listing?.files ?? [],
     readOnly: listing?.readOnly ?? false,
+    writes: listing?.writes ?? false,
     error,
     clearError: () => setError(undefined),
     refresh,

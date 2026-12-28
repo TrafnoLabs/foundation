@@ -11,10 +11,12 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
+  IconButton,
   List,
   ListItem,
   ListItemIcon,
   ListItemText,
+  Menu,
   MenuItem,
   Stack,
   Switch,
@@ -22,10 +24,12 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
+import MoreVertIcon from '@mui/icons-material/MoreVert'
 import { useQuery } from '../../live/useQuery.ts'
 import { AppCatalog, bundlesFirst, type AppStanding, type TenantApp } from '../../services/AppCatalog.ts'
 import type { TenantSummary } from '../../services/Tenants.ts'
 import { useSession } from '../../session/session.ts'
+import UpdateDialog from './UpdateDialog.tsx'
 import { PayButton } from './PayButton.tsx'
 import { paidLine, stoppedLine } from './subscriptionText.ts'
 import { useViewerZone } from '../../time/zone.ts'
@@ -34,7 +38,8 @@ import { iconComponent } from '../../ui/renderers/mui/iconMap.ts'
 import ListSearchBox from '../../search/ListSearchBox.tsx'
 import { useListSearch } from '../../search/useListSearch.ts'
 
-type Action = { app: TenantApp; kind: 'install' | 'update' | 'uninstall' }
+type Action = { app: TenantApp; kind: 'install' | 'uninstall' }
+type Updating = { app: TenantApp; reset: boolean }
 type Filter = 'all' | 'installed' | 'available' | 'included'
 
 const filters: Record<Filter, { label: string; has: (a: TenantApp) => boolean }> = {
@@ -49,7 +54,7 @@ function ActionDialog({ action, tenant, onClose, onRun }: { action: Action; tena
   const [withApps, setWithApps] = useState(false)
   const { app, kind } = action
   const bundle = app.contains.length > 0
-  const verb = { install: 'Install', update: 'Update', uninstall: 'Uninstall' }[kind]
+  const verb = { install: 'Install', uninstall: 'Uninstall' }[kind]
   return (
     <Dialog open onClose={onClose}>
       <DialogTitle>
@@ -60,7 +65,6 @@ function ActionDialog({ action, tenant, onClose, onRun }: { action: Action; tena
           {kind === 'install' && bundle && <Typography variant="body2">A bundle of applications: {app.contains.join(', ')}. Each gets its own place in the menu; the bundle has none.</Typography>}
           {kind === 'install' && app.installs.length > 0 && <Typography variant="body2">Also installs what it needs: {app.installs.join(', ')}.</Typography>}
           {kind === 'install' && <Typography variant="body2">You get its administrator role, if you are a member here. Give others theirs in Roles.</Typography>}
-          {kind === 'update' && <Typography variant="body2">Takes the application to the newest version on this server. Changes this tenant made to its pages, blueprints or prefabs are replaced; its records are kept.</Typography>}
           {kind === 'uninstall' && (
             <Typography variant="body2">
               {app.contains.length > 0
@@ -114,6 +118,8 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
   const zone = useViewerZone()
   const [filter, setFilter] = useState<Filter>('all')
   const [action, setAction] = useState<Action>()
+  const [updating, setUpdating] = useState<Updating>()
+  const [more, setMore] = useState<{ app: TenantApp; at: HTMLElement }>()
   const [busy, setBusy] = useState<string>()
   const [failed, setFailed] = useState<string>()
 
@@ -198,7 +204,7 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
               )}
               {busy === a.app && <CircularProgress size={20} aria-label={`Changing ${a.name}`} />}
               {a.update && (
-                <Button size="small" disabled={!!busy} onClick={() => setAction({ app: a, kind: 'update' })}>
+                <Button size="small" disabled={!!busy} onClick={() => setUpdating({ app: a, reset: false })}>
                   Update
                 </Button>
               )}
@@ -220,6 +226,11 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
                   </span>
                 </Tooltip>
               )}
+              {a.state === 'installed' && a.kind !== 'tenant' && a.kind !== 'bundle' && (
+                <IconButton size="small" aria-label={`More for ${a.name}`} disabled={!!busy} onClick={(e) => setMore({ app: a, at: e.currentTarget })}>
+                  <MoreVertIcon fontSize="small" />
+                </IconButton>
+              )}
             </Stack>
           </ListItem>
         ))}
@@ -229,6 +240,29 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
           {filter !== 'all' ? 'No application matches.' : 'No applications are offered to this tenant yet. A Super Administrator offers them.'}
         </Typography>
       )}
+      <Menu open={!!more} anchorEl={more?.at} onClose={() => setMore(undefined)}>
+        <MenuItem
+          onClick={() => {
+            if (more) setUpdating({ app: more.app, reset: true })
+            setMore(undefined)
+          }}
+        >
+          Reset to Axiom's version…
+        </MenuItem>
+      </Menu>
+      {updating && (
+        <UpdateDialog
+          app={updating.app}
+          tenant={tenant}
+          reset={updating.reset}
+          onClose={() => setUpdating(undefined)}
+          onRun={(picks) => {
+            const { app, reset } = updating
+            setUpdating(undefined)
+            void run(app.app, () => AppCatalog.update(app.app, tenant.id, reset ? { reset } : { picks }))
+          }}
+        />
+      )}
       {action && (
         <ActionDialog
           action={action}
@@ -237,7 +271,7 @@ function ApplicationsTab({ tenant }: { tenant: TenantSummary }) {
           onRun={(withApps) => {
             const { app, kind } = action
             setAction(undefined)
-            void run(app.app, () => (kind === 'uninstall' ? AppCatalog.uninstall(app.app, tenant.id, withApps) : AppCatalog.install(app.app, tenant.id, kind === 'update')))
+            void run(app.app, () => (kind === 'uninstall' ? AppCatalog.uninstall(app.app, tenant.id, withApps) : AppCatalog.install(app.app, tenant.id)))
           }}
         />
       )}

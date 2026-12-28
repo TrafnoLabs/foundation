@@ -386,3 +386,7 @@ Whoever applied a change can take it back. Two more live calls beside `change.pr
 `Projections.EraseDeleted` removes the events of a type's deleted targets from the tenant's stream (`Records.md` › *Built in forge 83b-1*). So a stream no longer holds every event it ever had, and a reader that meets a sequence with no message passes over it.
 
 A target erased and then made again has nothing to wait for: `WaitFor` and the read before a decision answer at once when the projector had already folded past the position asked for (`foldedTo`, noted by `Settle`), in place of waiting for an event that never comes. A batch over keys that were erased is written again with their revisions read afresh (`overPurged`).
+
+## Changed in forge 97c-1: a session that says where things came from
+
+`ui.inspect {session, on}` asks a UI session to send each node's places, or to stop; the whole tree follows as `ui.tree`. `ui.open` takes `inspect`, and `ui.tree` says `mayInspect`. A person without `app.write` on the page's app gets `ui.error` with `access_denied` and the page stays as it was (`ServerUI.md` › *Built in forge 97c-1*).

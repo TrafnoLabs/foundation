@@ -40,7 +40,7 @@
       "graph": "cmd-tasks-task-update",
       "action": "entity:taskItem.update",
       "title": "Change a task",
-      "description": "Changes the fields given of a task (the target): title, assignees, due, start, priority, labels; given a status of its project it moves there too."
+      "description": "Changes the fields given of a task (the target): title, assignees, due, start, priority, milestone, labels; given a status of its project it moves there too."
     },
     {
       "type": "task.move",
@@ -150,7 +150,7 @@
     {
       "name": "myDay",
       "graph": "qry-tasks-myDay",
-      "description": "The viewer's unfinished tasks due by today, their others, and the proposals for them. params {today?}"
+      "description": "The viewer's unfinished tasks due by today, their others, and the proposals for them, today being the date in the zone of their profile. params {today?}"
     },
     {
       "name": "criticalPath",
@@ -255,7 +255,7 @@
       "id": "guest",
       "title": "Guest",
       "byApp": true,
-      "description": "Granted on one project by the app to its guests: reads that project alone, comments, and changes its tasks' status",
+      "description": "Granted on one project by the app to its guests: reads that project alone, comments, and changes its tasks' status and nothing else of them",
       "actions": [
         "entity:tasksProject.read",
         "entity:tasksStatus.read",
@@ -268,7 +268,7 @@
       ],
       "rowRules": {
         "tasksStatus": "principal.hasRole('guest', record.project)",
-        "taskItem": "principal.hasRole('guest', record.project)",
+        "taskItem": "principal.hasRole('guest', record.project) \u0026\u0026 all(record._changed ?? [], # in ['status', 'rank', 'completedAt'])",
         "taskCheck": "principal.hasRole('guest', record.project)",
         "taskComment": "principal.hasRole('guest', record.project)",
         "taskLabel": "principal.hasRole('guest', record.project)",
@@ -351,7 +351,7 @@
       "graph": "fn-tasks-update",
       "title": "Change a task",
       "effect": "write",
-      "description": "Changes a task's title, assignees, dates, priority or status, as the caller; an agent's run changes only the tasks it is about."
+      "description": "Changes a task's title, assignees, dates, priority, status or whether it is a milestone, as the caller; an agent's run changes only the tasks it is about. For \"make the launch a milestone\"."
     },
     {
       "name": "list",
@@ -407,6 +407,9 @@
     "primitives": [
       "mui",
       "record"
+    ],
+    "optionalApps": [
+      "people"
     ]
   },
   "settings": {

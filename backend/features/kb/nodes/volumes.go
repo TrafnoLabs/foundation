@@ -25,7 +25,7 @@ func ContributeVolumes(reg *extensions.Registry, root func() string) {
 		Description: "The Volumes of the run's tenant that its principal may read by their own grants (forge 68s-2), never by what a space vouches for: for a command to let a person attach only Volumes they read themselves. Given Ids, only those, with the ids that are not such a Volume in Missing; without, every one.",
 		Example:     "Readable Volumes with the Volumes a space's owner asks to attach, refusing the command when Missing is not empty",
 		Tags:        []string{"knowledge", "volume", "access", "kb"},
-		Kinds:       []string{livenodes.KindCommand, livenodes.KindAction, livenodes.KindTrigger, livenodes.KindQuery, uinodes.KindHandler, cognition.KindFunction, cognition.KindAgent},
+		Kinds:       []string{livenodes.KindCommand, livenodes.KindAction, livenodes.KindTrigger, livenodes.KindQuery, uinodes.KindHandler, cognition.KindFunction, cognition.KindAgent, cognition.KindMode},
 		Pins: cognition.Pins{
 			In: []cognition.Pin{{ID: "ids", Name: "Ids", Type: "json", Optional: true, Description: "Volume ids (text) to look for; every readable Volume when empty"}},
 			Out: []cognition.Pin{

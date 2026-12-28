@@ -216,7 +216,7 @@
       "graph": "cmd-nexus-space-setRole",
       "action": "entity:nexusSpace.read",
       "title": "Change someone's role in a space",
-      "description": "Changes a person's role in the target space (forge 68a-1): args.user and args.role, viewer, writer, moderator, owner, or role:<id>, a custom role of the tenant (forge 68x-2). It takes manageMembers in the space; nobody gives or takes away a role that holds more than they do, and one that manages the space takes manageRoles. A space may have several owners (forge 68x-3): an owner, or a tenant administrator (in a private space only once none of its owners is a member of the tenant any more), makes someone in the space an owner, who may then do everything the first may, or gives an owner, themself included, another role; never a guest or someone waiting to be let in, and a space always keeps at least one owner. Answering a viewer's Ask to write (writer lets them, viewer declines) clears their ask (forge 68f-1)."
+      "description": "Changes a person's role in the target space (forge 68a-1): args.user and args.role, viewer, writer, moderator, owner, or role:<id>, a custom role of the tenant (forge 68x-2). It takes manageMembers in the space; nobody gives or takes away a role that holds more than they do, and one that manages the space takes manageRoles. A space may have several owners (forge 68x-3): an owner, or a tenant administrator (in a private space only once none of its owners is a member of the tenant any more), makes someone in the space an owner, who may then do everything the first may, or gives an owner, themself included, another role; never a guest (in the global tenant, who is a member of no tenant) or someone waiting to be let in, and a space always keeps at least one owner. Answering a viewer's Ask to write (writer lets them, viewer declines) clears their ask (forge 68f-1)."
     },
     {
       "type": "space.setPermissions",
@@ -1144,8 +1144,10 @@
       "id": "spaceModerator",
       "title": "Space moderator",
       "byApp": true,
-      "description": "Granted on one space by the app to its owner and moderators (forge 26k-1): adds and removes its members, makes channels in it and starts posts in its announcements-only channels; guests hold it too (forge 68c-2), and holds the records the Access page's commands write, so that a guest who moderates can run the space (forge 099-076: each command asks the space's permission, and no raw record command writes these)",
+      "description": "Granted on one space by the app to its owner and moderators (forge 26k-1): adds and removes its members, makes channels in it and starts posts in its announcements-only channels; guests hold it too (forge 68c-2), and holds the records the Access page's commands write, so that a guest who moderates can run the space (forge 099-076: each command asks the space's permission, and no raw record command writes these); whoever manages the space's channels makes some in it, though they are a guest of the global tenant (forge 099-094)",
       "actions": [
+        "entity:nexusChannel.create",
+        "entity:nexusMember.create",
         "entity:nexusSpace.read",
         "entity:nexusSpace.update",
         "entity:nexusSpaceMember.read",
@@ -1174,6 +1176,8 @@
         "entity:nexusTriage.read"
       ],
       "rowRules": {
+        "nexusChannel": "principal.may('space.manageChannels', record.space ?? '')",
+        "nexusMember": "string(record.role ?? '') == 'admin' && string(record.user ?? '') == principal.user && string(record.owner ?? '') == principal.user",
         "nexusSpace": "principal.hasRole('spaceModerator', record._id)",
         "nexusSpaceMember": "principal.hasRole('spaceModerator', record.space)",
         "nexusInvite": "principal.may('space.invite', record.space)",
@@ -1193,9 +1197,10 @@
       "id": "channelGuest",
       "title": "Channel guest",
       "byApp": true,
-      "description": "Granted on one channel by the app to each guest who is a member of it (forge 68d-1): reads the channel, its members, messages, reactions and votes, and sends what their space role allows (posting, replying, reacting, voting, reporting, reading marks and watches, and marking a channel read, forge 170j-3), and, where that role is a moderator's, pinning, boards, topics' marks and moves, removing posts and answering reports (forge 68w-3; each command asks the space's permission, and a guest sends no raw record command); members of the tenant need none",
+      "description": "Granted on one channel by the app to each guest who is a member of it (forge 68d-1): reads the channel, its members, messages, reactions and votes, and sends what their space role allows (posting, replying, reacting, voting, reporting, reading marks and watches, and marking a channel read, forge 170j-3), and, where that role is a moderator's, pinning, boards, topics' marks and moves, removing posts and answering reports, and, as the space lets them, the channel's document, name, order, style and archiving (forge 68w-3, 099-094; each command asks the space's permission, and a guest sends no raw record command); members of the tenant need none",
       "actions": [
         "entity:nexusChannel.read",
+        "entity:nexusChannel.update",
         "entity:nexusMember.read",
         "entity:nexusMember.update",
         "entity:nexusMessage.read",

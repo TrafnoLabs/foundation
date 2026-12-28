@@ -84,3 +84,85 @@ Built 2026-12-28. A table in a sheet that is an application's records: typed in 
 
 ### Not built
 Any entity type as a table without an app giving it, sorting or filtering one in the sheet, choosing from a list in a cell.
+
+## Built in forge 80a-4: Excel and .csv files
+
+A file is brought in as sheets, and a spreadsheet is taken out as a file. What passes between the browser and the server is a **book** (`backend/features/text/xlsx/book.go`, `frontend/common/src/sheets/book.ts`): sheets of cells by place, with formulas as text. The server knows Excel's format and the browser knows what a formula means, and neither knows the other's part.
+
+### On the server
+- `features/text/xlsx` reads and writes `.xlsx` files with excelize (BSD-3-Clause), always in a child process (`xlsx.Child`, `FOUNDATION_XLSX_CHILD`, checked first in `cli/main.go`; forge's `cli` does the same). At most 10 MB, 160 MB unpacked and 45 seconds. A file it cannot read is an `ErrFile`, whose message is for the person.
+- `POST /api/v1/sheets/excel/read` and `/write` (`features/sheets/excel.go`, `services/Sheets.ts`) take the one as the body and answer with the other. They need the permission reading any document needs, and keep nothing.
+- What a book leaves out (`left`: charts, merged cells, notes, pivot tables, macros …) is named with its cells.
+
+### In the browser (`src/sheets`)
+- `fromBook` and `toBook`. A formula that cannot be worked out here keeps the value Excel last had, and is in `left`. Written out, each formula has its last value beside it, so that a program that works nothing out shows the figures too.
+- `fromCsv` finds the file's letters (UTF-8, UTF-16, Windows), what stands between its cells, and for each column whether the day or the month comes first. **A cell that begins with `=` is a text**, and `toCsv` puts a `'` before a text another program would run.
+- `Workbook.addFile` puts a file's sheets after those there, renamed where a name is taken (its formulas follow), as one change and so one undo.
+- `placeOfLines` finds the cells that lines of the file's derived text come from, so a citation in the chat opens the sheet at them (`editors/sheet/arrivals.ts`).
+
+### On the screen
+- *Excel and .csv files* in the sheet's toolbar: *Download as an Excel file*, *Download this sheet as .csv*, *Add an Excel or .csv file…*. A reader has the two downloads. A file dropped on the sheet is added too.
+- *Add PDF, Word, Excel and .csv files* in a Volume's toolbar, or files dropped on it: an Excel or .csv file becomes a spreadsheet of the folder and opens; none is written over.
+- *Not everything in the file came through* says what did not, and where.
+
+### Tested by
+- `go test ./features/text/xlsx ./features/sheets`: a file made by openpyxl and the same saved again by LibreOffice, out and in again, damaged files, a file that unpacks to more than is allowed, and 500,000 cells. Where LibreOffice is installed, it opens what was written and must find the same figures.
+- `src/sheets/files.test.ts`.
+- Forge's `documentation/walks/080a-4.cjs`: two people, a reader and a phone.
+
+### Not built
+Charts (a sheet's own too, 80b-2), merged cells, notes, conditional colours and choices in a cell, in or out; the older `.xls`; linked tables as more than their figures in a file taken out.
+
+## Built in forge 80b-2: charts
+
+Built 2026-12-28. *Chart of the selected cells* in the toolbar makes a chart of what is selected, or of the block round the one cell one is in, and lays it over the sheet beside them.
+
+### In the workbook (`src/sheets/charts.ts`)
+- **A chart is two entries of its sheet's extras**: `<id>` says what it shows (`chart` its kind, `of` its cells by the ids of their rows and columns, `firstRow` and `firstCol` whether those are names, `by`, `title`), and `<id>/at` where it stands (the cell it hangs on, how far from it, its size). They are apart so that moving and renaming one at once keep both. The server keeps them as they are.
+- **`figures` reads the cells when the chart is drawn**; no value is kept with it, so a linked table's figures never reach the file. Hidden and empty rows are left out, and so are a linked table's totals beside its lines. At most 500 points, and it is said when there are more.
+- **It follows its cells** as a formula's range does: a row put in is in it, and a block whose edge is deleted ends at the next one. When all are gone the chart stays and says so. One that reaches a linked table's last line has later lines too.
+- **Percents that stand after amounts are left out** of a chart made with one press, since on an axis of amounts they are a flat line at nothing; cells one selected are charted as selected. One put under its cells leaves a line free for their totals.
+- `guess` says which row and column are names, which way it goes, and lines for dates. `drawingOf` makes seven and *Other* of more, and for a pie the first series, above zero.
+
+### On the screen
+- `editors/sheet/Charts.tsx` draws them in the grid's own pane, so they scroll with it. A chart is dragged and sized with the mouse, moved with the arrows (sized with Shift), deleted with Delete; a picked one's cells are outlined. Its title is typed in place, its kind is one press, the rest is in *Change what it shows*. On a phone it has one large corner to size it by.
+- Its figures are a table for a screen reader.
+- **`components/charts/ChartPicture.tsx` is the drawing**, for `mui.chart` and sheets alike. A legend now stands in the order the series were given, and a pie goes clockwise from the top.
+
+### Tested by
+- `src/sheets/charts.test.ts`, and a chart of a linked table in `linked.test.ts`.
+- Forge's `documentation/walks/080b-2.cjs`: two people and a phone.
+
+### Not built
+Charts in an Excel file, which says *Without the charts*; charts of another sheet's cells or of several blocks; a chart's own colours and axis limits.
+
+## Built in forge 80b-3: the chat on a sheet
+
+Built 2026-12-28. A model reads a sheet's cells with the formulas behind them, and proposes changes that wait in the sheet until a person takes or leaves them. *These cells* in the chat are the ones selected in the open sheet.
+
+### The tools (`features/kb/tools/Sheets.go`)
+- **`sheets.read {path, cells?}`** gives what the cells show, as a table with column letters and row numbers, the formulas (one copied down is told once, for all its cells) and the workbook's `version`. At most 5,000 cells and 200 formulas at once; it says which cells to read for the rest. What it read is cited, and a citation opens the sheet at the cells.
+- **`sheets.propose {path, version, changes: [{cells, value, format?}]}`**: a value is what a person would type, and a formula for a block is written for its first cell. At most 500 cells. It asks nothing first, since it changes nothing.
+- Both take the path as the workbench context gives it, without `.sheet.json`. A Volume closed to AI is not read. They are found with `tools.find`, not always sent.
+- **The server works out no formula**, so neither tool says what a proposal would come to; that is seen in the sheet.
+
+### A proposal (`src/sheets/proposals.ts`, `features/text/sheet/linked.go`)
+- **It is one extra of its sheet per cell** (`~<column>.<row>`): what is proposed, what the cell held then, who proposed it and in which ask. The cell keeps what it holds, and so does everything worked out from it.
+- **It goes in through the sheet's room** (`collabservice.ProposeCells`), done by a browser that has the sheet open, or in the file when nobody has. `version` is a hash of the sheets, rows and columns, not of what cells hold: a row put in since refuses the whole proposal (*read it again*), a figure typed since does not.
+- **A cell changed since is not written over**: *Take all* leaves it, and *Take anyway* takes it.
+- `preview` works out what the cells would come to in a copy of the workbook. Taking is one change and so one undo, which puts the proposal back.
+
+### An app's table and AI
+**`sheets.Table.ForModel(args, params)`** gives a table's `sheets.Data` to a model that reads for the caller, or an error whose words tell a person why not. **Without it a model is told only that the table is there.** An app sets it to its own switch, and checks there what the caller may read, as its query does. A formula over an app's table shows as `?`, since its figure is worked out only in an open sheet. No cell of such a table can be proposed for.
+
+### On the screen
+- A cell with a proposal shows the new value on green, one that would be emptied is struck through, and one changed since has a corner. Beside its text (under the grid on a phone) stands *The chat proposes =B3/B2-1. Now empty*, with *Take* and *Leave*.
+- A bar over the grid says how many there are, goes from one to the next, and has *Leave all* and *Take all*. A reader sees them and has no buttons.
+
+### Tested by
+- `src/sheets/proposals.test.ts` and `go test ./features/text/sheet ./features/kb/tools ./features/kb/services/collabservice/...`. Both sides read `testdata/names.json`, so that Go names cells and formulas as the browser does.
+- Forge's `documentation/walks/080b-3.cjs`, with a scripted model: two people and a phone.
+- The whole iteration at once: `documentation/walks/080-whole.cjs`, a chart, proposals, 50,000 cells typed in by two people, and out as an Excel file and in again with the same formulas and figures.
+
+### Not built
+A record's `sheet` field in these tools (Volume files only); making a new sheet, a chart or a format alone from the chat; proposals in a file taken out as Excel or .csv. What is typed in an open sheet is read once it is saved, a second or so later.

@@ -236,7 +236,7 @@ func (m Meter) Reserve(ctx context.Context, c usage.Call) (usage.Hold, error) {
 	model, known := catalog.Find(c.Provider, c.Model)
 	cost := func(t aisettings.Tokens) int64 { return a.price(model.Pricing.CostMicros(t)) }
 	most := func(output int) int64 {
-		return cost(aisettings.Tokens{Input: c.Input, Output: output, Embed: c.Embed})
+		return cost(aisettings.Tokens{Input: c.Input, Output: output, Embed: c.Embed, Searches: c.Searches})
 	}
 	if known && most(1_000_000) == 0 && c.Provider == aisettings.ProviderLocal {
 		return as, nil // a server the deployment runs, which bills nobody

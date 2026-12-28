@@ -54,7 +54,7 @@ func (s *service) items(args features.ServiceArgs, tenant uint64) ([]appcatalogs
 	}
 	find := func(id string) (catalog.Package, bool) { return catalog.Find(d.Registry, id) }
 	installed := func(id string) bool { return all[id].Installed() }
-	behind, err := s.behind(ctx, tenant, find)
+	behind, libraryBehind, err := s.behind(ctx, tenant, find)
 	if err != nil {
 		return nil, err
 	}
@@ -65,7 +65,7 @@ func (s *service) items(args features.ServiceArgs, tenant uint64) ([]appcatalogs
 		out := behind(id)
 		for _, l := range libraries(id, find) {
 			under[l] = true
-			out = out || installed(l) && behind(l)
+			out = out || installed(l) && libraryBehind(l)
 		}
 		return out
 	}

@@ -9,6 +9,7 @@ import FeedbackButtons from './FeedbackButtons.tsx'
 import { formatCost, formatTokens, type ChatLevel } from './levels.ts'
 import { modeTitle } from './modeMatch.ts'
 import RoundSources from './RoundSources.tsx'
+import SearchSuggestions from './SearchSuggestions.tsx'
 import RoundUndo, { changedSomething } from './RoundUndo.tsx'
 import ToolCallCard, { type ToolAnswer } from './ToolCallCard.tsx'
 import type { ChatRound } from './useChatStream.ts'
@@ -47,7 +48,7 @@ function footer(round: ChatRound, levels: readonly ChatLevel[]): string {
 }
 
 export interface RoundActions {
-  onOpenSegment?: (segment: RoundSegment) => void
+  onOpenSegment?: (segment: RoundSegment, claim?: string) => void // claim: what the citation pressed was given for
   onFeedback?: (round: ChatRound, feedback: RoundFeedback | undefined) => void
   onAnswerTool?: (round: ChatRound, callId: string, answer: ToolAnswer) => Promise<void>
   clientTools?: readonly ChatClientToolContribution[] // for their titles and cards
@@ -90,7 +91,7 @@ function RoundView({
   const failed = round.status >= 300 && round.status !== roundStopped
   const failure = round.error || `The reply failed (${round.status}).`
   const segments = round.segments ?? []
-  const citations = segments.length > 0 ? { titles: segments.map((s) => s.title), onCite: (n: number) => onOpenSegment?.(segments[n - 1]) } : undefined
+  const citations = segments.length > 0 ? { titles: segments.map((s) => s.title), onCite: (n: number, claim?: string) => onOpenSegment?.(segments[n - 1], claim) } : undefined
   const ignored = round.feedback === 'ignore'
   const roundMode = modes?.find((m) => m.id === round.mode)
   const modeName = roundMode ? modeTitle(roundMode) : round.mode
@@ -162,6 +163,7 @@ function RoundView({
             ))}
         </Stack>
       )}
+      {round.suggestions && <SearchSuggestions html={round.suggestions} />}
       {segments.length > 0 && <RoundSources segments={segments} onOpen={onOpenSegment} />}
       {round.followed?.map((f, i) => (
         <Box key={i} sx={{ typography: 'caption', color: 'text.secondary', '& p': { m: 0 } }}>
@@ -220,7 +222,7 @@ function RoundView({
                   </IconButton>
                 </Tooltip>
               )}
-              {round.reply && <TextActionButtons quiet pick={() => ({ text: pickedIn(replyBox.current) || round.reply })} />}
+              {round.reply && !round.grounded && <TextActionButtons quiet pick={() => ({ text: pickedIn(replyBox.current) || round.reply })} />}
               {onBranch && !round.id.startsWith('local-') && (
                 <Tooltip title="Branch from here: a new chat with everything up to this reply">
                   <IconButton size="small" aria-label="Branch from here" onClick={() => onBranch(round)} sx={{ opacity: 0.6 }}>

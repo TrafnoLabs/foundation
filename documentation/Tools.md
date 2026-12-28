@@ -59,9 +59,11 @@ type Tool struct {
 | Tool | Effect | Backed by |
 |---|---|---|
 | `kb.search` | read | `retrievalservice.Retrieve` over the `library` source; cites its passages |
-| `kb.read` | read | a Volume file, or a line range (at most 400 lines); cites what it read |
+| `kb.read` | read | a Volume file, a line range (at most 400 lines) or, of a PDF, `pages` (`"14-16"`, forge 84b-3); cites what it read |
 | `kb.createNote` | write | `volumeservice.CreateFile` with its content |
 | `kb.edit` | write | find/replace edits through `collabservice.EditFile`: applied to the open document by its writer, else to the file |
+| `sheets.read` | read | cells of a spreadsheet with their formulas (forge 80b-3, `Sheets.md`); cites what it read |
+| `sheets.propose` | write | changes to cells, which wait in the sheet for a person; never asks, since it changes nothing |
 | `chronicle.search` / `chronicle.getEntry` | read | `retrievalservice.Retrieve` over the `chronicle` source; `chronicleservice.Get` |
 | `chronicle.updateEntry` | write | `chronicleservice.Update`, recording the round with the summaries it replaced |
 | `time.now` | none | – |

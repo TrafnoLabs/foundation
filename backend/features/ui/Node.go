@@ -33,7 +33,8 @@ type Node struct {
 	// props are the variant's, overridden by the node's own.
 	Variant string `json:"variant,omitempty"`
 	// Src is the key path of the template node it was drawn from, in a
-	// design session (forge 04c): the Prefab Editor's Canvas selects by it.
+	// design session (forge 04c): the Prefab Editor's Canvas selects by it. While an
+	// app is inspected it is where the node came from (Inspect.go).
 	Src string `json:"src,omitempty"`
 	// Guide names the node as an anchor guides point at, ui:<guide> (forge
 	// 170k-1): kept by the evaluator on what the node draws, and drawn by

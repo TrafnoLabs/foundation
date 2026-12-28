@@ -1,7 +1,7 @@
 // Package kbtools contributes the knowledge base's tools
 // (documentation/Tools.md): kb.search and kb.read, which cite what
 // they find like retrieval does, and kb.createNote and kb.edit, which ask
-// first. Paths are relative to the knowledge base root, with '/', as the
+// first, and sheets.read and sheets.propose (Sheets.go). Paths are relative to the knowledge base root, with '/', as the
 // citations name them ("veritas/notes.md").
 package kbtools
 
@@ -12,9 +12,9 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features/dataclass"
@@ -52,7 +52,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	tools.Tools.Register(reg, tools.Tool{
 		Descriptor:  extensions.Descriptor{ID: "kb.search", Order: 100, Source: source},
 		Title:       "Search Volumes",
-		Description: "Searches the user's Volumes (their knowledge base of markdown files) by meaning and keywords, and, where this conversation or agent allows, Chronicle memory. Returns the best passages, each with its source, path or memory entry, lines and a [n] to cite it by. Use it when the context you were given does not answer the question.",
+		Description: "Searches the user's Volumes (their knowledge base of notes, documents, spreadsheets, and PDF and Word files such as contracts, reports, papers and manuals) by meaning and keywords, and, where this conversation or agent allows, Chronicle memory. Returns the best passages, each with its source, path or memory entry, lines (and in a PDF the page) and a [n] to cite it by. Use it when the context you were given does not answer the question.",
 		Input:       json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","minLength":1,"description":"What to look for, in words likely to appear in the text"},"count":{"type":"integer","minimum":1,"maximum":20,"description":"How many passages, 6 by default"}},"required":["query"]}`),
 		Effect:      tools.EffectRead,
 		Run: func(call tools.Call) (tools.Result, error) {
@@ -79,13 +79,14 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 	register(reg, tools.Tool{
 		Descriptor:  extensions.Descriptor{ID: "kb.read", Order: 110, Source: source},
 		Title:       "Read a file",
-		Description: fmt.Sprintf("Reads a markdown file a document (.doc.json, read as its Markdown) or a spreadsheet (.sheet.json, read as a table for each sheet, with its row numbers and column letters) in the user's Volumes, or a range of its lines (at most %d at once). A markdown file's text comes back exactly as stored, with a [n] to cite it by. Read a file before editing it.", maxReadLines),
-		Input:       json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","minLength":1,"description":"The file's path, as a search result or citation names it, e.g. veritas/notes.md"},"startLine":{"type":"integer","minimum":1,"description":"The first line, from 1"},"endLine":{"type":"integer","minimum":1,"description":"The last line, inclusive"}},"required":["path"]}`),
+		Description: fmt.Sprintf("Reads a markdown file, a document (.doc.json, read as its Markdown), a spreadsheet (.sheet.json, read as a table for each sheet, with its row numbers and column letters; sheets.read reads its formulas too), a PDF or a Word file (.docx) in the user's Volumes, or a range of its lines (at most %d at once) or of a PDF's pages. Read a long file in parts, as far as the question needs. A markdown file's text comes back exactly as stored, with a [n] to cite it by. Read a file before editing it.", maxReadLines),
+		Input:       json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","minLength":1,"description":"The file's path, as a search result or citation names it, e.g. veritas/notes.md"},"startLine":{"type":"integer","minimum":1,"description":"The first line, from 1"},"endLine":{"type":"integer","minimum":1,"description":"The last line, inclusive"},"pages":{"type":"string","pattern":"^ *[0-9]+ *(- *[0-9]+ *)?$","description":"In place of lines, the pages of a PDF to read: \"14\" or \"14-16\""}},"required":["path"]}`),
 		Effect:      tools.EffectRead,
 		Run: func(call tools.Call) (tools.Result, error) {
 			args, err := tools.Decode[struct {
 				Path               string
 				StartLine, EndLine int
+				Pages              string
 			}](call)
 			if err != nil {
 				return tools.Result{}, err
@@ -93,7 +94,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			d := deps()
 			// A global managed Volume's file is read where the global tenant keeps it (forge 170j-6)
 			root := volumeservice.Locate(d.Root, call.Principal, args.Path)
-			_, rel, file, err := resolve(root, args.Path, "markdown", "document", "sheet")
+			_, rel, file, err := resolve(root, args.Path, "markdown", "document", "sheet", "pdf", "word")
 			if err != nil {
 				return tools.Result{}, err
 			}
@@ -104,9 +105,12 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			if class == dataclass.Closed {
 				return tools.Result{}, volumeservice.ErrClosed
 			}
-			content, err := os.ReadFile(file)
+			content, err := volumeservice.ReadSource(file)
 			if errors.Is(err, fs.ErrNotExist) {
 				return tools.Result{}, fmt.Errorf("there is no file %q; search for it first", rel)
+			}
+			if unread := (*volumeservice.NotRead)(nil); errors.As(err, &unread) {
+				return tools.Result{}, fmt.Errorf("%q has no text to read: %s", rel, unread)
 			}
 			if err != nil {
 				return tools.Result{}, fmt.Errorf("cannot read %q", rel)
@@ -125,6 +129,12 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			if n := len(lines); n > 0 && lines[n-1] == "" {
 				lines = lines[:n-1]
 			}
+			pages := volumeservice.PagesOf(typ, content)
+			if args.Pages != "" {
+				if args.StartLine, args.EndLine, err = linesOf(pages, args.Pages, len(lines)); err != nil {
+					return tools.Result{}, fmt.Errorf("%q %w", rel, err)
+				}
+			}
 			first, last := max(args.StartLine, 1), args.EndLine
 			if last == 0 || last > len(lines) {
 				last = len(lines)
@@ -137,20 +147,35 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			}
 			text := ""
 			if len(lines) > 0 {
-				text = strings.Join(lines[first-1:last], "")
+				if typ == "pdf" || typ == "word" {
+					last = within(lines, first, last)
+				}
+				text = strings.Join(lines[first-1:max(last, first-1)], "")
 			}
 			sum := sha256.Sum256([]byte(text))
 			span := fmt.Sprintf("lines %d–%d", first, last)
+			loc := retrieval.Location{Path: rel, StartLine: first, EndLine: last, Page: pages.At(first), PageEnd: pages.At(max(first, last))}
+			name := titleOf(rel) + " › " + span
+			if p := loc.PageSpan(); p != "" {
+				span, name = p, rel+", "+p
+			}
 			seg := retrieval.Scored{Segment: retrieval.Segment{
 				SourceID: "library", ID: fmt.Sprintf("%s#L%d-%d", rel, first, last), Key: hex.EncodeToString(sum[:]),
-				Title: titleOf(rel) + " › " + span, Text: text,
-				Location: retrieval.Location{Path: rel, StartLine: first, EndLine: last}, Class: class,
+				Title: name, Text: text, Location: loc, Class: class,
 			}, Reason: "kb.read"}
 			out := map[string]any{"path": rel, "totalLines": len(lines), "startLine": first, "endLine": last}
+			total := len(lines)
+			if len(pages) > 0 {
+				total = len(pages)
+				out["pages"], out["page"], out["pageEnd"] = total, loc.Page, loc.PageEnd
+				if s, ok := volumeservice.ReadKept(file); ok && len(s.Unread) > 0 {
+					out["note"] = "No text could be read on page " + volumeservice.PageList(s.Unread) + ": what is there is not known."
+				}
+			}
 			if last < len(lines) {
 				out["more"] = fmt.Sprintf("The file goes on to line %d; read from line %d for more.", len(lines), last+1)
 			}
-			return tools.Result{Content: out, Segments: []retrieval.Scored{seg}, Summary: fmt.Sprintf("Read *%s*, %s of %d", markdownSafe(titleOf(rel)), span, len(lines))}, nil
+			return tools.Result{Content: out, Segments: []retrieval.Scored{seg}, Summary: fmt.Sprintf("Read *%s*, %s of %d", markdownSafe(titleOf(rel)), span, total)}, nil
 		},
 	})
 
@@ -216,6 +241,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 			return tools.Result{Content: map[string]any{"edited": rel, "edits": len(args.Edits), "live": resp.Live}, Summary: summary}, nil
 		},
 	})
+
+	contributeSheets(reg, deps)
 }
 
 // searchArgs is how kb.search runs (forge 15a): the model gives only the
@@ -275,6 +302,50 @@ func resolve(root, p string, types ...string) (kbservice.VolumePath, string, str
 	// The volume path without its type: the services set it
 	bare := kbservice.NewVolumePath().Folder(append(segments[:len(segments)-1:len(segments)-1], base)...)
 	return *bare, p, file, nil
+}
+
+// maxReadBytes is the most of a PDF or Word file kb.read returns at once,
+// whose paragraphs may be long.
+const maxReadBytes = 60 << 10
+
+// within is the last line from first on that maxReadBytes holds, at most last.
+func within(lines []string, first, last int) int {
+	size := 0
+	for i := first; i <= last; i++ {
+		if size += len(lines[i-1]); size > maxReadBytes && i > first {
+			return i - 1
+		}
+	}
+	return last
+}
+
+// linesOf is the lines, from 1, of the pages asked for ("14-16") in a file
+// of so many lines.
+func linesOf(pages volumeservice.Pages, asked string, lines int) (first, last int, err error) {
+	if len(pages) == 0 {
+		return 0, 0, errors.New("has no pages: read it by its lines")
+	}
+	from, to, isRange := strings.Cut(asked, "-")
+	a, errA := strconv.Atoi(strings.TrimSpace(from))
+	b := a
+	var errB error
+	if isRange {
+		b, errB = strconv.Atoi(strings.TrimSpace(to))
+	}
+	if errA != nil || errB != nil || a < 1 || b < a {
+		return 0, 0, fmt.Errorf("cannot be read by the pages %q: ask for one, or a range such as 14-16", asked)
+	}
+	if a > len(pages) {
+		return 0, 0, fmt.Errorf("has only %d pages", len(pages))
+	}
+	last = lines
+	if b < len(pages) {
+		last = pages[b] - 1
+	}
+	if last < pages[a-1] {
+		return 0, 0, fmt.Errorf("has no text that could be read on page %s", asked)
+	}
+	return pages[a-1], last, nil
 }
 
 // titleOf is a path without its extension.

@@ -30,6 +30,7 @@ func contributeCan(reg *extensions.Registry, deps func() data.Deps) {
 				cognition.DataPin("action", "Action", "string", "read, update or delete (record.update is taken too)"),
 				cognition.DataPin("entity", "Entity", "string", "The record's entity type"),
 				cognition.DataPin("id", "ID", "string", "The record's id"),
+				{ID: "field", Name: "Field", Type: "string", Optional: true, Description: "For update: the field that would be changed, when a role may change some fields and not others; left out, whether anything may be"},
 			},
 			Out: []cognition.Pin{cognition.DataPin("allowed", "Allowed", "bool", "Whether the principal may")},
 		},
@@ -37,6 +38,7 @@ func contributeCan(reg *extensions.Registry, deps func() data.Deps) {
 			action, _ := cognition.Get[string](in, "action")
 			entity, _ := cognition.Get[string](in, "entity")
 			id, _ := cognition.Get[string](in, "id")
+			field, _ := cognition.Get[string](in, "field")
 			verb := strings.TrimPrefix(strings.TrimSpace(action), "record.")
 			no := cognition.Values{"allowed": false}
 			if (verb != "read" && verb != "update" && verb != "delete") || entity == "" || id == "" {
@@ -56,7 +58,11 @@ func contributeCan(reg *extensions.Registry, deps func() data.Deps) {
 				return no, "", nil
 			}
 			rule, _ := e.RuleFor(x.Context(), p, verb)
-			return cognition.Values{"allowed": records.Allows(rule, r, p)}, "", nil
+			var changed []string
+			if verb == "update" && field != "" {
+				changed = []string{field}
+			}
+			return cognition.Values{"allowed": records.Allows(rule, r, p, changed...)}, "", nil
 		},
 	})
 }

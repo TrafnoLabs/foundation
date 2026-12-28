@@ -16,6 +16,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features/text/pdfread"
 	"github.com/SgtFlame/foundation/backend/features/text/picture"
 	"github.com/SgtFlame/foundation/backend/features/text/receipt"
+	"github.com/SgtFlame/foundation/backend/features/text/xlsx"
 	"github.com/SgtFlame/foundation/backend/features/web/read"
 )
 
@@ -82,5 +83,10 @@ func main() {
 		return
 	}
 
+	// A child started to read or write one Excel file (forge 80a-4)
+	if xlsx.ChildRequested() {
+		xlsx.ServeChild()
+		return
+	}
 	cmd.Execute()
 }

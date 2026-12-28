@@ -72,7 +72,7 @@ func ContributeLive(reg *extensions.Registry, service func() uiservice.Service) 
 
 	live.Extensions.Register(reg, live.Extension{
 		Descriptor: extensions.Descriptor{ID: "ui", Source: "ui"},
-		Frames:     []string{"ui.open", "ui.event", "ui.client", "ui.close"},
+		Frames:     []string{"ui.open", "ui.event", "ui.client", "ui.inspect", "ui.close"},
 		// On a guest's connection only pages marked for guests open, each in
 		// the tenant its ui.open names (forge 68d-1)
 		Guests: true,
@@ -183,7 +183,7 @@ func (u *uiConn) Handle(frameType string, raw json.RawMessage) {
 		u.opening[f.Session].opens++
 		u.mu.Unlock()
 		go func() {
-			resp := u.service.Open(uiservice.OpenArgs{ServiceArgs: withTrace(base, f.Trace), Session: f.Session, Tab: f.Tab, Connection: u.c.ID(), Page: f.Page, Params: f.Params, Client: f.Client, Send: u.c.Send})
+			resp := u.service.Open(uiservice.OpenArgs{ServiceArgs: withTrace(base, f.Trace), Session: f.Session, Tab: f.Tab, Connection: u.c.ID(), Page: f.Page, Params: f.Params, Client: f.Client, Inspect: f.Inspect, Send: u.c.Send})
 			if resp.Common.Code >= 300 {
 				u.c.Send(ui.ErrorFrame{Type: "ui.error", Session: f.Session, Code: resp.Common.Code, Message: resp.Common.Message, ErrorCode: resp.Common.ErrorCode})
 				resp.Session = nil
@@ -218,6 +218,24 @@ func (u *uiConn) Handle(frameType string, raw json.RawMessage) {
 		}
 		if !u.later(f.Session, client) {
 			client()
+		}
+	case "ui.inspect":
+		var f uidto.InspectFrame
+		if json.Unmarshal(raw, &f) != nil {
+			return
+		}
+		inspect := func() {
+			s := u.session(f.Session)
+			if s == nil {
+				u.c.Send(ui.ErrorFrame{Type: "ui.error", Session: f.Session, Code: 404, Message: "this session is not open", ErrorCode: "session_not_open"})
+				return
+			}
+			if resp := u.service.Inspect(uiservice.InspectArgs{ServiceArgs: u.sessionArgs(f.Session, f.Trace), Session: s, On: f.On}); resp.Common.Code >= 300 {
+				u.c.Send(ui.ErrorFrame{Type: "ui.error", Session: f.Session, Code: resp.Common.Code, Message: resp.Common.Message, ErrorCode: resp.Common.ErrorCode})
+			}
+		}
+		if !u.later(f.Session, inspect) {
+			inspect()
 		}
 	case "ui.close":
 		var f uidto.CloseFrame

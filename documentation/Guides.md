@@ -154,3 +154,7 @@ Fixed on the way: Docs' `VolumeDir` stopped walking at the first file in a tenan
 ## Changed in forge 77b-3: importing a guide keeps its audio
 
 `guide.import` replaced every step, and with them the clips already spoken or recorded. A step in the new content now keeps the clips of the draft's step with the same id for each segment that says the same (`Clip.saysStill`: the same words in the same voice, or a recording of the same words), wherever the step has moved to. So a guide kept as a file can be changed by one sentence and imported whole, and only that sentence is spoken, and paid for, again. Test: in `TestNarrationClips`.
+
+## Changed in forge 97c-1
+
+The Lesson editor's *Pick* and *Change this app* point with the same `startPointing` (`src/guides/pointer.ts`): use it for any new way of picking a place on a page. The ⋮ menu of an app's header is the anchor `app-menu`.

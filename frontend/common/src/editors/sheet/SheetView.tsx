@@ -17,9 +17,13 @@ import { useUiHost } from '../../ui/UiHostContext.ts'
 import type { CollabSession } from '../markdown/collab/CollabSession.ts'
 import { useCollabState } from '../markdown/collab/useCollabSession.ts'
 import MarkdownStatusBar from '../markdown/MarkdownStatusBar.tsx'
+import { InsertChart } from './Charts.tsx'
 import { workbookOf } from './content.ts'
-import { InsertTable, LinkedNote, LinkedRefusal } from './Linked.tsx'
+import { FilesButton, FilesTold } from './Files.tsx'
+import { InsertTable, LinkedRefusal } from './Linked.tsx'
+import { CellNote, ProposalBar } from './Proposals.tsx'
 import { liveTables } from './tables.ts'
+import { useSheetFiles } from './useSheetFiles.ts'
 import { useOthers } from './others.ts'
 import { coloursOf } from './paint.ts'
 import { FormulaBar, SheetBar } from './SheetBar.tsx'
@@ -86,6 +90,7 @@ function Sheet({ c, tenant, session, readOnly, label, toolbar, quiet, minHeight,
   const [menu, setMenu] = useState<GridMenu>()
   const [finding, setFinding] = useState(false)
   const onFind = useCallback(() => setFinding(true), [])
+  const files = useSheetFiles(c, session.fileId)
   const focus = () => input.current?.focus({ preventScroll: true })
 
   // TODAY and NOW go on while somebody looks
@@ -121,18 +126,20 @@ function Sheet({ c, tenant, session, readOnly, label, toolbar, quiet, minHeight,
   }, [c])
 
   return (
-    <Stack aria-label={label} data-sheet sx={{ height: maxHeight || minHeight ? undefined : '100%', ...(minHeight || maxHeight ? { height: maxHeight ?? minHeight } : {}), minHeight: 0, bgcolor: 'background.paper', position: 'relative' }}>
-      {toolbar && !readOnly && <SheetBar c={c} onFind={onFind} more={<InsertTable c={c} tenant={tenant} />} />}
+    <Stack aria-label={label} data-sheet {...files.drop} sx={{ height: maxHeight || minHeight ? undefined : '100%', ...(minHeight || maxHeight ? { height: maxHeight ?? minHeight } : {}), minHeight: 0, bgcolor: 'background.paper', position: 'relative' }}>
+      {toolbar && <SheetBar c={c} onFind={onFind} more={<><InsertChart c={c} /><InsertTable c={c} tenant={tenant} /><FilesButton c={c} files={files} name={label || c.w.sheetName(c.sheet) || 'Spreadsheet'} /></>} />}
       <FormulaBar c={c} colours={colours} grid={input} />
+      <ProposalBar c={c} />
       <SheetGrid c={c} input={input} peers={peers} onMenu={setMenu} onFind={onFind} />
       {finding && <Finder c={c} onClose={() => {
         setFinding(false)
         focus()
       }} />}
       <LinkedRefusal c={c} />
-      {compact && <Box sx={{ flexShrink: 0, '&:not(:empty)': { borderTop: 1, borderColor: 'divider', py: 0.5 } }}><LinkedNote c={c} /></Box>}
+      {compact && <Box sx={{ flexShrink: 0, '&:not(:empty)': { borderTop: 1, borderColor: 'divider', py: 0.5 } }}><CellNote c={c} /></Box>}
       <SheetTabs c={c} peers={peers} />
       {!quiet && <MarkdownStatusBar state={state} />}
+      <FilesTold files={files} />
       <GridMenus c={c} menu={menu} onClose={() => {
         setMenu(undefined)
         requestAnimationFrame(focus)
