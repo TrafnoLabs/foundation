@@ -11,6 +11,7 @@ export type ChatSurface = 'chat' | 'document'
 export interface ContextControlProps {
   value: Record<string, unknown> // the conversation's settings for this contribution
   onChange: (value: Record<string, unknown>) => void
+  mode?: string // the conversation's chat mode
 }
 
 // A control in the composer's ⚙ settings popover. Its id pairs it with the

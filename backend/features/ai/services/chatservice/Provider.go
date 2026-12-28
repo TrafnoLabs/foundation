@@ -30,6 +30,7 @@ type ChatInput struct {
 	JSONSchema     []byte
 	Tools          []ToolSpec
 	ToolChoice     string
+	GoogleSearch   bool // only a Gemini 3 model gets it (forge 67d)
 }
 
 type ChatOutput struct {
@@ -37,4 +38,5 @@ type ChatOutput struct {
 	ToolCalls    []ToolCall
 	FinishReason string
 	Usage        Usage
+	Grounding    *Grounding
 }

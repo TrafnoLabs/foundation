@@ -32,6 +32,7 @@ type Call struct {
 	// Output is how much it asks for, thinking included, and Least the
 	// least that is worth making it for.
 	Output, Least int
+	Searches      int // of its own (forge 67d)
 }
 
 // Hold is a call that may be made.
@@ -48,6 +49,13 @@ func (h Hold) settle(rec *Record, used aisettings.Tokens) {
 	rec.KeySource = h.KeySource
 	if h.Settle != nil {
 		rec.PriceMicros = h.Settle(used)
+	}
+}
+
+// release gives a hold back, for a call that was not made.
+func (h Hold) release() {
+	if h.Settle != nil {
+		h.Settle(aisettings.Tokens{})
 	}
 }
 
@@ -77,6 +85,9 @@ const (
 	// anImage is more than an image model bills for one image it made or is
 	// shown, its thinking included.
 	anImage = 8000
+	// someSearches is more than a model usually makes for one reply; what it
+	// makes beyond it is charged too
+	someSearches = 10
 	// aPicture is more than a chat model bills for one picture it is shown,
 	// whatever its size (forge 55f-2).
 	aPicture = 6000
@@ -142,6 +153,14 @@ func chatTokens(ctx context.Context, in chatservice.ChatInput, out chatservice.C
 		used.Thinking = *b
 	}
 	return used, true
+}
+
+// reserveSearches holds what a call's own searches may cost.
+func (r *Recorder) reserveSearches(ctx context.Context, provider string, in chatservice.ChatInput) (Hold, error) {
+	if !in.GoogleSearch {
+		return Hold{}, nil
+	}
+	return r.reserve(ctx, Call{Provider: provider, Model: in.Model, Searches: someSearches})
 }
 
 func (r *Recorder) reserveEmbed(ctx context.Context, provider string, in embedservice.EmbedInput) (Hold, error) {
