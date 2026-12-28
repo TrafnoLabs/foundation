@@ -195,3 +195,69 @@ func TestMergePlace(t *testing.T) {
 		}
 	}
 }
+
+// Lists merged in order keep what either side moved, and what each added
+// stays after what it followed there; moved on both sides, they conflict.
+func TestMergeOrdered(t *testing.T) {
+	page := func(keys ...string) map[string]any {
+		var l []any
+		for _, k := range keys {
+			l = append(l, map[string]any{"key": k, "type": "mui.text"})
+		}
+		return map[string]any{"id": "p", "template": map[string]any{"key": "root", "type": "mui.stack", "children": l}}
+	}
+	keys := func(m map[string]any) string {
+		out := ""
+		for _, n := range m["template"].(map[string]any)["children"].([]any) {
+			out += n.(map[string]any)["key"].(string)
+		}
+		return out
+	}
+	for _, c := range []struct{ name, base, ours, theirs, want string }{
+		{"theirs moved one", "abc", "abc", "cab", "cab"},
+		{"ours moved one", "abc", "bca", "abc", "bca"},
+		{"theirs moved, ours added", "abc", "xabc", "cab", "xcab"},
+		{"both added in one place", "abc", "axbc", "aybc", "ayxbc"},
+		{"theirs added after what ours moved", "abc", "cab", "abcy", "cyab"},
+		{"ours removed, theirs moved the rest", "abcd", "abd", "dabc", "dab"},
+		{"both moved the same", "abc", "cab", "cab", "cab"},
+		{"both moved differently", "abc", "cab", "bac", ""},
+	} {
+		split := func(s string) []string {
+			var out []string
+			for _, r := range s {
+				out = append(out, string(r))
+			}
+			return out
+		}
+		merged, conflicts := MergeOrdered("prefab", "p", page(split(c.base)...), page(split(c.ours)...), page(split(c.theirs)...))
+		if c.want == "" {
+			if len(conflicts) != 1 || conflicts[0].Path != "prefab:p.template.children" {
+				t.Errorf("%s: %+v", c.name, conflicts)
+			}
+			continue
+		}
+		if got := keys(merged); got != c.want || len(conflicts) != 0 {
+			t.Errorf("%s: %s, not %s; %+v", c.name, got, c.want, conflicts)
+		}
+	}
+}
+
+func TestTouched(t *testing.T) {
+	a := obj(t, `{"id":"g","name":"G","nodes":[{"id":"n1","type":"math","position":{"x":0,"y":0}},{"id":"n2","type":"math"}],"edges":[]}`)
+	b := obj(t, `{"id":"g","name":"H","nodes":[{"id":"n1","type":"math","position":{"x":7,"y":0}},{"id":"n3","type":"math"}],"edges":[]}`)
+	paths, reordered := Touched("graph", "g", a, b, nil)
+	slices.Sort(paths)
+	if !slices.Equal(paths, []string{"graph:g.name", "graph:g.nodes[n2]", "graph:g.nodes[n3]"}) || len(reordered) != 0 {
+		t.Errorf("a node's position is no difference: %v %v", paths, reordered)
+	}
+	a = obj(t, `{"id":"p","template":{"key":"root","type":"s","children":[{"key":"a","type":"t"},{"key":"b","type":"t"},{"key":"new","type":"t"}]}}`)
+	b = obj(t, `{"id":"p","template":{"key":"root","type":"s","children":[{"key":"new","type":"t"},{"key":"a","type":"t"},{"key":"b","type":"t"}]}}`)
+	base := obj(t, `{"id":"p","template":{"key":"root","type":"s","children":[{"key":"a","type":"t"},{"key":"b","type":"t"}]}}`)
+	if paths, reordered = Touched("prefab", "p", a, b, nil); len(paths) != 0 || !slices.Equal(reordered, []string{"prefab:p.template.children"}) {
+		t.Errorf("another order: %v %v", paths, reordered)
+	}
+	if _, reordered = Touched("prefab", "p", a, b, base); len(reordered) != 0 {
+		t.Errorf("an item that is new has no place to keep: %v", reordered)
+	}
+}
