@@ -2,6 +2,7 @@ package wiring
 
 import (
 	"context"
+	"fmt"
 
 	foundation "github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/apps/catalog"
@@ -50,11 +51,25 @@ func init() {
 			if env == nil || env.Identity == nil || env.Identity.DB == nil {
 				return nil
 			}
-			selling.Start(ctx, selling.Deps{Records: env.RecordDeps, Service: AppCatalog, Changed: env.appsChanged,
+			k := selling.Start(ctx, selling.Deps{Records: env.RecordDeps, Service: AppCatalog, Changed: env.appsChanged,
 				Owners: func(ctx context.Context, tenant uint64) ([]uint64, error) {
 					return selling.Owners(authz.Installed())(ctx, tenant)
 				},
 				Working: func() bool { return !env.Work.Held() }})
+			// Who may do what only an application's named users may (88j-5)
+			reg := appCatalogEnv.reg
+			authz.SetSeats(func(tenant, user uint64, app string) string {
+				p, ok := catalog.Find(reg, app)
+				switch {
+				case !ok: // a deployment without the application asks for none
+					return ""
+				case !authz.HasApp(tenant, app):
+					return fmt.Sprintf("This needs %s, which is not installed here. An owner can install it in Administration › Tenants › Applications.", p.Title)
+				case !k.Seated(tenant, user, app):
+					return fmt.Sprintf("Only this business's %s users may do this. An owner names them in Administration › Tenants › Applications.", p.Title)
+				}
+				return ""
+			})
 			return nil
 		},
 		Seed: func(ctx context.Context, s Started) error {

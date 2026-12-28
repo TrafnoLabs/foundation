@@ -74,7 +74,7 @@ func (s *service) apply(args appcatalogservice.SubscribedArgs) (done bool, err e
 		}
 	} else {
 		res := gdb.Model(&catalog.Entitlement{}).Where("id = ? AND seq = ? AND tenant_id = ?", e.ID, was.Seq, was.TenantID).
-			Select("Customer", "Item", "TenantID", "Status", "PaidUntil", "Ends", "OpenedAt", "StoppedAt", "Told", "Seq").Updates(&e)
+			Select("Customer", "Item", "TenantID", "Status", "PaidUntil", "Ends", "OpenedAt", "StoppedAt", "Told", "Seq", "Quantity").Updates(&e)
 		if res.Error != nil || res.RowsAffected == 0 {
 			return false, res.Error
 		}
@@ -95,6 +95,12 @@ func fold(e *catalog.Entitlement, args appcatalogservice.SubscribedArgs) {
 	text("customer", &e.Customer)
 	text("item", &e.Item)
 	text("status", &e.Status)
+	if raw, ok := args.Values["quantity"]; ok {
+		e.Quantity = 1
+		if n := 0; json.Unmarshal(raw, &n) == nil && n > 0 {
+			e.Quantity = n
+		}
+	}
 	if raw, ok := args.Values["cancelAtPeriodEnd"]; ok {
 		e.Ends = false
 		_ = json.Unmarshal(raw, &e.Ends)

@@ -56,6 +56,12 @@ type Action struct {
 	// person does in a Nexus space), never by a built-in tenant role taking
 	// its class: a tenant's Editor does not post in every space.
 	Named bool
+	// Seat is the application whose named users alone hold the action,
+	// beside the grant it needs (forge 88j-5: making and changing
+	// applications to the App Builder's). Background work and applications
+	// need none, and a deployment without that application holds nothing
+	// back (SetSeats).
+	Seat string
 }
 
 // ResourceType is a kind of resource and its actions, contributed by the
@@ -85,6 +91,9 @@ type ResourceType struct {
 	// everyone but background work. A deployment without that application
 	// holds nothing back (SetApps).
 	App string
+	// SeatFree begins the last segment of the paths where the type's
+	// actions need no seat (Action.Seat).
+	SeatFree string
 	// Under is the path between the tenant and the type's resources, when
 	// they live in an app ("app:nexus"); see ResourceOf.
 	Under   string

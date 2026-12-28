@@ -1011,3 +1011,24 @@ The nodes ***Review update*** (`update.review`) and ***Take update*** (`update.t
 ## Changed in forge 97e-1: what an update moves is moved
 
 `diff.Merge3` kept a list in the tenant's order and put what the other side added at its end. An update that only moved a section of a page was lost without a word where the tenant had changed anything else on that page. The merge now puts lists in the order both sides gave them (`diff.MergeOrdered`'s way, `apps/diff/Order.go`): what one side moved or added stands where it put it, beside what the other changed. Where both put one list in another order the tenant's stays, and it is no clash, since there is nothing to choose between in words. App branches and games merge the same way. `TestMergeOrder`.
+
+## Built in forge 88j-5: applications only named people use
+
+*Built in forge 88j-2* sells an application to a whole tenant. Some are for a few of its people only: `appbuilder`, an application without pages, is the use of everything that makes and changes applications. A tenant installs it, by hand or in a bundle, and its administrator names who uses it.
+
+- **An action asks for a seat** (`authz.Action.Seat`, the application's id; `authz.Builder` is `appbuilder`): `app.write`, `app.publish`, `cognition.write|publish`, `records.write|publish`, `prefabs.write|publish`, `ui.design`, and `app.design`, which everybody holds by role and which stands for writing an application's requirements. `authz.Check` first decides as before; an action that is allowed is then refused with a sentence that says why, the code `needs_seat`, unless the person has a seat. A role is still needed, so a seat gives nobody anything by itself.
+- **What stays open**: `app.read` and `app.install`, so everybody opens applications and an administrator installs and updates them. Using what was built needs no seat, whoever stops paying for building.
+- **Who is asked.** People, Super Administrators and the only user of a new server too. An agent has the seat of the person it acts for, else of whoever made it. Background work and applications need none, so seeding, updates and jobs of the server's own go on.
+- **What needs none**, for things people make while using an application: the entity types a page defines (`authz.ResourceType.SeatFree`, ids `ud_…`), the graphs of a person's own chat modes (`authz.SetSeatFree(made.OwnGraphs(…))` in `serve`), and what a feature does itself for a person under `authz.WithoutSeat(ctx)`, which it uses only where it decides what is made.
+- **Without the package.** A deployment that ships no `appbuilder`, and a test without an application catalog, asks for no seat.
+- **In a graph**, *May* (`authz.can`) gives `reason`, the sentence to show, beside `allowed`. In the browser `useCan` and `canIn` follow, at once when somebody is named or taken off.
+
+**Naming people** is `appcatalogservice.SetSeat` (`POST /apps/catalog/set-seat {app, tenantId, userId, given}`) with `app.install` on the tenant, in the browser *People…* beside the application (`PeopleDialog.tsx`), kept in `app_seats` of the application database and audited. Whoever installs it first is named by that. Leaving the tenant ends a seat.
+
+**How many** is what the tenant pays for. A `Sale` (*What is sold*) has `Seats`, the people one subscription includes, and an item may be `Extra`: it opens nothing and adds one person for each it is taken for, to a subscription that is running. Naming one more than that is refused (`no_seat_left`). When a subscription shrinks, those named first keep their seat and the rest show as not covered, so nobody has to be taken off. An application offered by hand has no limit. When the subscription itself stops, *Built in forge 88j-3* applies: 14 days more, then nothing can be built or changed and everything built keeps running.
+
+Every process answers from memory and follows changes through the application catalog's notices.
+
+**A new action that makes or changes a definition sets `Seat: authz.Builder`**; never check for the application in a command, and never keep a list of who may build elsewhere.
+
+Tests: `authz/Seats_test.go`, `conversation/made/seats_test.go`, `records/Seats_test.go`, `appcatalogservice/impl/sales_test.go`; Forge's `TestBoardsWithoutASeat`.

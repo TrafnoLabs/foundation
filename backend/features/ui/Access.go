@@ -12,7 +12,7 @@ func ContributeAccess(reg *extensions.Registry) {
 		Descriptor: extensions.Descriptor{ID: "ui", Source: "ui", Order: 90}, Title: "Applications", Parent: "tenant",
 		Actions: []authz.Action{
 			{Name: "read", Title: "See the installed applications and the component catalog", Class: authz.ClassRead},
-			{Name: "design", Title: "Change applications' pages, such as adding a button", Class: authz.ClassWrite},
+			{Name: "design", Title: "Change applications' pages, such as adding a button", Class: authz.ClassWrite, Seat: authz.Builder},
 		},
 	})
 }
@@ -25,8 +25,8 @@ func ContributePrefabAccess(reg *extensions.Registry) {
 		Descriptor: extensions.Descriptor{ID: "prefabs", Source: "ui", Order: 91}, Title: "Prefabs", Parent: "tenant",
 		Actions: []authz.Action{
 			{Name: "read", Title: "See prefabs and their versions", Class: authz.ClassRead},
-			{Name: "write", Title: "Edit prefab drafts", Class: authz.ClassWrite},
-			{Name: "publish", Title: "Publish prefabs, so their instances follow the new version", Class: authz.ClassWrite},
+			{Name: "write", Title: "Edit prefab drafts", Class: authz.ClassWrite, Seat: authz.Builder},
+			{Name: "publish", Title: "Publish prefabs, so their instances follow the new version", Class: authz.ClassWrite, Seat: authz.Builder},
 		},
 	})
 }

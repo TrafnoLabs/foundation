@@ -100,6 +100,8 @@ func setup(t *testing.T) *fixture {
 		var entityDeps entities.Deps
 		entities.Contribute(reg, func() entities.Deps { return entityDeps })
 		data.Contribute(reg, func() data.Deps { return p.deps })
+		authz.ResourceTypes.Register(reg, authz.ResourceType{Descriptor: extensions.Descriptor{ID: "novel"}, Parent: "tenant",
+			Actions: []authz.Action{{Name: "write", Class: authz.ClassWrite, Seat: "words"}}})
 		notifications.ContributeAccess(reg)
 		notifications.Contribute(reg, func() notifications.Deps { return p.deps })
 		catalog.Packages.Register(reg, catalog.Package{Descriptor: extensions.Descriptor{ID: "words"}, Title: "Words", Kind: catalog.KindApp})
@@ -239,6 +241,18 @@ func TestKeeper(t *testing.T) {
 	f.ok(f.send(service(seller), "record.update", "sub_1", map[string]any{"entity": "billingSubscription", "set": map[string]any{"status": "pastDue"}}))
 	f.eventually("the owner is told", func() bool { return len(f.told()) == 1 })
 	f.ok(f.send(person(owner, tenant), "record.create", "w2", map[string]any{"entity": "word", "values": map[string]any{"text": "in grace"}}))
+
+	// Whoever is named has a seat, in both processes (forge 88j-5)
+	if f.ps[1].keeper.Seated(tenant, owner, "words") {
+		t.Error("the owner has a seat before they are named")
+	}
+	f.ok(s.SetSeat(appcatalogservice.SetSeatArgs{ServiceArgs: person(owner, tenant), App: "words", TenantID: tenant, UserID: owner, Given: true}).Common)
+	f.eventually("the owner has a seat", func() bool {
+		return f.ps[0].keeper.Seated(tenant, owner, "words") && f.ps[1].keeper.Seated(tenant, owner, "words")
+	})
+	if f.ps[0].keeper.Seated(tenant, 3, "words") || f.ps[0].keeper.Seated(seller, owner, "words") {
+		t.Error("others have the owner's seat")
+	}
 
 	// Two weeks later it is held, in both processes
 	later := f.now.Load().Add(catalog.Grace + time.Hour)

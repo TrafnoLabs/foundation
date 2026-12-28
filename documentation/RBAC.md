@@ -406,3 +406,7 @@ Tests: `TestTypeOfAnApp`; Forge's `TestGameBuilder`.
 ## Changed in forge 83b-1: shown only after a second step
 
 A row rule may ask **`principal.secondStep()`**: whether this person signs in with a second step (`MultiTenant.md` › *Two-factor sign-in*), for what is too private for a password alone, such as the lines of a bank account. It asks the rule about keeping secrets (`identity.MayKeepSecrets`), so a deployment that turned that rule off asks nobody for one. It is true of every principal that is no person (an app's jobs), and false when it cannot be read. It is always false for a guest (forge 83d-1), also where the rule is turned off, since a guest signs in with a code sent by mail and nothing more. An answer may be five seconds old. *Current user* gives the same as `secondStep`, for a page to say what is missing and where to set it up, rather than show an empty list.
+
+## Changed in forge 88j-5: actions that need a seat
+
+An action may ask for a seat of an application besides a grant (`authz.Action.Seat`): the actions that make and change applications ask for one of `appbuilder`, held only by the people a tenant names for it. It is decided after the grants and only ever refuses (`needs_seat`), for a Super Administrator too. `authz/me` leaves out what somebody lacks a seat for. The rules are in [Apps.md](Apps.md) › *Built in forge 88j-5*.

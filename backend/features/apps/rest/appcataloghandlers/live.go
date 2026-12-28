@@ -35,7 +35,7 @@ func tenantOf(p features.Principal, params json.RawMessage) uint64 {
 func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.Service, changes func(ctx context.Context) (<-chan struct{}, error)) {
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "apps.tenant", Source: "apps"}, Title: "A tenant's applications",
-		Description: "The applications of a tenant you administer, installed or not, by name: {apps: [{app, name, description, icon, kind (app, demo, bundle, library or tenant), state (installed, available, notOffered), offered, offeredAll, offeredWith (the bundle offered that holds it), contains (a bundle's apps), included (comes with the server or other apps), installs (what installing it would install too), neededBy (installed apps that need it), update, version, grants, byHand (offered by a person, whatever is paid for), paid (the subscription that includes it, or did: {with, standing (paid, grace: stopped and working for some days yet, stopped: for reading only), until, ends (not paid again after until)})}]}.",
+		Description: "The applications of a tenant you administer, installed or not, by name: {apps: [{app, name, description, icon, kind (app, demo, bundle, library or tenant), state (installed, available, notOffered), offered, offeredAll, offeredWith (the bundle offered that holds it), contains (a bundle's apps), included (comes with the server or other apps), installs (what installing it would install too), neededBy (installed apps that need it), update, version, grants, byHand (offered by a person, whatever is paid for), paid (the subscription that includes it, or did: {with, standing (paid, grace: stopped and working for some days yet, stopped: for reading only), until, ends (not paid again after until)}), seats (for an application only its named users may use, such as App Builder: {limit (how many people the subscriptions include, 0 for as many as there are), users: [{userId, covered (false for one more than they include)}]})}]}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{"tenant":{"type":"string","description":"The tenant's id; your own when left out"}}}`),
 		Examples:    []json.RawMessage{json.RawMessage(`{"tenant":"1"}`)},
 		Action:      "app.install",
@@ -56,7 +56,7 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "apps.offers", Source: "apps"}, Title: "Application offers",
-		Description: "Every application of the deployment and the tenants it is offered to, for a Super Administrator: {apps: [{app, name, description, icon, kind, audience (none, all or selected), tenants (ids, when selected), paying (ids of the tenants that have it by a subscription)}]}.",
+		Description: "Every application of the deployment and the tenants it is offered to, for a Super Administrator: {apps: [{app, name, description, icon, kind, audience (none, all or selected), tenants (ids, when selected), paying (ids of the tenants that have it by a subscription), named (it, or an app it holds, is only for the people a tenant names)}]}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Action:      "appCatalog.offer",
 		Resource:    func(features.Principal, json.RawMessage) string { return authz.OnApp },
@@ -69,7 +69,7 @@ func ContributeLive(reg *extensions.Registry, service func() appcatalogservice.S
 	})
 	live.Queries.Register(reg, live.Query{
 		Descriptor: extensions.Descriptor{ID: "apps.sales", Source: "apps"}, Title: "Applications sold by subscription",
-		Description: "The tenant whose Billing sells the deployment's applications, what each of its subscription items pays for, and its subscriptions with the tenants they are for, for a Super Administrator: {seller (a tenant's id, or empty), problem, items: [{item, name, price, app}], subscriptions: [{subscription, customer, item, app, tenantId (empty until joined), status, paid: {with, standing, until, ends}}]}.",
+		Description: "The tenant whose Billing sells the deployment's applications, what each of its subscription items pays for, and its subscriptions with the tenants they are for, for a Super Administrator: {seller (a tenant's id, or empty), problem, items: [{item, name, price, app, seats (the people it includes, 0 for as many as there are), extra (it only adds people to another subscription)}], subscriptions: [{subscription, customer, item, app, tenantId (empty until joined), status, paid: {with, standing, until, ends}}]}.",
 		Params:      json.RawMessage(`{"type":"object","properties":{}}`),
 		Action:      "appCatalog.offer",
 		Resource:    func(features.Principal, json.RawMessage) string { return authz.OnApp },

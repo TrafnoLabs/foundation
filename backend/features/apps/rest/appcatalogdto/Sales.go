@@ -13,6 +13,8 @@ type SaleItem struct {
 	Name  string `json:"name"`
 	Price string `json:"price"`
 	App   string `json:"app"`
+	Seats int    `json:"seats"` // the people it includes; 0 is as many as there are
+	Extra bool   `json:"extra"` // it only adds people to another subscription
 }
 
 // Subscription is one of the seller's subscriptions.
@@ -58,8 +60,10 @@ type SetSellerRequest struct {
 }
 
 type SetSaleRequest struct {
-	Item string `json:"item"`
-	App  string `json:"app"` // "" for none
+	Item  string `json:"item"`
+	App   string `json:"app"` // "" for none
+	Seats int    `json:"seats"`
+	Extra bool   `json:"extra"`
 }
 
 type JoinSubscriptionRequest struct {

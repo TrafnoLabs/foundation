@@ -31,8 +31,8 @@ func (s *service) seller(ctx context.Context) (uint64, error) {
 
 // ofSeller is the seller's items' applications and its subscriptions, both
 // empty with no seller.
-func (s *service) ofSeller(ctx context.Context) (seller uint64, sales map[string]string, subs []catalog.Entitlement, err error) {
-	sales = map[string]string{}
+func (s *service) ofSeller(ctx context.Context) (seller uint64, sales map[string]catalog.Sale, subs []catalog.Entitlement, err error) {
+	sales = map[string]catalog.Sale{}
 	if seller, err = s.seller(ctx); err != nil || seller == 0 {
 		return
 	}
@@ -41,7 +41,7 @@ func (s *service) ofSeller(ctx context.Context) (seller uint64, sales map[string
 		return
 	}
 	for _, r := range rows {
-		sales[r.Item] = r.AppID
+		sales[r.Item] = r
 	}
 	err = s.db.WithContext(ctx).Where("seller_id = ?", seller).Order("id").Find(&subs).Error
 	return
@@ -58,22 +58,29 @@ func (s *service) paidFor(e catalog.Entitlement, app string, now time.Time) appc
 }
 
 // sold are the subscriptions that say something of a tenant: joined to
-// one, for an application, and paid at least once.
-func (s *service) sold(ctx context.Context) ([]sold, error) {
+// one, for an application, and paid at least once; those that only add
+// people are apart.
+func (s *service) sold(ctx context.Context) (main, extra []sold, err error) {
 	_, sales, subs, err := s.ofSeller(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	now := s.now()
-	var out []sold
 	for _, e := range subs {
-		app := sales[e.Item]
+		sale := sales[e.Item]
+		app := sale.AppID
 		if e.TenantID == 0 || app == "" || e.OpenedAt == nil {
 			continue
 		}
-		out = append(out, sold{Entitlement: e, app: app, paid: s.paidFor(e, app, now)})
+		x := sold{Entitlement: e, app: app, paid: s.paidFor(e, app, now), people: sale.Seats * max(e.Quantity, 1)}
+		if sale.Extra {
+			x.people = max(e.Quantity, 1)
+			extra = append(extra, x)
+			continue
+		}
+		main = append(main, x)
 	}
-	return out, nil
+	return main, extra, nil
 }
 
 // Sales is who sells, what, and to whom.
@@ -99,7 +106,8 @@ func (s *service) Sales(args appcatalogservice.SalesArgs) appcatalogservice.Sale
 			out.Problem = "Its subscription items cannot be read. Is Billing installed there?"
 		}
 		for _, it := range items {
-			it.App = sales[it.Item]
+			sale := sales[it.Item]
+			it.App, it.Seats, it.Extra = sale.AppID, sale.Seats, sale.Extra
 			names[it.Item] = it.Name
 			out.Items = append(out.Items, it)
 		}
@@ -107,9 +115,9 @@ func (s *service) Sales(args appcatalogservice.SalesArgs) appcatalogservice.Sale
 	}
 	// one joined before and no longer offered there is still shown, so that
 	// it can be taken away
-	for item, app := range sales {
+	for item, sale := range sales {
 		if _, ok := names[item]; !ok {
-			out.Items = append(out.Items, appcatalogservice.SaleItem{Item: item, Name: item, App: app})
+			out.Items = append(out.Items, appcatalogservice.SaleItem{Item: item, Name: item, App: sale.AppID, Seats: sale.Seats, Extra: sale.Extra})
 		}
 	}
 	slices.SortFunc(out.Items, func(a, b appcatalogservice.SaleItem) int {
@@ -124,7 +132,7 @@ func (s *service) Sales(args appcatalogservice.SalesArgs) appcatalogservice.Sale
 	now := s.now()
 	for _, e := range subs {
 		out.Subscriptions = append(out.Subscriptions, appcatalogservice.Subscription{Subscription: e.Subscription, Customer: or(customers[e.Customer], e.Customer),
-			Item: or(names[e.Item], e.Item), App: sales[e.Item], TenantID: e.TenantID, Status: e.Status, Paid: s.paidFor(e, sales[e.Item], now)})
+			Item: or(names[e.Item], e.Item), App: sales[e.Item].AppID, TenantID: e.TenantID, Status: e.Status, Paid: s.paidFor(e, sales[e.Item].AppID, now)})
 	}
 	slices.SortStableFunc(out.Subscriptions, func(a, b appcatalogservice.Subscription) int {
 		// those waiting for a tenant first
@@ -189,6 +197,12 @@ func (s *service) SetSale(args appcatalogservice.SetSaleArgs) appcatalogservice.
 	if args.Item == "" {
 		return refuse(fail(args.ServiceArgs, http.StatusBadRequest, "bad_item", "name the item"))
 	}
+	if args.Seats < 0 {
+		return refuse(fail(args.ServiceArgs, http.StatusBadRequest, "bad_seats", "say how many people it includes, or 0 for as many as there are"))
+	}
+	if args.Extra {
+		args.Seats = 0
+	}
 	gdb := s.db.WithContext(args.Context())
 	var err error
 	if args.App == "" {
@@ -197,8 +211,8 @@ func (s *service) SetSale(args appcatalogservice.SetSaleArgs) appcatalogservice.
 		if _, f := s.pkg(args.ServiceArgs, args.App); f != nil {
 			return refuse(f)
 		}
-		row := catalog.Sale{SellerID: seller, Item: args.Item, AppID: args.App, SetBy: args.Principal.UserID}
-		err = gdb.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "seller_id"}, {Name: "item"}}, DoUpdates: clause.AssignmentColumns([]string{"app_id", "set_by", "updated_at"})}).Create(&row).Error
+		row := catalog.Sale{SellerID: seller, Item: args.Item, AppID: args.App, Seats: args.Seats, Extra: args.Extra, SetBy: args.Principal.UserID}
+		err = gdb.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "seller_id"}, {Name: "item"}}, DoUpdates: clause.AssignmentColumns([]string{"app_id", "seats", "extra", "set_by", "updated_at"})}).Create(&row).Error
 	}
 	if err != nil {
 		return refuse(internal(args.ServiceArgs, err))
