@@ -47,7 +47,7 @@ func (s *service) ReviewUpdate(args appcatalogservice.ReviewUpdateArgs) appcatal
 		order, updated = []string{args.App}, map[string]bool{args.App: true}
 	}
 	as := asTenant(args.ServiceArgs, args.TenantID)
-	reviews, err := s.review(as, args.App, order, updated, args.Picks, args.Choice, args.Mine, args.Stage, false)
+	reviews, err := s.review(as, args.App, order, updated, args.Picks, args.Choice, args.Mine, args.Stage, args.Work, false)
 	if err != nil {
 		return refuse(fail(args.ServiceArgs, http.StatusConflict, "review_failed", "the update could not be worked out: %v", err))
 	}
@@ -67,7 +67,7 @@ func (s *service) updating() (updates.Deps, bool) {
 // out in one dry run, since each may name what the ones before it bring.
 // With clashes only, it looks no further when the tenant changed nothing.
 // With stage, the app as the update would leave it is put on that branch.
-func (s *service) review(as features.ServiceArgs, app string, order []string, updated map[string]bool, picks []updates.Pick, choice updates.Choice, mine []updates.Mine, stage string, clashes bool) ([]updates.Review, error) {
+func (s *service) review(as features.ServiceArgs, app string, order []string, updated map[string]bool, picks []updates.Pick, choice updates.Choice, mine []updates.Mine, stage string, work, clashes bool) ([]updates.Review, error) {
 	d, ok := s.updating()
 	if !ok {
 		return nil, nil
@@ -116,7 +116,7 @@ func (s *service) review(as features.ServiceArgs, app string, order []string, up
 			return nil, err
 		}
 		if id == app && stage != "" {
-			if err := updates.Stage(as, d, a, parts, picks, c, r.Along, stage); err != nil {
+			if err := updates.Stage(as, d, a, parts, picks, c, r.Along, stage, work); err != nil {
 				return nil, err
 			}
 		}

@@ -261,6 +261,7 @@ type stageArgs struct {
 	Branch string        `json:"branch"`
 	Title  string        `json:"title"`
 	Parts  []ShippedPart `json:"parts"`
+	Work   bool          `json:"work,omitempty"` // a new branch a change is made on over them (forge 97d-2)
 }
 
 // StagePrefix begins the name of every branch that only shows an update.
@@ -272,7 +273,7 @@ const StagePrefix = "update-"
 func contributeStage(reg *extensions.Registry, r *reader) {
 	contributeServed(reg, r, OriginUpdate, "app.update.stage", "Show an update on a branch",
 		"The server's own (forge 97d-1): makes the parts given, all there would be after an update, the drafts of a branch that is only looked at, making the branch when there is none. What an earlier one put there and this one has not is taken off it.",
-		`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"branch":{"type":"string","description":"The branch, whose name begins with update-"},"title":{"type":"string","description":"What it shows"},"parts":{"type":"array","items":{"type":"object"},"description":"Every part the app would have, {type, id, state}, the manifest among them"}},"required":["app","branch","title","parts"]}`,
+		`{"type":"object","properties":{"app":{"type":"string","description":"The app's id"},"branch":{"type":"string","description":"The branch, whose name begins with update-"},"title":{"type":"string","description":"What it shows"},"parts":{"type":"array","items":{"type":"object"},"description":"Every part the app would have, {type, id, state}, the manifest among them"},"work":{"type":"boolean","description":"Make a new branch that a change is made on, over the update that is not in yet; refused with branch_exists when there is one"}},"required":["app","branch","title","parts"]}`,
 		`{"app":"tasks","branch":"update-9f2c11aa","title":"Tasks after the update","parts":[]}`,
 		[]string{EventCreated, live.EventBranched},
 		func(c *command, app, name string) ([]live.NewEvent, []live.Problem) {
@@ -283,8 +284,15 @@ func contributeStage(reg *extensions.Registry, r *reader) {
 			if !strings.HasPrefix(name, StagePrefix) {
 				return nil, problem("", "branch", fmt.Sprintf("%q does not begin with %s", name, StagePrefix), "")
 			}
+			if c.has && a.Work {
+				return nil, problem("branch_exists", "branch", fmt.Sprintf("the app %s has a branch %q already", app, name), "")
+			}
 			if c.has && c.rec.Status != StatusOpen {
 				return nil, problem("branch_closed", "branch", fmt.Sprintf("the branch %s of %s is %s", name, app, c.rec.Status), "")
+			}
+			origin := OriginUpdate
+			if a.Work {
+				origin = OriginRequirements
 			}
 			var events []live.NewEvent
 			if !c.has {
@@ -292,7 +300,7 @@ func contributeStage(reg *extensions.Registry, r *reader) {
 				if _, err := c.read(Projector, branchTarget(app, live.Main), &main); err != nil {
 					return nil, problem("", "", err.Error(), "")
 				}
-				events = append(events, live.NewEvent{Type: EventCreated, Data: Record{App: app, Name: name, Title: a.Title, Base: Base{Branch: live.Main, Commit: main.Head}, Status: StatusOpen, Origin: OriginUpdate, Head: main.Head}})
+				events = append(events, live.NewEvent{Type: EventCreated, Data: Record{App: app, Name: name, Title: a.Title, Base: Base{Branch: live.Main, Commit: main.Head}, Status: StatusOpen, Origin: origin, Head: main.Head}})
 			}
 			b := live.Branch{App: app, Name: name}
 			drafted, err := c.r.drafts(c.Context(), c.Principal.TenantID, b)

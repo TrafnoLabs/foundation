@@ -108,7 +108,8 @@ func Contribute(reg *extensions.Registry, service func() appcatalogservice.Servi
 			"new": []any{}, "yours": []any{}, "clashes": []any{}, "along": []any{}, "why": []any{}, "always": []any{}, "libraries": []any{}},
 		Pins: cognition.Pins{In: append(append([]cognition.Pin{}, shared...),
 			opt("mine", "Mine", "json", "The changes made here that are in use, [{id, change}], to name in the clashes; what they changed is left out of Yours"),
-			opt("stage", "Show on", "string", "A branch of the application, whose name begins with update-, to show the result on")),
+			opt("stage", "Show on", "string", "A branch of the application, whose name begins with update-, to show the result on"),
+			opt("work", "To change", "bool", "Show on is a new branch that a change is made on over the update; one that is there stays as it is")),
 			Out: []cognition.Pin{
 				cognition.DataPin("update", "Update", "bool", "Whether this server has a newer version than was last taken"),
 				cognition.DataPin("digest", "Digest", "string", "The version's digest"),
@@ -131,6 +132,7 @@ func Contribute(reg *extensions.Registry, service func() appcatalogservice.Servi
 				return nil, "", err
 			}
 			args.Stage, _ = cognition.Get[string](in, "stage")
+			args.Work, _ = cognition.Get[bool](in, "work")
 			if args.Stage != "" && !strings.HasPrefix(args.Stage, branches.StagePrefix) {
 				return nil, "", fmt.Errorf("the branch to show it on begins with %s", branches.StagePrefix)
 			}

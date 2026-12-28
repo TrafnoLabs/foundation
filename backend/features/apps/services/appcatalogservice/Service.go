@@ -216,6 +216,9 @@ type ReviewUpdateArgs struct {
 	// Stage puts the application as the update would leave it on this
 	// branch of it, for a preview; what was there before is replaced.
 	Stage string
+	// Work makes Stage a new branch that a change is made on over the
+	// update, instead (forge 97d-2).
+	Work bool
 }
 
 // ReviewUpdateResponse has the application and then the libraries that are

@@ -264,7 +264,7 @@ func TestStageAnUpdate(t *testing.T) {
 	stage := func(declined ...string) string {
 		t.Helper()
 		c.Declined = declined
-		if err := updates.Stage(served(), f.updateDeps(), f.app(), two, nil, c, nil, "update-two"); err != nil {
+		if err := updates.Stage(served(), f.updateDeps(), f.app(), two, nil, c, nil, "update-two", false); err != nil {
 			t.Fatal(err)
 		}
 		if err := f.p.Settle(context.Background(), 1, "ui.prefab"); err != nil {
@@ -300,4 +300,52 @@ func TestStageAnUpdate(t *testing.T) {
 			t.Fatalf("%s of a branch that is only looked at was taken", x.typ)
 		}
 	}
+}
+
+// Both changed one sentence, and the business's change is made again over
+// the update before anybody takes it: on a branch that shows the update,
+// from which only the change is kept, and then over the update once it is in
+// (forge 97d-2).
+func TestChangeOverAnUpdate(t *testing.T) {
+	f := setup(t)
+	one := f.ship()
+	f.say("title", "Ours")
+	two := later(one, "two", func(k string, s map[string]any) {
+		if k == "prefab.myTasks" {
+			text(s, "title", "Theirs")
+			add(s, "estimate")
+		}
+	})
+	theirs := updates.Pick{App: "tasks", Type: "prefab", ID: "myTasks", Path: "prefab:myTasks.template.children[title].props.text"}
+	stage := func() {
+		t.Helper()
+		if err := updates.Stage(served(), f.updateDeps(), f.app(), two, []updates.Pick{theirs}, updates.Choice{Decided: true}, nil, "update-two-c1", true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stage()
+	f.okOn("tasks:update-two-c1", "prefab.updateNode", "myTasks", map[string]any{"path": "root/title", "props": map[string]any{"text": "Theirs and ours"}})
+	stage() // a job that runs again finds it as it was left
+	c := f.captured("update-two-c1")
+	if len(c.Did.Ops) != 1 || len(c.Did.Parts) != 1 || !strings.Contains(string(c.Did.Parts[0].Base), "Theirs") {
+		t.Fatalf("the change holds more than was done over the update: %+v", c.Did)
+	}
+	f.shows("nothing is in yet", map[string]string{"title": "title", "estimate": ""})
+	if err := f.take(two, false, theirs); err != nil {
+		t.Fatal(err)
+	}
+	if r := f.land(c); r.Status != "used" {
+		t.Fatalf("over the update: %+v", r)
+	}
+	f.shows("both", map[string]string{"title": "Theirs and ours", "estimate": "estimate", "note": "note"})
+	// The next release leaves it be
+	three := later(two, "three", func(k string, s map[string]any) {
+		if k == "prefab.myTasks" {
+			text(s, "note", "Theirs too")
+		}
+	})
+	if err := f.take(three, false); err != nil {
+		t.Fatal(err)
+	}
+	f.shows("after another", map[string]string{"title": "Theirs and ours", "note": "Theirs too"})
 }

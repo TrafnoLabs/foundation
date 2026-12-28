@@ -136,7 +136,7 @@ func (s *service) Install(args appcatalogservice.InstallArgs) appcatalogservice.
 	// Where the tenant and the new definitions changed one thing, nothing
 	// is touched until it is chosen which stays
 	if !args.Reset {
-		reviews, err := s.review(as, args.App, order, updated, args.Picks, args.Choice, nil, "", true)
+		reviews, err := s.review(as, args.App, order, updated, args.Picks, args.Choice, nil, "", false, true)
 		if err != nil {
 			return refuse(fail(args.ServiceArgs, http.StatusConflict, "install_failed", "the update could not be worked out: %v", err))
 		}

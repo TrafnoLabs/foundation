@@ -262,8 +262,10 @@ func (p Package) stands(args features.ServiceArgs, d Deps, a branches.App, picks
 
 // Stage puts the app as the package would leave it, without the changes
 // left and those along with them, on a branch of drafts that is only looked
-// at. A place both changed is as picked, else as the tenant has it.
-func Stage(args features.ServiceArgs, d Deps, a branches.App, p Package, picks []Pick, c Choice, along []string, branch string) error {
+// at. A place both changed is as picked, else as the tenant has it. With
+// work it is a new branch, for a change to be made on over the update
+// before anybody takes it (forge 97d-2); one that is there stays as it is.
+func Stage(args features.ServiceArgs, d Deps, a branches.App, p Package, picks []Pick, c Choice, along []string, branch string, work bool) error {
 	some := p
 	if !c.Back {
 		var err error
@@ -291,7 +293,10 @@ func Stage(args features.ServiceArgs, d Deps, a branches.App, p Package, picks [
 		parts = append(parts, after[k])
 	}
 	t := &taking{args: args, d: d, p: p, run: features.NewTSID()}
-	_, err = t.send("app.update.stage", "", map[string]any{"app": p.App, "branch": branch, "title": p.Title + " after the update", "parts": parts})
+	_, err = t.send("app.update.stage", "", map[string]any{"app": p.App, "branch": branch, "title": p.Title + " after the update", "parts": parts, "work": work})
+	if work && is(err, "branch_exists") {
+		return nil
+	}
 	return err
 }
 
