@@ -504,13 +504,10 @@ export class Workbook implements Source, Places {
   }
 
   private freeName(name: string, but?: string): string {
-    name = name.replace(/[[\]*?/\\:]/g, ' ').trim().slice(0, 31) || 'Sheet'
-    let free = name
-    for (let i = 2; ; i++) {
-      const id = this.sheetId(free)
-      if (!id || id === but) return free
-      free = `${name.slice(0, 26)} (${i})`
-    }
+    return sheetLabel(name, (n) => {
+      const id = this.sheetId(n)
+      return !!id && id !== but
+    })
   }
 
   renameSheet(id: string, name: string) {
@@ -638,31 +635,68 @@ export class Workbook implements Source, Places {
     }
     this.doc.transact(() => {
       const ranks = run(file.sheets.length, '')
-      file.sheets.forEach((f, i) => {
-        const maps = this.mapsOf(f.id)
-        for (const kind of ['rows', 'cols'] as const) {
-          run(f[kind].length, '').forEach((rank, n) => maps[kind].set(f[kind][n], rank))
-          for (const id of f.gone?.[kind] ?? []) maps[kind].set(`${id}/x`, 1)
-          for (const [id, lane] of Object.entries(f.lanes?.[kind] ?? {})) {
-            if (lane.size) maps[kind].set(`${id}/size`, lane.size)
-            if (lane.hidden) maps[kind].set(`${id}/hidden`, true)
-            if (lane.look !== undefined && file.looks?.[lane.look]) maps[kind].set(`${id}/look`, file.looks[lane.look])
-          }
-        }
-        for (const [row, cells] of Object.entries(f.cells ?? {})) {
-          for (const [col, c] of Object.entries(cells)) maps.cells.set(`${col}.${row}`, c !== null && typeof c === 'object' ? { f: c.f } : c)
-        }
-        for (const [row, cells] of Object.entries(f.cellLooks ?? {})) {
-          for (const [col, n] of Object.entries(cells)) if (file.looks?.[n]) maps.looks.set(`${col}.${row}`, file.looks[n])
-        }
-        for (const [id, x] of Object.entries(f.extras ?? {})) maps.extras.set(id, x)
-        this.sheetMap.set(`${f.id}/name`, f.name)
-        if (f.freeze?.rows) this.sheetMap.set(`${f.id}/freezeRows`, f.freeze.rows)
-        if (f.freeze?.cols) this.sheetMap.set(`${f.id}/freezeCols`, f.freeze.cols)
-        this.sheetMap.set(f.id, ranks[i])
-      })
+      file.sheets.forEach((f, i) => this.putSheet(f, file.looks, f.name, ranks[i]))
     }, 'load')
     return true
+  }
+
+  // Puts a file's sheets in after those here, as one thing to undo. A
+  // workbook with nothing in it becomes the file. Why not, when it cannot.
+  addFile(raw: SheetFile): string | undefined {
+    let file: SheetFile
+    try {
+      file = checkFile(raw)
+    } catch (e) {
+      return (e as Error).message
+    }
+    const now = this.sheets()
+    const only = now.length === 1 && this.untouched(now[0].id) ? now[0].id : undefined
+    if (now.length + file.sheets.length > limits.sheets) return `a workbook has at most ${limits.sheets} sheets`
+    let cells = 0
+    for (const s of this.open.values()) for (const rows of s.columns.values()) cells += rows.size
+    for (const s of file.sheets) for (const row of Object.values(s.cells)) cells += Object.keys(row).length
+    if (cells > limits.cells) return `a workbook has at most ${limits.cells.toLocaleString('en-US')} filled cells`
+    if (file.sheets.some((s) => this.sheetMap.has(s.id))) return 'this file is in the workbook already'
+    const ranks = this.room(this.sheetMap, now.map((s) => String(this.sheetMap.get(s.id))), now.length, file.sheets.length)
+    const taken = new Set(now.filter((s) => s.id !== only).map((s) => s.name.toLowerCase()))
+    this.change(() => {
+      if (only) this.sheetMap.set(`${only}/x`, 1)
+      file.sheets.forEach((f, i) => {
+        const name = sheetLabel(f.name, (n) => taken.has(n.toLowerCase()))
+        taken.add(name.toLowerCase())
+        this.putSheet(f, file.looks, name, ranks[i])
+      })
+    })
+    return undefined
+  }
+
+  private untouched(id: string): boolean {
+    const s = this.open.get(id)!
+    return !s.cells.size && !s.looks.size && !s.extras.size
+  }
+
+  private putSheet(f: FileSheet, looks: Look[] | undefined, name: string, rank: string) {
+    const maps = this.mapsOf(f.id)
+    for (const kind of ['rows', 'cols'] as const) {
+      run(f[kind].length, '').forEach((r, n) => maps[kind].set(f[kind][n], r))
+      for (const id of f.gone?.[kind] ?? []) maps[kind].set(`${id}/x`, 1)
+      for (const [id, lane] of Object.entries(f.lanes?.[kind] ?? {})) {
+        if (lane.size) maps[kind].set(`${id}/size`, lane.size)
+        if (lane.hidden) maps[kind].set(`${id}/hidden`, true)
+        if (lane.look !== undefined && looks?.[lane.look]) maps[kind].set(`${id}/look`, looks[lane.look])
+      }
+    }
+    for (const [row, cells] of Object.entries(f.cells ?? {})) {
+      for (const [col, c] of Object.entries(cells)) maps.cells.set(`${col}.${row}`, c !== null && typeof c === 'object' ? { f: c.f } : c)
+    }
+    for (const [row, cells] of Object.entries(f.cellLooks ?? {})) {
+      for (const [col, n] of Object.entries(cells)) if (looks?.[n]) maps.looks.set(`${col}.${row}`, looks[n])
+    }
+    for (const [id, x] of Object.entries(f.extras ?? {})) maps.extras.set(id, x)
+    this.sheetMap.set(`${f.id}/name`, name)
+    if (f.freeze?.rows) this.sheetMap.set(`${f.id}/freezeRows`, f.freeze.rows)
+    if (f.freeze?.cols) this.sheetMap.set(`${f.id}/freezeCols`, f.freeze.cols)
+    this.sheetMap.set(f.id, rank)
   }
 
   // The workbook as its file's text: every formula with the value it came
@@ -772,6 +806,14 @@ function entry<T>(map: Map<string, Record<string, T>>, key: string): Record<stri
   let v = map.get(key)
   if (!v) map.set(key, (v = {}))
   return v
+}
+
+// A sheet's name as Excel would take it too, with a number when it is taken
+export function sheetLabel(name: string, taken: (name: string) => boolean): string {
+  name = name.replace(/[[\]*?/\\:]/g, ' ').trim().slice(0, 31) || 'Sheet'
+  let free = name
+  for (let i = 2; taken(free); i++) free = `${name.slice(0, 26)} (${i})`
+  return free
 }
 
 const without = (l: Record<string, unknown>): Look => Object.fromEntries(Object.entries(l).filter(([, v]) => v !== null)) as Look

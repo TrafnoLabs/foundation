@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from 're
 import {
   Alert,
   Box,
+  CircularProgress,
   IconButton,
   List,
   ListItemButton,
@@ -32,6 +33,7 @@ import { useWorkbenchSubject } from '../../workbench/context/WorkbenchContext.ts
 import type { EditorProps } from '../../workbench/points.ts'
 import { Volume, fileTypes, type FileEntry, type FileSpaceResponse, type FolderEntry } from '../../services/Volume.ts'
 import { openMarkdown } from '../markdown/openMarkdown.ts'
+import { newSheetFrom, takes } from '../sheet/files.ts'
 import { openSheet } from '../sheet/openSheet.ts'
 import { openDocument } from '../richtext/openDocument.ts'
 import { openVolume } from './openVolume.ts'
@@ -58,6 +60,7 @@ function fileLabel(name: string, type: string): string {
 const icons: Record<string, typeof DescriptionIcon> = { pdf: PictureAsPdfIcon, word: ArticleIcon, sheet: TableChartIcon }
 
 const ACCEPT = '.pdf,.docx,application/pdf'
+const SHEETS = '.xlsx,.xlsm,.csv,.tsv'
 
 const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes('Files')
 
@@ -70,7 +73,8 @@ function FileIcon({ type }: { type: string }) {
 }
 
 // Browses one volume: open subfolders, make folders and files, and add PDF
-// and Word files (forge 84b-2), dropped or chosen
+// and Word files (forge 84b-2), dropped or chosen. An Excel or .csv file
+// becomes a spreadsheet (forge 80a-4).
 function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
   const [subfolders, setSubfolders] = useState<string[]>([])
   const [selected, setSelected] = useState<string>()
@@ -104,7 +108,17 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
       current = false
     }
   }, [uploaded])
-  const addFiles = (files: File[]) => adding.add(files, path, listing.files, space?.maxFile)
+  const [reading, setReading] = useState(false)
+  const addFiles = (files: File[]) => {
+    const others = files.filter((f) => !takes(f))
+    if (others.length) adding.add(others, path, listing.files, space?.maxFile)
+    const sheets = files.filter(takes)
+    if (!sheets.length) return
+    setReading(true)
+    void listing.run(async () => {
+      for (const f of sheets) await newSheetFrom(registry, path, f)
+    }).finally(() => setReading(false))
+  }
   const replaceWith = (file?: File) => {
     const old = replacing.current
     if (file && old) adding.add([file], path, listing.files, space?.maxFile, fileLabel(old.name, old.type))
@@ -148,7 +162,7 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) }}
       onDrop={(e) => { if (hasFiles(e)) { e.preventDefault(); setOver(false); if (mayChange) addFiles(Array.from(e.dataTransfer.files)) } }}
     >
-      <input ref={picker} type="file" hidden multiple accept={ACCEPT} aria-label="Files to add"
+      <input ref={picker} type="file" hidden multiple accept={`${ACCEPT},${SHEETS}`} aria-label="Files to add"
         onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ''; addFiles(f) }} />
       <input ref={replacer} type="file" hidden accept={ACCEPT} aria-label="The file to replace it with"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; replaceWith(f) }} />
@@ -171,8 +185,8 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
           <NoteAddIcon fontSize="small" />
         </ToolbarAction>
         {mayChange && (
-          <ToolbarAction title="Add PDF and Word files" onClick={() => picker.current?.click()}>
-            <UploadFileIcon fontSize="small" />
+          <ToolbarAction title="Add PDF, Word, Excel and .csv files" disabled={reading} onClick={() => picker.current?.click()}>
+            {reading ? <CircularProgress size={18} /> : <UploadFileIcon fontSize="small" />}
           </ToolbarAction>
         )}
       </Stack>
@@ -189,7 +203,7 @@ function VolumeEditor({ object, registry, tabId }: EditorProps<VolumeObject>) {
         {needed && <ListSearchBox {...box} label="Search this folder" sx={{ px: 2, pt: 1 }} />}
         {empty ? (
           <Typography color="text.secondary" sx={{ p: 2 }}>
-            {mayChange ? 'Empty folder. Drop PDF and Word files here to add them.' : 'Empty folder'}
+            {mayChange ? 'Empty folder. Drop PDF, Word, Excel and .csv files here to add them.' : 'Empty folder'}
           </Typography>
         ) : (
           <List dense>

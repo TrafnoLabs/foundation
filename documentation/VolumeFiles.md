@@ -4,7 +4,7 @@ A Volume holds PDF and Word files beside its Markdown files, documents and sprea
 
 ## Built in forge 84b-2
 
-**What a person does**: drops files on a Volume, or presses *Add PDF and Word files*. Each shows its progress and can be stopped. A right click or ⋮ gives *Open*, *Download*, *Rename*, *Replace* and *Delete*. A file whose name is taken asks: *Keep both* (it becomes *Name 2*), *Replace it* or *Skip*. An open folder follows what others do in it within about two seconds.
+**What a person does**: drops files on a Volume, or presses *Add PDF, Word, Excel and .csv files* (the last two become spreadsheets, `Sheets.md`). Each shows its progress and can be stopped. A right click or ⋮ gives *Open*, *Download*, *Rename*, *Replace* and *Delete*. A file whose name is taken asks: *Keep both* (it becomes *Name 2*), *Replace it* or *Skip*. An open folder follows what others do in it within about two seconds.
 
 **File types** (`volumeservice.FileTypes`) say what may be done with a file: `Make` (made empty here), `Edit` (opened in a room), `Upload` (kept as it came). `IsText` still says what is read as text. A new kind of file is a row there, one in `kbservice`'s extensions and one in `fileTypes` in `services/Volume.ts`; `TestFileTypes` goes through them.
 

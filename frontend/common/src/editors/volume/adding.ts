@@ -27,7 +27,13 @@ export function kindOf(name: string): { type?: string; refused?: string } {
 export function cleanName(name: string): Named | undefined {
   const { type } = kindOf(name)
   if (!type || /[/\\]/.test(name) || name.startsWith('.')) return undefined
-  const runes = [...name.slice(0, name.lastIndexOf('.')).trim()]
+  const base = cleanBase(name.slice(0, name.lastIndexOf('.')))
+  return base === undefined ? undefined : { name: base, type }
+}
+
+// cleanBase is a name without its ending, as a Volume may hold it
+export function cleanBase(text: string): string | undefined {
+  const runes = [...text.trim()]
   let base = ''
   runes.forEach((r, i) => {
     // eslint-disable-next-line no-control-regex
@@ -37,8 +43,7 @@ export function cleanName(name: string): Named | undefined {
   })
   base = base.trim()
   while (bytes.encode(base).length > MAX_NAME) base = [...base].slice(0, -1).join('').trim()
-  if (!base || RESERVED.test(base)) return undefined
-  return { name: base, type }
+  return !base || RESERVED.test(base) ? undefined : base
 }
 
 // taken tells whether a folder already holds a file of that name
