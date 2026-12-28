@@ -38,6 +38,7 @@ import { useCan } from '../../session/permissions.ts'
 import type { EditorRegistry } from '../../pages/workbench/EditorRegistry.ts'
 import { useContributions } from '../../workbench/extensions/index.ts'
 import AICreditsTab from './AICreditsTab.tsx'
+import BulkMailTab from './BulkMailTab.tsx'
 import ApplicationsTab from './ApplicationsTab.tsx'
 import UserDialog from '../users/UserDialog.tsx'
 import TenantSecondStep from './TenantSecondStep.tsx'
@@ -258,7 +259,8 @@ function Members({ tenant, users, current, onChange, fail }: { tenant: TenantSum
 }
 
 // Administration › Tenants: create, rename and delete tenants, and choose
-// their members, groups (forge 88d), applications (forge 88b) and AI
+// their members, groups (forge 88d), applications (forge 88b), bulk mail
+// (forge 62c-3) and AI
 // credits (forge 250b-1). A tenant's content is not deleted with it yet. A tenant's
 // Owner or Administrator sees only their tenant, and adds no one: adding
 // needs the users list (user.list).
@@ -274,7 +276,7 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
   const [renaming, setRenaming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [asking, setAsking] = useState<TenantActionContribution>()
-  const [tab, setTab] = useState<'members' | 'groups' | 'applications' | 'credits'>('members')
+  const [tab, setTab] = useState<'members' | 'groups' | 'applications' | 'credits' | 'bulkMail'>('members')
   const [done, setDone] = useState<string>()
   const actions = useContributions(tenantActions, { can, tenantId: s.account?.tenantId ?? defaultTenant })
   const fail = useCallback((err: unknown) => setError((err as Error).message), [])
@@ -293,7 +295,8 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
   const mayInstall = !!tenant && can('app.install', `tenant:${tenant.id}`)
   const mayGroups = !!tenant && can('tenant.manageGroups', `tenant:${tenant.id}`)
   const mayCredits = can('aiCredits.give', 'app')
-  const shown = (tab === 'applications' && !mayInstall) || (tab === 'groups' && !mayGroups) || (tab === 'credits' && !mayCredits) ? 'members' : tab
+  const mayBulkMail = can('bulkMail.manage', 'app')
+  const shown = (tab === 'applications' && !mayInstall) || (tab === 'groups' && !mayGroups) || (tab === 'credits' && !mayCredits) || (tab === 'bulkMail' && !mayBulkMail) ? 'members' : tab
   const run = async (op: () => Promise<unknown>) => {
     setError(undefined)
     try {
@@ -357,9 +360,12 @@ function TenantsEditor({ registry }: { registry: EditorRegistry }) {
               {mayGroups && <Tab value="groups" label="Groups" />}
               {mayInstall && <Tab value="applications" label="Applications" />}
               {mayCredits && <Tab value="credits" label="AI credits" />}
+              {mayBulkMail && <Tab value="bulkMail" label="Bulk mail" />}
             </Tabs>
           )}
-          {tenant && shown === 'credits' ? (
+          {tenant && shown === 'bulkMail' ? (
+            <BulkMailTab key={tenant.id} tenant={tenant} />
+          ) : tenant && shown === 'credits' ? (
             <AICreditsTab key={tenant.id} tenant={tenant} />
           ) : tenant && shown === 'applications' ? (
             <ApplicationsTab key={tenant.id} tenant={tenant} />

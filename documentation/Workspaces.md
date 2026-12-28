@@ -120,7 +120,7 @@ Decided while building:
   - a window that does not save sends nothing.
 - Forge's walk `documentation/walks/16b.json` and its `forge workspaces` tool (now printing each layout's editors) cover the rest ([forge plans/archive/016b-WorkspaceLayout.md › Test](../../forge/documentation/plans/archive/016b-WorkspaceLayout.md#test)).
 
-![Default: Data Designer and Hello side by side](../../forge/documentation/images/workspace-layout-default.png)
+![Default: Data Designer and Ideas side by side](../../forge/documentation/images/workspace-layout-default.png)
 ![A second window opening Support, which the first window shows](../../forge/documentation/images/workspace-windows-ask.png)
 ![A Markdown file with unsaved changes asks before a switch](../../forge/documentation/images/workspace-switch-unsaved.png)
 

@@ -107,8 +107,10 @@ func Run(t *testing.T, call Caller, o Options) {
 	send := func(key string, recipients ...map[string]any) map[string]any {
 		return map[string]any{"key": key, "from": from, "fromName": "Contract suite", "subject": "Hello {{name}}", "text": "Hi {{name}}, your plan is {{plan}}.", "html": "<p>Hi {{name}}</p>", "tags": []string{"contracttest"}, "recipients": recipients}
 	}
-	r1 := map[string]any{"key": o.Key + "-r1", "to": plus(o.To, o.Key+"r1"), "name": "Dana", "merge": map[string]string{"plan": "Team"}, "headers": map[string]string{"List-Unsubscribe": "<https://example.com/u/1>"}}
-	r2 := map[string]any{"key": o.Key + "-r2", "to": plus(o.To, o.Key+"r2")}
+	// A type may refuse marketing mail without a way to unsubscribe
+	unsubscribe := map[string]string{"List-Unsubscribe": "<https://example.com/u/1>"}
+	r1 := map[string]any{"key": o.Key + "-r1", "to": plus(o.To, o.Key+"r1"), "name": "Dana", "merge": map[string]string{"plan": "Team"}, "headers": unsubscribe}
+	r2 := map[string]any{"key": o.Key + "-r2", "to": plus(o.To, o.Key+"r2"), "headers": unsubscribe}
 	var first results
 	must("send", send(o.Key+"-b1", r1, r2), &first)
 	if len(first.Results) != 2 {
@@ -131,7 +133,7 @@ func Run(t *testing.T, call Caller, o Options) {
 	}
 
 	var mixed results
-	must("send", send(o.Key+"-b3", map[string]any{"key": o.Key + "-bad", "to": "not an address"}, map[string]any{"key": o.Key + "-r3", "to": plus(o.To, o.Key+"r3")}), &mixed)
+	must("send", send(o.Key+"-b3", map[string]any{"key": o.Key + "-bad", "to": "not an address", "headers": unsubscribe}, map[string]any{"key": o.Key + "-r3", "to": plus(o.To, o.Key+"r3"), "headers": unsubscribe}), &mixed)
 	if len(mixed.Results) != 2 || mixed.Results[0].Status != mailbulk.Rejected || mixed.Results[0].Reason == "" || mixed.Results[1].Status != mailbulk.Accepted {
 		t.Fatalf("a bad address gave %+v", mixed)
 	}

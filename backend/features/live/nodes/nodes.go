@@ -202,20 +202,20 @@ type QuerySpec struct {
 }
 
 const commandSpecSchema = `{"type":"object","properties":{
-  "command":{"type":"string","description":"The command type it defines, e.g. hello.reset; the graph's id is cmd-<type with - for .>"},
+  "command":{"type":"string","description":"The command type it defines, e.g. counter.reset; the graph's id is cmd-<type with - for .>"},
   "title":{"type":"string"},"description":{"type":"string","description":"For a model: what it does and when to use it"},
   "args":{"type":"object","description":"The args' JSON Schema"},
   "area":{"type":"string","description":"The stream of its target: app_<appId>, rec or def"},
   "targetType":{"type":"string"},"projection":{"type":"string","description":"The projector whose value is the target's state"},
-  "action":{"type":"string","description":"The authz action it needs, e.g. hello.write"},
+  "action":{"type":"string","description":"The authz action it needs, e.g. counter.write"},
   "events":{"type":"array","items":{"type":"string"}}},
   "required":["command","title","description","area","targetType","projection","action"]}`
 
 const querySpecSchema = `{"type":"object","properties":{
-  "query":{"type":"string","description":"The query it defines, e.g. hello.counter; the graph's id is qry-<query with - for .>"},
+  "query":{"type":"string","description":"The query it defines, e.g. counter.value; the graph's id is qry-<query with - for .>"},
   "title":{"type":"string"},"description":{"type":"string","description":"For a model: what it returns"},
   "params":{"type":"object","description":"The params' JSON Schema"},
-  "action":{"type":"string","description":"The authz action it needs, e.g. hello.read"}},
+  "action":{"type":"string","description":"The authz action it needs, e.g. counter.read"}},
   "required":["query","title","description","action"]}`
 
 func specOf[T any](raw json.RawMessage) (T, error) {

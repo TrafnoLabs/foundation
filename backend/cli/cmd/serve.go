@@ -246,7 +246,6 @@ import (
 	toolssettings "github.com/SgtFlame/foundation/backend/features/tools/settings"
 	"github.com/SgtFlame/foundation/backend/features/ui"
 	uicomponents "github.com/SgtFlame/foundation/backend/features/ui/components"
-	"github.com/SgtFlame/foundation/backend/features/ui/hello"
 	uinodes "github.com/SgtFlame/foundation/backend/features/ui/nodes"
 	"github.com/SgtFlame/foundation/backend/features/ui/prefabs"
 	"github.com/SgtFlame/foundation/backend/features/ui/rest/prefabhandlers"
@@ -728,7 +727,6 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		cognition.ContributeAccess(registry)
 		kbservice.ContributeAccess(registry)
 		ui.ContributeAccess(registry)
-		hello.ContributeAccess(registry)
 		records.ContributeAccess(registry)
 		ui.ContributePrefabAccess(registry)
 		apps.ContributeAccess(registry)
@@ -760,7 +758,7 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		// Run mode and votes on segments (forge 15b)
 		conversationnodes.ContributeRunMode(registry, func() toolsnodes.Deps { return agentDeps })
 		retrievaltools.Contribute(registry, func() retrievalservice.Service { return retrievalService })
-		// The live core, server-driven UI and the Hello app; a command is
+		// The live core and server-driven UI; a command is
 		// also a tool, so livetools runs after every feature's commands
 		livesettings.Contribute(registry)
 		recordssettings.Contribute(registry)
@@ -775,7 +773,6 @@ backend/scripts/victorialogs.sh runs VictoriaLogs for development.`,
 		livenodes.Contribute(registry, func() livenodes.Deps { return liveNodeDeps })
 		uinodes.Contribute(registry)
 		ui.ContributeOverlays(registry)
-		hello.Contribute(registry)
 		// Entity types: edited by entity.* commands, published into the
 		// tenant database
 		entities.Contribute(registry, func() entities.Deps { return entityDeps })

@@ -148,7 +148,7 @@ func (s *sink) next(t *testing.T) entities.View {
 
 func TestTaskIsDefinedRenamedAndPublished(t *testing.T) {
 	f := setup(t)
-	f.ok("entity.create", "task", map[string]any{"name": "Task", "owner": "app:hello"})
+	f.ok("entity.create", "task", map[string]any{"name": "Task", "owner": "app:demo"})
 	f.describe("task")
 
 	// A second user has the definition open

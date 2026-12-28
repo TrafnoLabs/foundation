@@ -1,0 +1,18 @@
+{
+  "id": "infraBulkDomain",
+  "owner": "app:infrastructure",
+  "name": "Bulk mail domain",
+  "description": "A domain one tenant showed to be its own and sends from through Axiom's bulk mail (forge 62c-3); no other tenant may. Its id is the domain with _ for each dot. Written only by Axiom",
+  "titleField": "domain",
+  "fields": [
+    {"id": "domain", "name": "Domain", "type": "text", "description": "The domain, such as example.com", "required": true, "searchable": true},
+    {"id": "tenant", "name": "Tenant", "type": "text", "description": "The id of the tenant whose it is; empty once it was given up"},
+    {"id": "since", "name": "Since", "type": "dateTime", "description": "When it was proven"}
+  ],
+  "indexes": [{"id": "by_tenant", "fields": ["tenant"]}],
+  "access": {
+    "create": "false",
+    "update": "false",
+    "delete": "false"
+  }
+}

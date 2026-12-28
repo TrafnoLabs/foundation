@@ -815,7 +815,7 @@ Each slice ends with something to look at, and the ★ marks where a decision is
       - browser: `live.holdPresence` (several holders of one object's presence, states merged; `usePresence` and `presence.avatars` use it), the toast's action button in `AppHost`, `record.fieldEditor` on a list of files, Mail's icons.
     - **Blockers**: none. Forge's iteration question 7 (privacy of personal accounts) and 07o question 1 (members' grants, a gap found while reading) answered by the user before building (2026-11-21).
     - **Decisions to review after seeing it**: in [forge MailApp.md](../../forge/documentation/MailApp.md#decisions-to-review-after-seeing-it-1).
-    - **Deferred failure**: `ui/hello` failed once ([forge 099-Cleanup.md](../../forge/documentation/plans/099-Cleanup.md#foundation-uihello-failed-once)); the large tables' SQL followers log `database is locked` under a burst ([forge 099-Cleanup.md](../../forge/documentation/plans/099-Cleanup.md#foundation-large-tables-database-is-locked-in-the-sql-followers)).
+    - **Deferred failure**: `ui/hello` failed once ([forge 099-Cleanup.md](../../forge/documentation/plans/099-Cleanup.md#foundation-uilivetest-failed-once)); the large tables' SQL followers log `database is locked` under a burst ([forge 099-Cleanup.md](../../forge/documentation/plans/099-Cleanup.md#foundation-large-tables-database-is-locked-in-the-sql-followers)).
 
 Slices 10 and 11 can move earlier at any point, because the seams from slice 1 keep everything after them unchanged. Move them up if multi-user use is needed sooner.
 
@@ -2888,6 +2888,10 @@ A workspace no longer says that it is open in another window when it is not: a w
 
 Pasted text keeps its paragraphs' marks across empty lines, its shown line ends, the lines of code, and Word's lists (2026-12-27; `ServerUI.md` › *Changed in forge 099-084*).
 
+### Forge 62c-3
+
+Axiom's own bulk mail (2026-12-27; `BulkMail.md` › *Axiom's own bulk mail*): one Amazon SES account of the deployment's for the tenants whose plan has it, each with its own domains, SES tenant, monthly limit and pause (`mailbulk/shared`, the type `mail.shared`), the *Bulk mail* tab in Administration › Tenants, and `live/keywatch`.
+
 ### Forge 099-085
 
 `mui.table`'s actions behind one ⋮; the `crm` app's contacts, companies and deals can be archived, and a deleted one is taken out of what named it (2026-12-27; `CRM.md` › *Changed in forge 099-085*).
@@ -2903,3 +2907,7 @@ Deleting a contact, company or deal lets go of any number of records, and target
 ### Forge 099-088
 
 `mui.tabs` `keep` keeps a tab's content, and what was typed in it, while another tab is shown (2026-12-27; `ServerUI.md` › *Changed in forge 099-088*). **Later parts**: set it on tabs that hold a form.
+
+### Forge 099-090
+
+The Hello app is gone; the tests keep it as the demo app of `ui/livetest`. `apps/retired` hides what it left in each tenant, so that it can be restored, and its saved tabs close (2026-12-27; `Apps.md` › *Changed in forge 099-090*).
