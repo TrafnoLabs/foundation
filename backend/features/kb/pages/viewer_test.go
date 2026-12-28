@@ -255,6 +255,11 @@ func TestMarkAPassage(t *testing.T) {
 	if got := d.said(r.Sentence); r.Page != 2 || !strings.HasPrefix(got, "What is still owed") || !strings.HasSuffix(got, "northern quay.") || r.Sentence[len(r.Sentence)-1].Page != 3 {
 		t.Errorf("page %d, sentence %q", r.Page, got)
 	}
+	// A short answer, sent with its question (forge 84d-1)
+	r = d.mark(from, to, starts, "What notice does either party give to end the agreement? Ninety days, in writing")
+	if got := d.said(r.Sentence); got != "Either party may end this agreement with ninety days' written notice." {
+		t.Errorf("a short answer: %q", got)
+	}
 	// What no sentence says, and nothing said: the passage alone
 	for _, claim := range []string{"Bananas are yellow", "", "the harbor and its berth"} {
 		if r = d.mark(from, to, starts, claim); len(r.Sentence) != 0 || r.Page != 2 || len(r.Passage) == 0 {

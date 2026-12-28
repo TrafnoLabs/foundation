@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/SgtFlame/foundation/backend/features"
@@ -55,8 +56,9 @@ func New(root string, events volumeservice.FileEvents, parse func() parseservice
 }
 
 // Start reads what is written from now on, and what is not read yet, until
-// ctx ends.
-func (r *Reader) Start(ctx context.Context) {
+// ctx ends. The wait it gives returns once ctx has ended and nothing is being
+// read any more, for a test that then removes the files.
+func (r *Reader) Start(ctx context.Context) (wait func()) {
 	stop := r.events.Subscribe(func(e volumeservice.FileEvent) {
 		switch e.Op {
 		case volumeservice.FileCreated, volumeservice.FileChanged, volumeservice.FileMoved, volumeservice.FileAgain:
@@ -66,10 +68,12 @@ func (r *Reader) Start(ctx context.Context) {
 		}
 	})
 	context.AfterFunc(ctx, stop)
+	var working sync.WaitGroup
 	for range workers {
-		go r.queue.run(ctx, func(file string) { r.read(ctx, file) })
+		working.Go(func() { r.queue.run(ctx, func(file string) { r.read(ctx, file) }) })
 	}
-	go r.scan(ctx)
+	working.Go(func() { r.scan(ctx) })
+	return working.Wait
 }
 
 // scan queues every file that needs reading, and removes what is kept of
