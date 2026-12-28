@@ -65,7 +65,8 @@ import { PictureDialog } from './PictureDialog.tsx'
 import { PICTURE_EVENT } from './pictureNode.ts'
 import { findInBlocks, nextMatch, replacements, type FindOptions, type Range } from './find.ts'
 import { describeSelection, headings, textBlocks, type Heading } from './blocks.ts'
-import { paragraphStyles, styleOf, stylesCss, type ParagraphStyle } from './styles.ts'
+import { contentSx } from './contentSx.ts'
+import { paragraphStyles, styleOf, type ParagraphStyle } from './styles.ts'
 import { Suggesting } from './suggestMarks.ts'
 import { StableEditorContent } from './StableEditorContent.tsx'
 import type { BoundStorage } from './boundNodes.tsx'
@@ -428,33 +429,12 @@ export function RichTextView(p: RichTextViewProps) {
               boxShadow: paged ? 2 : undefined, '--rt-page-bg': paged && setup.color ? setup.color : theme.palette.background.paper,
               ...pageCss,
               ...blockCss,
-              '& .ProseMirror h1, & .ProseMirror h2, & .ProseMirror h3, & .ProseMirror h4': { fontFamily: theme.typography.h1.fontFamily },
-              '& .ProseMirror': { outline: 'none', minHeight: minHeight - 16, lineHeight: p.bare ? 1.9 : 1.6, fontSize: p.bare ? '1.15rem' : undefined, ...stylesCss(styles) },
-              '& .ProseMirror > *:first-of-type': { mt: 0 },
-              '& .ProseMirror a': { color: 'primary.main' },
-              '& .ProseMirror blockquote': { borderLeft: 3, borderColor: 'divider', pl: 2, ml: 0, color: 'text.secondary' },
-              '& .ProseMirror pre': { bgcolor: 'action.hover', p: 1.5, borderRadius: 1, fontFamily: 'monospace', fontSize: '0.9em', overflowX: 'auto' },
-              '& .ProseMirror code': { bgcolor: 'action.hover', borderRadius: 0.5, px: 0.5, fontFamily: 'monospace', fontSize: '0.9em' },
-              '& .ProseMirror img': { maxWidth: '100%', height: 'auto' },
-              '& .ProseMirror .rt-picture': { m: 0, my: 1.5, mx: 'auto', width: 'fit-content', maxWidth: '100%', textAlign: 'center' },
-              '& .ProseMirror .rt-picture img': { display: 'block', maxHeight: '80vh', mx: 'auto' },
-              '& .ProseMirror .rt-picture figcaption': { mt: 0.5, fontSize: '0.85em', color: 'text.secondary', fontStyle: 'italic' },
-              '& .ProseMirror .rt-picture[data-place=left]': { float: 'left', maxWidth: '45%', mr: 2 },
-              '& .ProseMirror .rt-picture[data-place=right]': { float: 'right', maxWidth: '45%', ml: 2 },
+              ...contentSx(theme, styles),
+              '& .ProseMirror': { ...contentSx(theme, styles)['& .ProseMirror'], minHeight: minHeight - 16, ...(p.bare ? { lineHeight: 1.9, fontSize: '1.15rem' } : {}) },
               '& .ProseMirror .rt-picture.ProseMirror-selectednode': { outline: 2, outlineColor: 'primary.main' },
-              '& .ProseMirror table': { borderCollapse: 'collapse', tableLayout: 'fixed', width: '100%', my: 1, overflow: 'hidden' },
-              '& .ProseMirror td, & .ProseMirror th': { border: 1, borderColor: 'divider', p: 0.75, verticalAlign: 'top', position: 'relative', minWidth: 40 },
-              '& .ProseMirror th': { bgcolor: 'action.hover', fontWeight: 600, textAlign: 'left' },
-              '& .ProseMirror .rt-poem': { my: 1.5, pl: 3 },
-              '& .ProseMirror .rt-poem p': { whiteSpace: 'pre-wrap', textAlign: 'left !important', hyphens: 'none', mb: 1.5 },
               '& .ProseMirror .selectedCell::after': { content: '""', position: 'absolute', inset: 0, bgcolor: 'primary.main', opacity: 0.15, pointerEvents: 'none' },
               '& .ProseMirror .column-resize-handle': { position: 'absolute', right: -2, top: 0, bottom: 0, width: 4, bgcolor: 'primary.main', pointerEvents: 'none' },
               '& .ProseMirror.resize-cursor': { cursor: 'col-resize' },
-              '& .ProseMirror ul[data-type="taskList"]': { listStyle: 'none', pl: 0.5 },
-              '& .ProseMirror ul[data-type="taskList"] li': { display: 'flex', gap: 1, alignItems: 'flex-start' },
-              '& .ProseMirror ul[data-type="taskList"] li > div': { flex: 1 },
-              '& .ProseMirror hr': { border: 0, borderTop: 1, borderColor: 'divider', my: 2 },
-              '& .ProseMirror mark': { borderRadius: 0.5, px: 0.25 },
               '& .rt-footnote': { fontSize: 0, verticalAlign: 'super', color: 'text.secondary', cursor: 'pointer', '&::before': { content: 'attr(data-n)', fontSize: '0.75rem', color: 'primary.main', fontWeight: 600 } },
               '& .rt-footnote.rt-footnote-open': {
                 fontSize: '0.8rem', bgcolor: 'action.selected', borderRadius: 0.5, px: 0.5, cursor: 'text',
