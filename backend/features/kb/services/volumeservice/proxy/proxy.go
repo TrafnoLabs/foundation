@@ -70,3 +70,33 @@ func (p *Proxy) Deploy(args volumeservice.DeployArgs) volumeservice.DeployRespon
 func (p *Proxy) ReadPicture(args volumeservice.ReadPictureArgs) volumeservice.ReadPictureResponse {
 	return services.Call[volumeservice.ReadPictureResponse](p.C, Service, "ReadPicture", args)
 }
+
+func (p *Proxy) UploadPiece(args volumeservice.UploadPieceArgs) volumeservice.UploadPieceResponse {
+	if p.Local != nil {
+		return p.Local.UploadPiece(args)
+	}
+	return services.NotServed[volumeservice.UploadPieceResponse](Service, "UploadPiece", services.CodeLocal)
+}
+
+func (p *Proxy) AddFile(args volumeservice.AddFileArgs) volumeservice.AddFileResponse {
+	return services.Call[volumeservice.AddFileResponse](p.C, Service, "AddFile", args)
+}
+
+func (p *Proxy) RenameFile(args volumeservice.RenameFileArgs) volumeservice.RenameFileResponse {
+	return services.Call[volumeservice.RenameFileResponse](p.C, Service, "RenameFile", args)
+}
+
+func (p *Proxy) DeleteFile(args volumeservice.DeleteFileArgs) volumeservice.DeleteFileResponse {
+	return services.Call[volumeservice.DeleteFileResponse](p.C, Service, "DeleteFile", args)
+}
+
+func (p *Proxy) ReadFile(args volumeservice.ReadFileArgs) volumeservice.ReadFileResponse {
+	if p.Local != nil {
+		return p.Local.ReadFile(args)
+	}
+	return services.NotServed[volumeservice.ReadFileResponse](Service, "ReadFile", services.CodeLocal)
+}
+
+func (p *Proxy) FileSpace(args volumeservice.FileSpaceArgs) volumeservice.FileSpaceResponse {
+	return services.Call[volumeservice.FileSpaceResponse](p.C, Service, "FileSpace", args)
+}

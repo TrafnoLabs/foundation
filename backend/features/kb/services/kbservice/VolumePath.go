@@ -12,6 +12,8 @@ var typeExtensions = map[string]string{
 	"markdown": ".md",
 	"document": ".doc.json",   // forge 35a-1: {format: 1, doc: <ProseMirror doc>}
 	"sheet":    ".sheet.json", // forge 80a-4: a workbook (features/text/sheet)
+	"pdf":      ".pdf",        // forge 84b-2, kept as it came
+	"word":     ".docx",
 	"json":     ".json",
 	"yaml":     ".yml",
 }
