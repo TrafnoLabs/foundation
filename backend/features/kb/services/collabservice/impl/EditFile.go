@@ -29,8 +29,20 @@ func (s *service) EditFile(args collabservice.EditFileArgs) collabservice.EditFi
 	if len(args.Edits) == 0 {
 		return collabservice.EditFileResponse{Common: *sa.Fail(http.StatusBadRequest, log.Code("no_edits").New("there are no edits"))}
 	}
-	path := args.Path
-	path.Type(args.Type)
+	common, live := s.changeFile(args.ServiceArgs, args.Path, args.Type,
+		func(r *room, id string) (<-chan control, bool) { return r.sendEdit(id, args.Edits) },
+		func(content []byte) ([]byte, error) {
+			text, err := collabservice.ApplyEdits(string(content), args.Edits)
+			return []byte(text), err
+		})
+	return collabservice.EditFileResponse{Common: common, Live: live}
+}
+
+// changeFile makes a tool's change to a Volume file: send asks the room's
+// writer for it while the file is open (live), else change gives the file's
+// new content.
+func (s *service) changeFile(sa features.ServiceArgs, path kbservice.VolumePath, typ string, send func(r *room, id string) (<-chan control, bool), change func(content []byte) ([]byte, error)) (common features.ServiceResponse, live bool) {
+	path.Type(typ)
 	file, failed := volumeservice.Resolve(sa, kbservice.RootFor(s.root, sa.Principal), path, true)
 	if failed == nil {
 		failed = s.statFile(sa, file)
@@ -42,7 +54,7 @@ func (s *service) EditFile(args collabservice.EditFileArgs) collabservice.EditFi
 		failed = volumeservice.Check(sa, s.rootOf(filepath.Dir(file)), filepath.Dir(file), "write")
 	}
 	if failed != nil {
-		return collabservice.EditFileResponse{Common: *failed}
+		return *failed, false
 	}
 
 	s.mu.Lock()
@@ -56,46 +68,46 @@ func (s *service) EditFile(args collabservice.EditFileArgs) collabservice.EditFi
 	if r == nil {
 		// Holding the lock keeps a room from opening on the file meanwhile
 		defer s.mu.Unlock()
-		return s.editFile(sa, file, args.Edits)
+		return s.rewriteFile(sa, file, change), false
 	}
 	s.mu.Unlock()
 
 	id := strconv.FormatUint(features.NewTSID(), 10)
-	done, ok := r.sendEdit(id, args.Edits)
+	done, ok := send(r, id)
 	if !ok {
-		return collabservice.EditFileResponse{Common: *sa.Fail(http.StatusConflict, log.Code("file_opening").Errorf("%q is being opened; try again", s.rel(file)))}
+		return *sa.Fail(http.StatusConflict, log.Code("file_opening").Errorf("%q is being opened; try again", s.rel(file))), false
 	}
 	select {
 	case ctl := <-done:
 		if ctl.Code != http.StatusOK {
-			return collabservice.EditFileResponse{Common: *sa.Fail(http.StatusConflict, log.Code("edit_failed").Errorf("%s", ctl.Message))}
+			return *sa.Fail(http.StatusConflict, log.Code("edit_failed").Errorf("%s", ctl.Message)), false
 		}
-		return collabservice.EditFileResponse{Common: features.OK(), Live: true}
+		return features.OK(), true
 	case <-time.After(editTimeout):
 	case <-sa.Context().Done():
 	}
 	r.forgetEdit(id)
-	return collabservice.EditFileResponse{Common: *sa.Fail(http.StatusGatewayTimeout, log.Code("edit_timeout").Errorf("the editor that has %q open did not apply the edit", s.rel(file)))}
+	return *sa.Fail(http.StatusGatewayTimeout, log.Code("edit_timeout").Errorf("the editor that has %q open did not apply the edit", s.rel(file))), false
 }
 
-// editFile applies edits to the file on disk, atomically.
-func (s *service) editFile(sa features.ServiceArgs, file string, edits []collabservice.Edit) collabservice.EditFileResponse {
+// rewriteFile changes the file on disk, atomically.
+func (s *service) rewriteFile(sa features.ServiceArgs, file string, change func(content []byte) ([]byte, error)) features.ServiceResponse {
 	content, err := os.ReadFile(file)
 	if err != nil {
-		return collabservice.EditFileResponse{Common: *sa.Fail(http.StatusInternalServerError, log.Wrap(err))}
+		return *sa.Fail(http.StatusInternalServerError, log.Wrap(err))
 	}
-	text, err := collabservice.ApplyEdits(string(content), edits)
+	text, err := change(content)
 	if err != nil {
-		return collabservice.EditFileResponse{Common: *sa.Fail(http.StatusConflict, log.Code("edit_failed").Wrap(err))}
+		return *sa.Fail(http.StatusConflict, log.Code("edit_failed").Wrap(err))
 	}
 	tmp := filepath.Join(filepath.Dir(file), "."+filepath.Base(file)+".tmp")
-	if err = os.WriteFile(tmp, []byte(text), 0o644); err == nil {
+	if err = os.WriteFile(tmp, text, 0o644); err == nil {
 		err = os.Rename(tmp, file)
 	}
 	if err != nil {
 		_ = os.Remove(tmp)
-		return collabservice.EditFileResponse{Common: *sa.Fail(http.StatusInternalServerError, log.Wrap(err))}
+		return *sa.Fail(http.StatusInternalServerError, log.Wrap(err))
 	}
 	s.events.Publish(volumeservice.FileEvent{Op: volumeservice.FileChanged, File: file, Was: content})
-	return collabservice.EditFileResponse{Common: features.OK()}
+	return features.OK()
 }

@@ -7,6 +7,7 @@ import (
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/kb/services/kbservice"
 	"github.com/SgtFlame/foundation/backend/features/text/prosemirror"
+	"github.com/SgtFlame/foundation/backend/features/text/sheet"
 )
 
 // Service lets several users edit one volume file together. Clients sync a Yjs
@@ -21,6 +22,10 @@ type Service interface {
 	Collaborate(args CollaborateArgs) CollaborateResponse
 	// EditFile is Go-only (the kb.edit tool calls it), so it has no route.
 	EditFile(args EditFileArgs) EditFileResponse
+	// ProposeCells puts changes to a workbook's cells beside what they hold
+	// (forge 80b-3), for a person to take or leave. Go-only (the
+	// sheets.propose tool).
+	ProposeCells(args ProposeCellsArgs) ProposeCellsResponse
 	// EditDoc applies edits to a document of a kind (forge 18c: a
 	// record's markdown field), through its room's writer while it is
 	// open, else to the document. Go-only (the Edit text together node).
@@ -91,6 +96,22 @@ type EditFileArgs struct {
 type EditFileResponse struct {
 	Common features.ServiceResponse
 	Live   bool // applied to the open document rather than the file
+}
+
+// ProposeCellsArgs proposes contents for a workbook's cells, by sheet id and
+// sheet.ProposedKey. Version is the workbook's as it was read
+// (sheet.File.Version): with rows or columns moved since, none is put in.
+// The principal must be able to write the file.
+type ProposeCellsArgs struct {
+	features.ServiceArgs
+	Path    kbservice.VolumePath // the folders down to the file's name, without its extension
+	Version string
+	Cells   map[string]map[string]sheet.Proposed
+}
+
+type ProposeCellsResponse struct {
+	Common features.ServiceResponse
+	Live   bool // put in the open workbook rather than its file
 }
 
 // EditDocArgs applies edits to a document of a kind: find/replace edits,

@@ -30,7 +30,7 @@ import type { SheetController } from '../../sheets/controller.ts'
 import { show } from '../../sheets/format.ts'
 import { TOUCH, useCompact } from '../../ui/compact.ts'
 import { CellInput } from './CellInput.tsx'
-import { LinkedNote } from './Linked.tsx'
+import { CellNote } from './Proposals.tsx'
 import type { Colours } from './paint.ts'
 import { useShown } from './useShown.ts'
 
@@ -231,7 +231,7 @@ export function FormulaBar({ c, colours, grid }: { c: SheetController; colours: 
             return false
           }} />
       </Box>
-      {!compact && <Box sx={{ display: 'flex', flexShrink: 0, maxWidth: '45%', '&:not(:empty)': { borderLeft: 1, borderColor: 'divider' } }}><LinkedNote c={c} /></Box>}
+      {!compact && <Box sx={{ display: 'flex', flexShrink: 0, maxWidth: '45%', '&:not(:empty)': { borderLeft: 1, borderColor: 'divider' } }}><CellNote c={c} /></Box>}
     </Stack>
   )
 }

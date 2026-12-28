@@ -5,6 +5,7 @@
 // channel; collab.closed when the room ends it), rejoined when the
 // connection comes back.
 
+import type { Asked } from '../../sheets/proposals.ts'
 import * as decoding from 'lib0/decoding'
 import * as encoding from 'lib0/encoding'
 import * as awarenessProtocol from 'y-protocols/awareness'
@@ -35,6 +36,9 @@ export interface Control {
   // An edit's suggestions (forge 35b-5: docs.suggest) and whose they are
   suggestions?: { find?: string; replace?: string; after?: string; blocks?: Record<string, unknown>[] }[]
   by?: { author: string; name: string; time: number; id: string }
+  // An edit's proposed cells of a spreadsheet (forge 80b-3: sheets.propose),
+  // as sheets/proposals.ts reads them
+  cells?: Asked
   // An edit's document to put in place of the shared one (forge 35b-4:
   // restoring a docs page's version)
   restore?: Record<string, unknown>
