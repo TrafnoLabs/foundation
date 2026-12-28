@@ -73,6 +73,24 @@ func TestAskModelSendsItsSettings(t *testing.T) {
 	}
 }
 
+// A call whose node names no level goes with the default one, and so to the
+// provider the settings name for it, not to the server's first (forge 97g).
+func TestAskModelTakesTheDefaultLevel(t *testing.T) {
+	reg := extensions.NewRegistry()
+	chat := &answers{text: "hi"}
+	cfg := sections{"ai.chat.levels": `{"levels":[{"id":"fast","modelRef":"small"},{"id":"standard","modelRef":"claude","default":true}]}`}
+	Contribute(reg, func() Deps { return Deps{Chat: chat, Registry: reg, Config: cfg} })
+	for config, want := range map[string]string{`{}`: "standard", `{"level":"fast"}`: "fast"} {
+		node := cognition.Node{ID: "ask", Type: CompleteID, Config: json.RawMessage(config)}
+		if _, _, err := nodeOf(t, reg, CompleteID).Run(cognition.NewExec(args(), 1, node, cognition.Values{}), cognition.Values{"prompt": "go"}); err != nil {
+			t.Fatal(err)
+		}
+		if got := chat.got[len(chat.got)-1]; got.Level != want || got.Meta.Level != want {
+			t.Errorf("%s went with the level %q", config, got.Level)
+		}
+	}
+}
+
 // With a JSON schema, Ask model asks for JSON and gives it parsed.
 func TestAskModelGivesJSONValue(t *testing.T) {
 	reg := extensions.NewRegistry()

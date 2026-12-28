@@ -290,15 +290,8 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 // sa's context: its outputs, or why it failed.
 func callTool(d Deps, x *cognition.Exec, sa features.ServiceArgs, in cognition.Values) (cognition.Values, string) {
 	name, _ := cognition.Get[string](in, "name")
-	var tool tools.Tool
-	found := false
-	for _, t := range tools.Available(d.Registry, sa) {
-		if t.ID == name && !t.Client() {
-			tool, found = t, true
-			break
-		}
-	}
-	if !found {
+	tool, found := tools.Named(d.Registry, sa, name)
+	if !found || tool.Client() {
 		return nil, fmt.Sprintf("there is no tool %q", name)
 	}
 	args := json.RawMessage("{}")
@@ -332,6 +325,20 @@ func cmpOr(a, b string) string {
 		return a
 	}
 	return b
+}
+
+// levelOr is level, or the default level's id when a node names none: a call
+// without a level goes to the server's default provider, which may have no key.
+func levelOr(level string, x *cognition.Exec, d Deps) string {
+	if level != "" || d.Config == nil {
+		return level
+	}
+	levels, err := config.Read[aisettings.Levels](d.Config, x.ServiceArgs, aisettings.LevelsID)
+	if err != nil {
+		return ""
+	}
+	l, _ := levels.Find("")
+	return l.ID
 }
 
 // runComplete runs Ask model: one call, its settings over the level's.
@@ -377,6 +384,7 @@ func runComplete(x *cognition.Exec, in cognition.Values, d Deps) (cognition.Valu
 	if d.Chat == nil {
 		return nil, "", tools.Log.Code("model_not_configured").New("Ask model has no chat service")
 	}
+	c.Level = levelOr(c.Level, x, d)
 	sa := x.ServiceArgs
 	sa.Meta.Feature, sa.Meta.Level = cmpOr(c.Feature, cmpOr(sa.Meta.Feature, "graph")), c.Level
 	args := chatservice.CompleteArgs{ServiceArgs: sa, Level: c.Level, System: system, JSONSchema: schema,
@@ -454,13 +462,7 @@ func runAgent(x *cognition.Exec, in cognition.Values, d Deps) (cognition.Values,
 		return nil, "", tools.Log.Code("agent_not_configured").New("the Agent node has no chat service")
 	}
 	settings := Settings(x, d)
-	if d.Config != nil && cfg.Level == "" {
-		if levels, err := config.Read[aisettings.Levels](d.Config, x.ServiceArgs, aisettings.LevelsID); err == nil {
-			if l, ok := levels.Find(""); ok {
-				cfg.Level = l.ID
-			}
-		}
-	}
+	cfg.Level = levelOr(cfg.Level, x, d)
 	if cfg.MaxSteps > 0 {
 		settings.MaxSteps = cfg.MaxSteps
 	}

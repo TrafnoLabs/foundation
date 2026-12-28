@@ -756,3 +756,7 @@ A rule in a role limits that role only: roles add up, so someone who holds anoth
 ## Changed in forge 83c-1: Get records
 
 ***Get records*** (`records.getMany`, config `entity`, pin `ids`, at most 1000) reads several records by id and leaves out those that are not there or that a rule hides. In a command that writes records each is read as *Get record* reads it: it waits for what was just committed, and the command is decided again when one of them changes, or is made, before it commits. So a command that takes what its sender saw compares it with these, not with a *Query*, which reads an index that may be a moment behind. `budget.month.set` does so since.
+
+## Changed in forge 97g-1: names for the fields a view shows
+
+A query of records takes `titles`, the fields a view shows (`"*"` for all of them). Those that point to a record or a person are expanded as if `expand` named them, so their titles are under `_expanded.<field>`; other fields are ignored, and so is a relation to an entity type that is not published here, whose ids are shown as they are. It is for a view over any entity type, which knows what it shows but not which of it is a link: `expand` refuses a field that is none.

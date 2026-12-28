@@ -1,6 +1,7 @@
 package data
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"strconv"
@@ -37,7 +38,9 @@ func (a Agents) principalTypes(ctx context.Context, tenant uint64) ([]records.En
 		if e == nil {
 			break
 		}
-		if e.Deleted {
+		// Every check of an agent asks this: a type that never says
+		// "principal" is not read further
+		if e.Deleted || !bytes.Contains(e.Value.Value, []byte(`"principal"`)) {
 			continue
 		}
 		var t records.EntityType

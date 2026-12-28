@@ -62,12 +62,14 @@ func Merge3Settled(typ, id string, base, ours, theirs map[string]any, resolved m
 		m.together = placeKeys
 	}
 	m.keys = keysFor(typ)
-	b, o, t := orMissing(base), orMissing(ours), orMissing(theirs)
+	b := orMissing(base)
+	o, t, again := followMoves(typ, b, orMissing(ours), orMissing(theirs))
 	v := m.merge(typ+":"+id, b, o, t)
 	// Its lists in the order both sides gave them (forge 97e-1). Where both
 	// put one list in another order ours stays: an order is nothing a
 	// person could be asked to choose by its keys
 	v = (&arranger{keys: m.keys}).arrange(typ+":"+id, b, o, t, v)
+	v = again(v)
 	out, _ := v.(map[string]any)
 	return out, m.conflicts, m.settled
 }

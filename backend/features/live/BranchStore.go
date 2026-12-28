@@ -91,7 +91,9 @@ func (s *branchStore) Watch(ctx context.Context, tenant uint64, projector, patte
 	}
 	var in <-chan *Entry
 	var err error
+	whole := false // the list holds the branches' drafts too
 	if d, ok := s.store.(drafts); ok {
+		whole = s.hook.Bases != nil
 		in, err = d.WatchDrafts(ctx, tenant, projector, watch)
 	} else {
 		in, err = s.store.Watch(ctx, tenant, projector, watch)
@@ -104,6 +106,12 @@ func (s *branchStore) Watch(ctx context.Context, tenant uint64, projector, patte
 		defer close(out)
 		sent := map[string]bool{} // the keys sent with a value
 		initial := true
+		if whole {
+			if !s.list(ctx, tenant, projector, pattern, in, out, sent) {
+				return
+			}
+			initial = false
+		}
 		emit := func(key string) bool {
 			if !keyMatches(pattern, key) {
 				return true
@@ -151,6 +159,71 @@ func (s *branchStore) Watch(ctx context.Context, tenant uint64, projector, patte
 		}
 	}()
 	return out, nil
+}
+
+// list sends the keys as the branch has them when the watch begins, each
+// once, and nil after the last, from what in lists: it asks the store for
+// nothing the list holds. It is false when the watch ended.
+func (s *branchStore) list(ctx context.Context, tenant uint64, projector, pattern string, in <-chan *Entry, out chan<- *Entry, sent map[string]bool) bool {
+	send := func(e *Entry) bool {
+		select {
+		case out <- e:
+			return true
+		case <-ctx.Done():
+			return false
+		}
+	}
+	main, ours := map[string]Projected{}, map[string]Projected{}
+	var keys []string
+	seen := map[string]bool{}
+	ended := true
+	for e := range in {
+		if e == nil {
+			ended = false
+			break
+		}
+		typ, id, _ := strings.Cut(e.Key, ".")
+		part, b := SplitBranchID(id)
+		key := typ + "." + part
+		if e.Deleted || e.Value.Value == nil || !keyMatches(pattern, key) {
+			continue
+		}
+		switch {
+		case b.IsMain():
+			main[key] = e.Value
+		case b == s.b:
+			ours[key] = e.Value
+		default:
+			continue // another branch's draft
+		}
+		if !seen[key] {
+			seen[key], keys = true, append(keys, key)
+		}
+	}
+	if ended {
+		return false
+	}
+	base := s.hook.Bases(ctx, tenant, s.b, projector, main)
+	for _, key := range keys {
+		v, ok := ours[key]
+		if t, part := s.part(projector, key); !part {
+			v, ok = main[key]
+		} else if !ok {
+			var err error
+			if v, ok, err = base(t); err != nil {
+				continue
+			}
+		} else if IsRemoved(v.Value) {
+			continue
+		}
+		if ok {
+			sent[key] = true
+			if !send(&Entry{Key: key, Value: v, Initial: true}) {
+				return false
+			}
+		}
+	}
+	return send(nil)
 }
 
 // keyMatches reports whether a key matches a KV key pattern: "*" is one

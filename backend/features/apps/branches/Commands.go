@@ -465,7 +465,7 @@ func Contribute(reg *extensions.Registry, deps func() Deps) {
 		Description: "Every commit of an app's branches, keyed appCommit.<app>-c<n>: {id, app, branch, parent, mergeParent, parts: [{type, id, target, seq, removed}], message, author, createdAt, structured, semantic, approvals}",
 		Area:        live.AreaDefinitions, Types: []string{CommitType}, Fold: foldCommit,
 	})
-	live.Branchings.Register(reg, live.Branching{Descriptor: extensions.Descriptor{ID: "apps", Source: "apps"}, Base: r.Base, Check: r.Check})
+	live.Branchings.Register(reg, live.Branching{Descriptor: extensions.Descriptor{ID: "apps", Source: "apps"}, Base: r.Base, Bases: r.Bases, Check: r.Check})
 	contributeOwner(reg, r, appOwner)
 	contributeReview(reg)
 	contributeMergeProjector(reg)

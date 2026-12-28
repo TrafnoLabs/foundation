@@ -1,10 +1,12 @@
 package manifests
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/SgtFlame/foundation/backend/features/apps"
@@ -166,6 +168,11 @@ func ownedParts(ctx context.Context, store live.Store, tenant uint64, typ, owner
 	for e := range ch {
 		if e == nil {
 			break
+		}
+		// A server holds thousands of parts and an app a few of them: one
+		// that does not hold the owner's name is not read further
+		if owner != "" && !bytes.Contains(e.Value.Value, []byte(strconv.Quote(owner))) {
+			continue
 		}
 		var deleted struct{ Deleted bool }
 		_ = json.Unmarshal(e.Value.Value, &deleted)

@@ -80,7 +80,12 @@ type Clash struct {
 	Before string `json:"before"` // as the tenant last took it
 	Yours  string `json:"yours"`
 	Theirs string `json:"theirs"`
-	Change string `json:"change"` // the change of the tenant's it is in, of those named (Mine)
+	Change string `json:"change"` // the change of the tenant's it is in, of those named (Mine): the last of Changes
+	// Changes are all of those that go together here, in the order named: each
+	// that touched this place, and each that shares another clash with one of
+	// them. Taking the update's side of one place takes a part from all of
+	// them, so whoever decides must ask after every one (forge 97g).
+	Changes []string `json:"changes"`
 }
 
 // Mine is a change of the tenant's that is in use, for a review to name
@@ -242,13 +247,55 @@ func ReviewOf(args features.ServiceArgs, d Deps, a branches.App, p Package, pick
 			}
 			out.Clashes = append(out.Clashes, Clash{App: p.App, Type: m.Type, ID: m.ID, Path: c.Path, Part: name, What: what,
 				Before: side(c, "base", c.Base, c.Theirs), Yours: side(c, "ours", c.Ours, c.Base), Theirs: side(c, "theirs", c.Theirs, c.Base),
-				Change: whose(m.Type, m.ID, c.Path)})
+				Changes: touching(mine, m.Type, m.ID, c.Path)})
 		}
 		if g := group(m.Type, m.ID, m.Changes, now[k].Value, shipped[k]); len(g.Lines) > 0 {
 			out.New = append(out.New, g)
 		}
 	}
+	together(out.Clashes, mine)
 	return out, nil
+}
+
+// touching is every change named that did something at a place, in order.
+func touching(mine []Mine, typ, id, path string) []string {
+	out := []string{}
+	for _, m := range mine {
+		if m.Did.Touches(typ, id, path) {
+			out = append(out, m.ID)
+		}
+	}
+	return out
+}
+
+// together gives each clash every change it is bound up with: a change with
+// two clashes binds the others at both, so they are decided about as one.
+func together(clashes []Clash, mine []Mine) {
+	group := map[string]string{} // change → one that stands for its group
+	var root func(id string) string
+	root = func(id string) string {
+		if to, ok := group[id]; ok && to != id {
+			return root(to)
+		}
+		return id
+	}
+	for _, c := range clashes {
+		for _, id := range c.Changes {
+			group[root(id)] = root(c.Changes[0])
+		}
+	}
+	for i, c := range clashes {
+		if len(c.Changes) == 0 {
+			continue
+		}
+		all := []string{}
+		for _, m := range mine {
+			if _, ok := group[m.ID]; ok && root(m.ID) == root(c.Changes[0]) {
+				all = append(all, m.ID)
+			}
+		}
+		clashes[i].Changes, clashes[i].Change = all, all[len(all)-1]
+	}
 }
 
 // side is one side of a clash in words, beside the one it is compared with.
