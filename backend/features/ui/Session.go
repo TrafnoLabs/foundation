@@ -34,6 +34,10 @@ type TreeFrame struct {
 	Subject *Subject `json:"subject,omitempty"`
 	Framed  bool     `json:"framed,omitempty"` // drawn in its app's frame (forge 05d)
 	Stale   bool     `json:"stale,omitempty"`
+	// MayInspect says its viewer may ask where the page's nodes came from,
+	// and Inspecting that they have (forge 97c-1)
+	MayInspect bool `json:"mayInspect,omitempty"`
+	Inspecting bool `json:"inspecting,omitempty"`
 }
 
 // PatchFrame ← the patches and client actions of one change.
@@ -143,6 +147,7 @@ type Session struct {
 	fresh     []*heldQuery         // queries held while rendering
 	opened    bool
 	closed    bool
+	inspect   bool   // its nodes say where they came from (Inspect.go)
 	failed    bool   // the event being handled failed
 	title     string // the title and subject last sent
 	subject   *Subject
@@ -171,13 +176,17 @@ type Options struct {
 	Tab string
 	// Client is what the browser said about itself on opening (forge
 	// 87a-1); it replaces a resumed session's.
-	Client    Client
-	Catalog   map[string]Component
-	Commander Commander
-	Graphs    HandlerRunner // nil runs Go handlers only
-	Subs      *subscribe.Subscriptions
-	Store     SessionStore
-	Send      func(frame any) // to the session's live connection
+	Client Client
+	// MayInspect is whether the opener may ask where the page's nodes came
+	// from, and Inspect whether they did before they opened it again after a
+	// lost connection (forge 97c-1).
+	MayInspect, Inspect bool
+	Catalog             map[string]Component
+	Commander           Commander
+	Graphs              HandlerRunner // nil runs Go handlers only
+	Subs                *subscribe.Subscriptions
+	Store               SessionStore
+	Send                func(frame any) // to the session's live connection
 	// Recorder, when set, hears a person's events on the page, for their
 	// activity history (forge 15c); nil records nothing.
 	Recorder Recorder
@@ -231,7 +240,7 @@ func open(args features.ServiceArgs, id string, page Page, params json.RawMessag
 	ctx, cancel := context.WithCancel(args.Context())
 	args.Ctx = ctx
 	s := &Session{id: id, principal: args.Principal, page: page, params: params, state: map[string]any{}, regions: map[*Node]*region{},
-		queries: map[string]*heldQuery{}, instances: map[string]*instance{}, seen: map[string]bool{}, ctx: ctx, cancel: cancel, args: args, o: o}
+		queries: map[string]*heldQuery{}, instances: map[string]*instance{}, seen: map[string]bool{}, ctx: ctx, cancel: cancel, args: args, o: o, inspect: o.Inspect && o.MayInspect}
 	if page.Dry && page.Branch.IsMain() {
 		// A dry page (the Prefab Editor's Canvas) draws a branch's drafts
 		// when its params name one, {"branch": "<app>:<name>"} (forge 19b)
@@ -409,7 +418,7 @@ func (s *Session) saveAs(id string) {
 
 func (s *Session) sendTree(stale bool) {
 	s.title, s.subject = s.heading()
-	s.o.Send(TreeFrame{Type: "ui.tree", Session: s.id, Rev: s.rev, Tree: s.tree, Title: s.title, Subject: s.subject, Framed: s.page.Framed, Stale: stale})
+	s.o.Send(TreeFrame{Type: "ui.tree", Session: s.id, Rev: s.rev, Tree: s.tree, Title: s.title, Subject: s.subject, Framed: s.page.Framed, Stale: stale, MayInspect: s.o.MayInspect, Inspecting: s.inspect})
 }
 
 // heading is the tab's title and subject: the page's Heading over its

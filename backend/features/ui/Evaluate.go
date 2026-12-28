@@ -611,8 +611,11 @@ func (e *evaluator) definition(r *Render, id string, version int, draft bool) (*
 			return nil, []Problem{{Message: fmt.Sprintf("prefab %s cannot be read", id)}}
 		}
 		q.def = &v.Prefab
-		if draft && e.design {
-			tag(q.def.Template, "")
+		switch {
+		case draft && e.design:
+			tag(q.def.Template, "", "")
+		case s.inspect:
+			tag(q.def.Template, templateOf(id, q.def.Version, draft), "")
 		}
 	}
 	return q.def, nil
@@ -655,7 +658,10 @@ func (e *evaluator) instance(r *Render, sc *scope, n *Node, path []string, key s
 		if len(problems) == 0 {
 			out = e.mount(r, sc, kp, id, version, draft, n.Variant, props, on, n.Slots, path, key)
 		}
-		if n.Src != "" {
+		switch {
+		case r.s.inspect:
+			out.Src = place(out.Src, n.Src)
+		case n.Src != "":
 			out.Src = n.Src
 		}
 		return out
