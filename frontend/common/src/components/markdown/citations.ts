@@ -5,11 +5,12 @@
 
 import { RangeSetBuilder } from '@codemirror/state'
 import { tableCitation } from '../../editors/markdown/live/tables.ts'
+import { claimBefore, claimOfRow } from './claim.ts'
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 
 export interface Citations {
   titles: readonly string[] // [n] is titles[n - 1]; other numbers stay plain text
-  onCite: (n: number) => void
+  onCite: (n: number, claim?: string) => void // claim: what the text says it was cited for
 }
 
 const open = '⟦'
@@ -85,11 +86,11 @@ export function citationChips(get: () => Citations) {
       { decorations: (p) => p.decorations },
     ),
     EditorView.domEventHandlers({
-      mousedown(event) {
+      mousedown(event, view) {
         const cited = (event.target as HTMLElement).closest<HTMLElement>('.cm-citation')
         if (!cited?.dataset.cite) return false
         event.preventDefault()
-        get().onCite(Number(cited.dataset.cite))
+        get().onCite(Number(cited.dataset.cite), claimOfRow(cited) ?? claimBefore(view.state.doc.toString(), view.posAtDOM(cited)))
         return true
       },
     }),

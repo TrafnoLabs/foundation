@@ -56,6 +56,22 @@ type Service interface {
 	// ReadFile opens an added file for whoever may read its Volume.
 	//svc:local
 	ReadFile(args ReadFileArgs) ReadFileResponse
+
+	// A PDF by its pages, for whoever may read its Volume (Pages.go, forge
+	// 84c-1). None of these gives the file itself to a browser.
+
+	// OpenPages is what a viewer needs before it shows a page.
+	OpenPages(args OpenPagesArgs) OpenPagesResponse
+	// ReadPage is a page's words and where they stand.
+	ReadPage(args ReadPageArgs) ReadPageResponse
+	// DrawPage is the picture of a page.
+	DrawPage(args DrawPageArgs) DrawPageResponse
+	// FindInPages is where words are.
+	FindInPages(args FindInPagesArgs) FindInPagesResponse
+	// MarkPassage is where a cited passage is, and the sentence of it that
+	// says what was claimed.
+	MarkPassage(args MarkPassageArgs) MarkPassageResponse
+
 	// FileSpace is how much the added files of the caller's tenant take
 	// together, and how large one may be.
 	FileSpace(args FileSpaceArgs) FileSpaceResponse

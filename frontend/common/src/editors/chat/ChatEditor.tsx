@@ -296,7 +296,7 @@ function ChatEditor({ tabId, registry }: EditorProps<ChatObject>) {
           openWorkbenchLink(registry, href).catch((err: unknown) => log.In('chat').fromError(err).With('href', href).warn('cannot open the link'))
           return true
         }}
-        onOpenSegment={(segment) => void openSegment(registry, segment)}
+        onOpenSegment={(segment, claim) => void openSegment(registry, segment, claim)}
         tail={sendsActivity && !chat.pending ? <PendingActivity after={activityAfter} /> : undefined}
         places={places}
         empty={

@@ -44,7 +44,7 @@ extensions.contribute(chatClientTools, {
   order: 110,
   title: 'Open in the workbench',
   description:
-    'Shows something to the user in their workbench: focuses an open editor tab, opens a Volume file (optionally selecting lines), opens a Chronicle entry, or opens a part at a workbench: link (an app, prefab, blueprint or entity type, e.g. workbench:prefab/contactCard?node=root/save). Give exactly one of tab, path, chronicleId or link.',
+    'Shows something to the user in their workbench: focuses an open editor tab, opens a Volume file (optionally selecting lines, or at a page of a PDF), opens a Chronicle entry, or opens a part at a workbench: link (an app, prefab, blueprint or entity type, e.g. workbench:prefab/contactCard?node=root/save). Give exactly one of tab, path, chronicleId or link.',
   input: {
     type: 'object',
     properties: {
@@ -52,6 +52,7 @@ extensions.contribute(chatClientTools, {
       path: { type: 'string', description: 'A Volume file, e.g. veritas/notes.md' },
       startLine: { type: 'integer', minimum: 1 },
       endLine: { type: 'integer', minimum: 1 },
+      page: { type: 'integer', minimum: 1, description: 'A page of a PDF, in place of lines' },
       chronicleId: { type: 'string', description: 'A Chronicle entry id' },
       title: { type: 'string', description: "The entry's title, for its tab" },
       link: { type: 'string', description: 'A workbench: link, workbench:<type>/<id>?<where>, as in your summaries' },
@@ -64,10 +65,10 @@ extensions.contribute(chatClientTools, {
       return { focused: args.tab }
     }
     if (typeof args.path === 'string' && args.path) {
-      if (/\.(pdf|docx)$/i.test(args.path)) throw new Error('a PDF or Word file opens only when the user clicks a citation of it, or in its Volume: cite it instead')
+      if (/\.docx$/i.test(args.path)) throw new Error('a Word file cannot be shown in the workbench: cite it instead')
       const start = typeof args.startLine === 'number' ? args.startLine : undefined
       const end = typeof args.endLine === 'number' ? args.endLine : start
-      await openMarkdownAt(registry, args.path, start ? [start, end ?? start] : undefined)
+      await openMarkdownAt(registry, args.path, start ? [start, end ?? start] : undefined, typeof args.page === 'number' ? { page: args.page } : {})
       return { opened: args.path }
     }
     if (typeof args.chronicleId === 'string' && args.chronicleId) {

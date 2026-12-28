@@ -24,7 +24,7 @@ A Volume holds PDF and Word files beside its Markdown files, documents and sprea
 
 ## Built in forge 84b-3: searched and cited
 
-**What a person sees.** Each PDF and Word file says how it stands: *Waiting*, *Reading*, *Ready*, *Partly read* (hover for the pages that were not), *Scanned, not searchable yet*, *No text*, *Locked with a password* or *Could not be read*. *Try again* is offered where it may help. A file that is *Ready* is found by chat and by agents. An answer cites *Harbor contract.pdf, page 14*, or *pages 14 to 15*, and a click opens the PDF there in the browser's viewer. A Word file has no fixed pages, so its heading is named, and a click downloads it.
+**What a person sees.** Each PDF and Word file says how it stands: *Waiting*, *Reading*, *Ready*, *Partly read* (hover for the pages that were not), *Scanned, not searchable yet*, *No text*, *Locked with a password* or *Could not be read*. *Try again* is offered where it may help. A file that is *Ready* is found by chat and by agents. An answer cites *Harbor contract.pdf, page 14*, or *pages 14 to 15*, and a click opens the PDF there (since 84c-1 in Axiom, with the passage marked). A Word file has no fixed pages, so its heading is named, and a click downloads it.
 
 **Reading** (`features/kb/reading`). A background reader in each server that runs the Volume service reads two files at a time. It starts from the file events, and at start-up looks for what was missed while no server ran. A PDF goes through `parseservice.ParsePDF` and a Word file through `ParseDocx`, so a stranger's file is only ever opened in the limited child process. When the parser cannot be reached, a file is tried again up to six times, waiting longer each time. A reader that breaks on a file marks it *Could not be read* and goes on.
 
@@ -47,3 +47,25 @@ The state holds the file's hash, so a file that was replaced is *Waiting* at onc
 **A space's Library** shows these files as the text that was read, to guests too.
 
 **Tests**: `kb/reading` (`TestFindAndCite` goes from a PDF with a fact on page 14 through the reader, the index and `kb.search` to its citation; the states; a server restarted; two servers at once; a file replaced or deleted while it is read), `volumeservice/impl/files_test.go`, `indexservice/impl/pages_test.go`, `nexus` `TestSpaceLibrary`, and the PDF in `manuscript/app/leak_test.go`, which no model is given when its Volume is closed to AI.
+
+## Built in forge 84c-1: opened at the passage
+
+**What a person sees.** A PDF opens in a tab of its own: its pages one under another, a page number to type, zoom, *Contents* where the file has one, *Find* (Ctrl+F), *Copy link to this page* and *Download*. Its words can be selected and copied. Opened from a citation, it is at the page with the passage marked lightly and the sentence that says what the answer claimed marked strongly. Others who have it open show as avatars. On a phone a page fills the width and the actions are behind ⋮. A scan is shown too, with a line saying that it has no words. A Word file still downloads.
+
+**The server draws the pages**, with the engine that found the words, so marks and words always fit the picture and no file from a stranger is parsed in the page that holds a session. `features/kb/pages` opens a file (`Viewer.Open`: four at a time are kept for five minutes), finds words in it (`Find`), finds a cited passage again (`Passage`) and draws (`Draw`). A picture is 800, 1400 or 2200 pixels wide (`volumeservice.PageWidths`) and is kept a day in the tenant's `PAGES_<tenant>`, by the file's hash.
+
+| Route under `/api/v1/kb/files`, with `?path=legal/Lease.pdf` | Gives |
+|---|---|
+| `GET /pages` | the file's `version`, each page's size, the contents, the pages without text |
+| `GET /pages/:page` | the page's lines, with where each word is |
+| `GET /pages/:page/picture?width=` | the picture |
+| `GET /find?q=` | the places of some words, over ends of lines too |
+| `POST /passage` | where a cited passage is, and its sentence |
+
+Each asks for `volume.read` every time, also for a picture that is kept already; the browser may keep one but asks again before it shows it. Places are left, top, right and bottom in ten-thousandths of the page as it is shown.
+
+**Marks.** A citation gives the passage's lines in the kept text, how it begins (`starts`) and the words of the reply it was given for (`claim`: `components/markdown/claim.ts`, the sentence or the table row before the `[n]`). Where the lines hold something else because the file was replaced, the passage is looked for by its beginning, and nothing is marked when it is gone. A sentence is marked only when enough of the claim's words and figures are in it and no other sentence has as many; otherwise only the passage is.
+
+**In the browser** (`editors/file`): `openFile(registry, path, type, place?)` opens a file, `workbench:file/<path>?page=14` links to one, and `goTo` tells an open one where to go. Only the pages within a screen of what is seen are in the page (`layout.ts`), so a file of 352 pages holds about four. The tab opens again with the workspace. The chat is told the file, the page in view and up to 200 characters of what is selected, but nothing of a Volume closed to AI (`wiring/things.go`, type `file`). The chat's `workbench.open` takes a PDF and a `page`.
+
+**Tests**: `kb/pages` (`TestMarkAPassage`, `TestShowPages` with a turned page and a person who may not read, `TestAScanIsShown`), `wiring` `TestAClosedVolumesFileIsNotTold`, `editors/file/layout.test.ts`, `components/markdown/claim.test.ts`, and forge's walk `documentation/walks/084c-1.cjs`.
