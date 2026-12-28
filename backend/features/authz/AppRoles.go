@@ -27,6 +27,9 @@ type AppRole struct {
 	// Members gives the role to every member of the tenant without a grant
 	// (forge 26l-2a), guests only when Guests is set too.
 	Members bool
+	// Apps gives the role to every app installed in the tenant without a
+	// grant (forge 26l-5).
+	Apps bool
 	// AppRuns lets the app's own principal run an agent holding the role
 	// (forge 49e-3, MayUseAgent).
 	AppRuns bool
@@ -56,7 +59,7 @@ func (pol *Policy) SyncAppRoles(ctx context.Context, tenant uint64, app string, 
 			}
 			i := slices.IndexFunc(rows, func(c CustomRole) bool { return c.AppRole == r.ID })
 			if i < 0 {
-				row := CustomRole{TenantID: tenant, AppID: app, AppRole: r.ID, Name: r.Name, Description: r.Description, Permissions: string(encoded), Rules: rules, AgentWarning: r.AgentWarning, Guests: r.Guests, Members: r.Members, AppRuns: r.AppRuns, ByApp: r.ByApp, Revision: 1}
+				row := CustomRole{TenantID: tenant, AppID: app, AppRole: r.ID, Name: r.Name, Description: r.Description, Permissions: string(encoded), Rules: rules, AgentWarning: r.AgentWarning, Guests: r.Guests, Members: r.Members, Apps: r.Apps, AppRuns: r.AppRuns, ByApp: r.ByApp, Revision: 1}
 				if err := tx.Create(&row).Error; err != nil {
 					return err
 				}
@@ -65,10 +68,10 @@ func (pol *Policy) SyncAppRoles(ctx context.Context, tenant uint64, app string, 
 			}
 			row := rows[i]
 			ids[r.ID] = row.ID
-			if row.Name == r.Name && row.Description == r.Description && row.Permissions == string(encoded) && row.Rules == rules && row.AgentWarning == r.AgentWarning && row.Guests == r.Guests && row.Members == r.Members && row.AppRuns == r.AppRuns && row.ByApp == r.ByApp {
+			if row.Name == r.Name && row.Description == r.Description && row.Permissions == string(encoded) && row.Rules == rules && row.AgentWarning == r.AgentWarning && row.Guests == r.Guests && row.Members == r.Members && row.Apps == r.Apps && row.AppRuns == r.AppRuns && row.ByApp == r.ByApp {
 				continue
 			}
-			row.Name, row.Description, row.Permissions, row.Rules, row.AgentWarning, row.Guests, row.Members, row.AppRuns, row.ByApp, row.Revision = r.Name, r.Description, string(encoded), rules, r.AgentWarning, r.Guests, r.Members, r.AppRuns, r.ByApp, row.Revision+1
+			row.Name, row.Description, row.Permissions, row.Rules, row.AgentWarning, row.Guests, row.Members, row.Apps, row.AppRuns, row.ByApp, row.Revision = r.Name, r.Description, string(encoded), rules, r.AgentWarning, r.Guests, r.Members, r.Apps, r.AppRuns, r.ByApp, row.Revision+1
 			if err := tx.Save(&row).Error; err != nil {
 				return err
 			}

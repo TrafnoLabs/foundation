@@ -241,3 +241,6 @@ Built 2026-12-27. Deleting a `calCalendar` takes what is on it: the trigger `onC
 - **An outside calendar is never touched**: `onEventEdited` skips the app's own changes, so its deletions are not pushed. The connection stays, and `calendar.connect` mirrors the calendar again.
 - **Who may**: the calendar's owner; for one with no owner, who made it or the tenant's Owner. A *Calendar writer* no longer can, and nobody but the app deletes a Planner calendar, which the planner would make again.
 - Tested by Forge's `go test ./features/starter/calendar` (`calendars_test.go`).
+
+## Changed in forge 26l-5: holidays
+Built 2026-12-28 (`People.md` › *Built in forge 26l-5*). `when.Holidays(list, from, to)`, the node *Holidays* (`time.holidays`: holidays, from, to → days `[{date, name, holiday, moved}]`, dates), gives the dates off of a list of holidays, at most ten years at once. `when.WorkingHours.Off` are dates left out of a week of hours, in that person's zone; *Free slots* and *Open slots* take them as `hours.off`, and `calendar.findFreeTime` and `gtm.bookingSlots` pass on `daysOff` of `people.hours`. Tests: `when/holidays_test.go`; Forge's `features/starter/calendar -run Holidays`.
