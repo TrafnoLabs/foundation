@@ -21,11 +21,22 @@ import (
 func Contribute(reg *extensions.Registry, deps func() Deps) {
 	live.Calls.Register(reg, live.Call{
 		Descriptor: extensions.Descriptor{ID: "connection.signIn", Source: "connectors"}, Title: "Sign a connection in",
-		Description: "Starts an OAuth sign-in for a connection whose type has one: args {id, return?}; ends with one result event {url}, the provider's page to open in a popup. The provider sends the person back to the callback, which keeps the tokens on the connection.",
+		Description: "Starts an OAuth sign-in for a connection whose type has one: args {id, return?}; ends with one result event {url}, the provider's page to open in a popup. The provider sends the person back to the callback, which keeps the tokens on the connection. A type whose link has a code takes secrets {code}, what its person brought from the service, and ends with {account} instead: no page is opened, and the code is not kept.",
 		Run: func(c live.CallRun) *features.ServiceResponse {
-			var a struct{ ID, Return string }
+			var a struct {
+				ID, Return string
+				Secrets    struct{ Code string }
+			}
 			if err := json.Unmarshal(c.Args, &a); err != nil || a.ID == "" {
 				return c.Fail(http.StatusBadRequest, log.Code("invalid_args").Errorf("connection.signIn needs an id"))
+			}
+			if a.Secrets.Code != "" {
+				account, err := Claim(c.ServiceArgs, deps(), a.ID, a.Secrets.Code)
+				if err != nil {
+					return c.Fail(statusOf(err), err)
+				}
+				c.Emit("result", map[string]any{"account": account})
+				return nil
 			}
 			u, err := Start(c.ServiceArgs, deps(), a.ID, a.Return)
 			if err != nil {
