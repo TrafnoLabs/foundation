@@ -47,6 +47,14 @@ func (p *Proxy) Login(args identityservice.LoginArgs) identityservice.LoginRespo
 	return services.Call[identityservice.LoginResponse](p.C, Service, "Login", args)
 }
 
+func (p *Proxy) GiveStep(args identityservice.GiveStepArgs) identityservice.LoginResponse {
+	return services.Call[identityservice.LoginResponse](p.C, Service, "GiveStep", args)
+}
+
+func (p *Proxy) SetUpStep(args identityservice.SetUpStepArgs) identityservice.BeginFactorResponse {
+	return services.Call[identityservice.BeginFactorResponse](p.C, Service, "SetUpStep", args)
+}
+
 func (p *Proxy) Refresh(args identityservice.RefreshArgs) identityservice.RefreshResponse {
 	return services.Call[identityservice.RefreshResponse](p.C, Service, "Refresh", args)
 }
@@ -61,4 +69,32 @@ func (p *Proxy) SwitchTenant(args identityservice.SwitchTenantArgs) identityserv
 
 func (p *Proxy) UpdateAccount(args identityservice.UpdateAccountArgs) identityservice.UpdateAccountResponse {
 	return services.Call[identityservice.UpdateAccountResponse](p.C, Service, "UpdateAccount", args)
+}
+
+func (p *Proxy) Confirm(args identityservice.ConfirmArgs) identityservice.ConfirmResponse {
+	return services.Call[identityservice.ConfirmResponse](p.C, Service, "Confirm", args)
+}
+
+func (p *Proxy) Factors(args identityservice.FactorsArgs) identityservice.FactorsResponse {
+	return services.Call[identityservice.FactorsResponse](p.C, Service, "Factors", args)
+}
+
+func (p *Proxy) BeginFactor(args identityservice.BeginFactorArgs) identityservice.BeginFactorResponse {
+	return services.Call[identityservice.BeginFactorResponse](p.C, Service, "BeginFactor", args)
+}
+
+func (p *Proxy) ConfirmFactor(args identityservice.ConfirmFactorArgs) identityservice.FactorsResponse {
+	return services.Call[identityservice.FactorsResponse](p.C, Service, "ConfirmFactor", args)
+}
+
+func (p *Proxy) RenameFactor(args identityservice.RenameFactorArgs) identityservice.FactorsResponse {
+	return services.Call[identityservice.FactorsResponse](p.C, Service, "RenameFactor", args)
+}
+
+func (p *Proxy) RemoveFactor(args identityservice.RemoveFactorArgs) identityservice.FactorsResponse {
+	return services.Call[identityservice.FactorsResponse](p.C, Service, "RemoveFactor", args)
+}
+
+func (p *Proxy) RecoveryCodes(args identityservice.RecoveryCodesArgs) identityservice.FactorsResponse {
+	return services.Call[identityservice.FactorsResponse](p.C, Service, "RecoveryCodes", args)
 }

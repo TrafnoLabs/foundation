@@ -125,6 +125,10 @@ func (h *InvitationHandler) Accept(c *gin.Context) {
 		c.JSON(int(resp.Common.Code), identitydto.SessionResponseFrom(resp.Common, resp.Session, nil))
 		return
 	}
+	if resp.Step != nil {
+		c.JSON(int(resp.Common.Code), identitydto.StepResponse(resp.Common, *resp.Step))
+		return
+	}
 	identityhandlers.SetSession(c, resp.Session)
 	account := identitydto.AccountFrom(resp.Account)
 	c.JSON(int(resp.Common.Code), identitydto.SessionResponseFrom(resp.Common, resp.Session, &account))

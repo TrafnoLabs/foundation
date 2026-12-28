@@ -25,6 +25,9 @@ func (s *service) Status(args identityservice.StatusArgs) identityservice.Status
 	if err := tx.First(&u, args.Principal.UserID).Error; err != nil {
 		return identityservice.StatusResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
+	if identity.EndedSince(u, args.Principal) {
+		return identityservice.StatusResponse{Common: features.OK()}
+	}
 	account, err := s.account(tx, u, args.Principal.TenantID)
 	if err != nil {
 		return identityservice.StatusResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}

@@ -45,6 +45,11 @@ type Client struct {
 	// in the history of every command that names none itself (forge 77a-2).
 	Actor string
 
+	// SecondStep asks somebody for a code when the account has two-factor
+	// sign-in (forge 88l-2), again with why the last was refused; without
+	// it signing in fails with ErrSecondStep.
+	SecondStep func(ctx context.Context, step Step, refused error) (method, code string, err error)
+
 	http     *http.Client
 	signing  sync.Mutex // held while signing in or renewing
 	signedIn bool       // a guest's

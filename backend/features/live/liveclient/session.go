@@ -65,6 +65,14 @@ type Keeper interface {
 // again.
 var ErrSignedOut = errors.New("the sign-in has ended")
 
+// ErrSecondStep is a right password for an account with two-factor sign-in,
+// which a password alone does not sign in to (forge 88l-2).
+var ErrSecondStep = errors.New("this account has two-factor sign-in, so a password is not enough: sign in once with forge login, which asks for the code, and use its --profile")
+
+// ErrSetUpStep is an account that must set up two-factor sign-in, which is
+// done in the browser.
+var ErrSetUpStep = errors.New("this account must set up two-factor sign-in first: sign in to it in the browser")
+
 // StatusError is a request the server refused.
 type StatusError struct {
 	Status    int
@@ -133,7 +141,7 @@ func (c *Client) renewOwn(ctx context.Context) error {
 			return fmt.Errorf("renewing the sign-in: %w", err)
 		}
 	}
-	if _, err := c.post(ctx, "/identity/login", map[string]string{"username": c.Username, "password": c.Password}); err != nil {
+	if err := c.logIn(ctx); err != nil {
 		return fmt.Errorf("signing in as %s: %w", c.Username, err)
 	}
 	if want, got := was.Tenant(), c.session().Tenant(); want != "" && want != got {
@@ -142,6 +150,45 @@ func (c *Client) renewOwn(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// logIn signs in with the password, and with the second step where the
+// account has one and somebody can answer it.
+func (c *Client) logIn(ctx context.Context) error {
+	raw, err := c.post(ctx, "/identity/login", map[string]string{"username": c.Username, "password": c.Password})
+	if err != nil {
+		return err
+	}
+	var in struct{ Step *Step }
+	if err := json.Unmarshal(raw, &in); err != nil || in.Step == nil {
+		return err
+	}
+	if in.Step.SetUp {
+		return ErrSetUpStep
+	}
+	if c.SecondStep == nil {
+		return ErrSecondStep
+	}
+	for wrong := error(nil); ; {
+		method, code, err := c.SecondStep(ctx, *in.Step, wrong)
+		if err != nil {
+			return err
+		}
+		_, err = c.post(ctx, "/identity/step", map[string]string{"id": in.Step.ID, "method": method, "code": code})
+		var refused *StatusError
+		if errors.As(err, &refused) && refused.ErrorCode == "wrong_code" {
+			wrong = err
+			continue // the server ends the step after a few
+		}
+		return err
+	}
+}
+
+// Step is a sign-in's second step, as the server asks it (forge 88l-2).
+type Step struct {
+	ID      string
+	Methods []string // identity.FactorApp, FactorRecovery
+	SetUp   bool
 }
 
 func (c *Client) ensureGuest(ctx context.Context) error {

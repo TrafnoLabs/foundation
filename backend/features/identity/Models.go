@@ -57,6 +57,14 @@ type User struct {
 	Digest string `gorm:"not null;default:'daily'"`
 	// DigestDay is a weekly digest's day, 0 Sunday to 6 Saturday (1).
 	DigestDay int `gorm:"not null;default:1"`
+	// SignedOutBefore ends every session whose token was made before it, in
+	// milliseconds since 1970 (forge 88l-2, SignOutEverywhere).
+	SignedOutBefore int64 `gorm:"not null;default:0"`
+	// WrongCodes counts the second steps failed in a row (forge 88l-2).
+	WrongCodes int `gorm:"not null;default:0"`
+	// MustSetUp makes setting up a second step part of the next sign-in
+	// (forge 88l-2: after an administrator's reset).
+	MustSetUp bool `gorm:"not null;default:false"`
 }
 
 // The guest sign-in methods (forge 68b-2).
@@ -104,6 +112,55 @@ type RefreshToken struct {
 	ExpiresAt  time.Time
 	RevokedAt  *time.Time
 	ReplacedAt *time.Time // when it was rotated, for the grace period
+	// ConfirmedAt is when the person last proved in this session's family
+	// who they are (forge 88l-2, Sessions.Confirmed).
+	ConfirmedAt *time.Time
+}
+
+// Factor is a method of an account's second step (forge 88l-2). It counts
+// once ConfirmedAt is set.
+type Factor struct {
+	db.Model
+	UserID uint64 `gorm:"index;not null"`
+	Kind   string `gorm:"not null"` // FactorApp
+	Name   string `gorm:"not null;default:''"`
+	// Sealed is an authenticator app's secret, sealed by config.Cipher as
+	// the signing key is.
+	Sealed string `gorm:"not null;default:''"`
+	// LastStep is the time step of the last code taken, so that each code
+	// works once.
+	LastStep    int64 `gorm:"not null;default:0"`
+	ConfirmedAt *time.Time
+	LastUsedAt  *time.Time
+}
+
+// The methods of a second step.
+const (
+	FactorApp      = "app"      // an authenticator app's codes
+	FactorRecovery = "recovery" // a recovery code: beside another, never alone
+)
+
+// RecoveryCode is one of an account's codes for a lost method (forge
+// 88l-2), stored only as its hash. Each works once.
+type RecoveryCode struct {
+	db.Model
+	UserID uint64 `gorm:"index;not null"`
+	Hash   string `gorm:"uniqueIndex;not null"`
+	UsedAt *time.Time
+}
+
+// SignInStep is a sign-in whose password was right and that waits for its
+// second step (forge 88l-2), stored under its id's hash and deleted when it
+// is taken.
+type SignInStep struct {
+	db.Model
+	Hash     string `gorm:"uniqueIndex;not null"`
+	UserID   uint64 `gorm:"index;not null"`
+	TenantID uint64 `gorm:"not null"`
+	// SetUp: the account has no method, and must set one up to go on.
+	SetUp     bool `gorm:"not null;default:false"`
+	Wrong     int  `gorm:"not null;default:0"`
+	ExpiresAt time.Time
 }
 
 // SigningKey is the key tokens are signed with, sealed by config.Cipher,
@@ -116,7 +173,7 @@ type SigningKey struct {
 
 // Models are identity's tables, for the application database.
 func Models() []any {
-	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &Help{}}
+	return []any{&Tenant{}, &User{}, &Membership{}, &RefreshToken{}, &SigningKey{}, &Invitation{}, &Help{}, &Factor{}, &RecoveryCode{}, &SignInStep{}}
 }
 
 // The guest digest's frequencies (forge 68d-2).

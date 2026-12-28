@@ -34,3 +34,14 @@ func (uh *UserHandler) Update(c *gin.Context) {
 	resp := uh.service.Update(req.ToArgs(args))
 	c.JSON(int(resp.Common.Code), userdto.UserResponseFrom(resp.Common, resp.User))
 }
+
+// ResetFactors handles POST /api/v1/identity/users/reset-factors.
+func (uh *UserHandler) ResetFactors(c *gin.Context) {
+	var req userdto.ResetFactorsRequest
+	args, ok := rest.Bind(c, &req)
+	if !ok {
+		return
+	}
+	resp := uh.service.ResetFactors(userservice.ResetFactorsArgs{ServiceArgs: args, UserID: req.UserID})
+	c.JSON(int(resp.Common.Code), userdto.UserResponseFrom(resp.Common, resp.User))
+}

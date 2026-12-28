@@ -73,6 +73,9 @@ const (
 	// AuditGroup is a change of a group, its members or its access (forge
 	// 88c); Resource is the group's and Action says what was done.
 	AuditGroup = "group"
+	// AuditSecondStep is an account's second steps taken away for its person
+	// (forge 88l-2).
+	AuditSecondStep = "secondStep"
 )
 
 // AccessAudit records every grant change and every denied check of an

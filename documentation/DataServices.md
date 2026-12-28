@@ -64,6 +64,7 @@ Every data service's `Manifest.go` declares the storage it owns (`Owns`, the inv
 | Storage | Owner (data service) | Packages allowed a handle | Removed by |
 |---|---|---|---|
 | Application DB: users, tenants, memberships, refresh tokens, signing keys | `identity` (`identityservice`, `tenantservice`, `userservice`) | `identity`, the three services' `impl` | stays |
+| Application DB: two-factor sign-in's methods, recovery codes and unfinished sign-ins | `identity` (`identityservice`, `userservice`) | `identity`, `identity/factors` | stays |
 | Services KV: `identity_signin_rates`, `identity_signin_familiar` (the sign-in limits) | `identity` | `identity/limits` | stays |
 | Application DB: grants, custom roles, access audit | `authz` (`authzservice`) | `authz`, `authzservice/impl` | stays |
 | Application DB: secret audit | `secrets` (`secretsservice`) | `secrets`, `secretsservice/impl` | stays |

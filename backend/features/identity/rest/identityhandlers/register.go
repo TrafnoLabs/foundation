@@ -24,4 +24,13 @@ func (ih *IdentityHandler) Register(router gin.IRouter, service identityservice.
 	group.POST("/logout", ih.Logout)
 	group.POST("/switch-tenant", ih.SwitchTenant)
 	group.POST("/account", ih.UpdateAccount)
+	group.POST("/step", ih.GiveStep)
+	group.POST("/step/set-up", ih.SetUpStep)
+	group.POST("/confirm", ih.Confirm)
+	group.POST("/factors/list", ih.Factors)
+	group.POST("/factors/begin", ih.BeginFactor)
+	group.POST("/factors/confirm", ih.ConfirmFactor)
+	group.POST("/factors/rename", ih.RenameFactor)
+	group.POST("/factors/remove", ih.RemoveFactor)
+	group.POST("/factors/recovery-codes", ih.RecoveryCodes)
 }

@@ -53,17 +53,21 @@ func (s *service) Login(args identityservice.LoginArgs) identityservice.LoginRes
 		return identityservice.LoginResponse{Common: *args.Fail(http.StatusForbidden,
 			log.Code("no_tenant").With("userId", u.ID).Public("This account belongs to no tenant; ask an administrator to add it to one").New("a user in no tenant tried to sign in"))}
 	}
-	return s.begin(args.ServiceArgs, u, tenant)
-}
-
-// begin starts u's session in tenant and returns it with their account.
-func (s *service) begin(args features.ServiceArgs, u identity.User, tenant uint64) identityservice.LoginResponse {
-	tx := s.db.WithContext(args.Context())
-	if err := rememberTenant(tx, &u, tenant); err != nil {
+	session, step, err := s.sessions.Begin(args.Context(), u, tenant)
+	if err != nil {
 		return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
-	session, err := s.sessions.Start(args.Context(), u, tenant)
-	if err != nil {
+	if step != nil {
+		log.With("userId", u.ID, "tenantId", tenant).Info(args.Context(), "the password was right; a second step is asked")
+		return identityservice.LoginResponse{Common: features.OK(), Step: step}
+	}
+	return s.begun(args.ServiceArgs, u, tenant, session)
+}
+
+// begun is a started session with its user's account.
+func (s *service) begun(args features.ServiceArgs, u identity.User, tenant uint64, session identity.Session) identityservice.LoginResponse {
+	tx := s.db.WithContext(args.Context())
+	if err := rememberTenant(tx, &u, tenant); err != nil {
 		return identityservice.LoginResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
 	}
 	account, err := s.account(tx, u, tenant)

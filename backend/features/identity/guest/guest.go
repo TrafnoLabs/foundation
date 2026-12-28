@@ -635,7 +635,7 @@ func (s *Server) method(c *gin.Context) {
 				"ask_method_after": nil, "policy_version": gorm.Expr("policy_version + 1")}).Error; err != nil {
 				return err
 			}
-			return d.sessions().RevokeUser(tx, u.ID, 0)
+			return d.sessions().SignOutEverywhere(tx, u.ID)
 		})
 		if err == nil {
 			if err = d.DB.WithContext(ctx).First(&u, u.ID).Error; err == nil {

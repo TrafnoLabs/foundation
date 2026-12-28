@@ -29,6 +29,7 @@ type signIns struct {
 	logins  int
 	renewed int
 	ended   bool
+	step    bool // a password is answered with a second step
 
 	conns  int
 	drop   int  // how many command frames are answered by dropping the connection
@@ -71,6 +72,19 @@ func (s *signIns) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch path := strings.TrimPrefix(r.URL.Path, "/api/v1"); path {
 	case "/identity/login":
 		s.logins++
+		if s.step {
+			_, _ = w.Write([]byte(`{"step":{"id":"s1","methods":["app","recovery"]}}`))
+			break
+		}
+		give(s.issue("1"))
+	case "/identity/step":
+		var req struct{ ID, Method, Code string }
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		if req.ID != "s1" || req.Method != "app" || req.Code != "123456" {
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"message":"that code is not right","errorCode":"wrong_code"}`))
+			break
+		}
 		give(s.issue("1"))
 	case "/identity/refresh":
 		token := cookie(identity.RefreshCookie)
@@ -199,6 +213,29 @@ func TestRenewsItsOwn(t *testing.T) {
 	}
 	if s.logins != 2 || c.session().Tenant() != "7" {
 		t.Errorf("signed in %d times, now in tenant %s", s.logins, c.session().Tenant())
+	}
+}
+
+// An account with two-factor sign-in needs somebody to give the code, who
+// is asked again after a wrong one; a program with a password alone says so.
+func TestAsksForTheSecondStep(t *testing.T) {
+	s, url, ctx := start(t, time.Hour)
+	s.step = true
+	c := New(url, "ana", "pw")
+	defer c.Close()
+	if _, err := c.Get(ctx, "/x"); !errors.Is(err, ErrSecondStep) {
+		t.Fatalf("without anybody to ask: %v", err)
+	}
+	var refusals []error
+	c.SecondStep = func(_ context.Context, step Step, refused error) (string, string, error) {
+		refusals = append(refusals, refused)
+		return step.Methods[0], map[bool]string{true: "000000", false: "123456"}[refused == nil], nil
+	}
+	if _, err := c.Get(ctx, "/x"); err != nil {
+		t.Fatal(err)
+	}
+	if len(refusals) != 2 || refusals[0] != nil || refusals[1] == nil {
+		t.Errorf("asked with %v", refusals)
 	}
 }
 

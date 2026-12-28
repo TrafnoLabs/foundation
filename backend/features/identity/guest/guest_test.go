@@ -267,7 +267,7 @@ func TestGuestSessionKind(t *testing.T) {
 
 	// The guest routes refuse a member's token, and member refresh a guest's
 	sessions := identity.Sessions{DB: f.deps.DB, Signer: f.signer}
-	member, err := sessions.Start(context.Background(), identity.User{Model: db.Model{ID: 6}}, 1)
+	member, err := sessions.Continue(context.Background(), identity.User{Model: db.Model{ID: 6}}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}

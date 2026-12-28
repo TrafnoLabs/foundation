@@ -2,6 +2,7 @@ package impl
 
 import (
 	"net/http"
+	"slices"
 
 	"github.com/SgtFlame/foundation/backend/features"
 	"github.com/SgtFlame/foundation/backend/features/identity"
@@ -29,9 +30,13 @@ func (s *service) List(args userservice.ListArgs) userservice.ListResponse {
 	for _, m := range members {
 		tenants[m.UserID] = append(tenants[m.UserID], m.TenantID)
 	}
+	var with []uint64
+	if err := s.db.WithContext(args.Context()).Model(&identity.Factor{}).Where("confirmed_at IS NOT NULL").Distinct().Pluck("user_id", &with).Error; err != nil {
+		return userservice.ListResponse{Common: *args.Fail(http.StatusInternalServerError, log.Wrap(err))}
+	}
 	out := make([]userservice.Summary, len(users))
 	for i, u := range users {
-		out[i] = userservice.Summary{User: u, TenantIDs: tenants[u.ID]}
+		out[i] = userservice.Summary{User: u, TenantIDs: tenants[u.ID], SecondStep: slices.Contains(with, u.ID)}
 	}
 	return userservice.ListResponse{Common: features.OK(), Users: out}
 }

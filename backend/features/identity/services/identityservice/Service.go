@@ -16,7 +16,16 @@ type Service interface {
 	// Setup makes the first tenant and administrator, ending single-user
 	// mode, and signs them in. 409 setup_done once a user exists.
 	Setup(args SetupArgs) SetupResponse
+	// Login checks a username and password. An account with a second step
+	// gets a Step in place of a session (forge 88l-2).
 	Login(args LoginArgs) LoginResponse
+	// GiveStep answers a sign-in's second step with a code, and starts the
+	// session; for a step that sets one up, the code is the new method's
+	// first, and the response has the recovery codes.
+	GiveStep(args GiveStepArgs) LoginResponse
+	// SetUpStep makes the key of the authenticator app that a step must set
+	// up.
+	SetUpStep(args SetUpStepArgs) BeginFactorResponse
 	// Refresh rotates a refresh token; 401 session_ended means signing in
 	// again.
 	Refresh(args RefreshArgs) RefreshResponse
@@ -26,6 +35,113 @@ type Service interface {
 	// UpdateAccount changes the user's own name, email or password. A new
 	// password ends their other sessions and starts a new one.
 	UpdateAccount(args UpdateAccountArgs) UpdateAccountResponse
+	// Confirm proves again who the signed-in person is, by their password
+	// or a second step, which lets them change how they sign in for
+	// identity.ConfirmedFor.
+	Confirm(args ConfirmArgs) ConfirmResponse
+	// Factors lists the person's methods. The operations that change them
+	// answer 403 confirm_needed until Confirm.
+	Factors(args FactorsArgs) FactorsResponse
+	// BeginFactor makes the key of a new authenticator app, which counts
+	// once ConfirmFactor is given its first code.
+	BeginFactor(args BeginFactorArgs) BeginFactorResponse
+	// ConfirmFactor puts a method in use. The account's first ends every
+	// other session of the person, and gives the recovery codes.
+	ConfirmFactor(args ConfirmFactorArgs) FactorsResponse
+	RenameFactor(args RenameFactorArgs) FactorsResponse
+	RemoveFactor(args RemoveFactorArgs) FactorsResponse
+	// RecoveryCodes makes new recovery codes; the old no longer work.
+	RecoveryCodes(args RecoveryCodesArgs) FactorsResponse
+}
+
+// GiveStepArgs answers the step ID with a Code of the Method
+// (identity.FactorApp, FactorRecovery).
+type GiveStepArgs struct {
+	features.ServiceArgs
+	ID     string
+	Method string
+	Code   string
+	// FactorID and Name are the method being set up, for a step that does.
+	FactorID uint64
+	Name     string
+	Visitor  string // who asks (rest.Visitor)
+}
+
+type SetUpStepArgs struct {
+	features.ServiceArgs
+	ID string
+}
+
+// ConfirmArgs has either the Password, or a Method and its Code.
+type ConfirmArgs struct {
+	features.ServiceArgs
+	Password string
+	Method   string
+	Code     string
+	Token    string // the refresh cookie, whose session is confirmed
+	Visitor  string // who asks, for the limits (rest.Visitor)
+}
+
+type ConfirmResponse struct {
+	Common     features.ServiceResponse
+	RetryAfter time.Duration
+}
+
+type FactorsArgs struct {
+	features.ServiceArgs
+	Token string // the refresh cookie
+}
+
+// FactorsResponse is the person's methods. Session is set when it replaces
+// the browser's, and Codes, once, when recovery codes were made.
+type FactorsResponse struct {
+	Common    features.ServiceResponse
+	Factors   []identity.Factor
+	CodesLeft int
+	// Confirmed: they may change them now.
+	Confirmed bool
+	Codes     []string
+	Session   *identity.Session
+}
+
+type BeginFactorArgs struct {
+	features.ServiceArgs
+	Token string // the refresh cookie
+}
+
+// BeginFactorResponse is an authenticator app's key, given once: as text,
+// and as what the picture to scan says.
+type BeginFactorResponse struct {
+	Common   features.ServiceResponse
+	FactorID uint64
+	Key      string
+	URI      string
+}
+
+type ConfirmFactorArgs struct {
+	features.ServiceArgs
+	Token    string // the refresh cookie
+	FactorID uint64
+	Name     string
+	Code     string
+}
+
+type RenameFactorArgs struct {
+	features.ServiceArgs
+	Token    string // the refresh cookie
+	FactorID uint64
+	Name     string
+}
+
+type RemoveFactorArgs struct {
+	features.ServiceArgs
+	Token    string // the refresh cookie
+	FactorID uint64
+}
+
+type RecoveryCodesArgs struct {
+	features.ServiceArgs
+	Token string // the refresh cookie
 }
 
 // Account is the signed-in user and the tenants they may switch to.
@@ -73,12 +189,17 @@ type LoginArgs struct {
 
 // LoginResponse is 401 bad_credentials for a wrong username or password,
 // 403 account_disabled, 403 no_tenant for a user in no tenant, and 429
-// too_many_attempts with how long to wait (features/identity/limits).
+// too_many_attempts with how long to wait (features/identity/limits). With
+// a Step there is no session yet: GiveStep comes next, which answers 401
+// step_ended when signing in must start again, and 403 wrong_code or
+// codes_stopped.
 type LoginResponse struct {
 	Common     features.ServiceResponse
 	Session    identity.Session
 	Account    Account
 	RetryAfter time.Duration
+	Step       *identity.Step
+	Codes      []string // the recovery codes, once, after setting up
 }
 
 type RefreshArgs struct {
@@ -122,6 +243,7 @@ type UpdateAccountArgs struct {
 	Email           *string
 	CurrentPassword string
 	NewPassword     string
+	Token           string // the refresh cookie: another Email needs it confirmed
 	Visitor         string // who asks, for the limits (rest.Visitor)
 }
 

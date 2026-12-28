@@ -95,7 +95,7 @@ func (s *service) Update(args userservice.UpdateArgs) userservice.UpdateResponse
 			}
 		}
 		if mayChange || args.Password != "" {
-			if err := (identity.Sessions{}).RevokeUser(tx, u.ID, 0); err != nil {
+			if err := (identity.Sessions{}).SignOutEverywhere(tx, u.ID); err != nil {
 				return err
 			}
 		}
